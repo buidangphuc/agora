@@ -1,1 +1,0 @@
-DROP INDEX CONCURRENTLY IF EXISTS payment_transactions_open_order_uidx;

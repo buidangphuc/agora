@@ -225,24 +225,19 @@ The seller is credited the paid amount plus the platform voucher share (`ORDER_S
 
 ### Requirement: The ledger store keeps clawback rows unique and sign-consistent
 
-The `team-payment` ledger store SHALL refuse a second `PLATFORM_VOUCHER_CLAWBACK` entry for one refund reference, a `PLATFORM_VOUCHER_CLAWBACK` entry that is not negative and any such entry without a reference. Entries of the existing types SHALL keep their rules and every existing row SHALL stay readable.
+The `team-payment` ledger store SHALL refuse a second `PLATFORM_VOUCHER_CLAWBACK` entry for one refund reference, a `PLATFORM_VOUCHER_CLAWBACK` entry that is not negative and any such entry without a reference. Entries of the other types SHALL keep their rules.
 
 #### Scenario: The store refuses a second clawback for one refund
 - **WHEN** a second `PLATFORM_VOUCHER_CLAWBACK` row with an already used reference is inserted directly
 - **THEN** the insert fails with SQLSTATE 23505 and the seller's balance is unchanged
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_StoreRefusesSecondClawbackForOneRefund`
+- **VERIFIED BY**: team-payment `internal/store` `TestStoreRefusesSecondClawbackForOneRefund`
 
 #### Scenario: The store refuses a clawback that is not negative
 - **WHEN** a `PLATFORM_VOUCHER_CLAWBACK` row of +1 with a fresh reference is inserted directly
 - **THEN** the insert fails with SQLSTATE 23514
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackThatIsNotNegative`
+- **VERIFIED BY**: team-payment `internal/store` `TestStoreRefusesClawbackThatIsNotNegative`
 
 #### Scenario: The store refuses a clawback without a reference
 - **WHEN** a `PLATFORM_VOUCHER_CLAWBACK` row of -1 without a reference is inserted directly
 - **THEN** the insert fails with SQLSTATE 23514
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackWithoutReference`
-
-#### Scenario: The migration keeps existing ledger rows valid
-- **WHEN** migration 0022 is applied to a database holding `ORDER_SETTLEMENT`, `REFUND_DEDUCTION`, `PAYOUT`, `COMMISSION` and `COMMISSION_REVERSAL` rows, then rolled back and applied again
-- **THEN** it succeeds each time and the sum of entries per seller is unchanged
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_ExistingLedgerRowsSurviveUpDownUp`
+- **VERIFIED BY**: team-payment `internal/store` `TestStoreRefusesClawbackWithoutReference`

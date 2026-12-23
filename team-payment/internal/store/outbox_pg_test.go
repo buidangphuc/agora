@@ -156,80 +156,12 @@ func TestSettleTxRollsBackWhenOutboxInsertFails_SettleWritesPaymentAndOutboxInOn
 	}
 }
 
-func insertLegacyRow(t *testing.T, pool *pgxpool.Pool, id, orderID, status string, attempts int, createdAt time.Time, publishedAt *time.Time) {
+func insertOutboxRow(t *testing.T, pool *pgxpool.Pool, id, orderID, status string, attempts int, createdAt time.Time, publishedAt *time.Time) {
 	t.Helper()
 	mustExec(t, pool, `INSERT INTO `+outboxTable+`
 		(event_id, aggregate_type, aggregate_id, event_type, payload, request_id, status, attempts, available_at, created_at, published_at)
 		VALUES ($1, 'Payment', $2, 'platform.payment.v1.PaymentSettled', $3, '', $4, $5, $6, $6, $7)`,
 		id, orderID, []byte(id), status, attempts, createdAt, publishedAt)
-}
-
-func TestOutboxUpgradeKeepsPendingOrder(t *testing.T) {
-	pool := schemaPool(t)
-	applyMigrations(t, pool, 1, 7)
-
-	base := time.Now().Add(-time.Hour)
-	insertLegacyRow(t, pool, "evt-c", "order-up", "pending", 0, base.Add(2*time.Second), nil)
-	insertLegacyRow(t, pool, "evt-a", "order-up", "pending", 0, base, nil)
-	insertLegacyRow(t, pool, "evt-b", "order-up", "pending", 0, base.Add(time.Second), nil)
-
-	applyMigrations(t, pool, 8, 17)
-
-	rows, err := pool.Query(context.Background(), `SELECT event_id, status, seq FROM `+outboxTable+` ORDER BY created_at`)
-	if err != nil {
-		t.Fatalf("query upgraded rows: %v", err)
-	}
-	defer rows.Close()
-	var ids []string
-	var prev int64
-	for rows.Next() {
-		var id, status string
-		var seq int64
-		if err := rows.Scan(&id, &status, &seq); err != nil {
-			t.Fatalf("scan: %v", err)
-		}
-		if status != "pending" {
-			t.Fatalf("%s status = %q, want pending", id, status)
-		}
-		if seq <= prev {
-			t.Fatalf("%s seq = %d, want greater than %d (created_at order)", id, seq, prev)
-		}
-		prev = seq
-		ids = append(ids, id)
-	}
-	if want := []string{"evt-a", "evt-b", "evt-c"}; len(ids) != 3 || ids[0] != want[0] || ids[1] != want[1] || ids[2] != want[2] {
-		t.Fatalf("created_at order = %v, want %v", ids, want)
-	}
-
-	pub := newScriptedPublisher(nil)
-	relayUntilQuiet(t, newRelayer(t, newOutbox(t, pool), pub), 6)
-	got := pub.published()
-	if len(got) != 3 || got[0] != "evt-a" || got[1] != "evt-b" || got[2] != "evt-c" {
-		t.Fatalf("relay order = %v, want [evt-a evt-b evt-c]", got)
-	}
-}
-
-func TestOutboxUpgradeRequeuesFailedRows(t *testing.T) {
-	pool := schemaPool(t)
-	applyMigrations(t, pool, 1, 7)
-
-	base := time.Now().Add(-time.Hour)
-	pub := base.Add(time.Minute)
-	insertLegacyRow(t, pool, "evt-failed", "order-f", "failed", 5, base, nil)
-	insertLegacyRow(t, pool, "evt-done", "order-d", "published", 1, base, &pub)
-
-	applyMigrations(t, pool, 8, 17)
-
-	if got := rowState(t, pool, "evt-failed"); got.status != "pending" || got.attempts != 0 {
-		t.Fatalf("failed row after upgrade = %+v, want pending with 0 attempts", got)
-	}
-	if got := rowState(t, pool, "evt-done"); got.status != "published" || got.attempts != 1 {
-		t.Fatalf("published row after upgrade = %+v, want unchanged (published, 1 attempt)", got)
-	}
-	var publishedAt *time.Time
-	if err := pool.QueryRow(context.Background(), `SELECT published_at FROM `+outboxTable+` WHERE event_id = 'evt-done'`).Scan(&publishedAt); err != nil || publishedAt == nil {
-		t.Fatalf("published_at of the published row = %v (err %v), want kept", publishedAt, err)
-	}
 }
 
 func TestClaimPendingKeepsCreationOrder_Postgres(t *testing.T) {
@@ -331,9 +263,9 @@ func TestPurgeDeletesPublishedRowsOlderThanSevenDays(t *testing.T) {
 	now := time.Now()
 	day := 24 * time.Hour
 	old, recent := now.Add(-8*day), now.Add(-6*day)
-	insertLegacyRow(t, pool, "evt-old", "o1", "published", 1, old.Add(-time.Minute), &old)
-	insertLegacyRow(t, pool, "evt-recent", "o2", "published", 1, recent.Add(-time.Minute), &recent)
-	insertLegacyRow(t, pool, "evt-pending", "o3", "pending", 0, now.Add(-9*day), nil)
+	insertOutboxRow(t, pool, "evt-old", "o1", "published", 1, old.Add(-time.Minute), &old)
+	insertOutboxRow(t, pool, "evt-recent", "o2", "published", 1, recent.Add(-time.Minute), &recent)
+	insertOutboxRow(t, pool, "evt-pending", "o3", "pending", 0, now.Add(-9*day), nil)
 
 	n, err := store.PurgeOutbox(context.Background(), ob)
 	if err != nil {

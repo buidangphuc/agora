@@ -1277,94 +1277,6 @@ features:
         - "team-payment/internal/rpc/refund_rpc_test.go::TestGetPayment_ReadersAndWireRefunds"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: payment.prm-cum-a-legacy-partial-refund-becomes-one-legacy-refun
-    title: "A legacy partial refund becomes one legacy refund and stays closed"
-    persona: seller
-    priority: P1
-    summary: "A legacy partial refund becomes one legacy refund and stays closed"
-    entry_route: /seller/analytics
-    services: [team-payment]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment]
-    acceptance:
-      - "When a scratch payment database at the previous schema holds a payment of 500000 refunded under the old model (status `REFUNDED`, refunded amount 200000, a credit of +500000 and a `REFUND_DEDUCTION` of -200000 referencing the payment), and the migration is applied with the migrate image"
-      - "Then the database holds one `LEGACY` refund `legacy:<payment id>` of 200000, the deduction references it, and the payment is still `REFUNDED` with a refunded amount of 200000 and the seller's ledger sum is still 300000"
-    tags: [fintech, destructive]
-    status: not-testable
-    tests:
-      integration:
-        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.prm-cum-a-legacy-partially-refunded-payment-refuses-a-fu
-    title: "A legacy partially refunded payment refuses a further refund"
-    persona: seller
-    priority: P1
-    summary: "A legacy partially refunded payment refuses a further refund"
-    entry_route: /seller/analytics
-    services: [team-payment]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment]
-    acceptance:
-      - "When the `team-payment` image runs against that migrated scratch database and an admin refunds 100000 of the legacy payment with a fresh refund id"
-      - "Then the call fails with `FAILED_PRECONDITION` and the payment still has one refund"
-    tags: [fintech, destructive]
-    status: not-testable
-    tests:
-      integration:
-        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.prm-cum-a-payment-refunded-before-refunded-amounts-were
-    title: "A payment refunded before refunded amounts were recorded is left as it was"
-    persona: seller
-    priority: P1
-    summary: "A payment refunded before refunded amounts were recorded is left as it was"
-    entry_route: /seller/analytics
-    services: [team-payment]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment]
-    acceptance:
-      - "When the scratch database also holds a `REFUNDED` payment with a refunded amount of 0 and no deduction, and the migration is applied"
-      - "Then that payment has no refund, keeps status `REFUNDED` and a refunded amount of 0, and no ledger row changed"
-    tags: [fintech, destructive]
-    status: not-testable
-    tests:
-      integration:
-        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment.prm-cum-rolling-back-the-migration-restores-the-payment
-    title: "Rolling back the migration restores the payment-id references"
-    persona: seller
-    priority: P1
-    summary: "Rolling back the migration restores the payment-id references"
-    entry_route: /seller/analytics
-    services: [team-payment]
-    preconditions:
-      login: seller
-      data: Registers its own seller, buyer(s) and listing through the gateway.
-    api:
-      exercised: [payment.v1.RefundPayment]
-    acceptance:
-      - "When the down migration is applied to the migrated scratch database"
-      - "Then the legacy deduction references the payment id again and the seller's ledger sum is still 300000"
-    tags: [fintech, destructive]
-    status: not-testable
-    tests:
-      integration:
-        - "team-payment/internal/store/migration0007_pg_test.go::TestMigration0007_LegacyRefunds_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   # ---- port-edge-authz-residuals (written from the spec; planned until the code lands).
 
   - id: payment.pear-buyer-cannot-request-a-payout
@@ -2804,40 +2716,6 @@ features:
     - unit
     status: not-testable
     notes: "VERIFIED BY team-payment `internal/store` `TestSettleEventIsRelayedOnce`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: payment-service-runtime.the-outbox-upgrade-keeps-pending-events-in-order
-    title: "The outbox upgrade keeps pending events in order"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change payment-go-sdk-v1.
-    entry_route: /
-    services:
-    - team-payment
-    acceptance:
-    - "The outbox upgrade keeps pending events in order"
-    tags:
-    - payment
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestOutboxUpgradeKeepsPendingOrder`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: payment-service-runtime.the-outbox-upgrade-requeues-rows-parked-as-failed
-    title: "The outbox upgrade requeues rows parked as failed"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change payment-go-sdk-v1.
-    entry_route: /
-    services:
-    - team-payment
-    acceptance:
-    - "The outbox upgrade requeues rows parked as failed"
-    tags:
-    - payment
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestOutboxUpgradeRequeuesFailedRows`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.published-rows-older-than-7-days-are-purged
     title: "Published rows older than 7 days are purged"
@@ -4403,8 +4281,8 @@ features:
     status: not-testable
     notes: "VERIFIED BY `team-payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest \"refuses a second fee row for one reference\". Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
 
-  - id: payment-seller-fee-charge.existing-ledger-types-still-migrate-cleanly
-    title: "Existing ledger types still migrate cleanly"
+  - id: payment-seller-fee-charge.other-ledger-types-keep-their-rules
+    title: "Other ledger types keep their rules"
     persona: seller
     priority: P2
     summary: Unit-verified scenario of change payment-seller-fee-charge.
@@ -4412,13 +4290,13 @@ features:
     services:
     - team-payment
     acceptance:
-    - "Existing ledger types still migrate cleanly"
+    - "Other ledger types keep their rules"
     tags:
     - payment
     - monetization
     - unit
     status: not-testable
-    notes: "VERIFIED BY `team-payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeMigration_ExistingTypesStillMigrate`. Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
+    notes: "VERIFIED BY `team-payment/internal/store/schema_pg_test.go` `TestStoreKeepsSettlementRefundAndPayoutRules`. Service-only RPC or store constraint: no public trigger; the end-to-end fee flow is covered by promotion-plan-billing."
 
   - id: payment.psc-a-paid-order-books-5-on-subtotal-minus-shop-voucher
     title: "A paid order books 5% on subtotal minus shop voucher"
@@ -4846,7 +4724,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesSecondCommissionForOnePayment"
+        - "team-payment/internal/store/schema_pg_test.go::TestStoreRefusesSecondCommissionForOnePayment"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-the-store-refuses-a-commission-that-is-not-negative
@@ -4867,7 +4745,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesCommissionThatIsNotNegative"
+        - "team-payment/internal/store/schema_pg_test.go::TestStoreRefusesCommissionThatIsNotNegative"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-the-store-refuses-a-reversal-that-is-not-positive
@@ -4888,7 +4766,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesReversalThatIsNotPositive"
+        - "team-payment/internal/store/schema_pg_test.go::TestStoreRefusesReversalThatIsNotPositive"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.psc-the-store-refuses-a-commission-without-a-reference
@@ -4909,25 +4787,8 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-payment/internal/store/migration0019_pg_test.go::TestMigration0019_StoreRefusesCommissionWithoutReference"
+        - "team-payment/internal/store/schema_pg_test.go::TestStoreRefusesCommissionWithoutReference"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: payment-settlement-commission.the-migration-keeps-existing-ledger-rows-valid
-    title: "The migration keeps existing ledger rows valid"
-    persona: seller
-    priority: P2
-    summary: Unit-verified scenario of change payment-settlement-commission.
-    entry_route: /
-    services:
-    - team-payment
-    acceptance:
-    - "The migration keeps existing ledger rows valid"
-    tags:
-    - payment
-    - monetization
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_ExistingLedgerRowsSurviveUpDownUp`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment-settlement-commission.an-invalid-rate-refuses-to-start
     title: "An invalid rate refuses to start"
@@ -5278,10 +5139,9 @@ features:
       - "The store refuses a second open transaction for one order"
       - "A cancelled transaction does not block a new one"
       - "A user who is not the order's buyer cannot open a transaction"
-      - "The unique index migration is its own concurrent single-statement file"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; migration 0020 partial unique index on payment_transactions(order_id) where status <> CANCELLED. VERIFIED BY team-payment tests `TestCreatePaymentConcurrentCallsLeaveOneTransaction`, `TestService_CreatePayment`, `TestCreatePaymentLookupErrorIsReturnedAndInsertsNothing`, `TestMigration0020_StoreRefusesSecondOpenTransactionForOneOrder`, `TestMigration0020_CancelledTransactionDoesNotBlockANewOne`, `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`, `TestMigration0020_IndexAppliesUpDownUp`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "Change payment-money-integrity; partial unique index on payment_transactions(order_id) where status <> CANCELLED. VERIFIED BY team-payment tests `TestCreatePaymentConcurrentCallsLeaveOneTransaction`, `TestService_CreatePayment`, `TestCreatePaymentLookupErrorIsReturnedAndInsertsNothing`, `TestStoreRefusesSecondOpenTransactionForOneOrder`, `TestStoreCancelledTransactionDoesNotBlockANewOne`, `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.pmi-settle-only-a-pending-order
     title: "Settling a payment requires the order to be pending"
@@ -5336,7 +5196,7 @@ features:
       - "Another seller reusing a key gets its own payout and cannot read the first"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; idempotency_key is required (1-64 of [A-Za-z0-9._:-]), debit keyed on seller and key, migration 0021 column, migration 0023 unique index (seller_id, idempotency_key); the same key with another amount is ALREADY_EXISTS. Decision R10: RequestWalletPayout requires the same key with the same format and replay rule. VERIFIED BY team-payment tests `TestRequestPayoutRepeatedKeyDebitsOnce`, `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`, `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`, `TestRequestPayoutDifferentKeysDebitTwice`, `TestRequestPayoutRejectsMissingOrMalformedKey`, `TestRequestPayoutKeyIsScopedPerSeller`, `TestRequestPayoutSameKeyOtherAmountIsRefused`, `TestRequestPayoutTxSameKeyOtherAmountIsConflict`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "Change payment-money-integrity; idempotency_key is required (1-64 of [A-Za-z0-9._:-]), debit keyed on seller and key, unique index (seller_id, idempotency_key); the same key with another amount is ALREADY_EXISTS. Decision R10: RequestWalletPayout requires the same key with the same format and replay rule. VERIFIED BY team-payment tests `TestRequestPayoutRepeatedKeyDebitsOnce`, `TestRequestPayoutTxConcurrentSameKeyDebitsOnce`, `TestRequestPayoutReplayAfterBalanceDropReturnsFirst`, `TestRequestPayoutDifferentKeysDebitTwice`, `TestRequestPayoutRejectsMissingOrMalformedKey`, `TestRequestPayoutKeyIsScopedPerSeller`, `TestRequestPayoutSameKeyOtherAmountIsRefused`, `TestRequestPayoutTxSameKeyOtherAmountIsConflict`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.pmi-resolve-payout
     title: "An administrator or service resolves a pending payout"
@@ -5363,7 +5223,7 @@ features:
       - "A PROCESSING payout still counts"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; admin or a service with payment:write; migration 0021 resolution_reason, resolved_at and resolved_by (resolver fingerprint); the resolve is audited; REJECTED without a PENDING entry is FAILED_PRECONDITION. VERIFIED BY team-payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`, `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`, `TestResolvePayoutIsAuditedWithResolver`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "Change payment-money-integrity; admin or a service with payment:write; columns resolution_reason, resolved_at and resolved_by (resolver fingerprint); the resolve is audited; REJECTED without a PENDING entry is FAILED_PRECONDITION. VERIFIED BY team-payment tests `TestResolvePayoutCompletedMovesRowAndLedgerEntry`, `TestResolvePayoutRejectedReturnsAmountAtomically`, `TestResolvePayoutRolledBackWhenReversalFails`, `TestResolvePayoutSameOutcomeTwiceIsNoop`, `TestResolvePayoutOtherOutcomeIsRefused`, `TestResolvePayoutConcurrentOppositeOutcomes`, `TestResolvePayoutUnknownAndInvalid`, `TestResolvePayoutRefusesSellerAndUnscopedService`, `TestResolvePayoutAnonymousRefused`, `TestResolvePayoutProcessingIsRefused`, `TestPayoutObligationsStopCountingResolvedPayouts`, `TestPayoutObligationsBalances`, `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`, `TestResolvePayoutIsAuditedWithResolver`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.pmi-platform-voucher-clawback
     title: "A refund claws back the platform voucher share"
@@ -5389,13 +5249,12 @@ features:
       - "The store refuses a second clawback for one refund"
       - "The store refuses a clawback that is not negative"
       - "The store refuses a clawback without a reference"
-      - "The migration keeps existing ledger rows valid"
       - "The net of a fully refunded voucher order is zero"
       - "An order without a platform voucher reports zero clawback"
       - "A refund of a held voucher sale also reduces its held amount by the clawback"
     tags: [fintech, monetization, unit]
     status: not-testable
-    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK (migration 0022), GetOrderSettlementResponse.platform_voucher_clawback. VERIFIED BY team-payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestRefundPaymentOtherSellerWritesNoClawback`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestMigration0022_StoreRefusesSecondClawbackForOneRefund`, `TestMigration0022_StoreRefusesClawbackThatIsNotNegative`, `TestMigration0022_StoreRefusesClawbackWithoutReference`, `TestMigration0022_ExistingLedgerRowsSurviveUpDownUp`, `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`, `TestGetOrderSettlement_NoVoucherReportsZeroClawback`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
+    notes: "Change payment-money-integrity; ledger type PLATFORM_VOUCHER_CLAWBACK, GetOrderSettlementResponse.platform_voucher_clawback. VERIFIED BY team-payment tests `TestClawback_PartialRefundClawsBackProportionally`, `TestClawback_FullRefundClawsBackExactlyTheShare`, `TestClawback_CancellingPaidOrderClawsBackWholeShare`, `TestClawback_CumulativeNeverExceedsShareAndEndsExact`, `TestClawback_NoShareOrZeroAmountWritesNothing`, `TestClawback_RefundBeforeCreditStillGetsItsClawback`, `TestClawback_ReplayedRefundWritesNoSecondClawback`, `TestClawback_ConcurrentRefundsNeverExceedTheShare`, `TestRefundPaymentOtherSellerWritesNoClawback`, `TestListLedgerEntriesReportsClawbackType`, `TestListLedgerEntriesOtherSellerDenied`, `TestStoreRefusesSecondClawbackForOneRefund`, `TestStoreRefusesClawbackThatIsNotNegative`, `TestStoreRefusesClawbackWithoutReference`, `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`, `TestGetOrderSettlement_NoVoucherReportsZeroClawback`, `TestHeldCredits_PlatformVoucherClawbackReducesHeldAmount`. Not producible end to end through the gateway (unit, integration, config, parked event or timing level)."
 
   - id: payment.payment-payout-obligations.a-completed-payout-is-no-longer-pending
     title: "A completed payout is no longer pending"
@@ -6029,7 +5888,7 @@ features:
       - "Then the insert fails with SQLSTATE 23505 and the seller's balance is unchanged"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0022_StoreRefusesSecondClawbackForOneRefund`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY team-payment `internal/store` `TestStoreRefusesSecondClawbackForOneRefund`. Service-level only, no e2e scenario."
 
   - id: payment.seller-refund-deduction.the-store-refuses-a-clawback-that-is-not-negative
     title: "The store refuses a clawback that is not negative"
@@ -6043,7 +5902,7 @@ features:
       - "Then the insert fails with SQLSTATE 23514"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackThatIsNotNegative`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY team-payment `internal/store` `TestStoreRefusesClawbackThatIsNotNegative`. Service-level only, no e2e scenario."
 
   - id: payment.seller-refund-deduction.the-store-refuses-a-clawback-without-a-reference
     title: "The store refuses a clawback without a reference"
@@ -6057,7 +5916,7 @@ features:
       - "Then the insert fails with SQLSTATE 23514"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackWithoutReference`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY team-payment `internal/store` `TestStoreRefusesClawbackWithoutReference`. Service-level only, no e2e scenario."
 
   - id: payment.unpaid-order-payment.settle-on-an-order-that-is-no-longer-pending-is-refused-and-leaves-the
     title: "Settle on an order that is no longer pending is refused and leaves the transaction"
@@ -6155,7 +6014,7 @@ features:
       - "Then the insert fails with SQLSTATE 23505"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0020_StoreRefusesSecondOpenTransactionForOneOrder`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY team-payment `internal/store` `TestStoreRefusesSecondOpenTransactionForOneOrder`. Service-level only, no e2e scenario."
 
   - id: payment.unpaid-order-payment.a-cancelled-transaction-does-not-block-a-new-one
     title: "A cancelled transaction does not block a new one"
@@ -6169,7 +6028,7 @@ features:
       - "Then the insert succeeds"
     tags: [fintech, unit]
     status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0020_CancelledTransactionDoesNotBlockANewOne`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY team-payment `internal/store` `TestStoreCancelledTransactionDoesNotBlockANewOne`. Service-level only, no e2e scenario."
 
   - id: payment.unpaid-order-payment.a-user-who-is-not-the-order-s-buyer-cannot-open-a-transaction
     title: "A user who is not the order's buyer cannot open a transaction"
@@ -6184,20 +6043,6 @@ features:
     tags: [fintech, unit]
     status: not-testable
     notes: "VERIFIED BY team-payment `internal/payment` `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`. Service-level only, no e2e scenario."
-
-  - id: payment.unpaid-order-payment.the-unique-index-migration-is-its-own-concurrent-single-statement-file
-    title: "The unique index migration is its own concurrent single-statement file"
-    persona: seller
-    priority: P1
-    summary: "Unit-verified scenario of change payment-money-integrity."
-    entry_route: /
-    services: [team-payment]
-    acceptance:
-      - "When migrations 0001..0020 are applied to a database holding orders with at most one non-cancelled transaction, rolled back and applied again"
-      - "Then each run succeeds and the index `payment_transactions_open_order_uidx` exists after the apply"
-    tags: [fintech, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-payment `internal/store` `TestMigration0020_IndexAppliesUpDownUp`. Service-level only, no e2e scenario."
 
   - id: payment.resolve-payout-anonymous-refused
     title: "An anonymous caller is refused"

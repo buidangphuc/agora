@@ -2,10 +2,8 @@
 Feature: A payment is refunded in several parts, each identified by its refund id
   A payment can be refunded several times up to its amount; every refund carries a caller-chosen
   refund id that makes it idempotent; the payment reports what was refunded and by which refund;
-  the order's seller can read the order's payment; payments refunded under the single-refund model
-  keep their outcome after the migration.
-  Refunds go through the gateway as the order's seller. The migration scenarios use a scratch
-  database and a throwaway team-payment (serial lane, @destructive).
+  the order's seller can read the order's payment.
+  Refunds go through the gateway as the order's seller.
   (payment-refund-model / payment-cumulative-refunds)
 
   Scenario: Two partial refunds leave the payment partially refunded and then refunded

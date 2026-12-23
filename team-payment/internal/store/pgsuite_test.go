@@ -2,11 +2,7 @@ package store_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
-	"sort"
-	"strconv"
-	"strings"
+	"io/fs"
 	"sync"
 	"testing"
 
@@ -14,60 +10,35 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
+
+	"github.com/buidangphuc/team-payment/internal/store"
 )
 
 const outboxTable = "payment_outbox_events"
 
-func migrationFiles(t *testing.T, from, to int) []string {
+func migrationSQL(t *testing.T, name string) string {
 	t.Helper()
-	files, err := filepath.Glob(filepath.Join("..", "..", "migrations", "*.up.sql"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("find migrations: %v (n=%d)", err, len(files))
+	body, err := fs.ReadFile(store.Migrations(), name)
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
 	}
-	sort.Strings(files)
-	var out []string
-	for _, f := range files {
-		n, err := strconv.Atoi(strings.SplitN(filepath.Base(f), "_", 2)[0])
-		if err != nil {
-			t.Fatalf("migration %s has no numeric prefix", f)
-		}
-		if n >= from && n <= to {
-			out = append(out, f)
-		}
-	}
-	return out
+	return string(body)
 }
 
-func applyMigrations(t *testing.T, pool *pgxpool.Pool, from, to int) {
-	t.Helper()
-	for _, f := range migrationFiles(t, from, to) {
-		body, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatalf("read %s: %v", f, err)
-		}
-		if _, err := pool.Exec(context.Background(), string(body)); err != nil {
-			t.Fatalf("apply %s: %v", filepath.Base(f), err)
-		}
-	}
-}
-
-func schemaPool(t *testing.T) *pgxpool.Pool {
+func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
+	if err := migrate.Up(context.Background(), dsn, store.Migrations()); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
 	pool, err := pgxpool.New(context.Background(), dsn)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	return pool
-}
-
-func migratedPool(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	pool := schemaPool(t)
-	applyMigrations(t, pool, 1, 17)
 	return pool
 }
 
@@ -155,15 +126,4 @@ func (p *scriptedPublisher) callCount(v string) int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.calls[v]
-}
-
-func applyFile(t *testing.T, pool *pgxpool.Pool, file string) {
-	t.Helper()
-	body, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatalf("read %s: %v", file, err)
-	}
-	if _, err := pool.Exec(context.Background(), string(body)); err != nil {
-		t.Fatalf("apply %s: %v", filepath.Base(file), err)
-	}
 }

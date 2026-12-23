@@ -144,8 +144,8 @@ an anonymous caller SHALL be refused, and `team-gateway` SHALL NOT route the RPC
 ### Requirement: The ledger store keeps fee rows unique and sign-consistent
 
 The `wallet_ledger` constraints SHALL allow a `SUBSCRIPTION_FEE` row only with `amount < 0` and a non-null
-`reference_id`, SHALL keep `(type, reference_id)` unique for it, and SHALL keep accepting every ledger type and sign the
-earlier migrations accepted. The reserved `AD_SPEND` type SHALL NOT be accepted by the constraint in v1.
+`reference_id`, SHALL keep `(type, reference_id)` unique for it, and SHALL keep the sign and
+reference rules of every other ledger type. The reserved `AD_SPEND` type SHALL NOT be accepted by the constraint in v1.
 
 #### Scenario: The store refuses a positive fee row
 
@@ -165,8 +165,9 @@ earlier migrations accepted. The reserved `AD_SPEND` type SHALL NOT be accepted 
 - **THEN** the second insert is rejected by the unique index and the seller still has one row
 - **VERIFIED BY**: `team-payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeConstraints` subtest "refuses a second fee row for one reference"
 
-#### Scenario: Existing ledger types still migrate cleanly
+#### Scenario: Other ledger types keep their rules
 
-- **WHEN** the migration is applied to a database holding ORDER_SETTLEMENT, REFUND_DEDUCTION and PAYOUT rows
-- **THEN** it succeeds without rewriting those rows and the ledger sum is unchanged
-- **VERIFIED BY**: `team-payment/internal/store/ledger_fee_integration_test.go` `TestSubscriptionFeeMigration_ExistingTypesStillMigrate`
+- **WHEN** ORDER_SETTLEMENT, REFUND_DEDUCTION and PAYOUT rows are inserted directly, some with a valid sign and
+  reference and some with a wrong sign, a missing reference or a reused settlement reference
+- **THEN** the valid rows are stored and each invalid row is rejected by a check or unique violation
+- **VERIFIED BY**: `team-payment/internal/store/schema_pg_test.go` `TestStoreKeepsSettlementRefundAndPayoutRules`

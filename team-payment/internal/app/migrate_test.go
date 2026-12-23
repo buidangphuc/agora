@@ -18,7 +18,7 @@ import (
 
 	paymentv1 "github.com/buidangphuc/team-payment/generated/platform/payment/v1"
 	"github.com/buidangphuc/team-payment/internal/app"
-	"github.com/buidangphuc/team-payment/migrations"
+	"github.com/buidangphuc/team-payment/internal/store"
 )
 
 var paymentTables = []string{"payment_transactions", "seller_wallets", "payout_requests", "wallet_transactions", "wallet_ledger", "payment_outbox_events"}
@@ -35,7 +35,7 @@ func schemaVersion(t *testing.T, url string) (int, bool) {
 
 func embeddedMigrationCount(t *testing.T) int {
 	t.Helper()
-	files, err := fs.Glob(migrations.Files, "*.up.sql")
+	files, err := fs.Glob(store.Migrations(), "*.up.sql")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("embedded migrations: %v (n=%d)", err, len(files))
 	}

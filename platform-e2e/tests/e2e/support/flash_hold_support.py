@@ -3,7 +3,7 @@
 `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` are not routed by the
 gateway and team-promotion publishes no host port, so they are driven with `grpcurl` from a
 throwaway container on the stack network against `team-promotion-svc:50061`, with the
-`x-principal-*` headers the interceptor reads. Same pattern as `prm_pay_stack.grpc_refund`.
+`x-principal-*` headers the interceptor reads.
 
 Names come from the environment with the compose defaults (see `plp_stack`):
 

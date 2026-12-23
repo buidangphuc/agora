@@ -194,39 +194,32 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 The `team-payment` ledger store SHALL refuse a second `COMMISSION` entry for one payment reference, a second
 `COMMISSION_REVERSAL` entry for one refund reference, a `COMMISSION` entry that is not negative, a
 `COMMISSION_REVERSAL` entry that is not positive, and any `COMMISSION` or `COMMISSION_REVERSAL` entry without a
-reference. Entries of the existing types SHALL keep their rules and every existing row SHALL stay readable.
+reference. Entries of the other types SHALL keep their rules.
 
 #### Scenario: The store refuses a second commission for one payment
 
 - **WHEN** a second `COMMISSION` row with the reference of an already charged payment is inserted directly into
   `team-payment`'s database
 - **THEN** the insert fails with a unique violation and the seller's balance is unchanged
-- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesSecondCommissionForOnePayment`
+- **VERIFIED BY**: `team-payment/internal/store/schema_pg_test.go` `TestStoreRefusesSecondCommissionForOnePayment`
 
 #### Scenario: The store refuses a commission that is not negative
 
 - **WHEN** a `COMMISSION` row of +1 with a fresh reference is inserted directly
 - **THEN** the insert fails with a check violation
-- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesCommissionThatIsNotNegative`
+- **VERIFIED BY**: `team-payment/internal/store/schema_pg_test.go` `TestStoreRefusesCommissionThatIsNotNegative`
 
 #### Scenario: The store refuses a reversal that is not positive
 
 - **WHEN** a `COMMISSION_REVERSAL` row of -1 with a fresh reference is inserted directly
 - **THEN** the insert fails with a check violation
-- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesReversalThatIsNotPositive`
+- **VERIFIED BY**: `team-payment/internal/store/schema_pg_test.go` `TestStoreRefusesReversalThatIsNotPositive`
 
 #### Scenario: The store refuses a commission without a reference
 
 - **WHEN** a `COMMISSION` row of -1 without a reference is inserted directly
 - **THEN** the insert fails with a check violation
-- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_StoreRefusesCommissionWithoutReference`
-
-#### Scenario: The migration keeps existing ledger rows valid
-
-- **WHEN** migration `0018` is applied to a database holding `ORDER_SETTLEMENT`, `REFUND_DEDUCTION` and `PAYOUT`
-  rows, then rolled back and applied again
-- **THEN** it succeeds each time and the sum of entries per seller is unchanged
-- **VERIFIED BY**: `team-payment/internal/store/migration0019_pg_test.go` `TestMigration0019_ExistingLedgerRowsSurviveUpDownUp`
+- **VERIFIED BY**: `team-payment/internal/store/schema_pg_test.go` `TestStoreRefusesCommissionWithoutReference`
 
 ### Requirement: The commission rate is configured and validated at startup
 

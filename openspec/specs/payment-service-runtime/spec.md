@@ -172,7 +172,7 @@ The gRPC health service SHALL report the overall status `""` from the registered
 
 ### Requirement: Migrations run only through the migrate subcommand
 
-The `server` binary SHALL accept the subcommand `migrate up`, which applies the embedded migrations of `team-payment/migrations` with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success, non-zero on failure. `app.Run` SHALL NOT apply, create or alter any schema. The compose stack SHALL run a `team-payment-migrate` service from the service image with `migrate up`, and the gitops chart SHALL run the same command in an Argo PreSync Job (deploy track).
+The `server` binary SHALL accept the subcommand `migrate up`, which applies the embedded migrations of `team-payment/internal/store/migrations` (one initial migration, `0001_init`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success, non-zero on failure. `app.Run` SHALL NOT apply, create or alter any schema. The compose stack SHALL run a `team-payment-migrate` service from the service image with `migrate up`, and the gitops chart SHALL run the same command in an Argo PreSync Job (deploy track).
 
 #### Scenario: The migrate subcommand applies every embedded migration
 - **WHEN** `server migrate up` runs against an empty Postgres
@@ -198,24 +198,14 @@ The Postgres and Kafka test suites of team-payment SHALL run under `GO_SDK_REQUI
 - **THEN** the run exits non-zero and reports 0 skipped tests
 - **VERIFIED BY**: team-payment `internal/store` `TestDockerRequiredFailsInsteadOfSkipping`
 
-### Requirement: Payment events are relayed from the SDK outbox over the upgraded table
+### Requirement: Payment events are relayed from the SDK outbox
 
-The `PaymentSettled` event SHALL be enqueued with `outbox.Store.EnqueueTx` into `payment_outbox_events` in the settle transaction, with `event_id` equal to the envelope `event_id`, `aggregate_id` equal to the order id and the marshalled envelope as payload. The SDK `outbox.Relayer` SHALL publish it to topic `payment.events` keyed by the order id. Migrations `0008` to `0017` SHALL upgrade an existing `payment_outbox_events` table to the SDK shape without losing a pending row and SHALL number existing rows by `(created_at, event_id)`. The upgrade SHALL requeue every row parked as `failed` by the old relayer to `pending` with `attempts` 0. A permanent publish error SHALL park the row; a transient error SHALL retry. Published rows SHALL be purged after 7 days by `outbox.Store.Purge` called on a schedule inside the service.
+The `PaymentSettled` event SHALL be enqueued with `outbox.Store.EnqueueTx` into `payment_outbox_events` in the settle transaction, with `event_id` equal to the envelope `event_id`, `aggregate_id` equal to the order id and the marshalled envelope as payload. The SDK `outbox.Relayer` SHALL publish it to topic `payment.events` keyed by the order id. The initial migration SHALL create `payment_outbox_events` in the SDK shape, with `seq` numbered from its own sequence. A permanent publish error SHALL park the row; a transient error SHALL retry. Published rows SHALL be purged after 7 days by `outbox.Store.Purge` called on a schedule inside the service.
 
 #### Scenario: A settled payment is published once with its envelope
 - **WHEN** a payment is settled PAID and the relayer runs
 - **THEN** exactly 1 record is produced to `payment.events` with key equal to the order id and a value that unmarshals to an `EventEnvelope` of type `platform.payment.v1.PaymentSettled` whose `event_id` equals the outbox `event_id`
 - **VERIFIED BY**: team-payment `internal/store` `TestSettleEventIsRelayedOnce`
-
-#### Scenario: The outbox upgrade keeps pending events in order
-- **WHEN** migrations up to `0007` are applied, 3 pending rows for one order are inserted with increasing `created_at`, and migrations `0008` to `0017` are applied
-- **THEN** the 3 rows keep status `pending`, have increasing `seq` in `created_at` order, and the relayer publishes them in that order
-- **VERIFIED BY**: team-payment `internal/store` `TestOutboxUpgradeKeepsPendingOrder`
-
-#### Scenario: The outbox upgrade requeues rows parked as failed
-- **WHEN** migrations up to `0007` are applied, 1 row with status `failed` and 1 with status `published` are inserted, and migrations `0008` to `0017` are applied
-- **THEN** the `failed` row reads `pending` with `attempts` 0 and the `published` row is unchanged
-- **VERIFIED BY**: team-payment `internal/store` `TestOutboxUpgradeRequeuesFailedRows`
 
 #### Scenario: Published rows older than 7 days are purged
 - **WHEN** the scheduled purge runs with one row published 8 days ago, one published 6 days ago and one pending row created 9 days ago
