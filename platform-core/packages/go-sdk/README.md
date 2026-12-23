@@ -51,7 +51,7 @@ All under `pkg/`.
    No `replace` and no vendored copy. The service Makefile includes `../platform-core/make/go-service.mk` and passes `../platform-core/packages/go-sdk/.golangci.yml` as the lint config.
 3. Copy `examples/hello` as the starting layout: `cmd/<binary>/main.go`, `internal/app`, `internal/config`, `internal/rpc`.
 4. In the service `Makefile` set `SERVICE`, `GRPC_PORT` (and `BINARIES` if not `server`), then `include ../platform-core/make/go-service.mk`. Run `make help` for the targets.
-5. Copy `platform-core/templates/go-service/Dockerfile` to the service root. Build with `--build-arg BIN=<binary>`.
+5. Copy `team-audit/Dockerfile` to the service root and set the port and the binary under `cmd/`.
 
 Kubernetes probes: set `probes.livenessService: liveness` in the chart values so the liveness probe uses the `liveness` health service.
 

@@ -1,9 +1,0 @@
-# Generated proto code — produced by `make proto`, never committed (ADR-0021).
-/generated/
-
-# Gradle
-.gradle/
-build/
-
-# Local env / secrets
-.env

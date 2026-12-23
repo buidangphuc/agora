@@ -72,8 +72,3 @@ stop: ## Stop infra (keep volumes)
 .PHONY: clean
 clean: ## Stop infra and delete volumes (destroys local data)
 	$(COMPOSE) down -v
-
-.PHONY: hooks-install
-hooks-install: ## Point git at .githooks (enables pre-push merge-gate)
-	git config core.hooksPath .githooks
-	@echo "✓ git hooksPath -> .githooks"

@@ -135,7 +135,7 @@ There is no Makefile and no repo-local CI config here.
 | Regenerate stubs | `buf generate` (`buf.gen.yaml`, input `../platform-core/packages/proto`, Go package prefix `github.com/buidangphuc/team-chat/generated`) |
 
 Other tests use in-memory repositories (`InMemoryChatRepository`, `InMemoryOutboxRepository`)
-and an ephemeral gRPC server. `coverage.out` feeds the root `sonar-project.properties`. No
+and an ephemeral gRPC server. No
 lint command is defined here.
 
 ## 7. Spec and verification
