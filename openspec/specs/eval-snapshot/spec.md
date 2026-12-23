@@ -1,4 +1,10 @@
-## ADDED Requirements
+# eval-snapshot Specification
+
+## Purpose
+The local copy of assistant trace metadata and judge scores that `eval` polls from Langfuse. Batches, feedback ownership,
+behaviour joins and A/B guardrails read it instead of Langfuse.
+
+## Requirements
 
 ### Requirement: Every assistant trace is snapshotted
 
@@ -16,12 +22,12 @@ behaviour joins, batch sampling and A/B guardrails read this snapshot, never Lan
 #### Scenario: ES-01 Every assistant trace gets a snapshot row
 - **WHEN** Langfuse holds three traces tagged `assistant` (one also tagged `synthetic`, two real) and a poll cycle completes
 - **THEN** `eval_trace_snapshots` holds three rows, each with the eleven pinned fields populated from the trace (the synthetic row has an empty HMAC user id; `question_hash` is a 64-char hex digest) and no question text, answer, card or context column exists on the table
-- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotEveryAssistantTrace`
+- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotEveryAssistantTrace_ES01`
 
 #### Scenario: ES-02 Polling again does not duplicate
 - **WHEN** the same trace is seen by three consecutive polls
 - **THEN** exactly one snapshot row exists for its trace id
-- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotIdempotent`
+- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotIdempotent_ES02`
 
 #### Scenario: ES-03 Text is copied only for selected traces
 - **WHEN** 100 assistant traces are snapshotted, 20 are drawn into a batch and 4 gold-pool items are copied by the same CreateBatch
@@ -31,19 +37,19 @@ behaviour joins, batch sampling and A/B guardrails read this snapshot, never Lan
 #### Scenario: ES-04 A trace without optional fields is stored with unset values
 - **WHEN** a trace has no tag `arm:<id>`, no token cost and no latency
 - **THEN** the snapshot row holds NULL arm, token_cost and latency_ms and `guard_verdict` `none`
-- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotOptionalFieldsNull`
+- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotOptionalFieldsNull_ES04`
 
 #### Scenario: ES-05 A changed judge score replaces the earlier one
 - **WHEN** a judge score on a snapshotted trace changes from pass to fail in Langfuse between two polls
 - **THEN** after the second poll `eval_judge_scores` holds one row for that trace and judge with verdict fail
-- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestJudgeScoresRefreshedEachPoll`
+- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestJudgeScoresRefreshedEachPoll_ES05`
 
 #### Scenario: ES-06 A trace without request_id is skipped
 - **WHEN** a trace tagged `assistant` has no metadata `request_id`
 - **THEN** no snapshot row is stored for it, `eval_snapshot_skipped_total{reason="no_request_id"}` increases by 1 and the other traces of the page are stored
-- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotSkipsTraceWithoutRequestID`
+- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotSkipsTraceWithoutRequestID_ES06`
 
 #### Scenario: ES-07 A poll failure leaves the snapshot intact
 - **WHEN** Langfuse returns an error during a poll cycle after 10 rows are stored
 - **THEN** the 10 rows are unchanged, `eval_langfuse_poll_errors_total` increases by 1 and the next cycle runs
-- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows`
+- **VERIFIED BY**: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows_ES07`

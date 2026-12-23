@@ -35,5 +35,4 @@ Two tracks with disjoint write sets: the code track (platform-langfuse, platform
 - [x] 2.3 Run the whole `llm_judge.feature` lane and record the date in `platform-langfuse/FEATURES.yaml` notes (the e2e-author edits it). Scenarios: all above.
 - [x] 2.4 2026-12-23: carry the eight scenario names that `add-langfuse-llm-observability` put in the main spec, with the
   pass/fail text where the numeric one no longer holds, so that archiving loses no scenario.
-  The owner approved archiving on 2026-12-23 but has not yet confirmed this added text; the digest approved in
-  `plans/llm-eval-platform/LOCK.md` predates it.
+  The owner confirmed this added text on 2026-12-23; the digest approved in `plans/llm-eval-platform/LOCK.md` predates it.
