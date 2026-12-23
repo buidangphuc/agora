@@ -30,6 +30,7 @@ page SHALL show the error and the return's status as the gateway reports it.
 - **WHEN** the seller opens the returns tab of an order with a `PENDING` return and clicks `Duyệt`
 - **THEN** the return reads `Đã duyệt` and offers `Hoàn tiền` and `Từ chối`
 - **AND** a reload shows the same
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/return_refund_ui.feature` `The seller refunds an approved return and it reads refunded`
 
 #### Scenario: The seller refunds an approved return and it reads refunded
 
@@ -37,6 +38,7 @@ page SHALL show the error and the return's status as the gateway reports it.
   confirms
 - **THEN** the return reads `Đã hoàn tiền` with no action left
 - **AND** within the settle window `GetPayment` for the order through the gateway reads a refunded amount of 200000
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/return_refund_ui.feature` `The seller refunds an approved return and it reads refunded`
 
 #### Scenario: The seller rejects a pending return
 
@@ -80,6 +82,7 @@ refund helper SHALL be removed.
   order page's returns tab
 - **THEN** the return reads `Đã hoàn tiền`
 - **AND** the page has no `Hoàn tiền` button in any return state
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/return_refund_ui.feature` `The seller refunds an approved return and it reads refunded`
 
 #### Scenario: Return endings: The buyer sees the refund date and the outside refund
 

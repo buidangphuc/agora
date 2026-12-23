@@ -1282,14 +1282,16 @@ features:
       - And "b1" requests the return "R1" of 200000
       - And the seller approves the return "R1"
       - When the seller opens the returns tab of the order
-      - Then the return "R1" reads "Đã duyệt" and offers the actions "Từ chối"
-      - 'And the return "R1" shows the message "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống."'
+      - Then the return "R1" reads "Đã duyệt" and offers the actions "Đã hoàn tiền ngoài hệ thống, Từ chối"
+      - When the seller clicks "Đã hoàn tiền ngoài hệ thống" on the return "R1" and confirms
+      - Then the return "R1" reads "Đã hoàn tiền ngoài hệ thống" and offers the actions ""
     tags: [seller]
     status: not-testable
     tests:
       unit:
         - "apps/seller/src/app/seller/orders/[id]/page.test.tsx::shows an approved COD return as handled outside the system, without a refund button"
-        - "apps/seller/src/features/seller/SellerReturns.test.tsx::shows the COD message and no Hoàn tiền for an unpaid-online order"
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::closes an approved COD return as refunded outside the system"
+        - "apps/seller/src/features/seller/returnActions.test.ts::calls updateReturnStatus only, then revalidates"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-refunding-a-return-that-is-no-longer-approved-shows-the-erro
@@ -6262,3 +6264,22 @@ features:
     tags: [frontend-quality, unit]
     status: not-testable
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/seller/src/features/listing/actions.test.ts` `an unknown save error returns the generic message, never err.message`. Unit level; no e2e scenario."
+
+  - id: frontend.return-endings-the-seller-sees-when-the-system-refunds-an-approved-return
+    title: "Return endings: The seller sees when the system refunds an approved return"
+    persona: seller
+    priority: P1
+    summary: "Return endings: The seller sees when the system refunds an approved return (change return-endings)"
+    entry_route: "/seller/orders/{order_id}?tab=returns"
+    services: [seller, gateway, order]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the seller opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z, and one without `auto_refund_at`"
+      - "Then the first shows the date 26/12/2026 with the time 10:00 and the second shows no date"
+    tags: [seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/SellerReturns.test.tsx::shows the automatic refund date of an approved return"
+    notes: "return-endings (seller-return-refund-ui): VERIFIED BY the tests above; no e2e scenario."

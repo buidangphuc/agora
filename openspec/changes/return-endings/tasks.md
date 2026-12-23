@@ -16,16 +16,16 @@
 
 ## 3. Web
 
-- [ ] 3.1 `packages/web/contract`: status text, `mapReturn` with the date
-- [ ] 3.2 Badge maps of both apps
-- [ ] 3.3 Seller: refund date, `Đã hoàn tiền ngoài hệ thống` action in place of the COD note, server action
-- [ ] 3.4 Buyer: refund date and label
-- [ ] 3.5 FEATURES.yaml of the apps
+- [x] 3.1 `packages/web/contract`: status text, `mapReturn` with the date
+- [x] 3.2 Badge maps of both apps
+- [x] 3.3 Seller: refund date, `Đã hoàn tiền ngoài hệ thống` action in place of the COD note, server action
+- [x] 3.4 Buyer: refund date and label
+- [x] 3.5 FEATURES.yaml of the apps
 
 ## 4. e2e
 
-- [ ] 4.1 [e2e] capability: return-refund-settlement scenario: "Return endings: A silent seller's approved return reaches the buyer's payment"
-- [ ] 4.2 [e2e] capability: order-user-obligations scenario: "Return endings: A closed cash-on-delivery return is no obligation of either party"
+- [x] 4.1 [e2e] capability: return-refund-settlement scenario: "Return endings: A silent seller's approved return reaches the buyer's payment"
+- [x] 4.2 [e2e] capability: order-user-obligations scenario: "Return endings: A closed cash-on-delivery return is no obligation of either party"
 
 ## 5. Verification
 

@@ -10387,12 +10387,13 @@ features:
     acceptance:
       - "When the seller moves that return to SETTLED_OUTSIDE and the service asks for U and then for V"
       - "Then `open_returns` is 0 for both"
-    tags: [order, unit]
-    status: not-testable
+    tags: [order, user-erasure]
+    status: automated
+    covered_by: "order/user_obligations.feature::Return endings: A closed cash-on-delivery return is no obligation of either party"
     tests:
       integration:
         - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsOfReturnEndings"
-    notes: "return-endings (order-user-obligations): VERIFIED BY the tests above; no e2e scenario."
+    notes: "return-endings (order-user-obligations): e2e in order/user_obligations.feature, not run on a stack yet; the store test above is green."
 
   - id: order.return-endings-an-approval-stamps-the-refund-deadline
     title: "Return endings: An approval stamps the refund deadline"
@@ -10620,3 +10621,21 @@ features:
       integration:
         - "contexts/ordering/order/internal/store/return_endings_test.go::TestReturnEndingMatchesHowTheOrderWasPaid"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-silent-seller-s-approved-return-reaches-the-buyer-s-payment
+    title: "Return endings: A silent seller's approved return reaches the buyer's payment"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A silent seller's approved return reaches the buyer's payment (change return-endings)"
+    entry_route: "/seller/orders/{order_id}"
+    services: [order, payment, notification, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a buyer returns part of a paid order, the seller approves and does nothing, and the refund deadline passes"
+      - "Then within the settle window the payment lists one `RETURN` refund of the return amount"
+      - "And the seller has one `REFUND_DEDUCTION` for the return and the buyer has one refund notification"
+    tags: [order, fintech]
+    status: automated
+    covered_by: "order/return_refund_settlement.feature::Return endings: A silent seller's approved return reaches the buyer's payment"
+    notes: "return-endings (return-refund-settlement): e2e in order/return_refund_settlement.feature, not run on a stack yet."

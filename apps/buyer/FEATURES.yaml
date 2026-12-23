@@ -16206,3 +16206,42 @@ features:
     tags: [frontend-quality, unit]
     status: not-testable
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`. Unit level; no e2e scenario."
+
+  - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
+    title: "Return endings: The buyer sees the refund date and the outside refund"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: The buyer sees the refund date and the outside refund (change return-endings)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer, gateway, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `SETTLED_OUTSIDE` return"
+      - "Then the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã hoàn tiền ngoài hệ thống`, and neither has a refund control"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::shows the refund date and the outside refund"
+    notes: "return-endings (seller-return-refund-ui): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.return-endings-a-return-settled-outside-has-its-own-badge
+    title: "Return endings: A return settled outside has its own badge"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: A return settled outside has its own badge (change return-endings)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer, seller, gateway, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When `OrderStatusBadge` is rendered for a SETTLED_OUTSIDE return in the buyer app and in the seller app"
+      - "Then it shows the success tone with the text `Đã hoàn tiền ngoài hệ thống`, not the neutral tag of an unknown status"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
+        - "apps/seller/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
+    notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
