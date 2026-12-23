@@ -7,7 +7,7 @@ TBD - created by archiving change order-listing-sales. Update Purpose after arch
 
 ### Requirement: Sold count is paid minus cancelled-from-PAID or refunded
 
-The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose return reached REFUNDED. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
+The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose goods were refunded. An order's goods count as refunded once the sum of its REFUNDED returns reaches what the buyer paid for them: `total_amount` minus `shipping_fee`, or `total_amount` when that difference is not positive. A smaller, partial refund SHALL leave the count unchanged. The sum SHALL be read under the order row lock, so refunds settling at the same time are counted together. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
 
 #### Scenario: Payment adds the order quantity
 
@@ -23,7 +23,7 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 
 #### Scenario: Refunded return subtracts the order quantity
 
-- **GIVEN** a PAID order O with 2 units of L, `sold_count` 5, and an APPROVED return of O
+- **GIVEN** a PAID order O with 2 units of L, `sold_count` 5, and an APPROVED return of O for the value of its goods
 - **WHEN** the return moves to REFUNDED
 - **THEN** `sold_count` for L is 3
 - **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunRefundingAReturnPublishesTheReducedSoldCount`, `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_RefundedReturnSubtractsOrderQuantity`
@@ -75,6 +75,20 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 - **GIVEN** order O with lines of 1 and 3 units of L in different variants
 - **WHEN** O moves to PAID
 - **THEN** `sold_count` for L increases by 4
+
+#### Scenario: A partial refund keeps the sold count
+
+- **GIVEN** a PAID order O with 2 units of L, total 120 with 20 shipping, and two APPROVED returns of 60 and 40
+- **WHEN** the return of 60 moves to REFUNDED, and then the return of 40
+- **THEN** `sold_count` for L is unchanged and no `ListingSalesChanged` row is written after the first, and it drops by 2 after the second
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_PartialRefundKeepsTheCountUntilTheGoodsAreRefunded`
+
+#### Scenario: Concurrent partial refunds subtract once
+
+- **GIVEN** a PAID order O with 2 units of L whose two APPROVED returns together cover its goods
+- **WHEN** both returns move to REFUNDED at the same time
+- **THEN** `sold_count` for L drops by 2 exactly once
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce`
 
 ### Requirement: Sales changes are published as absolute values
 

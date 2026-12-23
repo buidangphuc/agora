@@ -26,7 +26,10 @@ caller's class may never request through that RPC (for example `Paid` or `Cancel
 rejected change SHALL leave the order unchanged. The `Pending` to `Shipped` COD rule SHALL be part of the compare-and-set
 write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderStatus`, so a non-COD `Pending` order is never
 `Shipped` by any caller or race and gets `FAILED_PRECONDITION` from both. `UpdateOrderStatus` to `Shipped` SHALL write the
-`OrderShipped` outbox row in the same transaction as the status change and SHALL create no shipment row.
+`OrderShipped` outbox row and create the shipment, with its first checkpoint and the optional tracking number as its
+`tracking_code`, in the same transaction as the status change. That request names no carrier, so the shipment's carrier
+SHALL be empty and its checkpoint SHALL name none; `CreateShipment` without a carrier SHALL use the default `SPX`.
+Orders already `Shipped` without a shipment SHALL NOT be backfilled.
 
 #### Scenario: A completed order cannot be reopened
 
@@ -65,12 +68,12 @@ write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderSt
 #### Scenario: The seller ships a paid order
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order
-- **THEN** the order is `Shipped`, exactly one `OrderShipped` outbox row exists for it and no shipment row exists
-- **VERIFIED BY**: `order` `internal/store` `TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres`
+- **THEN** the order is `Shipped`, exactly one `OrderShipped` outbox row exists for it and `GetShipmentTracking` finds its shipment by the given tracking number
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShippedStoresTheGivenTrackingCode`
 
 #### Scenario: Fulfilment: UpdateOrderStatus ships a COD order from Pending
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order
-- **THEN** the order is `Shipped` and one `OrderShipped` outbox row exists for it
+- **THEN** the order is `Shipped`, one `OrderShipped` outbox row exists for it and one shipment without a carrier exists for it
 - **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShipsCODFromPending`
 
 #### Scenario: Fulfilment: UpdateOrderStatus cannot ship an unpaid online-pay order
@@ -80,7 +83,7 @@ write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderSt
 
 #### Scenario: Fulfilment: A shipment is refused for an order already shipped through UpdateOrderStatus
 - **WHEN** the seller calls `CreateShipment` for an order already `Shipped` through `UpdateOrderStatus`
-- **THEN** the call fails with `failed_precondition`, no shipment row exists and the order has exactly one `OrderShipped` outbox row
+- **THEN** the call fails with `failed_precondition`, the first shipment is unchanged and the order has exactly one `OrderShipped` outbox row
 - **VERIFIED BY**: `order` `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
 
 #### Scenario: Fulfilment: A COD order is shipped from Pending
@@ -223,6 +226,9 @@ or from `Pending` only when the order is cash-on-delivery), insert the shipment 
 a `Pending` order that is not cash-on-delivery, it SHALL fail with `FAILED_PRECONDITION`, create no shipment and leave the
 order unchanged. A failure of the shipment insert (for example a duplicate `tracking_code`) or of the outbox write SHALL roll
 the status change back. It SHALL NOT discard a failed status write.
+`tracking_code` is optional for `CreateShipment` and `UpdateOrderStatus`: when it is empty the shipment and the order SHALL
+store none and SHALL never carry an invented number. A present `tracking_code` SHALL be unique across shipments; a
+duplicate SHALL fail with `ALREADY_EXISTS` from both RPCs and leave the order unshipped.
 
 #### Scenario: Shipping a cancelled order is refused
 
@@ -235,10 +241,25 @@ the status change back. It SHALL NOT discard a failed status write.
 - **THEN** the order is `Shipped`, `tracking_code` is returned, and `GetShipmentTracking` by order id returns the shipment with one checkpoint
 - **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PaidOrderShips`
 
+#### Scenario: Fulfilment: CreateShipment without a carrier uses the default
+- **WHEN** the seller calls `CreateShipment` without a carrier for their `Paid` order
+- **THEN** the shipment's carrier is `SPX` and its first checkpoint names it
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`
+
 #### Scenario: Fulfilment: A non-seller cannot create a shipment
 - **WHEN** a buyer who is not the order's seller and not an admin calls `CreateShipment`
 - **THEN** the call fails with `permission_denied` and the order is unchanged
 - **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentStrangerDenied`
+
+#### Scenario: Fulfilment: Shipping without a tracking code stores none
+- **WHEN** the seller ships two `Paid` orders without a tracking code, one through `CreateShipment` and one through `UpdateOrderStatus`
+- **THEN** both orders are `Shipped`, each has a shipment, and no shipment or order has a tracking code
+- **VERIFIED BY**: `order` `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`
+
+#### Scenario: Fulfilment: The tracking code is optional in the database
+- **WHEN** shipments with and without a tracking code are stored for an order
+- **THEN** several shipments without a tracking code are accepted and a second shipment with an existing code is rejected
+- **VERIFIED BY**: `order` `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`
 
 ### Requirement: A cash-on-delivery order's vouchers are committed when it completes
 

@@ -31,7 +31,7 @@ Defines multi-select on the seller order list, bulk shipping of up to 50 selecte
 
 ### Requirement: Bulk ship moves each selected order to SHIPPED and reports per-order results
 
-Confirming "Gửi hàng loạt" SHALL call `OrderService.UpdateOrderStatus` once per selected order with status SHIPPED and the optional tracking number typed for that order (trimmed; omitted when empty), with at most 4 calls in flight. The result list SHALL show one row per order with success or a fixed Vietnamese reason mapped from the Connect code. A failure of one order SHALL NOT stop or roll back the others. Orders that succeeded SHALL leave the selection; failed orders SHALL stay selected. The seller app SHALL NOT invent tracking numbers. The action SHALL stop starting new calls 15 s after the batch began and report each unstarted order as not attempted.
+Confirming "Gửi hàng loạt" SHALL call `OrderService.UpdateOrderStatus` once per selected order with status SHIPPED and the optional tracking number typed for that order (trimmed; omitted when empty), with at most 4 calls in flight. The result list SHALL show one row per order with success or a fixed Vietnamese reason mapped from the Connect code. A failure of one order SHALL NOT stop or roll back the others. Orders that succeeded SHALL leave the selection; failed orders SHALL stay selected. Neither the seller app nor `order` SHALL invent tracking numbers. A tracking number already used by another shipment SHALL fail only its own row. The action SHALL stop starting new calls 15 s after the batch began and report each unstarted order as not attempted.
 
 #### Scenario: Bulk ship: three paid orders ship with tracking numbers
 - **WHEN** the seller selects 3 PAID orders, types tracking numbers "T1" and "T2" for the first two and leaves the third empty, and confirms
@@ -67,6 +67,11 @@ Confirming "Gửi hàng loạt" SHALL call `OrderService.UpdateOrderStatus` once
 - **WHEN** `UpdateOrderStatus` answers UNAVAILABLE for every order of a batch of 2
 - **THEN** both rows show "Dịch vụ đơn hàng đang bận" and the modal stays open with the retry option
 - **VERIFIED BY**: `apps/seller/src/features/order/actions.test.ts` `unavailable maps to a busy reason`
+
+#### Scenario: Bulk ship: a tracking number already in use fails only its row
+- **WHEN** `UpdateOrderStatus` answers ALREADY_EXISTS for one order of a batch
+- **THEN** that row shows "Mã vận đơn đã được dùng cho đơn khác" and the other orders are shipped
+- **VERIFIED BY**: `apps/seller/src/features/order/actions.test.ts` `duplicate tracking number is explained per row`
 
 ### Requirement: The bulk ship action validates and authorises before any upstream call
 
