@@ -40,7 +40,7 @@ type auditCall struct {
 	Amount                        int64
 }
 
-// fakeAudit is the auditx.Writer at the true external boundary (team-audit).
+// fakeAudit is the auditx.Writer at the true external boundary (the audit service).
 type fakeAudit struct {
 	log    *callLog
 	mu     sync.Mutex

@@ -53,7 +53,7 @@ The root `Makefile` and `packages/go/.golangci.yml` SHALL be the only copies of 
 ### Requirement: The Go service template follows ADR-0016
 
 **Reason**: The template duplicated a live service and drifted from it.
-**Migration**: The `new-go-service` skill copies `team-audit`, whose own layout tests hold it to ADR-0016.
+**Migration**: The `new-go-service` skill copies `audit`, whose own layout tests hold it to ADR-0016.
 
 ### Requirement: The SDK is a tagged Go module that services require
 
@@ -68,4 +68,4 @@ The root `Makefile` and `packages/go/.golangci.yml` SHALL be the only copies of 
 ### Requirement: The service template leaves time for closers
 
 **Reason**: The template is deleted, with the test that read its `internal/app/app.go`.
-**Migration**: A new service copies `team-audit`, whose `internal/app` gives the gRPC drain half of the shutdown grace and leaves the rest to the closers.
+**Migration**: A new service copies `audit`, whose `internal/app` gives the gRPC drain half of the shutdown grace and leaves the rest to the closers.

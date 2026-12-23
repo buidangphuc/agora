@@ -7,7 +7,7 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 
 ### Requirement: Force-failing a saga is audited
 
-`OrderService.ForceFailSaga` SHALL, after authorization (`admin` and `order.admin`), validation of `order_id` and `fail_step`, and loading the order, write one team-audit event before cancelling the order. The event SHALL have `action=order.force_fail`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `fail_step` ("payment", "shipping", or "unspecified" when empty). If the audit write fails or times out, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
+`OrderService.ForceFailSaga` SHALL, after authorization (`admin` and `order.admin`), validation of `order_id` and `fail_step`, and loading the order, write one `audit` event before cancelling the order. The event SHALL have `action=order.force_fail`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `fail_step` ("payment", "shipping", or "unspecified" when empty). If the audit write fails or times out, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
 
 #### Scenario: Order audit: Admin force-fails an order
 - **WHEN** an admin holding `admin` and `order.admin` calls ForceFailSaga with fail_step "payment" on a Pending order
@@ -20,7 +20,7 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 - **VERIFIED BY**: team-order `internal/rpc` `TestForceFailSagaAuditEmptyStepUnspecified`
 
 #### Scenario: Order audit: Force-fail refused while audit is down
-- **WHEN** an admin calls ForceFailSaga while team-audit is unreachable
+- **WHEN** an admin calls ForceFailSaga while `audit` is unreachable
 - **THEN** the call returns `Unavailable` and the order status read afterwards is still Pending
 - **VERIFIED BY**: team-order `internal/rpc` `TestForceFailSagaAuditDownUnavailableNoChange`
 
@@ -46,7 +46,7 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 
 ### Requirement: Admin order status updates are audited
 
-`OrderService.UpdateOrderStatus` SHALL, when the caller holds `order.admin`, write one team-audit event after validation and loading the order and before applying the transition. The event SHALL have `action=order.admin_status_update`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` keys `seller_id` (the order's seller) and `to_status` (the requested status enum name). A caller without `order.admin` (a pure seller) SHALL cause no audit call and SHALL be unaffected by team-audit availability. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
+`OrderService.UpdateOrderStatus` SHALL, when the caller holds `order.admin`, write one `audit` event after validation and loading the order and before applying the transition. The event SHALL have `action=order.admin_status_update`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` keys `seller_id` (the order's seller) and `to_status` (the requested status enum name). A caller without `order.admin` (a pure seller) SHALL cause no audit call and SHALL be unaffected by `audit` availability. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the order SHALL be unchanged.
 
 #### Scenario: Order audit: Admin ships a seller's order
 - **WHEN** an admin with `order.admin` calls UpdateOrderStatus to Shipped on a Paid order owned by seller "sa"
@@ -54,7 +54,7 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Seller updates their own order unaudited
-- **WHEN** the seller calls UpdateOrderStatus to Shipped on their own Paid order while team-audit is unreachable
+- **WHEN** the seller calls UpdateOrderStatus to Shipped on their own Paid order while `audit` is unreachable
 - **THEN** the call succeeds, the order is Shipped and zero audit calls are made
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusSellerNotAudited`
 
@@ -64,7 +64,7 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusOrderAdminSellerIsAudited`
 
 #### Scenario: Order audit: Status update refused while audit is down
-- **WHEN** an admin calls UpdateOrderStatus to Shipped on a Paid order while team-audit is unreachable
+- **WHEN** an admin calls UpdateOrderStatus to Shipped on a Paid order while `audit` is unreachable
 - **THEN** the call returns `Unavailable` and the order status read afterwards is still Paid
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusAuditDownUnavailableNoChange`
 
@@ -85,7 +85,7 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 
 ### Requirement: Admin return status updates are audited
 
-`OrderService.UpdateReturnStatus` SHALL, when the caller holds `order.admin`, write one team-audit event after validation and loading the return request and before applying the transition. The event SHALL have `action=return.admin_status_update`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the caller's user id and `metadata` keys `order_id` and `to_status` (the requested return status enum name). A caller without `order.admin` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the return request SHALL be unchanged and no `ReturnRefunded` fact SHALL be emitted.
+`OrderService.UpdateReturnStatus` SHALL, when the caller holds `order.admin`, write one `audit` event after validation and loading the return request and before applying the transition. The event SHALL have `action=return.admin_status_update`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the caller's user id and `metadata` keys `order_id` and `to_status` (the requested return status enum name). A caller without `order.admin` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and the return request SHALL be unchanged and no `ReturnRefunded` fact SHALL be emitted.
 
 #### Scenario: Order audit: Admin approves a return
 - **WHEN** an admin with `order.admin` calls UpdateReturnStatus to Approved on a Requested return of order "o-1"
@@ -93,12 +93,12 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateReturnStatusAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Seller updates their own return unaudited
-- **WHEN** the seller calls UpdateReturnStatus to Approved on a return of their own order while team-audit is unreachable
+- **WHEN** the seller calls UpdateReturnStatus to Approved on a return of their own order while `audit` is unreachable
 - **THEN** the call succeeds and zero audit calls are made
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateReturnStatusSellerNotAudited`
 
 #### Scenario: Order audit: Return update refused while audit is down
-- **WHEN** an admin calls UpdateReturnStatus to Refunded on an Approved return while team-audit is unreachable
+- **WHEN** an admin calls UpdateReturnStatus to Refunded on an Approved return while `audit` is unreachable
 - **THEN** the call returns `Unavailable`, the return stays Approved and no ReturnRefunded event is enqueued
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateReturnStatusAuditDownUnavailableNoChange`
 
@@ -119,7 +119,7 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 
 ### Requirement: Admin shipment creation is audited
 
-`OrderService.CreateShipment` SHALL, when the caller holds `order.admin`, write one team-audit event after validation and loading the order and before creating the shipment. The event SHALL have `action=shipment.admin_create`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `carrier` (the effective carrier, "SPX" when empty, truncated to 64 runes). The tracking code SHALL NOT be recorded. A caller without `order.admin` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and no shipment SHALL be created.
+`OrderService.CreateShipment` SHALL, when the caller holds `order.admin`, write one `audit` event after validation and loading the order and before creating the shipment. The event SHALL have `action=shipment.admin_create`, `target_type=order`, `target_id` equal to the order id, `actor_id` equal to the caller's user id and `metadata` key `carrier` (the effective carrier, "SPX" when empty, truncated to 64 runes). The tracking code SHALL NOT be recorded. A caller without `order.admin` (a pure seller) SHALL cause no audit call. When the audit write fails or times out on the admin path, the RPC SHALL return `Unavailable` and no shipment SHALL be created.
 
 #### Scenario: Order audit: Admin creates a shipment
 - **WHEN** an admin with `order.admin` calls CreateShipment with carrier "SPX" on a Paid order of seller "sa"
@@ -127,12 +127,12 @@ Admin order, return, shipment and saga actions in team-order are written to the 
 - **VERIFIED BY**: team-order `internal/rpc` `TestCreateShipmentAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Seller creates a shipment unaudited
-- **WHEN** the seller calls CreateShipment on their own Paid order while team-audit is unreachable
+- **WHEN** the seller calls CreateShipment on their own Paid order while `audit` is unreachable
 - **THEN** the call succeeds and zero audit calls are made
 - **VERIFIED BY**: team-order `internal/rpc` `TestCreateShipmentSellerNotAudited`
 
 #### Scenario: Order audit: Shipment refused while audit is down
-- **WHEN** an admin calls CreateShipment on a Paid order while team-audit is unreachable
+- **WHEN** an admin calls CreateShipment on a Paid order while `audit` is unreachable
 - **THEN** the call returns `Unavailable`, no shipment exists for the order and the order status is unchanged
 - **VERIFIED BY**: team-order `internal/rpc` `TestCreateShipmentAuditDownUnavailableNoChange`
 
@@ -166,7 +166,7 @@ team-order SHALL call `AuditService.WriteAuditEvent` through an `auditx.Writer` 
 - **VERIFIED BY**: team-order `internal/upstream` `TestAuditWriterUsesServicePrincipal`
 
 #### Scenario: Order audit: Audit call is bounded by the timeout
-- **WHEN** team-audit does not answer
+- **WHEN** `audit` does not answer
 - **THEN** the gate returns `Unavailable` within 3 seconds and the writer made exactly one attempt
 - **VERIFIED BY**: team-order `internal/upstream` `TestAuditWriterTimeoutNoRetry`
 
@@ -176,8 +176,8 @@ team-order SHALL call `AuditService.WriteAuditEvent` through an `auditx.Writer` 
 - **VERIFIED BY**: team-order `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`
 
 #### Scenario: Order audit: Config exposes the audit address
-- **WHEN** team-order loads settings with `ENV=local` and `UPSTREAM_AUDIT_ADDR` unset, then with `ENV=local` and the address set to "team-audit-svc:50066"
-- **THEN** the first load returns an error naming `UPSTREAM_AUDIT_ADDR` and the second returns `Audit.Addr` equal to "team-audit-svc:50066"
+- **WHEN** team-order loads settings with `ENV=local` and `UPSTREAM_AUDIT_ADDR` unset, then with `ENV=local` and the address set to "audit:50066"
+- **THEN** the first load returns an error naming `UPSTREAM_AUDIT_ADDR` and the second returns `Audit.Addr` equal to "audit:50066"
 - **VERIFIED BY**: team-order `internal/config` `TestUpstreamAuditConfig`
 
 #### Scenario: Order audit: Audit proto copy is current
@@ -187,7 +187,7 @@ team-order SHALL call `AuditService.WriteAuditEvent` through an `auditx.Writer` 
 
 ### Requirement: Admin order actions are visible in the audit log end to end
 
-Through the gateway with a real team-audit, each of the four audited admin actions SHALL produce exactly one event retrievable by `AuditService.QueryAuditLog` filtered by `target_type` and `target_id`, a pure seller performing the same call SHALL produce none, and while team-audit is stopped the admin action SHALL return `Unavailable` and leave the order unchanged.
+Through the gateway with a real `audit`, each of the four audited admin actions SHALL produce exactly one event retrievable by `AuditService.QueryAuditLog` filtered by `target_type` and `target_id`, a pure seller performing the same call SHALL produce none, and while `audit` is stopped the admin action SHALL return `Unavailable` and leave the order unchanged.
 
 #### Scenario: Order audit: Admin force-fail appears in the audit log end to end
 - **WHEN** the seeded admin force-fails a buyer's Pending order and then queries the audit log for target_type `order` and that order id
@@ -214,7 +214,7 @@ Through the gateway with a real team-audit, each of the four audited admin actio
 - **THEN** the order reads as Shipped and zero events are returned
 - **VERIFIED BY**: platform-e2e `features/order/admin_audit.feature` "A seller's own order update is not audited"
 
-#### Scenario: Order audit: Admin action is refused while team-audit is down end to end
+#### Scenario: Order audit: Admin action is refused while audit is down end to end
 - **WHEN** the scenario (tagged `@destructive`) calls `stop_audit`, then the seeded admin calls UpdateOrderStatus to Shipped on a seller's Paid order
 - **THEN** the call fails with `unavailable`; after `start_audit` the order read by the buyer is Paid and `assert_no_event` holds for the order
 - **VERIFIED BY**: platform-e2e `features/order/admin_audit.feature` "Admin status update is refused while audit is down"

@@ -40,7 +40,7 @@ Defined in `platform-core/packages/proto/platform/engagement/v1/engagement.proto
 
 Verified purchase (`CreateReview`): when the request has an `order_id`, the service calls `team-order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). `verified_purchase = true` requires the order's `buyer_id` to equal the caller, status `ORDER_STATUS_COMPLETED`, and the order to contain the listing. The order's `seller_id` is stored on the review. If no `order_id` is given, or the upstream call fails, the review is saved unverified (upstream errors are logged as a warning, never returned).
 
-Consumes: `team-order` `GetOrder` (gRPC), called as the service principal `service-team-engagement` (type `service`, scope `order.read`; team-order requires a principal). Also calls team-audit (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
+Consumes: `team-order` `GetOrder` (gRPC), called as the service principal `service-team-engagement` (type `service`, scope `order.read`; team-order requires a principal). Also calls `audit` (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
 
 ## 2. Events
 
@@ -54,7 +54,7 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 ## 3. Layout and data
 
-Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (team-order and team-audit clients), `internal/rpc` (gRPC handlers), `internal/events` (listing consumer and envelope builder).
+Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (team-order and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing consumer and envelope builder).
 
 Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `internal/store/migrations/0001_init.up.sql` / `.down.sql`:
 
@@ -93,7 +93,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `KAFKA_BROKERS` | required | Comma-separated seed brokers (root compose: `redpanda:9092`) |
 | `LOG_KEY_FP_SECRET` | required | HMAC secret for the `key_fp` log fields |
 | `UPSTREAM_ORDER_ADDR` | required | `team-order` gRPC address (root compose: `team-order-svc:50055`) |
-| `UPSTREAM_AUDIT_ADDR` | required | `team-audit` gRPC address; `HideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `team-audit-svc:50066`) |
+| `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
 | `KAFKA_CONSUMER_GROUP` | `team-engagement-feed` | Consumer group |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Topic; the DLQ is `<topic>.dlq` |
 | `ENGAGEMENT_EVENTS_TOPIC` | `engagement.events` | Topic the outbox relayer publishes facts to |
@@ -132,7 +132,7 @@ make migrate UNIT=team-engagement
 make run UNIT=team-engagement                                                # go run ./cmd/server
 ```
 
-`UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` must point at running `team-order` and `team-audit` instances.
+`UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` must point at running `team-order` and `audit` instances.
 
 ## 6. Build, test, lint
 

@@ -22,10 +22,10 @@ Feature: Admin KYC verification queue in the browser (admin-kyc-queue)
     And the admin clicks "Xem tài liệu 1" on the row of seller "A"
     Then the row of seller "A" shows a "Mở tài liệu" link that opens in a new tab with rel "noopener noreferrer"
     And the link expires at most 5 minutes after the click
-    And team-audit holds 1 kyc.document_view events for the submission of seller "A" by the seeded admin
+    And audit holds 1 kyc.document_view events for the submission of seller "A" by the seeded admin
     When the admin clicks "Xem tài liệu 1" on the row of seller "A"
     And the admin clicks "Xem tài liệu 2" on the row of seller "A"
-    Then team-audit holds 3 kyc.document_view events for the submission of seller "A" by the seeded admin
+    Then audit holds 3 kyc.document_view events for the submission of seller "A" by the seeded admin
 
   Scenario: KYC queue: Approve removes the row and verifies the seller
     Given seller "A" has a pending KYC submission

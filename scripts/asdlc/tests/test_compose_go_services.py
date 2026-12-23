@@ -62,7 +62,7 @@ GO_SERVICES = [
     "team-verification",
     "team-search",
     "team-search-indexer",
-    "team-audit",
+    "audit",
     "team-notification",
     "team-promotion",
     "team-payment",

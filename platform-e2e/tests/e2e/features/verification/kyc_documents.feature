@@ -40,11 +40,11 @@ Feature: KYC documents are uploaded, reviewed, listed and erased through private
     Given seller "A" is registered
     And seller "A" has a pending KYC submission
     And an admin is logged in
-    When team-audit is stopped
+    When audit is stopped
     And the admin requests document 0 of the submission of seller "A"
     Then the call fails with code "unavailable"
     And the response contains no url
-    When team-audit is started again
+    When audit is started again
 
   Scenario: Bucket is not publicly readable
     Given seller "A" is registered

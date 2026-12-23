@@ -13,8 +13,8 @@ resources:
 env:
   OUTBOX_POLL_INTERVAL: "500ms"
   UPSTREAM_ORDER_ADDR: "team-order:50055"
-  # team-audit sink: audited admin mutations fail closed (Unavailable) when unset.
-  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  # audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
 probes:
   livenessService: liveness
 migrate:

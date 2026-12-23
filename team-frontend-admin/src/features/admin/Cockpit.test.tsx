@@ -183,7 +183,7 @@ describe("CockpitView with real data", () => {
           ...REAL,
           services: [
             {
-              name: "team-audit",
+              name: "audit",
               port: 50063,
               status: "NO_DATA",
               rps: 9.9,
@@ -196,7 +196,7 @@ describe("CockpitView with real data", () => {
       />,
     );
     const row = within(screen.getByTestId("cockpit_health"))
-      .getByText("team-audit")
+      .getByText("audit")
       .closest("tr");
     expect(row).toHaveTextContent("NO_DATA");
     expect(row?.textContent).not.toContain("9.9");

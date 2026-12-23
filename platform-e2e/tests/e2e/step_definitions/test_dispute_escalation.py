@@ -2,7 +2,7 @@
 
 Black box through the gateway with real, distinct users. The DisputeResolved fact is read off
 engagement.events, the audit trail with QueryAuditLog as admin. The audit-down scenario is
-@destructive: it stops team-audit and a fixture teardown always starts it again.
+@destructive: it stops audit and a fixture teardown always starts it again.
 """
 
 from __future__ import annotations
@@ -100,13 +100,13 @@ def buyer_moves(dde: OicWorld, name: str, status: str, ruling: str) -> None:
     )
 
 
-@when("team-audit is stopped")
+@when("audit is stopped")
 def audit_stopped(dde: OicWorld) -> None:
     _docker("stop", d.audit_container())
     dde.data["audit_stopped"] = True
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_started(dde: OicWorld) -> None:
     _docker("start", d.audit_container())
     dde.data["audit_stopped"] = False

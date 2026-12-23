@@ -27,7 +27,7 @@ units:
     cluster: chart
     risk: [auth, pii]
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
     specs:
@@ -45,7 +45,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
     specs: []
   team-domain:
     path: team-domain
@@ -60,7 +60,7 @@ units:
     risk: []
     calls:
       team-ai: [UPSTREAM_AI_ADDR]
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-promotion: [UPSTREAM_PROMOTION_ADDR]
     specs:
       - inventory-reservations
@@ -96,7 +96,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-domain: [UPSTREAM_DOMAIN_ADDR]
       team-identity: [UPSTREAM_IDENTITY_ADDR]
       team-promotion: [UPSTREAM_PROMOTION_ADDR]
@@ -118,7 +118,7 @@ units:
     cluster: chart
     risk: [payment]
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-order: [UPSTREAM_ORDER_ADDR]
       team-verification: [UPSTREAM_VERIFICATION_ADDR]
     specs:
@@ -140,7 +140,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-domain: [UPSTREAM_DOMAIN_ADDR]
       team-order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
@@ -173,7 +173,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-order: [UPSTREAM_ORDER_ADDR]
     specs:
       - engagement-facts
@@ -340,10 +340,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-audit:
+  audit:
     path: contexts/audit/audit
-    target_id: audit
-    name: team-audit
+    name: audit
     kind: go
     subdomain: generic
     port: 50066
@@ -365,7 +364,7 @@ units:
     calls:
       team-ai: [UPSTREAM_AI_ADDR, UPSTREAM_RECOMMENDATION_ADDR]
       team-analytics: [UPSTREAM_ANALYTICS_ADDR]
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-chat: [UPSTREAM_CHAT_ADDR]
       team-domain: [UPSTREAM_LISTING_ADDR]
       team-engagement: [UPSTREAM_ENGAGEMENT_ADDR]

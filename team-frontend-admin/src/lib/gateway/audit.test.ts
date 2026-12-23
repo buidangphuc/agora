@@ -166,7 +166,7 @@ describe("queryAuditLog gateway wrapper", () => {
     });
   });
 
-  it("maps Unavailable and unknown errors to unavailable without leaking the message (team-audit unavailable)", async () => {
+  it("maps Unavailable and unknown errors to unavailable without leaking the message (audit unavailable)", async () => {
     stubAudit(
       vi
         .fn()

@@ -95,7 +95,7 @@ func TestGateWritesAuditBeforeStateChange(t *testing.T) {
 // Scenario: Engagement SDK: Audit failure blocks hiding a review
 func TestHideReviewAuditFailureFailsClosedOnGate(t *testing.T) {
 	f := newHideFixture(t.Context(), t)
-	f.audit.err = errors.New("team-audit down")
+	f.audit.err = errors.New("audit down")
 	err := f.svc.HideReview(context.Background(), "adm-1", f.review.ID, "spam")
 	requireAuditUnavailable(t, err)
 	if f.hiddenAt(t.Context(), t) != nil {
@@ -112,7 +112,7 @@ func TestHideReviewAuditFailureFailsClosedOnGate(t *testing.T) {
 func TestResolveDisputeAuditFailureFailsClosedOnGate(t *testing.T) {
 	f := newDisputeFixture()
 	id := f.seed(t.Context(), t, store.DisputeStatusInvestigating, "r-1")
-	f.audit.err = errors.New("team-audit down")
+	f.audit.err = errors.New("audit down")
 	_, err := f.svc.ResolveDispute(context.Background(), "adm-1", id, store.DisputeStatusResolved, buyerFavour, "x")
 	requireAuditUnavailable(t, err)
 	f.assertUntouched(t, id, store.DisputeStatusInvestigating)
@@ -127,7 +127,7 @@ func TestResolveDisputeAuditFailureFailsClosedOnGate(t *testing.T) {
 func TestResolveReportAuditFailureFailsClosedOnGate(t *testing.T) {
 	e := newRptEnv()
 	e.seedOpen("rp-1", "u1", rptListingA)
-	e.audit.err = errors.New("team-audit down")
+	e.audit.err = errors.New("audit down")
 	_, err := e.svc.ResolveReport(context.Background(), "adm-1", "rp-1", store.ReportStatusActioned, "n")
 	requireAuditUnavailable(t, err)
 	if e.repo.closes != 0 {
@@ -206,7 +206,7 @@ func (b *blockingWriter) WriteAuditEvent(ctx context.Context, _ auditx.Event) er
 	return ctx.Err()
 }
 
-// Scenario: Engagement SDK: Audit failure blocks resolving a dispute (silent team-audit)
+// Scenario: Engagement SDK: Audit failure blocks resolving a dispute (silent audit service)
 func TestResolveDisputeAuditTimeoutUnavailable(t *testing.T) {
 	log := &disputeCallLog{}
 	repo := &disputeSpyRepo{FakeDisputeRepository: storetest.NewFakeDisputeRepository(), log: log}

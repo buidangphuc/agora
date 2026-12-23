@@ -23,7 +23,7 @@ env:
   UPSTREAM_ANALYTICS_ADDR: "team-analytics.marketplace.svc:50059"
   UPSTREAM_REFERRAL_ADDR: "team-referral.marketplace.svc:50062"
   UPSTREAM_VERIFICATION_ADDR: "team-verification.marketplace.svc:50064"
-  UPSTREAM_AUDIT_ADDR: "team-audit.marketplace.svc:50066"
+  UPSTREAM_AUDIT_ADDR: "audit.marketplace.svc:50066"
   UPSTREAM_EVAL_ADDR: "team-eval.marketplace.svc:50067"
   JWKS_URL: "http://team-identity.marketplace.svc:50063/.well-known/jwks.json"
 secrets:

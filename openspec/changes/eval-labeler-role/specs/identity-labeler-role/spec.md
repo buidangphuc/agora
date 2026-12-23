@@ -182,7 +182,7 @@ is unavailable the call SHALL fail `UNAVAILABLE` and no account SHALL exist.
 
 #### Scenario: A successful call writes one audit entry
 - **WHEN** an admin calls `CreateLabeler` successfully
-- **THEN** `team-audit` holds exactly 1 event with action `labeler.create`, target_type `user`, the admin as actor and the new user id as target, recorded within 5 seconds of the call
+- **THEN** `audit` holds exactly 1 event with action `labeler.create`, target_type `user`, the admin as actor and the new user id as target, recorded within 5 seconds of the call
 
 #### Scenario: The audit entry holds no secret
 - **WHEN** the audit entry of a `CreateLabeler` call is read back

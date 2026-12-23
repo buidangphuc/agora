@@ -101,7 +101,7 @@ func TestMakefileUsesSharedFiles(t *testing.T) {
 				return err
 			}
 			if !info.IsDir() && info.Name() == name {
-				t.Errorf("%s must not exist under team-audit", p)
+				t.Errorf("%s must not exist under audit", p)
 			}
 			return nil
 		})

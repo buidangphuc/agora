@@ -13,7 +13,7 @@
 ## Dependencies
 - upstream `team-ai` (`UPSTREAM_AI_ADDR=team-ai:50060`)
 - upstream `team-analytics` (`UPSTREAM_ANALYTICS_ADDR=team-analytics:50059`)
-- upstream `team-audit` (`UPSTREAM_AUDIT_ADDR=team-audit:50066`)
+- upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
 - upstream `team-chat` (`UPSTREAM_CHAT_ADDR=team-chat:50057`)
 - upstream `team-engagement` (`UPSTREAM_ENGAGEMENT_ADDR=team-engagement:50054`)
 - upstream `team-eval` (`UPSTREAM_EVAL_ADDR=team-eval:50067`)

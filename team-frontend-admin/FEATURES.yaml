@@ -420,7 +420,7 @@ features:
     summary: "Anonymous browser visit"
     entry_route: /admin/audit
     related_routes: [/login]
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: guest
     acceptance:
@@ -475,7 +475,7 @@ features:
     priority: P2
     summary: "A buyer opening the page in the browser is refused"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: buyer
     acceptance:
@@ -576,7 +576,7 @@ features:
     priority: P2
     summary: "Seeded events paginate end to end"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -689,7 +689,7 @@ features:
     priority: P2
     summary: "Filtering by target narrows the list"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -708,7 +708,7 @@ features:
     priority: P2
     summary: "Filtering by action and actor"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -727,7 +727,7 @@ features:
     priority: P2
     summary: "Day edge in Vietnam time"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -746,7 +746,7 @@ features:
     priority: P2
     summary: "Date range excludes events outside it"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -789,7 +789,7 @@ features:
     priority: P2
     summary: "End date before start date in the browser"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -814,14 +814,14 @@ features:
     status: not-testable
     notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/app/admin/audit/page.test.tsx` `maps a rejected cursor to unavailable`"
 
-  - id: frontend-audit-viewer.team-audit-unavailable
-    title: "team-audit unavailable"
+  - id: frontend-audit-viewer.audit-unavailable
+    title: "audit unavailable"
     persona: admin
     priority: P2
     entry_route: /admin/audit
     services: [team-frontend-admin]
     acceptance:
-      - "team-audit unavailable"
+      - "audit unavailable"
     tags: [audit, unit]
     status: not-testable
     notes: "frontend-audit-viewer: unit-verified, not producible end to end (mocked gateway codes / pure parsing / component props). Verified by: `team-frontend-admin/src/lib/gateway/{m}.test.ts` `maps Unavailable and unknown errors to unavailable`; `team-frontend-admin/src/app/admin/audit/page.test.tsx` `shows the unavailable message, no raw error, no table`"
@@ -845,7 +845,7 @@ features:
     summary: "Following the cockpit link"
     entry_route: /admin/cockpit
     related_routes: [/admin/audit]
-    services: [team-frontend-admin, team-gateway, team-audit]
+    services: [team-frontend-admin, team-gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -1290,7 +1290,7 @@ features:
     entry_route: /admin/users
     services: [team-frontend-admin, team-identity, team-gateway]
     acceptance:
-      - "When `SetUserStatus` answers `Unavailable` because team-audit is down"
+      - "When `SetUserStatus` answers `Unavailable` because audit is down"
       - "Then the page shows \"Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau.\" and never shows the success message"
     tags: [admin, enforcement]
     status: not-testable
@@ -1363,7 +1363,7 @@ features:
     entry_route: /admin/users
     services: [team-frontend-admin, team-identity, team-gateway]
     acceptance:
-      - "When team-audit is stopped and an admin suspends a fresh buyer"
+      - "When audit is stopped and an admin suspends a fresh buyer"
       - "Then the page shows \"Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau.\" and the buyer can still log in"
     tags: [admin, enforcement]
     status: not-testable
@@ -1855,8 +1855,8 @@ features:
     - team-domain
     - team-engagement
     acceptance:
-    - When team-audit is stopped and an admin approves a flagged listing in the browser
-    - Then the dialog or banner shows the audit message and, after team-audit restarts, the listing is still in the queue
+    - When audit is stopped and an admin approves a flagged listing in the browser
+    - Then the dialog or banner shows the audit message and, after audit restarts, the listing is still in the queue
     tags:
     - admin
     - moderation
@@ -2177,8 +2177,8 @@ features:
     - team-domain
     - team-engagement
     acceptance:
-    - When team-audit is stopped and an admin closes a report in the browser
-    - Then the dialog shows the audit message and the report is still OPEN after team-audit restarts
+    - When audit is stopped and an admin closes a report in the browser
+    - Then the dialog shows the audit message and the report is still OPEN after audit restarts
     tags:
     - admin
     - moderation
@@ -3433,7 +3433,7 @@ features:
     priority: P1
     summary: "Anonymous visitor is redirected to login"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3454,7 +3454,7 @@ features:
     priority: P1
     summary: "Non-admin sees the 403 result"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3507,7 +3507,7 @@ features:
     priority: P1
     summary: "Tab appears next to the existing tabs"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3525,7 +3525,7 @@ features:
     priority: P1
     summary: "Pending submissions are listed oldest first"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3543,7 +3543,7 @@ features:
     priority: P1
     summary: "Page boundary at 20 rows"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3580,7 +3580,7 @@ features:
     priority: P1
     summary: "Empty queue"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3601,7 +3601,7 @@ features:
     priority: P1
     summary: "Decided submissions are reachable through the filter"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3639,7 +3639,7 @@ features:
     priority: P1
     summary: "Viewing a document reveals a 5-minute link and writes the audit entry"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3657,7 +3657,7 @@ features:
     priority: P1
     summary: "Each view is a separate audited call"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3675,7 +3675,7 @@ features:
     priority: P1
     summary: "No document URL is present before the click"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3696,7 +3696,7 @@ features:
     priority: P1
     summary: "Audit store down fails closed"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3718,7 +3718,7 @@ features:
     priority: P1
     summary: "Document button count matches the document count"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3773,7 +3773,7 @@ features:
     priority: P1
     summary: "Approve removes the row and verifies the seller"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3791,7 +3791,7 @@ features:
     priority: P1
     summary: "Reject with a reason code"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3809,7 +3809,7 @@ features:
     priority: P1
     summary: "Reject without a reason is blocked"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3846,7 +3846,7 @@ features:
     priority: P1
     summary: "Reviewing your own submission is refused"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3884,7 +3884,7 @@ features:
     priority: P1
     summary: "Second decision on the same submission fails"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -3906,7 +3906,7 @@ features:
     priority: P1
     summary: "Review failure leaves the row unchanged"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, team-audit]
+    services: [team-frontend-admin, team-gateway, team-verification, audit]
     preconditions:
       login: admin
     api:
@@ -4511,7 +4511,7 @@ features:
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
     entry_route: /admin/eval/labelers
-    services: [team-frontend-admin, team-gateway, team-identity, team-audit]
+    services: [team-frontend-admin, team-gateway, team-identity, audit]
     preconditions:
       login: admin
     acceptance:
@@ -4527,7 +4527,7 @@ features:
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
     entry_route: /admin/eval/labelers
-    services: [team-frontend-admin, team-gateway, team-identity, team-audit]
+    services: [team-frontend-admin, team-gateway, team-identity, audit]
     preconditions:
       login: admin
     acceptance:

@@ -10,7 +10,7 @@ Feature: Admin voucher screens in the browser (promotion-admin-vouchers)
     Given the seeded admin for the voucher admin checks
     And an admin is signed in the admin app
     And the admin has the create form filled with a fresh code
-    And team-audit is stopped for the voucher admin checks
+    And audit is stopped for the voucher admin checks
     When the admin submits the form
     Then the admin app shows "audit is down, nothing created"
 

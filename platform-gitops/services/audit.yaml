@@ -1,4 +1,4 @@
-name: team-audit
+name: audit
 containerPort: 50066
 service:
   port: 50066

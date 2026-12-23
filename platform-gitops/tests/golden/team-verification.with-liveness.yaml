@@ -93,7 +93,7 @@ spec:
             - name: STORAGE_ENDPOINT
               value: "minio:9000"
             - name: UPSTREAM_AUDIT_ADDR
-              value: "team-audit:50066"
+              value: "audit:50066"
           readinessProbe:
             grpc:
               port: 50064

@@ -155,7 +155,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 
 ### Requirement: A ruling is audited first and announced once
 
-`ResolveDispute` SHALL write the team-audit event `dispute.resolve` before it changes the dispute, with the existing metadata plus `ruling` (`buyer_favour`, `seller_favour` or empty) and `return_id` (empty when none), and SHALL fail closed with `UNAVAILABLE`. When the dispute reaches RESOLVED or REJECTED, the same database transaction that updates the status SHALL write exactly one `DisputeResolved` fact (`dispute_id`, `order_id`, `return_id`, `status`, `ruling`, `resolver_id` = the admin's user id from the verified Principal, `resolved_at`) to the outbox, relayed to `engagement.events` with key = dispute id. No `DisputeResolved` SHALL be written for INVESTIGATING.
+`ResolveDispute` SHALL write the `audit` event `dispute.resolve` before it changes the dispute, with the existing metadata plus `ruling` (`buyer_favour`, `seller_favour` or empty) and `return_id` (empty when none), and SHALL fail closed with `UNAVAILABLE`. When the dispute reaches RESOLVED or REJECTED, the same database transaction that updates the status SHALL write exactly one `DisputeResolved` fact (`dispute_id`, `order_id`, `return_id`, `status`, `ruling`, `resolver_id` = the admin's user id from the verified Principal, `resolved_at`) to the outbox, relayed to `engagement.events` with key = dispute id. No `DisputeResolved` SHALL be written for INVESTIGATING.
 
 #### Scenario: Dispute escalation: Buyer-favour ruling writes the audit event and one fact
 - **WHEN** admin "adm-1" resolves INVESTIGATING dispute "d-1" (order "o-1", return "r-1") with status RESOLVED and ruling BUYER_FAVOUR
@@ -178,7 +178,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 - **VERIFIED BY**: team-engagement `internal/service` `TestResolveDisputeAuditBeforeUpdateAndEvent`
 
 #### Scenario: Dispute escalation: Audit down blocks the ruling
-- **WHEN** team-audit is down or `UPSTREAM_AUDIT_ADDR` is unset during ResolveDispute on an INVESTIGATING dispute
+- **WHEN** `audit` is down or `UPSTREAM_AUDIT_ADDR` is unset during ResolveDispute on an INVESTIGATING dispute
 - **THEN** the call returns `UNAVAILABLE`, the status stays INVESTIGATING and 0 DisputeResolved rows are written
 - **VERIFIED BY**: team-engagement `internal/service` `TestResolveDisputeAuditDownNoEvent`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Audit down blocks the ruling"
 
@@ -267,7 +267,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 
 ### Requirement: Dispute escalation works end to end
 
-With the q10 compose overlay (short seller answer time) and the e2e stack running team-order, team-engagement, team-audit and Kafka, a buyer SHALL be able to escalate a rejected return and an admin SHALL be able to work the dispute to a ruling through the gateway.
+With the q10 compose overlay (short seller answer time) and the e2e stack running team-order, team-engagement, `audit` and Kafka, a buyer SHALL be able to escalate a rejected return and an admin SHALL be able to work the dispute to a ruling through the gateway.
 
 #### Scenario: Dispute escalation: Rejected return to resolved dispute end to end
 - **WHEN** a buyer's return is rejected by the seller, the buyer escalates it, and an admin moves the dispute to INVESTIGATING and then to RESOLVED with ruling BUYER_FAVOUR through the gateway

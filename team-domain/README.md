@@ -19,7 +19,7 @@ Served: `platform.listing.v1.ListingService` (`platform-core/packages/proto/plat
 | `GetStorefront`, `BatchGetStorefronts` | `listing.read` | batch max 100 ids, else `InvalidArgument` |
 | `CreateBundle` | `listing.write` | owner-scoped; 2 to 10 distinct own non-variant listings, price above 0 and below their sum (foreign or unknown listing: PermissionDenied; other rule breaks: InvalidArgument) |
 | `GetBundle`, `ListBundlesBySeller` | `listing.read` | |
-| `ModerateListing`, `ListModerationQueue` | `admin` scope (`PermissionDenied` with `missing scope` otherwise). `ModerateListing` writes a `listing.moderate` audit entry first (`Unavailable` with no change and the message `audit trail unavailable` if team-audit is down) |
+| `ModerateListing`, `ListModerationQueue` | `admin` scope (`PermissionDenied` with `missing scope` otherwise). `ModerateListing` writes a `listing.moderate` audit entry first (`Unavailable` with no change and the message `audit trail unavailable` if `audit` is down) |
 | `ReserveStock`, `ReleaseStock`, `CommitReservation` | **SERVICE principal** (type `service`) holding `listing.write` | internal RPCs; team-order calls them as `service-team-order`. A user, even a seller with the scope, gets `PermissionDenied` |
 
 Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → committed | released`, `committed → released`. Only `active` reservations expire; stock is restored once, when a reservation becomes `released`, by the quantity stored on it.
@@ -30,7 +30,7 @@ Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → com
 
 Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true`.
 
-Callers (root compose): `team-gateway` (`UPSTREAM_LISTING_ADDR`), `team-order`, `team-promotion` and `team-notification` (`UPSTREAM_DOMAIN_ADDR`). Upstream calls: team-audit (`UPSTREAM_AUDIT_ADDR`), team-ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and team-promotion `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-team-domain`, scope `promotion.read`, fails closed).
+Callers (root compose): `team-gateway` (`UPSTREAM_LISTING_ADDR`), `team-order`, `team-promotion` and `team-notification` (`UPSTREAM_DOMAIN_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), team-ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and team-promotion `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-team-domain`, scope `promotion.read`, fails closed).
 
 ## Events
 
@@ -97,7 +97,7 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `OUTBOX_MAX_ATTEMPTS` | `10` |
 | `RESERVATION_TTL` | `15m` (Go duration): how long an uncommitted (`active`) reservation holds stock before the sweeper restores it |
 | `RESERVATION_SWEEP_INTERVAL` | `1m` (Go duration): sweeper period |
-| `UPSTREAM_AUDIT_ADDR` | empty: team-audit gRPC address. Admin listing update/delete are audited (`listing.admin_update` / `listing.admin_delete`) before applying and fail closed with `Unavailable` when audit is unset or down; owner writes are never audited |
+| `UPSTREAM_AUDIT_ADDR` | empty: `audit` gRPC address. Admin listing update/delete are audited (`listing.admin_update` / `listing.admin_delete`) before applying and fail closed with `Unavailable` when audit is unset or down; owner writes are never audited |
 | `UPSTREAM_CALL_TIMEOUT_SECONDS` | `2`: per-call audit timeout, single attempt |
 | `UPSTREAM_AI_ADDR` | empty: team-ai gRPC address for listing auto-screening (`ScreenListing`, service principal `ai.classify`). Empty fails safe: no verdict, never ALLOW |
 | `UPSTREAM_PROMOTION_ADDR` | required: team-promotion gRPC address; `SubscriptionService.GetEntitlements` (service principal) supplies the seller plan limits `max_listings` / `featured_listings` (`-1` = unlimited). Malformed limits or a call over 2 s fail closed with `Unavailable` |

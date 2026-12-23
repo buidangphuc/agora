@@ -166,7 +166,7 @@ describe("AuditLogView", () => {
     expect(screen.getByLabelText("Đến ngày")).toHaveValue("2026-10-01");
   });
 
-  it("shows the unavailable alert and no table (team-audit unavailable)", () => {
+  it("shows the unavailable alert and no table (audit unavailable)", () => {
     render(<AuditLogView {...base} events={[]} error="unavailable" />);
     expect(
       within(screen.getByRole("alert")).getByText(

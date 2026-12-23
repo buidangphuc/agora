@@ -9,7 +9,7 @@ resulting status and verified-badge flag.
 Status: deployed in the root compose stack. Only an opaque `doc_ref` string (storage key) is
 stored, never real document bytes. The service always uses Postgres; there is no memory mode.
 
-Layout: `cmd/server` (config load, `migrate up` subcommand) -> `internal/app` (wiring: logx, otelx, healthx, mockdata, postgres, auditx, grpcx, lifecycle) -> `internal/rpc` -> `internal/verification` -> `internal/store`; `internal/upstream` adapts team-audit to `auditx.Writer`.
+Layout: `cmd/server` (config load, `migrate up` subcommand) -> `internal/app` (wiring: logx, otelx, healthx, mockdata, postgres, auditx, grpcx, lifecycle) -> `internal/rpc` -> `internal/verification` -> `internal/store`; `internal/upstream` adapts `audit` to `auditx.Writer`.
 
 ## Contract
 
@@ -39,13 +39,13 @@ Behavior notes:
 - Status is that of the user's latest submission (by `created_at`).
 - gRPC health (`grpc.health.v1`) is always enabled: the overall status is readiness (follows the database), the `liveness` service does not depend on the database. Server reflection is off unless `GRPC_REFLECTION_ENABLED=true` in a local or test `ENV`.
 
-Consumes: team-audit (`WriteAuditEvent`, service principal `service-team-verification` with scope
+Consumes: `audit` (`WriteAuditEvent`, service principal `service-team-verification` with scope
 `audit.write`, single attempt bounded to 2 s by `auditx.Gate`).
 
 `ReviewKyc` writes a `kyc.review` audit event (target `kyc_submission`, metadata `decision` and
 `user_id`) after validation and before the decision is applied. It fails closed: any audit error,
 returns `Unavailable` ("audit trail unavailable") and leaves the submission `PENDING`. `UPSTREAM_AUDIT_ADDR` is required in every ENV: boot fails without it.
-Submit and status do not depend on team-audit.
+Submit and status do not depend on `audit`.
 
 ## Events
 
@@ -86,7 +86,7 @@ The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and 
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between NOT_SERVING and stop |
 | `DATABASE_URL` | none | Required. Postgres DSN; an unreachable database fails boot |
 | `DB_MAX_CONNS` | `10` | Postgres pool size |
-| `UPSTREAM_AUDIT_ADDR` | none | Required. team-audit gRPC address |
+| `UPSTREAM_AUDIT_ADDR` | none | Required. `audit` gRPC address |
 | `MOCK_DATA` | empty | Mock-data adapters; the service has none, so any value fails boot (refused in strict ENV) |
 | `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | none | Required. MinIO bucket holding KYC documents |
 | `STORAGE_REGION`, `STORAGE_USE_SSL` | `us-east-1`, `false` | Storage region and TLS |

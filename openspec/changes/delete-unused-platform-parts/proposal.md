@@ -8,7 +8,7 @@ without checking anything when its base ref was missing.
 ## What Changes
 
 - The service templates, unused tools and pre-push hook of `platform-core`, `deploy/docs`, two stale architecture
-  documents and the Sonar config are deleted. `new-go-service` copies `team-audit`.
+  documents and the Sonar config are deleted. `new-go-service` copies `audit`.
 - One root `Makefile` replaces `platform-core/Makefile`, `platform-core/make/go-service.mk` and the 16 Makefiles of the Go
   services. A unit target takes `UNIT=<directory>`; the contract targets are `contract-lint`, `contract-breaking`,
   `contract-proto` and `contract-check`. The targets that only wrapped `docker compose` are dropped.

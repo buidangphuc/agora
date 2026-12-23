@@ -1,6 +1,6 @@
 ## 1. Code track (tests first, then code)
 
-- [x] 1.1 Scaffold `team-eval` from the team-audit layout: go.mod (go-sdk v1 tag), cmd/server, internal/{app,config,store,rpc}, Dockerfile (non-root), Makefile, buf.gen.yaml consuming `platform/eval/v1` stubs; startup tests (EO-16, EO-17)
+- [x] 1.1 Scaffold `team-eval` from the `audit` layout: go.mod (go-sdk v1 tag), cmd/server, internal/{app,config,store,rpc}, Dockerfile (non-root), Makefile, buf.gen.yaml consuming `platform/eval/v1` stubs; startup tests (EO-16, EO-17)
 - [x] 1.2 Migrations `eval_trace_snapshots`, `eval_batches`, `eval_items`, `eval_judge_scores`, `eval_tasks`, `eval_labels`, `eval_writebacks`, `eval_review_items`, `eval_buyer_feedback`, `eval_behaviour`, `eval_ab_daily`, `eval_l1_runs`, schema `eval_dash` with the five views at the pinned columns, roles `eval_svc` and `eval_ro` (password `EVAL_RO_PASSWORD`) with view-only grants; grants and column tests (EO-07, EO-19..EO-24, EO-26)
 - [x] 1.3 Langfuse client (traces read with paging and timeout, scores write and delete) with a fake; snapshot poller with judge score refresh (ES-01..ES-07, incl. `question_hash`)
 - [x] 1.4 Sampling and stratification package, `CreateBatch`, `GetBatchReport`, audience filter in the store query (EB-01..EB-06, EB-17, EB-27, EB-28, EB-21, EB-23, EB-24, EL-04, EL-08, EL-10)

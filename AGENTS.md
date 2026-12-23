@@ -13,9 +13,9 @@ you must not break, and the recipe for adding features. Read this first.
 ## 1. What this is
 
 An **AI-first marketplace** (Shopee-like) in **one git repository** of
-independently built units, one top-level directory each: `platform-core` holds the
-contract + infra + rules; each `team-*` directory holds exactly one service or web
-app. "Repo" below means such a directory. The units form **ten bounded contexts**: read
+independently built units, one directory each: `platform-core` holds the
+contract + infra + rules; each `team-*` directory, and each `contexts/<context>/<unit>` of the
+root Go module (ADR-0023), holds exactly one service or web app. "Repo" below means such a directory. The units form **ten bounded contexts**: read
 [`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
 a unit or a call between units. Services talk **gRPC**, defined once in
 `platform-core/packages/proto`. Browsers reach services only through one edge
@@ -52,7 +52,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **team-promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
 | **team-referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
 | **team-verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
-| **team-audit** | Go | Audit event log (owns its DB) | :50066 |
+| **audit** | Go | Audit event log (owns its DB) | :50066 |
 | **team-eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
 | **platform-recsys** | Python | Offline ALS recommendation model trainer + candidate indexing (owns DB/Qdrant collection) | — |
 | **platform-modelserve** | Python | Internal ML model serving router + Hugging Face TEI / vLLM runtime integration (ADR-0011) | :8100 (router HTTP) |
@@ -96,7 +96,7 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
 6. **Admin mutations audit first, fail closed.** Every call by a caller holding
    the `admin` scope (team-order: `order.admin`; team-promotion:
    `promotion.admin`) to a catalogued admin mutation
-   RPC writes a team-audit event first (`AuditService.WriteAuditEvent`, action
+   RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns
    the resource. The write goes via the service's own service principal holding
    `audit.write` (never the caller's principal). If the audit write fails, the
@@ -205,9 +205,9 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 **b) New capability in an existing context** → a package in a service of that
 context, with its own tables if it needs them. No new service.
 
-**c) New service** (only when the decision rule below says so) → a new `team-*`
-directory. Copy the shape of an existing Go service (config + bootstrap + gRPC
-transport + interceptors + migrations), add its proto to platform-core, add a gateway
+**c) New service** (only when the decision rule below says so) → a new
+directory `contexts/<context>/<name>` in the root Go module. Copy the shape of `contexts/audit/audit` (config, wiring, gRPC
+transport, domain package, store with migrations), add its proto to platform-core, add a gateway
 forwarder, and add the unit and its calls to `units.yaml`.
 
 **Decision rule — new service or not (ADR-0020):** split only for a named reason

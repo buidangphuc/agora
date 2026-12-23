@@ -15,8 +15,8 @@ resources:
     cpu: 250m
     memory: 256Mi
 env:
-  # team-audit sink: audited admin mutations fail closed (Unavailable) when unset.
-  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  # audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
   # First-admin seed is intentionally NOT configured here (default off; enforced by
   # scripts/check_identity_seed.py). Create the first admin out of band.
   UPSTREAM_ORDER_ADDR: "team-order:50055"

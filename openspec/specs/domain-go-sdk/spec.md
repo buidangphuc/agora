@@ -85,7 +85,7 @@ TBD - created by archiving change domain-go-sdk-v1. Update Purpose after archive
 
 ### Requirement: Every dependency is used and none has a runtime fallback
 
-`app.Run` SHALL require both upstreams (team-ai through `UPSTREAM_AI_ADDR`, team-audit through `UPSTREAM_AUDIT_ADDR`) in every `ENV`, SHALL open Postgres with `postgres.Open`, build the Kafka producer, and start the outbox relayer, the reservation sweeper and the identity consumer in every `ENV`, with no variable that disables any of them. An unreachable database SHALL stop the process with a non-nil error within 5 s (the `postgres.Open` ping bound) plus 1 s margin in every `ENV`. Non-test code under `team-domain` SHALL contain no `NoopPublisher`, `NewInMemory`, `RequireDurableStorage` or a nil-pool branch; in-memory fakes SHALL live only in `internal/store/storetest`, imported only from `_test.go` files. team-domain has no mock switch, so no `MOCK_DATA` adapter is declared; the real code path always runs.
+`app.Run` SHALL require both upstreams (team-ai through `UPSTREAM_AI_ADDR`, `audit` through `UPSTREAM_AUDIT_ADDR`) in every `ENV`, SHALL open Postgres with `postgres.Open`, build the Kafka producer, and start the outbox relayer, the reservation sweeper and the identity consumer in every `ENV`, with no variable that disables any of them. An unreachable database SHALL stop the process with a non-nil error within 5 s (the `postgres.Open` ping bound) plus 1 s margin in every `ENV`. Non-test code under `team-domain` SHALL contain no `NoopPublisher`, `NewInMemory`, `RequireDurableStorage` or a nil-pool branch; in-memory fakes SHALL live only in `internal/store/storetest`, imported only from `_test.go` files. team-domain has no mock switch, so no `MOCK_DATA` adapter is declared; the real code path always runs.
 
 #### Scenario: Domain SDK: An unreachable database stops boot
 - **WHEN** `app.Run` starts with `ENV=local` and a `DATABASE_URL` that refuses connections
@@ -109,7 +109,7 @@ TBD - created by archiving change domain-go-sdk-v1. Update Purpose after archive
 
 ### Requirement: Readiness reflects dependencies and liveness does not
 
-`app.Run` SHALL serve the gRPC health service from `healthx` with the single check `postgres` (Postgres only: Kafka is not a readiness check, and team-ai and team-audit failures are handled per call, so they are not readiness checks either). The overall status (`""`) SHALL be NOT_SERVING within two check intervals after a check fails and SERVING again after it recovers. The service name `liveness` SHALL be SERVING from construction, SHALL NOT depend on any check, and SHALL turn NOT_SERVING only when shutdown begins. On shutdown the health SHALL drain before the gRPC server stops. The deployed pod SHALL probe `liveness` for its liveness check (gitops `probes.livenessService: liveness`).
+`app.Run` SHALL serve the gRPC health service from `healthx` with the single check `postgres` (Postgres only: Kafka is not a readiness check, and team-ai and `audit` failures are handled per call, so they are not readiness checks either). The overall status (`""`) SHALL be NOT_SERVING within two check intervals after a check fails and SERVING again after it recovers. The service name `liveness` SHALL be SERVING from construction, SHALL NOT depend on any check, and SHALL turn NOT_SERVING only when shutdown begins. On shutdown the health SHALL drain before the gRPC server stops. The deployed pod SHALL probe `liveness` for its liveness check (gitops `probes.livenessService: liveness`).
 
 #### Scenario: Domain SDK: A database outage fails readiness and keeps liveness
 - **WHEN** the postgres check fails while the service runs
@@ -262,7 +262,7 @@ team-ai screening SHALL be called through `upstream.NewClient` with the service 
 - **VERIFIED BY**: team-domain `internal/screen` `TestScreenListingTimeoutBounded`
 
 #### Scenario: Domain SDK: An admin delete is refused when audit is down
-- **WHEN** team-audit returns an error and an admin calls DeleteListing on another seller's listing
+- **WHEN** `audit` returns an error and an admin calls DeleteListing on another seller's listing
 - **THEN** the RPC returns `Unavailable` with message `audit trail unavailable`, the listing still exists and 0 outbox rows are added
 - **VERIFIED BY**: team-domain `internal/rpc` `TestAdminDeleteAuditDownUnavailableNoChange`
 
@@ -272,6 +272,6 @@ team-ai screening SHALL be called through `upstream.NewClient` with the service 
 - **VERIFIED BY**: team-domain `internal/rpc` `TestAuditFailureHidesCause`
 
 #### Scenario: Domain SDK: A non-admin owner write does not touch audit
-- **WHEN** a seller updates their own listing while team-audit is down
+- **WHEN** a seller updates their own listing while `audit` is down
 - **THEN** the RPC returns OK and the audit fake received 0 calls
 - **VERIFIED BY**: team-domain `internal/rpc` `TestOwnerUpdateIndependentOfAudit`

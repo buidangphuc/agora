@@ -136,7 +136,7 @@ The frontend routes review writing through completed orders, labels verified and
 - **VERIFIED BY**: `actions.test.ts` `surfaces PermissionDenied`
 
 #### Scenario: Other hide errors are shown and the review stays
-- **WHEN** the gateway answers `NotFound`, `Unavailable` (team-audit down, fail closed) or `Unauthenticated`
+- **WHEN** the gateway answers `NotFound`, `Unavailable` (`audit` down, fail closed) or `Unauthenticated`
 - **THEN** the dialog stays open with an inline error: "Đánh giá không còn tồn tại." for `NotFound`, "Chưa ẩn được đánh giá. Vui lòng thử lại sau." for `Unavailable`, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." for `Unauthenticated`; any other error shows "Ẩn đánh giá thất bại."; the review remains listed
 - **VERIFIED BY**: `actions.test.ts` `maps NotFound, Unavailable, Unauthenticated`; `ReviewHideButton.test.tsx` `keeps the dialog open on error`
 

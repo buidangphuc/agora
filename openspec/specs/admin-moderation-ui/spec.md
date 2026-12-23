@@ -113,7 +113,7 @@ Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL
 - **VERIFIED BY**: `team-frontend-admin/src/features/admin/ModerateDialog.test.tsx` `pending state blocks a double submit`
 
 #### Scenario: Moderation UI: Audit unavailable leaves the row
-- **WHEN** the gateway answers `Unavailable` because team-audit is down
+- **WHEN** the gateway answers `Unavailable` because `audit` is down
 - **THEN** the dialog shows "Chưa ghi được nhật ký kiểm toán nên thao tác chưa được thực hiện. Vui lòng thử lại sau.", the row stays in the queue and no toast of success appears
 - **VERIFIED BY**: `team-frontend-admin/src/features/admin/moderationActions.test.ts` `maps unavailable to the audit message`
 
@@ -143,8 +143,8 @@ Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin rejects a flagged listing and the seller sees the reason`
 
 #### Scenario: Moderation UI: Moderation fails closed when audit is down
-- **WHEN** team-audit is stopped and an admin approves a flagged listing in the browser
-- **THEN** the dialog or banner shows the audit message and, after team-audit restarts, the listing is still in the queue
+- **WHEN** `audit` is stopped and an admin approves a flagged listing in the browser
+- **THEN** the dialog or banner shows the audit message and, after `audit` restarts, the listing is still in the queue
 - **VERIFIED BY**: `team-domain/internal/listing/moderation_test.go` `TestModerateAuditErrorUnavailableNoChange`
 
 ### Requirement: The cases inbox has tabs and a report list
@@ -241,8 +241,8 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 - **VERIFIED BY**: `team-frontend-admin/src/features/admin/CloseReportDialog.test.tsx` `dismiss outcome is sent as dismissed (Moderation UI: Dismiss a report)`, `team-engagement/internal/rpc/reports_test.go` `TestResolveReportDismissed`
 
 #### Scenario: Moderation UI: Closing a report fails closed when audit is down
-- **WHEN** team-audit is stopped and an admin closes a report in the browser
-- **THEN** the dialog shows the audit message and the report is still OPEN after team-audit restarts
+- **WHEN** `audit` is stopped and an admin closes a report in the browser
+- **THEN** the dialog shows the audit message and the report is still OPEN after `audit` restarts
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Closing a report fails closed when audit is down`
 
 ### Requirement: Admin entry links

@@ -100,6 +100,6 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 
 #### Scenario: A declared call nobody uses is reported
 
-- **WHEN** `units.yaml` declares a call from `team-referral` to `team-audit` that neither compose nor `team-referral` code uses
+- **WHEN** `units.yaml` declares a call from `team-referral` to `audit` that neither compose nor `team-referral` code uses
 - **THEN** `repo_doctor` prints a warning naming both units and the setting, and exits zero
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_declared_call_nobody_uses_is_reported`

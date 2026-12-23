@@ -12,7 +12,7 @@
 
 ## Dependencies
 - upstream `flipt` (`FLIPT_ADDR=flipt:9000`)
-- upstream `team-audit` (`UPSTREAM_AUDIT_ADDR=team-audit:50066`)
+- upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
 - upstream `team-domain` (`UPSTREAM_DOMAIN_ADDR=team-domain:50051`)
 - upstream `team-order` (`UPSTREAM_ORDER_ADDR=team-order:50055`)
 - upstream `team-payment` (`UPSTREAM_PAYMENT_ADDR=team-payment:50056`)

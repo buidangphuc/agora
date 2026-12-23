@@ -14,7 +14,7 @@ import (
 
 const (
 	testDSN   = "postgres://test:pass@localhost:5444/db?sslmode=disable"
-	auditAddr = "team-audit-svc:50066"
+	auditAddr = "audit:50066"
 )
 
 var managedKeys = []string{
@@ -160,7 +160,7 @@ func TestAuditConfigDefaultsAndOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%s: Load: %v", sc, err)
 	}
-	if s.Audit.Addr != "team-audit-svc:50066" {
+	if s.Audit.Addr != "audit:50066" {
 		t.Errorf("%s: Audit.Addr = %q", sc, s.Audit.Addr)
 	}
 	t.Setenv("UPSTREAM_AUDIT_ADDR", "other-audit:1234")
@@ -302,7 +302,7 @@ func TestEnvExampleInSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%s: Load of the example: %v", sc, err)
 	}
-	if s.Postgres.URL == "" || s.Audit.Addr != "team-audit-svc:50066" {
+	if s.Postgres.URL == "" || s.Audit.Addr != "audit:50066" {
 		t.Errorf("%s: URL = %q, audit = %q", sc, s.Postgres.URL, s.Audit.Addr)
 	}
 }

@@ -93,7 +93,7 @@ ADR-0016 layout under `internal/`:
 | `internal/config` | settings (SDK `config.Load`) |
 | `internal/store` | Postgres stores and embedded migrations |
 | `internal/events` | event envelopes written to the outbox |
-| `internal/upstream` | team-audit, team-domain, team-order and team-payment clients |
+| `internal/upstream` | `audit`, team-domain, team-order and team-payment clients |
 | `internal/consumer` | new-user voucher issuance from identity and referral events, verdict sweeper, purge, subscription renewal sweeper |
 | `internal/listing` | listing ownership check |
 | `internal/voucher` | voucher rules and discount arithmetic |
@@ -172,7 +172,7 @@ Startup fails when a required key is missing or invalid.
 | `OUTBOX_BATCH_SIZE` | SDK default | rows per relay batch |
 | `OUTBOX_CLAIM_LOCK` | SDK default | relay row claim lock duration |
 | `UPSTREAM_DOMAIN_ADDR` (subcommand `backfill-campaign-sellers`) | none | `team-promotion backfill-campaign-sellers` with `DATABASE_URL` and `UPSTREAM_DOMAIN_ADDR` sets `seller_id` on campaigns where it is empty from `GetListing(listing_id).seller_id`, in keyset batches of 100. Idempotent, never overwrites; a deleted listing stays unassigned; a lookup failure stops the run (finished batches stay). Run once per environment after migrate |
-| `UPSTREAM_AUDIT_ADDR` | none | required. team-audit gRPC address (`team-audit-svc:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-team-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
+| `UPSTREAM_AUDIT_ADDR` | none | required. `audit` gRPC address (`audit:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-team-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
 | `MAX_AD_BID` | `1000000` | Upper bound on a sponsored ad bid; larger is `InvalidArgument` |
 | `MAX_AD_BUDGET` | `1000000000` | Upper bound on an ad campaign budget; larger is `InvalidArgument` |
 | `MIN_AD_BID` | `500` | Lower bound on a sponsored ad bid (must be >= 1); a lower bid, or a budget below the bid, is `InvalidArgument` |

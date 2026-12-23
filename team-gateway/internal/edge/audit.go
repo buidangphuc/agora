@@ -9,7 +9,7 @@ import (
 	"github.com/buidangphuc/team-gateway/generated/platform/audit/v1/auditv1connect"
 )
 
-// AuditForwarder forwards append-only audit-log calls to team-audit.
+// AuditForwarder forwards append-only audit-log calls to the audit service.
 type AuditForwarder struct {
 	auditv1connect.UnimplementedAuditServiceHandler
 	client auditv1.AuditServiceClient

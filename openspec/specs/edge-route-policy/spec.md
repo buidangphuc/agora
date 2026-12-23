@@ -69,7 +69,7 @@ gateway SHALL log the original error with the request id.
 
 #### Scenario: An unreachable upstream is reported without internal detail
 
-- **WHEN** team-audit is stopped and the seeded admin calls `QueryAuditLog` through the gateway
+- **WHEN** `audit` is stopped and the seeded admin calls `QueryAuditLog` through the gateway
 - **THEN** the gateway answers HTTP 503 `service unavailable` or HTTP 504 `upstream timed out`, and the body contains no host, port, dial or load-balancer text
 - **VERIFIED BY**: `team-gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`
 

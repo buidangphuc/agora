@@ -11,7 +11,7 @@ Feature: User enforcement
     When the admin bans the buyer with reason code "scam"
     Then the ban succeeds and reports as many sessions revoked as the buyer had
     And the admin sees the buyer as "banned" with reason "scam"
-    And team-audit holds exactly 1 user.set_status event for the buyer by the admin with status "banned"
+    And audit holds exactly 1 user.set_status event for the buyer by the admin with status "banned"
 
   Scenario: Login enforcement: Banned user is refused after a correct password
     Given the seeded admin and a buyer signed in on 1 devices

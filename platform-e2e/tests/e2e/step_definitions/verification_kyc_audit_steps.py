@@ -31,12 +31,12 @@ def _sub(token: str) -> str:
     return json.loads(base64.urlsafe_b64decode(payload))["sub"]
 
 
-@when("team-audit is stopped")
+@when("audit is stopped")
 def audit_stopped(world: World) -> None:
     aud.stop_audit(world)
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_started(world: World) -> None:
     aud.start_audit(world)
 

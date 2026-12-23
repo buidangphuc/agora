@@ -1,13 +1,13 @@
 # dispute-audit Specification
 
 ## Purpose
-Dispute resolution in team-engagement is audited before it is applied and fails closed when team-audit is unavailable.
+Dispute resolution in team-engagement is audited before it is applied and fails closed when `audit` is unavailable.
 
 ## Requirements
 
 ### Requirement: Dispute resolution is audited before it is applied
 
-`EngagementService.ResolveDispute` SHALL, after authorization, validation, loading the dispute and the closed check have passed, write exactly one team-audit event and only then update the dispute. The event SHALL have `action=dispute.resolve`, `target_type=dispute`, `target_id` equal to the dispute id, `actor_id` equal to the admin's user id from the verified Principal, and `metadata` holding `resolution` (trimmed request note), `order_id` (the dispute's order) and `status` (the requested status). The audit write SHALL use the team-engagement service principal with scope `audit.write`. A call refused before the audit step SHALL write no event.
+`EngagementService.ResolveDispute` SHALL, after authorization, validation, loading the dispute and the closed check have passed, write exactly one `audit` event and only then update the dispute. The event SHALL have `action=dispute.resolve`, `target_type=dispute`, `target_id` equal to the dispute id, `actor_id` equal to the admin's user id from the verified Principal, and `metadata` holding `resolution` (trimmed request note), `order_id` (the dispute's order) and `status` (the requested status). The audit write SHALL use the team-engagement service principal with scope `audit.write`. A call refused before the audit step SHALL write no event.
 
 #### Scenario: Dispute audit: Admin resolves a dispute and one event is written
 - **WHEN** an admin with user id "adm-1" calls ResolveDispute for open dispute "d-1" of order "o-1" with status resolved and resolution "refund buyer"
@@ -49,17 +49,17 @@ Dispute resolution in team-engagement is audited before it is applied and fails 
 - **THEN** the event is written with metadata `resolution`="" and the call returns OK
 - **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeEmptyResolutionAudited`
 
-### Requirement: Dispute resolution fails closed when team-audit is unavailable
+### Requirement: Dispute resolution fails closed when audit is unavailable
 
-`EngagementService.ResolveDispute` SHALL return `Unavailable` and SHALL leave the dispute unchanged when the team-audit write errors or times out. `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so a service without an audit connection does not start and this requirement has no unset-upstream mode. Other dispute RPCs SHALL NOT depend on team-audit.
+`EngagementService.ResolveDispute` SHALL return `Unavailable` and SHALL leave the dispute unchanged when the `audit` write errors or times out. `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so a service without an audit connection does not start and this requirement has no unset-upstream mode. Other dispute RPCs SHALL NOT depend on `audit`.
 
 #### Scenario: Dispute audit: Audit error leaves the dispute open
-- **WHEN** team-audit returns an error during ResolveDispute for an open dispute
+- **WHEN** `audit` returns an error during ResolveDispute for an open dispute
 - **THEN** the call returns `Unavailable` and GetDispute still returns the previous status and resolution
 - **VERIFIED BY**: team-engagement `internal/service` `TestResolveDisputeAuditFailureFailsClosed`
 
 #### Scenario: Dispute audit: timeout is Unavailable
-- **WHEN** team-audit does not answer within the fixed 2 s bound during ResolveDispute
+- **WHEN** `audit` does not answer within the fixed 2 s bound during ResolveDispute
 - **THEN** the audit client returns an error within 2 s plus 1 second, and ResolveDispute maps it to `Unavailable` with the dispute unchanged
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestAuditClientWriteEventTimeout`; team-engagement `internal/service` `TestResolveDisputeAuditTimeoutUnavailable`
 
@@ -73,14 +73,14 @@ Dispute resolution in team-engagement is audited before it is applied and fails 
 - **THEN** the first call returns `Internal`, the retry returns OK, the dispute is resolved, and 2 `dispute.resolve` events exist for it
 - **VERIFIED BY**: team-engagement `internal/service` `TestResolveDisputeUpdateFailureInternalThenRetry`
 
-#### Scenario: Dispute audit: Other dispute RPCs ignore team-audit availability
-- **WHEN** team-audit is down and a buyer calls CreateDispute and GetDispute
+#### Scenario: Dispute audit: Other dispute RPCs ignore audit availability
+- **WHEN** `audit` is down and a buyer calls CreateDispute and GetDispute
 - **THEN** both calls succeed
 - **VERIFIED BY**: team-engagement `internal/handler` `TestDisputeReadWriteIndependentOfAudit`
 
 ### Requirement: No audit event for refused dispute resolutions
 
-`EngagementService.ResolveDispute` SHALL write no audit event when the caller is unauthenticated or not an admin, when `dispute_id` is empty, when the status is invalid, when the dispute does not exist, or when the dispute is already closed. Authorization SHALL be checked before validation and before any audit call, and team-audit availability SHALL NOT change the result of these refusals.
+`EngagementService.ResolveDispute` SHALL write no audit event when the caller is unauthenticated or not an admin, when `dispute_id` is empty, when the status is invalid, when the dispute does not exist, or when the dispute is already closed. Authorization SHALL be checked before validation and before any audit call, and `audit` availability SHALL NOT change the result of these refusals.
 
 #### Scenario: Dispute audit: Anonymous caller is unauthenticated
 - **WHEN** an anonymous caller calls ResolveDispute
@@ -93,7 +93,7 @@ Dispute resolution in team-engagement is audited before it is applied and fails 
 - **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeNonAdminDeniedNoAudit`
 
 #### Scenario: Dispute audit: Authorization precedes validation
-- **WHEN** a non-admin calls ResolveDispute with an empty dispute id and team-audit is down
+- **WHEN** a non-admin calls ResolveDispute with an empty dispute id and `audit` is down
 - **THEN** the call returns `PermissionDenied`, not `InvalidArgument` or `Unavailable`
 - **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeAuthBeforeValidationAndAudit`
 
@@ -109,7 +109,7 @@ Dispute resolution in team-engagement is audited before it is applied and fails 
 
 #### Scenario: Dispute audit: Unknown dispute
 - **WHEN** an admin calls ResolveDispute with an id that does not exist
-- **THEN** the call returns `NotFound` and no audit event is written, also when team-audit is down
+- **THEN** the call returns `NotFound` and no audit event is written, also when `audit` is down
 - **VERIFIED BY**: team-engagement `internal/handler` `TestResolveDisputeNotFoundNoAudit`
 
 #### Scenario: Dispute audit: Already closed dispute is not re-audited
@@ -119,16 +119,16 @@ Dispute resolution in team-engagement is audited before it is applied and fails 
 
 ### Requirement: Audited dispute resolution works end to end
 
-With the e2e stack running team-audit and `UPSTREAM_AUDIT_ADDR` set for team-engagement, an admin's resolution through the gateway SHALL be visible in team-audit, and a resolution while team-audit is stopped SHALL be refused with the dispute unchanged.
+With the e2e stack running `audit` and `UPSTREAM_AUDIT_ADDR` set for team-engagement, an admin's resolution through the gateway SHALL be visible in `audit`, and a resolution while `audit` is stopped SHALL be refused with the dispute unchanged.
 
 #### Scenario: Dispute audit: Resolved dispute leaves one audit event end to end
 - **WHEN** a buyer opens a dispute and an admin resolves it through the gateway with resolution "refund buyer"
 - **THEN** QueryAuditLog as admin for target_type `dispute` and the dispute id returns exactly one event with action `dispute.resolve`, the admin's user id as actor, and metadata `resolution`="refund buyer", `order_id` and `status`="resolved"
 - **VERIFIED BY**: `team-engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeWritesAuditEvent` (uses `assert_one_event`)
 
-#### Scenario: Dispute audit: Resolution is refused while team-audit is down end to end
-- **WHEN** team-audit is stopped and an admin resolves an open dispute through the gateway
-- **THEN** the call returns `Unavailable`, GetDispute still shows status open with an empty resolution, and after team-audit is started again QueryAuditLog for the dispute returns no `dispute.resolve` event
+#### Scenario: Dispute audit: Resolution is refused while audit is down end to end
+- **WHEN** `audit` is stopped and an admin resolves an open dispute through the gateway
+- **THEN** the call returns `Unavailable`, GetDispute still shows status open with an empty resolution, and after `audit` is started again QueryAuditLog for the dispute returns no `dispute.resolve` event
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Audit down blocks the ruling` (tagged @destructive; uses `stop_audit(world)` / `start_audit(world)`, asserts with `assert_no_event`)
 
 #### Scenario: Dispute audit: A buyer cannot resolve a dispute end to end

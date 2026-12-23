@@ -73,7 +73,7 @@ def has_reported(rl, who, listing, reason):
     rl.data["reporter"] = who
 
 
-@given("team-audit is stopped")
+@given("audit is stopped")
 def audit_stopped(rl, world: World):
     aud.stop_audit(world)
 
@@ -117,7 +117,7 @@ def who_closes(rl, who, note):
     )
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_started(rl, world: World):
     aud.start_audit(world)
 

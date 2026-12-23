@@ -1,7 +1,7 @@
 ## Context
 
 team-eval is new. Layout, config loading, store/migrate pattern and health come from go-sdk v1 as used by
-team-audit. The `eval.v1` proto does not exist in `platform-core/packages/proto` yet (slice `eval-contract`); this
+`audit`. The `eval.v1` proto does not exist in `platform-core/packages/proto` yet (slice `eval-contract`); this
 slice implements it unchanged.
 
 ## Decisions

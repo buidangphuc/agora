@@ -37,6 +37,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
 3. **Regenerate in each consuming unit.** Every consumer reads `platform-core/packages/proto` in place (ADR-0021);
    there are no copies to update. For every consumer found in step 0:
    ```bash
+   make proto UNIT=contexts/audit/audit   # the one shared Go package, packages/go/gen, for every unit of the root module
    cd team-<name> && buf generate      # apps: npm run proto in any one (shared package fe-platform/packages/contract); team-ai: make proto
    ```
    A unit that starts to use a package needs it, and the packages it imports, under `paths` in its `buf.gen.yaml`

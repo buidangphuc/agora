@@ -188,7 +188,7 @@ def one_event(world: World, n: int) -> None:
     assert [e["role"] for e in events] == ["seller"], f"events: {events}"
 
 
-@given("team-audit is stopped for seller onboarding")
+@given("audit is stopped for seller onboarding")
 def audit_stopped(world: World) -> None:
     aud.stop_audit(world)
 

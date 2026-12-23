@@ -48,7 +48,7 @@ func (a *dAudit) WriteAuditEvent(_ context.Context, ev auditx.Event) error {
 	}
 	if failN > 0 {
 		if n <= failN {
-			return errors.New("team-audit unreachable")
+			return errors.New("audit unreachable")
 		}
 		return nil
 	}
@@ -424,7 +424,7 @@ func TestDisputeRefundAuditDownNoChangeRetried(t *testing.T) {
 	e := newDEnv(t)
 	e.order("o-1", true)
 	e.ret("r-1", "o-1", 400000, store.ReturnStatusRejected)
-	e.audit.err = errors.New("team-audit unreachable")
+	e.audit.err = errors.New("audit unreachable")
 
 	err := e.handle(buyerFavour("evt-1", "r-1", "o-1"))
 

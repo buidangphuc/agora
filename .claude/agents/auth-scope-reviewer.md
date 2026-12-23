@@ -39,7 +39,7 @@ correctness — not general logic or style.
    more than intended, or a buyer-scope RPC reachable with public/anonymous scopes.
 6. **Unaudited admin mutation.** A mutation RPC reachable by a caller holding the
    `admin` scope (team-order: `order.admin`; team-promotion: `promotion.admin`) that
-   does not write a team-audit event
+   does not write an `audit` event
    (`AuditService.WriteAuditEvent`) first, or that proceeds when the audit write
    fails (it must return `Unavailable` and make no change). Every admin-scope call
    is audited, including an admin who owns the resource. Also flag an audit write

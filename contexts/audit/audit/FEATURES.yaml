@@ -1,6 +1,6 @@
-# Feature manifest for team-audit.
+# Feature manifest for audit.
 # Schema: platform-e2e/schemas/features.schema.json
-repo: team-audit
+repo: audit
 owner: platform-team
 
 features:
@@ -12,7 +12,7 @@ features:
       and the admin''s QueryAuditLog for that target type is empty.'
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     preconditions:
       login: seller
@@ -40,7 +40,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -59,7 +59,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -83,7 +83,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -107,7 +107,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -131,7 +131,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - One-sided time bounds
     tags:
@@ -139,7 +139,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/audit TestQueryOneSidedTimeBounds. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/audit TestQueryOneSidedTimeBounds. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-equal-bounds-match-nothing
     title: Equal bounds match nothing
     persona: admin
@@ -147,7 +147,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Equal bounds match nothing
     tags:
@@ -155,7 +155,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/audit TestQueryEqualTimeBoundsIsEmpty. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/audit TestQueryEqualTimeBoundsIsEmpty. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-no-match-returns-an-empty-page
     title: No match returns an empty page
     persona: admin
@@ -163,7 +163,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -187,7 +187,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -211,7 +211,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Requests without the new fields behave as before
     tags:
@@ -219,7 +219,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/handler TestQueryAuditLogCursorPaging. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/handler TestQueryAuditLogCursorPaging. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-filter-values-are-bound-parameters
     title: Filter values are bound parameters
     persona: admin
@@ -227,7 +227,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -249,7 +249,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Audit query: In-memory repository matches Postgres"
     tags:
@@ -257,7 +257,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/store TestRepositoryFilterParity. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/store TestRepositoryFilterParity. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-created-before-earlier-than-created-after
     title: created_before earlier than created_after
     persona: admin
@@ -265,7 +265,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -287,7 +287,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Authorization precedes validation
     tags:
@@ -295,7 +295,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/handler TestQueryAuditLogAuthBeforeValidation. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/handler TestQueryAuditLogAuthBeforeValidation. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-non-admin-cannot-query-with-filters
     title: Non-admin cannot query with filters
     persona: admin
@@ -303,7 +303,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -325,7 +325,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -347,7 +347,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Handler refuses a missing principal with any filter
     tags:
@@ -355,7 +355,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/handler TestQueryAuditLogUnauthenticated. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/handler TestQueryAuditLogUnauthenticated. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-handler-denies-a-non-admin-before-reading-filters
     title: Handler denies a non-admin before reading filters
     persona: admin
@@ -363,7 +363,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Handler denies a non-admin before reading filters
     tags:
@@ -371,7 +371,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/handler TestQueryAuditLogAdminOnly. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/handler TestQueryAuditLogAdminOnly. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-gateway-forwards-the-new-fields-unchanged
     title: Gateway forwards the new fields unchanged
     persona: admin
@@ -379,7 +379,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Gateway forwards the new fields unchanged
     tags:
@@ -395,7 +395,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - The admin procedure set is unchanged
     tags:
@@ -411,7 +411,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Migration creates and drops the index
     tags:
@@ -419,7 +419,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/store TestInitialMigrationActionIndex. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/store TestInitialMigrationActionIndex. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-migration-up-is-re-runnable-without-failure
     title: Migration up is re-runnable without failure
     persona: admin
@@ -427,7 +427,7 @@ features:
     summary: Unit-verified scenario of change audit-query-filters.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - Migration up is re-runnable without failure
     tags:
@@ -435,7 +435,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/app TestMigrateUpLeavesMigratedDatabaseUnchanged. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY audit internal/app TestMigrateUpLeavesMigratedDatabaseUnchanged. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-helper-finds-seeded-events-through-the-gateway
     title: Helper finds seeded events through the gateway
     persona: admin
@@ -443,7 +443,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -460,44 +460,44 @@ features:
       unit:
         - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogFilterByTarget"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: audit.qf-helper-restarts-team-audit-after-a-stop
-    title: Helper restarts team-audit after a stop
+  - id: audit.qf-helper-restarts-audit-after-a-stop
+    title: Helper restarts audit after a stop
     persona: admin
     priority: P1
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
     acceptance:
-    - Helper restarts team-audit after a stop
+    - Helper restarts audit after a stop
     tags:
     - security
     - audit
     status: automated
-    covered_by: security/audit_query_filters.feature::The audit helper restarts team-audit after a stop (Helper restarts team-audit after a stop)
-  - id: audit.qf-query-fails-clearly-while-team-audit-is-down
-    title: Query fails clearly while team-audit is down
+    covered_by: security/audit_query_filters.feature::The audit helper restarts audit after a stop (Helper restarts audit after a stop)
+  - id: audit.qf-query-fails-clearly-while-audit-is-down
+    title: Query fails clearly while audit is down
     persona: admin
     priority: P1
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
     acceptance:
-    - Query fails clearly while team-audit is down
+    - Query fails clearly while audit is down
     tags:
     - security
     - audit
     status: automated
-    covered_by: security/audit_query_filters.feature::The audit helper fails clearly while team-audit is down (Query fails clearly while team-audit is down)
+    covered_by: security/audit_query_filters.feature::The audit helper fails clearly while audit is down (Query fails clearly while audit is down)
   - id: audit.qf-helper-query-with-a-non-admin-token-is-refused
     title: Helper query with a non-admin token is refused
     persona: admin
@@ -505,7 +505,7 @@ features:
     summary: Audit log query filters through the gateway (change audit-query-filters).
     entry_route: /
     services:
-    - team-audit
+    - audit
     - team-gateway
     api:
       exercised:
@@ -527,7 +527,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The module requires a tagged SDK release"
     tags:
@@ -542,7 +542,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A legacy package or a transport import in the domain is refused"
     tags:
@@ -557,7 +557,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The Makefile uses the shared files without copies"
     tags:
@@ -572,7 +572,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Load reads the environment"
     tags:
@@ -587,7 +587,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A missing database URL fails the load"
     tags:
@@ -602,7 +602,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A missing port or environment fails the load"
     tags:
@@ -617,7 +617,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Strict ENV refuses reflection before validation"
     tags:
@@ -632,7 +632,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Reflection is off by default and accepted locally"
     tags:
@@ -647,7 +647,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "No dependency enable flag is declared"
     tags:
@@ -662,7 +662,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - ".env.example matches the declared keys"
     tags:
@@ -677,7 +677,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "An unreachable database fails boot locally"
     tags:
@@ -692,7 +692,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The server binary does not link the in-memory store"
     tags:
@@ -707,7 +707,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A written event is durable"
     tags:
@@ -722,7 +722,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "An empty database is migrated by migrate up"
     tags:
@@ -737,7 +737,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A database already at version 1 is unchanged"
     tags:
@@ -752,7 +752,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A dirty migration state fails migrate up"
     tags:
@@ -767,7 +767,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Run does not migrate"
     tags:
@@ -782,7 +782,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The migrate up subcommand is dispatched by main"
     tags:
@@ -797,7 +797,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The initial migration creates and drops the action index"
     tags:
@@ -812,7 +812,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Readiness fails while liveness stays serving"
     tags:
@@ -827,7 +827,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Shutdown drains health first"
     tags:
@@ -842,7 +842,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "An unknown health service name is not found"
     tags:
@@ -857,7 +857,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A service with audit.write writes on behalf of a user"
     tags:
@@ -872,7 +872,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "An anonymous write is refused"
     tags:
@@ -887,7 +887,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A user, an admin or a scopeless service cannot write"
     tags:
@@ -902,7 +902,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A non-admin cannot query"
     tags:
@@ -917,7 +917,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "An anonymous query is refused"
     tags:
@@ -932,7 +932,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Authorization precedes validation"
     tags:
@@ -947,7 +947,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The forwarded principal metadata is honoured over the wire"
     tags:
@@ -962,7 +962,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Reflection is not served by default"
     tags:
@@ -977,7 +977,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "An empty action is invalid"
     tags:
@@ -992,7 +992,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "An inverted time range is invalid"
     tags:
@@ -1007,7 +1007,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A storage failure is generic and not leaked"
     tags:
@@ -1022,7 +1022,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A cancelled request returns Canceled"
     tags:
@@ -1037,7 +1037,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A timed-out request returns DeadlineExceeded"
     tags:
@@ -1052,7 +1052,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A duplicate primary key returns AlreadyExists"
     tags:
@@ -1067,7 +1067,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The cursor is a decimal offset"
     tags:
@@ -1082,7 +1082,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A malformed or negative cursor starts at the first page"
     tags:
@@ -1097,7 +1097,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "Page size is clamped to the default and the maximum"
     tags:
@@ -1112,7 +1112,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "The same filter table gives the same result on both stores"
     tags:
@@ -1127,7 +1127,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A hostile filter value is matched literally"
     tags:
@@ -1142,7 +1142,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A query does not log its filter values"
     tags:
@@ -1157,7 +1157,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A refused query logs no filter values"
     tags:
@@ -1172,7 +1172,7 @@ features:
     summary: Unit-verified scenario of change audit-go-sdk-v1.
     entry_route: /
     services:
-    - team-audit
+    - audit
     acceptance:
     - "A panicking repository does not kill the process"
     tags:
@@ -1187,12 +1187,12 @@ features:
     priority: P1
     summary: "Generated ids carry a full UUID (change identity-session-integrity)"
     entry_route: /
-    services: [team-audit]
+    services: [audit]
     acceptance:
       - "Generated ids carry a full UUID (unit-verified)"
     tags: [audit, unit]
     status: not-testable
-    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `contexts/audit/audit/internal/store/id_test.go` TestNewEventIDIsFullUUID. Not producible end to end through the gateway (unit, database or id-space level)."
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY audit `contexts/audit/audit/internal/store/id_test.go` TestNewEventIDIsFullUUID. Not producible end to end through the gateway (unit, database or id-space level)."
 
   - id: audit-runtime.event-id.many-events-never-collide-on-id
     title: "Many events never collide on id"
@@ -1200,12 +1200,12 @@ features:
     priority: P1
     summary: "Many events never collide on id (change identity-session-integrity)"
     entry_route: /
-    services: [team-audit]
+    services: [audit]
     acceptance:
       - "Many events never collide on id (unit-verified)"
     tags: [audit, unit]
     status: not-testable
-    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `contexts/audit/audit/internal/store/id_test.go` TestNewEventIDHundredThousandDistinct. Not producible end to end through the gateway (unit, database or id-space level)."
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY audit `contexts/audit/audit/internal/store/id_test.go` TestNewEventIDHundredThousandDistinct. Not producible end to end through the gateway (unit, database or id-space level)."
 
   - id: audit-runtime.event-id.a-duplicate-primary-key-still-returns-alreadyexists
     title: "A duplicate primary key still returns AlreadyExists"
@@ -1213,12 +1213,12 @@ features:
     priority: P1
     summary: "A duplicate primary key still returns AlreadyExists (change identity-session-integrity)"
     entry_route: /
-    services: [team-audit]
+    services: [audit]
     acceptance:
       - "A duplicate primary key still returns AlreadyExists (unit-verified)"
     tags: [audit, unit]
     status: not-testable
-    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `contexts/audit/audit/internal/rpc/errors_test.go` TestUniqueViolationMapsToAlreadyExists. Not producible end to end through the gateway (unit, database or id-space level)."
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY audit `contexts/audit/audit/internal/rpc/errors_test.go` TestUniqueViolationMapsToAlreadyExists. Not producible end to end through the gateway (unit, database or id-space level)."
 
   - id: audit-runtime.event-id.previously-stored-short-ids-stay-readable
     title: "Previously stored short ids stay readable"
@@ -1226,9 +1226,9 @@ features:
     priority: P1
     summary: "Previously stored short ids stay readable (change identity-session-integrity)"
     entry_route: /
-    services: [team-audit]
+    services: [audit]
     acceptance:
       - "Previously stored short ids stay readable (unit-verified)"
     tags: [audit, unit]
     status: not-testable
-    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY team-audit `contexts/audit/audit/internal/store/id_test.go` TestLegacyShortIDRowStillListed. Not producible end to end through the gateway (unit, database or id-space level)."
+    notes: "identity-session-integrity (audit-service-runtime): VERIFIED BY audit `contexts/audit/audit/internal/store/id_test.go` TestLegacyShortIDRowStillListed. Not producible end to end through the gateway (unit, database or id-space level)."

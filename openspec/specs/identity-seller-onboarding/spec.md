@@ -85,11 +85,11 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 
 #### Scenario: Seller onboarding: a first grant writes one audit entry
 - **WHEN** an ACTIVE buyer calls `BecomeSeller` once with the current terms version
-- **THEN** team-audit holds exactly one entry with action `auth.become_seller`, actor equal to the user id, metadata containing the terms version and `result=granted` and containing no token, refresh token or session id
+- **THEN** `audit` holds exactly one entry with action `auth.become_seller`, actor equal to the user id, metadata containing the terms version and `result=granted` and containing no token, refresh token or session id
 - **VERIFIED BY**: `team-identity/internal/identity` `TestBecomeSellerWritesAuditEntry`
 
 #### Scenario: Seller onboarding: audit unavailable refuses the grant
-- **WHEN** an ACTIVE buyer calls `BecomeSeller` while team-audit is unavailable
+- **WHEN** an ACTIVE buyer calls `BecomeSeller` while `audit` is unavailable
 - **THEN** the call fails `UNAVAILABLE` with `ErrorInfo` reason `AUDIT_UNAVAILABLE`, the user keeps its roles, `seller_terms_version` and `seller_terms_accepted_at` stay empty and zero `UserRoleGranted` outbox rows exist for the user
 - **VERIFIED BY**: `team-identity/internal/identity` `TestBecomeSellerAuditDownRefusesGrant`
 
@@ -99,12 +99,12 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 - **VERIFIED BY**: `team-identity/internal/store` `TestGrantSellerAuditFailureRollsBack`
 
 #### Scenario: Seller onboarding: a repeat call by a seller does not audit again
-- **WHEN** an ACTIVE user who is already a seller calls `BecomeSeller` again, with team-audit available or unavailable
-- **THEN** the call succeeds with a new token and team-audit holds still exactly one `auth.become_seller` entry for the user
+- **WHEN** an ACTIVE user who is already a seller calls `BecomeSeller` again, with `audit` available or unavailable
+- **THEN** the call succeeds with a new token and `audit` holds still exactly one `auth.become_seller` entry for the user
 - **VERIFIED BY**: `team-identity/internal/identity` `TestBecomeSellerRepeatDoesNotAudit`
 
 #### Scenario: Seller onboarding: audit unavailable is refused through the gateway
-- **WHEN** team-audit is stopped and a signed-in buyer calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with the current terms version
+- **WHEN** `audit` is stopped and a signed-in buyer calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with the current terms version
 - **THEN** the response is Connect `unavailable` with `ErrorInfo` reason `AUDIT_UNAVAILABLE` and a follow-up token refresh still shows no `listing.write`
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: audit unavailable is refused through the gateway`
 

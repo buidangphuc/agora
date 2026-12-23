@@ -225,7 +225,7 @@ on every settlement/refund/fee row. A seller has no balance until a paid order i
 
 Settings are loaded by the SDK `config` package in `internal/config/config.go`; every key is also in `.env.example`
 (`internal/config` tests fail when they drift). Durations are Go durations (`10s`). There are no enable flags: Postgres,
-Kafka, `team-order`, `team-audit` and `team-verification` are required.
+Kafka, `team-order`, `audit` and `team-verification` are required.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -246,7 +246,7 @@ Kafka, `team-order`, `team-audit` and `team-verification` are required.
 | `OTEL_SERVICE_NAME` | `team-payment` | Service name in traces |
 | `UPSTREAM_ORDER_ADDR` | required | team-order gRPC address |
 | `UPSTREAM_VERIFICATION_ADDR` | required | team-verification gRPC address. Payouts need a VERIFIED seller; the service refuses to boot without it |
-| `UPSTREAM_AUDIT_ADDR` | required | team-audit gRPC address. Every admin `RefundPayment` writes a `payment.admin_refund` audit event (target `payment/<id>`, metadata `order_id`, `refund_id`, `amount`) before the refund, and every `ResolvePayout` writes a `payment.resolve_payout` event (target `payout/<id>`, metadata `outcome`) before the resolve; an audit failure returns `UNAVAILABLE` and nothing is written. Seller refunds are not audited |
+| `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address. Every admin `RefundPayment` writes a `payment.admin_refund` audit event (target `payment/<id>`, metadata `order_id`, `refund_id`, `amount`) before the refund, and every `ResolvePayout` writes a `payment.resolve_payout` event (target `payout/<id>`, metadata `outcome`) before the resolve; an audit failure returns `UNAVAILABLE` and nothing is written. Seller refunds are not audited |
 | `MOCK_DATA` | empty | Comma-separated mock adapters; `MOCK_DATA=payment-provider` enables the fixture adapter behind `ProcessMockPayment`. Refused in staging and prod |
 | `PAYOUT_HOLD_DAYS` | `7` | Payout hold window in days, 0-3650; `0` disables the hold. Invalid refuses startup |
 | `PAYOUT_HOLD_WINDOW` | empty | Optional Go duration (0 to 3650 days, e.g. `20s`) overriding `PAYOUT_HOLD_DAYS`; invalid refuses startup |
@@ -267,7 +267,7 @@ The `.env.example` `DATABASE_URL` uses port `5438`, a standalone Postgres of you
 
 `grpc.health.v1.Health` has two services. Readiness (the empty service name) reports `NOT_SERVING` while draining and
 whenever the `postgres` check fails; it is the only readiness check. Kafka is not a check: the outbox retries and the
-consumer reconnects. `team-order` and `team-audit` are not checks either (the order client dials lazily, and an audit
+consumer reconnects. `team-order` and `audit` are not checks either (the order client dials lazily, and an audit
 outage must not stop seller refunds). Liveness is the service `liveness`, independent of Postgres and Kafka.
 
 ## Migrate and deploy order
@@ -297,7 +297,7 @@ its 7-day default; the e2e overlay `platform-e2e/compose/payment-ledger.override
 docker compose -f docker-compose.yaml -f platform-e2e/compose/payment-ledger.override.yaml up -d team-payment
 ```
 
-Standalone (needs your own Postgres, Kafka, team-order and team-audit, and `generated/` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
+Standalone (needs your own Postgres, Kafka, team-order and `audit`, and `generated/` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
 
 ```bash
 cp team-payment/.env.example team-payment/.env     # the service does not load .env itself; export the variables

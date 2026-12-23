@@ -28,7 +28,7 @@ var enforcedScopes = []enforcedScope{
 	{"promotion.admin", "team-promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), team-gateway edge policy"},
 	{"eval.label", "team-eval"},
 	{"eval.admin", "team-eval"},
-	{"admin", "team-gateway edge policy, team-engagement, team-verification, team-audit, team-promotion, team-payment, team-analytics, team-domain (admin-only RPCs and ownership overrides)"},
+	{"admin", "team-gateway edge policy, team-engagement, team-verification, audit, team-promotion, team-payment, team-analytics, team-domain (admin-only RPCs and ownership overrides)"},
 }
 
 // serviceOnlyScopes are enforced by a service but deliberately granted to no user role;
@@ -37,7 +37,7 @@ var serviceOnlyScopes = []enforcedScope{
 	{"inventory.write", "reserved for team-domain stock RPCs; today they gate on SERVICE + listing.write (authz-hardening-wave2)"},
 	{"order.read", "team-order (GetOrder for a service principal, held by team-payment and team-engagement)"},
 	{"promotion.reserve", "team-promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-team-order)"},
-	{"audit.write", "team-audit (WriteAuditEvent; held by any audit-producing service)"},
+	{"audit.write", "audit (WriteAuditEvent; held by any audit-producing service)"},
 	{"identity.read", "team-identity (GetPublicProfiles for a service principal, held by team-notification)"},
 	{"features.read", "team-analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-team-ai)"},
 	{"features.dataset", "team-analytics FeatureService BuildDataset/GetDatasetBuild (held by service-platform-recsys, the recsys trainer)"},

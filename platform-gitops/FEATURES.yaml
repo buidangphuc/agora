@@ -324,7 +324,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` declares a call from `team-referral` to `team-audit` that neither compose nor `team-referral` code uses"
+      - "When `units.yaml` declares a call from `team-referral` to `audit` that neither compose nor `team-referral` code uses"
       - "Then `repo_doctor` prints a warning naming both units and the setting, and exits zero"
     tags: [ops]
     status: not-testable

@@ -21,7 +21,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/audit/audit/internal/store"
 )
 
-const serviceName = "team-audit"
+const serviceName = "audit"
 
 type built struct {
 	pool     *pgxpool.Pool

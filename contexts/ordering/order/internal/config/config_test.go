@@ -239,9 +239,9 @@ func TestUpstreamAuditConfig(t *testing.T) {
 	_, err := config.Load()
 	mustErrNaming(t, err, "UPSTREAM_AUDIT_ADDR")
 
-	t.Setenv("UPSTREAM_AUDIT_ADDR", "team-audit-svc:50066")
+	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
 	s := mustLoad(t)
-	if got := str(t, s, "Audit", "Addr"); got != "team-audit-svc:50066" {
+	if got := str(t, s, "Audit", "Addr"); got != "audit:50066" {
 		t.Fatalf("Audit.Addr = %q", got)
 	}
 }

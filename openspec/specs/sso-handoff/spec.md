@@ -17,7 +17,7 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 
 #### Scenario: Mint writes its audit entry and the row commits together
 - **WHEN** `CreateHandoffCode` succeeds
-- **THEN** team-audit holds one `auth.handoff_mint` entry whose metadata has the target app and no code, no hash and no sid
+- **THEN** `audit` holds one `auth.handoff_mint` entry whose metadata has the target app and no code, no hash and no sid
 - **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffCapRefusalAndCallbackFailureWriteNothing`
 
 #### Scenario: Unspecified target is refused
@@ -41,7 +41,7 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 - **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestMintSuspendedDenied`
 
 #### Scenario: Audit down blocks the mint
-- **IF** team-audit is unreachable
+- **IF** `audit` is unreachable
 - **WHEN** `CreateHandoffCode` is called
 - **THEN** the call fails `UNAVAILABLE` and no row exists afterwards
 
@@ -57,7 +57,7 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 
 #### Scenario: Concurrent mints cannot exceed the cap
 - **WHEN** 20 concurrent `CreateHandoffCode` calls run for a user with 0 live codes
-- **THEN** exactly 10 succeed, 10 fail `RESOURCE_EXHAUSTED`, the user has 10 live rows, and team-audit holds exactly 10 `auth.handoff_mint` entries
+- **THEN** exactly 10 succeed, 10 fail `RESOURCE_EXHAUSTED`, the user has 10 live rows, and `audit` holds exactly 10 `auth.handoff_mint` entries
 - **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffCapAtomicUnderConcurrency`
 
 ### Requirement: Peeking at a hand-off code
@@ -73,7 +73,7 @@ invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUT
 
 #### Scenario: Peek writes nothing
 - **WHEN** a valid code is peeked
-- **THEN** `redeemed_at` stays null and team-audit receives no entry
+- **THEN** `redeemed_at` stays null and `audit` receives no entry
 - **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestPeekReturnsUsername`
 
 #### Scenario: Peek of an invalid code is indistinguishable
@@ -123,7 +123,7 @@ session after redeem. Every failure SHALL return `UNAUTHENTICATED` with one fixe
 
 #### Scenario: Concurrent redeems create one session
 - **WHEN** 20 requests redeem the same fresh code at once
-- **THEN** exactly one succeeds, 19 fail `UNAUTHENTICATED`, one new session exists, team-audit holds exactly one `auth.handoff_redeem` entry, and the 19 losers each return within the redeem p95 of 150 ms and write no audit entry
+- **THEN** exactly one succeeds, 19 fail `UNAUTHENTICATED`, one new session exists, `audit` holds exactly one `auth.handoff_redeem` entry, and the 19 losers each return within the redeem p95 of 150 ms and write no audit entry
 - **VERIFIED BY**: `team-identity/internal/store/handoff_pg_test.go` `TestHandoffRedeemIsAtomic`
 
 #### Scenario: Expired code is refused
@@ -152,13 +152,13 @@ session after redeem. Every failure SHALL return `UNAUTHENTICATED` with one fixe
 - **VERIFIED BY**: `team-identity/internal/identity/handoff_test.go` `TestRedeemFailuresIndistinguishable`
 
 #### Scenario: Audit down blocks the redeem and keeps the code usable (accepted oracle)
-- **IF** team-audit is unreachable
+- **IF** `audit` is unreachable
 - **WHEN** a valid code is redeemed
 - **THEN** the call fails `UNAVAILABLE`, no session is opened, and the code redeems successfully once audit is back within its TTL
 
 #### Scenario: Redeem audit entry
 - **WHEN** a redeem succeeds
-- **THEN** team-audit holds one `auth.handoff_redeem` entry whose actor is the user id stored with the code, with the target app and result `ok`, and no code, hash or sid
+- **THEN** `audit` holds one `auth.handoff_redeem` entry whose actor is the user id stored with the code, with the target app and result `ok`, and no code, hash or sid
 
 ### Requirement: Hand-off code secrecy
 

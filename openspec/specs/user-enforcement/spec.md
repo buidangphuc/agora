@@ -26,11 +26,11 @@ team-identity SHALL store on each user a `status` (`active`, `restricted`, `susp
 
 ### Requirement: Admin sets a user's status, audit first
 
-`AccountAdminService.SetUserStatus` SHALL, for a caller holding scope `admin`, validate the request, load the target user, write one team-audit event, and then in one database transaction update the user's status, revoke every active session of the user (for target status `restricted`, `suspended` or `banned`) and enqueue the outbox events. The audit event SHALL have `actor_id` equal to the caller's verified principal id, `action` `user.set_status`, `target_type` `user`, `target_id` the user id and metadata `status`, `reason_code`, `note` (when given) and `until` (RFC 3339 UTC, when given). The event SHALL be written, through the SDK audit gate, as service principal `service-team-identity` holding `audit.write`. `UPSTREAM_AUDIT_ADDR` is required in every ENV (no fallback mode). When the write fails or times out, `SetUserStatus` SHALL return `Unavailable` with the message `audit trail unavailable` and SHALL change nothing. The response SHALL carry the updated `AdminUser` and `sessions_revoked`. `reason_code` SHALL be 1 to 64 bytes of lower_snake_case (`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`). Re-setting the same `restricted`, `suspended` or `banned` status SHALL revoke every active session again. Setting `active` SHALL revoke no session, SHALL store the new `reason_code` in `status_reason` and SHALL clear `status_until`.
+`AccountAdminService.SetUserStatus` SHALL, for a caller holding scope `admin`, validate the request, load the target user, write one `audit` event, and then in one database transaction update the user's status, revoke every active session of the user (for target status `restricted`, `suspended` or `banned`) and enqueue the outbox events. The audit event SHALL have `actor_id` equal to the caller's verified principal id, `action` `user.set_status`, `target_type` `user`, `target_id` the user id and metadata `status`, `reason_code`, `note` (when given) and `until` (RFC 3339 UTC, when given). The event SHALL be written, through the SDK audit gate, as service principal `service-team-identity` holding `audit.write`. `UPSTREAM_AUDIT_ADDR` is required in every ENV (no fallback mode). When the write fails or times out, `SetUserStatus` SHALL return `Unavailable` with the message `audit trail unavailable` and SHALL change nothing. The response SHALL carry the updated `AdminUser` and `sessions_revoked`. `reason_code` SHALL be 1 to 64 bytes of lower_snake_case (`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`). Re-setting the same `restricted`, `suspended` or `banned` status SHALL revoke every active session again. Setting `active` SHALL revoke no session, SHALL store the new `reason_code` in `status_reason` and SHALL clear `status_until`.
 
 #### Scenario: User enforcement: Ban writes one audit event and revokes sessions
 - **WHEN** an admin bans a buyer who has 3 active sessions with reason code `scam`
-- **THEN** the RPC succeeds with `sessions_revoked` = 3, the user has status `banned` and `status_reason` `scam`, and team-audit holds exactly 1 event with the admin id as `actor_id`, `action` `user.set_status`, `target_type` `user`, the user id as `target_id` and metadata `status` = `banned`
+- **THEN** the RPC succeeds with `sessions_revoked` = 3, the user has status `banned` and `status_reason` `scam`, and `audit` holds exactly 1 event with the admin id as `actor_id`, `action` `user.set_status`, `target_type` `user`, the user id as `target_id` and metadata `status` = `banned`
 - **VERIFIED BY**: team-identity `internal/identity` `TestSetUserStatusBanAuditsAndRevokes`
 
 #### Scenario: User enforcement: Audit is written before the change
@@ -39,7 +39,7 @@ team-identity SHALL store on each user a `status` (`active`, `restricted`, `susp
 - **VERIFIED BY**: team-identity `internal/identity` `TestSetUserStatusAuditPrecedesChange`
 
 #### Scenario: User enforcement: Audit down refuses the change
-- **WHEN** team-audit returns an error, and in a second case a deadline-exceeded, while an admin suspends a user
+- **WHEN** `audit` returns an error, and in a second case a deadline-exceeded, while an admin suspends a user
 - **THEN** each case returns `Unavailable` with the message `audit trail unavailable`, the user row and all sessions are unchanged, and no outbox row is written
 - **VERIFIED BY**: team-identity `internal/rpc` `TestSetUserStatusAuditDownReturnsUnavailable`
 

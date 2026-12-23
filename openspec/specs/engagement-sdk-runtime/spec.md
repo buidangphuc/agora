@@ -65,7 +65,7 @@ The binary SHALL implement `migrate up`: it SHALL apply every pending migration 
 
 ### Requirement: The database is required at boot and readiness follows it
 
-`app.Run` SHALL open Postgres with `postgres.Open` in every `ENV` and SHALL return an error before the gRPC port opens when the database is unreachable. The health server SHALL register one readiness check, `postgres`; Kafka SHALL NOT be a readiness check (readiness is Postgres only, because engagement has no required upstream health check: team-order and team-audit are called per request and fail the request, not the pod). The overall status (service name empty) SHALL be NOT_SERVING while the check fails. The `liveness` service SHALL stay SERVING while the check fails. A Kafka outage SHALL NOT change either status.
+`app.Run` SHALL open Postgres with `postgres.Open` in every `ENV` and SHALL return an error before the gRPC port opens when the database is unreachable. The health server SHALL register one readiness check, `postgres`; Kafka SHALL NOT be a readiness check (readiness is Postgres only, because engagement has no required upstream health check: team-order and `audit` are called per request and fail the request, not the pod). The overall status (service name empty) SHALL be NOT_SERVING while the check fails. The `liveness` service SHALL stay SERVING while the check fails. A Kafka outage SHALL NOT change either status.
 
 #### Scenario: Engagement SDK: Unreachable database fails boot
 - **WHEN** `app.Run` starts with a `DATABASE_URL` that points at a closed port
@@ -256,9 +256,9 @@ The 5 + 14 + 10 + 7 rows cover all 36 RPCs. Behaviour of the public RPCs for an 
 - **THEN** the call returns OK, the stored answer is not marked as a shop reply and the question has that one ordinary answer
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestShopReplyOwnerOnly`
 
-### Requirement: Calls to team-order and team-audit carry a service principal
+### Requirement: Calls to team-order and audit carry a service principal
 
-The order client and the audit connection SHALL be built with `upstream.NewClient` and `upstream.AsService` (the audit one through `auditx.Dial`), both with the principal id `service-team-engagement`, which the SDK sends verbatim and which the unmodified specs `review-moderation`, `dispute-audit` and `report-resolution` require. Every call to team-order (`GetOrder` for reviews, `GetOrder` and `GetReturn` for disputes) SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `order.read`; calls to team-audit SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `audit.write`; in both cases the inbound caller's principal SHALL NOT be forwarded. A call to team-order and a call to team-audit SHALL each be bounded by the SDK's fixed 2 s or the inbound deadline, whichever is earlier; no environment variable changes that bound.
+The order client and the audit connection SHALL be built with `upstream.NewClient` and `upstream.AsService` (the audit one through `auditx.Dial`), both with the principal id `service-team-engagement`, which the SDK sends verbatim and which the unmodified specs `review-moderation`, `dispute-audit` and `report-resolution` require. Every call to team-order (`GetOrder` for reviews, `GetOrder` and `GetReturn` for disputes) SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `order.read`; calls to `audit` SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `audit.write`; in both cases the inbound caller's principal SHALL NOT be forwarded. A call to team-order and a call to `audit` SHALL each be bounded by the SDK's fixed 2 s or the inbound deadline, whichever is earlier; no environment variable changes that bound.
 
 #### Scenario: Engagement SDK: Order call carries the order.read service principal
 - **WHEN** `CreateReview` is called by a user principal and verifies the order against a recording team-order
@@ -266,7 +266,7 @@ The order client and the audit connection SHALL be built with `upstream.NewClien
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestOrderCallCarriesServicePrincipal`
 
 #### Scenario: Engagement SDK: Audit call carries the audit.write service principal
-- **WHEN** an admin calls `HideReview` against a recording team-audit
+- **WHEN** an admin calls `HideReview` against a recording `audit`
 - **THEN** the recorded metadata has id `service-team-engagement`, type `service` and scope `audit.write`, and the admin id appears only as the event's `actor_id`
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestAuditCallCarriesServicePrincipal`
 
@@ -290,17 +290,17 @@ The order client and the audit connection SHALL be built with `upstream.NewClien
 - **VERIFIED BY**: team-engagement `internal/engagement` `TestGateWritesAuditBeforeStateChange`
 
 #### Scenario: Engagement SDK: Audit failure blocks hiding a review
-- **WHEN** team-audit returns an error during `HideReview`
+- **WHEN** `audit` returns an error during `HideReview`
 - **THEN** the call returns `Unavailable` with message `audit trail unavailable` and the review's `hidden_at` is NULL
 - **VERIFIED BY**: team-engagement `internal/engagement` `TestHideReviewAuditFailureFailsClosedOnGate`
 
 #### Scenario: Engagement SDK: Audit failure blocks resolving a dispute
-- **WHEN** team-audit returns an error during `ResolveDispute` for an investigating dispute
+- **WHEN** `audit` returns an error during `ResolveDispute` for an investigating dispute
 - **THEN** the call returns `Unavailable` with message `audit trail unavailable`, the dispute keeps its status and no `DisputeResolved` row is enqueued
 - **VERIFIED BY**: team-engagement `internal/engagement` `TestResolveDisputeAuditFailureFailsClosedOnGate`
 
 #### Scenario: Engagement SDK: Audit failure blocks closing a report
-- **WHEN** team-audit returns an error during `ResolveReport` for an open report
+- **WHEN** `audit` returns an error during `ResolveReport` for an open report
 - **THEN** the call returns `Unavailable` with message `audit trail unavailable` and the report stays `OPEN`
 - **VERIFIED BY**: team-engagement `internal/engagement` `TestResolveReportAuditFailureFailsClosedOnGate`
 
@@ -310,7 +310,7 @@ The order client and the audit connection SHALL be built with `upstream.NewClien
 - **VERIFIED BY**: team-engagement `internal/engagement` `TestGateActionErrorIsReturnedAndRetryWritesNewEvent`
 
 #### Scenario: Engagement SDK: Audit write is bounded
-- **WHEN** team-audit does not answer
+- **WHEN** `audit` does not answer
 - **THEN** the call returns `Unavailable` within 3 s (the gate's 2 s plus 1 s)
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestAuditWriterTimeoutIsBounded`
 
@@ -530,7 +530,7 @@ List RPCs SHALL clamp page sizes with `pagination.Clamp` to the current defaults
 
 ### Requirement: Settings come from the SDK groups, name every variable and refuse an unrecognised ENV
 
-team-engagement SHALL load its settings with `config.Load` of go-sdk from the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit`, `LogKeyFP` and the service groups `Events` (`KAFKA_CONSUMER_GROUP`, `KAFKA_LISTING_TOPIC`, `ENGAGEMENT_EVENTS_TOPIC`), `Upstream` (`UPSTREAM_ORDER_ADDR`) and `Reports` (`REPORT_RETENTION_DAYS`, `REPORT_SWEEP_INTERVAL`). `ENV`, `GRPC_PORT` (positive, no SDK default), `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV`: every upstream the service calls has a required address and there is no mode without it; the SDK `Audit` group alone would accept an empty address in `local` and `test`, so the service SHALL add its own check after the SDK groups. The service image and `.env.example` SHALL keep supplying `GRPC_PORT=50054`. The service SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`: every call to team-order and team-audit is bounded by the SDK's fixed 2 s. `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` whenever `ENV` is anything other than `local` or `test`. An `ENV` outside `local`, `test`, `staging`, `stage`, `prod` and `production` (the four strict names matched case-insensitively), for example `dev`, SHALL fail `Load` with an error that names `ENV`, whatever the other settings are. When `ENV` is staging, stage, prod or production (case-insensitive), `Load` SHALL also refuse an empty `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET`. `.env.example` SHALL list exactly the declared variables.
+team-engagement SHALL load its settings with `config.Load` of go-sdk from the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit`, `LogKeyFP` and the service groups `Events` (`KAFKA_CONSUMER_GROUP`, `KAFKA_LISTING_TOPIC`, `ENGAGEMENT_EVENTS_TOPIC`), `Upstream` (`UPSTREAM_ORDER_ADDR`) and `Reports` (`REPORT_RETENTION_DAYS`, `REPORT_SWEEP_INTERVAL`). `ENV`, `GRPC_PORT` (positive, no SDK default), `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV`: every upstream the service calls has a required address and there is no mode without it; the SDK `Audit` group alone would accept an empty address in `local` and `test`, so the service SHALL add its own check after the SDK groups. The service image and `.env.example` SHALL keep supplying `GRPC_PORT=50054`. The service SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`: every call to team-order and `audit` is bounded by the SDK's fixed 2 s. `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` whenever `ENV` is anything other than `local` or `test`. An `ENV` outside `local`, `test`, `staging`, `stage`, `prod` and `production` (the four strict names matched case-insensitively), for example `dev`, SHALL fail `Load` with an error that names `ENV`, whatever the other settings are. When `ENV` is staging, stage, prod or production (case-insensitive), `Load` SHALL also refuse an empty `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET`. `.env.example` SHALL list exactly the declared variables.
 
 #### Scenario: Engagement SDK: Missing ENV is refused
 - **WHEN** `Load` runs with `ENV` unset and `GRPC_PORT=50054`, `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` set

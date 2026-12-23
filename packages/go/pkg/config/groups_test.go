@@ -237,13 +237,13 @@ func TestStrictEnvRequiresAuditAddr(t *testing.T) {
 	}
 	t.Run("strict/set", func(t *testing.T) {
 		t.Setenv("ENV", "prod")
-		t.Setenv("UPSTREAM_AUDIT_ADDR", "team-audit:9090")
+		t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:9090")
 		s, err := config.Load[auditSettings]()
 		if err != nil {
 			t.Fatalf("Load: %v", err)
 		}
-		if s.Addr != "team-audit:9090" {
-			t.Errorf("Addr = %q, want team-audit:9090", s.Addr)
+		if s.Addr != "audit:9090" {
+			t.Errorf("Addr = %q, want audit:9090", s.Addr)
 		}
 	})
 	t.Run("local", func(t *testing.T) {

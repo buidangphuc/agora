@@ -257,17 +257,17 @@ team-order SHALL create its domain, identity and promotion connections with the 
 team-order SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderStatus`, admin `UpdateReturnStatus`, admin `CreateShipment` and of a dispute-driven return change through `auditx.Gate.Do` before the change. When the audit write fails or times out after 2 seconds, the RPC SHALL return `Unavailable` with the message `audit trail unavailable`, and the order, return or shipment SHALL be unchanged. The action's own error SHALL be returned unchanged when the audit write succeeds. Seller-path calls SHALL NOT write audit events and SHALL work while audit is down. The audit event actions, target types and metadata keys of the existing requirements SHALL be unchanged.
 
 #### Scenario: Admin force-fail with audit down is refused and changes nothing
-- **WHEN** team-audit returns `Unavailable` and an admin holding `admin` and `order.admin` calls `ForceFailSaga` on a Pending order
+- **WHEN** `audit` returns `Unavailable` and an admin holding `admin` and `order.admin` calls `ForceFailSaga` on a Pending order
 - **THEN** the call fails `Unavailable` with the message "audit trail unavailable" and the order reads Pending
 - **VERIFIED BY**: team-order `internal/rpc` `TestForceFailSagaAuditDownUnavailableNoChange`
 
 #### Scenario: An audit write that hangs is bounded
-- **WHEN** team-audit does not answer and an admin calls `CreateShipment`
+- **WHEN** `audit` does not answer and an admin calls `CreateShipment`
 - **THEN** the call fails `Unavailable` within 3 seconds and no shipment exists
 - **VERIFIED BY**: team-order `internal/rpc` `TestCreateShipmentAuditTimeoutBounded`
 
 #### Scenario: A refused transition keeps its audit row and its own error
-- **WHEN** team-audit answers and an admin calls `UpdateOrderStatus` for a transition the table forbids
+- **WHEN** `audit` answers and an admin calls `UpdateOrderStatus` for a transition the table forbids
 - **THEN** the call fails `FailedPrecondition` and exactly one audit event exists for the order
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
 
@@ -277,7 +277,7 @@ team-order SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderSta
 - **VERIFIED BY**: team-order `internal/rpc` `TestForceFailSagaDeniedWritesNoAudit`
 
 #### Scenario: A seller is not audited and works while audit is down
-- **WHEN** team-audit returns `Unavailable` and the seller of a Paid order calls `UpdateOrderStatus` to Shipped
+- **WHEN** `audit` returns `Unavailable` and the seller of a Paid order calls `UpdateOrderStatus` to Shipped
 - **THEN** the call succeeds, the order reads Shipped and zero audit calls were made
 - **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusSellerNotAudited`
 
@@ -366,10 +366,10 @@ The `payment.events` consumer SHALL run on `consume.Consumer` with `kafkax.NewCo
 
 ### Requirement: The dispute consumer retries transient errors until applied on the SDK consume loop
 
-The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `MaxAttempts` set to `math.MaxInt32`, `MaxBackoff` 5 seconds and `MaxPollRecords` 1, and SHALL start in every ENV (the audit connection is always configured). A transient error, including an audit outage, SHALL be retried for the same record with a per-attempt delay of at most 5 seconds, SHALL NOT commit the offset meanwhile and SHALL NOT produce to the DLQ. An error wrapping `ErrPermanent` SHALL be parked on `ENGAGEMENT_EVENTS_DLQ_TOPIC` at once. The `DisputeConsumerStartDecision` function SHALL NOT exist. During a team-audit outage the consumer stalls its partition on the record being applied until audit answers (accepted behaviour; `payment.events` has its own client and group and is unaffected).
+The `engagement.events` dispute consumer SHALL run on `consume.Consumer` with `MaxAttempts` set to `math.MaxInt32`, `MaxBackoff` 5 seconds and `MaxPollRecords` 1, and SHALL start in every ENV (the audit connection is always configured). A transient error, including an audit outage, SHALL be retried for the same record with a per-attempt delay of at most 5 seconds, SHALL NOT commit the offset meanwhile and SHALL NOT produce to the DLQ. An error wrapping `ErrPermanent` SHALL be parked on `ENGAGEMENT_EVENTS_DLQ_TOPIC` at once. The `DisputeConsumerStartDecision` function SHALL NOT exist. During an `audit` outage the consumer stalls its partition on the record being applied until audit answers (accepted behaviour; `payment.events` has its own client and group and is unaffected).
 
 #### Scenario: An audit outage is retried without dead-lettering
-- **WHEN** team-audit fails the first 12 audit writes for a BUYER_FAVOUR `DisputeResolved` event and then answers
+- **WHEN** `audit` fails the first 12 audit writes for a BUYER_FAVOUR `DisputeResolved` event and then answers
 - **THEN** zero records are produced to the DLQ, the offset is committed exactly once after the successful attempt, every retry delay is at most 5 seconds, and the return ends REFUNDED
 - **VERIFIED BY**: team-order `internal/events` `TestDisputeRunRetriesTransientWithoutDLQ`
 

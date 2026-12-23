@@ -10,7 +10,7 @@ team-order SHALL call `AuditService.WriteAuditEvent` through an `auditx.Writer` 
 - **VERIFIED BY**: team-order `internal/upstream` `TestAuditWriterUsesServicePrincipal`
 
 #### Scenario: Order audit: Audit call is bounded by the timeout
-- **WHEN** team-audit does not answer
+- **WHEN** `audit` does not answer
 - **THEN** the gate returns `Unavailable` within 3 seconds and the writer made exactly one attempt
 - **VERIFIED BY**: team-order `internal/upstream` `TestAuditWriterTimeoutNoRetry`
 
@@ -20,8 +20,8 @@ team-order SHALL call `AuditService.WriteAuditEvent` through an `auditx.Writer` 
 - **VERIFIED BY**: team-order `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`
 
 #### Scenario: Order audit: Config exposes the audit address
-- **WHEN** team-order loads settings with `ENV=local` and `UPSTREAM_AUDIT_ADDR` unset, then with `ENV=local` and the address set to "team-audit-svc:50066"
-- **THEN** the first load returns an error naming `UPSTREAM_AUDIT_ADDR` and the second returns `Audit.Addr` equal to "team-audit-svc:50066"
+- **WHEN** team-order loads settings with `ENV=local` and `UPSTREAM_AUDIT_ADDR` unset, then with `ENV=local` and the address set to "audit:50066"
+- **THEN** the first load returns an error naming `UPSTREAM_AUDIT_ADDR` and the second returns `Audit.Addr` equal to "audit:50066"
 - **VERIFIED BY**: team-order `internal/config` `TestUpstreamAuditConfig`
 
 ## REMOVED Requirements

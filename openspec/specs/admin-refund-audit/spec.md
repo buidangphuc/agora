@@ -7,7 +7,7 @@ Admin refunds in team-payment are written to the audit log before they are appli
 
 ### Requirement: Admin refunds are audited before they are applied
 
-When `PaymentService.RefundPayment` is called by a principal holding the `admin` scope, the system SHALL write one team-audit event with `action=payment.admin_refund`, `target_type=payment`, `target_id` equal to the payment id, `actor_id` equal to the caller's id and `metadata` holding `order_id` and `amount`, and only then apply the refund. Calls that are refused before the audit write SHALL write no event.
+When `PaymentService.RefundPayment` is called by a principal holding the `admin` scope, the system SHALL write one `audit` event with `action=payment.admin_refund`, `target_type=payment`, `target_id` equal to the payment id, `actor_id` equal to the caller's id and `metadata` holding `order_id` and `amount`, and only then apply the refund. Calls that are refused before the audit write SHALL write no event.
 
 #### Scenario: Admin refund writes one audit event and refunds
 - **WHEN** an admin with user id "adm-1" refunds 200000 of a PAID payment "P-1" of order "O-1" with a fresh refund id
@@ -51,21 +51,21 @@ When `PaymentService.RefundPayment` is called by a principal holding the `admin`
 
 ### Requirement: Admin refunds fail closed when audit is unavailable
 
-If the audit event cannot be written (team-audit returns an error or times out after 2 s), an admin `RefundPayment` SHALL return `Unavailable` with message `audit trail unavailable` and the payment status, refund rows and ledger SHALL be unchanged. `UPSTREAM_AUDIT_ADDR` SHALL be required in every ENV and an empty one SHALL refuse startup; there is no mode without an audit writer.
+If the audit event cannot be written (`audit` returns an error or times out after 2 s), an admin `RefundPayment` SHALL return `Unavailable` with message `audit trail unavailable` and the payment status, refund rows and ledger SHALL be unchanged. `UPSTREAM_AUDIT_ADDR` SHALL be required in every ENV and an empty one SHALL refuse startup; there is no mode without an audit writer.
 
 #### Scenario: Audit error leaves the ledger unchanged
-- **WHEN** team-audit returns an error during an admin refund of a PAID payment
+- **WHEN** `audit` returns an error during an admin refund of a PAID payment
 - **THEN** the call returns `Unavailable` with message `audit trail unavailable`, the payment still reads PAID with refunded amount 0 and 0 refunds, and the seller's REFUND_DEDUCTION entries are 0
 - **VERIFIED BY**: team-payment `internal/rpc` `TestAdminRefundAuditErrorFailsClosed`
 
 #### Scenario: Audit timeout is bounded and refuses the refund
-- **WHEN** team-audit does not answer within the SDK audit write bound of 2 s during an admin refund
+- **WHEN** `audit` does not answer within the SDK audit write bound of 2 s during an admin refund
 - **THEN** the call returns `Unavailable` within 3 s and no refund is applied
 - **VERIFIED BY**: team-payment `internal/rpc` `TestAdminRefundAuditTimeoutFailsClosed`
 
 #### Scenario: Audit down refuses the admin refund end to end
-- **WHEN** team-audit is stopped and an admin refunds 200000 of a PAID payment through the gateway (the gateway forwards writes once, no retry)
-- **THEN** the call fails with connect code `unavailable`, and after team-audit is started again the payment read by the buyer reads PAID with refunded amount 0 and `assert_no_event` for the payment passes
+- **WHEN** `audit` is stopped and an admin refunds 200000 of a PAID payment through the gateway (the gateway forwards writes once, no retry)
+- **THEN** the call fails with connect code `unavailable`, and after `audit` is started again the payment read by the buyer reads PAID with refunded amount 0 and `assert_no_event` for the payment passes
 - **VERIFIED BY**: platform-e2e `features/payment/admin_refund_audit.feature` `Admin refund is refused while audit is down`
 
 #### Scenario: Payment audit: no audit upstream configured
@@ -94,7 +94,7 @@ The refund SHALL remain idempotent by `refund_id` and capped by the refundable r
 
 ### Requirement: Seller refunds are not audited and not affected by audit availability
 
-A refund by the order's seller (no `admin` scope) SHALL make no audit call and SHALL NOT depend on team-audit. A caller who is neither the seller nor an admin SHALL be denied with `PermissionDenied` and no event.
+A refund by the order's seller (no `admin` scope) SHALL make no audit call and SHALL NOT depend on `audit`. A caller who is neither the seller nor an admin SHALL be denied with `PermissionDenied` and no event.
 
 #### Scenario: Seller refund writes no audit event
 - **WHEN** the order's seller refunds 200000 of a PAID payment
@@ -102,7 +102,7 @@ A refund by the order's seller (no `admin` scope) SHALL make no audit call and S
 - **VERIFIED BY**: team-payment `internal/handler` `TestSellerRefundWritesNoAudit`; platform-e2e `features/payment/admin_refund_audit.feature` `Seller refund is not audited`
 
 #### Scenario: Seller refund succeeds while audit is down
-- **WHEN** team-audit errors and the order's seller refunds 200000 of a PAID payment
+- **WHEN** `audit` errors and the order's seller refunds 200000 of a PAID payment
 - **THEN** the call returns success and the payment reads PARTIALLY_REFUNDED with refunded amount 200000
 - **VERIFIED BY**: team-payment `internal/handler` `TestSellerRefundIgnoresAuditOutage`
 

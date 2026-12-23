@@ -49,7 +49,7 @@ type Upstream struct {
 	// ReferralAddr also serves SharingService (ADR-0022).
 	ReferralAddr     string  `env:"UPSTREAM_REFERRAL_ADDR" default:"team-referral-svc:50062" keepempty:"true"`
 	VerificationAddr string  `env:"UPSTREAM_VERIFICATION_ADDR" default:"team-verification-svc:50064" keepempty:"true"`
-	AuditAddr        string  `env:"UPSTREAM_AUDIT_ADDR" default:"team-audit-svc:50066" keepempty:"true"`
+	AuditAddr        string  `env:"UPSTREAM_AUDIT_ADDR" default:"audit:50066" keepempty:"true"`
 	EvalAddr         string  `env:"UPSTREAM_EVAL_ADDR" keepempty:"true"`
 	DialTimeout      float64 `env:"DIAL_TIMEOUT_SECONDS" default:"2"`
 }

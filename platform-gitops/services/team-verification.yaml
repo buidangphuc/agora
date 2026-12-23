@@ -12,8 +12,8 @@ resources:
     memory: 256Mi
 env:
   GRPC_PORT: "50064"
-  # team-audit sink: audited admin mutations fail closed (Unavailable) when unset.
-  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  # audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
   STORAGE_ENDPOINT: "minio:9000"
   STORAGE_BUCKET: "kyc-documents"
 probes:

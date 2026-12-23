@@ -41,7 +41,7 @@ The team-order dispute consumer SHALL, on a `DisputeResolved` event with `status
 
 ### Requirement: The dispute refund is audited before any change
 
-For every `DisputeResolved` event that would change a return, the consumer SHALL write one team-audit event before the first change, with `action=return.dispute_refund`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the event's `resolver_id`, and `metadata` keys `order_id`, `dispute_id`, `ruling` and `from_status` (the return status name read before the change). If the audit write errors, times out or no audit client is configured, the consumer SHALL return a transient error and SHALL NOT change the return or emit any event. The consume loop SHALL retry a transient error for the same record until it succeeds, with a per-attempt delay capped at `MaxBackoff` (default 5 s), SHALL NOT commit the record's offset meanwhile and SHALL NOT route it to the DLQ; only an error wrapping `ErrPermanent` goes to the DLQ.
+For every `DisputeResolved` event that would change a return, the consumer SHALL write one `audit` event before the first change, with `action=return.dispute_refund`, `target_type=return_request`, `target_id` equal to the return id, `actor_id` equal to the event's `resolver_id`, and `metadata` keys `order_id`, `dispute_id`, `ruling` and `from_status` (the return status name read before the change). If the audit write errors, times out or no audit client is configured, the consumer SHALL return a transient error and SHALL NOT change the return or emit any event. The consume loop SHALL retry a transient error for the same record until it succeeds, with a per-attempt delay capped at `MaxBackoff` (default 5 s), SHALL NOT commit the record's offset meanwhile and SHALL NOT route it to the DLQ; only an error wrapping `ErrPermanent` goes to the DLQ.
 
 #### Scenario: Dispute refund: Audit event names the resolving admin
 - **WHEN** a BUYER_FAVOUR event with `resolver_id`="admin-1", `dispute_id`="d-1" names a REJECTED return "r-1" of order "o-1"
@@ -59,8 +59,8 @@ For every `DisputeResolved` event that would change a return, the consumer SHALL
 - **VERIFIED BY**: team-order `internal/consumer` `TestDisputeRefundNilAuditWriterNoChange`
 
 #### Scenario: Dispute refund: Recovery after audit comes back
-- **WHEN** team-audit is stopped, an admin resolves a BUYER_FAVOUR dispute on a REJECTED return of a Paid-online order, 20 s later the return is read as still REJECTED, then team-audit is started
-- **THEN** within 30 s of team-audit starting the return is REFUNDED, exactly one `return.dispute_refund` event exists for it with the admin's id as actor, and the `engagement.events.order.dlq` topic holds no record for the dispute
+- **WHEN** `audit` is stopped, an admin resolves a BUYER_FAVOUR dispute on a REJECTED return of a Paid-online order, 20 s later the return is read as still REJECTED, then `audit` is started
+- **THEN** within 30 s of `audit` starting the return is REFUNDED, exactly one `return.dispute_refund` event exists for it with the admin's id as actor, and the `engagement.events.order.dlq` topic holds no record for the dispute
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_loop_test.go` `TestDisputeRunRetriesTransientWithoutDLQ` (tag `@destructive`)
 
 #### Scenario: Dispute refund: Audit outage longer than the retry window is not dead-lettered

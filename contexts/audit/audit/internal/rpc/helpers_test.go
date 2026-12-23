@@ -47,7 +47,7 @@ func (s *safeBuf) String() string {
 }
 
 func capturedLogger(buf *safeBuf) *slog.Logger {
-	return logx.NewTo(buf, config.Runtime{Env: "test", LogLevel: "debug", LogJSON: true}, "team-audit")
+	return logx.NewTo(buf, config.Runtime{Env: "test", LogLevel: "debug", LogJSON: true}, "audit")
 }
 
 func quiet() *slog.Logger { return slog.New(slog.DiscardHandler) }

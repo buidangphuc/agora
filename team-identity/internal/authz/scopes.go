@@ -26,7 +26,7 @@ const (
 //     and team-engagement
 //   - promotion.reserve team-promotion voucher saga RPCs and flash-sale stock holds
 //     (Reserve/Commit/ReleaseFlashSaleStock), held by service-team-order
-//   - audit.write       team-audit WriteAuditEvent, held by audit-producing services
+//   - audit.write       the audit service WriteAuditEvent, held by audit-producing services
 //   - identity.read     team-identity GetPublicProfiles, held by team-notification
 //   - features.read     FeatureService online serving, held by service-team-ai
 //   - features.dataset  FeatureService BuildDataset/GetDatasetBuild, held by the recsys trainer

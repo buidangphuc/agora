@@ -16,8 +16,8 @@ env:
   FLIPT_ADDR: "flipt:9000"
   UPSTREAM_DOMAIN_ADDR: "team-domain:50051"
   UPSTREAM_IDENTITY_ADDR: "team-identity:50053"
-  # team-audit sink: audited admin mutations fail closed (Unavailable) when unset.
-  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  # audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
 probes:
   livenessService: liveness
 migrate:

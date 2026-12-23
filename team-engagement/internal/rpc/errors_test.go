@@ -179,7 +179,7 @@ func TestErrorTableKeepsDomainCodes(t *testing.T) {
 func TestAuditGateStatusPassesThroughTable(t *testing.T) {
 	f := newReviewFixture(t)
 	r := f.seed(t, "L-1", "s-1", 1, true)
-	f.audit.err = errors.New("team-audit down")
+	f.audit.err = errors.New("audit down")
 	_, err := f.hide(adminCtx(), r.ID, "spam")
 	st := status.Convert(err)
 	if st.Code() != codes.Unavailable || st.Message() != auditx.Message {

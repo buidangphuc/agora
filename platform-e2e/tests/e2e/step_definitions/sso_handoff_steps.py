@@ -162,16 +162,16 @@ def fresh_seller_code(world: World) -> None:
     _fresh(world, ho.SELLER)
 
 
-@given("team-audit is stopped")
-@when("team-audit is stopped")
-@then("team-audit is stopped")
+@given("audit is stopped")
+@when("audit is stopped")
+@then("audit is stopped")
 def audit_stopped(world: World) -> None:
     aud.stop_audit(world)
 
 
-@given("team-audit is started again")
-@when("team-audit is started again")
-@then("team-audit is started again")
+@given("audit is started again")
+@when("audit is started again")
+@then("audit is started again")
 def audit_started(world: World) -> None:
     aud.start_audit(world)
 
@@ -239,9 +239,9 @@ def no_row(world: World) -> None:
     assert ho.rows_for(user(world)["id"]) == 0
 
 
-@given(parsers.parse('team-audit holds one "{action}" entry for the buyer'))
-@when(parsers.parse('team-audit holds one "{action}" entry for the buyer'))
-@then(parsers.parse('team-audit holds one "{action}" entry for the buyer'))
+@given(parsers.parse('audit holds one "{action}" entry for the buyer'))
+@when(parsers.parse('audit holds one "{action}" entry for the buyer'))
+@then(parsers.parse('audit holds one "{action}" entry for the buyer'))
 def one_entry(world: World, action: str) -> None:
     found = ho.audit_entries(world, user(world)["id"], action)
     assert len(found) == 1, f"expected one {action} entry, got {found}"

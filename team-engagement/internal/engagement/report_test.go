@@ -44,7 +44,7 @@ func (l *rptLog) snapshot() []string {
 	return append([]string(nil), l.events...)
 }
 
-// rptAudit is the true external boundary (team-audit).
+// rptAudit is the true external boundary (the audit service).
 type rptAudit struct {
 	log *rptLog
 	err error

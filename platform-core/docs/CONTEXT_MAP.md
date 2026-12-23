@@ -33,7 +33,7 @@ seen.
 | Messaging | `team-chat`, `team-notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
 | AI | `team-ai`, `team-eval`, `platform-modelserve`, `platform-langfuse`, `platform-finetune`, `platform-recsys`, `platform-featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
 | Analytics | `team-analytics`, `platform-forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
-| Audit | `team-audit` (generic) | `audit_db`: audit events |
+| Audit | `audit` (generic) | `audit_db`: audit events |
 
 Outside the contexts: `team-gateway` (edge), the three `team-frontend*` apps (delivery), and `platform-core`,
 `platform-gitops`, `platform-e2e`, `fe-platform` (shared contract and tooling).

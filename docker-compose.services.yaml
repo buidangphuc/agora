@@ -187,9 +187,8 @@ services:
       - DATABASE_URL=postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
     command: ["migrate", "up"]
 
-  team-audit-migrate:
-    image: team-audit:local
-    container_name: team-audit-migrate
+  audit-migrate:
+    image: agora-audit:local
     restart: "no"
     depends_on:
       postgres:
@@ -248,8 +247,8 @@ services:
       - SEED_ADMIN_ENABLED=true
       - SEED_ADMIN_USERNAME=admin
       - SEED_ADMIN_PASSWORD=${SEED_ADMIN_PASSWORD:-admin-dev-password-123}
-      # SetUserStatus audits through team-audit and fails closed without it.
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      # SetUserStatus audits through the audit service and fails closed without it.
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       - UPSTREAM_ORDER_ADDR=team-order-svc:50055
       - UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056
       - ACCOUNT_DELETION_CANCEL_WINDOW=${ACCOUNT_DELETION_CANCEL_WINDOW:-48h}
@@ -273,7 +272,7 @@ services:
       team-promotion:
         condition: service_started
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       - UPSTREAM_AI_ADDR=team-ai-svc:50060
       - UPSTREAM_PROMOTION_ADDR=team-promotion-svc:50061
       - DATABASE_URL=postgres://listing_svc:listing_pass@postgres:5432/listing_db?sslmode=disable
@@ -349,8 +348,8 @@ services:
       - DATABASE_URL=postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
       # verified-purchase check: engagement calls team-order to confirm a delivered order (no cross-DB join)
       - UPSTREAM_ORDER_ADDR=team-order-svc:50055
-      # HideReview writes an audit record via team-audit; fails closed (Unavailable) when unset
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      # HideReview writes an audit record via the audit service; fails closed (Unavailable) when unset
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       # Follow feed: consume listing.events into seller_listings (DLQ listing.events.dlq).
       - KAFKA_BROKERS=redpanda:9092
       - KAFKA_CONSUMER_GROUP=team-engagement-feed
@@ -380,7 +379,7 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       - DATABASE_URL=postgres://order_svc:order_pass@postgres:5432/order_db?sslmode=disable
       - UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051
       - UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053
@@ -424,7 +423,7 @@ services:
       team-order:
         condition: service_started
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       - DATABASE_URL=postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
       - FLIPT_ADDR=flipt:9000
       - FEATURE_FLAGS_EVAL_TIMEOUT=500ms
@@ -461,7 +460,7 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       - DATABASE_URL=postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
       - UPSTREAM_ORDER_ADDR=team-order-svc:50055
       - UPSTREAM_VERIFICATION_ADDR=team-verification-svc:50064
@@ -611,7 +610,7 @@ services:
       redpanda-init:
         condition: service_completed_successfully
     environment:
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       - DATABASE_URL=postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
       - KAFKA_BROKERS=redpanda:9092
       - IDENTITY_EVENTS_TOPIC=identity.events
@@ -626,17 +625,16 @@ services:
       - ENV=local
       - GRPC_REFLECTION_ENABLED=true
 
-  team-audit:
+  audit:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/audit/audit
-    image: team-audit:local
-    container_name: team-audit-svc
+    image: agora-audit:local
     restart: on-failure:5
     depends_on:
-      team-audit-migrate:
+      audit-migrate:
         condition: service_completed_successfully
     environment:
       - DATABASE_URL=postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
@@ -727,7 +725,7 @@ services:
       - UPSTREAM_ANALYTICS_ADDR=team-analytics-svc:50059
       - UPSTREAM_REFERRAL_ADDR=team-referral-svc:50062
       - UPSTREAM_VERIFICATION_ADDR=team-verification-svc:50064
-      - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
+      - UPSTREAM_AUDIT_ADDR=audit:50066
       - UPSTREAM_EVAL_ADDR=team-eval:50067
     ports:
       - "8080:8080"

@@ -94,12 +94,12 @@ def q_target(world: World) -> None:
     _x(world)["aud_resp"] = aud.query_events(_x(world)["aud_admin"], target_type=tt, target_id=tid)
 
 
-@when("team-audit is stopped through the helper")
+@when("audit is stopped through the helper")
 def stop(world: World) -> None:
     aud.stop_audit(world)
 
 
-@when("team-audit is started again through the helper")
+@when("audit is started again through the helper")
 def start(world: World) -> None:
     aud.start_audit(world)
 
@@ -132,7 +132,7 @@ def later_200(world: World) -> None:
     assert resp.status_code == 200, f"{resp.status_code} {resp.text}"
 
 
-@then("stopping team-audit twice through the helper is harmless")
+@then("stopping audit twice through the helper is harmless")
 def stop_twice(world: World) -> None:
     aud.stop_audit(world)
     aud.stop_audit(world)  # idempotent: no docker error

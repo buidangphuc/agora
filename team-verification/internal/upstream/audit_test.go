@@ -19,7 +19,7 @@ import (
 	auditv1 "github.com/buidangphuc/team-verification/generated/platform/audit/v1"
 )
 
-// recordingAudit is an in-process fake team-audit (a true external boundary).
+// recordingAudit is an in-process fake of the audit service (a true external boundary).
 type recordingAudit struct {
 	auditv1.UnimplementedAuditServiceServer
 	mu    sync.Mutex

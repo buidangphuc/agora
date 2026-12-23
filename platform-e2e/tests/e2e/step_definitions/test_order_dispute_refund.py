@@ -1,7 +1,7 @@
 """Binds order/dispute_refund.feature (change order-dispute-refund, q6-trust-enforcement).
 
 Black box through the gateway with real users. The audit-down scenario is @destructive: it stops
-team-audit and a fixture teardown always starts it again.
+audit and a fixture teardown always starts it again.
 """
 
 from __future__ import annotations
@@ -37,13 +37,13 @@ def admin_rules(odr: OicWorld, ruling: str) -> None:
     x.rule(odr, ruling)
 
 
-@when("team-audit is stopped")
+@when("audit is stopped")
 def audit_stopped(odr: OicWorld) -> None:
     _docker("stop", d.audit_container())
     odr.data["audit_stopped"] = True
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_started(odr: OicWorld) -> None:
     _docker("start", d.audit_container())
     odr.data["audit_stopped"] = False

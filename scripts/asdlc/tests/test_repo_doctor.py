@@ -133,7 +133,7 @@ def test_unit_without_a_context_fails_the_doctor(workspace):
 
 
 def test_unit_without_a_directory_fails_the_doctor(workspace):
-    (workspace / "team-order").rmdir()
+    (workspace / "contexts/ordering/order").rmdir()
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", "team-order", CONTEXTS)
@@ -230,10 +230,10 @@ def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspa
 
 
 def test_declared_call_nobody_uses_is_reported(workspace):
-    edit_map(workspace, lambda m: m["units"]["team-referral"].update(calls={"team-audit": ["UPSTREAM_AUDIT_ADDR"]}))
+    edit_map(workspace, lambda m: m["units"]["team-referral"].update(calls={"audit": ["UPSTREAM_AUDIT_ADDR"]}))
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
-    assert lines_with(run, "⚠️", "team-referral", "team-audit", "UPSTREAM_AUDIT_ADDR")
+    assert lines_with(run, "⚠️", "team-referral", "audit", "UPSTREAM_AUDIT_ADDR")
 
 
 @pytest.mark.parametrize(
@@ -306,15 +306,15 @@ def test_proto_file_outside_the_source_fails_the_doctor(workspace):
 @pytest.mark.parametrize("name", ["buf.gen.yaml", "buf.gen.local.yaml"])
 def test_codegen_input_that_is_not_the_source_fails_the_doctor(workspace, name):
     source = "version: v2\ninputs:\n  - directory: ../platform-core/packages/proto\n"
-    add_unit_file(workspace, "contexts/ordering/order/generated/keep", "")
-    add_unit_file(workspace, f"contexts/ordering/order/{name}", source)
+    add_unit_file(workspace, "team-referral/generated/keep", "")
+    add_unit_file(workspace, f"team-referral/{name}", source)
     clean = doctor(workspace)
     assert clean.returncode == 0, clean.stdout
     for other in (source.replace("../platform-core/packages/proto", "proto"), "version: v2\n"):
-        add_unit_file(workspace, f"contexts/ordering/order/{name}", other)
+        add_unit_file(workspace, f"team-referral/{name}", other)
         run = doctor(workspace)
         assert run.returncode != 0, run.stdout
-        assert lines_with(run, "❌", f"contexts/ordering/order/{name}", "platform-core/packages/proto")
+        assert lines_with(run, "❌", f"team-referral/{name}", "platform-core/packages/proto")
 
 
 def test_real_workspace_has_one_proto_source():

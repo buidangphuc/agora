@@ -11,20 +11,20 @@ Feature: Audit log query filters
     And the page total is 2
 
   @destructive
-  Scenario: The audit helper restarts team-audit after a stop (Helper restarts team-audit after a stop)
+  Scenario: The audit helper restarts audit after a stop (Helper restarts audit after a stop)
     Given the seeded admin
-    When team-audit is stopped through the helper
+    When audit is stopped through the helper
     And the scenario teardown runs
     Then a later admin QueryAuditLog through the gateway returns HTTP 200
-    When team-audit is stopped through the helper
-    And team-audit is started again through the helper
+    When audit is stopped through the helper
+    And audit is started again through the helper
     Then a later admin QueryAuditLog through the gateway returns HTTP 200
-    And stopping team-audit twice through the helper is harmless
+    And stopping audit twice through the helper is harmless
 
   @destructive
-  Scenario: The audit helper fails clearly while team-audit is down (Query fails clearly while team-audit is down)
+  Scenario: The audit helper fails clearly while audit is down (Query fails clearly while audit is down)
     Given the seeded admin
     And a fresh target "A" with 2 events and a fresh target "B" with 1 event
-    When team-audit is stopped through the helper
+    When audit is stopped through the helper
     Then the helper query raises AuditUnavailable instead of returning an empty list
     And the helper events_for raises AuditUnavailable instead of returning an empty list

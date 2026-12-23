@@ -380,7 +380,7 @@ func TestCancelMyCampaignIdempotent_CancellingTwiceIsIdempotent(t *testing.T) {
 func TestCancelMyCampaignNoAudit_SellerCancellationWritesNoAuditEvent(t *testing.T) {
 	e := newSellerEnv(t)
 	c := e.seed(t, "a-sched", "seller-A", time.Hour, 2*time.Hour)
-	e.audit.err = status.Error(codes.Unavailable, "team-audit down")
+	e.audit.err = status.Error(codes.Unavailable, "audit down")
 
 	res, err := e.svc.CancelMyCampaign(t.Context(), c.ID, "seller-A")
 	if err != nil {

@@ -268,11 +268,11 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-audit:
-    path: team-audit
+  audit:
+    path: audit
     target_path: contexts/audit/audit
     target_id: audit
-    name: team-audit
+    name: audit
     kind: go
     subdomain: generic
     port: 50066

@@ -137,7 +137,7 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 |---|---|---|
 | team-domain (`UPSTREAM_DOMAIN_ADDR`) | `GetListing`, `GetBundle`, `ReserveStock`, `CommitReservation`, `ReleaseStock` | cart add, bundle add and checkout re-check, checkout, cancel, compensation, sweep, `cmd/resync-commits` |
 | team-identity (`UPSTREAM_IDENTITY_ADDR`) | `ListAddresses` | `CreateOrder` shipping address, fail-closed (see Address resolution) |
-| team-audit (`UPSTREAM_AUDIT_ADDR`) | `WriteAuditEvent` as `service-team-order` with only `audit.write` | admin audit, written before the change; failure or unset address -> `Unavailable`, no change |
+| `audit` (`UPSTREAM_AUDIT_ADDR`) | `WriteAuditEvent` as `service-team-order` with only `audit.write` | admin audit, written before the change; failure or unset address -> `Unavailable`, no change |
 | team-promotion (`UPSTREAM_PROMOTION_ADDR`) | `ValidateAndReserve`, `BindReservation`, `CommitReservation`, `ReleaseReservation`, `GetActiveFlashSale`, `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock` | voucher hold, bind before placement, commit on settle or COD completion, release on saga failure or cancel; flash price and flash stock holds |
 
 `ReserveStock`, `CommitReservation` and `ReleaseStock` always go to team-domain as the service principal `service-team-order` (type `service`) with exactly the scope `listing.write`, never the end user's principal; voucher saga RPCs carry only `promotion.reserve`. Other upstream calls forward the incoming principal metadata unchanged; with none they use the same service principal with only `listing.read` (`internal/upstream/domain.go`).
@@ -202,7 +202,7 @@ Read by `internal/config/config.go` (struct tags are the source of truth). Defau
 | `UPSTREAM_DOMAIN_ADDR` | required | team-domain; startup fails when empty |
 | `UPSTREAM_IDENTITY_ADDR` | required | team-identity; startup fails when empty |
 | `UPSTREAM_PROMOTION_ADDR` | required | Vouchers, flash pricing and holds; startup fails when empty |
-| `UPSTREAM_AUDIT_ADDR` | required | team-audit address; startup fails when empty, an unreachable audit service makes the audited admin actions (`ForceFailSaga`, admin `UpdateOrderStatus`, `UpdateReturnStatus`, `CreateShipment`) fail with `Unavailable` ("audit trail unavailable") and no change |
+| `UPSTREAM_AUDIT_ADDR` | required | `audit` address; startup fails when empty, an unreachable audit service makes the audited admin actions (`ForceFailSaga`, admin `UpdateOrderStatus`, `UpdateReturnStatus`, `CreateShipment`) fail with `Unavailable` ("audit trail unavailable") and no change |
 | `LOG_KEY_FP_SECRET` | required | Secret for the log key fingerprints of Kafka record keys |
 | `OTEL_ENABLED` | `false` | Read by the SDK `otelx` setup |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | OTLP endpoint |

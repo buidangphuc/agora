@@ -245,12 +245,12 @@ def buyer_reported(world: World, note: str) -> None:
     x["report_note"] = note
 
 
-@given("team-audit is down for moderation")
+@given("audit is down for moderation")
 def audit_down(world: World) -> None:
     aud.stop_audit(world)
 
 
-@when("team-audit is up again for moderation")
+@when("audit is up again for moderation")
 def audit_up(world: World) -> None:
     aud.start_audit(world)
 

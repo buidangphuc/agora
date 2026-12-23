@@ -21,7 +21,7 @@ Proto contract and workspace rules for querying the audit log by target, action 
 
 #### Scenario: Round-trip of equal time bounds
 - **WHEN** a `QueryAuditLogRequest` with `created_after` equal to `created_before` is serialised and parsed
-- **THEN** it parses back unchanged (the wire carries validation-free values; `InvalidArgument` for an inverted range is enforced by team-audit)
+- **THEN** it parses back unchanged (the wire carries validation-free values; `InvalidArgument` for an inverted range is enforced by `audit`)
 - **VERIFIED BY**: Go round-trip test `auditquery_roundtrip_test.go` (tasks 2.1)
 
 #### Scenario: Round-trip of empty action and long target id
@@ -90,7 +90,7 @@ The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity
 
 ### Requirement: Proto copies are identical across repos
 
-The updated `audit.proto` SHALL be copied byte-identical to `proto/platform/audit/v1/audit.proto` in team-audit, team-gateway, team-analytics, team-engagement, team-frontend, team-verification, team-domain, team-order, team-payment and team-promotion. Consumers SHALL NOT edit their copy.
+The updated `audit.proto` SHALL be copied byte-identical to `proto/platform/audit/v1/audit.proto` in `audit`, team-gateway, team-analytics, team-engagement, team-frontend, team-verification, team-domain, team-order, team-payment and team-promotion. Consumers SHALL NOT edit their copy.
 
 #### Scenario: Copies match the source
 - **WHEN** each of the ten copies is compared with `platform-core/packages/proto/platform/audit/v1/audit.proto`
@@ -109,11 +109,11 @@ The updated `audit.proto` SHALL be copied byte-identical to `proto/platform/audi
 
 ### Requirement: Producers receive the audit address in compose
 
-The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=team-audit-svc:50066` in the environment of team-verification, team-domain, team-order, team-payment and team-promotion, and SHALL keep the existing value on team-engagement. No other service SHALL gain the variable.
+The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:50066` in the environment of team-verification, team-domain, team-order, team-payment and team-promotion, and SHALL keep the existing value on team-engagement. No other service SHALL gain the variable.
 
 #### Scenario: Six producers have the audit address
 - **WHEN** `docker compose -f docker-compose.services.yaml config --format json` is rendered and each service environment is read
-- **THEN** `team-verification`, `team-domain`, `team-order`, `team-payment`, `team-promotion` and `team-engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `team-audit-svc:50066`, and exactly those six services have it
+- **THEN** `team-verification`, `team-domain`, `team-order`, `team-payment`, `team-promotion` and `team-engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `audit:50066`, and exactly those six services have it
 - **VERIFIED BY**: rendered-config assertion script run in tasks 3.1 (reads only the root `docker-compose.services.yaml`)
 
 #### Scenario: Compose file stays valid
@@ -122,17 +122,17 @@ The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=team-audi
 - **VERIFIED BY**: `docker compose config -q` (tasks 3.1)
 
 #### Scenario: Wrong or missing address is detected
-- **WHEN** any of the six producers has `UPSTREAM_AUDIT_ADDR` missing or not equal to `team-audit-svc:50066`, or a service outside the six has it
+- **WHEN** any of the six producers has `UPSTREAM_AUDIT_ADDR` missing or not equal to `audit:50066`, or a service outside the six has it
 - **THEN** the rendered-config assertion exits non-zero and the contract slice is not done
 - **VERIFIED BY**: rendered-config assertion script run in tasks 3.1
 
 ### Requirement: Workspace rule that admin mutations audit first
 
-Root `AGENTS.md` SHALL gain a rule in section 3: an RPC called by a caller holding the `admin` (team-order: `order.admin`; team-promotion: `promotion.admin`) scope, including an admin who owns the resource, SHALL write a team-audit event (naming actor, `<entity>.<verb>` action and target) before applying the change, and SHALL return `Unavailable` with no change when the audit write cannot be made. `.claude/agents/auth-scope-reviewer.md` SHALL list the violation as a BLOCKING item and its CLEAN output SHALL name the admin-path RPCs it checked for an audit write.
+Root `AGENTS.md` SHALL gain a rule in section 3: an RPC called by a caller holding the `admin` (team-order: `order.admin`; team-promotion: `promotion.admin`) scope, including an admin who owns the resource, SHALL write an `audit` event (naming actor, `<entity>.<verb>` action and target) before applying the change, and SHALL return `Unavailable` with no change when the audit write cannot be made. `.claude/agents/auth-scope-reviewer.md` SHALL list the violation as a BLOCKING item and its CLEAN output SHALL name the admin-path RPCs it checked for an audit write.
 
 #### Scenario: AGENTS.md carries the rule
 - **WHEN** a reader opens section 3 of `AGENTS.md`
-- **THEN** it holds the rule text naming `admin`/`order.admin`/`promotion.admin`, "including an admin who owns the resource", "team-audit event first", `Unavailable` and "no change", and the existing rules 1-5 are unchanged
+- **THEN** it holds the rule text naming `admin`/`order.admin`/`promotion.admin`, "including an admin who owns the resource", "`audit` event first", `Unavailable` and "no change", and the existing rules 1-5 are unchanged
 - **VERIFIED BY**: grep assertions on `AGENTS.md` (tasks 3.2)
 
 #### Scenario: Reviewer flags an unaudited admin mutation

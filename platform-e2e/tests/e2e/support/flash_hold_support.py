@@ -143,7 +143,7 @@ def seed_flash_campaign(
     """CreateCampaign through the gateway; the new campaign id.
 
     `token` is the owning seller's (or an admin's). An admin call is audited first and fails closed
-    with 503 when team-audit is not in the stack (promotion-admin-audit), so scenarios seed as the
+    with 503 when audit is not in the stack (promotion-admin-audit), so scenarios seed as the
     listing owner, which is audit-free.
     """
     now = datetime.now(UTC)

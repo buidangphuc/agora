@@ -29,7 +29,7 @@ context: |
     team-referral   — referral codes and rewards :50062
     team-verification — seller/user KYC :50064
     team-sharing    — shareable listing links :50065
-    team-audit      — append-only audit trail :50066
+    audit      — append-only audit trail :50066
     team-eval       — LLM eval labeling, review items, buyer feedback :50067
     platform-recsys — offline ALS recommendation trainer + candidate indexing, nearline worker
     platform-modelserve — internal ML model serving router + TEI/vLLM runtimes :8100

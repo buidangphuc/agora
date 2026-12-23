@@ -6,7 +6,7 @@ kind: ConfigMap
 metadata:
   name: postgres-init
 data:
-  SERVICES: "team-identity team-domain team-search team-engagement team-order team-payment team-chat team-notification team-promotion team-audit team-referral team-verification"
+  SERVICES: "team-identity team-domain team-search team-engagement team-order team-payment team-chat team-notification team-promotion audit team-referral team-verification"
   init.sh: |
     #!/bin/sh
     set -e

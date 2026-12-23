@@ -58,7 +58,7 @@ func (f *fakeAudit) n() int {
 	return len(f.calls)
 }
 
-var errAuditDown = errors.New("team-audit unreachable")
+var errAuditDown = errors.New("audit unreachable")
 
 func opts(w *fakeAudit) []hopt { return []hopt{withAudit(w)} }
 

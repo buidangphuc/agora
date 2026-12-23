@@ -57,7 +57,7 @@ initiative: llm-eval-platform
 ## Non-functional requirements
 
 - `CreateLabeler` p95 <= 300 ms on the local stack, including the audit write (password hashing dominates). Non-gating target: no e2e scenario asserts it, it is checked by hand and recorded.
-- Availability: if team-audit is unreachable the call fails closed (`UNAVAILABLE`, no account), as `SetUserStatus` does.
+- Availability: if `audit` is unreachable the call fails closed (`UNAVAILABLE`, no account), as `SetUserStatus` does.
 - The consent read p95 <= 50 ms; it is a single indexed read. Non-gating target (not asserted by any scenario). The
   60 s cache is a team-eval concern and is specified and tested in team-eval, not here.
 - Limits: `CreateLabeler` username 3 to 64 characters of `[a-z0-9._-]`; the one-time password is 22 base64url characters (128 bits).
@@ -68,7 +68,7 @@ initiative: llm-eval-platform
 |---|---|---|---|---|
 | labeler username | personal (contractor identifier) | log in to the labelling screen | contract with the contractor (admin-created, no self sign-up) | until the account is deleted; the existing erasure sweeper applies |
 | labeler one-time password | secret | first login only | contract | returned once in the `CreateLabeler` response; stored only as the existing password hash; never logged, never in the audit metadata; replaced at first login |
-| audit entry `labeler.create` (actor admin id, target user id) | internal ids, no content | accountability for privileged account creation | legitimate interest (security) | per team-audit retention |
+| audit entry `labeler.create` (actor admin id, target user id) | internal ids, no content | accountability for privileged account creation | legitimate interest (security) | per `audit` retention |
 | consent read result (granted yes/no for the requested purpose) | derived from sensitive consent state | let team-eval honour analytics consent | the buyer's own consent record | not stored by this slice; the response carries no other consent data |
 
 ## Threat model

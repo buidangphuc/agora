@@ -7,6 +7,7 @@ global:
 networkPolicy:
   enabled: false
 imageSources:
+  audit: agora-audit:local
   team-search-indexer: team-search:local
   platform-modelserve: modelserve-router:local
   platform-mlflow: ghcr.io/mlflow/mlflow:v3.18.2-full
@@ -21,7 +22,7 @@ images:
   team-notification: sha-b789fd70fa86
   team-referral: sha-a95429078379
   team-verification: sha-fac350e49c3c
-  team-audit: sha-0cbd57268313
+  audit: sha-0cbd57268313
   team-gateway: sha-0cb4441cbbe8
   team-frontend: sha-26c131479c3a
   team-ai: sha-6cebe4d43966

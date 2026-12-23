@@ -270,17 +270,17 @@ The system SHALL return `ALREADY_EXISTS` when `CreateVoucher` is called with a c
 The system SHALL fail closed on every admin voucher write and SHALL tell the browser which dependency is down. Invalid input SHALL be refused with its own code even while audit is down.
 
 #### Scenario: V21 audit down on any admin voucher write
-- **WHEN** team-audit is unavailable and an admin calls `CreateVoucher`, `DeactivateVoucher` or `UpdateVoucher` with valid input
+- **WHEN** `audit` is unavailable and an admin calls `CreateVoucher`, `DeactivateVoucher` or `UpdateVoucher` with valid input
 - **THEN** team-promotion SHALL return `UNAVAILABLE` with `ErrorInfo{domain:"promotion.platform", reason:"AUDIT_UNAVAILABLE"}`
 - **VERIFIED BY**: `team-promotion/internal/rpc/voucher_audit_unavailable_test.go` `TestAdminVoucherWritesAuditDownUnavailableWithReason_V21_V21a`
 
 #### Scenario: V21a audit down changes nothing
-- **WHEN** team-audit is unavailable and an admin calls any admin voucher write with valid input
+- **WHEN** `audit` is unavailable and an admin calls any admin voucher write with valid input
 - **THEN** the system SHALL create or change no row
 - **VERIFIED BY**: `team-promotion/internal/rpc/voucher_audit_unavailable_test.go` `TestAdminVoucherWritesAuditDownUnavailableWithReason_V21_V21a`
 
 #### Scenario: V21b audit down with invalid input
-- **WHEN** team-audit is unavailable and an admin calls `UpdateVoucher` with `quota=0`, or `CreateVoucher` with a taken code, or `DeactivateVoucher` with an unknown id
+- **WHEN** `audit` is unavailable and an admin calls `UpdateVoucher` with `quota=0`, or `CreateVoucher` with a taken code, or `DeactivateVoucher` with an unknown id
 - **THEN** the system SHALL return `INVALID_ARGUMENT`, `ALREADY_EXISTS` or `NOT_FOUND` respectively and write nothing
 - **VERIFIED BY**: `team-promotion/internal/rpc/voucher_audit_unavailable_test.go` `TestAdminVoucherWritesAuditDownInvalidInputKeepsOwnCode_V21b`
 
@@ -311,11 +311,11 @@ The system SHALL fail closed on every admin voucher write and SHALL tell the bro
 - **VERIFIED BY**: `team-gateway/internal/edge/promotion_unavailable_test.go` `TestV25_NonPromotionUnavailableHasNoReason`
 
 #### Scenario: V26 admin UI audit-down message
-- **WHEN** an admin submits create while team-audit is down
+- **WHEN** an admin submits create while `audit` is down
 - **THEN** the admin app SHALL show "audit is down, nothing created"
 
 #### Scenario: V26a admin UI audit-down message on stop and edit
-- **WHEN** an admin submits stop or edit while team-audit is down
+- **WHEN** an admin submits stop or edit while `audit` is down
 - **THEN** the admin app SHALL show "audit is down, nothing changed"
 - **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V26a shows the audit-down change message and keeps the form open`
 

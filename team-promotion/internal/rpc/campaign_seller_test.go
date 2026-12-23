@@ -250,7 +250,7 @@ func TestCancelMyCampaignRequiresListingWrite_CallerWithoutListingWriteIsDenied(
 
 func TestCancelMyCampaignNoAudit_SellerCancellationWritesNoAuditEvent(t *testing.T) {
 	c := newCampaignRig(t)
-	c.rec.err = status.Error(codes.Unavailable, "team-audit down")
+	c.rec.err = status.Error(codes.Unavailable, "audit down")
 	id := c.seedFor(t, "seller-1", "l1", time.Hour, 2*time.Hour)
 
 	if _, err := c.cancelMine(t, id); err != nil {

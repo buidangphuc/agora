@@ -46,7 +46,7 @@ func (v *reviewVerifier) VerifyPurchase(_ context.Context, buyerID, listingID, o
 
 type auditEvent struct{ actor, review, listing, reason string }
 
-// auditSpy is a fake team-audit writer: records events, can be forced to fail.
+// auditSpy is a fake of the audit service writer: records events, can be forced to fail.
 type auditSpy struct {
 	events  []auditEvent
 	generic []auditx.Event

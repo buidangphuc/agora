@@ -1109,7 +1109,7 @@ features:
     persona: admin
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: admin
     api:
@@ -1126,7 +1126,7 @@ features:
     persona: admin
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: admin
     api:
@@ -1146,7 +1146,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: buyer
     api:
@@ -1165,7 +1165,7 @@ features:
     persona: guest
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: guest
     api:
@@ -1201,7 +1201,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: buyer
     api:
@@ -1215,18 +1215,18 @@ features:
         - "team-engagement/internal/rpc/disputes_audit_test.go::TestResolveDisputeWritesAuditEvent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: engagement-dispute-audit.resolution-is-refused-while-team-audit-is-down-end-to-end
-    title: "Dispute audit: Resolution is refused while team-audit is down end to end"
+  - id: engagement-dispute-audit.resolution-is-refused-while-audit-is-down-end-to-end
+    title: "Dispute audit: Resolution is refused while audit is down end to end"
     persona: buyer
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: buyer
     api:
       exercised: [engagement.v1.CreateDispute, engagement.v1.ResolveDispute, engagement.v1.GetDispute, audit.v1.QueryAuditLog]
     acceptance:
-      - "Dispute audit: Resolution is refused while team-audit is down end to end"
+      - "Dispute audit: Resolution is refused while audit is down end to end"
     tags: [buyer, dispute-audit]
     status: automated
     covered_by: "engagement/dispute_escalation.feature::Dispute escalation: Audit down blocks the ruling"
@@ -1237,7 +1237,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: buyer
     api:
@@ -1254,7 +1254,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /
-    services: [team-engagement, team-gateway, team-order, team-audit]
+    services: [team-engagement, team-gateway, team-order, audit]
     preconditions:
       login: buyer
     api:
@@ -1413,14 +1413,14 @@ features:
     status: not-testable
     notes: "engagement-dispute-audit: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/engagement` `TestResolveDisputeUpdateFailureNoFactThenRetry`"
 
-  - id: engagement-dispute-audit.dispute-audit-other-dispute-rpcs-ignore-team-audit-availability
-    title: "Dispute audit: Other dispute RPCs ignore team-audit availability"
+  - id: engagement-dispute-audit.dispute-audit-other-dispute-rpcs-ignore-audit-availability
+    title: "Dispute audit: Other dispute RPCs ignore audit availability"
     persona: guest
     priority: P2
     entry_route: /
     services: [team-engagement]
     acceptance:
-      - "Dispute audit: Other dispute RPCs ignore team-audit availability"
+      - "Dispute audit: Other dispute RPCs ignore audit availability"
     tags: [dispute-audit, unit]
     status: not-testable
     notes: "engagement-dispute-audit: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/rpc` `TestDisputeReadWriteIndependentOfAudit`"
@@ -2470,7 +2470,7 @@ features:
     priority: P2
     summary: Escalation of a return that cannot be escalated is refused.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -2490,7 +2490,7 @@ features:
     priority: P2
     summary: One open dispute per return.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -2512,7 +2512,7 @@ features:
     priority: P2
     summary: An open dispute cannot be resolved directly.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -2532,7 +2532,7 @@ features:
     priority: P2
     summary: Audit down blocks the ruling.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -2549,7 +2549,7 @@ features:
     priority: P2
     summary: DisputeResolved reaches engagement.events once.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -2569,7 +2569,7 @@ features:
     priority: P2
     summary: Parties list the disputes of an order newest first.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -2591,7 +2591,7 @@ features:
     priority: P2
     summary: A non-party cannot list the disputes of an order.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -2611,7 +2611,7 @@ features:
     priority: P2
     summary: Admin lists open disputes oldest first.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -2633,7 +2633,7 @@ features:
     priority: P2
     summary: Rejected return to resolved dispute end to end.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -2650,7 +2650,7 @@ features:
     priority: P2
     summary: A dispute under investigation leaves the return status alone.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -2667,7 +2667,7 @@ features:
     priority: P2
     summary: A buyer cannot rule on their own dispute.
     entry_route: /account/orders
-    services: [team-engagement, team-order, team-audit, team-gateway]
+    services: [team-engagement, team-order, audit, team-gateway]
     preconditions:
       login: buyer
     api:

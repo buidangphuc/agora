@@ -164,9 +164,9 @@ def succeeds_with_events(world: World) -> None:
 
 
 # ── Unreachable upstream (destructive) ───────────────────────────────────
-@given("team-audit is stopped")
+@given("audit is stopped")
 def stop_audit(world: World) -> None:
-    name = os.getenv("AUDIT_CONTAINER", "agora-team-audit-svc")
+    name = os.getenv("AUDIT_CONTAINER", "agora-audit-1")
     restore = stop_container(name)
     admin_token = _extra(world)["edge_admin_token"]
 
@@ -181,7 +181,7 @@ def stop_audit(world: World) -> None:
             except httpx.HTTPError:
                 pass
             time.sleep(1)
-        raise TimeoutError("team-audit did not recover after the destructive scenario")
+        raise TimeoutError("audit did not recover after the destructive scenario")
 
     world.add_cleanup(restore_and_wait)
 

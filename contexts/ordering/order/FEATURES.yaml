@@ -2116,7 +2116,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, team-order, team-audit]
+    services: [team-gateway, team-order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2134,7 +2134,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, team-order, team-audit]
+    services: [team-gateway, team-order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2155,7 +2155,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, team-order, team-audit]
+    services: [team-gateway, team-order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2176,7 +2176,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, team-order, team-audit]
+    services: [team-gateway, team-order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2197,7 +2197,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, team-order, team-audit]
+    services: [team-gateway, team-order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2212,13 +2212,13 @@ features:
       unit:
         - "contexts/ordering/order/internal/rpc/order_admin_audit_test.go::TestUpdateOrderStatusSellerNotAudited"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: order.oaa-admin-action-is-refused-while-team-audit-is-down-end-to-end
-    title: "Order audit: Admin action is refused while team-audit is down end to end"
+  - id: order.oaa-admin-action-is-refused-while-audit-is-down-end-to-end
+    title: "Order audit: Admin action is refused while audit is down end to end"
     persona: admin
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, team-order, team-audit]
+    services: [team-gateway, team-order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2229,14 +2229,14 @@ features:
       - "Then the call fails with `unavailable`; after `start_audit` the order read by the buyer is Paid and `assert_no_event` holds for the order"
     tags: [security, audit]
     status: automated
-    covered_by: "order/admin_audit.feature::Order audit: Admin action is refused while team-audit is down end to end"
+    covered_by: "order/admin_audit.feature::Order audit: Admin action is refused while audit is down end to end"
   - id: order.oaa-buyer-cannot-use-the-admin-path-end-to-end
     title: "Order audit: Buyer cannot use the admin path end to end"
     persona: admin
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, team-order, team-audit]
+    services: [team-gateway, team-order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -5532,7 +5532,7 @@ features:
     priority: P1
     summary: "Scenario of change order-dispute-refund."
     entry_route: /
-    services: [team-order, team-engagement, team-payment, team-audit]
+    services: [team-order, team-engagement, team-payment, audit]
     acceptance:
       - "Dispute refund: Ruling reaches the refund end to end"
     tags: [order, dispute, e2e]
@@ -5584,7 +5584,7 @@ features:
     priority: P1
     summary: "Scenario of change order-dispute-refund."
     entry_route: /
-    services: [team-order, team-engagement, team-payment, team-audit]
+    services: [team-order, team-engagement, team-payment, audit]
     acceptance:
       - "Dispute refund: Recovery after audit comes back"
     tags: [order, dispute, e2e]
@@ -5743,7 +5743,7 @@ features:
     priority: P1
     summary: "Scenario of change order-dispute-refund."
     entry_route: /
-    services: [team-order, team-engagement, team-payment, team-audit]
+    services: [team-order, team-engagement, team-payment, audit]
     acceptance:
       - "Dispute refund: Seller-favour ruling leaves the return untouched end to end"
     tags: [order, dispute, e2e]

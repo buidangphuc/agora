@@ -78,7 +78,7 @@ transaction, and no audit event SHALL be written.
 - **VERIFIED BY**: `team-promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedBoundary_CampaignStartingDuringTheCancelIsNotCancelled`
 
 #### Scenario: Seller cancellation writes no audit event
-- **WHEN** a seller cancels their SCHEDULED campaign while team-audit is stopped
+- **WHEN** a seller cancels their SCHEDULED campaign while `audit` is stopped
 - **THEN** the call returns OK and QueryAuditLog (admin) returns zero `campaign.cancel` events for that campaign id
 - **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignNoAudit_SellerCancellationWritesNoAuditEvent`
 
@@ -144,7 +144,7 @@ PERMISSION_DENIED with the same message. No audit event SHALL be written. A deac
 - **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherPlatformScopeDenied`
 
 #### Scenario: Seller deactivation writes no audit event
-- **WHEN** a seller deactivates their shop voucher while team-audit is stopped
+- **WHEN** a seller deactivates their shop voucher while `audit` is stopped
 - **THEN** the call returns OK and QueryAuditLog (admin) returns zero `voucher.deactivate` events for its code
 - **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent`
 

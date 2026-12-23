@@ -41,7 +41,7 @@ func (l *eventLog) snapshot() []string {
 	return append([]string(nil), l.events...)
 }
 
-// fakeAudit is the AuditWriter fake (team-audit is the external boundary).
+// fakeAudit is the AuditWriter fake (the audit service is the external boundary).
 type fakeAudit struct {
 	mu     sync.Mutex
 	calls  []auditCall

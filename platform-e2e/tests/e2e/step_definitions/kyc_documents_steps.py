@@ -198,12 +198,12 @@ def admin_requests_doc(world: World, idx: int, name: str) -> None:
         _x(world)["doc_url"] = resp.json().get("url")
 
 
-@when("team-audit is stopped")
+@when("audit is stopped")
 def audit_stopped(world: World) -> None:
     aud.stop_audit(world)
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_started(world: World) -> None:
     aud.start_audit(world)
 

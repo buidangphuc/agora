@@ -8,7 +8,7 @@ initiative: llm-eval-platform
 
 ## What Changes
 
-- New repo directory `team-eval` mirroring `team-audit` layout (`cmd/server`, `internal/{app,config,rpc,store,...}`,
+- New repo directory `team-eval` mirroring `audit` layout (`cmd/server`, `internal/{app,config,rpc,store,...}`,
   `store/migrations`, a `team-eval-migrate` job, Dockerfile, Makefile, FEATURES.yaml owned by the e2e author).
   gRPC port 50067, gateway upstream key `UPSTREAM_EVAL_ADDR`.
 - Implements the `platform.eval.v1` services published by `eval-contract`: `LabelingService` (NextTask, SubmitLabel),

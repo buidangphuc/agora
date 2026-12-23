@@ -36,7 +36,7 @@ env:
   UPSTREAM_ANALYTICS_ADDR: "team-analytics:50059"   # cockpit orders (Service added in platform/team-analytics)
   UPSTREAM_REFERRAL_ADDR: "team-referral:50062"
   UPSTREAM_VERIFICATION_ADDR: "team-verification:50064"
-  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
   # Only the in-cluster frontend (Next.js server) may supply X-Forwarded-For; resolved
   # by Service name and re-resolved every 30s. Never list an untrusted network.
   TRUSTED_PROXIES: "team-frontend"

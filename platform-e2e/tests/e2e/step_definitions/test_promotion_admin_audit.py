@@ -82,7 +82,7 @@ def seller_with_listing(world: World) -> None:
     _x(world).update(pa_seller=token, pa_seller_id=_sub(token), pa_listing=listing.listing_id)
 
 
-@given("team-audit is stopped for the promotion audit check")
+@given("audit is stopped for the promotion audit check")
 def audit_stopped(world: World) -> None:
     aud.stop_audit(world)
 

@@ -163,7 +163,7 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 - **VERIFIED BY**: `team-frontend-admin/src/lib/gateway/users.test.ts` `maps failed precondition`
 
 #### Scenario: Users UI: Audit service down leaves the user unchanged
-- **WHEN** `SetUserStatus` answers `Unavailable` because team-audit is down
+- **WHEN** `SetUserStatus` answers `Unavailable` because `audit` is down
 - **THEN** the page shows "Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau." and never shows the success message
 - **VERIFIED BY**: `team-frontend-admin/src/lib/gateway/users.test.ts` `maps unavailable on set status`
 
@@ -188,7 +188,7 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Admin cannot change their own status`
 
 #### Scenario: Users UI: Audit down in the browser leaves the user active
-- **WHEN** team-audit is stopped and an admin suspends a fresh buyer
+- **WHEN** `audit` is stopped and an admin suspends a fresh buyer
 - **THEN** the page shows "Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau." and the buyer can still log in
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Audit outage leaves the user unchanged`
 

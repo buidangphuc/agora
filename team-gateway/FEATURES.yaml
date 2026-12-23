@@ -154,7 +154,7 @@ features:
     entry_route: /
     services:
     - team-gateway
-    - team-audit
+    - audit
     preconditions:
       login: seller
     api:
@@ -238,7 +238,7 @@ features:
     entry_route: /
     services:
     - team-gateway
-    - team-audit
+    - audit
     - team-identity
     preconditions:
       login: admin
@@ -259,21 +259,21 @@ features:
     title: An unreachable upstream is reported without internal detail
     persona: admin
     priority: P1
-    summary: 'With team-audit stopped the gateway answers 503 ''service unavailable'' or 504 ''upstream
+    summary: 'With audit stopped the gateway answers 503 ''service unavailable'' or 504 ''upstream
       timed out'' and leaks no host, port, dial or load-balancer text. Destructive: stops
-      agora-team-audit-svc and restores it in teardown.'
+      agora-audit-1 and restores it in teardown.'
     entry_route: /
     services:
     - team-gateway
-    - team-audit
+    - audit
     preconditions:
       login: admin
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
     acceptance:
-    - Given the seeded admin and team-audit is stopped
-    - When the seeded admin calls QueryAuditLog through the gateway while team-audit is down
+    - Given the seeded admin and audit is stopped
+    - When the seeded admin calls QueryAuditLog through the gateway while audit is down
     - Then the gateway answers with a fixed upstream-failure message
     - And the body contains no host, port or dial error text
     tags:
