@@ -1,5 +1,5 @@
 """Static checks for the finetune subtree import (add-platform-finetune, spec requirement
-"The finetune pipeline is imported with history as finetune").
+"The finetune pipeline is imported with history and without its serving half").
 
 No stack: git plumbing, file reads and detect-secrets only.
 """

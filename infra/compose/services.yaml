@@ -724,9 +724,9 @@ services:
       - redis
       - mlflow
 
-  # Weekly fine-tuning job (add-platform-finetune) — a batch, not a server:
+  # Fine-tuning job (add-platform-finetune) — a batch run by hand, not a server:
   #   docker compose --profile jobs run --rm finetune
-  # Trains on a GPU in the cluster (CronJob platform/finetune); here it runs on CPU. Tracks to the agora
+  # The GPU CronJob platform/finetune in the cluster is suspended; here it runs on CPU. Tracks to the agora
   # MLflow, artifacts to MinIO, and publishes through the shared modelregistry gate. modelregistry
   # is outside the build context, hence the named additional context.
   finetune:
