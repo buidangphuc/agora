@@ -414,30 +414,6 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` team-referral SHALL select `PENDING` rew
 - **THEN** the inviter's reward is `RELEASED` within `RETURN_WINDOW` plus 2 seconds and `released_xu` shows 10000 through `GetMyReferral`
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/referral/referral_reward.feature` scenario "A sweep releases within twice the interval"
 
-### Requirement: The reward ledger and summary show state in xu
-
-`ListReferralRewards` SHALL return the caller's rewards in status `PENDING` or `RELEASED`, newest first, each with `status`, `amount` in xu and `release_at`; `VOID` rewards SHALL be omitted. Rewards that existed before migration `002` (credited immediately) SHALL become `RELEASED` with `released_at` and `release_at` equal to their `created_at`, and their referrals `REWARDED`. `GetMyReferral.pending_xu` and `released_xu` SHALL be computed from the caller's own rewards only. The summary SHALL NOT be derived from rows of another user.
-
-#### Scenario: Pending and released totals are separate
-- **WHEN** `alice` has one `PENDING` reward of 10000 and two `RELEASED` rewards of 10000 and calls `GetMyReferral`
-- **THEN** `pending_xu` is 10000, `released_xu` is 20000 and `rewards_total` is 20000
-- **VERIFIED BY**: `team-referral/internal/referral` `TestSummarySplitsPendingAndReleased`
-
-#### Scenario: A void reward is not listed
-- **WHEN** `alice` has one `VOID`, one `PENDING` and one `RELEASED` reward and lists rewards
-- **THEN** the response holds two rewards, with statuses `PENDING` and `RELEASED`, and no `VOID`
-- **VERIFIED BY**: `team-referral/internal/referral` `TestListRewardsOmitsVoid`
-
-#### Scenario: Another user's rewards never appear in the summary
-- **WHEN** `bob` calls `GetMyReferral` and `ListReferralRewards` while `alice` has pending and released rewards
-- **THEN** `bob` sees `pending_xu` 0, `released_xu` 0 and an empty list
-- **VERIFIED BY**: `team-referral/internal/rpc` `TestSummaryScopedToPrincipal`
-
-#### Scenario: Legacy rewards migrate as released
-- **WHEN** migration `002` runs over a database that holds a reward and a referral created by migration `001` code
-- **THEN** the reward is `RELEASED` with `released_at` equal to its `created_at` and the referral is `REWARDED`
-- **VERIFIED BY**: `team-referral/internal/store` `TestMigration002BackfillsLegacyRewards`
-
 ### Requirement: The service publishes through the outbox and runs consumers and the sweeper under the lifecycle
 
 `internal/app.Run` SHALL, after the Postgres pool opens, start under `lifecycle.Run` the go-sdk outbox relayer over `referral_outbox_events` (`OUTBOX_POLL_INTERVAL`, `OUTBOX_BATCH_SIZE`, `OUTBOX_CLAIM_LOCK`), a `kafkax` consumer per source topic (`identity.events`, `order.events`) with its own group and dead-letter topic, and the reward sweeper, and SHALL stop all of them on shutdown within `SHUTDOWN_GRACE`. The service SHALL return an error from `app.Run` before opening the gRPC listener when the broker cannot be configured, SHALL NOT offer an in-memory or no-op substitute for Kafka or the outbox, and SHALL write `referral.events` only through the outbox in the same transaction as the state change. Logs of consumers, relayer and sweeper SHALL carry only `principal_fp` / `key_fp` fingerprints and SHALL NOT contain a raw user id, referral code or order id.
@@ -505,3 +481,31 @@ team-referral SHALL treat a referrer whose `referral_codes` row does not exist a
 - **WHEN** a sweep runs
 - **THEN** the reward is released exactly as in the existing sweeper requirement
 - **VERIFIED BY**: team-referral/internal/referral TestSweepReleasesDueReward
+
+### Requirement: The schema is one initial migration that also holds the share links
+
+team-referral SHALL embed exactly one migration, `internal/store/migrations/0001_init`, which creates the referral tables, `referral_outbox_events` and `share_links` in `referral_db` with their defaults, checks and indexes. The schema, its privileges and its rows SHALL equal those of the former team-referral and team-sharing migrations applied to one database. A database migrated by an older version SHALL be recreated; no upgrade path exists, because nothing runs in production.
+
+#### Scenario: The initial migration sets defaults, checks and indexes
+- **WHEN** the migration runs on an empty database, a referral and a reward are inserted without a status, and each status is then set to an unknown value
+- **THEN** the referral is `ATTRIBUTED`, the reward is `PENDING`, both unknown values are refused, and the indexes on the reward release columns and on the share link target exist
+- **VERIFIED BY**: `team-referral/internal/store` `TestInitialMigrationSetsDefaultsChecksAndIndexes`
+
+### Requirement: The reward ledger and the summary show the reward state in xu
+
+`ListReferralRewards` SHALL return the caller's rewards in status `PENDING` or `RELEASED`, newest first, each with `status`, `amount` in xu and `release_at`; `VOID` rewards SHALL be omitted. `GetMyReferral.pending_xu` and `released_xu` SHALL be computed from the caller's own rewards only. The summary SHALL NOT be derived from rows of another user.
+
+#### Scenario: Pending and released totals are separate
+- **WHEN** `alice` has one `PENDING` reward of 10000 and two `RELEASED` rewards of 10000 and calls `GetMyReferral`
+- **THEN** `pending_xu` is 10000, `released_xu` is 20000 and `rewards_total` is 20000
+- **VERIFIED BY**: `team-referral/internal/referral` `TestSummarySplitsPendingAndReleased`
+
+#### Scenario: A void reward is not listed
+- **WHEN** `alice` has one `VOID`, one `PENDING` and one `RELEASED` reward and lists rewards
+- **THEN** the response holds two rewards, with statuses `PENDING` and `RELEASED`, and no `VOID`
+- **VERIFIED BY**: `team-referral/internal/referral` `TestListRewardsOmitsVoid`
+
+#### Scenario: Another user's rewards never appear in the summary
+- **WHEN** `bob` calls `GetMyReferral` and `ListReferralRewards` while `alice` has pending and released rewards
+- **THEN** `bob` sees `pending_xu` 0, `released_xu` 0 and an empty list
+- **VERIFIED BY**: `team-referral/internal/rpc` `TestSummaryScopedToPrincipal`

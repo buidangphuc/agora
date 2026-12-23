@@ -293,12 +293,12 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 
 ### Requirement: Compose runs migrations with the service image and carries no removed flag
 
-In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service (team-chat, team-verification, team-search, team-audit, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-order, team-identity, team-sharing, team-referral; every binary has `migrate up`) SHALL build and run that service's image with `command: ["migrate","up"]`, `ENV=local`, the service `DATABASE_URL` and `restart: "no"`, and SHALL NOT use the `migrate/migrate` image or mount `./<svc>/migrations`; the service SHALL `depends_on` it with `condition: service_completed_successfully`. Every Go service block, including the team-analytics ga4-relay, SHALL set `ENV=local`, and every one except team-gateway SHALL set `GRPC_REFLECTION_ENABLED=true` (team-gateway serves the public edge, where reflection stays off), and the ga4-relay block SHALL also set `GRPC_PORT=50059`. No Go service block SHALL contain any of the removed keys `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `FEATURE_FLAGS_ENABLED`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS`, `IDENTITY_CONSUMER_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `MOCK_PAYMENTS`, `EDGE_REFLECTION_ENABLED`, `GA4_EXPORT_SOURCE`, `GA4_RELAY_PROBE_PORT`, `UPSTREAM_CALL_TIMEOUT_SECONDS` or `HTTP_PORT` (team-gateway), and the file SHALL parse with `docker compose config -q`.
+In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service (team-chat, team-verification, team-search, team-audit, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-order, team-identity, team-referral; every binary has `migrate up`) SHALL build and run that service's image with `command: ["migrate","up"]`, `ENV=local`, the service `DATABASE_URL` and `restart: "no"`, and SHALL NOT use the `migrate/migrate` image or mount `./<svc>/migrations`; the service SHALL `depends_on` it with `condition: service_completed_successfully`. Every Go service block, including the team-analytics ga4-relay, SHALL set `ENV=local`, and every one except team-gateway SHALL set `GRPC_REFLECTION_ENABLED=true` (team-gateway serves the public edge, where reflection stays off), and the ga4-relay block SHALL also set `GRPC_PORT=50059`. No Go service block SHALL contain any of the removed keys `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `FEATURE_FLAGS_ENABLED`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS`, `IDENTITY_CONSUMER_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `MOCK_PAYMENTS`, `EDGE_REFLECTION_ENABLED`, `GA4_EXPORT_SOURCE`, `GA4_RELAY_PROBE_PORT`, `UPSTREAM_CALL_TIMEOUT_SECONDS` or `HTTP_PORT` (team-gateway), and the file SHALL parse with `docker compose config -q`.
 
 #### Scenario: A migrate service runs the service image
 
 - **WHEN** `docker-compose.services.yaml` is parsed and the `team-order-migrate` block is read
-- **THEN** its image is `team-order:local`, its command is `migrate` and `up`, its environment is `ENV=local` and the `team-order` `DATABASE_URL`, and it has no volume; the same holds for `team-sharing-migrate` (image `team-sharing:local`) and `team-referral-migrate` (image `team-referral:local`), and no `<svc>-migrate` block uses the `migrate/migrate` image
+- **THEN** its image is `team-order:local`, its command is `migrate` and `up`, its environment is `ENV=local` and the `team-order` `DATABASE_URL`, and it has no volume; the same holds for `team-referral-migrate` (image `team-referral:local`), and no `<svc>-migrate` block uses the `migrate/migrate` image
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`
 
 #### Scenario: A Go service waits for its migration and no removed key remains
@@ -461,40 +461,6 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 - **THEN** the check fails naming any of the three topics that has none, and passes when all three carry `604800000`
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`
 
-### Requirement: team-sharing and team-referral migrate through a migrate up subcommand
-
-The `team-sharing` and `team-referral` binaries SHALL each accept the subcommand `migrate up`, which applies the migrations embedded in the binary (SDK `pkg/migrate`) to the database named by `DATABASE_URL`, then exits 0 without starting a server, and exits non-zero with a message naming `DATABASE_URL` or the failing migration when the database is unreachable or a migration fails. Running the server SHALL NOT apply migrations at boot. Their compose `<svc>-migrate` services and their PreSync Jobs SHALL use the same shape as every other database service (see the two requirements above), so no Go service keeps a golang-migrate image job or a mounted `migrations/` directory.
-
-#### Scenario: team-sharing migrate up applies the embedded migrations
-
-- **WHEN** `team-sharing migrate up` runs against an empty Postgres database
-- **THEN** the process exits 0, the `share_links` table exists with the `created_by` column from migration 002, and running the command a second time exits 0 and changes nothing
-- **VERIFIED BY**: `team-sharing/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`
-
-#### Scenario: team-referral migrate up applies the embedded migrations
-
-- **WHEN** `team-referral migrate up` runs against an empty Postgres database
-- **THEN** the process exits 0, the referrals table from migration 001 exists, and a second run exits 0 and changes nothing
-- **VERIFIED BY**: `team-referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`
-
-#### Scenario: migrate up fails on an unreachable database or an empty DATABASE_URL
-
-- **WHEN** `team-sharing migrate up` and `team-referral migrate up` each run with an empty `DATABASE_URL`, and again with a `DATABASE_URL` naming a database that does not accept a connection within 5 s
-- **THEN** all four runs exit non-zero within 10 s and name `DATABASE_URL` in the message
-- **VERIFIED BY**: `team-sharing/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`; `team-referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`
-
-#### Scenario: Server boot never migrates
-
-- **WHEN** the team-sharing and team-referral servers start against an empty Postgres database with no prior `migrate up`
-- **THEN** neither start creates any table, so the database schema stays empty until `migrate up` runs
-- **VERIFIED BY**: `team-sharing/internal/app` `TestServerBootDoesNotMigrate`; `team-referral/internal/app` `TestServerBootDoesNotMigrate`
-
-#### Scenario: The migrate Job and compose job run the service image
-
-- **WHEN** `charts/service` is rendered for team-sharing and team-referral against their baselines, and `docker-compose.services.yaml` is parsed
-- **THEN** each renders one PreSync Job with `args` `migrate` and `up`, `migrate.enabled` is `true` in the baseline and the inline block, and `team-sharing-migrate` and `team-referral-migrate` use the service image with `command: ["migrate","up"]` and no volume
-- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`
-
 ### Requirement: Services refuse unsafe configuration in staging and production and an unrecognised ENV
 
 When `ENV` is `staging`, `stage`, `prod` or `production` (any case; a strict environment), every Go service SHALL refuse to start with `GRPC_REFLECTION_ENABLED=true` and SHALL report the offending setting by name. An `ENV` outside `local`, `test` and the strict set SHALL fail the load with an error naming `ENV`. Per service, in a strict environment:
@@ -626,3 +592,31 @@ Deployed configuration SHALL never enable the refused settings: no staging or pr
 - **WHEN** the staging and prod overlays of every chart-based Go service, the staging and prod raw-manifest overlays and the shared chart values are scanned for `GRPC_REFLECTION_ENABLED` and `MOCK_DATA`
 - **THEN** no file sets either key
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`; `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`
+
+### Requirement: team-referral migrates through a migrate up subcommand
+
+The `team-referral` binary SHALL accept the subcommand `migrate up`, which applies the migrations embedded in the binary (SDK `pkg/migrate`) to the database named by `DATABASE_URL`, then exits 0 without starting a server, and exits non-zero with a message naming `DATABASE_URL` or the failing migration when the database is unreachable or a migration fails. Running the server SHALL NOT apply migrations at boot. Its compose `team-referral-migrate` service and its PreSync Job SHALL use the same shape as every other database service (see the two requirements above), so no Go service keeps a golang-migrate image job or a mounted `migrations/` directory.
+
+#### Scenario: team-referral migrate up applies the embedded migrations
+
+- **WHEN** `team-referral migrate up` runs against an empty Postgres database
+- **THEN** the process exits 0, the referral tables and `share_links` exist, and a second run exits 0 and changes nothing
+- **VERIFIED BY**: `team-referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`
+
+#### Scenario: migrate up fails on an unreachable database or an empty DATABASE_URL
+
+- **WHEN** `team-referral migrate up` runs with an empty `DATABASE_URL`, and again with a `DATABASE_URL` naming a database that does not accept a connection within 5 s
+- **THEN** both runs exit non-zero within 10 s and name `DATABASE_URL` in the message
+- **VERIFIED BY**: `team-referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`
+
+#### Scenario: Server boot never migrates
+
+- **WHEN** the team-referral server starts against an empty Postgres database with no prior `migrate up`
+- **THEN** it creates no table, so the database schema stays empty until `migrate up` runs
+- **VERIFIED BY**: `team-referral/internal/app` `TestBootBinaryNeverMigrates`
+
+#### Scenario: The migrate Job and compose job run the service image
+
+- **WHEN** `charts/service` is rendered for team-referral against its baseline, and `docker-compose.services.yaml` is parsed
+- **THEN** it renders one PreSync Job with `args` `migrate` and `up`, `migrate.enabled` is `true` in its settings file, and `team-referral-migrate` uses the service image with `command: ["migrate","up"]` and no volume
+- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`
