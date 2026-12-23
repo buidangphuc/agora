@@ -232,6 +232,9 @@ func TestMigrateUpLeavesMigratedDatabaseUnchanged(t *testing.T) {
 	if n := count(t, url, "audit_events"); n != 3 {
 		t.Errorf("audit_events rows = %d, want 3", n)
 	}
+	if !exists(t, url, "idx_audit_events_action_created") {
+		t.Error("idx_audit_events_action_created missing after the second migrate up")
+	}
 	if v, dirty := schemaVersion(t, url); v != 1 || dirty {
 		t.Errorf("schema_migrations = (%d, dirty=%v), want (1, false)", v, dirty)
 	}
