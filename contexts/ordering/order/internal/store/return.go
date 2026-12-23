@@ -372,7 +372,7 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
 			var exists bool
-			if qerr := r.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_returns WHERE id = $1)`, id).Scan(&exists); qerr != nil {
+			if qerr := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_returns WHERE id = $1)`, id).Scan(&exists); qerr != nil {
 				return OrderReturn{}, fmt.Errorf("check return %q: %w", id, qerr)
 			}
 			if !exists {
