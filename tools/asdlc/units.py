@@ -38,6 +38,16 @@ SKIP_DIRS = {"node_modules", ".git", ".next", ".venv", ".uv-cache", "generated",
 TEMPLATES = "templates"
 FAST_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 PLACEHOLDER = re.compile(r"\{([a-z0-9-]+)\}")
+FORMER_NAMES = {
+    "team-frontend": "buyer", "team-frontend-seller": "seller", "team-frontend-admin": "admin", "fe-platform": "web",
+    "team-identity": "identity", "team-verification": "verification", "team-domain": "listing", "team-search": "search",
+    "team-order": "order", "team-payment": "payment", "team-promotion": "promotion", "team-referral": "referral",
+    "team-sharing": "referral", "team-engagement": "engagement", "team-chat": "chat", "team-notification": "notification",
+    "team-audit": "audit", "team-ai": "ai", "team-eval": "eval", "team-analytics": "analytics", "team-gateway": "gateway",
+    "platform-recsys": "recsys", "platform-modelserve": "modelserve", "platform-featurestore": "featurestore",
+    "platform-finetune": "finetune", "platform-langfuse": "langfuse-setup", "platform-forecast": "forecast",
+    "platform-core": "contracts", "platform-gitops": "gitops", "platform-e2e": "e2e", "deploy": "cluster",
+}
 
 
 class UnitMapError(ValueError):

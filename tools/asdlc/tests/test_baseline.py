@@ -79,7 +79,7 @@ def test_a_moved_unit_counts_under_its_old_and_its_new_directory():
 
 def test_every_old_directory_maps_to_a_unit_of_the_real_map():
     m = b.units.load(b.REPO_ROOT)
-    assert [d for d, uid in b.MOVED.items() if uid not in m.shared and m.find(uid) is None] == []
+    assert [d for d, uid in b.units.FORMER_NAMES.items() if uid not in m.shared and m.find(uid) is None] == []
 
 
 def test_first_add_picks_earliest_and_ignores_modify():

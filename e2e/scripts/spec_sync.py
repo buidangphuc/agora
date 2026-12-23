@@ -46,24 +46,7 @@ OPENSPEC = POLYREPO / "openspec"
 FEATURES_DIR = ROOT / "tests" / "e2e" / "features"
 FORMER_NAMES = {
     "TEAM_EVAL_ADDR": "UPSTREAM_EVAL_ADDR",
-    "team-domain": "listing",
-    "team-sharing": "referral",
-    "team-frontend-seller": "seller",
-    "team-frontend-admin": "admin",
-    "team-frontend": "buyer",
-    "fe-platform": "web",
-    "platform-langfuse": "langfuse-setup",
-    **{
-        f"team-{unit}": unit
-        for unit in (
-            "ai analytics audit chat engagement eval gateway identity notification order payment "
-            "promotion referral search verification"
-        ).split()
-    },
-    **{
-        f"platform-{unit}": unit
-        for unit in ("featurestore", "finetune", "forecast", "modelserve", "recsys")
-    },
+    **{old: uid for old, uid in units.FORMER_NAMES.items() if "-" in old},
 }
 _FORMER_RE = re.compile(
     rf"(?<![A-Za-z0-9_@])({'|'.join(sorted(FORMER_NAMES, key=len, reverse=True))})(?![\w-])"

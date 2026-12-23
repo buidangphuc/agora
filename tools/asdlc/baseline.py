@@ -29,17 +29,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = "openspec/changes/archive"
 PENDING = "openspec/changes"
 FIX_WINDOW_DAYS = 14
-# directories the units had before they moved; history and archived changes still name them
-MOVED = {
-    "team-frontend": "buyer", "team-frontend-seller": "seller", "team-frontend-admin": "admin", "fe-platform": "web",
-    "team-identity": "identity", "team-verification": "verification", "team-domain": "listing", "team-search": "search",
-    "team-order": "order", "team-payment": "payment", "team-promotion": "promotion", "team-referral": "referral",
-    "team-sharing": "referral", "team-engagement": "engagement", "team-chat": "chat", "team-notification": "notification",
-    "team-audit": "audit", "team-ai": "ai", "team-eval": "eval", "team-analytics": "analytics", "team-gateway": "gateway",
-    "platform-recsys": "recsys", "platform-modelserve": "modelserve", "platform-featurestore": "featurestore",
-    "platform-finetune": "finetune", "platform-langfuse": "langfuse-setup", "platform-forecast": "forecast",
-    "platform-core": "contracts", "platform-gitops": "gitops", "platform-e2e": "e2e", "deploy": "cluster",
-}
 FIX_RE = re.compile(r"^fix(\([^)]*\))?!?(:|\s)", re.IGNORECASE)
 ARCHIVE_DIR_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)$")
 
@@ -104,7 +93,7 @@ def is_fix_commit(subject: str) -> bool:
 def unit_dirs(m) -> dict:
     """Directory -> id, for every unit and shared path of the map and for the places they had before."""
     current = {e.path: getattr(e, "final_id", e.id) for e in (*m.shared.values(), *m.units.values())}
-    return {**MOVED, **current}
+    return {**units.FORMER_NAMES, **current}
 
 
 def touched_repos(files, repo_dirs) -> set:
@@ -312,7 +301,7 @@ def render_md(data: dict, since, until) -> str:
         "- **affected repos**: units and shared paths of `units.yaml`, by id, that are either (a) mentioned as a "
         "path-like token in the archived artifacts (proposal/design/tasks/specs), or (b) touched by any commit "
         "whose message mentions the change id. A directory a unit had before it moved counts for the unit "
-        "(`MOVED` in the script).",
+        "(`FORMER_NAMES` in `units.py`).",
         "- **commits in window** (size proxy): non-merge commits with start <= time <= end that touch an affected repo.",
         f"- **post-merge fix**: non-merge commit with a conventional `fix` / `fix(scope)` subject, "
         f"strictly after `end` and within {FIX_WINDOW_DAYS} days, touching at least one affected repo.",
