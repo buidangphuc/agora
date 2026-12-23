@@ -54,6 +54,7 @@ def test_a_go_unit_is_picked_by_its_key_and_by_its_final_id(ci, name):
 
 @pytest.mark.parametrize(("job", "name", "command"), [
     ("go", "go-sdk", "go test"),
+    ("go", "contracts", "go test"),
     ("python", "modelserve", "make lint test"),
     ("python", "modelregistry", "pytest -q"),
     ("web", "admin", "npm run build"),
@@ -86,15 +87,31 @@ def test_skipped_opensearch_tests_are_announced(ci, extra, skipped):
     assert ("SKIP real OpenSearch tests of search" in out.stdout) is skipped
 
 
-@pytest.mark.parametrize(("changed", "tested"), [("go.mod", True), ("go.sum", True), ("packages/go/pkg/x.go", True), ("package.json", False)])
-def test_the_shared_go_packages_are_tested_when_the_root_module_changes(ci, tmp_path, changed, tested):
+def fake_change(tmp_path, changed):
     git = tmp_path / "bin/git"
     git.write_text(f'#!/bin/sh\ncase "$1" in\n  diff) echo {changed} ;;\n  ls-files) [ "$2" = --others ] || exec {shutil.which("git")} "$@" ;;\n'
                    f'  *) exec {shutil.which("git")} "$@" ;;\nesac\n')
     git.chmod(0o755)
+
+
+@pytest.mark.parametrize(("changed", "tested"), [("go.mod", True), ("go.sum", True), ("packages/go/pkg/x.go", True), ("package.json", False)])
+def test_the_shared_go_packages_are_tested_when_the_root_module_changes(ci, tmp_path, changed, tested):
+    fake_change(tmp_path, changed)
     out, log = ci("changed", "go")
     assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
     assert (f"{Path(REAL.path('go-sdk')).name}: go test -p 2 ./..." in log) is tested
+
+
+@pytest.mark.parametrize(("changed", "tested"), [("platform/order/v1/order.proto", True), ("internal/baseline/baseline.go", True), (None, False)])
+def test_the_contract_tests_run_on_fresh_stubs_when_the_contract_changes(ci, tmp_path, changed, tested):
+    contracts = REAL.path("contracts")
+    fake_change(tmp_path, f"{contracts}/{changed}" if changed else "package.json")
+    out, log = ci("changed", "go")
+    assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
+    lines = log.splitlines()
+    test, languages = f"{contracts}: go test -p 2 ./...", f"{contracts}: buf generate --template buf.gen.languages.yaml"
+    assert (test in lines) is tested
+    assert not tested or lines.index(languages) < lines.index(test)
 
 
 def test_the_real_redis_tests_get_a_throwaway_container(ci):
