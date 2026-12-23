@@ -95,47 +95,47 @@
 #### Scenario: Unknown token
 - **WHEN** a random 43-character token is presented
 - **THEN** the call returns `Unauthenticated`
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshUnknownToken`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshUnknownToken`
 
 #### Scenario: Expired token
 - **WHEN** the session's `refresh_expires_at` is in the past
 - **THEN** the call returns `Unauthenticated` and the session is not revoked
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshExpiredToken`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshExpiredToken`
 
 #### Scenario: Revoked session
 - **WHEN** the session was revoked through `SessionService.RevokeSession` and its refresh token is presented
 - **THEN** the call returns `Unauthenticated` and publishes no further event
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshRevokedSession`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshRevokedSession`
 
 #### Scenario: Owning user deleted
 - **WHEN** the user who owns a live session is deleted and the session's refresh token is presented
 - **THEN** the call returns `Unauthenticated`, the session is revoked, and exactly one `SessionRevoked` outbox row is written
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshDeletedUserRevokes`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshDeletedUserRevokes`
 
 #### Scenario: Owning user deleted, grace replay
 - **WHEN** R1 (rotated into R2) is replayed inside the grace window after the owning user was deleted
 - **THEN** the call returns `Unauthenticated`, the session is revoked, and exactly one `SessionRevoked` outbox row is written
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshGraceDeletedUserRevokes`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshGraceDeletedUserRevokes`
 
 #### Scenario: Grace replay re-derives scopes
 - **WHEN** a user's roles changed after rotation and R1 is replayed inside the grace window
 - **THEN** the access token carries the scopes of the current roles
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshGraceRederivesScopes`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshGraceRederivesScopes`
 
 #### Scenario: Absolute lifetime exceeded
 - **WHEN** the session's `created_at` is 90 days plus 1 s ago, `refresh_expires_at` is still in the future, and its current token is presented
 - **THEN** the call returns `Unauthenticated` with the generic message, the session is revoked, and exactly one `SessionRevoked` outbox row is written
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshAbsoluteLifetimeRevokes`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshAbsoluteLifetimeRevokes`
 
 #### Scenario: Absolute lifetime boundary
 - **WHEN** a session's `created_at` is exactly 90 days ago and its current token is presented
 - **THEN** the call succeeds and rotates
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshAbsoluteLifetimeBoundary`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshAbsoluteLifetimeBoundary`
 
 #### Scenario: Failure messages do not leak the cause
 - **WHEN** an unknown, expired, revoked, deleted-user, empty and 257-byte token are each presented
 - **THEN** the six responses carry an identical status code and message
-- **VERIFIED BY**: `identity` `internal/handler` `TestRefreshErrorsAreIndistinguishable`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestRefreshErrorsAreIndistinguishable_SixCausesOneStatus`
 
 ### Requirement: Gateway forwards RefreshSession as a public, non-retried RPC
 
@@ -173,12 +173,12 @@ WHILE a session is revoked, THE SYSTEM SHALL answer `Unauthenticated` to `Refres
 #### Scenario: Revocation outlives the denylist
 - **WHEN** a session is revoked and its denylist TTL has elapsed
 - **THEN** a refresh with the last issued token still returns `Unauthenticated`
-- **VERIFIED BY**: `identity` `internal/service` `TestRefreshRevokedAfterDenylistExpiry`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRefreshRevokedAfterDenylistExpiry`
 
 #### Scenario: RevokeSession denylist expiry is now plus access TTL
 - **WHEN** a user revokes a session via `SessionService.RevokeSession` with access TTL 3600 s
 - **THEN** the `SessionRevoked` outbox row has `expires_at` equal to now + 3600 s (+/- 5 s) and the row's refresh hashes are NULL
-- **VERIFIED BY**: `identity` `internal/service` `TestRevokeSessionDenylistExpiry`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestRevokeSessionDenylistExpiry_NowPlusAccessTTL`
 
 #### Scenario: Logout then refresh, end to end
 - **WHEN** a signed-in user logs out via `SessionService.RevokeSession` and then calls `RefreshSession` through the gateway with the old refresh token
@@ -192,12 +192,12 @@ The `sessions` table SHALL have the four nullable columns `refresh_hash`, `prev_
 #### Scenario: Legacy session without a refresh hash
 - **WHEN** a session row with a null `refresh_hash` is listed or revoked
 - **THEN** `ListSessions` and `RevokeSession` behave as before and no refresh token matches it
-- **VERIFIED BY**: `identity` `internal/repository` `TestLegacySessionUnaffectedByRefreshColumns` (Postgres)
+- **VERIFIED BY**: `identity` `internal/store` `TestLegacySessionUnaffectedByRefreshColumns_Postgres` (Postgres)
 
 #### Scenario: Duplicate hash is refused
 - **WHEN** two sessions are written with the same `refresh_hash`
 - **THEN** the second insert fails with a unique violation
-- **VERIFIED BY**: `identity` `internal/repository` `TestRefreshHashUnique` (Postgres)
+- **VERIFIED BY**: `identity` `internal/store` `TestRefreshHashUnique_DuplicateHashIsRefused_Postgres` (Postgres)
 
 ### Requirement: Presenting a used refresh token revokes the session
 

@@ -202,7 +202,7 @@ In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service
 
 - **WHEN** `docker-compose.services.yaml` is parsed and the `order-migrate` block is read
 - **THEN** its image is `agora-order:local`, its command is `migrate` and `up`, its environment is `ENV=local` and the `order` `DATABASE_URL`, and it has no volume; the same holds for `referral-migrate` (image `agora-referral:local`), and no `<svc>-migrate` block uses the `migrate/migrate` image
-- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`, `test_migrate_services_run_service_image_environment_matches_service`, `test_migrate_services_run_service_image_no_golang_migrate_image_anywhere`
 
 #### Scenario: A Go service waits for its migration and no removed key remains
 
@@ -444,7 +444,7 @@ The `referral` binary SHALL accept the subcommand `migrate up`, which applies th
 
 - **WHEN** `charts/service` is rendered for `referral` against its baseline, and `docker-compose.services.yaml` is parsed
 - **THEN** it renders one PreSync Job with `args` `migrate` and `up`, `migrate.enabled` is `true` in its settings file, and `referral-migrate` uses the service image with `command: ["migrate","up"]` and no volume
-- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`
+- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image_order_referral_named_examples`
 
 ### Requirement: One settings file per service
 

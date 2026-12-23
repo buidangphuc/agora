@@ -95,7 +95,7 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 #### Scenario: Admin creates a platform voucher
 - **WHEN** an admin creates a PLATFORM voucher with code "PLAT10", discount type percent, discount value 10 through the gateway
 - **THEN** the call returns OK, the voucher "PLAT10" exists, and QueryAuditLog (admin) for target_type `voucher` and target_id "PLAT10" returns exactly one event with action `voucher.platform_create`, the admin's id as actor_id, and metadata `discount_type`=`DISCOUNT_TYPE_PERCENT`, `value`=`10`
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_audit.feature` "An admin creates a platform voucher with an audit event"
+- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_audit.feature` "Promotion audit: Admin creates a platform voucher"
 
 #### Scenario: Unspecified scope is audited like platform
 - **WHEN** an admin calls CreateVoucher with scope unspecified
@@ -110,7 +110,7 @@ Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, fa
 #### Scenario: Audit down blocks a platform voucher
 - **WHEN** `audit` is stopped and an admin creates a PLATFORM voucher with code "PLAT-DOWN"
 - **THEN** the call returns `unavailable` and GetVoucher for "PLAT-DOWN" returns not found
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_audit.feature` "Platform voucher creation is refused while audit is down"
+- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_audit.feature` "Promotion audit: Audit down blocks a platform voucher"
 
 #### Scenario: Promotion audit timeout blocks the voucher
 - **WHEN** the audit call exceeds the 2 s `auditx` write bound

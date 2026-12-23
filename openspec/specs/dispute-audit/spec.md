@@ -12,22 +12,22 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 #### Scenario: Dispute audit: Admin resolves a dispute and one event is written
 - **WHEN** an admin with user id "adm-1" calls ResolveDispute for open dispute "d-1" of order "o-1" with status resolved and resolution "refund buyer"
 - **THEN** the dispute status becomes resolved and exactly one WriteAuditEvent call is made with action `dispute.resolve`, target_type `dispute`, target_id "d-1", actor_id "adm-1", and metadata `resolution`="refund buyer", `order_id`="o-1", `status`="resolved"
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeWritesAuditEvent`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeWritesAuditEvent`
 
 #### Scenario: Dispute audit: Investigating dispute can be updated again with one event each
 - **WHEN** an admin calls ResolveDispute with status investigating twice on the same dispute (an investigating dispute is not closed, so the current service allows it)
 - **THEN** each call returns OK and writes exactly one `dispute.resolve` event, 2 in total
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeInvestigatingRepeatAudited`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeInvestigatingRepeatAudited`
 
 #### Scenario: Dispute audit: Any permitted target status is audited
 - **WHEN** an admin moves an open dispute to rejected, and another open dispute to investigating
 - **THEN** each call writes exactly one `dispute.resolve` event whose metadata `status` equals the requested status
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeAuditsEveryStatus`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeAuditsEveryStatus`
 
 #### Scenario: Dispute audit: Audit is written before the update
 - **WHEN** ResolveDispute runs for an open dispute
 - **THEN** the recorded call order is the audit write, then the repository update
-- **VERIFIED BY**: `engagement` `internal/service` `TestResolveDisputeAuditBeforeUpdate`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestResolveDisputeAuditBeforeUpdateAndEvent`
 
 #### Scenario: Dispute audit: written as the service principal
 - **WHEN** the audit client sends the `dispute.resolve` event through the generic write method
@@ -42,12 +42,12 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 #### Scenario: Dispute audit: Resolution note is trimmed in the event
 - **WHEN** an admin resolves a dispute with resolution "  refund  "
 - **THEN** the audit metadata `resolution` equals "refund" and the stored dispute resolution equals "refund"
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeAuditResolutionTrimmed`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeAuditResolutionTrimmed`
 
 #### Scenario: Dispute audit: Empty resolution is audited as empty
 - **WHEN** an admin moves a dispute to investigating with an empty resolution
 - **THEN** the event is written with metadata `resolution`="" and the call returns OK
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeEmptyResolutionAudited`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeEmptyResolutionAudited`
 
 ### Requirement: Dispute resolution fails closed when audit is unavailable
 
@@ -56,12 +56,12 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 #### Scenario: Dispute audit: Audit error leaves the dispute open
 - **WHEN** `audit` returns an error during ResolveDispute for an open dispute
 - **THEN** the call returns `Unavailable` and GetDispute still returns the previous status and resolution
-- **VERIFIED BY**: `engagement` `internal/service` `TestResolveDisputeAuditFailureFailsClosed`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestResolveDisputeAuditFailureFailsClosedOnGate`
 
 #### Scenario: Dispute audit: timeout is Unavailable
 - **WHEN** `audit` does not answer within the fixed 2 s bound during ResolveDispute
 - **THEN** the audit client returns an error within 2 s plus 1 second, and ResolveDispute maps it to `Unavailable` with the dispute unchanged
-- **VERIFIED BY**: `engagement` `internal/upstream` `TestAuditClientWriteEventTimeout`; `engagement` `internal/service` `TestResolveDisputeAuditTimeoutUnavailable`
+- **VERIFIED BY**: `engagement` `internal/upstream` `TestAuditClientWriteEventTimeout`; `engagement` `internal/engagement` `TestResolveDisputeAuditTimeoutUnavailable`
 
 #### Scenario: Dispute audit: No audit upstream configured
 - **WHEN** `Load` runs with `UPSTREAM_AUDIT_ADDR` unset in any `ENV` (the audit connection has no fallback, so ResolveDispute can never run without one)
@@ -76,7 +76,7 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 #### Scenario: Dispute audit: Other dispute RPCs ignore audit availability
 - **WHEN** `audit` is down and a buyer calls CreateDispute and GetDispute
 - **THEN** both calls succeed
-- **VERIFIED BY**: `engagement` `internal/handler` `TestDisputeReadWriteIndependentOfAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestDisputeReadWriteIndependentOfAudit`
 
 ### Requirement: No audit event for refused dispute resolutions
 
@@ -85,37 +85,37 @@ Dispute resolution in `engagement` is audited before it is applied and fails clo
 #### Scenario: Dispute audit: Anonymous caller is unauthenticated
 - **WHEN** an anonymous caller calls ResolveDispute
 - **THEN** the call returns `Unauthenticated` and no audit event is written
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeAnonymousNoAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeAnonymousNoAudit`
 
 #### Scenario: Dispute audit: Non-admin is denied
 - **WHEN** a buyer, a seller and a service principal without the `admin` scope each call ResolveDispute
 - **THEN** each call returns `PermissionDenied`, no audit event is written and the dispute is unchanged
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeNonAdminDeniedNoAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeNonAdminDeniedNoAudit`
 
 #### Scenario: Dispute audit: Authorization precedes validation
 - **WHEN** a non-admin calls ResolveDispute with an empty dispute id and `audit` is down
 - **THEN** the call returns `PermissionDenied`, not `InvalidArgument` or `Unavailable`
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeAuthBeforeValidationAndAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeAuthBeforeValidationAndAudit`
 
 #### Scenario: Dispute audit: Empty dispute id is rejected
 - **WHEN** an admin calls ResolveDispute with an empty dispute id
 - **THEN** the call returns `InvalidArgument` and no audit event is written
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeEmptyIDNoAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeEmptyIDNoAudit`
 
 #### Scenario: Dispute audit: Invalid status is rejected
 - **WHEN** an admin calls ResolveDispute with an unspecified or open status
 - **THEN** the call returns `InvalidArgument` and no audit event is written
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeInvalidStatusNoAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeInvalidStatusNoAudit`
 
 #### Scenario: Dispute audit: Unknown dispute
 - **WHEN** an admin calls ResolveDispute with an id that does not exist
 - **THEN** the call returns `NotFound` and no audit event is written, also when `audit` is down
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeNotFoundNoAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeNotFoundNoAudit`
 
 #### Scenario: Dispute audit: Already closed dispute is not re-audited
 - **WHEN** an admin calls ResolveDispute on a dispute already resolved or rejected
 - **THEN** the call returns `FailedPrecondition` and no audit event is written
-- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveDisputeClosedNoAudit`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestResolveDisputeClosedNoAudit`
 
 ### Requirement: Audited dispute resolution works end to end
 

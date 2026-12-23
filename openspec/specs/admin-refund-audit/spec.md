@@ -12,12 +12,12 @@ When `PaymentService.RefundPayment` is called by a principal holding the `admin`
 #### Scenario: Admin refund writes one audit event and refunds
 - **WHEN** an admin with user id "adm-1" refunds 200000 of a PAID payment "P-1" of order "O-1" with a fresh refund id
 - **THEN** the call returns success, the payment reads PARTIALLY_REFUNDED with refunded amount 200000, and exactly one audit event exists with action `payment.admin_refund`, target_type `payment`, target_id "P-1", actor_id "adm-1" and metadata `order_id`="O-1", `amount`="200000"
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminRefundWritesAuditEvent`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundWritesAuditEvent`
 
 #### Scenario: Audit is written before the refund
 - **WHEN** an admin refund runs
 - **THEN** the recorded call order is the audit write first and the refund second
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminRefundAuditBeforeRefund`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditBeforeRefund`
 
 #### Scenario: Admin refund is audited end to end
 - **WHEN** an admin refunds 200000 of a PAID payment through the gateway
@@ -27,27 +27,27 @@ When `PaymentService.RefundPayment` is called by a principal holding the `admin`
 #### Scenario: Admin who is the order's seller is audited
 - **WHEN** a user holding the `admin` scope who is also the seller of the order refunds 200000 of a PAID payment
 - **THEN** the call returns success and exactly one audit event exists with action `payment.admin_refund` and that user's id as actor
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminWhoIsSellerRefundIsAudited`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminWhoIsSellerRefundIsAudited`
 
 #### Scenario: Payment audit: Audit is called as the service principal
 - **WHEN** the audit client sends WriteAuditEvent
 - **THEN** the outgoing principal metadata is id `service-payment`, type `service`, scopes `audit.write`, and the caller's own principal metadata is absent
-- **VERIFIED BY**: `payment` `internal/upstream` `TestAuditClientUsesServicePrincipal`
+- **VERIFIED BY**: `payment` `internal/upstream` `TestAuditWriterUsesServicePrincipal`
 
 #### Scenario: Reason is not copied into the audit event
 - **WHEN** an admin refunds with reason "buyer complaint 123"
 - **THEN** the audit event metadata keys are exactly `order_id` and `amount`
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminRefundAuditMetadataKeys`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundAuditMetadataKeys`
 
 #### Scenario: Refusal before the audit write writes no event
 - **WHEN** an admin calls RefundPayment with an empty payment id, an invalid refund id, a non-positive amount, or an unknown payment id
 - **THEN** the call returns `InvalidArgument` (first three) or `NotFound` (last) and no audit event is written
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminRefundRefusedBeforeAuditWritesNothing`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundRefusedBeforeAuditWritesNothing`
 
 #### Scenario: Unauthenticated caller writes no event
 - **WHEN** a call to RefundPayment carries no principal
 - **THEN** the call returns `Unauthenticated` and no audit event is written
-- **VERIFIED BY**: `payment` `internal/handler` `TestRefundPaymentAnonymousNoAudit`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentAnonymousNoAudit`
 
 ### Requirement: Admin refunds fail closed when audit is unavailable
 
@@ -66,7 +66,7 @@ If the audit event cannot be written (`audit` returns an error or times out afte
 #### Scenario: Audit down refuses the admin refund end to end
 - **WHEN** `audit` is stopped and an admin refunds 200000 of a PAID payment through the gateway (the gateway forwards writes once, no retry)
 - **THEN** the call fails with connect code `unavailable`, and after `audit` is started again the payment read by the buyer reads PAID with refunded amount 0 and `assert_no_event` for the payment passes
-- **VERIFIED BY**: platform-e2e `features/payment/admin_refund_audit.feature` `Admin refund is refused while audit is down`
+- **VERIFIED BY**: platform-e2e `features/payment/admin_refund_audit.feature` `Audit down refuses the admin refund end to end`
 
 #### Scenario: Payment audit: no audit upstream configured
 - **WHEN** `config.Load()` runs with `ENV=local` and `UPSTREAM_AUDIT_ADDR` empty, and again with `ENV=production`
@@ -80,17 +80,17 @@ The refund SHALL remain idempotent by `refund_id` and capped by the refundable r
 #### Scenario: Retry after audit success and refund failure refunds once
 - **WHEN** an admin refund of 200000 with refund id "R-1" gets a successful audit write and then a failing ledger update (`Internal`), and the same request is retried with the ledger healthy
 - **THEN** the first call returns `Internal`, the retry returns success, the payment reads refunded amount 200000 with 1 refund, the seller's REFUND_DEDUCTION entries are exactly -200000, and the audit trail holds 2 `payment.admin_refund` events for the payment
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminRefundRetryAfterFailureRefundsOnce`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundRetryAfterFailureRefundsOnce`
 
 #### Scenario: Replay of an applied refund id does not move money again
 - **WHEN** an admin sends the same refund id and amount twice after the first succeeded
 - **THEN** both calls return success with the same refund, the payment reads refunded amount 200000 with 1 refund, and the seller's REFUND_DEDUCTION entries are exactly -200000
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminRefundReplayIsIdempotent`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundReplayIsIdempotent`
 
 #### Scenario: Refund above the remainder is refused on the admin path
 - **WHEN** an admin refunds 300001 of a payment with 300000 refundable remaining
 - **THEN** the call returns `FailedPrecondition` and the payment's refunded amount is unchanged
-- **VERIFIED BY**: `payment` `internal/handler` `TestAdminRefundExceedsRemainderRefused`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestAdminRefundExceedsRemainderRefused`
 
 ### Requirement: Seller refunds are not audited and not affected by audit availability
 
@@ -99,17 +99,17 @@ A refund by the order's seller (no `admin` scope) SHALL make no audit call and S
 #### Scenario: Seller refund writes no audit event
 - **WHEN** the order's seller refunds 200000 of a PAID payment
 - **THEN** the call returns success, the payment reads PARTIALLY_REFUNDED, and zero audit events exist for the payment
-- **VERIFIED BY**: `payment` `internal/handler` `TestSellerRefundWritesNoAudit`; platform-e2e `features/payment/admin_refund_audit.feature` `Seller refund is not audited`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundWritesNoAudit`; platform-e2e `features/payment/admin_refund_audit.feature` `Seller refund is not audited`
 
 #### Scenario: Seller refund succeeds while audit is down
 - **WHEN** `audit` errors and the order's seller refunds 200000 of a PAID payment
 - **THEN** the call returns success and the payment reads PARTIALLY_REFUNDED with refunded amount 200000
-- **VERIFIED BY**: `payment` `internal/handler` `TestSellerRefundIgnoresAuditOutage`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundIgnoresAuditOutage`
 
 #### Scenario: Non-seller non-admin is denied without an event
 - **WHEN** a USER principal that is not the order's seller and has no admin scope calls RefundPayment
 - **THEN** the call returns `PermissionDenied`, no refund is applied and no audit event is written
-- **VERIFIED BY**: `payment` `internal/handler` `TestRefundPaymentNonSellerDeniedNoAudit`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentNonSellerDeniedNoAudit`
 
 #### Scenario: Non-admin buyer cannot trigger an admin audit
 - **WHEN** the buyer of the payment calls RefundPayment

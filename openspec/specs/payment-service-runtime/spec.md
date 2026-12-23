@@ -66,7 +66,7 @@ TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archiv
 #### Scenario: A simulated failure sets FAILED and writes no outbox row
 - **WHEN** `MOCK_DATA=payment-provider` and the buyer calls `ProcessMockPayment` with `simulate_success=false`
 - **THEN** the transaction reads FAILED and 0 outbox rows exist for the order
-- **VERIFIED BY**: `payment` `internal/rpc` `TestMockDataProviderFailureWritesNoOutbox`
+- **VERIFIED BY**: `payment` `internal/payment` `TestMockDataProviderFailureWritesNoOutbox`
 
 #### Scenario: Without the adapter the mock RPC is refused
 - **WHEN** `MOCK_DATA` is empty and any caller calls `ProcessMockPayment`
@@ -76,7 +76,7 @@ TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archiv
 #### Scenario: MOCK_PAYMENTS no longer enables anything
 - **WHEN** the service starts with `MOCK_PAYMENTS=true` and `MOCK_DATA` empty
 - **THEN** `ProcessMockPayment` fails with `failed_precondition`
-- **VERIFIED BY**: `payment` `internal/app` `TestMockPaymentsKeyIsIgnored`
+- **VERIFIED BY**: `payment` `internal/app` `TestMockPaymentRefusedWithoutMockData`
 
 #### Scenario: A strict environment refuses mock data before validating anything else
 - **WHEN** `config.Load()` runs with `ENV=production`, `MOCK_DATA=payment-provider` and `DATABASE_URL` empty
@@ -86,12 +86,12 @@ TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archiv
 #### Scenario: An unknown adapter refuses startup
 - **WHEN** the service starts with `ENV=local` and `MOCK_DATA=payment-provider,llm`
 - **THEN** startup fails with an error naming `MOCK_DATA` and the known adapter `payment-provider`
-- **VERIFIED BY**: `payment` `internal/app` `TestUnknownMockAdapterRefused`
+- **VERIFIED BY**: `payment` `internal/app` `TestRunRefusesUnknownMockAdapter`
 
 #### Scenario: Active mock data is logged once
 - **WHEN** the service starts with `MOCK_DATA=payment-provider`
 - **THEN** the boot log holds exactly 1 warning naming adapter `payment-provider`
-- **VERIFIED BY**: `payment` `internal/app` `TestMockDataLoggedOnce`
+- **VERIFIED BY**: `payment` `internal/app` `TestActiveMockDataIsLoggedOnce`
 
 #### Scenario: A user who is neither the buyer nor an admin cannot use the mock path
 - **WHEN** `MOCK_DATA=payment-provider` and another buyer calls `ProcessMockPayment` for a transaction they do not own
@@ -115,7 +115,7 @@ TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archiv
 #### Scenario: Production wiring imports no in-memory store
 - **WHEN** the import graph of `cmd/server` and `internal/app` is listed
 - **THEN** it contains no package under `internal/store/fake`
-- **VERIFIED BY**: `payment` `internal/app` `TestNoInMemoryStoreInProductionWiring`
+- **VERIFIED BY**: `payment` `internal/app` `TestProductionWiringImportsNoInMemoryStore`
 
 #### Scenario: Settle writes the payment and its outbox row in one transaction
 - **WHEN** a PENDING payment is settled and the outbox insert fails
@@ -129,22 +129,22 @@ The gRPC health service SHALL report the overall status `""` from the registered
 #### Scenario: A database outage makes the service not ready but alive
 - **WHEN** the Postgres check fails for one probe interval
 - **THEN** the overall health status is NOT_SERVING and the `liveness` service is SERVING
-- **VERIFIED BY**: `payment` `internal/app` `TestDatabaseOutageIsNotReadyButAlive`
+- **VERIFIED BY**: `payment` `internal/app` `TestReadinessFollowsPostgresLivenessDoesNot`
 
 #### Scenario: A broker outage does not make the service not ready
 - **WHEN** the Kafka broker is unreachable while Postgres is healthy
 - **THEN** the overall health status stays SERVING and the `liveness` service is SERVING
-- **VERIFIED BY**: `payment` `internal/app` `TestBrokerOutageKeepsServiceReady`
+- **VERIFIED BY**: `payment` `internal/app` `TestReadinessIgnoresKafka`
 
 #### Scenario: Recovery restores readiness
 - **WHEN** the Postgres check passes again
 - **THEN** the overall health status returns to SERVING within one probe interval
-- **VERIFIED BY**: `payment` `internal/app` `TestReadinessRecoversAfterOutage`
+- **VERIFIED BY**: `payment` `internal/app` `TestRecoveryRestoresReadiness`
 
 #### Scenario: Shutdown drains health first
 - **WHEN** the context passed to `app.Run` is cancelled
 - **THEN** the overall status is NOT_SERVING before the gRPC listener closes, and `Run` returns nil within `SHUTDOWN_GRACE`
-- **VERIFIED BY**: `payment` `internal/app` `TestShutdownDrainsHealthThenStops`
+- **VERIFIED BY**: `payment` `internal/app` `TestShutdownDrainsHealthFirst`
 
 ### Requirement: Migrations run only through the migrate subcommand
 
@@ -153,12 +153,12 @@ The `server` binary SHALL accept the subcommand `migrate up`, which applies the 
 #### Scenario: The migrate subcommand applies every embedded migration
 - **WHEN** `server migrate up` runs against an empty Postgres
 - **THEN** it exits 0 and `payment_outbox_events` has the columns `seq`, `topic` and `traceparent`, and a second run exits 0 and changes nothing
-- **VERIFIED BY**: `payment` `cmd/server` `TestMigrateUpAppliesEmbeddedMigrations`
+- **VERIFIED BY**: `payment` `internal/app` `TestMigrateUpAppliesEveryEmbeddedMigration`
 
 #### Scenario: The migrate subcommand fails on an unreachable database
 - **WHEN** `server migrate up` runs with a `DATABASE_URL` that refuses connections
 - **THEN** it exits non-zero and its log names the database open failure
-- **VERIFIED BY**: `payment` `cmd/server` `TestMigrateUpFailsWhenDatabaseUnreachable`
+- **VERIFIED BY**: `payment` `internal/app` `TestMigrateUpFailsOnUnreachableDatabase` and `TestMigrateSubcommandRunsMigrationsAndFailsNonZero`
 
 #### Scenario: Booting the service never migrates
 - **WHEN** `app.Run` starts against an empty Postgres with no migration applied
@@ -191,7 +191,7 @@ The `PaymentSettled` event SHALL be enqueued with `outbox.Store.EnqueueTx` into 
 #### Scenario: The purge runs on a schedule inside the service
 - **WHEN** `app.Run` has been up for more than one purge interval with a published row older than 7 days
 - **THEN** that row is gone and the pending rows are untouched
-- **VERIFIED BY**: `payment` `internal/app` `TestOutboxPurgeRunsOnSchedule`
+- **VERIFIED BY**: `payment` `internal/app` `TestPurgeRunsInsideTheService`
 
 #### Scenario: Events of one order stay ordered after a retry
 - **WHEN** the first of two events of one order fails to publish once and then succeeds
@@ -230,7 +230,7 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.
 #### Scenario: A cancelled pending order voids its unpaid transaction
 - **WHEN** an `OrderCancelled` with previous status PENDING is handled for an order that has a PENDING transaction
 - **THEN** the transaction reads CANCELLED and no refund is recorded
-- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsTransaction`
+- **VERIFIED BY**: `payment` `internal/settlement` `TestCancelledPendingVoidsPendingTransaction`
 
 #### Scenario: A return refund is applied once
 - **WHEN** a `ReturnRefunded` record is handled twice
@@ -275,7 +275,7 @@ The consumer of `order.events` SHALL use `consume.Consumer` with group `payment.
 #### Scenario: A new group starts at the latest offset
 - **WHEN** the consumer client is built for a group with no committed offset
 - **THEN** the client's reset offset is the end of the log
-- **VERIFIED BY**: `payment` `internal/app` `TestSettlementConsumerStartsAtEnd`
+- **VERIFIED BY**: `payment` `internal/app` `TestNewConsumerGroupStartsAtLatestOffset`
 
 ### Requirement: Admin refunds are audited through the SDK audit gate
 
@@ -381,4 +381,4 @@ Handlers SHALL return errors through `grpcx.Status` with one `ErrorTable`. A sen
 #### Scenario: Hand-rolled infrastructure packages are gone
 - **WHEN** the directories under `contexts/payment/payment/internal` are listed
 - **THEN** `bootstrap`, `interceptor` and `grpcserver` are absent, and `internal/app`, `internal/config`, `internal/rpc`, `internal/payment`, `internal/settlement` and `internal/store` are present
-- **VERIFIED BY**: `payment` `internal/app` `TestLayoutHasNoLegacyPackages`
+- **VERIFIED BY**: `payment` `internal/app` `TestHandRolledInfrastructurePackagesAreGone`

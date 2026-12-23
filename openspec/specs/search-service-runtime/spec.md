@@ -187,7 +187,7 @@ The four saved-search RPCs (`SaveSearch`, `ListSavedSearches`, `DeleteSavedSearc
 - **GIVEN** a user saved a search through a store opened on a Postgres database
 - **WHEN** a second store instance is opened on the same database and lists that user's saved searches
 - **THEN** the list holds that saved search with the saved query and filters
-- **VERIFIED BY**: `contexts/catalog/search/internal/store` `TestSavedSearchesPersistAcrossStores`
+- **VERIFIED BY**: `contexts/catalog/search/internal/store` `TestSavedSearchesPersistAcrossStores_ASavedSearchSurvivesARestart`
 
 #### Scenario: Saved searches list newest first with a total
 
@@ -208,7 +208,7 @@ The four saved-search RPCs (`SaveSearch`, `ListSavedSearches`, `DeleteSavedSearc
 - **GIVEN** user A saved a search
 - **WHEN** user B calls `DeleteSavedSearch` and then `RunSavedSearch` with A's saved-search id
 - **THEN** both calls fail with `NotFound` and A's saved search still exists
-- **VERIFIED BY**: `contexts/catalog/search/internal/rpc` `TestSavedSearchOwnerIsolation`; `contexts/catalog/search/internal/store` `TestStoreScopesEveryCallByUser`
+- **VERIFIED BY**: `contexts/catalog/search/internal/rpc` `TestSavedSearchOwnerIsolation`; `contexts/catalog/search/internal/store` `TestStoreScopesEveryCallByUser_AnotherUsersSavedSearchIsNotFound`
 
 #### Scenario: An anonymous caller is unauthenticated whatever its scopes
 

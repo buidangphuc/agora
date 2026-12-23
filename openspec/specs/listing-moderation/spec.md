@@ -122,7 +122,7 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 #### Scenario: Moderation: Decision flows end to end with audit
 - **WHEN** an admin rejects a seller's `pending_review` listing with reason `counterfeit` and note `Fake logo` through the gateway
 - **THEN** `audit` holds exactly 1 event with `action` `listing.moderate`, the admin id as `actor_id`, the listing id as `target_id` and metadata `decision` `reject`, and the seller's ListMyListings shows status `rejected` with reason `counterfeit`
-- **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Admin rejects a flagged listing"
+- **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation: Decision flows end to end with audit"
 
 #### Scenario: Moderation: Moderation is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin calls ModerateListing through the gateway
@@ -132,7 +132,7 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 #### Scenario: Moderation: Rejected listing leaves search end to end
 - **WHEN** an admin approves a flagged listing and later bans it
 - **THEN** a `search` query returns the listing after the approval and returns no hit for it within 60 s of the ban
-- **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Banned listing leaves search"
+- **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation: Rejected listing leaves search end to end"
 
 ### Requirement: Admin reads the moderation queue
 
@@ -141,37 +141,37 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 #### Scenario: Queue: Oldest submission first
 - **WHEN** an admin calls ListModerationQueue with 3 pending listings submitted at t1 < t2 < t3
 - **THEN** the items are returned in the order t1, t2, t3 and each carries its `screen_flags`
-- **VERIFIED BY**: `listing` `internal/repository` `TestListModerationQueueOrderedBySubmission`
+- **VERIFIED BY**: `listing` `internal/store` `TestListModerationQueueOrderedBySubmission`
 
 #### Scenario: Queue: Only pending listings appear
 - **WHEN** an admin calls ListModerationQueue while the store holds one listing each in `draft`, `published`, `rejected`, `banned`, `held` and `pending_review`
 - **THEN** the response holds exactly 1 item, the `pending_review` listing
-- **VERIFIED BY**: `listing` `internal/repository` `TestListModerationQueueOnlyPending`
+- **VERIFIED BY**: `listing` `internal/store` `TestListModerationQueueOnlyPending`
 
 #### Scenario: Queue: Pagination boundary
 - **WHEN** an admin calls ListModerationQueue with `page_size` 2 over 5 pending listings and follows `next_cursor`
 - **THEN** the pages hold 2, 2 and 1 items, with no listing repeated or skipped, and the last page has an empty `next_cursor`
-- **VERIFIED BY**: `listing` `internal/repository` `TestListModerationQueueKeysetPages`
+- **VERIFIED BY**: `listing` `internal/store` `TestListModerationQueueKeysetPages`
 
 #### Scenario: Queue: Empty queue
 - **WHEN** an admin calls ListModerationQueue while no listing is `pending_review`
 - **THEN** the response holds 0 items and an empty `next_cursor`
-- **VERIFIED BY**: `listing` `internal/handler` `TestListModerationQueueEmpty`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestListModerationQueueEmpty`
 
 #### Scenario: Queue: Seller is denied
 - **WHEN** a seller holding `listing.write` without the `admin` scope calls ListModerationQueue
 - **THEN** the RPC returns `PermissionDenied`
-- **VERIFIED BY**: `listing` `internal/handler` `TestListModerationQueueNonAdminDenied`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestListModerationQueueNonAdminDenied`
 
 #### Scenario: Queue: Reading the queue writes no audit event
 - **WHEN** an admin calls ListModerationQueue
 - **THEN** the fake audit writer receives 0 calls
-- **VERIFIED BY**: `listing` `internal/handler` `TestListModerationQueueNotAudited`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestListModerationQueueNotAudited`
 
 #### Scenario: Queue: Page latency at 10k pending
 - **WHEN** an admin requests a page of 50 from a queue of 10,000 pending listings
 - **THEN** the query plan uses the partial `submitted_at` index and the p95 over 20 requests is at most 200 ms
-- **VERIFIED BY**: `listing` `internal/repository` `TestListModerationQueueIndexAndLatency`
+- **VERIFIED BY**: `listing` `internal/store` `TestListModerationQueueIndexAndLatency`
 
 ### Requirement: The edge exposes the moderation RPCs to admins only
 

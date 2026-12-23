@@ -57,7 +57,7 @@ The search indexer SHALL classify every created or updated listing through ai's 
 - **GIVEN** ai's tag classifier is unreachable or answers an error
 - **WHEN** a listing event is indexed
 - **THEN** the listing is searchable by its title, its document carries `tags_pending`, and the tags it had before stay stored.
-- **VERIFIED BY**: Go test `contexts/catalog/search/internal/consumer/listing_test.go` › `TestListingEventHandler_ClassifierOutageDoesNotFailIngestion` and `contexts/catalog/search/internal/index/attributes_integration_test.go` › `TestIT_Attr_TagsPendingKeepsStoredTags`. Not verifiable end to end: it needs ai stopped, which no scenario may do to the shared stack.
+- **VERIFIED BY**: Go test `contexts/catalog/search/internal/events/listing_test.go` › `TestListingEventHandler_ClassifierOutageDoesNotFailIngestion` and `contexts/catalog/search/internal/index/attributes_integration_test.go` › `TestIT_Attr_TagsPendingKeepsStoredTags`. Not verifiable end to end: it needs ai stopped, which no scenario may do to the shared stack.
 
 ### Requirement: SKU Filters Match One In-Stock Variant
 

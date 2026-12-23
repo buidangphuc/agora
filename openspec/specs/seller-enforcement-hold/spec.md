@@ -12,42 +12,42 @@ WHEN `listing` consumes `UserStatusChanged` with `status` SUSPENDED or BANNED fr
 #### Scenario: Seller hold: Suspension holds published and pending listings
 - **WHEN** a seller owning 2 `published`, 1 `pending_review`, 1 `draft` and 1 `rejected` listing is the subject of `UserStatusChanged(SUSPENDED)`
 - **THEN** exactly the 3 published/pending listings have status `held` with `held_prior_status` `published`, `published`, `pending_review`, the draft and rejected listings are unchanged, and 3 `ListingChanged(UPDATED)` outbox rows with status HELD exist
-- **VERIFIED BY**: `listing` `internal/repository` `TestHoldSellerListingsHoldsPublishedAndPending`
+- **VERIFIED BY**: `listing` `internal/store` `TestHoldSellerListingsHoldsPublishedAndPending`
 
 #### Scenario: Seller hold: Ban holds the same way
 - **WHEN** an active seller's `UserStatusChanged(BANNED)` is consumed
 - **THEN** every published listing of that seller has status `held` with `held_prior_status` `published`
-- **VERIFIED BY**: `listing` `internal/consumer` `TestUserStatusChangedBannedHolds`
+- **VERIFIED BY**: `listing` `internal/events` `TestUserStatusChangedBannedHolds`
 
 #### Scenario: Seller hold: Suspension to ban keeps the original prior status
 - **WHEN** `UserStatusChanged(SUSPENDED)` then `UserStatusChanged(BANNED)` (different event ids) are consumed for a seller with one published listing
 - **THEN** the listing stays `held` with `held_prior_status` `published` and only 1 `ListingChanged` outbox row exists
-- **VERIFIED BY**: `listing` `internal/repository` `TestHoldSellerListingsKeepsOriginalPriorStatus`
+- **VERIFIED BY**: `listing` `internal/store` `TestHoldSellerListingsKeepsOriginalPriorStatus`
 
 #### Scenario: Seller hold: Admin-banned listing is not touched
 - **WHEN** a seller owning one listing with status `banned` is suspended
 - **THEN** that listing keeps status `banned` and no outbox row is written for it
-- **VERIFIED BY**: `listing` `internal/repository` `TestHoldSellerListingsSkipsBannedListing`
+- **VERIFIED BY**: `listing` `internal/store` `TestHoldSellerListingsSkipsBannedListing`
 
 #### Scenario: Seller hold: Hold event carries the status for de-indexing
 - **WHEN** a listing is held
 - **THEN** its `ListingChanged` envelope has `change_type` UPDATED, listing status `LISTING_STATUS_HELD`, moderation reason code `seller_enforcement`, no moderation note, no screen flags and principal `service-listing`
-- **VERIFIED BY**: `listing` `internal/consumer` `TestHoldEventCarriesHeldStatus`
+- **VERIFIED BY**: `listing` `internal/events` `TestHoldEventCarriesHeldStatus`
 
 #### Scenario: Seller hold: Seller with no listings is a no-op
 - **WHEN** `UserStatusChanged(SUSPENDED)` is consumed for a user who owns 0 listings
 - **THEN** the handler returns success, 0 outbox rows are written and the event id is recorded as processed
-- **VERIFIED BY**: `listing` `internal/consumer` `TestUserStatusChangedUnknownSellerNoop`
+- **VERIFIED BY**: `listing` `internal/events` `TestUserStatusChangedUnknownSellerNoop`
 
 #### Scenario: Seller hold: Held listings leave the store
 - **WHEN** a seller is suspended and the hold is applied
 - **THEN** within 60 s a search for the listing title returns 0 results and GetListing by a non-owner returns `NotFound`
-- **VERIFIED BY**: platform-e2e `seller_enforcement_hold.feature` "Suspended seller's listings leave the store"
+- **VERIFIED BY**: platform-e2e `seller_enforcement_hold.feature` "Seller hold: Held listings leave the store"
 
 #### Scenario: Seller hold: Other sellers' listings are not touched
 - **WHEN** seller A is suspended while seller B owns published listings
 - **THEN** seller B's listings keep status `published` and no outbox row is written for them
-- **VERIFIED BY**: `listing` `internal/repository` `TestHoldSellerListingsOnlyTargetsUser`
+- **VERIFIED BY**: `listing` `internal/store` `TestHoldSellerListingsOnlyTargetsUser`
 
 ### Requirement: Reinstated seller's listings return to their prior status
 
@@ -56,32 +56,32 @@ WHEN `listing` consumes `UserStatusChanged` with `status` ACTIVE or RESTRICTED, 
 #### Scenario: Seller hold: Reinstatement restores prior statuses
 - **WHEN** a seller with held listings whose `held_prior_status` are `published` and `pending_review` is the subject of `UserStatusChanged(ACTIVE)`
 - **THEN** the first listing has status `published`, the second `pending_review`, both have empty `held_prior_status` and no `seller_enforcement` reason code, and 2 `ListingChanged(UPDATED)` rows exist
-- **VERIFIED BY**: `listing` `internal/repository` `TestRestoreSellerListingsReturnsPriorStatus`
+- **VERIFIED BY**: `listing` `internal/store` `TestRestoreSellerListingsReturnsPriorStatus`
 
 #### Scenario: Seller hold: Restricted also restores
 - **WHEN** a suspended seller is moved to RESTRICTED (`UserStatusChanged(RESTRICTED)`)
 - **THEN** their held published listing returns to `published`
-- **VERIFIED BY**: `listing` `internal/consumer` `TestUserStatusChangedRestrictedRestores`
+- **VERIFIED BY**: `listing` `internal/events` `TestUserStatusChangedRestrictedRestores`
 
 #### Scenario: Seller hold: Restored listing is visible again
 - **WHEN** an admin sets a suspended seller back to `active`
 - **THEN** within 60 s the seller's previously published listing is returned by search and by GetListing for a non-owner
-- **VERIFIED BY**: platform-e2e `seller_enforcement_hold.feature` "Reinstated seller's listings return"
+- **VERIFIED BY**: platform-e2e `seller_enforcement_hold.feature` "Seller hold: Held listings leave the store"
 
 #### Scenario: Seller hold: Admin-banned listing is not resurrected
 - **WHEN** a seller owning a `banned` listing and a held listing is reinstated
 - **THEN** the held listing returns to its prior status and the `banned` listing stays `banned`
-- **VERIFIED BY**: `listing` `internal/repository` `TestRestoreSellerListingsLeavesBannedListing`
+- **VERIFIED BY**: `listing` `internal/store` `TestRestoreSellerListingsLeavesBannedListing`
 
 #### Scenario: Seller hold: Restore with nothing held is a no-op
 - **WHEN** `UserStatusChanged(ACTIVE)` is consumed for a seller with only published listings
 - **THEN** no listing changes and 0 outbox rows are written
-- **VERIFIED BY**: `listing` `internal/repository` `TestRestoreSellerListingsNothingHeldNoop`
+- **VERIFIED BY**: `listing` `internal/store` `TestRestoreSellerListingsNothingHeldNoop`
 
 #### Scenario: Seller hold: Restored pending listing is back in the moderation queue
 - **WHEN** a seller whose held listing has `held_prior_status` `pending_review` is reinstated and an admin calls ListModerationQueue
 - **THEN** the listing has status `pending_review`, appears in the queue, and no screen call was made for it during restore
-- **VERIFIED BY**: `listing` `internal/service` `TestRestoreSellerListingsPendingReturnsToQueueWithoutScreen`
+- **VERIFIED BY**: `listing` `internal/listing` `TestRestoreSellerListingsPendingReturnsToQueueWithoutScreen`
 
 #### Scenario: Seller hold: Suspension lifted at login restores listings
 - **WHEN** a suspension passes its end time and the seller logs in, so `identity` emits `UserStatusChanged(ACTIVE)`
@@ -91,7 +91,7 @@ WHEN `listing` consumes `UserStatusChanged` with `status` ACTIVE or RESTRICTED, 
 #### Scenario: Seller hold: Restore does not touch other sellers' listings
 - **WHEN** seller A is reinstated while seller B's listing is `held`
 - **THEN** seller B's listing stays `held` and no outbox row is written for it
-- **VERIFIED BY**: `listing` `internal/repository` `TestRestoreSellerListingsOnlyTargetsUser`
+- **VERIFIED BY**: `listing` `internal/store` `TestRestoreSellerListingsOnlyTargetsUser`
 
 ### Requirement: Restriction alone holds nothing
 
@@ -100,12 +100,12 @@ WHEN `listing` consumes `UserStatusChanged` with `status` RESTRICTED and `previo
 #### Scenario: Seller hold: Restricted seller keeps listings published
 - **WHEN** an active seller with 2 published listings is restricted
 - **THEN** both listings stay `published` and 0 outbox rows are written
-- **VERIFIED BY**: `listing` `internal/consumer` `TestUserStatusChangedRestrictedFromActiveHoldsNothing`
+- **VERIFIED BY**: `listing` `internal/events` `TestUserStatusChangedRestrictedFromActiveHoldsNothing`
 
 #### Scenario: Seller hold: Restriction of a held seller is not a new hold
 - **WHEN** `UserStatusChanged(RESTRICTED)` with `previous_status` SUSPENDED is consumed for a seller with a held listing
 - **THEN** the held listing is restored to its prior status and is not held again
-- **VERIFIED BY**: `listing` `internal/consumer` `TestUserStatusChangedRestrictedFromSuspendedRestores`
+- **VERIFIED BY**: `listing` `internal/events` `TestUserStatusChangedRestrictedFromSuspendedRestores`
 
 ### Requirement: Held listings are owner-only and write-locked
 
@@ -114,37 +114,37 @@ WHILE a listing has status `held`, THE SYSTEM SHALL return `NotFound` on GetList
 #### Scenario: Seller hold: Non-owner cannot read a held listing
 - **WHEN** a buyer calls GetListing on a `held` listing
 - **THEN** the RPC returns `NotFound`
-- **VERIFIED BY**: `listing` `internal/handler` `TestGetListingHeldHiddenFromNonOwner`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestGetListingHeldHiddenFromNonOwner`
 
 #### Scenario: Seller hold: Owner sees the held listing and the reason
 - **WHEN** the suspended seller calls ListMyListings
 - **THEN** the held listing is returned with status `LISTING_STATUS_HELD` and moderation reason code `seller_enforcement`
-- **VERIFIED BY**: `listing` `internal/handler` `TestListMyListingsShowsHeldWithReason`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestListMyListingsShowsHeldWithReason`
 
 #### Scenario: Seller hold: Owner cannot edit a held listing
 - **WHEN** the owner calls UpdateListing on a `held` listing with `status=PUBLISHED`
 - **THEN** the RPC returns `FAILED_PRECONDITION` and the stored status stays `held`
-- **VERIFIED BY**: `listing` `internal/handler` `TestUpdateListingHeldRefusedFailedPrecondition`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestUpdateListingHeldRefusedFailedPrecondition`
 
 #### Scenario: Seller hold: Another seller cannot edit a held listing
 - **WHEN** a different seller without the `admin` scope calls UpdateListing on a `held` listing
 - **THEN** the RPC returns `PermissionDenied` and the listing is unchanged
-- **VERIFIED BY**: `listing` `internal/handler` `TestUpdateListingHeldNonOwnerDenied`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestUpdateListingHeldNonOwnerDenied`
 
 #### Scenario: Seller hold: Owner cannot delete a held listing
 - **WHEN** the owner calls DeleteListing on a `held` listing
 - **THEN** the RPC returns `FAILED_PRECONDITION` and the listing still exists with status `held`
-- **VERIFIED BY**: `listing` `internal/handler` `TestDeleteListingHeldRefusedFailedPrecondition`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestDeleteListingHeldRefusedFailedPrecondition`
 
 #### Scenario: Seller hold: Stock cannot be reserved on a held listing
 - **WHEN** the order service calls ReserveStock with a new `reservation_id` for a `held` listing with stock 5
 - **THEN** the RPC returns `FAILED_PRECONDITION`, the stock stays 5 and no reservation row is created
-- **VERIFIED BY**: `listing` `internal/grpcserver` `TestReserveStock_HeldListingFailedPrecondition`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestReserveStock_HeldListingFailedPrecondition`
 
 #### Scenario: Seller hold: Reservation retry on a held listing stays a no-op
 - **WHEN** a listing with an active reservation R is held and the order service retries ReserveStock with the same id R and the same listing, variant and quantity
 - **THEN** the RPC returns success and the stock is unchanged by the retry
-- **VERIFIED BY**: `listing` `internal/grpcserver` `TestReserveStock_HeldListingExistingReservationNoop`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestReserveStock_HeldListingExistingReservationNoop`
 
 ### Requirement: Event handling is idempotent, fail-safe and always on
 

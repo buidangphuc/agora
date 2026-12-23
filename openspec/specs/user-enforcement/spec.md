@@ -12,7 +12,7 @@
 #### Scenario: User enforcement: New user is active
 - **WHEN** a buyer registers
 - **THEN** the stored user has status `active`, empty `status_reason` and no `status_until`
-- **VERIFIED BY**: `identity` `internal/repository` `TestCreateUserDefaultsToActive`
+- **VERIFIED BY**: `identity` `internal/store` `TestCreateUserDefaultsToActive`
 
 #### Scenario: User enforcement: A row written without a status reads as active
 - **WHEN** a user row is inserted directly without a status
@@ -22,7 +22,7 @@
 #### Scenario: User enforcement: Unknown status value is refused by the schema
 - **WHEN** an insert or update sets `users.status` to `frozen`
 - **THEN** the database rejects it with a check-constraint violation and the row is unchanged
-- **VERIFIED BY**: `identity` `internal/repository` `TestUserStatusCheckConstraint`
+- **VERIFIED BY**: `identity` `internal/store` `TestUserStatusCheckConstraint`
 
 ### Requirement: Admin sets a user's status, audit first
 
@@ -120,12 +120,12 @@ For target status `restricted`, `suspended` or `banned`, `SetUserStatus` SHALL e
 #### Scenario: User enforcement: One SessionRevoked per session then one UserStatusChanged
 - **WHEN** an admin suspends a user with 3 active sessions
 - **THEN** the outbox holds 3 `SessionRevoked` rows, each with a distinct session id and `expires_at` = now + access TTL (+/- 5 s), followed by 1 `UserStatusChanged` row with status `suspended`, previous status `active` and `until` set
-- **VERIFIED BY**: `identity` `internal/repository` `TestSetUserStatusOutboxRows`
+- **VERIFIED BY**: `identity` `internal/store` `TestSetUserStatusOutboxRows`
 
 #### Scenario: User enforcement: Events keep per-user order
 - **WHEN** the outbox relayer publishes the rows of one SetUserStatus
 - **THEN** the `UserStatusChanged` is published after all `SessionRevoked` rows of that call and all rows use the user id as key
-- **VERIFIED BY**: `identity` `internal/repository` `TestSetUserStatusOutboxOrderPG`
+- **VERIFIED BY**: `identity` `internal/store` `TestSetUserStatusOutboxOrderPG`
 
 #### Scenario: User enforcement: Event carries no note and no username
 - **WHEN** a `UserStatusChanged` envelope is decoded after a ban with a note
@@ -135,17 +135,17 @@ For target status `restricted`, `suspended` or `banned`, `SetUserStatus` SHALL e
 #### Scenario: User enforcement: User without sessions still emits the status event
 - **WHEN** an admin bans a user who has no active session
 - **THEN** `sessions_revoked` is 0, no `SessionRevoked` row is written and exactly 1 `UserStatusChanged` row is written
-- **VERIFIED BY**: `identity` `internal/repository` `TestSetUserStatusNoSessions`
+- **VERIFIED BY**: `identity` `internal/store` `TestSetUserStatusNoSessions`
 
 #### Scenario: User enforcement: Already revoked sessions are not revoked twice
 - **WHEN** an admin bans a user who has 1 active and 2 already revoked sessions
 - **THEN** `sessions_revoked` is 1 and exactly 1 `SessionRevoked` row is written
-- **VERIFIED BY**: `identity` `internal/repository` `TestSetUserStatusSkipsRevokedSessions`
+- **VERIFIED BY**: `identity` `internal/store` `TestSetUserStatusSkipsRevokedSessions`
 
 #### Scenario: User enforcement: Refresh tokens of revoked sessions are dead
 - **WHEN** a user is banned and the previously issued refresh token of one of their sessions is presented to RefreshSession
 - **THEN** the call returns `Unauthenticated` (unknown token) and no session row changes
-- **VERIFIED BY**: `identity` `internal/service` `TestBannedUserRefreshTokenDead`
+- **VERIFIED BY**: `identity` `internal/identity` `TestBannedUserRefreshTokenDead`
 
 ### Requirement: Admin lists and finds users
 
@@ -154,39 +154,39 @@ For target status `restricted`, `suspended` or `banned`, `SetUserStatus` SHALL e
 #### Scenario: User enforcement: Find by username prefix
 - **WHEN** an admin lists with query `nguyen` and users `nguyen.a`, `nguyen.b` and `tran.c` exist
 - **THEN** the response holds exactly `nguyen.a` and `nguyen.b` in that order
-- **VERIFIED BY**: `identity` `internal/repository` `TestListUsersPrefix`
+- **VERIFIED BY**: `identity` `internal/store` `TestListUsersPrefix`
 
 #### Scenario: User enforcement: Find by exact id
 - **WHEN** an admin lists with query equal to a user's id
 - **THEN** the response holds exactly that user
-- **VERIFIED BY**: `identity` `internal/repository` `TestListUsersExactID`
+- **VERIFIED BY**: `identity` `internal/store` `TestListUsersExactID`
 
 #### Scenario: User enforcement: Filter by status
 - **WHEN** an admin lists with status `SUSPENDED` and 2 of 10 users are suspended
 - **THEN** the response holds exactly those 2 users with `status_reason` and `status_until` set
-- **VERIFIED BY**: `identity` `internal/repository` `TestListUsersStatusFilter`
+- **VERIFIED BY**: `identity` `internal/store` `TestListUsersStatusFilter`
 
 #### Scenario: User enforcement: Wildcards in the query are literal
 - **WHEN** an admin lists with query `%` or `_` or `a\`
 - **THEN** no user whose username does not start with that literal text is returned and the call does not fail
-- **VERIFIED BY**: `identity` `internal/repository` `TestListUsersEscapesLikeWildcards`
+- **VERIFIED BY**: `identity` `internal/store` `TestListUsersEscapesLikeWildcards`
 
 #### Scenario: User enforcement: Paging boundaries
 - **WHEN** 101 users exist and an admin lists with `page_size` 100, then with the returned cursor, and a third time with `page_size` 500
 - **THEN** the first page holds 100 users and a non-empty `next_cursor`, the second holds 1 user and an empty `next_cursor`, and the third call is clamped to 100 users
-- **VERIFIED BY**: `identity` `internal/repository` `TestListUsersPaging`
+- **VERIFIED BY**: `identity` `internal/store` `TestListUsersPaging`
 
 #### Scenario: User enforcement: Oversized query is rejected
 - **WHEN** an admin lists with a query of 65 bytes
 - **THEN** the call returns `InvalidArgument`
-- **VERIFIED BY**: `identity` `internal/handler` `TestListUsersQueryTooLong`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestListUsersQueryTooLong`
 
 #### Scenario: User enforcement: Listing never exposes credentials and is not audited
 - **WHEN** an admin lists users
 - **THEN** the serialized response contains no password hash and the fake audit writer receives 0 calls
-- **VERIFIED BY**: `identity` `internal/handler` `TestListUsersNoCredentialsNoAudit`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestListUsersNoCredentialsNoAudit`
 
 #### Scenario: User enforcement: Non-admin cannot list users
 - **WHEN** a seller, and in a second case an anonymous caller, calls ListUsers
 - **THEN** the first call returns `PermissionDenied` and the second returns `Unauthenticated`
-- **VERIFIED BY**: `identity` `internal/handler` `TestListUsersRequiresAdminScope`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestListUsersRequiresAdminScope`

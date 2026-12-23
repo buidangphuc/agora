@@ -53,7 +53,7 @@ After login or register the user returns to the page they came from, through one
 #### Scenario: Successful login returns to the requested page
 - **WHEN** a user submits valid credentials on `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
 - **THEN** the browser lands on `/listing/abc?variant=v2`
-- **VERIFIED BY**: e2e `login-return.spec.ts` `guard redirect round trip` and `no auto replay after login`; unit `apps/buyer/src/features/auth/actions.test.ts` `login redirects to returnUrl`
+- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Successful login returns to the requested page`; unit `apps/buyer/src/features/auth/actions.test.ts` `login redirects to returnUrl`
 
 #### Scenario: Login without returnUrl goes home
 - **WHEN** a user submits valid credentials with no `returnUrl` field
@@ -90,7 +90,7 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 #### Scenario: Guest opening a protected page is sent to login with its path
 - **WHEN** an anonymous visitor requests `/account/orders/o-9`
 - **THEN** the response is a redirect to `/login?returnUrl=%2Faccount%2Forders%2Fo-9`
-- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`; unit `apps/buyer/src/app/(shop)/account/orders/[id]/page.test.tsx` `redirects to login with returnUrl`
+- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`; unit `apps/buyer/src/app/(shop)/account/orders/[id]/guard.test.tsx` `[Guest opening a protected page is sent to login with its path] redirects to login with returnUrl (page)`
 
 #### Scenario: Query string of the guarded page is preserved with repeated keys in order
 - **WHEN** an anonymous visitor requests `/chat?thread=t1&tag=a&tag=b`
@@ -112,7 +112,7 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 #### Scenario: Cart page guard covers update and remove
 - **WHEN** an anonymous visitor requests `/cart`
 - **THEN** the response is a redirect to `/login?returnUrl=%2Fcart`
-- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/page.test.tsx` `[Cart page guard covers update and remove] cart page redirects with returnUrl`; unit `cart` page test `cart page redirects with returnUrl`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/page.test.tsx` `[Cart page guard covers update and remove] cart page redirects with returnUrl`
 
 #### Scenario: Every guard uses the helper
 - **WHEN** all occurrences under `apps/buyer/src/app` (27 occurrences in 26 files at spec time) of `redirect("/login")` and `redirect("/login?` are searched
@@ -122,7 +122,7 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 #### Scenario: Signed-in user without the scope is not redirected to login
 - **WHEN** a signed-in buyer requests `/seller/new`
 - **THEN** the page renders the seller onboarding screen with the button "Đồng ý và trở thành Người Bán" (component rendered by `seller/layout.tsx`) and issues no redirect to `/login`
-- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`; unit `seller/layout.test.tsx` `buyer sees onboarding not login`
+- **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`
 
 #### Scenario: Returned user passes through the guard after login
 - **WHEN** an anonymous visitor requests `/favorites`, logs in on the resulting login page
@@ -141,7 +141,7 @@ When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL
 #### Scenario: Guest buy-now goes to login, then lands on the PDP
 - **WHEN** a guest clicks "Mua ngay" and the gateway answers Unauthenticated, then logs in
 - **THEN** the browser navigates to the login URL for the PDP, `/checkout` is never visited, and after login the browser lands on `/listing/<id>?variant=<v>` with zero `addToCart` RPCs issued
-- **VERIFIED BY**: e2e `login-return.spec.ts` `guest buy now lands on PDP`; unit `PurchasePanel.test.tsx` `guest buy now routes to login`
+- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest buy-now goes to login, then lands on the PDP`; unit `PurchasePanel.test.tsx` `guest buy now routes to login`
 
 #### Scenario: Listing without variants omits the variant parameter
 - **WHEN** a guest clicks "Thêm vào giỏ" on `/listing/abc` whose selected variant id is empty

@@ -100,7 +100,7 @@ Every `ReferralService` RPC SHALL resolve the caller with `auth.RequirePrincipal
 #### Scenario: A buyer reaches the service through the gateway
 - **WHEN** an authenticated buyer creates a referral code through the gateway and then calls `GetMyReferral` and `ListReferralRewards`
 - **THEN** `GetMyReferral` returns the same code and the rewards call succeeds
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "Referral code creation is readable via GetMyReferral"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"
 
 #### Scenario: One user cannot see another user's data
 - **WHEN** user `bob` calls `GetMyReferral` and `ListReferralRewards` after user `alice` created a code and earned a reward

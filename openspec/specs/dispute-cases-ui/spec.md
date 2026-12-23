@@ -22,7 +22,7 @@ On the buyer's order detail the returns tab SHALL show the button "Khiếu nại
 #### Scenario: Button is hidden while a dispute is open for the return
 - **WHEN** `canEscalate` is true and a dispute with that `return_id` is OPEN or INVESTIGATING
 - **THEN** the return card shows no escalate button and the dispute section shows that dispute
-- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `hides the escalate button while a dispute is open`
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `[Button is hidden while a dispute is open for the return] hides the escalate button while a dispute is %s`
 
 #### Scenario: A closed dispute does not hide the button forever
 - **WHEN** `canEscalate` is true and the return's disputes are one REJECTED and one RESOLVED, none OPEN or INVESTIGATING
@@ -193,7 +193,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 #### Scenario: Start investigating
 - **WHEN** an admin clicks "Bắt đầu điều tra" on an OPEN dispute
 - **THEN** `ResolveDispute` is called once with `status = INVESTIGATING`, and the panel shows that dispute's detail at `?tab=disputes&dispute=<id>` with "Đang điều tra" and the actions "Cập nhật ghi chú", "Giải quyết" and "Từ chối"
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `resolveDisputeAction moves OPEN to INVESTIGATING`; `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows the dispute detail with its new status after an action`
+- **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `resolveDisputeAction moves OPEN to INVESTIGATING`; `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows the dispute detail with its new status after an action`
 
 #### Scenario: Ruling is required for a return-linked dispute
 - **WHEN** an admin clicks "Giải quyết" on an INVESTIGATING dispute that has a `return_id` without choosing a ruling
@@ -208,7 +208,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 #### Scenario: Seller-favour and reject send the right payload
 - **WHEN** an admin resolves with "Người bán thắng", then rejects another dispute with a note
 - **THEN** the first call has `status = RESOLVED`, `ruling = SELLER_FAVOUR`; the second has `status = REJECTED` and no ruling
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `sends seller-favour and reject payloads`
+- **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `sends seller-favour and reject payloads`
 
 #### Scenario: Dispute without a return takes no ruling
 - **WHEN** an admin resolves an INVESTIGATING dispute with no `return_id`
@@ -218,22 +218,22 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 #### Scenario: Server refuses the transition
 - **WHEN** `ResolveDispute` answers `FAILED_PRECONDITION`, or `INVALID_ARGUMENT`
 - **THEN** the action returns "Không thể chuyển khiếu nại sang trạng thái này." without the server error text, and the panel shows it while the dispute keeps its status and actions
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `maps a refused transition`; `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows an action error and keeps the status`
+- **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `maps a refused transition`; `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows an action error and keeps the status`
 
 #### Scenario: Audit service is down
 - **WHEN** `ResolveDispute` answers `UNAVAILABLE`
 - **THEN** the action returns "Hệ thống kiểm toán tạm thời không khả dụng. Chưa có thay đổi nào được lưu.", and the panel shows it while the dispute keeps its status and actions
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `maps UNAVAILABLE to the audit-down message`; `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows an action error and keeps the status`
+- **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `maps UNAVAILABLE to the audit-down message`; `apps/admin/src/features/admin/DisputeCasesPanel.test.tsx` `shows an action error and keeps the status`
 
 #### Scenario: Resolve times out
 - **WHEN** `ResolveDispute` does not answer within 5 s
 - **THEN** the action returns "Chưa rõ thao tác đã được lưu hay chưa. Vui lòng tải lại trang để xem trạng thái hiện tại." (not the audit-down text) and revalidates `/admin/cases`
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `maps a resolve timeout to the unknown-state message`
+- **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `maps a resolve timeout to the unknown-state message`
 
 #### Scenario: Non-admin cannot call the action
 - **WHEN** the resolve server action runs for a principal without the `admin` scope
 - **THEN** it returns a refusal and `ResolveDispute` is called zero times
-- **VERIFIED BY**: `apps/buyer/src/features/dispute/actions.test.ts` `refuses a non-admin before calling the gateway`
+- **VERIFIED BY**: `apps/admin/src/features/dispute/actions.test.ts` `refuses a non-admin before calling the gateway`
 
 #### Scenario: Double click on a resolve sends one request
 - **WHEN** an admin clicks "Xác nhận" twice before the call returns
@@ -243,7 +243,7 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 #### Scenario: Admin investigates and rules for the buyer in the browser
 - **WHEN** an admin opens the OPEN dispute created by the buyer at `/admin/cases?tab=disputes&dispute=<id>`, clicks "Bắt đầu điều tra", and on the same detail (now "Đang điều tra") picks "Người mua thắng", clicks "Giải quyết" and "Xác nhận"
 - **THEN** the dispute detail shows "Đã giải quyết" and, after the buyer reloads the order, the return shows "Đã hoàn tiền" and the dispute shows "Người mua thắng"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Admin rules for the buyer and the return is refunded`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Admin investigates and rules for the buyer in the browser`
 
 #### Scenario: Seller-favour ruling moves no return in the browser
 - **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/cases?tab=disputes&dispute=<id>` and resolves it with "Người bán thắng"

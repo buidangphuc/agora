@@ -27,7 +27,7 @@ The identity proto SHALL declare enum `HandoffApp` (UNSPECIFIED=0, BUYER=1, SELL
 #### Scenario: Old AuthResult round trip still passes
 - **WHEN** the existing `AuthResult` round trip test runs after the change
 - **THEN** it passes unchanged
-- **VERIFIED BY**: `contracts/platform/identity/v1` `TestAuthResultRoundTrip`
+- **VERIFIED BY**: `contracts/platform/identity/v1` `TestAuthResult_RoundTripRefreshUnset_Scenario_BoundarySessionsDisabled`
 
 #### Scenario: Unspecified target is the zero value
 - **WHEN** an empty `CreateHandoffCodeRequest` is serialized and unmarshalled

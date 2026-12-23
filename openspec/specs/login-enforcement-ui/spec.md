@@ -42,7 +42,7 @@ The frontend tells suspended or banned users why login failed and shows restrict
 #### Scenario: Users UI: Reinstated user can log in again
 - **WHEN** an admin has set a banned buyer back to "Hoạt động" and the buyer logs in with the correct password
 - **THEN** the browser leaves `/login` and the header shows the signed-in state
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Reinstated user can log in again`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin bans then reinstates a buyer`
 
 #### Scenario: Users UI: Wrong password for a suspended buyer shows the credentials message
 - **WHEN** a suspended buyer submits a wrong password on `/login`

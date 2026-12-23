@@ -12,47 +12,47 @@ When `EngagementService.HideReview` hides a review, `engagement` SHALL, in the s
 #### Scenario: Review hidden event: effective hide enqueues one fact
 - **WHEN** an admin hides a visible review through the repository against Postgres
 - **THEN** exactly 1 outbox row of type `platform.engagement.v1.ReviewHidden` exists with key equal to the review's listing id and a payload whose `review_id`, `listing_id` and `hidden_at` equal the stored review row values
-- **VERIFIED BY**: `engagement` `internal/repository` `TestHideReviewEnqueuesReviewHidden`
+- **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewEnqueuesReviewHidden`
 
 #### Scenario: Review hidden event: payload carries no moderator data
 - **WHEN** a review is hidden with admin id "admin-1" and reason "spam link"
 - **THEN** the serialized fact contains neither "admin-1" nor "spam link" and has only fields 1 to 3 set
-- **VERIFIED BY**: `engagement` `internal/repository` `TestReviewHiddenFactOmitsAdminAndReason`
+- **VERIFIED BY**: `engagement` `internal/store` `TestReviewHiddenFactOmitsAdminAndReason`
 
 #### Scenario: Review hidden event: fact and hide are atomic
 - **WHEN** the outbox insert fails while an admin hides a review
 - **THEN** HideReview returns an error and the review row still has `hidden_at` NULL (0 hidden rows, 0 outbox rows)
-- **VERIFIED BY**: `engagement` `internal/repository` `TestHideReviewRollsBackWhenEnqueueFails`
+- **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewRollsBackWhenEnqueueFails`
 
 #### Scenario: Review hidden event: re-hide emits nothing new
 - **WHEN** an admin hides a review that is already hidden
 - **THEN** HideReview returns success, `hidden_at`, `hidden_by` and `hide_reason` are unchanged and the outbox still holds exactly 1 `ReviewHidden` row for that review
-- **VERIFIED BY**: `engagement` `internal/repository` `TestHideReviewTwiceEnqueuesOnce`
+- **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewTwiceEnqueuesOnce`
 
 #### Scenario: Review hidden event: concurrent hides emit once
 - **WHEN** two admins hide the same visible review concurrently
 - **THEN** the outbox holds exactly 1 `ReviewHidden` row for that review
-- **VERIFIED BY**: `engagement` `internal/repository` `TestHideReviewConcurrentEnqueuesOnce`
+- **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewConcurrentEnqueuesOnce`
 
 #### Scenario: Review hidden event: unknown review emits nothing
 - **WHEN** an admin calls HideReview with a review id that does not exist
 - **THEN** the call returns `NotFound` and the outbox gains 0 rows
-- **VERIFIED BY**: `engagement` `internal/repository` `TestHideReviewUnknownEnqueuesNothing`
+- **VERIFIED BY**: `engagement` `internal/store` `TestHideReviewUnknownEnqueuesNothing`
 
 #### Scenario: Review hidden event: audit failure emits nothing
 - **WHEN** an admin calls HideReview while the `audit` write fails or no audit upstream is configured
 - **THEN** HideReview returns `Unavailable`, the review stays visible and the outbox gains 0 rows
-- **VERIFIED BY**: `engagement` `internal/service` `TestHideReviewAuditFailureNoFact`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestHideReviewAuditFailureNoFact`
 
 #### Scenario: Review hidden event: non-admin cannot trigger a fact
 - **WHEN** a buyer, a seller or an anonymous caller calls HideReview
 - **THEN** the call is refused with `permission_denied` or `unauthenticated` and the outbox gains 0 rows
-- **VERIFIED BY**: `engagement` `internal/handler` `TestHideReviewNonAdminNoFact`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestHideReviewNonAdminNoFact`
 
 #### Scenario: Review hidden event: existing hide behaviour is preserved
 - **WHEN** an admin hides a review and then lists the listing's reviews and summaries
 - **THEN** the review is absent from the list, both rating summaries exclude it, and one `review.hide` audit event was written before the hide
-- **VERIFIED BY**: `engagement` `internal/handler` `TestHideReviewHidesFromList` and `TestHideReviewUpdatesSummaries` (existing, unchanged)
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestHideReviewHidesFromList` and `TestHideReviewUpdatesSummaries` (existing, unchanged)
 
 ### Requirement: ReviewHidden is observable on engagement.events and recorded by analytics
 
@@ -61,7 +61,7 @@ With the e2e stack running, an admin hide through the gateway SHALL produce one 
 #### Scenario: Review hidden event: admin hide appears on engagement.events
 - **WHEN** an admin hides a buyer's review through the gateway
 - **THEN** within 30 s exactly one `ReviewHidden` envelope for that review id and its listing id appears on `engagement.events`, keyed by the listing id, and its payload does not contain the hide reason
-- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "Hiding a review publishes a fact"
+- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"
 
 #### Scenario: Review hidden event: repeated hide publishes nothing new
 - **WHEN** an admin hides the same review twice through the gateway
@@ -76,4 +76,4 @@ With the e2e stack running, an admin hide through the gateway SHALL produce one 
 #### Scenario: Review hidden event: analytics records review_hidden
 - **WHEN** an admin hides a review through the gateway
 - **THEN** within 30 s `analytics` holds one `review_hidden` record for that review id and listing id, using the query surface defined by `analytics-review-hidden`
-- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "Analytics records the hidden review"
+- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"

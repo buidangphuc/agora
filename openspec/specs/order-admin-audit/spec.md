@@ -163,7 +163,7 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 #### Scenario: Order audit: Admin force-fail appears in the audit log end to end
 - **WHEN** the seeded admin force-fails a buyer's Pending order and then queries the audit log for target_type `order` and that order id
 - **THEN** exactly one event has action `order.force_fail`, actor_id equal to the admin's user id and metadata `fail_step`
-- **VERIFIED BY**: platform-e2e `features/order/admin_audit.feature` "Admin force-fail is audited"
+- **VERIFIED BY**: platform-e2e `features/order/admin_audit.feature` "Order audit: Admin force-fail appears in the audit log end to end"
 
 #### Scenario: Order audit: Admin status update appears in the audit log end to end
 - **WHEN** the seeded admin moves a seller's Paid order to Shipped and then queries the audit log for that order
@@ -188,7 +188,7 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 #### Scenario: Order audit: Admin action is refused while audit is down end to end
 - **WHEN** the scenario (tagged `@destructive`) calls `stop_audit`, then the seeded admin calls UpdateOrderStatus to Shipped on a seller's Paid order
 - **THEN** the call fails with `unavailable`; after `start_audit` the order read by the buyer is Paid and `assert_no_event` holds for the order
-- **VERIFIED BY**: platform-e2e `features/order/admin_audit.feature` "Admin status update is refused while audit is down"
+- **VERIFIED BY**: platform-e2e `features/order/admin_audit.feature` "Order audit: Admin action is refused while audit is down end to end"
 
 #### Scenario: Order audit: Buyer cannot use the admin path end to end
 - **WHEN** a buyer calls UpdateOrderStatus to Shipped on their own Paid order

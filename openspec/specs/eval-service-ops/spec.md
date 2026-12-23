@@ -195,7 +195,7 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 #### Scenario: EO-15 An erased labeller loses attribution
 - **WHEN** UserErased arrives for a labeller with labels on synthetic traces
 - **THEN** the labels remain, the labeller id is a tombstone unique per erased labeller (two erased labellers stay separate), and no pseudonym can be recomputed from it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/eval_erasure.feature` `Erased labeller loses attribution`
+- **VERIFIED BY**: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestErasedLabellerLosesAttribution_EO15`
 
 #### Scenario: EO-31 An erased buyer's traces are not ingested again
 - **WHEN** UserErased arrives for a buyer whose assistant traces stay in Langfuse, and the snapshot poller and review selector run again

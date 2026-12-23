@@ -27,7 +27,7 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 #### Scenario: Referrer hygiene: admin audit page declares no-referrer
 - **WHEN** `/admin/audit?target_id=u-1` is rendered for an admin
 - **THEN** the document head contains `<meta name="referrer" content="no-referrer">`
-- **VERIFIED BY**: `apps/admin/src/app/admin/audit/page.test.tsx` `metadata referrer is no-referrer`
+- **VERIFIED BY**: `apps/admin/src/app/referrerMetadata.test.ts` `admin audit page declares no-referrer (Referrer hygiene: admin audit page declares no-referrer)`
 
 #### Scenario: Referrer hygiene: every admin page and login declare no-referrer
 - **WHEN** the metadata export of `/login` and of `admin/cockpit`, `admin/users`, `admin/audit`, `admin/listings`, `admin/cases` is read
@@ -47,7 +47,7 @@ The frontend SHALL send `Referrer-Policy: strict-origin-when-cross-origin` on ev
 #### Scenario: Referrer hygiene: no admin query reaches a cross-origin request header
 - **WHEN** an admin opens `/admin/audit?target_id=u-1` in a browser and the page issues a cross-origin request
 - **THEN** that request carries no `Referer` header
-- **VERIFIED BY**: e2e `referrer hygiene admin page sends no referer` (`apps/buyer/e2e/referrer-hygiene.spec.ts`)
+- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/frontend/referrer_hygiene.feature` `Referrer hygiene: no admin query reaches a cross-origin request header`
 
 ### Requirement: GTM page_location hides admin queries
 
@@ -86,7 +86,7 @@ The GTM destination SHALL push `page_location` with all query parameters and the
 #### Scenario: Referrer hygiene: no push without analytics consent
 - **WHEN** the latest consent update does not grant `analytics_storage` and a navigation occurs
 - **THEN** no `page_location` and no `page_referrer` entry is pushed
-- **VERIFIED BY**: `gtm.test.ts` `no push without consent`
+- **VERIFIED BY**: `gtm.test.ts` `[Referrer hygiene: no push without analytics consent] no page_location and no page_referrer without consent`
 
 ### Requirement: GTM pushes a scrubbed page_referrer
 
@@ -105,7 +105,7 @@ Every `page_location` push by the GTM destination SHALL also include `page_refer
 #### Scenario: Referrer hygiene: empty or invalid referrer becomes empty string
 - **WHEN** `document.referrer` is `""` and, in another run, `not a url`
 - **THEN** the pushed `page_referrer` equals `""` in both runs and no exception is thrown
-- **VERIFIED BY**: `gtm.test.ts` `page_referrer empty on invalid input`
+- **VERIFIED BY**: `gtm.test.ts` `[Referrer hygiene: empty or invalid referrer becomes empty string] referrer %j gives page_referrer empty string, no throw`
 
 #### Scenario: Referrer hygiene: dataLayer after an admin visit has no admin query
 - **WHEN** a consenting admin opens `/admin/audit?target_id=u-1` in a browser and navigates to `/admin/users?query=a%40b.vn`

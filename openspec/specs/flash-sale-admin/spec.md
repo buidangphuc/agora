@@ -51,7 +51,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Cancel stops new holds, keeps existing holds and sold
 - **WHEN** an admin cancels an active campaign that has 2 units sold and 1 unit held, then a buyer tries to reserve 1 unit, then the held unit commits
 - **THEN** the new reserve returns reserved=false reason `not_active`, the commit returns OK, and the campaign shows stock_sold 3
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Cancelling an active campaign keeps held and sold units"
+- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Cancel stops new holds, keeps existing holds and sold"
 
 #### Scenario: Cancel is audited before the write
 - **WHEN** an admin cancels a campaign
@@ -247,7 +247,7 @@ The admin app `/admin/campaigns` SHALL list every campaign with a status filter 
 #### Scenario: Filter and cancel from the list
 - **WHEN** an admin opens `/admin/campaigns`, picks the filter "active" and confirms cancel on one row
 - **THEN** the row shows status cancelled and the active filter no longer lists it
-- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Admin cancels a campaign from the list screen"
+- **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Filter and cancel from the list"
 
 #### Scenario: Edit enabled only for scheduled
 - **WHEN** an admin views a scheduled row and an ended row
@@ -262,7 +262,7 @@ The admin app `/admin/campaigns` SHALL list every campaign with a status filter 
 #### Scenario: Server errors map to distinct messages
 - **WHEN** create returns ALREADY_EXISTS, INVALID_ARGUMENT for `sale_price`, and UNAVAILABLE with each of `LISTING_UNAVAILABLE`, `AUDIT_UNAVAILABLE` and `PROMOTION_UNAVAILABLE`
 - **THEN** five different messages are shown and none contains a raw backend message
-- **VERIFIED BY**: apps/admin `src/features/campaigns/campaignMessages.test.ts` "maps each error"
+- **VERIFIED BY**: apps/admin `src/features/campaigns/domain/campaignMessages.test.ts` "maps each error: five statuses give five different messages"
 
 #### Scenario: Kill-switch banner
 - **WHEN** the list response has flash_sale_disabled true

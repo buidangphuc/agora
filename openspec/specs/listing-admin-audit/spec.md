@@ -66,32 +66,32 @@ Admin-scope updates and deletes of listings in `listing` are audited first, whil
 #### Scenario: Listing audit: Admin delete writes one audit event
 - **WHEN** an admin calls DeleteListing on an existing listing
 - **THEN** the RPC succeeds, GetListing returns `NotFound`, and `audit` holds exactly 1 event with `action` `listing.admin_delete`, `target_type` `listing`, the listing id as `target_id`, the admin's user id as `actor_id` and metadata `seller_id` = the owner id
-- **VERIFIED BY**: `listing` `internal/handler` `TestDeleteListingAdminWritesAuditBeforeChange`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestDeleteListingAdminWritesAuditBeforeChange`
 
 #### Scenario: Listing audit: Audit down refuses the admin delete
 - **WHEN** `audit` returns an error, and in a second case a deadline-exceeded, while an admin calls DeleteListing
 - **THEN** each case returns `Unavailable`, the listing still exists, and no `ListingChanged` outbox row is written
-- **VERIFIED BY**: `listing` `internal/handler` `TestDeleteListingAdminAuditDownUnavailableNoChange`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestAdminDeleteAuditDownUnavailableNoChange`
 
 #### Scenario: Listing audit: Delete failure after audit keeps the audit row
 - **WHEN** the audit write succeeds and the repository delete then fails with an internal error
 - **THEN** the RPC returns `Internal` and the audit event already written is not retracted
-- **VERIFIED BY**: `listing` `internal/service` `TestDeleteWithEventRepoFailureAfterAudit`
+- **VERIFIED BY**: `listing` `internal/listing` `TestDeleteWithEventRepoFailureAfterAudit`
 
 #### Scenario: Listing audit: Unknown listing on delete writes no audit event
 - **WHEN** an admin calls DeleteListing with an id that does not exist
 - **THEN** the RPC returns `NotFound` and the fake audit writer receives 0 calls
-- **VERIFIED BY**: `listing` `internal/service` `TestDeleteWithEventNotFoundNoAudit`
+- **VERIFIED BY**: `listing` `internal/listing` `TestDeleteWithEventNotFoundNoAudit`
 
 #### Scenario: Listing audit: Empty id on delete writes no audit event
 - **WHEN** an admin calls DeleteListing with an empty `id`
 - **THEN** the RPC returns `InvalidArgument` and the fake audit writer receives 0 calls
-- **VERIFIED BY**: `listing` `internal/handler` `TestDeleteListingEmptyIDNoAudit`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestDeleteListingEmptyIDNoAudit`
 
 #### Scenario: Listing audit: Seller without admin scope cannot delete another seller's listing
 - **WHEN** a seller who does not own the listing and lacks the `admin` scope calls DeleteListing
 - **THEN** the RPC returns `PermissionDenied`, the listing still exists, and the fake audit writer receives 0 calls
-- **VERIFIED BY**: `listing` `internal/handler` `TestDeleteListingNonOwnerNonAdminDeniedNoAudit`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestDeleteListingNonOwnerNonAdminDeniedNoAudit`
 
 ### Requirement: Non-admin owner path is unaudited and independent of audit
 
@@ -163,12 +163,12 @@ Through the gateway, an admin update and an admin delete of another seller's lis
 #### Scenario: Listing audit: Admin update and delete are audited end to end
 - **WHEN** an admin updates then deletes a seeded seller's listing through the gateway
 - **THEN** `assert_one_event` finds, for `target_type` `listing` and that `target_id`, one event of each action, `listing.admin_update` and `listing.admin_delete`, each with the admin's user id as `actor_id` and `seller_id` = the seller's id
-- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Admin edit and delete of a seller's listing are audited"
+- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Listing audit: Admin update and delete are audited end to end"
 
 #### Scenario: Listing audit: Owner update is not audited end to end
 - **WHEN** the seller updates their own listing through the gateway
 - **THEN** the update succeeds and `assert_no_event` finds none for that `target_id`
-- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Owner edit of own listing is not audited"
+- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Listing audit: Admin update and delete are audited end to end"
 
 #### Scenario: Listing audit: Admin edit is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin updates or deletes another seller's listing through the gateway
@@ -178,4 +178,4 @@ Through the gateway, an admin update and an admin delete of another seller's lis
 #### Scenario: Listing audit: Seller cannot edit another seller's listing end to end
 - **WHEN** a seller without the `admin` scope updates another seller's listing through the gateway
 - **THEN** the call returns `permission_denied`, the listing is unchanged, and `assert_no_event` finds none for that listing
-- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Non-admin seller cannot edit another seller's listing"
+- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Listing audit: Seller cannot edit another seller's listing end to end"
