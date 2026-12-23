@@ -43,7 +43,7 @@ kubectl -n ingress-nginx wait --for=condition=ready pod -l app.kubernetes.io/com
 log "4/4 ArgoCD (GitOps CD engine)"
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 # --server-side avoids the "metadata.annotations: Too long" error on ArgoCD's big CRDs.
-kubectl apply --server-side -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply --server-side -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
 kubectl -n argocd rollout status deploy/argocd-server --timeout=360s || true
 
 log "done. Next: infra/cluster/gitea/bootstrap-gitea.sh"
