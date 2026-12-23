@@ -16,7 +16,12 @@ import (
 const healthCheckProcedure = "/grpc.health.v1.Health/Check"
 
 func newHealth(logger *slog.Logger) (*healthx.Health, error) {
-	return healthx.New(healthx.DefaultInterval, logger)
+	h, err := healthx.New(healthx.DefaultInterval, logger)
+	if err != nil {
+		return nil, err
+	}
+	h.Server().SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
+	return h, nil
 }
 
 func healthHandler(srv *health.Server) (string, http.Handler) {
