@@ -70,6 +70,22 @@ describe("import detection", () => {
   });
 });
 
+describe("domain rule on the shared packages", () => {
+  it.each([
+    "@fe-platform/ui",
+    "@fe-platform/session/return-url",
+    "@fe-platform/analytics",
+    "@fe-platform/analytics/consent",
+  ])("flags %s", (spec) => {
+    expect(
+      scanImports(
+        "src/features/cart/domain/x.ts",
+        `import { x } from "${spec}";`,
+      ),
+    ).toEqual([{ line: 1, rule: "domain-imports-framework", spec }]);
+  });
+});
+
 describe("comments around imports", () => {
   const domain = "team-frontend/src/features/order/domain/total.ts";
 
