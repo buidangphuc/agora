@@ -11,7 +11,7 @@ name = "datascience-pipeline"
 version = "0.1.0"
 description = "MLOps fine-tuning pipeline + GPU performance platform (train/infer tuning, profiling, kernel autotune)"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 # PROD / serving runtime BASE (torch-free). onnxruntime is NOT here because
 # the CPU and GPU wheels are mutually exclusive — pick exactly one extra.
 # package.py bundles this list into the Triton deps.
