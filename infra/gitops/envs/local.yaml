@@ -33,3 +33,4 @@ images:
   tei-fake: sha-ead800669078
   agora-mlflow: latest
   agora-finetune: latest
+  agora-forecast: latest

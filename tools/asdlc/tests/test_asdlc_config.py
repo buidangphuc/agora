@@ -98,3 +98,8 @@ def test_route_shared_session_package_is_auth():
     for name in ("return-url.ts", "guest-guard.test.ts", "credentials.ts", "use-credential-form.ts"):
         assert "auth" in c.route([f"packages/web/session/src/{name}"])
     assert "auth" not in c.route(["packages/web/analytics/src/queue.ts"])
+
+
+@pytest.mark.parametrize("path", ["go.mod", "go.sum", "infra/docker/go.Dockerfile", "infra/docker/go.Dockerfile.dockerignore"])
+def test_route_shared_go_dependencies_and_image_carry_the_risk_of_identity_and_payment(path):
+    assert {"auth", "payment", "pii"} <= c.route([path])

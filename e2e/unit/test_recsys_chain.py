@@ -25,6 +25,7 @@ def chain(monkeypatch, results):
         code, out = next(replies)
         return subprocess.CompletedProcess(args, code, out, "")
 
+    # asdlc: allow-mock the docker command line is external; the chain logic under test is real
     monkeypatch.setattr(recsys_job.subprocess, "run", run)
     return recsys_job.compose_chain("dc")
 

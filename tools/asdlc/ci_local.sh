@@ -56,7 +56,7 @@ job_repo() {
   done
   $PY tools/asdlc/asdlc_config.py --check
   $PY tools/asdlc/check_gates.py
-  $PY -m unittest discover -s "$($PY tools/asdlc/units.py --path gitops)/tests"
+  $PY -m pytest -q "$($PY tools/asdlc/units.py --path gitops)/tests"
 }
 job_proto() {
   local dir=contracts base_dir
@@ -181,12 +181,17 @@ check_go() {
   fi
   go test -p 2 ./...
 }
+check_contracts() {
+  ( cd "$2"; buf generate --template buf.gen.languages.yaml )
+  check_go "$1" "$2"
+}
 job_go() {
   if [ -z "${DOCKER_HOST:-}" ] && have docker; then
     DOCKER_HOST=$(docker context inspect --format '{{.Endpoints.docker.Host}}'); export DOCKER_HOST
   fi
   export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock GO_SDK_REQUIRE_DOCKER=1
   if shared_selected go-sdk go.mod go.sum; then check_unit check_go go-sdk "$($PY tools/asdlc/units.py --path go-sdk)"; fi
+  if shared_selected contracts; then check_unit check_contracts contracts "$($PY tools/asdlc/units.py --path contracts)"; fi
   each_unit check_go go
   return $UNIT_RC
 }

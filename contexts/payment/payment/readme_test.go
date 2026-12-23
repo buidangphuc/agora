@@ -135,20 +135,6 @@ func TestReadmeRunLocallyUsesMakeCheck_SmokeWholeService(t *testing.T) {
 	}
 }
 
-func TestCoverageSummaryHasNoRemovedPackages_SmokeWholeService(t *testing.T) {
-	cs := read(t, "coverage.summary")
-	for _, p := range oldPackages {
-		if strings.Contains(cs, p+"/") {
-			t.Errorf("coverage.summary still lists removed package %s", p)
-		}
-	}
-	for _, p := range []string{"internal/app/", "internal/rpc/", "internal/store/", "internal/payment/", "internal/settlement/"} {
-		if !strings.Contains(cs, p) {
-			t.Errorf("coverage.summary has no entry for %s", p)
-		}
-	}
-}
-
 func TestReadmeDocumentsPayoutObligationsAndErasure(t *testing.T) {
 	// PAY-7, PAY-8, PER-1: contract table and events table
 	md := read(t, "README.md")

@@ -70,6 +70,16 @@ def test_same_wave_shared_pyproject_is_a_warning(tmp_path, capsys):
     assert "pytest-marker-only" in out and "CONFLICT" not in out
 
 
+def test_packets_with_the_former_e2e_directory_still_share_its_pyproject(tmp_path, capsys):
+    former = next(d for d, uid in validate_plan.units.FORMER_NAMES.items() if uid == "e2e")
+    _plan(tmp_path, "approved")
+    _packet(tmp_path, "wave1-task1-a.md", f"- team-a/**\n- {former}/pyproject.toml\n")
+    _packet(tmp_path, "wave1-task2-b.md", f"- team-b/**\n- {former}/pyproject.toml\n")
+    assert validate_plan.validate(tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "pytest-marker-only" in out and "CONFLICT" not in out
+
+
 def test_same_wave_other_shared_file_still_conflicts(tmp_path, capsys):
     _plan(tmp_path, "approved")
     _packet(tmp_path, "wave1-task1-a.md", "- infra/compose/services.yaml\n")

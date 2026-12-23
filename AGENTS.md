@@ -162,7 +162,7 @@ cd apps/admin && npm run dev      # http://localhost:3002
 tools/seed/seed-marketplace.sh
 ```
 
-Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, domain `:50051`, search `:50052`,
+Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, listing `:50051`, search `:50052`,
 identity `:50053`, engagement `:50054`, promotion `:50061`, referral `:50062`, verification `:50064`, audit `:50066`. Modelserve router: `:8100`. Infra: redis `6379`, qdrant `6333/6334`, redpanda `19092` (host),
 opensearch `9200`, otel-collector `4317` and Grafana `3003` (compose profile `observability`, off by default), MLflow `5050` (backed by `postgres-mlflow`, which has
 no host port — reach it only from the compose network), Langfuse `3030` (compose profile `langfuse`, off by default).

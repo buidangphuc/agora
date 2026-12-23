@@ -27,7 +27,7 @@ _REPO = Path(__file__).resolve().parents[3]
 LIB_SRC = _REPO / "packages" / "python" / "modelregistry" / "src"
 
 RECSYS_MODELS = ("recsys-als", "recsys-gbdt", "recsys-two-tower")
-EVAL_PROTOCOL = "leave-last-new-item-v1"  # the constant the recsys job stamps (see tpr_steps.py)
+EVAL_PROTOCOL = "leave-last-new-item-v1"  # the constant the recsys job stamps
 
 # Metrics of a champion the nightly candidate beats, and of one nothing can beat.
 WEAK = {

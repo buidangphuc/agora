@@ -146,7 +146,7 @@ lint command is defined here.
   green e2e).
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC and
   `AGENTS.md` section 9b. The notification side of `chat.events` is specified in
-  `openspec/changes/notify-chat-and-shipment`.
+  `openspec/changes/archive/2026-10-09-notify-chat-and-shipment`.
 
 ## 8. Gotchas
 

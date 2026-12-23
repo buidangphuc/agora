@@ -276,7 +276,8 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 	fd, _ := tcFile(t, tlPayProto)
 	tcRPCs(t, fd, "PaymentService", tlRPCMap(
 		"CreatePayment", "GetPayment", "ProcessMockPayment", "GetSellerWallet", "RequestPayout", "ListPayoutHistory",
-		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "RequestWalletPayout", "GetPayoutObligations"))
+		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "RequestWalletPayout", "GetPayoutObligations",
+		"ChargeSellerFee", "GetOrderSettlement", "ResolvePayout"))
 	tcShape(t, fd, "GetPayoutObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetPayoutObligationsResponse", map[string]string{
 		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32",
@@ -328,9 +329,11 @@ func TestTrustLegal_PayoutRequestFieldsAreUnchanged(t *testing.T) {
 	fd, _ := tcFile(t, tlPayProto)
 	tcShape(t, fd, "RequestPayoutRequest", map[string]string{
 		"seller_id": "1 string", "amount": "2 int64", "bank_code": "3 string",
-		"account_number": "4 string", "account_name": "5 string",
+		"account_number": "4 string", "account_name": "5 string", "idempotency_key": "6 string",
 	})
-	tcShape(t, fd, "RequestWalletPayoutRequest", map[string]string{"seller_id": "1 string", "amount": "2 int64"})
+	tcShape(t, fd, "RequestWalletPayoutRequest", map[string]string{
+		"seller_id": "1 string", "amount": "2 int64", "idempotency_key": "3 string",
+	})
 }
 
 // Scenario: Trust legal contract: Missing internal note is caught

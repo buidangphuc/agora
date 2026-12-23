@@ -23,7 +23,7 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | tests-asdlc | pytest for `tools/asdlc/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`); the guard-hook test; the red_first test | yes |
 | tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
 | security | gitleaks (`.gitleaksignore` fingerprints), trivy fs (HIGH and CRITICAL, unfixed ignored, reviewed false positives in `.trivyignore.yaml`), semgrep | gitleaks and trivy yes; semgrep is advisory until its rule pack has a clean baseline |
-| go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test` with real containers; also the shared Go packages. `OPENSEARCH_TEST_URL` enables the search index tests | yes |
+| go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test` with real containers; also the shared Go packages, and the tests of `contracts` when it changes (they generate the other languages with the remote BSR plugins, so they need network). `OPENSEARCH_TEST_URL` enables the search index tests | yes |
 | python | per changed Python unit, in throwaway `uv` environments from its `uv.lock`: lint, types, tests, eval gates, and for `ai` the Redis tests against a throwaway container (or `REAL_REDIS_URL`) and a start on the core dependencies only. recsys `eval` needs Java 17 | yes |
 | web | `npm ci` once, then proto, check and build per changed app and for `packages/web`; `--docker-tools` also builds the app images | yes |
 | mutation | not a default job. mutmut (ai), gremlins (Go), Stryker (buyer) on the changed files; read the scores | never |

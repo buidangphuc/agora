@@ -205,7 +205,7 @@ class TheGateRunsGitopsTests(unittest.TestCase):
     def test_scenario_ops_the_repo_job_runs_gitops_unittest_discover(self):
         job = GATE.read_text().split("job_repo() {", 1)[1].split("\n}", 1)[0]
         live = [l for l in job.splitlines() if not l.lstrip().startswith("#")]
-        self.assertTrue(any(re.search(r"-m unittest discover -s .*--path gitops.*/tests", l) for l in live))
+        self.assertTrue(any(re.search(r"-m pytest -q .*--path gitops.*/tests", l) for l in live))
 
 
 def _env_map(svc):

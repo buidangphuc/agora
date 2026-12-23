@@ -3,8 +3,6 @@ all:
 ai:
   the cluster runs the code default: [ENVIRONMENT]
   recommendation experiments are off in the cluster: [RECS_FLIPT_URL, RECS_EXPERIMENT_SALT]
-  read by no code, the setting is ERASURE_TOPIC: [IDENTITY_EVENTS_TOPIC]
-  read by no code, the setting is ERASURE_GROUP: [ERASURE_CONSUMER_GROUP]
   RAG is off in the cluster:
     - RAG_ENABLED
     - RAG_QDRANT_URL
@@ -24,7 +22,6 @@ identity:
 payment:
   mock payment provider: [MOCK_DATA]
 verification:
-  read by no code, the setting is KAFKA_IDENTITY_TOPIC: [IDENTITY_EVENTS_TOPIC]
   MinIO has no ingress in the cluster: [STORAGE_PUBLIC_ENDPOINT]
 buyer:
   the cluster runs the code default: [FEATURE_FLAGS_ENABLED]

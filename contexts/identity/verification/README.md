@@ -82,7 +82,7 @@ The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and 
 | `GRPC_HOST` | `0.0.0.0` | gRPC bind host |
 | `GRPC_PORT` | none | Required. gRPC listen port (`50064` in compose and the chart) |
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; only allowed when `ENV` is local or test |
-| `SHUTDOWN_GRACE` | `10s` | Graceful shutdown timeout |
+| `SHUTDOWN_GRACE` | `10s` | Time running calls get to finish; the workers and the closers get up to 2 s each after it. |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between NOT_SERVING and stop |
 | `DATABASE_URL` | none | Required. Postgres DSN; an unreachable database fails boot |
 | `DB_MAX_CONNS` | `10` | Postgres pool size |
@@ -151,9 +151,6 @@ Lint config comes from `packages/go/.golangci.yml`.
 
 - Principal metadata is trusted as-is, so the service must only be reachable from the gateway
   (network-level zero trust, ADR-0010).
-- `infra/compose/services.yaml` sets `IDENTITY_EVENTS_TOPIC` for `verification`, but the
-  service reads `KAFKA_IDENTITY_TOPIC` (`internal/config/config.go`); it works only because the
-  default is `identity.events`.
 
 ## Links
 

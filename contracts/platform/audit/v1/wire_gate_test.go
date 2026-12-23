@@ -3,7 +3,7 @@ package auditv1_test
 // Tests for change q6-trust-contract, tasks 1.6 and 2.3 (wire-compat gate and
 // generation). Runs the real buf CLI; no network beyond the local git repo.
 // Verify-only gate: it holds as soon as tasks 1.1-1.5 land and gen is built, so it
-// is red-first exempt (see commit trailer). Base ref defaults to "main" (override with Q6_BASE_REF).
+// is red-first exempt (see commit trailer). Base ref defaults to main, or origin/main without a local main (override with Q6_BASE_REF).
 //
 // The generated-symbol test reads packages/go/gen and contracts/gen, which are produced by
 // `make contract-proto`. It fails until generation has run.
@@ -44,7 +44,11 @@ func baseInput(t *testing.T, root string) string {
 	t.Helper()
 	ref := os.Getenv("Q6_BASE_REF")
 	if ref == "" {
-		ref = "main"
+		main, err := baseline.MainRef()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ref = main
 	}
 	common, err := run(t, root, "git", "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
