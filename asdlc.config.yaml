@@ -23,6 +23,7 @@ routing:                 # path globs (fnmatch) that tag a change NEEDS_HUMAN; m
     - "team-frontend/src/lib/gateway/session*"  # session cookie / token access
     - "team-frontend-seller/src/lib/gateway/session*"
     - "team-frontend-seller/src/middleware.ts"
+    - "fe-platform/packages/session/**"
   payment:               # payment handling
     - "team-payment/**"
   pii:                   # personal data (PDPA / GDPR)

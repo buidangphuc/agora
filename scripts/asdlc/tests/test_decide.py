@@ -113,6 +113,7 @@ def test_config_error_warns_and_falls_back(monkeypatch, capsys):
     assert decide.default_mode() == "advisory"
     assert "WARNING" in capsys.readouterr().err
     assert decide.route(["team-x/JWT.go", "deploy/images/a.sh"]) == ["auth", "release"]
+    assert decide.route(["fe-platform/packages/session/src/return-url.ts"]) == ["auth"]
 
 
 def test_route_uses_config_globs():

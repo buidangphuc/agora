@@ -25,7 +25,7 @@ from engines import EngineDown, EngineError, KevEngine, MockEngine, ReplayEngine
 PRECEDENCE = ["ENGINE_DOWN", "BLOCK", "ESCALATE_LLM", "FAIL", "PASS"]
 HUMAN_TAGS = {"auth", "payment", "pii", "release"}
 DEFAULT_ROUTES = {
-    "auth": ["*auth*", "*jwt*", "*jwks*", "*login*", "*scope*"],
+    "auth": ["*auth*", "*jwt*", "*jwks*", "*login*", "*scope*", "fe-platform/packages/session/*"],
     "payment": ["*payment*", "*billing*", "*checkout*"],
     "pii": ["*pii*", "*personal*", "*gdpr*"],
     "proto": ["*.proto"],
