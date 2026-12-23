@@ -131,6 +131,7 @@ export default async function SellerPlansPage() {
                                 ? "upgrade"
                                 : "downgrade"
                           }
+                          currentPlanId={sub?.planId ?? ""}
                           periodEnd={sub?.currentPeriodEnd}
                         />
                       )}
