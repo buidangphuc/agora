@@ -113,7 +113,7 @@ where `<e2e env>` names the project's containers (`POSTGRES_CONTAINER`, `REDIS_C
 
 | Group | Test files | Services | Overlays | Env vars | Seed step | Run |
 |---|---|---|---|---|---|---|
-| GA4 purchase relay | `test_ga4_purchase_relay.py` | redpanda, `ga4-relay` (+ order, payment, promotion, sharing, engagement for the browser scenarios) | `ga4-relay-e2e.override.yaml` on `ga4-relay` | `GA4_MOCK_PORT=18120` | topic `analytics.ga4-relay.dlq` exists (redpanda-init); consumer group lag 0 | the file (~6.5 min) |
+| GA4 purchase relay | `test_ga4_purchase_relay.py` | redpanda, `ga4-relay` (+ order, payment, promotion, referral, engagement for the browser scenarios) | `ga4-relay-e2e.override.yaml` on `ga4-relay` | `GA4_MOCK_PORT=18120` | topic `analytics.ga4-relay.dlq` exists (redpanda-init); consumer group lag 0 | the file (~6.5 min) |
 | LLM routing | `test_apr_prompt.py`, `test_apr_quota.py`, `test_apr_routing.py`, `test_apr_tracing.py`, `test_ar2_stream_lifetime.py` | `llm-fake`, team-ai | `llm-fake.override.yaml` on `llm-fake` and team-ai, also in `DC_WRAPPER` | `LLM_FAKE_URL` (default `http://localhost:18099`) | - | each file |
 | UI failure paths (uif) | `test_uif_foundation.py`, `test_uif_pdp.py` | base stack, seller app | - | `UIF_COMPOSE_PROJECT=<project>`, `UIF_<SERVICE>_CONTAINER` | - | each file (stops and restores real containers) |
 | Payment ledger | `test_d2_seller_orders_money.py`, `test_plp_payout_holdback.py`, `test_plp_refund_deduction.py` | base stack | `payment-ledger.override.yaml` on team-payment | `PLP_*_CONTAINER` | - | each file |
