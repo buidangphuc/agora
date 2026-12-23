@@ -10,7 +10,6 @@ import (
 
 	"github.com/rs/cors"
 
-	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/healthx"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/kafkax"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/lifecycle"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/logx"
@@ -54,7 +53,7 @@ func Run(ctx context.Context, s config.Settings) error {
 		return fail(fmt.Errorf("log key fingerprinter: %w", err))
 	}
 
-	health, err := healthx.New(healthx.DefaultInterval, logger)
+	health, err := newHealth(logger)
 	if err != nil {
 		return fail(fmt.Errorf("init health: %w", err))
 	}
