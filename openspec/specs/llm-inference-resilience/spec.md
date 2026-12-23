@@ -163,8 +163,9 @@ switched off or moved to process memory, so team-ai has no boot guard for them (
 ### Requirement: The model input carries a system prompt and bounded session history
 
 Every model request SHALL start with a system prompt: the Langfuse prompt when Langfuse is enabled and the fetch
-succeeds, otherwise `CHAT_SYSTEM_PROMPT` or the built-in static prompt. It SHALL include the earlier completed turns of
-the same `session_id`:
+succeeds, otherwise `CHAT_SYSTEM_PROMPT` or the built-in static prompt. The Langfuse fetch SHALL NOT retry and SHALL pass
+that fallback, so a missing prompt or an unhealthy Langfuse SHALL NOT add a retry delay to the reply. It SHALL include the
+earlier completed turns of the same `session_id`:
 - in order;
 - at most `CHAT_HISTORY_MAX_TURNS` turns and `CHAT_HISTORY_MAX_TOKENS` tokens, dropping the oldest first;
 - expiring after `CHAT_HISTORY_TTL_SECONDS`.
@@ -199,6 +200,12 @@ user turn in the history.
 - **THEN** the follow-up request the fake provider received contains no turn from the failed message
 - **VERIFIED BY**: `team-ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_partial_reply_is_charged_and_not_remembered`
 
+#### Scenario: The Langfuse prompt fetch does not retry
+
+- **WHEN** the system prompt is fetched from Langfuse
+- **THEN** the fetch SHALL be made with `max_retries=0` and the configured fallback prompt
+- **VERIFIED BY**: `team-ai/tests/unit/modules/test_llm_prompt.py::test_prompt_fetch_does_not_retry_and_carries_the_fallback`
+
 ### Requirement: Personal data is redacted before the model and in logs
 
 Text sent to the model SHALL always be redacted:
@@ -229,15 +236,34 @@ traces are not redacted by team-ai.
 
 ### Requirement: Chat attempts are traced when Langfuse is configured
 
-When both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set, each chat model attempt SHALL be exported with the session id, principal id and request
-id, the target and the outcome. When either key is empty, no trace callback SHALL be attached and replies SHALL be
-unaffected.
+When both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set, each chat model attempt SHALL be exported with:
+- the session id;
+- a pseudonymous user id, computed as the lowercase hex HMAC-SHA256 of the principal id under `LANGFUSE_USER_ID_HMAC_KEY`;
+- the request id;
+- the target and the outcome;
+- the trace tags, including `chat` for buyer chat, as tags of the Langfuse trace.
+
+The raw principal id SHALL NOT appear anywhere in the exported trace. IF Langfuse is enabled and
+`LANGFUSE_USER_ID_HMAC_KEY` is empty, THEN team-ai SHALL refuse to start and name the missing setting. When either Langfuse
+key is empty, no trace callback SHALL be attached and replies SHALL be unaffected. A failure to export a trace SHALL NOT
+fail or delay a chat reply.
 
 #### Scenario: A chat trace carries the request id
-
 - **WHEN** team-ai runs with Langfuse enabled against the fake provider's ingestion endpoint and a buyer streams a chat
   message with `X-Request-Id` "e2e-trace-<random>"
-- **THEN** the fake ingestion endpoint receives a trace containing "e2e-trace-<random>" and the buyer's id
+- **THEN** the fake ingestion endpoint SHALL receive a trace containing "e2e-trace-<random>" and the HMAC of the buyer's id,
+  and SHALL NOT receive the buyer's raw id
+
+#### Scenario: Chat tags reach the Langfuse trace
+- **WHEN** team-ai builds the trace config for a buyer chat attempt
+- **THEN** the tags SHALL also be passed as the `langfuse_tags` metadata, the key the Langfuse SDK promotes to trace tags
+  for a model called outside a chain
+- **VERIFIED BY**: `team-ai/tests/unit/modules/test_llm_langfuse.py::test_trace_tags_also_travel_as_langfuse_tags_metadata`
+
+#### Scenario: Langfuse without a pseudonym key refuses to start
+- **WHEN** team-ai settings load with both Langfuse keys set and `LANGFUSE_USER_ID_HMAC_KEY` empty
+- **THEN** loading SHALL fail with an error naming `LANGFUSE_USER_ID_HMAC_KEY`
+- **VERIFIED BY**: `team-ai/tests/unit/modules/test_llm_langfuse.py::test_enabled_without_hmac_key_fails`
 
 ### Requirement: The eval gate runs the deterministic cases
 
