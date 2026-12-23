@@ -6161,17 +6161,6 @@ features:
         - "team-ai/tests/integration/test_ai_routes.py::test_assistant_routes_require_bearer_token"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: ai.igd-flag-latency-stays-within-50-ms-of-guard-off
-    title: "Flag latency stays within 50 ms of guard off"
-    persona: buyer
-    priority: P2
-    entry_route: /assistant
-    acceptance:
-      - "200 requests with the guard on have a p95 at most 50 ms above 200 requests with it off"
-    tags: [ai, eval-inline-guard]
-    status: not-testable
-    notes: "Latency budget measured by hand against llm-fake; no automated test."
-
   - id: ai.ftl-unreadable-pointer-keeps-generation
     title: "An unreadable pointer keeps the last known generation"
     persona: buyer

@@ -34,8 +34,9 @@
 - [x] 2.1 Feature `assistant_guard`: hold pass, regenerate-then-pass, two-fail safe answer + `guard_fail`, timeout +
   `guard_error`, malformed verdict, judge never sees user id (llm-fake scripted verdicts; Langfuse fake ingestion or real
   Langfuse profile to read tags). Scenarios: all hold-feature scenarios.
-- [ ] 2.2 Feature `assistant_guard` flag mode: reply not delayed by a slow judge, fail tags only, p95 within 50 ms over guard
-  off (200 + 200 requests), pending bound. Scenarios: flag requirements.
+- [x] 2.2 Feature `assistant_guard` flag mode: reply not delayed by a slow judge, fail tags only, pending bound. Scenarios: flag
+  requirements. 2026-12-23, owner decision: the p95 budget of 50 ms over guard off (200 + 200 requests) is dropped;
+  `test_service_flag_reply_is_unguarded_reply_while_judge_hangs` keeps the proof that a reply does not wait for the judge.
 - [x] 2.3 Feature `assistant_arms`: seed a Flipt flag with variants and attachments; sticky arm, split, Flipt down, client
   header cannot choose arm, each override, out-of-range attachment. Scenarios: arm requirements.
 - [x] 2.4 Feature `assistant_synthetic_tag`: call team-ai directly (internal gRPC) as `service-eval-synth` and as a buyer through

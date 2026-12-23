@@ -41,7 +41,8 @@ Out of scope: `StreamChat`, offline Langfuse evaluators (slice `eval-binary-judg
 
 ## NFR
 
-- Guard off or `flag` feature: p95 of `ShoppingAssistant` at most 50 ms above the guard-off baseline on the same stack.
+- `flag` feature: the reply never waits for the judge. 2026-12-23, owner decision: the budget "p95 at most 50 ms above guard
+  off" is dropped, together with its scenario; it had no automated test and no recorded number.
 - `hold` feature: judge budget 800 ms p95 (`ASSISTANT_GUARD_TIMEOUT_MS`, default 800), hard timeout at that value. The one
   regeneration is measured separately and is bounded by the existing `LLM_TIMEOUT_SECONDS`.
 - A guard timeout or error never fails the RPC and never adds more than the budget.

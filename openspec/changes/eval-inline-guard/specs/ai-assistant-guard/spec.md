@@ -181,7 +181,7 @@ count them as `skipped`.
 
 #### Scenario: A flag reply does not wait for the judge
 - **WHEN** a general question is asked and the judge takes 5 s
-- **THEN** the RPC SHALL answer within 50 ms of the guard-off latency
+- **THEN** the RPC SHALL answer while the judge call is still running
 - **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_flag_reply_is_unguarded_reply_while_judge_hangs`
 
 #### Scenario: A flag reply is the unguarded reply
@@ -213,11 +213,6 @@ count them as `skipped`.
 - **WHEN** `ASSISTANT_GUARD_MAX_PENDING` flag checks are running and one more reply is produced
 - **THEN** `eval_guard_skipped_total{feature="general"}` SHALL increase by 1
 - **VERIFIED BY**: `team-ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_pending_checks_are_bounded_and_extra_reply_gets_no_judge_request`
-
-#### Scenario: Flag latency stays within 50 ms of guard off
-- **WHEN** 200 general-feature requests are sent with the guard on against `llm-fake`, and 200 with the guard off
-- **THEN** the p95 latency with the guard on SHALL be at most the guard-off p95 plus 50 ms
-- **VERIFIED BY**: manual measurement against `llm-fake` (200 requests per mode); no automated test
 
 ### Requirement: The synthetic tag derives only from the forwarded principal
 
