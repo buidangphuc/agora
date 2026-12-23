@@ -10,11 +10,12 @@ import (
 
 // indexMapping: title as search_as_you_type powers both full-text and prefix
 // suggestions; status/currency/category_id are keyword filters; price is numeric;
-// embedding is a dense vector supporting Lucene k-NN similarity (ADR-0005).
+// embedding is a dense vector compared exactly, without an HNSW graph (ADR-0005).
 const indexMapping = `{
   "settings": {
     "index": {
-      "knn": true
+      "knn": true,
+      "knn.advanced.approximate_threshold": -1
     },
     "analysis": {
       "analyzer": {
@@ -49,7 +50,7 @@ const indexMapping = `{
         "dimension": 384,
         "method": {
           "name": "hnsw",
-          "engine": "lucene",
+          "engine": "faiss",
           "space_type": "cosinesimil"
         }
       },
