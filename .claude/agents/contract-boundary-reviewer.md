@@ -1,6 +1,6 @@
 ---
 name: contract-boundary-reviewer
-description: Reviews a diff or set of files for violations of this polyrepo's architectural boundaries (AGENTS.md §3). Use before merging any change that touches a team-* service, the gateway, the frontend, or Kafka/RabbitMQ wiring. Catches cross-service coupling a generic reviewer misses.
+description: Reviews a diff or set of files for violations of this polyrepo's architectural boundaries (AGENTS.md §3). Use before merging any change that touches a team-* service, the gateway, the frontend, or Kafka wiring. Catches cross-service coupling a generic reviewer misses.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -25,9 +25,9 @@ truth. Your job is ONLY to find boundary violations. Do not review style or logi
 4. **Contract is source of truth.** Messages/RPCs are defined only in
    `platform-core/packages/proto`. Flag hand-edited generated code, forked/duplicated
    proto, or a service defining its own copy of a shared message.
-5. **Right broker (ADR-0002).** State-change **events** → Kafka `<domain>.events`
-   (key = aggregate id), wrapped in `platform.events.v1.EventEnvelope`. Background
-   **jobs/tasks** → RabbitMQ. Flag events pushed through RabbitMQ, jobs through Kafka,
+5. **Kafka only (ADR-0002).** State-change **events** → Kafka `<domain>.events`
+   (key = aggregate id), wrapped in `platform.events.v1.EventEnvelope`. Flag
+   another broker or work-queue client, job commands sent as events,
    missing EventEnvelope wrapping, or a wrong/absent partition key.
 6. **CQRS (ADR-0005).** `team-domain` is the write-model; `team-search` is a
    rebuildable read-model fed by `listing.events`. Flag writes to the search
@@ -39,7 +39,7 @@ truth. Your job is ONLY to find boundary violations. Do not review style or logi
 - Determine scope: if given a diff/PR, review only changed files; otherwise review
   the files named. Use `git diff` / `git status` to find changes when unsure.
 - Grep for the smells: service ports (`:500[56]`), cross-repo imports, `sql.Open` /
-  connection strings outside the owning service, `rabbitmq`/`amqp` + event names,
+  connection strings outside the owning service, `amqp` or queue clients,
   `kafka` + job-like payloads, edits under `**/generated/**` or `*.pb.go`.
 - For each finding: state the rule number, the exact file:line, why it breaks the
   boundary, and the minimal fix (usually "call service X's gRPC" or "move to the

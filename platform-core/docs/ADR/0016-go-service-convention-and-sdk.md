@@ -167,7 +167,7 @@ AI concerns (LLM clients, RAG, Langfuse) stay in the Python services. This ADR c
 
 ## Open question
 
-Task store: River (Postgres-backed) or RabbitMQ (ADR-0002) for background tasks. It is decided in phase 4, when the messaging packages are built. Phases 0 and 1 do not depend on it.
+Task store: none is needed today; Kafka is the only broker (ADR-0002, amended). River (Postgres-backed) is the candidate if a service needs durable background tasks.
 
 ## Consequences
 

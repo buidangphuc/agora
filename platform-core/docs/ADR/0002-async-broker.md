@@ -1,26 +1,30 @@
 # ADR-0002 — Async broker
 
-**Status:** Accepted (Kafka + RabbitMQ) · **Date:** 2026-08-30
+**Status:** Accepted; amended 2026-12-23 (Kafka only) · **Date:** 2026-08-30
 
 ## Context
 
 Some flows are async: event-driven read-models (search indexing), cross-service
 notifications, outbox relay, and background jobs. The platform needs shared broker
-infra. These are two different problems with different semantics — a replayable
-event log vs. a work queue — so one broker is the wrong tool for both.
+infra.
+
+The first version of this ADR ran two brokers: Kafka for events and RabbitMQ for work
+queues. No service ever got a RabbitMQ client. Every asynchronous flow that was built is
+an event with consumer groups, retries and a dead-letter topic, or scheduled work.
 
 ## Decision
 
-Run **two brokers, split by role**:
+Run **one broker, Kafka**:
 
 - **Kafka — event streaming.** State-change events between services (a listing was
   created/updated → a search read-model reindexes). Replayable log, consumer groups,
   many independent consumers, event-carried state. **Local runtime = Redpanda**
   (Kafka-API compatible, no JVM/ZooKeeper); prod can be Apache Kafka — same client.
-- **RabbitMQ — task / work queues.** Command-style jobs with one logical consumer,
-  at-least-once delivery, retries + DLQ (embedding jobs, notifications, webhooks).
-  **Prod path → SQS** (team-ai already has a pluggable queue with `rabbitmq`/`sqs`
-  backends behind one `QueueGateway` port).
+- **No work queue.** Scheduled work is a batch job (compose profile locally, CronJob in
+  the cluster) or a ticker inside the owning service. Work caused by a state change is
+  done by a consumer of that event, with retries and a dead-letter topic.
+- Adding a second broker or a task store needs a new ADR that names the flow Kafka
+  cannot serve.
 
 ### Conventions
 
@@ -39,9 +43,7 @@ Run **two brokers, split by role**:
 
 ## Consequences
 
-- `infra/docker-compose.yaml` runs `redpanda`, `rabbitmq`, and `opensearch` (the
-  first search read-model, ADR-0005). All start with `make dev`.
-- Choosing the wrong broker for a flow is a review smell: events → Kafka, jobs →
-  RabbitMQ. Don't push replayable state changes through RabbitMQ or fan-out jobs
-  through Kafka.
-- Redpanda→Kafka and RabbitMQ→SQS are config/runtime swaps, not code rewrites.
+- `infra/docker-compose.yaml` runs `redpanda` and `opensearch` (the first search
+  read-model, ADR-0005). Both start with `make dev`.
+- A command to one named consumer sent as an event is a review smell: call its gRPC.
+- Redpanda→Kafka is a config/runtime swap, not a code rewrite.

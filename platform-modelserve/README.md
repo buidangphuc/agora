@@ -47,7 +47,7 @@ shapes: a bare list, `{"embeddings": ...}`, or OpenAI `{"data": [{"embedding": .
 
 ## 2. Events
 
-None. No Kafka or RabbitMQ producers or consumers.
+None. No Kafka producers or consumers.
 
 ## 3. Data
 

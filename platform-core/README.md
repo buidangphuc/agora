@@ -81,7 +81,6 @@ defaults are fixed in `infra/docker-compose.yaml`:
 | flipt (feature flags) | `flipt/flipt:v1.54.0` | 8083 (HTTP + UI) |
 | redpanda (Kafka API) | `redpandadata/redpanda:v24.3.1` | 19092 (host), 9644 (admin); in-network `redpanda:9092` |
 | kafka-ui | `provectuslabs/kafka-ui:v0.7.2` | 8088 |
-| rabbitmq | `rabbitmq:3-management` | 5672, 15672 |
 | opensearch | `opensearchproject/opensearch:2.19.5` | 9200 |
 | minio | `cgr.dev/chainguard/minio` (pinned by digest, same as localinfra) | 9000 (S3), 9001 (console); `minio-init` creates public-read bucket `listing-images`; `kyc-minio-init` (`docker-compose.services.yaml`) creates private SSE-S3 bucket `kyc-documents`; root `minioadmin`/`minioadmin` |
 | mlflow | `ghcr.io/mlflow/mlflow:v3.18.2-full` | 5050 |
@@ -191,7 +190,7 @@ and `docs/AGENT_GUIDE.md`. Other docs: `CONTEXT_MAP` (with `contexts.yaml`), `DA
 | ADR | Title | Status |
 |---|---|---|
 | 0001 | Proto distribution (pin + local-generate) | Accepted |
-| 0002 | Async broker (Kafka + RabbitMQ) | Accepted |
+| 0002 | Async broker (Kafka only) | Accepted, amended 2026-12-23 |
 | 0003 | Auth model (Principal + scopes) | Accepted |
 | 0004 | Observability (OpenTelemetry) | Accepted |
 | 0005 | Search read-model (OpenSearch) | Accepted |

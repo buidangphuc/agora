@@ -50,14 +50,13 @@ check: lint-proto breaking dashboards-check ## Merge-gate for platform-core (pro
 	@echo "✓ platform-core check passed"
 
 .PHONY: dev
-dev: ## Start local shared infra (postgres, redis, qdrant, redpanda, rabbitmq, opensearch)
+dev: ## Start local shared infra (postgres, redis, qdrant, redpanda, opensearch)
 	$(COMPOSE) up -d
 	@echo "✅ infra up"
 	@echo "  redis            localhost:6379"
 	@echo "  qdrant           localhost:6333 (http) / 6334 (grpc)"
 	@echo "  postgres         localhost:5432 (single shared instance, one DB per service)"
 	@echo "  redpanda (kafka) localhost:19092 (host) / redpanda:9092 (in-network); admin 9644"
-	@echo "  rabbitmq         localhost:5672 (amqp) / 15672 (ui)"
 	@echo "  opensearch       localhost:9200"
 	@echo "  (observability profile off by default — see docs/ADR/0004)"
 

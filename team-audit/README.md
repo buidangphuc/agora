@@ -19,7 +19,7 @@ Consumes: nothing (no upstream RPCs).
 
 ## Events
 
-None. There is no Kafka or RabbitMQ code in this repo.
+None. There is no Kafka code in this repo.
 
 ## Data
 
