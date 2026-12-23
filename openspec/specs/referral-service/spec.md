@@ -171,7 +171,7 @@ team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages
 
 #### Scenario: The Makefile uses the shared files
 - **WHEN** `team-referral/Makefile` is read
-- **THEN** it includes `../platform-core/make/go-service.mk`, sets `LINT_CONFIG` to `../platform-core/packages/go-sdk/.golangci.yml`, and `team-referral/.golangci.yml` and `team-referral/make/` do not exist
+- **THEN** it includes `../platform-core/make/go-service.mk`, sets `LINT_CONFIG` to `../packages/go/.golangci.yml`, and `team-referral/.golangci.yml` and `team-referral/make/` do not exist
 - **VERIFIED BY**: `team-referral/internal/config` `TestMakefileUsesSharedFiles`
 
 #### Scenario: A failed start releases what was opened

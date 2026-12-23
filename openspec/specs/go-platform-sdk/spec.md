@@ -12,7 +12,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Defaults apply and env overrides them
 - **WHEN** a struct embedding `config.Runtime` and `config.GRPC` is loaded with only `ENV=local`, `GRPC_PORT=50065` and `LOG_LEVEL=debug` set
 - **THEN** `GRPC.Port` is 50065, `Runtime.LogLevel` is `debug`, `GRPC.Host` is `0.0.0.0` and `GRPC.ShutdownGrace` is 10s
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestLoadDefaultsAndOverrides`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestLoadDefaultsAndOverrides`
 
 #### Scenario: Unparseable values fail with the variable name
 - **WHEN** `GRPC_PORT=abc` is set
@@ -52,7 +52,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Reflection is refused in a strict environment
 - **WHEN** settings embedding `Runtime` and `GRPC` load with `ENV=prod`, `GRPC_PORT=50065` and `GRPC_REFLECTION_ENABLED=true`, and again with `ENV=staging`
 - **THEN** `Load` returns an error naming `GRPC_REFLECTION_ENABLED` for each
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestStrictEnvRefusesGRPCReflection`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestStrictEnvRefusesGRPCReflection`
 
 #### Scenario: Reflection without a Runtime is refused
 - **WHEN** settings embedding `GRPC` but no `Runtime` load with `GRPC_PORT=50065` and `GRPC_REFLECTION_ENABLED=true`
@@ -85,7 +85,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Context identifiers appear in log records
 - **WHEN** a record is logged with a context holding request id `r1`, principal id `u1` and an active span
 - **THEN** the JSON record has `request_id=r1`, a non-empty `principal_fp` different from `u1`, the span's `trace_id`, and no `principal_id` key
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/logx` `TestHandlerAddsContextIDs`
+- **VERIFIED BY**: `packages/go/pkg/logx` `TestHandlerAddsContextIDs`
 
 #### Scenario: Missing identifiers are omitted, not logged empty
 - **WHEN** a record is logged with a context holding no request id, principal or span
@@ -99,7 +99,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Disabled telemetry exports nothing
 - **WHEN** `Init` runs with `Enabled=false`
 - **THEN** the global tracer provider is not an SDK provider and shutdown returns nil
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/otelx` `TestInitDisabledIsNoop`
+- **VERIFIED BY**: `packages/go/pkg/otelx` `TestInitDisabledIsNoop`
 
 #### Scenario: Enabled telemetry names the service
 - **WHEN** `Init` runs with `Enabled=true`, an empty `ServiceName` and `service="team-x"`
@@ -113,7 +113,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Anonymous principal is unauthenticated
 - **WHEN** metadata carries `x-principal-id=anonymous`
 - **THEN** `RequirePrincipal` returns `Unauthenticated`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auth` `TestRequirePrincipalRejectsAnonymous`
+- **VERIFIED BY**: `packages/go/pkg/auth` `TestRequirePrincipalRejectsAnonymous`
 
 #### Scenario: Admin is not a wildcard
 - **WHEN** the principal holds only scope `admin` and `RequireScopes(ctx, "order.admin")` is called
@@ -132,7 +132,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: A failing checker flips status
 - **WHEN** a registered checker starts failing
 - **THEN** within one interval the overall status is NOT_SERVING, and it returns to SERVING after the checker passes again
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/healthx` `TestCheckerFailureFlipsStatus`
+- **VERIFIED BY**: `packages/go/pkg/healthx` `TestCheckerFailureFlipsStatus`
 
 #### Scenario: Drain wins over passing checks
 - **WHEN** `Drain()` is called while all checkers pass
@@ -152,7 +152,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Liveness stays serving while a dependency is down
 - **WHEN** a registered checker fails and one interval elapses, and a client calls `Check` for service `liveness` and for service `""`
 - **THEN** `liveness` is SERVING and `""` is NOT_SERVING
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/healthx` `TestLivenessIgnoresCheckerFailure`
+- **VERIFIED BY**: `packages/go/pkg/healthx` `TestLivenessIgnoresCheckerFailure`
 
 #### Scenario: Liveness is serving from construction
 - **WHEN** `New` returns and no `Run` has started
@@ -181,7 +181,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: A failing component stops the others
 - **WHEN** one of two components returns an error
 - **THEN** the other component's context is cancelled and `Run` returns that error
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/lifecycle` `TestFailingComponentCancelsOthers`
+- **VERIFIED BY**: `packages/go/pkg/lifecycle` `TestFailingComponentCancelsOthers`
 
 #### Scenario: Closers run in reverse order after drain
 - **WHEN** ctx is cancelled with closers `a` then `b` registered and an `OnShutdown` hook
@@ -215,7 +215,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Unreachable database fails at open
 - **WHEN** `Open` targets a closed port
 - **THEN** it returns an error before any query runs
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/postgres` `TestOpenFailsOnUnreachableDB`
+- **VERIFIED BY**: `packages/go/pkg/postgres` `TestOpenFailsOnUnreachableDB`
 
 #### Scenario: WithTx rolls back on error
 - **WHEN** `fn` inserts a row and returns an error
@@ -239,7 +239,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Up is idempotent
 - **WHEN** `Up` runs twice on the same database
 - **THEN** both calls succeed and the schema version is the latest
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/migrate` `TestUpIsIdempotent`
+- **VERIFIED BY**: `packages/go/pkg/migrate` `TestUpIsIdempotent`
 
 #### Scenario: Invalid SQL fails the migration
 - **WHEN** an up file contains invalid SQL
@@ -253,7 +253,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Non-retryable codes are not retried
 - **WHEN** `fn` returns `status.Error(codes.InvalidArgument, …)` under a 3-attempt retry
 - **THEN** `fn` runs once
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/resilience` `TestRetrySkipsNonRetryableCodes`
+- **VERIFIED BY**: `packages/go/pkg/resilience` `TestRetrySkipsNonRetryableCodes`
 
 #### Scenario: Internal and plain errors are not retried
 - **WHEN** `fn` returns `codes.Internal` or a plain error
@@ -287,12 +287,12 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 
 ### Requirement: The example service is the reference wiring
 
-`packages/go-sdk/examples/hello` SHALL wire `config`, `logx`, `otelx`, `postgres`, `healthx`, `auth`, `grpcx` and `lifecycle` in an `internal/app.Run(ctx context.Context, s config.Settings) error` composition root (`main` loads settings), with a short `cmd/hello/main.go` that only creates the signal context, loads settings and calls `app.Run`. A migration failure SHALL fail boot in every environment; only an unreachable database in `ENV=local` MAY be tolerated. SIGTERM SHALL drain health before the server stops.
+`packages/go/examples/hello` SHALL wire `config`, `logx`, `otelx`, `postgres`, `healthx`, `auth`, `grpcx` and `lifecycle` in an `internal/app.Run(ctx context.Context, s config.Settings) error` composition root (`main` loads settings), with a short `cmd/hello/main.go` that only creates the signal context, loads settings and calls `app.Run`. A migration failure SHALL fail boot in every environment; only an unreachable database in `ENV=local` MAY be tolerated. SIGTERM SHALL drain health before the server stops.
 
 #### Scenario: Health drains before stop
 - **WHEN** the example runs and its context is cancelled
 - **THEN** a health watcher observes NOT_SERVING before the listener closes
-- **VERIFIED BY**: `platform-core/packages/go-sdk/examples/hello/internal/app` `TestShutdownDrainsHealthFirst`
+- **VERIFIED BY**: `packages/go/examples/hello/internal/app` `TestShutdownDrainsHealthFirst`
 
 #### Scenario: Calls without a principal are rejected
 - **WHEN** `Greet` is called without `x-principal-*` metadata
@@ -311,7 +311,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Headers carry trace and request ids
 - **WHEN** `Publish` runs with a context holding a span and request id `r1`
 - **THEN** the produced record has a `traceparent` header for that span and an `x-request-id` header `r1`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/kafkax` `TestPublishAddsTraceAndRequestHeaders` (testkit Redpanda)
+- **VERIFIED BY**: `packages/go/pkg/kafkax` `TestPublishAddsTraceAndRequestHeaders` (testkit Redpanda)
 
 #### Scenario: Produce failure is returned, not swallowed
 - **WHEN** the broker is unreachable and the record delivery timeout elapses
@@ -330,7 +330,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: A published row is not relayed twice
 - **WHEN** a row is enqueued and two relayers poll concurrently
 - **THEN** it is published exactly once and marked published
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/outbox` `TestConcurrentRelayersPublishOnce`
+- **VERIFIED BY**: `packages/go/pkg/outbox` `TestConcurrentRelayersPublishOnce`
 
 #### Scenario: A failing row backs off and is parked
 - **WHEN** publishing a row fails `MaxAttempts` times
@@ -349,7 +349,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Poison record goes to the DLQ and the offset moves on
 - **WHEN** the handler returns `consume.Permanent(err)` for one record
 - **THEN** the record is on the DLQ topic with an `error` header, it is not retried, and the next record is handled
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestPermanentErrorGoesToDLQ` (testkit Redpanda)
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestPermanentErrorGoesToDLQ` (testkit Redpanda)
 
 #### Scenario: DLQ failure stops without committing
 - **WHEN** handling fails and the DLQ produce also fails
@@ -359,7 +359,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: A transient failure shorter than the budget is not dead-lettered
 - **WHEN** a consumer built with zero `MaxAttempts` and zero `RetryBudget` handles a record whose handler fails with a plain error for 2 minutes of the consumer's clock and then succeeds
 - **THEN** the record is handled, nothing is produced to the DLQ topic, and the delays between attempts never exceed 30 s
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestDefaultBudgetOutlastsTransientFailure`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestDefaultBudgetOutlastsTransientFailure`
 
 #### Scenario: A failure longer than the budget is dead-lettered
 - **WHEN** the same consumer handles a record whose handler keeps failing with a plain error
@@ -402,7 +402,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Worker outlives the server during shutdown
 - **WHEN** a `StopAfter(server, worker)` component's context is cancelled
 - **THEN** `worker` observes cancellation only after `server` has returned, never before
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/lifecycle` `TestStopAfterOrdersShutdown`
+- **VERIFIED BY**: `packages/go/pkg/lifecycle` `TestStopAfterOrdersShutdown`
 
 ### Requirement: Upstream clients propagate identity and ids
 
@@ -411,7 +411,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Service principal replaces the caller and the buyer is not forwarded
 - **WHEN** a call is made with `AsService("team-order", "listing.read")` while the incoming principal is a buyer
 - **THEN** the upstream sees `x-principal-id=team-order`, type `service`, scope `listing.read`, and not the buyer id
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/upstream` `TestAsServiceReplacesPrincipal`
+- **VERIFIED BY**: `packages/go/pkg/upstream` `TestAsServiceReplacesPrincipal`
 
 ### Requirement: Feature flags fail open to defaults
 
@@ -420,7 +420,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Unreachable Flipt returns the default
 - **WHEN** Flipt is unreachable and `BooleanEnabled(ctx, "checkout-enabled", true)` is called
 - **THEN** it returns `true` within the eval timeout
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/flags` `TestUnreachableFliptReturnsDefault`
+- **VERIFIED BY**: `packages/go/pkg/flags` `TestUnreachableFliptReturnsDefault`
 
 ### Requirement: Outbox enqueue is idempotent on event id
 
@@ -429,7 +429,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Duplicate enqueue does not abort the transaction
 - **WHEN** the same event id is enqueued twice in one transaction, which then commits
 - **THEN** the commit succeeds and exactly one outbox row exists
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/outbox` `TestEnqueueDuplicateIsNoop`
+- **VERIFIED BY**: `packages/go/pkg/outbox` `TestEnqueueDuplicateIsNoop`
 
 ### Requirement: Upstream calls can use a per-call service principal
 
@@ -438,7 +438,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Per-call service principal overrides forwarding, not other calls
 - **WHEN** two calls on one connection are made, one with `WithServicePrincipal(ctx, "team-order", "listing.read")` and one without, while the incoming principal is a buyer
 - **THEN** the first sends `team-order`/`service`/`listing.read`, and the second forwards the buyer, not the service principal
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/upstream` `TestPerCallServicePrincipal`
+- **VERIFIED BY**: `packages/go/pkg/upstream` `TestPerCallServicePrincipal`
 
 ### Requirement: Flags can be built over any provider
 
@@ -447,7 +447,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: In-memory provider toggles a flag and an unknown flag does not fail
 - **WHEN** a client over an in-memory provider with `checkout-enabled=false` evaluates it with default `true`
 - **THEN** it returns `false`, and an unknown flag returns its default rather than failing
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/flags` `TestNewWithProviderEvaluates`
+- **VERIFIED BY**: `packages/go/pkg/flags` `TestNewWithProviderEvaluates`
 
 ### Requirement: Consumer survives fetch errors
 
@@ -456,7 +456,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Transient fetch error does not stop the loop
 - **WHEN** a fetch returns an error and later records arrive
 - **THEN** the later records are handled and `Run` has not returned
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestFetchErrorDoesNotStopLoop`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestFetchErrorDoesNotStopLoop`
 
 ### Requirement: Consumer clients accept extra options
 
@@ -465,7 +465,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Auto topic creation can be enabled for a consumer
 - **WHEN** a consumer client is built with `kgo.AllowAutoTopicCreation()` for a topic that does not exist yet
 - **THEN** it consumes records produced later, without failing on the unknown topic
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/kafkax` `TestConsumerClientAcceptsOptions`
+- **VERIFIED BY**: `packages/go/pkg/kafkax` `TestConsumerClientAcceptsOptions`
 
 ### Requirement: Scope checks can admit scoped anonymous callers
 
@@ -474,7 +474,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: Anonymous caller with the public scope is admitted
 - **WHEN** the anonymous principal holds `listing.read` and `RequireScopesAllowAnonymous(ctx, "listing.read")` is called
 - **THEN** it returns the principal and no error
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auth` `TestRequireScopesAllowAnonymousAdmitsScopedAnonymous`
+- **VERIFIED BY**: `packages/go/pkg/auth` `TestRequireScopesAllowAnonymousAdmitsScopedAnonymous`
 
 #### Scenario: Anonymous caller without the scope is denied, not unauthenticated
 - **WHEN** the anonymous principal lacks `listing.write`
@@ -497,7 +497,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 #### Scenario: RequireService rejects a user principal
 - **WHEN** a user principal holding every requested scope calls `RequireService(ctx, "s")`
 - **THEN** it returns PermissionDenied
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auth` `TestRequireServiceRejectsUser`
+- **VERIFIED BY**: `packages/go/pkg/auth` `TestRequireServiceRejectsUser`
 
 #### Scenario: RequireUser does not admit service or anonymous callers
 - **WHEN** `RequireUser` runs for a service principal and for the anonymous principal
@@ -511,7 +511,7 @@ New package `jwtx` SHALL export `Claims` (registered claims plus `name`, `typ`, 
 #### Scenario: Claims JSON field names do not drift
 - **WHEN** a `Claims` value is marshalled and unmarshalled
 - **THEN** the JSON object has exactly the keys `name`, `typ`, `scopes`, `sid` besides the registered ones, and the round trip is lossless
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/jwtx` `TestClaimsJSONContract`
+- **VERIFIED BY**: `packages/go/pkg/jwtx` `TestClaimsJSONContract`
 
 ### Requirement: Idempotency keys follow one rule
 
@@ -520,7 +520,7 @@ New package `idempotency` SHALL export `MDKey = "idempotency-key"` and `Validate
 #### Scenario: Out-of-rule keys are not accepted
 - **WHEN** `Validate` gets an empty key, a 256-character key, or a key with a control character
 - **THEN** it returns an error for each, and returns nil for a 255-character printable key
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/idempotency` `TestValidateRule`
+- **VERIFIED BY**: `packages/go/pkg/idempotency` `TestValidateRule`
 
 ### Requirement: Error rules are ordered and can fix the client message
 
@@ -529,7 +529,7 @@ New package `idempotency` SHALL export `MDKey = "idempotency-key"` and `Validate
 #### Scenario: Rule message replaces wrapped error text
 - **WHEN** `fmt.Errorf("listing 7: %w", ErrNotFound)` matches `Rule{Target: ErrNotFound, Code: NotFound, Message: "not_found"}`
 - **THEN** the status is NotFound with message `not_found`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusUsesRuleMessage`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusUsesRuleMessage`
 
 #### Scenario: A rule without message sends the sentinel text, not the chain
 - **WHEN** the same error matches `Rule{Target: ErrNotFound, Code: NotFound}`
@@ -578,7 +578,7 @@ New package `idempotency` SHALL export `MDKey = "idempotency-key"` and `Validate
 #### Scenario: Strict envs are recognised and dev is not
 - **WHEN** `IsStrict` runs for `PROD`, `stage`, `dev` and `local`
 - **THEN** it is true, true, false, false
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestIsStrict`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestIsStrict`
 
 #### Scenario: Non-positive durations are not accepted
 - **WHEN** `PositiveDuration("X", "0s", time.Second)` and `PositiveDuration("X", "", time.Second)` run
@@ -597,7 +597,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Malformed tokens are not decoded
 - **WHEN** `DecodeOffset` gets `EncodeOffset(40)`, `""` and `"zz"`
 - **THEN** it returns 40, 0 and an error
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/pagination` `TestOffsetToken`
+- **VERIFIED BY**: `packages/go/pkg/pagination` `TestOffsetToken`
 
 ### Requirement: Ticker and HTTP components
 
@@ -606,7 +606,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: A failing tick does not stop the worker
 - **WHEN** fn fails on its first call
 - **THEN** it is called again on the next tick, and Run returns nil after ctx is cancelled
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/lifecycle` `TestEveryKeepsRunningAfterError`
+- **VERIFIED BY**: `packages/go/pkg/lifecycle` `TestEveryKeepsRunningAfterError`
 
 #### Scenario: The first call waits one interval unless RunAtStart is set
 - **WHEN** `Every` runs without `RunAtStart`
@@ -630,7 +630,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Setup failure does not stop the service
 - **WHEN** the provider cannot be set up because `FLIPT_ADDR` is empty
 - **THEN** the evaluator returns caller defaults and the closer returns nil
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/flags` `TestNewOrDisabledDegrades`
+- **VERIFIED BY**: `packages/go/pkg/flags` `TestNewOrDisabledDegrades`
 
 #### Scenario: The targeting key comes from the principal
 - **WHEN** a flag is evaluated with a principal in ctx and again without one
@@ -654,7 +654,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Transient batch failure is retried without commit
 - **WHEN** h fails transiently once and then succeeds
 - **THEN** h sees the same records twice and offsets are committed only after the success
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestBatchRetriesWithoutCommit`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestBatchRetriesWithoutCommit`
 
 #### Scenario: Permanent batch failure goes to the DLQ
 - **WHEN** h returns `Permanent(err)`
@@ -678,7 +678,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Processed reports existing pairs only
 - **WHEN** `(a, e1)` was marked and `(b, e1)` was not
 - **THEN** `Processed(a, e1)` is true, `Processed(b, e1)` is false, and no row is inserted by either call
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestDedupeProcessedIsReadOnly`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestDedupeProcessedIsReadOnly`
 
 #### Scenario: Database errors are not reported as not processed
 - **WHEN** the dedupe table does not exist
@@ -697,7 +697,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Group-less client reads existing records and does not commit
 - **WHEN** records exist on a topic and a group-less client is built for it
 - **THEN** it reads them from the start, and no consumer group appears on the broker
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/kafkax` `TestGroupLessConsumerClient`
+- **VERIFIED BY**: `packages/go/pkg/kafkax` `TestGroupLessConsumerClient`
 
 ### Requirement: Upstream client options and retry predicates
 
@@ -706,7 +706,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Extra dial options are applied
 - **WHEN** `NewClient` gets `WithDialOptions` carrying a unary interceptor
 - **THEN** the interceptor sees each call
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/upstream` `TestDialOptionsApplied`
+- **VERIFIED BY**: `packages/go/pkg/upstream` `TestDialOptionsApplied`
 
 #### Scenario: Calls are spread across resolved addresses
 - **WHEN** the resolver returns two addresses and the client makes several calls
@@ -716,7 +716,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: RetryIf narrows retries
 - **WHEN** `RetryIf` admits only Unavailable and fn returns DeadlineExceeded under 3 attempts
 - **THEN** fn runs once
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/resilience` `TestRetryIfOverridesDefault`
+- **VERIFIED BY**: `packages/go/pkg/resilience` `TestRetryIfOverridesDefault`
 
 ### Requirement: Shared test fixtures
 
@@ -725,7 +725,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Schemas isolate tests that share a container
 - **WHEN** two tests create the same table through `Schema` DSNs on one `SharedPostgres`
 - **THEN** neither sees the other's rows, and the schemas are gone after cleanup
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/testkit` `TestSchemaIsolation`
+- **VERIFIED BY**: `packages/go/pkg/testkit` `TestSchemaIsolation`
 
 #### Scenario: Recorder can fail one key and not others
 - **WHEN** `FailOn("k1")` is set and keys k1 and k2 are published
@@ -744,7 +744,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Rows of one aggregate publish in enqueue order
 - **WHEN** several rows of one aggregate are enqueued, some in the same transaction
 - **THEN** they are published in enqueue order
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/outbox` `TestOrderPerAggregate`
+- **VERIFIED BY**: `packages/go/pkg/outbox` `TestOrderPerAggregate`
 
 #### Scenario: A failing row blocks its own aggregate only
 - **WHEN** an older row of aggregate A fails and rows of A and B are pending
@@ -808,7 +808,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Trace and request id reach the handler
 - **WHEN** a record carries `traceparent` and `x-request-id` headers
 - **THEN** the handler's context has that trace and that request id
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestTraceAndRequestIDReachHandlerContext`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestTraceAndRequestIDReachHandlerContext`
 
 #### Scenario: A batch span links to its records
 - **WHEN** a batch of traced records is handled
@@ -847,7 +847,7 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: The producer has a delivery timeout
 - **WHEN** a producer is built without options
 - **THEN** its record delivery timeout is 30s
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/kafkax` `TestProducerDefaultsRecordDeliveryTimeout`
+- **VERIFIED BY**: `packages/go/pkg/kafkax` `TestProducerDefaultsRecordDeliveryTimeout`
 
 #### Scenario: Group clients block rebalance on poll
 - **WHEN** a group client is built
@@ -866,55 +866,55 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 #### Scenario: Constants keep their wire values
 - **WHEN** the constants are converted to strings
 - **THEN** they are `user`, `service` and `anonymous`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auth` `TestPrincipalTypeConstants`
+- **VERIFIED BY**: `packages/go/pkg/auth` `TestPrincipalTypeConstants`
 
 #### Scenario: An invalid key matches ErrInvalidKey
 - **WHEN** `Validate` rejects a key
 - **THEN** `errors.Is(err, ErrInvalidKey)` is true
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/idempotency` `TestValidateReturnsErrInvalidKey`
+- **VERIFIED BY**: `packages/go/pkg/idempotency` `TestValidateReturnsErrInvalidKey`
 
 ### Requirement: The SDK is a tagged Go module that services require
 
-The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK, its examples and the service template SHALL use it. A release SHALL be a git tag `platform-core/packages/go-sdk/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the release `v1.0.1` for this change. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
+The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK, its examples and the service template SHALL use it. A release SHALL be a git tag `packages/go/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the release `v1.0.1` for this change. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
 
 #### Scenario: Module path and imports use the fetchable path
-- **WHEN** the SDK `go.mod` and every `.go` file under `platform-core/packages/go-sdk` are read
+- **WHEN** the SDK `go.mod` and every `.go` file under `packages/go` are read
 - **THEN** the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestModulePathIsFetchable`
+- **VERIFIED BY**: `packages/go` `TestModulePathIsFetchable`
 
 #### Scenario: Changelog names the release
 - **WHEN** the first release heading of `CHANGELOG.md` and the version line of `README.md` are read
 - **THEN** both are `v1.0.1`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestReleaseVersionIsDocumented`
+- **VERIFIED BY**: `packages/go` `TestReleaseVersionIsDocumented`
 
 #### Scenario: The service template requires a tag and does not vendor
 - **WHEN** `platform-core/templates/_service-go/go.mod` is read
 - **THEN** it has a `require` for the go-sdk module, does not contain a `replace` for it, and the template has no `third_party` directory
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateRequiresTagWithoutReplace`
+- **VERIFIED BY**: `packages/go` `TestTemplateRequiresTagWithoutReplace`
 
 #### Scenario: Vendoring tooling is gone
 - **WHEN** the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up
 - **THEN** none exists and no workflow or `ci_local.sh` references them
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestVendoringToolingIsRemoved`
+- **VERIFIED BY**: `packages/go` `TestVendoringToolingIsRemoved`
 
 ### Requirement: Services share the make and lint files by reference
 
-`platform-core/make/go-service.mk` and `platform-core/packages/go-sdk/.golangci.yml` SHALL be the only copies of the shared make rules and lint configuration. A service SHALL reference them by relative path (`include ../platform-core/make/go-service.mk`; `golangci-lint run --config ../platform-core/packages/go-sdk/.golangci.yml`) and SHALL NOT hold copies. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
+`platform-core/make/go-service.mk` and `packages/go/.golangci.yml` SHALL be the only copies of the shared make rules and lint configuration. A service SHALL reference them by relative path (`include ../platform-core/make/go-service.mk`; `golangci-lint run --config ../packages/go/.golangci.yml`) and SHALL NOT hold copies. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
 
 #### Scenario: Shared lint file has no service-local block and one prefix
 - **WHEN** `.golangci.yml` is parsed
 - **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestSharedLintConfigIsServiceNeutral`
+- **VERIFIED BY**: `packages/go` `TestSharedLintConfigIsServiceNeutral`
 
 #### Scenario: Service exclusions are path-scoped
 - **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
 - **THEN** each carries a `path` that starts with `team-`, and a rule without a `path` does not name a service
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestServiceExclusionsArePathScoped`
+- **VERIFIED BY**: `packages/go` `TestServiceExclusionsArePathScoped`
 
 #### Scenario: The template references the shared files
 - **WHEN** the template `Makefile` is read
 - **THEN** it includes `../platform-core/make/go-service.mk`, passes the shared lint config path, and the template directory has no `.golangci.yml` and no copy of `go-service.mk`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateReferencesSharedMakeAndLint`
+- **VERIFIED BY**: `packages/go` `TestTemplateReferencesSharedMakeAndLint`
 
 ### Requirement: The SDK has no dependency enable flags
 
@@ -923,17 +923,17 @@ The SDK SHALL NOT read an environment variable that switches a dependency on or 
 #### Scenario: No config group declares a dependency enable variable
 - **WHEN** every `env` tag of every group in `pkg/config` is listed
 - **THEN** the only tags ending in `_ENABLED` are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestNoDependencyEnableFlags`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestNoDependencyEnableFlags`
 
 #### Scenario: Removed flags are ignored, not honoured
 - **WHEN** settings embedding `Runtime` and `Postgres` load with `ENV=local`, `DATABASE_ENABLED=false`, `KAFKA_ENABLED=false` and no `DATABASE_URL`
 - **THEN** `Load` returns an error that names `DATABASE_URL`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestLoadIgnoresRemovedEnableFlags`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestLoadIgnoresRemovedEnableFlags`
 
 #### Scenario: No package source reads an enable flag
 - **WHEN** the string literals of every non-test `.go` file under `pkg/` are scanned for names ending in `_ENABLED`
 - **THEN** the only matches are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestNoEnableFlagInSDKSource`
+- **VERIFIED BY**: `packages/go` `TestNoEnableFlagInSDKSource`
 
 ### Requirement: Mock data replaces only the outer adapter and never reaches a strict environment
 
@@ -942,37 +942,37 @@ The SDK SHALL provide the settings group `config.MockData` with variable `MOCK_D
 #### Scenario: Strict ENV refuses MOCK_DATA before other validation
 - **WHEN** `ENV=prod`, `MOCK_DATA=payment-provider` and no `DATABASE_URL` is set for settings that embed `Runtime`, `Postgres` and `MockData`
 - **THEN** `Load` returns an error naming `MOCK_DATA` and that error does not name `DATABASE_URL`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestLoadRefusesMockDataInStrictEnvBeforeValidation`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestLoadRefusesMockDataInStrictEnvBeforeValidation`
 
 #### Scenario: Every strict ENV spelling is refused
 - **WHEN** `MOCK_DATA=payment-provider` is set with `ENV` equal to `staging`, `stage`, `prod`, `production` and `PROD`
 - **THEN** each `Load` returns an error naming `MOCK_DATA`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestMockDataRefusedForEveryStrictSpelling`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestMockDataRefusedForEveryStrictSpelling`
 
 #### Scenario: Local and test ENV accept MOCK_DATA, unset and empty are accepted everywhere
 - **WHEN** `MOCK_DATA=payment-provider` is set with `ENV=local` and `ENV=test`, and `MOCK_DATA` is unset or empty with `ENV=prod`
 - **THEN** every `Load` succeeds
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestMockDataAllowedWhenLocalOrEmpty`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestMockDataAllowedWhenLocalOrEmpty`
 
 #### Scenario: Unknown adapter name is refused
 - **WHEN** `mockdata.New` receives `MOCK_DATA=payment-provider,telepathy` and the declared names `payment-provider` and `eta-provider`
 - **THEN** it returns an error naming `MOCK_DATA`, `telepathy` and the declared names
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/mockdata` `TestNewRejectsUnknownAdapter`
+- **VERIFIED BY**: `packages/go/pkg/mockdata` `TestNewRejectsUnknownAdapter`
 
 #### Scenario: Names are trimmed, de-duplicated and case-insensitive
 - **WHEN** `mockdata.New` receives ` Payment-Provider ,payment-provider,,` with `payment-provider` declared
 - **THEN** `Set.Active("payment-provider")` is true and `Set.Adapters()` is `["payment-provider"]`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/mockdata` `TestNewNormalisesNames`
+- **VERIFIED BY**: `packages/go/pkg/mockdata` `TestNewNormalisesNames`
 
 #### Scenario: Active adapters are logged once
 - **WHEN** `LogActive` is called twice on a `Set` with `payment-provider` active, and once on a `Set` with none
 - **THEN** exactly one record is logged for the first set, listing `payment-provider`, and none for the second
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/mockdata` `TestLogActiveOncePerSet`
+- **VERIFIED BY**: `packages/go/pkg/mockdata` `TestLogActiveOncePerSet`
 
 #### Scenario: Select swaps only the named adapter
 - **WHEN** `Select` runs for `payment-provider` active and for `eta-provider` inactive
 - **THEN** the first returns the fixture and the second returns the real adapter
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/mockdata` `TestSelectSwapsOnlyActiveAdapter`
+- **VERIFIED BY**: `packages/go/pkg/mockdata` `TestSelectSwapsOnlyActiveAdapter`
 
 ### Requirement: Privileged actions are audit-first and fail closed
 
@@ -981,47 +981,47 @@ The SDK SHALL provide the settings group `config.MockData` with variable `MOCK_D
 #### Scenario: A successful audit write lets the action run once
 - **WHEN** `Gate.Do` is called with a writer that succeeds
 - **THEN** the writer saw the event before `action` ran and `action` ran exactly once
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDoWritesBeforeAction`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDoWritesBeforeAction`
 
 #### Scenario: A failed audit write refuses the action
 - **WHEN** `Gate.Do` is called with a writer that returns `errors.New("dial tcp 10.0.0.9: refused")`
 - **THEN** `action` ran zero times, the code is `Unavailable`, the message is `audit trail unavailable` and does not contain `10.0.0.9`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDoFailsClosedOnWriteError`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDoFailsClosedOnWriteError`
 
 #### Scenario: A failed audit write logs no ids or error text
 - **WHEN** `Gate.Do` is called with target id `listing-8f3a9c`, once with a writer that returns `status.Error(codes.Unavailable, "dial tcp 10.0.0.9: refused")` and once on a gate with a nil writer
 - **THEN** both log records carry `action` and `target_type`, the first also carries code `Unavailable`, and neither contains `listing-8f3a9c`, `10.0.0.9` or the error text
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDoFailureLogsNoTargetOrErrorText`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDoFailureLogsNoTargetOrErrorText`
 
 #### Scenario: A missing writer refuses the action
 - **WHEN** `Gate.Do` is called on a gate built with a nil writer
 - **THEN** `action` ran zero times and the status is `Unavailable` with message `audit trail unavailable`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDoFailsClosedWithoutWriter`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDoFailsClosedWithoutWriter`
 
 #### Scenario: A timed-out audit write refuses the action
 - **WHEN** the writer blocks until the context deadline of 50ms expires
 - **THEN** `Do` returns `Unavailable` within 500ms and `action` ran zero times
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDoFailsClosedOnTimeout`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDoFailsClosedOnTimeout`
 
 #### Scenario: Without a caller deadline the write is bounded by 2s
 - **WHEN** the context has no deadline and the writer blocks until its context ends
 - **THEN** `Do` returns `Unavailable` within 2.5s and `action` ran zero times
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDoBoundsWriteWithoutCallerDeadline`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDoBoundsWriteWithoutCallerDeadline`
 
 #### Scenario: An action error is returned as is
 - **WHEN** the audit write succeeds and `action` returns `status.Error(codes.PermissionDenied, "missing scope")`
 - **THEN** `Do` returns that error with code `PermissionDenied`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDoReturnsActionErrorUnchanged`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDoReturnsActionErrorUnchanged`
 
 #### Scenario: Strict ENV requires the audit address
 - **WHEN** settings embedding `Runtime` and `config.Audit` load with `ENV=prod` and `UPSTREAM_AUDIT_ADDR` unset or empty, and again with `ENV=local`
 - **THEN** the first two `Load` calls return an error naming `UPSTREAM_AUDIT_ADDR` and the `local` one succeeds with an empty address
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestStrictEnvRequiresAuditAddr`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestStrictEnvRequiresAuditAddr`
 
 #### Scenario: Dial attaches a service principal
 - **WHEN** a client made with `auditx.Dial(cfg, "team-order", "audit.write")` calls a test server
 - **THEN** the server sees principal type `service`, id `team-order` and scope `audit.write`, and a dial with an empty address returns a nil connection and no error
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/auditx` `TestDialSendsServicePrincipal`
+- **VERIFIED BY**: `packages/go/pkg/auditx` `TestDialSendsServicePrincipal`
 
 ### Requirement: Kafka consumers log a keyed key fingerprint, never the raw key
 
@@ -1030,47 +1030,47 @@ The SDK SHALL provide the settings group `config.MockData` with variable `MOCK_D
 #### Scenario: Handler failure logs the fingerprint and not the key
 - **WHEN** the handler fails on attempt 1 of 3 for key `seller-123` and the fingerprinter secret is `s3cret`
 - **THEN** the log record carries `key_fp` equal to the first 12 hex of HMAC-SHA256(`s3cret`, `seller-123`) and the whole captured output does not contain `seller-123`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestHandlerFailureLogsKeyFingerprint`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestHandlerFailureLogsKeyFingerprint`
 
 #### Scenario: Dead-letter logs carry the fingerprint and the DLQ key is unchanged
 - **WHEN** the handler fails all attempts for key `seller-123` and the DLQ publish succeeds
 - **THEN** the "record dead-lettered" log carries `key_fp` and no `key` attribute, and the DLQ record key equals the bytes `seller-123`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestDeadLetterLogsFingerprintKeepsDLQKey`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestDeadLetterLogsFingerprintKeepsDLQKey`
 
 #### Scenario: A failed dead-letter write still logs only the fingerprint
 - **WHEN** the handler exhausts its attempts and the DLQ publish fails
 - **THEN** the returned error and every log record do not contain `seller-123`, and the offset is not committed
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestDeadLetterFailureLogsFingerprintOffsetHeld`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestDeadLetterFailureLogsFingerprintOffsetHeld`
 
 #### Scenario: Error text embedding the key is scrubbed in logs and the DLQ header
 - **WHEN** the handler returns `fmt.Errorf("user seller-123: %w", errBoom)` for key `seller-123` and the record is dead-lettered
 - **THEN** the log `err` attribute and the `dlq-error` header equal `user [key_fp:<fp>]: boom` and contain no `seller-123`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestErrorTextIsScrubbedOfKey`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestErrorTextIsScrubbedOfKey`
 
 #### Scenario: The batch consumer scrubs every key of the batch
 - **WHEN** a batch handler fails with error text containing the keys `a-1` and `b-2` of two records
 - **THEN** the logged text contains neither key and carries one `key_fp` per record
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestBatchLogsFingerprintsOnly`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestBatchLogsFingerprintsOnly`
 
 #### Scenario: Fingerprints are 12 hex, stable per key and different across secrets
 - **WHEN** `Of` runs twice for one key, once for another key (also a 200-byte key and a nil key), and once for the first key under a second secret
 - **THEN** every result matches `^[0-9a-f]{12}$`, the first two are equal, the others differ, and the nil key does not panic
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/kafkax` `TestFingerprintFormatStableAndKeyed`
+- **VERIFIED BY**: `packages/go/pkg/kafkax` `TestFingerprintFormatStableAndKeyed`
 
 #### Scenario: An empty secret is refused
 - **WHEN** `NewFingerprinter("")` runs
 - **THEN** it returns an error
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/kafkax` `TestNewFingerprinterRejectsEmptySecret`
+- **VERIFIED BY**: `packages/go/pkg/kafkax` `TestNewFingerprinterRejectsEmptySecret`
 
 #### Scenario: Strict ENV requires the secret and local has a default
 - **WHEN** settings embedding `Runtime` and `config.LogKeyFP` load with `ENV=prod` and `LOG_KEY_FP_SECRET` unset or empty, and with `ENV=local`
 - **THEN** the first two `Load` calls return an error naming `LOG_KEY_FP_SECRET` and `local` succeeds with a non-empty secret
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestStrictEnvRequiresLogKeyFPSecret`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestStrictEnvRequiresLogKeyFPSecret`
 
 #### Scenario: Without a configured fingerprinter the key is still not logged
 - **WHEN** a consumer is built with `KeyFP` nil and the handler fails for key `seller-123`
 - **THEN** the log carries a 12-hex `key_fp`, not an unkeyed SHA-256 of the key, and no `seller-123`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestNilFingerprinterUsesRandomSecret`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestNilFingerprinterUsesRandomSecret`
 
 ### Requirement: Unique violations map to AlreadyExists
 
@@ -1079,27 +1079,27 @@ The SDK SHALL provide the settings group `config.MockData` with variable `MOCK_D
 #### Scenario: A unique violation becomes AlreadyExists
 - **WHEN** `grpcx.Status` receives `fmt.Errorf("insert voucher: %w", &pgconn.PgError{Code: "23505", ConstraintName: "vouchers_code_key"})`
 - **THEN** the code is `AlreadyExists` and the message is `already exists`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusMapsUniqueViolationToAlreadyExists`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusMapsUniqueViolationToAlreadyExists`
 
 #### Scenario: Constraint detail does not reach the caller
 - **WHEN** the `PgError` carries `Detail: "Key (code)=(SAVE10) already exists."`
 - **THEN** the status message does not contain `SAVE10` or `vouchers_code_key`, and the log record contains the constraint name
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusUniqueViolationHidesDetail`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusUniqueViolationHidesDetail`
 
 #### Scenario: A service rule wins over the built-in mapping
 - **WHEN** the error wraps both a table sentinel with `Rule{Code: FailedPrecondition}` and a 23505 `PgError`
 - **THEN** the code is `FailedPrecondition`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusRuleBeatsUniqueViolation`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusRuleBeatsUniqueViolation`
 
 #### Scenario: Other database errors stay internal
 - **WHEN** the error wraps a `PgError` with SQLSTATE `23503` (foreign key violation)
 - **THEN** the code is `Internal` and the message is `internal error`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusOtherPgErrorsStayInternal`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusOtherPgErrorsStayInternal`
 
 #### Scenario: An existing gRPC status passes through before the mapping
 - **WHEN** the error is `status.Error(codes.PermissionDenied, "missing scope")`
 - **THEN** the code stays `PermissionDenied` and the message stays `missing scope`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusGRPCStatusBeatsUniqueViolation`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusGRPCStatusBeatsUniqueViolation`
 
 ### Requirement: The shared service chart can probe liveness on the liveness health service
 
@@ -1138,7 +1138,7 @@ The request-id interceptor SHALL reuse an incoming `x-request-id` of at most 128
 #### Scenario: A panicking handler returns Internal and the server keeps serving
 - **WHEN** a handler panics
 - **THEN** the caller receives `codes.Internal` and a following call succeeds
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestRecoveryKeepsServing`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestRecoveryKeepsServing`
 
 #### Scenario: Request id round-trips
 - **WHEN** a call sends `x-request-id=abc`
@@ -1177,7 +1177,7 @@ A panic raised by a `consume.Handler` or `consume.BatchHandler` SHALL be recover
 #### Scenario: A panicking record is dead-lettered and the consumer continues
 - **WHEN** the handler panics on one record and succeeds on the next
 - **THEN** the first record is on the DLQ topic with an `error` header that mentions a panic, the handler was called once for it, and the next record is handled
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestHandlerPanicIsDeadLettered`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestHandlerPanicIsDeadLettered`
 
 #### Scenario: A panicking batch is dead-lettered
 - **WHEN** a batch handler panics
@@ -1191,7 +1191,7 @@ A panic raised by a `consume.Handler` or `consume.BatchHandler` SHALL be recover
 #### Scenario: Dead-lettered records return to their source topic
 - **WHEN** two records were dead-lettered from topic `orders` and `Redrive` runs on the dead-letter topic
 - **THEN** both are on `orders` with their original key and value and no `dlq-` header, the report says Read 2, Republished 2, and a second run republishes nothing
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestRedriveReturnsRecordsToSourceTopic` (testkit Redpanda)
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestRedriveReturnsRecordsToSourceTopic` (testkit Redpanda)
 
 #### Scenario: Dry run changes nothing
 - **WHEN** `Redrive` runs with `DryRun: true`
@@ -1215,7 +1215,7 @@ A panic in the function given to `lifecycle.Every` SHALL be recovered, logged at
 #### Scenario: A panicking periodic task keeps ticking
 - **WHEN** the function given to `Every` panics on its first call and succeeds afterwards
 - **THEN** it is called again at the next tick and the component does not exit
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/lifecycle` `TestEveryRecoversPanicAndKeepsTicking`
+- **VERIFIED BY**: `packages/go/pkg/lifecycle` `TestEveryRecoversPanicAndKeepsTicking`
 
 #### Scenario: A panicking component shuts the service down in order
 - **WHEN** one of two components panics in `Run`
@@ -1229,7 +1229,7 @@ A panic in the function given to `lifecycle.Every` SHALL be recovered, logged at
 #### Scenario: A parked row shows up in the gauge
 - **WHEN** one row is parked and one is pending, and the meter is collected
 - **THEN** `outbox.rows` reports 1 for `state=parked` and 1 for `state=pending`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/outbox` `TestRowsGaugeReportsParkedAndPending` (testkit Postgres)
+- **VERIFIED BY**: `packages/go/pkg/outbox` `TestRowsGaugeReportsParkedAndPending` (testkit Postgres)
 
 #### Scenario: The relayer registers and unregisters the gauge
 - **WHEN** `Relayer.Run` is started with a test meter and then its context is cancelled
@@ -1248,7 +1248,7 @@ A panic in the function given to `lifecycle.Every` SHALL be recovered, logged at
 #### Scenario: A mistyped environment fails the load
 - **WHEN** a struct embedding `config.Runtime` is loaded with `ENV=prd`
 - **THEN** `Load` returns an error that contains `prd` and `production`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/config` `TestRuntimeRejectsUnknownEnv`
+- **VERIFIED BY**: `packages/go/pkg/config` `TestRuntimeRejectsUnknownEnv`
 
 #### Scenario: Every known environment loads
 - **WHEN** it is loaded with each of `local`, `test`, `staging`, `stage`, `prod`, `production`
@@ -1262,4 +1262,4 @@ The Go service template SHALL pass `lifecycle.Options` a `ShutdownGrace` of the 
 #### Scenario: Template shutdown budget exceeds the gRPC drain
 - **WHEN** the template's `internal/app/app.go` is read
 - **THEN** its `lifecycle.Options` sets `ShutdownGrace` to `s.ShutdownGrace + 2*closeGrace` and sets `CloseGrace`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateShutdownBudgetLeavesTimeForClosers`
+- **VERIFIED BY**: `packages/go` `TestTemplateShutdownBudgetLeavesTimeForClosers`

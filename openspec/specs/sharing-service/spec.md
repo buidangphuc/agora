@@ -188,7 +188,7 @@ team-sharing SHALL store every share link in Postgres. `config.Load` SHALL retur
 
 ### Requirement: The service consumes the tagged SDK and the shared build files
 
-`team-sharing/go.mod` SHALL contain exactly one `require` for `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL pin golangci-lint as a `tool` directive, SHALL NOT contain a `replace` directive, and the repository SHALL NOT contain `team-sharing/third_party`, `team-sharing/make` or `team-sharing/.golangci.yml`. `team-sharing/Makefile` SHALL include `../platform-core/make/go-service.mk` and pass `LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error.
+`team-sharing/go.mod` SHALL contain exactly one `require` for `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL pin golangci-lint as a `tool` directive, SHALL NOT contain a `replace` directive, and the repository SHALL NOT contain `team-sharing/third_party`, `team-sharing/make` or `team-sharing/.golangci.yml`. `team-sharing/Makefile` SHALL include `../platform-core/make/go-service.mk` and pass `LINT_CONFIG := ../packages/go/.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error.
 
 #### Scenario: go.mod requires the tag without replace
 - **WHEN** `team-sharing/go.mod` is parsed

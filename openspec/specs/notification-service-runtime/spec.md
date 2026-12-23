@@ -21,7 +21,7 @@ TBD - created by archiving change notification-go-sdk-v1. Update Purpose after a
 
 #### Scenario: The Makefile reuses the shared targets
 - **WHEN** the `Makefile` is read
-- **THEN** it sets `SERVICE := team-notification` and `GRPC_PORT := 50058`, includes `../platform-core/make/go-service.mk`, sets `LINT_CONFIG` to `../platform-core/packages/go-sdk/.golangci.yml`, and no `.golangci.yml` or `go-service.mk` copy exists in the service
+- **THEN** it sets `SERVICE := team-notification` and `GRPC_PORT := 50058`, includes `../platform-core/make/go-service.mk`, sets `LINT_CONFIG` to `../packages/go/.golangci.yml`, and no `.golangci.yml` or `go-service.mk` copy exists in the service
 - **VERIFIED BY**: team-notification `internal/app` `TestMakefileIncludesSharedGoServiceMk`
 
 ### Requirement: Settings load from the environment with no dependency enable flags

@@ -9,7 +9,7 @@ When the matching rule has a `Reason`, the status SHALL carry exactly one `googl
 #### Scenario: Rule message replaces wrapped error text
 - **WHEN** `fmt.Errorf("listing 7: %w", ErrNotFound)` matches `Rule{Target: ErrNotFound, Code: NotFound, Message: "not_found"}`
 - **THEN** the status is NotFound with message `not_found`
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusUsesRuleMessage`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusUsesRuleMessage`
 
 #### Scenario: A rule without message sends the sentinel text, not the chain
 - **WHEN** the same error matches `Rule{Target: ErrNotFound, Code: NotFound}`
@@ -54,19 +54,19 @@ When the matching rule has a `Reason`, the status SHALL carry exactly one `googl
 #### Scenario: A rule with a reason attaches ErrorInfo
 - **WHEN** a handler returns `grpcx.Status` of an error that matches `Rule{Target: ErrTaken, Code: FailedPrecondition, Message: "price changed", Reason: "PRICE_CHANGED", Domain: "team-order"}`
 - **THEN** the client receives FailedPrecondition with message `price changed` and one `google.rpc.ErrorInfo` detail with reason `PRICE_CHANGED`, domain `team-order` and no metadata
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusRuleWithReasonAttachesErrorInfo`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusRuleWithReasonAttachesErrorInfo`
 
 #### Scenario: A rule with a reason logs the hidden cause once
 - **WHEN** a call from principal `buyer-secret` fails with `fmt.Errorf("compare quote: %w", ErrTaken)`, which matches a rule with a reason, and the result passes through `grpcx.Status` a second time
 - **THEN** exactly one Info record holds the method, the code, the reason and `compare quote: name taken`, and no record holds the principal id or the payload
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusRuleWithReasonLogsCauseOnce`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusRuleWithReasonLogsCauseOnce`
 
 #### Scenario: A rule without a reason is unchanged
 - **WHEN** an error matches a rule that sets no `Reason`
 - **THEN** the status has the rule's code and message and no detail, and nothing is logged
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusRuleWithoutReasonIsUnchanged`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusRuleWithoutReasonIsUnchanged`
 
 #### Scenario: A half-set reason is rejected
 - **WHEN** `NewErrorTable` receives a rule with a `Reason` and no `Domain`, or a `Domain` and no `Reason`
 - **THEN** it returns an error
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestNewErrorTableRejectsHalfSetReason`
+- **VERIFIED BY**: `packages/go/pkg/grpcx` `TestNewErrorTableRejectsHalfSetReason`

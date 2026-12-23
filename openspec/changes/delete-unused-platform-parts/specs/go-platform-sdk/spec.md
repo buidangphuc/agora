@@ -2,36 +2,36 @@
 
 ### Requirement: Services require the SDK at a git tag
 
-The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK and its examples SHALL use it. A release SHALL be a git tag `platform-core/packages/go-sdk/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the same latest release. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
+The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK and its examples SHALL use it. A release SHALL be a git tag `packages/go/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the same latest release. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
 
 #### Scenario: Module path and imports use the fetchable path
-- **WHEN** the SDK `go.mod` and every `.go` file under `platform-core/packages/go-sdk` are read
+- **WHEN** the SDK `go.mod` and every `.go` file under `packages/go` are read
 - **THEN** the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestModulePathIsFetchable`
+- **VERIFIED BY**: `packages/go` `TestModulePathIsFetchable`
 
 #### Scenario: Changelog names the release
 - **WHEN** the first release heading of `CHANGELOG.md` and the version line of `README.md` are read
 - **THEN** both name the latest release
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestReleaseVersionIsDocumented`
+- **VERIFIED BY**: `packages/go` `TestReleaseVersionIsDocumented`
 
 #### Scenario: Vendoring tooling is gone
 - **WHEN** the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up
 - **THEN** none exists and no workflow or `ci_local.sh` references them, otherwise the test fails
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestVendoringToolingIsRemoved`
+- **VERIFIED BY**: `packages/go` `TestVendoringToolingIsRemoved`
 
 ### Requirement: The make rules and the lint configuration have one copy
 
-The root `Makefile` and `platform-core/packages/go-sdk/.golangci.yml` SHALL be the only copies of the make rules and the lint configuration of the Go units. A target that works on one unit SHALL take it as `UNIT=<directory>` and SHALL fail when `UNIT` is missing or is not a Go module. A Go unit SHALL NOT hold a `Makefile`, a `go-service.mk` or a `.golangci.yml`. The root `Makefile` SHALL also hold the gate of the proto contract and of the provisioned dashboards. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
+The root `Makefile` and `packages/go/.golangci.yml` SHALL be the only copies of the make rules and the lint configuration of the Go units. A target that works on one unit SHALL take it as `UNIT=<directory>` and SHALL fail when `UNIT` is missing or is not a Go module. A Go unit SHALL NOT hold a `Makefile`, a `go-service.mk` or a `.golangci.yml`. The root `Makefile` SHALL also hold the gate of the proto contract and of the provisioned dashboards. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
 
 #### Scenario: Shared lint file has no service-local block and one prefix
 - **WHEN** `.golangci.yml` is parsed
 - **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestSharedLintConfigIsServiceNeutral`
+- **VERIFIED BY**: `packages/go` `TestSharedLintConfigIsServiceNeutral`
 
 #### Scenario: Service exclusions are path-scoped
 - **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
 - **THEN** each carries a `path` that starts with `team-`, and a rule without a `path` does not name a service
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestServiceExclusionsArePathScoped`
+- **VERIFIED BY**: `packages/go` `TestServiceExclusionsArePathScoped`
 
 #### Scenario: A unit target without a Go unit is refused
 - **WHEN** a unit target such as `check` runs without `UNIT`, and then with `UNIT=no-such-unit`

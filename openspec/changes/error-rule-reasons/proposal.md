@@ -22,7 +22,7 @@ none
 
 ## Impact
 
-- `platform-core/packages/go-sdk/pkg/grpcx`, the SDK `README.md`, `CHANGELOG.md`, release tests and `go.mod`
+- `packages/go/pkg/grpcx`, the SDK `README.md`, `CHANGELOG.md`, release tests and `go.mod`
   (`google.golang.org/genproto/googleapis/rpc` moves from indirect to direct at the same version).
 - `platform-core/FEATURES.yaml`: four not-testable entries that name the unit tests.
 - No service changes until it requires the `v1.2.0` tag.

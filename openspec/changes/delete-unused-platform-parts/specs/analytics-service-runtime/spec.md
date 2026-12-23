@@ -2,7 +2,7 @@
 
 ### Requirement: team-analytics uses the shared make and lint files and runs from the root stack
 
-The root `Makefile` SHALL run the gate of the service with `UNIT=team-analytics`, use `consumer` as its default binary and lint with `platform-core/packages/go-sdk/.golangci.yml`. The service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The service SHALL NOT have a compose file of its own; it runs from the root stack.
+The root `Makefile` SHALL run the gate of the service with `UNIT=team-analytics`, use `consumer` as its default binary and lint with `packages/go/.golangci.yml`. The service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The service SHALL NOT have a compose file of its own; it runs from the root stack.
 
 #### Scenario: The Makefile references the shared files
 - **WHEN** the files of `team-analytics` are listed and the root `Makefile` is read

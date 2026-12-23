@@ -248,7 +248,7 @@ The service SHALL log through `logx` (JSON, `service=team-audit`, principal and 
 
 ### Requirement: team-audit builds on a tagged go-sdk release with the ADR-0016 layout
 
-`team-audit/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint as a `tool` directive. The repo SHALL contain no `third_party` directory. The code SHALL be laid out as `cmd/server/main.go`, `internal/app`, `internal/config`, `internal/rpc`, `internal/audit` and `internal/store`; the packages `internal/handler`, `internal/service`, `internal/repository`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist. `internal/audit` SHALL NOT import `google.golang.org/grpc` or generated code. The `Makefile` SHALL include `../platform-core/make/go-service.mk` and lint with `../platform-core/packages/go-sdk/.golangci.yml`.
+`team-audit/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint as a `tool` directive. The repo SHALL contain no `third_party` directory. The code SHALL be laid out as `cmd/server/main.go`, `internal/app`, `internal/config`, `internal/rpc`, `internal/audit` and `internal/store`; the packages `internal/handler`, `internal/service`, `internal/repository`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist. `internal/audit` SHALL NOT import `google.golang.org/grpc` or generated code. The `Makefile` SHALL include `../platform-core/make/go-service.mk` and lint with `../packages/go/.golangci.yml`.
 
 #### Scenario: The module requires a tagged SDK release
 - **WHEN** the layout test reads `go.mod`
@@ -262,7 +262,7 @@ The service SHALL log through `logx` (JSON, `service=team-audit`, principal and 
 
 #### Scenario: The Makefile uses the shared files without copies
 - **WHEN** the layout test reads `Makefile` and lists the repo root
-- **THEN** the Makefile includes `../platform-core/make/go-service.mk`, names `LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml`, and no `.golangci.yml` or `go-service.mk` file exists under `team-audit`
+- **THEN** the Makefile includes `../platform-core/make/go-service.mk`, names `LINT_CONFIG := ../packages/go/.golangci.yml`, and no `.golangci.yml` or `go-service.mk` file exists under `team-audit`
 - **VERIFIED BY**: team-audit `internal/app` `TestMakefileUsesSharedFiles`
 
 ### Requirement: Audit event ids are full UUIDs

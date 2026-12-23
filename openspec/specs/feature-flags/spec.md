@@ -61,13 +61,13 @@ representative service.
 - **THEN** its bootstrap constructs an OpenFeature client with the Flipt provider, the client
   is available to handlers, and the provider maintains an in-memory flag snapshot streamed
   from Flipt (no per-evaluation round-trip)
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/flags/flags_test.go` `TestNewWithProviderEvaluates`
+- **VERIFIED BY**: `packages/go/pkg/flags/flags_test.go` `TestNewWithProviderEvaluates`
 
 #### Scenario: The flag client shuts down cleanly
 
 - **WHEN** `team-order` shuts down
 - **THEN** the OpenFeature provider / Flipt stream is closed as part of resource teardown
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/flags/flags_test.go` `TestCloseKeepsOtherClientWorking`
+- **VERIFIED BY**: `packages/go/pkg/flags/flags_test.go` `TestCloseKeepsOtherClientWorking`
 
 ### Requirement: OpenFeature + Flipt provider is wired into the frontend, server-side only
 

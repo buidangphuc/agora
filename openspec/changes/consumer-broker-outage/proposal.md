@@ -25,7 +25,7 @@ none
 
 ## Impact
 
-- `platform-core/packages/go-sdk/pkg/consume`, the SDK `README.md` and `CHANGELOG.md` ("Unreleased").
+- `packages/go/pkg/consume`, the SDK `README.md` and `CHANGELOG.md` ("Unreleased").
 - `platform-core/FEATURES.yaml`: not-testable entries that name the tests.
 - Services get the fix when they build against the SDK source of the root module. No tag is cut for it.
 - The outbox relayer needs no change: `Run` never returns on a publish or database error, and transient errors never park a row.

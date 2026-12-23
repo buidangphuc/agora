@@ -21,11 +21,11 @@ The `team-analytics` module SHALL require `github.com/buidangphuc/agora/platform
 
 ### Requirement: The Makefile uses the shared service makefile and lint config
 
-The `Makefile` SHALL include `../platform-core/make/go-service.mk` and set `LINT_CONFIG` to `../platform-core/packages/go-sdk/.golangci.yml` without a service-local copy of either file, and the standalone compose file SHALL load under a local `ENV`.
+The `Makefile` SHALL include `../platform-core/make/go-service.mk` and set `LINT_CONFIG` to `../packages/go/.golangci.yml` without a service-local copy of either file, and the standalone compose file SHALL load under a local `ENV`.
 
 #### Scenario: The Makefile references the shared files
 - **WHEN** the `Makefile` is read
-- **THEN** it contains `include ../platform-core/make/go-service.mk` and `LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml`, and sets `SERVICE`, `GRPC_PORT` and `BINARIES` to `consumer ga4-relay ga4import`
+- **THEN** it contains `include ../platform-core/make/go-service.mk` and `LINT_CONFIG := ../packages/go/.golangci.yml`, and sets `SERVICE`, `GRPC_PORT` and `BINARIES` to `consumer ga4-relay ga4import`
 - **VERIFIED BY**: team-analytics `internal/app` `TestMakefileReferencesSharedFiles`
 
 #### Scenario: The standalone compose file boots under a local ENV

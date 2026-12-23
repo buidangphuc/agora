@@ -7,52 +7,52 @@
 #### Scenario: The broker stops between handling and commit
 - **WHEN** a consumer or a batch consumer has handled a record and the broker stops before the offset is committed, for longer than one commit attempt may take
 - **THEN** `Run` does not return, `Check` fails during the outage, and after the broker is back the offset is committed, the next record is handled and `Check` passes
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestBrokerStoppedBetweenHandlingAndCommit`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestBrokerStoppedBetweenHandlingAndCommit`
 
 #### Scenario: A commit retry does not run the handler again
 - **WHEN** the commit of a fetch fails twice with a transient broker error and then succeeds
 - **THEN** the same offsets are sent three times with a doubling delay, the handler ran once per record, and rebalances are allowed only after the commit
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestTransientCommitErrorIsRetriedWithoutHandlingAgain`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestTransientCommitErrorIsRetriedWithoutHandlingAgain`
 
 #### Scenario: A transient dead-letter failure is retried
 - **WHEN** a record fails permanently and the DLQ produce times out twice before it succeeds
 - **THEN** the record is on the DLQ once, its offset is committed and `Run` goes on
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestTransientDeadLetterErrorIsRetried`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestTransientDeadLetterErrorIsRetried`
 
 #### Scenario: Shutdown ends a commit retry
 - **WHEN** the context ends while a commit is retried
 - **THEN** `Run` returns nil and rebalances are allowed
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestContextEndStopsTheCommitRetry`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestContextEndStopsTheCommitRetry`
 
 #### Scenario: An error that no retry can fix ends the consumer
 - **WHEN** a commit or a DLQ produce fails with an authorization error, an oversized record or a closed client
 - **THEN** `Run` returns that error at the first attempt
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestErrorsNoRetryCanFixStayFatal`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestErrorsNoRetryCanFixStayFatal`
 
 #### Scenario: A broker outage while idle is reported and survived
 - **WHEN** the broker stops while the consumer waits for records
 - **THEN** `Check` fails, `Run` goes on without a busy loop, and a record produced after the outage is handled and committed
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestBrokerStoppedWhileIdle`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestBrokerStoppedWhileIdle`
 
 #### Scenario: Check reports a failing fetch but not a rebalance
 - **WHEN** a poll reports an authorization error, or a lost generation
 - **THEN** `Check` fails for 30 s after the authorization error and passes after the lost generation
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCheckReportsBrokerState`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestCheckReportsBrokerState`
 
 #### Scenario: A commit for a deleted topic does not block the other topics
 - **WHEN** a consumer reads two topics and one of them is deleted between handling and commit
 - **THEN** the commit for the deleted topic is given up after 20 s, `Run` does not return, and records of the other topic are handled and committed
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCommitForADeletedTopicIsDropped`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestCommitForADeletedTopicIsDropped`
 
 #### Scenario: A commit for an unknown topic is retried for a bounded time
 - **WHEN** every commit fails with an unknown topic error, or only the first two do
 - **THEN** in the first case the commit is dropped after 20 s of the consumer's clock with one ERROR record and `Check` passes, and in the second the third commit succeeds
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCommitForAnUnknownTopicIsRetriedForABoundedTime`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestCommitForAnUnknownTopicIsRetriedForABoundedTime`
 
 #### Scenario: A write that keeps failing is logged at ERROR
 - **WHEN** a commit fails 12 times with a transient broker error and then succeeds
 - **THEN** the first 10 failures are logged at WARN and the last 2 at ERROR
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestLastingWriteFailureIsLoggedAtError`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestLastingWriteFailureIsLoggedAtError`
 
 ## MODIFIED Requirements
 
@@ -63,7 +63,7 @@
 #### Scenario: Poison record goes to the DLQ and the offset moves on
 - **WHEN** the handler returns `consume.Permanent(err)` for one record
 - **THEN** the record is on the DLQ topic with an `error` header, it is not retried, and the next record is handled
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestPermanentErrorGoesToDLQ` (testkit Redpanda)
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestPermanentErrorGoesToDLQ` (testkit Redpanda)
 
 #### Scenario: DLQ failure stops without committing
 - **WHEN** handling fails and the DLQ produce also fails with an error that is not a transient broker error
@@ -73,7 +73,7 @@
 #### Scenario: A transient failure shorter than the budget is not dead-lettered
 - **WHEN** a consumer built with zero `MaxAttempts` and zero `RetryBudget` handles a record whose handler fails with a plain error for 2 minutes of the consumer's clock and then succeeds
 - **THEN** the record is handled, nothing is produced to the DLQ topic, and the delays between attempts never exceed 30 s
-- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestDefaultBudgetOutlastsTransientFailure`
+- **VERIFIED BY**: `packages/go/pkg/consume` `TestDefaultBudgetOutlastsTransientFailure`
 
 #### Scenario: A failure longer than the budget is dead-lettered
 - **WHEN** the same consumer handles a record whose handler keeps failing with a plain error

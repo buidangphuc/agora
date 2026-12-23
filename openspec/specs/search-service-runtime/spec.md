@@ -422,7 +422,7 @@ On context cancel `app.RunIndexer` SHALL stop the consumer and the tombstone tic
 
 ### Requirement: team-search is built from the tagged SDK and ships both binaries
 
-`team-search/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint with a `tool` directive. The repository SHALL contain no `third_party` directory. The `Makefile` SHALL include `../platform-core/make/go-service.mk` and the lint config `../platform-core/packages/go-sdk/.golangci.yml` by reference. The image SHALL contain `/server` and `/indexer`, with entrypoint `/server`.
+`team-search/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint with a `tool` directive. The repository SHALL contain no `third_party` directory. The `Makefile` SHALL include `../platform-core/make/go-service.mk` and the lint config `../packages/go/.golangci.yml` by reference. The image SHALL contain `/server` and `/indexer`, with entrypoint `/server`.
 
 #### Scenario: go.mod requires the tag without a replace
 
