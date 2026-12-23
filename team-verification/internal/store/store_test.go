@@ -16,7 +16,6 @@ import (
 
 	"github.com/buidangphuc/team-verification/internal/store"
 	"github.com/buidangphuc/team-verification/internal/store/storetest"
-	"github.com/buidangphuc/team-verification/migrations"
 )
 
 var (
@@ -27,7 +26,7 @@ var (
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	pool, err := postgres.Open(context.Background(), config.Postgres{URL: url, MaxConns: 5})

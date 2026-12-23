@@ -62,13 +62,7 @@ func TestMigrationsAreEmbeddedUnderInternalStore(t *testing.T) {
 		names = append(names, e.Name())
 	}
 	sort.Strings(names)
-	want := []string{
-		"001_create_notifications.up.sql",
-		"002_alert_subscriptions.down.sql", "002_alert_subscriptions.up.sql",
-		"003_notification_prefs.down.sql", "003_notification_prefs.up.sql",
-		"004_consumer_state.down.sql", "004_consumer_state.up.sql",
-		"005_low_stock_state.down.sql", "005_low_stock_state.up.sql",
-	}
+	want := []string{"0001_init.down.sql", "0001_init.up.sql"}
 	if fmt.Sprint(names) != fmt.Sprint(want) {
 		t.Fatalf("embedded migrations = %v, want %v", names, want)
 	}

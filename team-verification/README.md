@@ -63,12 +63,12 @@ a superseded submission 90 days after `superseded_at`, are deleted from storage 
 Database `verification_db` (role `verification_svc`), table `kyc_submissions`:
 `id`, `user_id`, `doc_type`, `doc_ref`, `status` (`PENDING|VERIFIED|REJECTED`, CHECK),
 `reviewed_at`, `created_at`, `reason_code`, `superseded_at`; plus `kyc_upload_grants` and
-`kyc_documents` (migration `002_kyc_documents`). A user may have many submissions. Index
+`kyc_documents`. A user may have many submissions. Index
 `idx_kyc_submissions_user_id (user_id, created_at DESC)` serves the latest-submission lookup.
 
-Migrations: `migrations/001_create_kyc_submissions.{up,down}.sql`, `migrations/002_kyc_documents.{up,down}.sql` (golang-migrate). In compose
-they run via the one-shot `team-verification-migrate` job, which the service depends on.
-The binary embeds the migrations: `server migrate up` (reads `DATABASE_URL`) applies them and exits. `app.Run` never migrates.
+One initial migration: `internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate). In compose
+it runs via the one-shot `team-verification-migrate` job, which the service depends on.
+The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and exits. `app.Run` never migrates.
 
 ## Configuration
 

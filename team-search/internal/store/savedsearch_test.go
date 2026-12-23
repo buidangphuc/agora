@@ -11,13 +11,12 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 	"github.com/buidangphuc/team-search/internal/store"
-	"github.com/buidangphuc/team-search/migrations"
 )
 
 func migratedDSN(t *testing.T) string {
 	t.Helper()
 	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(t.Context(), dsn, migrations.FS); err != nil {
+	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	return dsn

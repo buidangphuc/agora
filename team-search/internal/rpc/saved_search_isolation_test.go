@@ -13,13 +13,12 @@ import (
 	searchv1 "github.com/buidangphuc/team-search/generated/platform/search/v1"
 	"github.com/buidangphuc/team-search/internal/rpc"
 	"github.com/buidangphuc/team-search/internal/store"
-	"github.com/buidangphuc/team-search/migrations"
 )
 
 func migratedPool(t *testing.T) (string, *pgxpool.Pool) {
 	t.Helper()
 	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(t.Context(), dsn, migrations.FS); err != nil {
+	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	pool, err := pgxpool.New(t.Context(), dsn)

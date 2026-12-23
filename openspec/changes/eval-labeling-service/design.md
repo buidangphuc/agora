@@ -57,6 +57,8 @@ slice implements it unchanged.
 - 2026-12-16 (human): `metadata.context` is dropped: team-ai does not export it, and team-eval and the judges read the grounding
   facts from `output.cards`. A trace without `metadata.context` is snapshotted and batched with an empty `context` (the
   `BlindTask.context` field stays in the contract and is empty for assistant traces) (EL-11).
+- 2026-12-23 (track D): the team-eval migrations `0001` to `0014` named in this change are folded into one file,
+  `team-eval/internal/store/migrations/0001_init.{up,down}.sql`, with the same schema, grants and roles.
 - 2026-12-15 (human, Copilot review on `0002_eval_schema.up.sql`): `eval_dash.judge_human_agreement` is recreated by a new
   migration (`0011`, 0002 untouched) on the same eligible, reliability-weighted consensus per trace and criterion as
   `GetJudgeAgreement`, bucketed by UTC trace day like the API; column names, types and the `eval_ro` grant are unchanged.
