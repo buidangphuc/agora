@@ -1,10 +1,10 @@
 @notification @chat
 Feature: Notification delivery hardening
-  Chat notifications name the sender, and team-notification keeps its state in
+  Chat notifications name the sender, and notification keeps its state in
   Postgres, so a restart neither loses the price baseline nor re-notifies.
 
-  # team-chat publishes chat.events through its outbox with the thread's seller_id;
-  # team-notification names the sender via team-domain (shop) or team-identity (user).
+  # chat publishes chat.events through its outbox with the thread's seller_id;
+  # notification names the sender via listing (shop) or identity (user).
   @buyer @seller @needsBuyer @needsSeller @needsListing @needsAddress @needsOrder
   Scenario: A seller reply names the shop
     Given the seller sets the shop display name to "Nhà Sách An Nhiên"

@@ -382,7 +382,7 @@ func TestBootWithoutCollectorWhenOTelOff(t *testing.T) {
 	// scenario: Boot with telemetry off and no collector
 	url := migratedSchema(t)
 	s := settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url})
-	s.OTel = sdkconfig.OTel{Enabled: false, Endpoint: "127.0.0.1:1", ServiceName: "team-referral"}
+	s.OTel = sdkconfig.OTel{Enabled: false, Endpoint: "127.0.0.1:1", ServiceName: "referral"}
 	r := startApp(t, s)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

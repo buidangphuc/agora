@@ -78,7 +78,7 @@ func releaseScenario(t *testing.T, fail func(attempt int) error, opts ...order.O
 func TestCompensationReleaseRetriesUnavailableOnce(t *testing.T) {
 	r, c := releaseScenario(t, func(attempt int) error {
 		if attempt == 1 {
-			return status.Error(codes.Unavailable, "team-domain restarting")
+			return status.Error(codes.Unavailable, "listing restarting")
 		}
 		return nil
 	}, order.WithReleaseRetry(time.Second, 3, time.Millisecond))
@@ -95,7 +95,7 @@ func TestCompensationReleaseRetriesUnavailableOnce(t *testing.T) {
 }
 
 func TestCompensationReleaseParksAfterThreeFailures(t *testing.T) {
-	r, c := releaseScenario(t, func(int) error { return status.Error(codes.Unavailable, "team-domain down") })
+	r, c := releaseScenario(t, func(int) error { return status.Error(codes.Unavailable, "listing down") })
 	res := lstAReservation(t, r)
 	if got := c.count(res.ID); got != 3 {
 		t.Fatalf("Three failed attempts park the reservation: ReleaseStock called %d times, want 3", got)
@@ -138,7 +138,7 @@ func TestCompensationReleaseDeadlineExceededIsRetried(t *testing.T) {
 }
 
 func TestWithReleaseRetryBoundsAttempts(t *testing.T) {
-	r, c := releaseScenario(t, func(int) error { return status.Error(codes.Unavailable, "team-domain down") },
+	r, c := releaseScenario(t, func(int) error { return status.Error(codes.Unavailable, "listing down") },
 		order.WithReleaseRetry(time.Second, 2, time.Millisecond))
 	res := lstAReservation(t, r)
 	if got := c.count(res.ID); got != 2 {

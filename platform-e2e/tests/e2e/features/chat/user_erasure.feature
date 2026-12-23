@@ -1,5 +1,5 @@
 @chat
-Feature: team-chat replaces an erased user's messages on UserErased
+Feature: chat replaces an erased user's messages on UserErased
   A UserErased event on identity.events replaces the text of every message the user sent with a
   placeholder, empties rich payloads, keeps the thread and the counterparty's messages and fixes the
   thread preview. The event is produced to the real topic; the counterparty reads the result through

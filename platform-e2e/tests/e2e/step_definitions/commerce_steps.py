@@ -2,7 +2,7 @@
 
 Covers security/promotion_access.feature, payment/mock_payment_gate.feature and ops/boot_guard_payment.feature. Everything runs
 black box through the gateway (Connect JSON) with real, distinct users; the boot-guard
-scenario starts the real team-payment image with ``docker run --rm`` and never touches
+scenario starts the real payment image with ``docker run --rm`` and never touches
 the running stack.
 """
 
@@ -289,9 +289,9 @@ def voucher_committed_once(world: World) -> None:
 
 
 # ── boot guard (black-box docker run) ────────────────────────────────────
-@when(parsers.parse('the team-payment image is started with ENV "{env}" and MOCK_DATA "{mock}"'))
+@when(parsers.parse('the payment image is started with ENV "{env}" and MOCK_DATA "{mock}"'))
 def start_payment_image(world: World, env: str, mock: str) -> None:
-    image = os.getenv("PAYMENT_BOOT_IMAGE", "agora-team-payment:local")
+    image = os.getenv("PAYMENT_BOOT_IMAGE", "agora-payment:local")
     cmd = [
         "docker", "run", "--rm",
         "-e", f"ENV={env}",

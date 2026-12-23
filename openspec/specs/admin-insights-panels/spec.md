@@ -39,7 +39,7 @@ The cockpit at `/admin/cockpit` SHALL show a placements panel built from `GetRec
 - **VERIFIED BY**: `team-frontend-admin/src/features/admin/insights/PlacementsPanel.test.tsx` "empty result shows the empty state"
 
 #### Scenario: Report service unavailable
-- **WHEN** team-analytics returns `UNAVAILABLE` or the call times out after 5 s
+- **WHEN** `analytics` returns `UNAVAILABLE` or the call times out after 5 s
 - **THEN** the panel shows "Tạm thời không có số liệu", renders no numbers, and the rest of the cockpit still renders
 - **VERIFIED BY**: `team-frontend-admin/src/features/admin/insights/PlacementsPanel.test.tsx` "unavailable shows a message without numbers"
 

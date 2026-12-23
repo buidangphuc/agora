@@ -176,7 +176,7 @@ func NewMux(clients *upstream.Clients, e *Edge, analytics events.AnalyticsPublis
 
 	// Real-time SSE Multiplexing & Cockpit Metrics (Golden Demo Spine).
 	// The cockpit handler is admin-gated; it queries Prometheus (fixed PromQL),
-	// team-analytics (admin RPCs) and Jaeger (fixed query) server-side and shapes
+	// the analytics service (admin RPCs) and Jaeger (fixed query) server-side and shapes
 	// the results — it never exposes raw upstream payloads to the browser.
 	mux.Handle("/api/events/live", e.edgeHTTP(NewSSEHandler(e, GlobalBroker), "/api/events/live", e.limiter, logger))
 	mux.Handle("/api/admin/metrics", e.edgeHTTP(NewCockpitHandler(e, cockpit, clients.AnalyticsQuery), "/api/admin/metrics", e.limiter, logger))

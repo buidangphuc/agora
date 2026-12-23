@@ -15,7 +15,7 @@ from tests.e2e.support import plp_support as p
 
 PROTO_FILE = "platform/order/v1/order.proto"
 SERVICE = "platform.order.v1.OrderService"
-SERVICE_ID = "service-team-promotion"
+SERVICE_ID = "service-promotion"
 READ_SCOPE = "order.read"
 
 

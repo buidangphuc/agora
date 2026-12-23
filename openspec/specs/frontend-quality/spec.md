@@ -56,7 +56,7 @@ that the correct gateway call is made, and that success and error results are sh
 
 ### Requirement: Server actions never show backend error text
 
-The server actions of the buyer and seller apps SHALL choose the text of an `order` refusal by `ErrorInfo.reason` of domain `order` and SHALL NOT decide anything on the message text of an `order` error. Any error without its own Vietnamese text SHALL be shown as "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại."; the backend message of an error SHALL NOT reach the user. Two error texts that the backend writes for users stay: the deletion blocker of `requestDeletionAction` and the Vietnamese refusal of `redeemReferralAction`. A voucher preview that answers `valid = false` is not an error: the cart voucher dialog and the checkout voucher fields SHALL keep showing its `reason` as team-promotion or `order` wrote it, except `inactive`, which has its own text; an empty `reason` in the cart voucher dialog shows "Mã giảm giá không hợp lệ.".
+The server actions of the buyer and seller apps SHALL choose the text of an `order` refusal by `ErrorInfo.reason` of domain `order` and SHALL NOT decide anything on the message text of an `order` error. Any error without its own Vietnamese text SHALL be shown as "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại."; the backend message of an error SHALL NOT reach the user. Two error texts that the backend writes for users stay: the deletion blocker of `requestDeletionAction` and the Vietnamese refusal of `redeemReferralAction`. A voucher preview that answers `valid = false` is not an error: the cart voucher dialog and the checkout voucher fields SHALL keep showing its `reason` as `promotion` or `order` wrote it, except `inactive`, which has its own text; an empty `reason` in the cart voucher dialog shows "Mã giảm giá không hợp lệ.".
 
 #### Scenario: Action errors: a buyer sees the text of the refusal reason
 - **WHEN** `checkoutAction` is refused with `OUT_OF_STOCK`, `OWN_LISTING`, `VOUCHER_REJECTED`, `RESERVATION_LOST` or `CHECKOUT_DISABLED` and any message text
@@ -69,7 +69,7 @@ The server actions of the buyer and seller apps SHALL choose the text of an `ord
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `gets the generic message`
 
 #### Scenario: Action errors: a reason of another service is ignored
-- **WHEN** a refusal carries reason `PRICE_CHANGED` with domain `team-payment`
+- **WHEN** a refusal carries reason `PRICE_CHANGED` with domain `payment`
 - **THEN** `checkoutAction` returns the generic message without `priceChanged`
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `a reason of another service is not read as an order reason`
 

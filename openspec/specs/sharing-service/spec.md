@@ -7,7 +7,7 @@ TBD - created by archiving change sharing-go-sdk-v1. Update Purpose after archiv
 
 ### Requirement: Share links are created and resolved with unchanged behaviour
 
-`platform.sharing.v1.SharingService` SHALL keep serving `CreateShareLink` and `ResolveShareLink` on the gRPC port of team-referral (50062 in compose), next to `ReferralService`. `CreateShareLink(target_type, target_id, utm)` SHALL return `InvalidArgument` when `target_type` or `target_id` is empty, when `target_type` is not exactly one of `listing`, `shop`, `seller`, `referral`, when `target_id` has more than 128 runes, or when `utm` has more than 10 keys, a key longer than 32 runes or a value longer than 128 runes (validation runs before any store access and the error message names the field, never the value), SHALL mint a 7-character base62 `short_code` with `crypto/rand`, SHALL retry up to 5 times on a code collision, and SHALL accept anonymous callers. `ResolveShareLink(short_code)` SHALL return `InvalidArgument` on an empty code and `NotFound` on an unknown code, and SHALL otherwise atomically increment `click_count` and return the target, `utm`, `og_meta` and the post-increment `click_count`. A cancelled or expired request context SHALL reach the caller as `Canceled` or `DeadlineExceeded` without the cause; any other error that is not a domain error SHALL reach the caller as `Internal` with message `internal error` and no cause. These behaviours SHALL be implemented in `internal/sharelink` (no grpc import) behind `internal/rpc`, over `internal/store`.
+`platform.sharing.v1.SharingService` SHALL keep serving `CreateShareLink` and `ResolveShareLink` on the gRPC port of `referral` (50062 in compose), next to `ReferralService`. `CreateShareLink(target_type, target_id, utm)` SHALL return `InvalidArgument` when `target_type` or `target_id` is empty, when `target_type` is not exactly one of `listing`, `shop`, `seller`, `referral`, when `target_id` has more than 128 runes, or when `utm` has more than 10 keys, a key longer than 32 runes or a value longer than 128 runes (validation runs before any store access and the error message names the field, never the value), SHALL mint a 7-character base62 `short_code` with `crypto/rand`, SHALL retry up to 5 times on a code collision, and SHALL accept anonymous callers. `ResolveShareLink(short_code)` SHALL return `InvalidArgument` on an empty code and `NotFound` on an unknown code, and SHALL otherwise atomically increment `click_count` and return the target, `utm`, `og_meta` and the post-increment `click_count`. A cancelled or expired request context SHALL reach the caller as `Canceled` or `DeadlineExceeded` without the cause; any other error that is not a domain error SHALL reach the caller as `Internal` with message `internal error` and no cause. These behaviours SHALL be implemented in `internal/sharelink` (no grpc import) behind `internal/rpc`, over `internal/store`.
 
 #### Scenario: A created share link resolves back to its target
 - **WHEN** `CreateShareLink` is called with target `listing` / `listing_001` and then `ResolveShareLink` is called with the returned code
@@ -101,7 +101,7 @@ TBD - created by archiving change sharing-go-sdk-v1. Update Purpose after archiv
 
 ### Requirement: The service always uses Postgres and has no in-memory mode
 
-team-referral SHALL store every share link in Postgres. `config.Load` SHALL return an error naming `DATABASE_URL` when it is unset or empty, in every `ENV` including `local` and `test`, and the service SHALL NOT supply a default DSN. `app.Run` SHALL return an error, without opening the gRPC listener, when the database does not answer a ping within 5 seconds (`postgres.Open`), in every `ENV` including `local`. Non-test code SHALL NOT contain an in-memory share-link repository, a call to `postgres.OpenOrLocal`, or any environment variable that switches the database on or off; `DATABASE_ENABLED` SHALL NOT be read. An in-memory repository SHALL exist only in `_test.go` files or in `internal/store/fake`, which production code does not import.
+`referral` SHALL store every share link in Postgres. `config.Load` SHALL return an error naming `DATABASE_URL` when it is unset or empty, in every `ENV` including `local` and `test`, and the service SHALL NOT supply a default DSN. `app.Run` SHALL return an error, without opening the gRPC listener, when the database does not answer a ping within 5 seconds (`postgres.Open`), in every `ENV` including `local`. Non-test code SHALL NOT contain an in-memory share-link repository, a call to `postgres.OpenOrLocal`, or any environment variable that switches the database on or off; `DATABASE_ENABLED` SHALL NOT be read. An in-memory repository SHALL exist only in `_test.go` files or in `internal/store/fake`, which production code does not import.
 
 #### Scenario: Missing DATABASE_URL is refused in every ENV
 - **WHEN** `config.Load` runs with `GRPC_PORT=50099`, an empty `DATABASE_URL`, and `ENV` set in turn to `local`, `test`, `staging` and `prod`
@@ -129,7 +129,7 @@ team-referral SHALL store every share link in Postgres. `config.Load` SHALL retu
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestDatabaseEnabledFlagIsIgnored`
 
 #### Scenario: Production source has no in-memory store or local fallback
-- **WHEN** every non-test `.go` file under `team-referral`, except `internal/store/fake`, is scanned for `InMemory`, `OpenOrLocal` and the string `DATABASE_ENABLED`
+- **WHEN** every non-test `.go` file under `referral`, except `internal/store/fake`, is scanned for `InMemory`, `OpenOrLocal` and the string `DATABASE_ENABLED`
 - **THEN** no file matches
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestNoInMemoryStoreOrFallbackInProductionSource`
 
@@ -140,7 +140,7 @@ team-referral SHALL store every share link in Postgres. `config.Load` SHALL retu
 
 ### Requirement: Settings are the SDK groups and `.env.example` matches them
 
-team-referral SHALL serve share links from its one `internal/config.Settings`: `config.Runtime`, `config.GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox` and the `Referral` group, loaded with `config.Load[Settings]()`. Share links SHALL add no setting of their own except `LOG_KEY_FP_SECRET` (optional), which keys the fingerprints of record keys in logs; `KAFKA_ERASURE_CONSUMER_GROUP` SHALL NOT be read. `ENV`, `GRPC_PORT` and `DATABASE_URL` SHALL be required and SHALL have no default. `contexts/growth/referral/.env.example` SHALL declare exactly the variables of `Settings`, and SHALL NOT contain `DATABASE_ENABLED` or `SHUTDOWN_GRACE_SECONDS`. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`, and `config.Load` SHALL refuse `true` when `Runtime.IsStrict()`.
+`referral` SHALL serve share links from its one `internal/config.Settings`: `config.Runtime`, `config.GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox` and the `Referral` group, loaded with `config.Load[Settings]()`. Share links SHALL add no setting of their own except `LOG_KEY_FP_SECRET` (optional), which keys the fingerprints of record keys in logs; `KAFKA_ERASURE_CONSUMER_GROUP` SHALL NOT be read. `ENV`, `GRPC_PORT` and `DATABASE_URL` SHALL be required and SHALL have no default. `contexts/growth/referral/.env.example` SHALL declare exactly the variables of `Settings`, and SHALL NOT contain `DATABASE_ENABLED` or `SHUTDOWN_GRACE_SECONDS`. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`, and `config.Load` SHALL refuse `true` when `Runtime.IsStrict()`.
 
 #### Scenario: Valid settings load with the documented defaults
 - **WHEN** `config.Load` runs with `ENV=local`, `GRPC_PORT=50099` and a `DATABASE_URL`
@@ -201,18 +201,18 @@ team-referral SHALL serve share links from its one `internal/config.Settings`: `
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestModuleRequiresSDKTagWithoutReplace`
 
 #### Scenario: No vendored or copied build files
-- **WHEN** the paths `third_party`, `Makefile`, `make` and `.golangci.yml` of `team-referral` are looked up
+- **WHEN** the paths `third_party`, `Makefile`, `make` and `.golangci.yml` of `referral` are looked up
 - **THEN** none exists
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`
 
 #### Scenario: The image builds from the module cache
-- **WHEN** `docker build -t team-referral:local team-referral` runs with the repository `Dockerfile`
+- **WHEN** `docker build -t agora-referral:local referral` runs with the repository `Dockerfile`
 - **THEN** the build exits 0
-- **VERIFIED BY**: `docker build -t team-referral:local team-referral` (`make docker UNIT=contexts/growth/referral`)
+- **VERIFIED BY**: `docker build -t agora-referral:local referral` (`make docker UNIT=contexts/growth/referral`)
 
 ### Requirement: Calls are logged and panics are contained
 
-Every gRPC call to team-referral SHALL pass through the `grpcx` chain: request id, panic recovery, call logging with request id and the keyed principal fingerprint `principal_fp` (never the raw principal id), and the `auth` interceptor. A panic in a handler SHALL reach the caller as `Internal` with message `internal error` and SHALL NOT stop the process. A call log record SHALL NOT contain the `short_code`, `target_id`, `utm` values or `og_*` text.
+Every gRPC call to `referral` SHALL pass through the `grpcx` chain: request id, panic recovery, call logging with request id and the keyed principal fingerprint `principal_fp` (never the raw principal id), and the `auth` interceptor. A panic in a handler SHALL reach the caller as `Internal` with message `internal error` and SHALL NOT stop the process. A call log record SHALL NOT contain the `short_code`, `target_id`, `utm` values or `og_*` text.
 
 #### Scenario: A panicking handler returns Internal and the server keeps serving
 - **WHEN** the store panics during one `ResolveShareLink` and a second `ResolveShareLink` for a good code follows
@@ -259,7 +259,7 @@ With `OTEL_ENABLED=false` the service SHALL boot and serve without any OTLP coll
 
 ### Requirement: UserErased blanks the creator of the user's share links
 
-On `identity.events/UserErased` team-referral SHALL set `share_links.created_by` to the empty string for every link whose `created_by` equals the event's `user_id`, in the same transaction that erases the user's referral rows, keyed only by that id. It SHALL keep every link row, its `short_code`, target, `utm`, `og_meta` and `click_count`, so shared URLs keep resolving, SHALL NOT change links of other users or anonymous links, and SHALL be idempotent: a replay changes nothing. Each applied event SHALL leave one `Info` record with the fingerprint of the user id. No log record SHALL carry the raw user id.
+On `identity.events/UserErased` `referral` SHALL set `share_links.created_by` to the empty string for every link whose `created_by` equals the event's `user_id`, in the same transaction that erases the user's referral rows, keyed only by that id. It SHALL keep every link row, its `short_code`, target, `utm`, `og_meta` and `click_count`, so shared URLs keep resolving, SHALL NOT change links of other users or anonymous links, and SHALL be idempotent: a replay changes nothing. Each applied event SHALL leave one `Info` record with the fingerprint of the user id. No log record SHALL carry the raw user id.
 
 #### Scenario: The creator is blanked and the link keeps working
 - **WHEN** user U created 3 links, user W created 1, and a `UserErased` for U is consumed
@@ -288,7 +288,7 @@ On `identity.events/UserErased` team-referral SHALL set `share_links.created_by`
 
 ### Requirement: One UserErased consumer serves referrals and share links
 
-team-referral SHALL consume `UserErased` from `identity.events` (`IDENTITY_EVENTS_TOPIC`) in one group, `REFERRAL_ERASURE_CONSUMER_GROUP` (default `team-referral-erasure`), for referral rows and share links together; no other group or topic SHALL exist for share links. An undecodable envelope or a `UserErased` with an empty `user_id` SHALL be published to the DLQ topic `identity.events.referral.dlq` without retry and then committed past; envelopes of any other type SHALL be skipped without a DLQ record. Offsets SHALL be committed only after the erasure transaction committed. Kafka SHALL be required: the service SHALL NOT boot without brokers in a strict ENV, and readiness SHALL stay Postgres only. Logged record keys SHALL be fingerprints, keyed by `LOG_KEY_FP_SECRET` when it is set, never the raw user id.
+`referral` SHALL consume `UserErased` from `identity.events` (`IDENTITY_EVENTS_TOPIC`) in one group, `REFERRAL_ERASURE_CONSUMER_GROUP` (default `referral.erasure`), for referral rows and share links together; no other group or topic SHALL exist for share links. An undecodable envelope or a `UserErased` with an empty `user_id` SHALL be published to the DLQ topic `identity.events.referral.dlq` without retry and then committed past; envelopes of any other type SHALL be skipped without a DLQ record. Offsets SHALL be committed only after the erasure transaction committed. Kafka SHALL be required: the service SHALL NOT boot without brokers in a strict ENV, and readiness SHALL stay Postgres only. Logged record keys SHALL be fingerprints, keyed by `LOG_KEY_FP_SECRET` when it is set, never the raw user id.
 
 #### Scenario: One event erases the referral rows and the share link creator
 - **WHEN** user U has a referral code, an account row and a share link, and one `UserErased` for U is produced to `identity.events`

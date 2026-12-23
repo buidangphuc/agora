@@ -233,7 +233,7 @@ export async function resumeAdCampaignAction(
 
 // ── Shop profile ────────────────────────────────────────────────────────────
 
-/** Storefront slug is required by team-domain; derived from the seller id. */
+/** Storefront slug is required by listing; derived from the seller id. */
 function defaultSlug(sellerId: string): string {
   return `shop-${sellerId
     .toLowerCase()

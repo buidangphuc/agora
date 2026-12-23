@@ -6,7 +6,7 @@ TBD - created by archiving change discovery-followups-contract. Update Purpose a
 ## Requirements
 
 ### Requirement: Listing status DELETED value
-The listing proto SHALL add `LISTING_STATUS_DELETED = 7` to `ListingStatus`, documented as set by read models for a hard-deleted listing and never returned by team-domain.
+The listing proto SHALL add `LISTING_STATUS_DELETED = 7` to `ListingStatus`, documented as set by read models for a hard-deleted listing and never returned by `listing`.
 
 #### Scenario: Deleted value present at 7
 - **WHEN** the descriptor of `platform.listing.v1.ListingStatus` is inspected
@@ -15,7 +15,7 @@ The listing proto SHALL add `LISTING_STATUS_DELETED = 7` to `ListingStatus`, doc
 
 #### Scenario: Semantics are documented
 - **WHEN** the comment on `LISTING_STATUS_DELETED` in listing.proto is read
-- **THEN** it states that read models set it for a hard-deleted listing and that team-domain never returns it
+- **THEN** it states that read models set it for a hard-deleted listing and that `listing` never returns it
 - **VERIFIED BY**: `contracts/platform/listing/v1/followups_compat_test.go` "TestFollowups_DeletedStatusDocumented"
 
 #### Scenario: Old consumer meets the new value

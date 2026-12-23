@@ -145,8 +145,8 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 #### Scenario: Search unavailable empties the placement
 
-- **WHEN** `Recommend` is called on `cart_cross_sell` while team-search is stopped and Qdrant and Redis hold candidates
-- **THEN** the response is OK with zero items, and a later call after team-search is restarted returns items again
+- **WHEN** `Recommend` is called on `cart_cross_sell` while `search` is stopped and Qdrant and Redis hold candidates
+- **THEN** the response is OK with zero items, and a later call after `search` is restarted returns items again
 - **VERIFIED BY**: `team-ai/tests/unit/test_in_stock_lookup.py` `test_one_failed_call_drops_all_candidates`
 
 #### Scenario: Slow search fails closed within the budget
@@ -229,7 +229,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 #### Scenario: Lookup without a valid principal fails closed
 
-- **WHEN** team-search rejects the call with `UNAUTHENTICATED` or `PERMISSION_DENIED` (team-ai principal lacks `search:read`)
+- **WHEN** `search` rejects the call with `UNAUTHENTICATED` or `PERMISSION_DENIED` (team-ai principal lacks `search:read`)
 - **THEN** `Recommend` on an `in_stock_only` placement returns OK with zero items
 - **VERIFIED BY**: `team-ai/tests/unit/test_in_stock_lookup.py` `test_lookup_carries_service_principal_rejection_raises_lookup_error`
 

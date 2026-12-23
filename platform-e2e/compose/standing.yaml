@@ -37,7 +37,7 @@ services:
       QUOTA_CHAT_WINDOW_SECONDS: "3600"
       RATE_LIMIT_PRINCIPAL_PER_MINUTE: "200"
 
-  team-search:
+  search:
     depends_on:
       modelserve-router:
         condition: service_healthy
@@ -46,7 +46,7 @@ services:
       ENABLE_RERANKER: "true"
       HYBRID_SEMANTIC_MIN_SCORE: "0.3"
 
-  team-search-indexer:
+  search-indexer:
     depends_on:
       modelserve-router:
         condition: service_healthy
@@ -55,7 +55,7 @@ services:
       TOMBSTONE_TTL: 30s
       TOMBSTONE_PURGE_INTERVAL: 2s
 
-  team-domain:
+  listing:
     environment:
       RESERVATION_TTL: 20s
       RESERVATION_SWEEP_INTERVAL: 2s
@@ -72,11 +72,11 @@ services:
       RETURN_AUTO_APPROVE_AFTER: 30s
       SHIP_BY_AFTER: 60s
 
-  team-payment:
+  payment:
     environment:
       PAYOUT_HOLD_WINDOW: 20s
 
-  team-promotion:
+  promotion:
     environment:
       NEW_USER_VERDICT_TIMEOUT: 2s
       NEW_USER_VERDICT_SWEEP_INTERVAL: 1s

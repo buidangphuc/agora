@@ -1,4 +1,4 @@
-// JWKS publication (ADR-0006). team-identity serves its RSA *public* key(s) as a
+// JWKS publication (ADR-0006). the identity service serves its RSA *public* key(s) as a
 // standard JWKS document at GET /.well-known/jwks.json so the edge can verify
 // RS256 tokens by `kid` without ever holding signing material. The document can
 // carry more than one key so a rotated-in key is published before it signs.

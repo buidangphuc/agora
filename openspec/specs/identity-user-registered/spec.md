@@ -102,7 +102,7 @@ same database transaction as the user insert, keyed by the new user id, with env
 
 #### Scenario: Register does not depend on downstream services
 
-- **WHEN** a visitor registers while team-referral, team-promotion and Kafka are stopped
+- **WHEN** a visitor registers while `referral`, `promotion` and Kafka are stopped
 - **THEN** Register still returns success within the existing Register latency budget and the outbox row stays pending until the relay can publish
 
 ### Requirement: Logs never contain raw ids or codes
@@ -124,7 +124,7 @@ SHALL use `principal_fp` or `key_fp` fingerprints.
 
 ### Requirement: The gateway passes the referral code through
 
-The gateway SHALL forward the `referral_code` field of the public `Register` request unchanged to team-identity and
+The gateway SHALL forward the `referral_code` field of the public `Register` request unchanged to `identity` and
 SHALL keep Register public.
 
 #### Scenario: Gateway forwards the field
@@ -151,8 +151,8 @@ signed-in user and SHALL refuse an anonymous call with 401.
 
 #### Scenario: An anonymous call is refused
 
-- **WHEN** a caller with no token calls `GetMyAccount` at the gateway, and a caller without a Principal calls it directly on team-identity
-- **THEN** the gateway answers 401 and team-identity answers `UNAUTHENTICATED`
+- **WHEN** a caller with no token calls `GetMyAccount` at the gateway, and a caller without a Principal calls it directly on `identity`
+- **THEN** the gateway answers 401 and `identity` answers `UNAUTHENTICATED`
 - **VERIFIED BY**: `edge/gateway/internal/edge/q7_identity_test.go` `TestQ7GetMyAccountAnonymousIs401`
 
 #### Scenario: A caller can never read another user's account
@@ -170,5 +170,5 @@ signed-in user and SHALL refuse an anonymous call with 401.
 #### Scenario: A principal whose account no longer exists
 
 - **WHEN** a valid token's subject has no user row and the caller invokes `GetMyAccount`
-- **THEN** team-identity answers `NOT_FOUND` and returns no account data
+- **THEN** `identity` answers `NOT_FOUND` and returns no account data
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/get_my_account_test.go` `TestGetMyAccountMissingRowIsNotFound`

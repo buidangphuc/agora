@@ -39,7 +39,7 @@ var (
 	ErrListingCapReached = errors.New("seller listing cap reached")
 )
 
-// Reservation lifecycle (owned by team-domain): active -> committed | released,
+// Reservation lifecycle (owned by the listing service): active -> committed | released,
 // and committed -> released. Only an active reservation expires (TTL sweep);
 // stock is restored once, when a reservation becomes released.
 const (

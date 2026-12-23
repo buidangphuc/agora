@@ -12,32 +12,32 @@ Admins list listing reports oldest first and close them with an audited note.
 #### Scenario: Listing reports: Admin lists open reports oldest first
 - **WHEN** an admin calls ListReports with status `OPEN` and 3 open reports created at t1 < t2 < t3 exist
 - **THEN** the response lists them in the order t1, t2, t3 and `page.total` is 3
-- **VERIFIED BY**: team-engagement `internal/handler` `TestListReportsOldestFirst`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestListReportsOldestFirst`
 
 #### Scenario: Listing reports: Filter by target id
 - **WHEN** an admin calls ListReports with `target_id` of listing A while reports exist for A and B
 - **THEN** only the reports of A are returned
-- **VERIFIED BY**: team-engagement `internal/repository` `TestListReportsFilterByTarget`
+- **VERIFIED BY**: `engagement` `internal/repository` `TestListReportsFilterByTarget`
 
 #### Scenario: Listing reports: Page size boundary
 - **WHEN** an admin calls ListReports with page size 101 and then with page size 100 over 150 reports
 - **THEN** the size-100 call returns 100 items and a next page token, and the size-101 call returns at most 100 items
-- **VERIFIED BY**: team-engagement `internal/handler` `TestListReportsPageSizeBoundary`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestListReportsPageSizeBoundary`
 
 #### Scenario: Listing reports: Empty result
 - **WHEN** an admin lists status `OPEN` while no open report exists
 - **THEN** the response has 0 reports, `page.total` 0 and no error
-- **VERIFIED BY**: team-engagement `internal/handler` `TestListReportsEmpty`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestListReportsEmpty`
 
 #### Scenario: Listing reports: Non-admin and anonymous callers are refused
 - **WHEN** a buyer with `engagement:write`, then an anonymous caller, calls ListReports
 - **THEN** the buyer gets `PermissionDenied` and the anonymous caller gets `Unauthenticated`, before any repository read
-- **VERIFIED BY**: team-engagement `internal/handler` `TestListReportsAuthzMatrix`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestListReportsAuthzMatrix`
 
 #### Scenario: Listing reports: Listing is not audited
 - **WHEN** an admin calls ListReports
 - **THEN** the audit client receives 0 calls
-- **VERIFIED BY**: team-engagement `internal/handler` `TestListReportsWritesNoAudit`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestListReportsWritesNoAudit`
 
 ### Requirement: Admins close a report with an audited note
 
@@ -46,87 +46,87 @@ Admins list listing reports oldest first and close them with an audited note.
 #### Scenario: Listing reports: Admin closes a report as actioned
 - **WHEN** an admin calls ResolveReport on an `OPEN` report with status `ACTIONED` and note "đã gỡ tin"
 - **THEN** the response returns the report with status `ACTIONED`, `resolved_at` set and `resolution_note` "đã gỡ tin"
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportActioned`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportActioned`
 
 #### Scenario: Listing reports: Admin dismisses a report
 - **WHEN** an admin calls ResolveReport on an `OPEN` report with status `DISMISSED` and note "không vi phạm"
 - **THEN** the report has status `DISMISSED` and ListReports with status `OPEN` no longer contains it
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportDismissed`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportDismissed`
 
 #### Scenario: Listing reports: Audit event carries the required fields
 - **WHEN** admin "adm-1" closes report "rp-1" of listing "L-1" as `ACTIONED` with note "đã gỡ tin"
 - **THEN** exactly one WriteAuditEvent call is made with action `report.resolve`, target_type `report`, target_id "rp-1", actor_id "adm-1" and metadata `status`="ACTIONED", `listing_id`="L-1", `resolution_note`="đã gỡ tin", and no metadata key carries the reporter id or the report note
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportAuditEventFields`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportAuditEventFields`
 
 #### Scenario: Listing reports: Audit is called as the service principal
 - **WHEN** the audit client sends the `report.resolve` event
-- **THEN** the outgoing metadata principal is `service-team-engagement`, type `service`, scope `audit.write`, and the admin's own principal metadata is absent
-- **VERIFIED BY**: team-engagement `internal/upstream` `TestAuditClientUsesServicePrincipalForReports`
+- **THEN** the outgoing metadata principal is `service-engagement`, type `service`, scope `audit.write`, and the admin's own principal metadata is absent
+- **VERIFIED BY**: `engagement` `internal/upstream` `TestAuditClientUsesServicePrincipalForReports`
 
 #### Scenario: Listing reports: Audit is written before the close
 - **WHEN** ResolveReport runs
 - **THEN** the recorded call order is audit write, then repository close
-- **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportAuditBeforeClose`
+- **VERIFIED BY**: `engagement` `internal/service` `TestResolveReportAuditBeforeClose`
 
 #### Scenario: Listing reports: Audit failure leaves the report open
 - **WHEN** `audit` returns an error or times out during ResolveReport
 - **THEN** the call returns `Unavailable`, the report status is still `OPEN`, `resolved_at` is NULL and it still appears in ListReports with status `OPEN`
-- **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportAuditFailureFailsClosed`
+- **VERIFIED BY**: `engagement` `internal/service` `TestResolveReportAuditFailureFailsClosed`
 
 #### Scenario: Listing reports: No audit upstream configured
 - **WHEN** `Load` runs with `UPSTREAM_AUDIT_ADDR` unset in any `ENV` (the audit connection has no fallback, so ResolveReport can never run without one)
 - **THEN** it returns an error that names `UPSTREAM_AUDIT_ADDR` and no server is built
-- **VERIFIED BY**: team-engagement `internal/config` `TestLoadRefusesEmptyAuditAddr`
+- **VERIFIED BY**: `engagement` `internal/config` `TestLoadRefusesEmptyAuditAddr`
 
 #### Scenario: Listing reports: Close failure after audit is Internal and retryable
 - **WHEN** the audit write succeeds and the repository close fails, then the call is retried with a healthy repository
 - **THEN** the first call returns `Internal`, the retry returns OK, the report is closed, and the audit trail holds 2 `report.resolve` events for the report (at-least-once)
-- **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportCloseFailureInternalThenRetry`
+- **VERIFIED BY**: `engagement` `internal/service` `TestResolveReportCloseFailureInternalThenRetry`
 
 #### Scenario: Listing reports: Closing again with the same status is refused
 - **WHEN** an admin closes a report as `DISMISSED` and calls ResolveReport again with `DISMISSED`
 - **THEN** the second call returns `FailedPrecondition`, `resolved_at`, `resolved_by` and `resolution_note` keep their first values and no second audit event is written
-- **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportSameStatusReCloseRefused`
+- **VERIFIED BY**: `engagement` `internal/service` `TestResolveReportSameStatusReCloseRefused`
 
 #### Scenario: Listing reports: Closing with a different status is refused
 - **WHEN** an admin calls ResolveReport with `ACTIONED` on a report already closed `DISMISSED`
 - **THEN** the call returns `FailedPrecondition`, the report stays `DISMISSED` and no audit event is written
-- **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportConflictingStatusRefused`
+- **VERIFIED BY**: `engagement` `internal/service` `TestResolveReportConflictingStatusRefused`
 
 #### Scenario: Listing reports: Two admins close the same report at once
 - **WHEN** two admins call ResolveReport concurrently, one with `ACTIONED` and one with `DISMISSED`
 - **THEN** exactly one final status is stored, the call that lost returns `FailedPrecondition`, and the stored `resolved_by` is the winner
-- **VERIFIED BY**: team-engagement `internal/repository` `TestCloseReportCompareAndSetOneWinner`
+- **VERIFIED BY**: `engagement` `internal/repository` `TestCloseReportCompareAndSetOneWinner`
 
 #### Scenario: Listing reports: Invalid final status is rejected
 - **WHEN** an admin calls ResolveReport with status `OPEN` or unspecified
 - **THEN** the call returns `InvalidArgument`, no audit event is written and the report stays `OPEN`
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportInvalidStatus`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportInvalidStatus`
 
 #### Scenario: Listing reports: Empty or whitespace note is rejected
 - **WHEN** an admin calls ResolveReport with note "" and then "   "
 - **THEN** both calls return `InvalidArgument`, no audit event is written and the report stays `OPEN`
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportEmptyNoteInvalidArgument`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportEmptyNoteInvalidArgument`
 
 #### Scenario: Listing reports: Resolution note length boundary
 - **WHEN** an admin closes one report with a 500-character note and another with a 501-character note
 - **THEN** the 500-character call returns OK and the 501-character call returns `InvalidArgument`
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportNoteLengthBoundary`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportNoteLengthBoundary`
 
 #### Scenario: Listing reports: Unknown report
 - **WHEN** an admin calls ResolveReport with an id that does not exist, and with an empty id
 - **THEN** the unknown id returns `NotFound` and the empty id `InvalidArgument`, and no audit event is written
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportNotFoundAndEmptyID`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportNotFoundAndEmptyID`
 
 #### Scenario: Listing reports: Non-admin and anonymous callers cannot close
 - **WHEN** a buyer with `engagement:write`, the reporter, and an anonymous caller each call ResolveReport
 - **THEN** the buyer and reporter get `PermissionDenied`, the anonymous caller gets `Unauthenticated`, authorization is checked before validation, the report stays `OPEN` and the audit client receives 0 calls
-- **VERIFIED BY**: team-engagement `internal/handler` `TestResolveReportAuthzMatrix`
+- **VERIFIED BY**: `engagement` `internal/handler` `TestResolveReportAuthzMatrix`
 
 #### Scenario: Listing reports: Closing a report leaves the listing alone
 - **WHEN** an admin closes a report as `ACTIONED`
 - **THEN** no call is made to any listing, order or other upstream except `audit`
-- **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportTouchesOnlyAudit`
+- **VERIFIED BY**: `engagement` `internal/service` `TestResolveReportTouchesOnlyAudit`
 
 #### Scenario: Listing reports: Admin works a report end to end
 - **WHEN** a buyer reports a listing, an admin lists open reports through the gateway and closes the report as `ACTIONED` with a note

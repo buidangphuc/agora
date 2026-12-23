@@ -25,7 +25,7 @@ func NewListingClient(addr string) (*ListingClient, error) {
 		grpc.WithDefaultCallOptions(grpc.WaitForReady(true)),
 	))
 	if err != nil {
-		return nil, fmt.Errorf("dial team-domain at %s: %w", addr, err)
+		return nil, fmt.Errorf("dial listing at %s: %w", addr, err)
 	}
 	return &ListingClient{conn: conn, svc: listingv1.NewListingServiceClient(conn)}, nil
 }

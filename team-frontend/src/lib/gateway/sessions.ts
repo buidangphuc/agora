@@ -1,10 +1,10 @@
 /**
- * Server-only gateway module for team-identity SessionService, reached — like
+ * Server-only gateway module for identity SessionService, reached — like
  * every other domain — ONLY through the gateway (ARCHITECTURE Rule 1). A
  * per-request client is built from the caller's httpOnly `session` cookie,
  * mirroring promotion.ts (SessionService is not part of the shared makeClients
  * bundle, so it stays a self-contained gateway module). No business logic here:
- * team-identity owns sessions/login history; this module forwards and maps
+ * identity owns sessions/login history; this module forwards and maps
  * proto → plain view types.
  */
 import "server-only";

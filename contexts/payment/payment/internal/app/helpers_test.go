@@ -96,7 +96,7 @@ func paySettings(port int, url, brokers string) config.Settings {
 		Events: config.Events{
 			PaymentTopic:  "payment.events",
 			OrderTopic:    "order.events",
-			ConsumerGroup: "team-payment.settlement",
+			ConsumerGroup: "payment.settlement",
 			DLQTopic:      "order.events.payment-settlement.dlq",
 		},
 		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1"},

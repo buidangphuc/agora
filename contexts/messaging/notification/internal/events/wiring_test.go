@@ -24,7 +24,7 @@ import (
 const (
 	wiringTopic = "chat.events"
 	wiringDLQ   = "chat.events.dlq"
-	wiringGroup = "team-notification.chat"
+	wiringGroup = "notification.chat"
 )
 
 type syncBuffer struct {
@@ -132,7 +132,7 @@ func TestTransientFailureIsDeadLetteredWithinTheRetryBudget(t *testing.T) {
 		attempts.Add(1)
 		return h(ctx, r)
 	}
-	client, err := kafkax.NewConsumerClient(config.Kafka{Brokers: brokers}, "team-notification.chat.budget", []string{wiringTopic},
+	client, err := kafkax.NewConsumerClient(config.Kafka{Brokers: brokers}, "notification.chat.budget", []string{wiringTopic},
 		kgo.AllowAutoTopicCreation(), kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
 	if err != nil {
 		t.Fatalf("consumer client: %v", err)

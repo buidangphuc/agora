@@ -1,6 +1,6 @@
-# Feature manifest for team-referral.
+# Feature manifest for referral.
 # Schema: platform-e2e/schemas/features.schema.json
-repo: team-referral
+repo: referral
 owner: referral-team
 features:
 - id: referral-runtime.missing-database-url-fails-the-load
@@ -10,7 +10,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Missing database URL fails the load
   tags:
@@ -25,7 +25,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Missing ENV or port fails the load
   tags:
@@ -40,7 +40,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A removed enable flag is ignored, not honoured
   tags:
@@ -55,7 +55,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - No enable flag is declared
   tags:
@@ -70,7 +70,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The env example matches the settings
   tags:
@@ -85,7 +85,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Unreachable database refuses to boot in the local environment
   tags:
@@ -100,7 +100,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Unreachable database refuses to boot outside local
   tags:
@@ -115,7 +115,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A reachable database serves from Postgres
   tags:
@@ -130,7 +130,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Health turns NOT_SERVING when the database is lost
   tags:
@@ -145,7 +145,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Production code cannot reach the in-memory repository
   tags:
@@ -160,7 +160,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Compose and gitops carry no removed flag
   tags:
@@ -175,7 +175,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A call without a principal is rejected
   tags:
@@ -190,7 +190,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The gateway's anonymous principal is rejected
   tags:
@@ -205,8 +205,8 @@ features:
   summary: A buyer reaches the service through the gateway (change referral-go-sdk-v1).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-gateway
+  - referral
+  - gateway
   acceptance:
   - Given an authenticated buyer
   - When the buyer creates a referral code
@@ -224,8 +224,8 @@ features:
   summary: The migrated service answers a buyer through the gateway.
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-gateway
+  - referral
+  - gateway
   acceptance:
   - Given the stack runs with the migrated image
   - When a buyer creates a referral code through the gateway
@@ -241,7 +241,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - One user cannot see another user's data
   tags:
@@ -256,7 +256,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Creating a code twice returns the same code
   tags:
@@ -271,7 +271,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An empty code is rejected
   tags:
@@ -286,8 +286,8 @@ features:
   summary: An unknown code is not found (change referral-go-sdk-v1).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-gateway
+  - referral
+  - gateway
   acceptance:
   - Given a signed-in buyer on the referral page
   - When the buyer redeems the code "NOT-A-REAL-CODE"
@@ -308,7 +308,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward; re-asserted without any reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Self-referral and a second redeem are refused
   tags:
@@ -323,7 +323,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The second redeem is refused by the database too
   tags:
@@ -338,7 +338,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An anonymous caller cannot redeem
   tags:
@@ -353,7 +353,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Users are isolated in the ledger
   tags:
@@ -368,7 +368,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Pages walk the ledger
   tags:
@@ -383,7 +383,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Page size is clamped
   tags:
@@ -398,7 +398,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A malformed cursor restarts at the first page
   tags:
@@ -413,7 +413,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The page total is the page length
   tags:
@@ -428,7 +428,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A storage failure does not leak its cause
   tags:
@@ -443,8 +443,8 @@ features:
   summary: A new user sees an empty ledger (change referral-go-sdk-v1).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-gateway
+  - referral
+  - gateway
   acceptance:
   - Given a signed-in buyer on the referral page
   - Then the rewards area shows Empty "Chưa có phần thưởng nào."
@@ -462,7 +462,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A unique violation is AlreadyExists
   tags:
@@ -477,7 +477,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A cancelled request is Canceled
   tags:
@@ -492,7 +492,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The redeem race keeps FailedPrecondition
   tags:
@@ -507,7 +507,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The module requires the tag without a replace
   tags:
@@ -522,7 +522,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The Makefile uses the shared files
   tags:
@@ -537,7 +537,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A failed start releases what was opened
   tags:
@@ -552,7 +552,7 @@ features:
   summary: Unit-verified scenario of change referral-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Context cancellation stops the server within the grace period
   tags:
@@ -567,7 +567,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Referral settings default to the locked values
   tags:
@@ -582,7 +582,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A non-positive cap or an unknown timezone fails the load
   tags:
@@ -597,7 +597,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Referral settings can be overridden from the environment
   tags:
@@ -612,7 +612,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Redeeming attributes the referee and credits nothing
   tags:
@@ -627,7 +627,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An account older than the limit cannot redeem
   tags:
@@ -642,7 +642,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An account exactly at the age limit is refused and one just under is accepted
   tags:
@@ -657,7 +657,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An account with a completed order cannot redeem
   tags:
@@ -672,7 +672,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An account with no stored registration cannot redeem
   tags:
@@ -687,7 +687,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A code owner at the lifetime cap refuses a manual redeem
   tags:
@@ -702,7 +702,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A valid code creates an attributed referral
   tags:
@@ -717,7 +717,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An unknown code is rejected with a verdict event
   tags:
@@ -732,7 +732,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A self-referral is rejected with a verdict event
   tags:
@@ -747,7 +747,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A capped inviter is rejected with a verdict event
   tags:
@@ -762,7 +762,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A signup without a code stores the registration and emits nothing
   tags:
@@ -777,7 +777,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A redelivered signup creates nothing twice
   tags:
@@ -792,7 +792,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A signup for a referee who already has a referral changes nothing
   tags:
@@ -807,7 +807,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A malformed event is dead-lettered
   tags:
@@ -822,7 +822,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Referral rows are committed atomically with the event
   tags:
@@ -837,7 +837,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The first order creates a pending reward
   tags:
@@ -852,7 +852,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A buyer with no referral is ignored
   tags:
@@ -867,7 +867,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A second order of a qualified invitee creates nothing
   tags:
@@ -882,7 +882,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A redelivered order event creates one reward
   tags:
@@ -897,7 +897,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A capped inviter gets no pending reward
   tags:
@@ -912,7 +912,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Concurrent completions cannot exceed the lifetime cap
   tags:
@@ -927,7 +927,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A return voids a pending reward
   tags:
@@ -942,7 +942,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The next order qualifies again after a void
   tags:
@@ -957,7 +957,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A return after release changes nothing
   tags:
@@ -972,7 +972,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A return for an unrelated order is ignored
   tags:
@@ -987,7 +987,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A release and a void racing on one reward end in exactly one state
   tags:
@@ -1002,7 +1002,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A due reward is released and announced
   tags:
@@ -1017,7 +1017,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A reward whose window has not ended stays pending
   tags:
@@ -1032,7 +1032,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The daily cap defers the sixth release to the next day
   tags:
@@ -1047,7 +1047,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The day boundary follows the configured timezone
   tags:
@@ -1062,7 +1062,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A lowered lifetime cap stops releases
   tags:
@@ -1077,7 +1077,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Two sweepers release a reward once
   tags:
@@ -1092,7 +1092,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A failed release leaves the reward pending
   tags:
@@ -1107,7 +1107,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Pending and released totals are separate
   tags:
@@ -1122,7 +1122,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A void reward is not listed
   tags:
@@ -1137,7 +1137,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Another user's rewards never appear in the summary
   tags:
@@ -1152,7 +1152,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An outbox row is published to referral.events
   tags:
@@ -1167,7 +1167,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Shutdown stops consumers and the sweeper
   tags:
@@ -1182,7 +1182,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An unreachable broker does not lose events
   tags:
@@ -1197,7 +1197,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Logs carry no raw ids or codes
   tags:
@@ -1212,7 +1212,7 @@ features:
   summary: Unit-verified scenario of change referral-attribution-reward.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The deploy files carry the Kafka and referral settings
   tags:
@@ -1227,10 +1227,10 @@ features:
   summary: Invite attribution works end to end through the chain (change referral-attribution-reward).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-identity
+  - referral
+  - identity
   - order
-  - team-gateway
+  - gateway
   acceptance:
   - Given an inviter with a referral code
   - When a visitor registers through the gateway with that code
@@ -1248,10 +1248,10 @@ features:
   summary: A sweep releases within twice the interval (change referral-attribution-reward).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-identity
+  - referral
+  - identity
   - order
-  - team-gateway
+  - gateway
   acceptance:
   - Given the stack runs with REFERRAL_RELEASE_SWEEP_INTERVAL=1s and RETURN_WINDOW=3s
   - When the invitee's first order completes
@@ -1269,10 +1269,10 @@ features:
   summary: A return before release voids the reward and the next order qualifies (change referral-attribution-reward).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-identity
+  - referral
+  - identity
   - order
-  - team-gateway
+  - gateway
   acceptance:
   - Given an invitee whose first order created a pending reward
   - When the invitee requests a return on that order
@@ -1289,9 +1289,9 @@ features:
   summary: Manual redeem is accepted for a new account and credits nothing (change referral-attribution-reward).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-identity
-  - team-gateway
+  - referral
+  - identity
+  - gateway
   acceptance:
   - Given a freshly registered buyer with no completed order
   - When the buyer redeems the code of an inviter
@@ -1313,10 +1313,10 @@ features:
   summary: Manual redeem is refused for a buyer with a completed order (change referral-attribution-reward).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-identity
+  - referral
+  - identity
   - order
-  - team-gateway
+  - gateway
   acceptance:
   - Given a buyer with a completed order
   - When the buyer redeems the code of an inviter
@@ -1336,10 +1336,10 @@ features:
   summary: The daily cap defers rewards (change referral-attribution-reward).
   entry_route: /account/referral
   services:
-  - team-referral
-  - team-identity
+  - referral
+  - identity
   - order
-  - team-gateway
+  - gateway
   acceptance:
   - Given the stack runs with REFERRAL_DAILY_CAP=2, REFERRAL_RELEASE_SWEEP_INTERVAL=1s and RETURN_WINDOW=3s
   - When three invitees of one inviter each complete a first order
@@ -1358,7 +1358,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-1 Code, account and first-order rows are deleted and the ledger is kept"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Given user U has a referral code, a `referral_accounts` row, a `referral_buyer_orders` row, 2 referral attributions as referrer and 3 reward rows totalling 150 coins"
     - "When a `UserErased` event for U is consumed"
@@ -1374,7 +1374,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-2 A deleted code no longer resolves"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Given U's referral code was `ABC123` before erasure"
     - "When a new user registers with code `ABC123` after U's erasure is consumed"
@@ -1390,7 +1390,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-3 Another user's referral data is untouched"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Given user W has a referral code, account row and first-order row"
     - "When a `UserErased` event for U is consumed"
@@ -1405,7 +1405,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-4 A redelivered event changes nothing"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Given a `UserErased` event for U was consumed"
     - "When the same event, and then a second event with a new event id for U, are consumed"
@@ -1420,7 +1420,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-5 A user with no referral data is a no-op"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "When a `UserErased` event for a user with no referral rows is consumed"
     - "Then the handler completes OK and no row changes"
@@ -1434,7 +1434,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-6 A malformed event is parked, not applied"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "When a `UserErased` event with an empty `user_id`, or an envelope that does not decode, is consumed"
     - "Then no row changes and the record is written to `identity.events.referral.dlq`"
@@ -1448,7 +1448,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-7 A store error is retried and leaves no partial erasure"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Given the referral database fails after the code delete but before the commit"
     - "When a `UserErased` event for U is consumed"
@@ -1463,7 +1463,7 @@ features:
   priority: P1
   summary: "Scenario of change commerce-user-erasure: REF-8 The existing consumers ignore the new event"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "When a `UserErased` event reaches the existing `UserRegistered` identity consumer group"
     - "Then it is skipped without error and without writing a `referral_accounts` row"
@@ -1477,7 +1477,7 @@ features:
   priority: P1
   summary: "REF-9 The void and the code delete are one transaction (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "REF-9 The void and the code delete are one transaction (unit-verified)"
   tags: [referral, user-erasure, unit]
@@ -1490,7 +1490,7 @@ features:
   priority: P1
   summary: "REF-10 A released reward is never changed by erasure (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "REF-10 A released reward is never changed by erasure (unit-verified)"
   tags: [referral, user-erasure, unit]
@@ -1503,7 +1503,7 @@ features:
   priority: P1
   summary: "REF-11 Another referrer's pending reward is untouched (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "REF-11 Another referrer's pending reward is untouched (unit-verified)"
   tags: [referral, user-erasure, unit]
@@ -1516,7 +1516,7 @@ features:
   priority: P1
   summary: "An order of an erased referrer's referee creates no reward and no retry (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral, team-gateway]
+  services: [referral, gateway]
   acceptance:
     - "Given the referrer of an `ATTRIBUTED` referral was erased (no code row)"
     - "When `OrderCompleted` for the referee is consumed"
@@ -1535,7 +1535,7 @@ features:
   priority: P1
   summary: "A return for an erased referrer's reward is a no-op (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "A return for an erased referrer's reward is a no-op (unit-verified)"
   tags: [referral, rewards, unit]
@@ -1548,7 +1548,7 @@ features:
   priority: P1
   summary: "The sweeper voids a legacy pending reward of an erased referrer (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "The sweeper voids a legacy pending reward of an erased referrer (unit-verified)"
   tags: [referral, rewards, unit]
@@ -1561,7 +1561,7 @@ features:
   priority: P1
   summary: "A sweep of an erased referrer's reward does not repeat (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "A sweep of an erased referrer's reward does not repeat (unit-verified)"
   tags: [referral, rewards, unit]
@@ -1574,7 +1574,7 @@ features:
   priority: P1
   summary: "A referrer with a code row is processed as before (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "A referrer with a code row is processed as before (unit-verified)"
   tags: [referral, rewards, unit]
@@ -1588,8 +1588,8 @@ features:
   summary: A seller creates a share link through the gateway and resolving the short code returns the target, OG meta defaults and click_count 1 (change sharing-go-sdk-v1).
   entry_route: /
   services:
-  - team-referral
-  - team-gateway
+  - referral
+  - gateway
   preconditions:
     login: seller
   api:
@@ -1613,7 +1613,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Handler round trip returns the stored link
   tags:
@@ -1628,7 +1628,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Unknown short code is NotFound
   tags:
@@ -1643,7 +1643,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Empty target or empty code is InvalidArgument
   tags:
@@ -1658,7 +1658,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Each resolve increments click_count by exactly one
   tags:
@@ -1673,7 +1673,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A nil UTM map is stored as an empty object
   tags:
@@ -1688,7 +1688,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Mint retries on collision and then gives up
   tags:
@@ -1703,7 +1703,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A non-domain error hides its cause
   tags:
@@ -1718,7 +1718,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An authenticated creator is recorded
   tags:
@@ -1733,7 +1733,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Anonymous creator is accepted and stored as empty
   tags:
@@ -1748,7 +1748,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The legacy user id header identifies nobody
   tags:
@@ -1763,7 +1763,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Resolve needs no principal and no scope
   tags:
@@ -1778,7 +1778,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Missing DATABASE_URL is refused in every ENV
   tags:
@@ -1793,7 +1793,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - No default DSN is compiled in
   tags:
@@ -1808,7 +1808,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Unreachable database fails boot locally
   tags:
@@ -1823,7 +1823,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Unreachable database fails boot outside local
   tags:
@@ -1838,7 +1838,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The removed enable flag is ignored
   tags:
@@ -1853,7 +1853,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Production source has no in-memory store or local fallback
   tags:
@@ -1868,7 +1868,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A running service persists links in Postgres
   tags:
@@ -1883,7 +1883,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Valid settings load with the documented defaults
   tags:
@@ -1898,7 +1898,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Missing ENV or GRPC_PORT is refused
   tags:
@@ -1913,7 +1913,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A malformed duration is refused
   tags:
@@ -1928,7 +1928,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - '`.env.example` is in sync with Settings'
   tags:
@@ -1943,7 +1943,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Database loss flips health to NOT_SERVING
   tags:
@@ -1958,7 +1958,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Health recovers when the database returns
   tags:
@@ -1973,7 +1973,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Boot does not apply migrations
   tags:
@@ -1988,7 +1988,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Shutdown stops the server within the grace period
   tags:
@@ -2003,7 +2003,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Migrations apply cleanly to an empty database
   tags:
@@ -2018,7 +2018,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - go.mod requires the tag without replace
   tags:
@@ -2033,7 +2033,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - No vendored or copied build files
   tags:
@@ -2048,14 +2048,14 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - The image builds from the module cache
   tags:
   - sharing
   - unit
   status: not-testable
-  notes: "VERIFIED BY `docker build -t team-referral:local team-referral` (`make docker UNIT=contexts/growth/referral`). Not producible end to end through the gateway (unit, database, log or boot level)."
+  notes: "VERIFIED BY `docker build -t agora-referral:local referral` (`make docker UNIT=contexts/growth/referral`). Not producible end to end through the gateway (unit, database, log or boot level)."
 - id: sharing-runtime.a-panicking-handler-returns-internal-and-the-server-keeps-serving
   title: A panicking handler returns Internal and the server keeps serving
   persona: seller
@@ -2063,7 +2063,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - A panicking handler returns Internal and the server keeps serving
   tags:
@@ -2078,7 +2078,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Call logs carry no link data
   tags:
@@ -2093,7 +2093,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - An anonymous call is logged without a principal id
   tags:
@@ -2108,7 +2108,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Reflection is off by default
   tags:
@@ -2123,7 +2123,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Reflection works when enabled locally
   tags:
@@ -2138,7 +2138,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Strict ENV refuses reflection
   tags:
@@ -2153,7 +2153,7 @@ features:
   summary: Unit-verified scenario of change sharing-go-sdk-v1.
   entry_route: /
   services:
-  - team-referral
+  - referral
   acceptance:
   - Boot with telemetry off and no collector
   tags:
@@ -2168,7 +2168,7 @@ features:
   priority: P1
   summary: "A target type outside the allow-list is refused (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral, team-gateway]
+  services: [referral, gateway]
   acceptance:
     - "When `CreateShareLink` is called with `target_type` `evil`, then `Listing`, then `listing ` (trailing space)"
     - "Then each call returns `InvalidArgument` naming `target_type`, and no row is stored"
@@ -2185,7 +2185,7 @@ features:
   priority: P1
   summary: "Each allowed target type is accepted (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Each allowed target type is accepted (unit-verified)"
   tags: [sharing, share-links, unit]
@@ -2198,7 +2198,7 @@ features:
   priority: P1
   summary: "A target id is capped at 128 runes (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral, team-gateway]
+  services: [referral, gateway]
   acceptance:
     - "When `CreateShareLink` is called with a `target_id` of 128 runes, then of 129 runes"
     - "Then the first succeeds and the second returns `InvalidArgument` naming `target_id`, and the second stores no row"
@@ -2217,7 +2217,7 @@ features:
   priority: P1
   summary: "The UTM map is bounded (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "The UTM map is bounded (unit-verified)"
   tags: [sharing, share-links, unit]
@@ -2230,7 +2230,7 @@ features:
   priority: P1
   summary: "The creator is blanked and the link keeps working (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral, team-gateway]
+  services: [referral, gateway]
   acceptance:
     - "When user U created 3 links, user W created 1, and a `UserErased` for U is consumed"
     - "Then the 3 links of U have `created_by` `''` and still resolve with their original targets and `click_count`, and the link of W keeps `created_by` `W`"
@@ -2245,7 +2245,7 @@ features:
   priority: P1
   summary: "A user with no links is a no-op (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "A user with no links is a no-op (unit-verified)"
   tags: [sharing, user-erasure, unit]
@@ -2258,7 +2258,7 @@ features:
   priority: P1
   summary: "A store failure is retried (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "A store failure is retried (unit-verified)"
   tags: [sharing, user-erasure, unit]
@@ -2271,7 +2271,7 @@ features:
   priority: P1
   summary: "Anonymous links are never matched (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Anonymous links are never matched (unit-verified)"
   tags: [sharing, user-erasure, unit]
@@ -2284,7 +2284,7 @@ features:
   priority: P1
   summary: "Poison records go to the DLQ (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Poison records go to the DLQ (unit-verified)"
   tags: [sharing, user-erasure, unit]
@@ -2297,7 +2297,7 @@ features:
   priority: P1
   summary: "A strict ENV without brokers refuses to load (change engagement-side-integrity)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "A strict ENV without brokers refuses to load (unit-verified)"
   tags: [sharing, user-erasure, unit]
@@ -2310,7 +2310,7 @@ features:
   priority: P2
   summary: "Scopes and principal type never decide access (change merge-sharing-into-referral)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "Scopes and principal type never decide access (unit-verified)"
   tags: [sharing, unit]
@@ -2323,7 +2323,7 @@ features:
   priority: P2
   summary: "One event erases the referral rows and the share link creator (change merge-sharing-into-referral)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "One event erases the referral rows and the share link creator (unit-verified)"
   tags: [sharing, erasure, unit]
@@ -2336,7 +2336,7 @@ features:
   priority: P2
   summary: "The initial migration sets defaults, checks and indexes (change merge-sharing-into-referral)"
   entry_route: /
-  services: [team-referral]
+  services: [referral]
   acceptance:
     - "The initial migration sets defaults, checks and indexes (unit-verified)"
   tags: [referral-service, unit]

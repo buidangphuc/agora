@@ -1,6 +1,6 @@
 """Steps for the frontend-legal-pages features (legal_pages, legal_signup, legal_reacceptance,
 consent_banner_ledger). Black box: HTTP and the browser for the shell, the gateway for the ledger
-(PrivacyService.ListMyConsents) and the team-gateway log for "calls the gateway received".
+(PrivacyService.ListMyConsents) and the gateway log for "calls the gateway received".
 
 Shared with identity-legal-consent: ledger paging, the identity_db helper and the
 "consent table is temporarily unavailable" fault and changed-versions steps are imported from

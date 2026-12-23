@@ -1,6 +1,6 @@
 """Upstream recovery after a container recreate (port-edge-authz-residuals, destructive).
 
-team-payment is recreated through the stack's compose wrapper (DC_WRAPPER) so it comes back
+payment is recreated through the stack's compose wrapper (DC_WRAPPER) so it comes back
 on a new address; the port-ready moment is measured from a probe on the stack network, and
 the 5 second bound is counted from there, through the public gateway.
 """
@@ -18,8 +18,8 @@ from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.world import World
 
 WALLET = "/platform.payment.v1.PaymentService/GetWalletBalance"
-SERVICE = "team-payment"
-HOST, PORT = "team-payment-svc", 50056
+SERVICE = "payment"
+HOST, PORT = "payment", 50056
 WITHIN_S = 5.0
 PROBE = (
     "import socket,sys,time\n"
@@ -57,12 +57,12 @@ def seller_with_wallet(world: World) -> None:
         while time.monotonic() < deadline and streak < 3:
             streak = streak + 1 if _wallet_ok(token) else 0
             time.sleep(0.5)
-        assert streak >= 3, "team-payment wallet reads did not become stable after the recreate"
+        assert streak >= 3, "payment wallet reads did not become stable after the recreate"
 
     world.add_cleanup(settle)
 
 
-@when("the team-payment container is recreated and its gRPC port answers")
+@when("the payment container is recreated and its gRPC port answers")
 def recreate_payment(world: World) -> None:
     wrapper = os.getenv("DC_WRAPPER", pe.DC_WRAPPER_DEFAULT)
     subprocess.run(
@@ -102,7 +102,7 @@ def wallet_within_5s(world: World) -> None:
             return
         time.sleep(0.2)
     raise AssertionError(
-        f"GetWalletBalance still failing {WITHIN_S}s after team-payment's port answered"
+        f"GetWalletBalance still failing {WITHIN_S}s after payment's port answered"
     )
 
 

@@ -20,7 +20,7 @@ const POLL_MS = 5000;
 /**
  * Live flash-sale banner for the product detail page. When the listing has an
  * active campaign it shows the sale price and a remaining-stock meter, polling
- * team-promotion (via a server action → gateway) for the live remaining count.
+ * promotion (via a server action → gateway) for the live remaining count.
  * Renders nothing when the listing is not on flash sale.
  */
 export function LiveFlashSaleStock({

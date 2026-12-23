@@ -91,10 +91,10 @@ The gateway SHALL load `LOG_KEY_FP_SECRET` through `sdkconfig.LogKeyFP` and SHAL
 - **VERIFIED BY**: `edge/gateway/internal/edge/log_audit_test.go` `TestGWFP11_SecretNeverAppearsInGatewayLogs`
 
 ### Requirement: Deployment declares the secret
-The secret SHALL be declared where the gateway env is declared, mirroring team-identity and team-domain.
+The secret SHALL be declared where the gateway env is declared, mirroring `identity` and `listing`.
 
 #### Scenario: GW-FP-12a compose and example env declare the key
-- **WHEN** a lint reads `docker-compose.services.yaml` (service team-gateway) and `edge/gateway/.env.example`
+- **WHEN** a lint reads `docker-compose.services.yaml` (service `gateway`) and `edge/gateway/.env.example`
 - **THEN** each SHALL set `LOG_KEY_FP_SECRET` to a non-empty local-only value
 - **VERIFIED BY**: `scripts/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12a_compose_declares_key_with_non_empty_local_value`
 
@@ -104,7 +104,7 @@ The secret SHALL be declared where the gateway env is declared, mirroring team-i
 - **VERIFIED BY**: `scripts/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12b_readme_env_table_has_key_row`
 
 #### Scenario: GW-FP-12c gitops injects the key from Vault with no literal
-- **WHEN** a lint reads `platform-gitops/platform/vault-config/vault-config.yaml` and `platform-gitops/services/team-gateway.yaml`
+- **WHEN** a lint reads `platform-gitops/platform/vault-config/vault-config.yaml` and `platform-gitops/services/gateway.yaml`
 - **THEN** the gateway SHALL have `secrets.enabled: true` with its Vault bag seeded with `LOG_KEY_FP_SECRET`, and neither file SHALL hold a literal secret value for the gateway
 - **VERIFIED BY**: `scripts/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12c_vault_seeds_key_into_gateway_bag`
 
@@ -117,10 +117,10 @@ The secret SHALL be declared where the gateway env is declared, mirroring team-i
 - **VERIFIED BY**: `edge/gateway/internal/lintcfg` `TestGWFP13a_LintRejectsRawPrincipalKey`
 
 #### Scenario: GW-FP-13b no other Go repo is flagged
-- **WHEN** golangci-lint with the updated config runs over `team-gateway` after this change and over every other Go repo
+- **WHEN** golangci-lint with the updated config runs over `gateway` after this change and over every other Go repo
 - **THEN** the number of `principal` forbidden-key findings SHALL be zero
 - **VERIFIED BY**: `edge/gateway/internal/lintcfg` `TestGWFP13b_NoPrincipalFindingsInGateway`
 
 #### Scenario: GW-FP-14 e2e-observable gateway log check
-- **WHEN** the e2e harness makes one authenticated request through the stack, then reads the team-gateway container log via `docker logs` (as `oic_inv_stack.container_logs` does for other services)
+- **WHEN** the e2e harness makes one authenticated request through the stack, then reads the `gateway` container log via `docker logs` (as `oic_inv_stack.container_logs` does for other services)
 - **THEN** the log SHALL contain an `edge.request` line with `principal_fp` matching `^[0-9a-f]{12}$` and `principal_kind="user"` and not the test user's id

@@ -1,5 +1,5 @@
 @notification
-Feature: team-notification deletes an erased user's notification data on UserErased
+Feature: notification deletes an erased user's notification data on UserErased
   A UserErased event on identity.events deletes the user's notifications, alert subscriptions and
   notification preferences and nothing of another user. The event is produced to the real topic;
   everything is read back through ListNotifications, ListAlertSubscriptions and GetNotificationPrefs.

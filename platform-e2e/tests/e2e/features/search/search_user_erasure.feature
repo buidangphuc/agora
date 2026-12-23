@@ -1,6 +1,6 @@
 @search
 Feature: An erased user's saved searches are deleted
-  team-search consumes identity.events in its own consumer group and deletes every saved search
+  search consumes identity.events in its own consumer group and deletes every saved search
   of the user a UserErased event names, and no saved search of another user.
   (listing-stock-and-tracking-integrity / search-user-erasure)
 

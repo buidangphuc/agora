@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	servicePrincipalID = "service-team-eval"
+	servicePrincipalID = "service-eval"
 	scopeConsentRead   = "consent.read"
 )
 
@@ -24,7 +24,7 @@ type ConsentClient struct {
 func NewConsentClient(addr string) (*ConsentClient, error) {
 	conn, err := sdkupstream.NewClient(addr, sdkupstream.AsService(servicePrincipalID, scopeConsentRead))
 	if err != nil {
-		return nil, fmt.Errorf("dial team-identity at %s: %w", addr, err)
+		return nil, fmt.Errorf("dial identity at %s: %w", addr, err)
 	}
 	return &ConsentClient{conn: conn, svc: identityv1.NewConsentLookupServiceClient(conn)}, nil
 }

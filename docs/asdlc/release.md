@@ -14,14 +14,14 @@ Flow: `commit sha -> make -C deploy release-tag -> gitops-push -> ArgoCD sync (m
 | Alerts | `kubectl -n marketplace logs deploy/webhook-logger` |
 
 ## What staging-on-kind is
-Edge only: `team-gateway` (canary Rollout) and `team-frontend` in namespace `marketplace-staging`, from `platform-gitops/argocd/apps/appset-staging-kind.yaml` + `envs/staging/`. Backends are the shared local services in `marketplace`. Vault roles are bound to `marketplace`, so the staging gateway runs with `secrets.enabled=false`. Not a prod-like isolated environment; the point is to exercise tag bump, ArgoCD sync, canary analysis and rollback.
+Edge only: `gateway` (canary Rollout) and `team-frontend` in namespace `marketplace-staging`, from `platform-gitops/argocd/apps/appset-staging-kind.yaml` + `envs/staging/`. Backends are the shared local services in `marketplace`. Vault roles are bound to `marketplace`, so the staging gateway runs with `secrets.enabled=false`. Not a prod-like isolated environment; the point is to exercise tag bump, ArgoCD sync, canary analysis and rollback.
 
 ## Tagging rules
 Image tag = short commit sha (12 hex) for every service, identical in one release. `local` keeps its content-hash tags from `make -C deploy images`.
 
 ## Before publishing: order rules
 Sync waves do not order separate Applications on an existing cluster. Check these runbooks before `gitops-push`:
-- a new required secret (team-identity `REFRESH_TOKEN_HMAC_SECRET`): `vault-config` first, then the service image, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`
+- a new required secret (`identity` `REFRESH_TOKEN_HMAC_SECRET`): `vault-config` first, then the service image, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`
 - the first outbox rollout of a service: `platform-gitops/docs/runbooks/outbox-first-rollout.md`
 
 ## Runbooks

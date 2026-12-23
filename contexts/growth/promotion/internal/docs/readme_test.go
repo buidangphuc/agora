@@ -75,7 +75,7 @@ func TestReadmeSettingsListNewKeys_EveryCitedTestNameExists(t *testing.T) {
 
 // Scenario: Every cited test name exists (required settings).
 func TestReadmeMarksRequiredSettings_EveryCitedTestNameExists(t *testing.T) {
-	for _, name := range []string{"ENV", "GRPC_PORT", "DATABASE_URL", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_DOMAIN_ADDR"} {
+	for _, name := range []string{"ENV", "GRPC_PORT", "DATABASE_URL", "UPSTREAM_AUDIT_ADDR", "UPSTREAM_LISTING_ADDR"} {
 		if !strings.Contains(strings.ToLower(settingsRow(t, name)), "required") {
 			t.Errorf("README row for %s must say it is required", name)
 		}

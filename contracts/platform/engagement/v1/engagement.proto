@@ -1,13 +1,13 @@
 syntax = "proto3";
 
-// team-engagement (Go) owns this: per-user favorites, views/stats, and product reviews & ratings (Phase 6).
+// engagement (Go) owns this: per-user favorites, views/stats, and product reviews & ratings (Phase 6).
 // These are the trust and behavior signals a future recommender will consume.
 package platform.engagement.v1;
 
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
 
-// Owned by team-engagement (DB-per-service). Favorites and reviews require an authenticated
+// Owned by engagement (DB-per-service). Favorites and reviews require an authenticated
 // user; views, stats, and review listings are public.
 service EngagementService {
   rpc AddFavorite(AddFavoriteRequest) returns (AddFavoriteResponse);

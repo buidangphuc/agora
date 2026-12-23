@@ -1,6 +1,6 @@
-# team-analytics
+# analytics
 
-Analytics bounded context: a Go worker that consumes `analytics.events`, `order.events` and `engagement.events` from Kafka, appends them to a warehouse (embedded DuckDB locally, BigQuery as a write-only prod adapter), and serves the read-only `AnalyticsQueryService` over gRPC on `:50059`. It owns the `tracking_events`, `order_facts` and `engagement_facts` tables (plus the `favorites_current` and `follows_current` views), the seller funnel, revenue breakdown, the demand forecast (read from the `platform-forecast` Redis keys), the admin order summaries, and the Parquet export that `platform-recsys` trains from. Status: deployed in the root compose as `team-analytics-svc`.
+Analytics bounded context: a Go worker that consumes `analytics.events`, `order.events` and `engagement.events` from Kafka, appends them to a warehouse (embedded DuckDB locally, BigQuery as a write-only prod adapter), and serves the read-only `AnalyticsQueryService` over gRPC on `:50059`. It owns the `tracking_events`, `order_facts` and `engagement_facts` tables (plus the `favorites_current` and `follows_current` views), the seller funnel, revenue breakdown, the demand forecast (read from the `platform-forecast` Redis keys), the admin order summaries, and the Parquet export that `platform-recsys` trains from. Status: deployed in the root compose as `analytics`.
 
 ## 1. Contract
 
@@ -33,7 +33,7 @@ Trust model (ADR-0003): the gateway verifies the token and forwards a resolved P
 | `GetSearchPerformance` | Admin only. The `GetRecommendationPerformance` report restricted to impressions with `placement_id = search_results`: one row per `model_version` over a trailing `window_hours` (0 -> 24, above 168 -> `InvalidArgument`), with the same impression, click, add-to-cart and purchase attribution, `ctr` and `conversion_rate`, and no fallback share. Rows are empty when the window has no search impressions. DuckDB only. |
 | `GetRetentionCohorts`, `GetExperimentReadout`, `GetAiSurfaceReport` | Admin only; implemented on the DuckDB warehouse, `Unavailable` elsewhere. |
 
-Callers: `team-gateway` (`UPSTREAM_ANALYTICS_ADDR=team-analytics-svc:50059`). Upstream RPCs consumed: none. Data consumed: the two Kafka topics below.
+Callers: `gateway` (`UPSTREAM_ANALYTICS_ADDR=analytics:50059`). Upstream RPCs consumed: none. Data consumed: the two Kafka topics below.
 
 ## 2. Events
 
@@ -42,9 +42,9 @@ Callers: `team-gateway` (`UPSTREAM_ANALYTICS_ADDR=team-analytics-svc:50059`). Up
 | Consume | `analytics.events` (`KAFKA_ANALYTICS_TOPIC`) | `platform.analytics.v1.TrackingEvent` | One row in `tracking_events`, `event_id` = envelope `event_id` |
 | Consume | `order.events` (`KAFKA_ORDER_TOPIC`) | `platform.order.v1.OrderPaidEvent` | One `order_facts` row per line item, `event_id` = `<envelope event_id>-<item index>`, status `PAID`, `buyer_id` = `OrderPaidEvent.buyer_id` (empty -> NULL), currency defaults to `VND` |
 | Consume | `listing.events` (`KAFKA_LISTING_TOPIC`) | `platform.listing.v1.ListingChanged` | Idempotent upsert of `listing_id -> seller_id, category_id, price, status` in `listing_sellers` (DuckDB only). Deletes keep the row with status `LISTING_STATUS_DELETED`. |
-| Consume | `engagement.events` (`ENGAGEMENT_EVENTS_TOPIC`) | `platform.engagement.v1.FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden` | One `engagement_facts` row per envelope, `event_id` = envelope `event_id`, `fact` = `favorite_added`, `favorite_removed`, `seller_followed`, `seller_unfollowed` or `review_created` or `review_hidden`. Own group `team-analytics.engagement` (`ENGAGEMENT_CONSUMER_GROUP`). DuckDB only. |
+| Consume | `engagement.events` (`ENGAGEMENT_EVENTS_TOPIC`) | `platform.engagement.v1.FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden` | One `engagement_facts` row per envelope, `event_id` = envelope `event_id`, `fact` = `favorite_added`, `favorite_removed`, `seller_followed`, `seller_unfollowed` or `review_created` or `review_hidden`. Own group `analytics.engagement` (`ENGAGEMENT_CONSUMER_GROUP`). DuckDB only. |
 | Consume | `listing.events` (`listing-replay` one-off, group `KAFKA_LISTING_REPLAY_GROUP`) | `platform.listing.v1.ListingChanged` | Separate `cmd/listing-replay` job: same upsert into `listing_sellers` as the live consumer, from the earliest offset up to the end offsets captured at start, then exits. It never commits offsets, so every run starts from the beginning. Undecodable records are logged and skipped; no DLQ. |
-| Consume | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Purges the user from the warehouse in one transaction (see section 3) and inserts a tombstone. Other envelope types (e.g. `UserStatusChanged`) are skipped silently. Own group `team-analytics.user-erasure` (`ERASURE_CONSUMER_GROUP`), starts at the earliest offset, commits only after the purge. DuckDB only; with `bigquery` it is not started. |
+| Consume | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.UserErased` | Purges the user from the warehouse in one transaction (see section 3) and inserts a tombstone. Other envelope types (e.g. `UserStatusChanged`) are skipped silently. Own group `analytics.user-erasure` (`ERASURE_CONSUMER_GROUP`), starts at the earliest offset, commits only after the purge. DuckDB only; with `bigquery` it is not started. |
 | Produce | `identity.events.analytics.dlq` (`ERASURE_DLQ_TOPIC`) | the original record, with an `error` header | Only for an undecodable envelope or payload, or a `UserErased` with an empty `user_id`; a failed purge is retried, never dead-lettered. |
 | Produce | `engagement.events.analytics.dlq` (`ENGAGEMENT_DLQ_TOPIC`) | the original record, with an `error` header | Only for an undecodable engagement record or an unknown envelope `type`; the consumer then commits past it. |
 | Consume | `analytics.events`, `order.events` (`ga4-relay` worker, group `GA4_RELAY_CONSUMER_GROUP`) | `TrackingEvent`, `OrderPaidEvent` | Separate `cmd/ga4-relay` worker: purchases go to the GA4 Measurement Protocol (`GA4_ENDPOINT`). Disabled unless `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` are both set. |
@@ -103,19 +103,19 @@ Loaded by reflection from the `env`/`default` tags in `internal/config/config.go
 | `LOG_KEY_FP_SECRET` | local value for local/test | Required when ENV is staging or prod; keys the Kafka key fingerprint in logs |
 | `MOCK_DATA` | empty | Fixture adapters; must be empty when ENV is staging or prod |
 | `KAFKA_BROKERS` | `localhost:9092` for local/test | Comma-separated; required when ENV is staging or prod |
-| `KAFKA_CONSUMER_GROUP` | `team-analytics` | |
+| `KAFKA_CONSUMER_GROUP` | `analytics` | |
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | |
 | `KAFKA_ORDER_TOPIC` | `order.events` | |
 | `KAFKA_DLQ_TOPIC` | `analytics.events.dlq` | Dead-letter topic of the analytics and order consumer |
 | `KAFKA_LISTING_DLQ_TOPIC` | `listing.events.analytics.dlq` | Dead-letter topic of the listing consumer |
 | `ENGAGEMENT_EVENTS_TOPIC` | `engagement.events` | Source of `engagement_facts`; must not be empty |
 | `ENGAGEMENT_DLQ_TOPIC` | `engagement.events.analytics.dlq` | Dead-letter topic for undecodable engagement records; must not be empty |
-| `ENGAGEMENT_CONSUMER_GROUP` | `team-analytics.engagement` | Own group; must not be empty |
+| `ENGAGEMENT_CONSUMER_GROUP` | `analytics.engagement` | Own group; must not be empty |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Source of the `listing_sellers` mapping |
-| `KAFKA_LISTING_CONSUMER_GROUP` | `team-analytics-listing-attrs` | Own group, earliest offset. Renamed when `category_id` and `price` were added so the topic is replayed once and existing rows are backfilled; keep an explicit override in step |
-| `KAFKA_LISTING_REPLAY_GROUP` | `team-analytics-listing-replay` | Group of `cmd/listing-replay`; must not be empty and must differ from `KAFKA_LISTING_CONSUMER_GROUP` |
+| `KAFKA_LISTING_CONSUMER_GROUP` | `analytics.listing-attrs` | Own group, earliest offset. Renamed when `category_id` and `price` were added so the topic is replayed once and existing rows are backfilled; keep an explicit override in step |
+| `KAFKA_LISTING_REPLAY_GROUP` | `analytics.listing-replay` | Group of `cmd/listing-replay`; must not be empty and must differ from `KAFKA_LISTING_CONSUMER_GROUP` |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Source of `UserErased`; must not be empty |
-| `ERASURE_CONSUMER_GROUP` | `team-analytics.user-erasure` | Own group; must not be empty |
+| `ERASURE_CONSUMER_GROUP` | `analytics.user-erasure` | Own group; must not be empty |
 | `ERASURE_DLQ_TOPIC` | `identity.events.analytics.dlq` | Dead-letter topic for undecodable erasure records; must not be empty |
 | `ERASURE_TOMBSTONE_SECRET` | local value for local/test | Required when ENV is staging or prod; keys the HMAC of erased user ids; must not be empty |
 | `WAREHOUSE_DRIVER` | `duckdb` | `duckdb` or `bigquery` |
@@ -139,16 +139,16 @@ Loaded by reflection from the `env`/`default` tags in `internal/config/config.go
 | `GA4_API_SECRET` | empty | Secret for the GA4 Measurement Protocol relay; set it via the secret store, never commit it. Required when ENV is staging or prod; locally the relay is disabled unless set with `GA4_MEASUREMENT_ID` |
 | `GA4_MEASUREMENT_ID` | empty | GA4 measurement id for the purchase relay |
 | `GA4_ENDPOINT` | `https://www.google-analytics.com/mp/collect` | Measurement Protocol endpoint |
-| `GA4_RELAY_CONSUMER_GROUP` | `team-analytics.ga4-relay` | Consumer group of the GA4 relay |
+| `GA4_RELAY_CONSUMER_GROUP` | `analytics.ga4-relay` | Consumer group of the GA4 relay |
 | `GA4_RELAY_DLQ_TOPIC` | `analytics.ga4-relay.dlq` | Dead-letter topic of the GA4 relay |
-| `GA4_RELAY_ERASURE_CONSUMER_GROUP` | `team-analytics.ga4-relay-erasure` | Consumer group of the relay's `identity.events` erasure consumer; must not be empty while the relay is enabled |
+| `GA4_RELAY_ERASURE_CONSUMER_GROUP` | `analytics.ga4-relay-erasure` | Consumer group of the relay's `identity.events` erasure consumer; must not be empty while the relay is enabled |
 | `GA4_RELAY_ERASURE_DLQ_TOPIC` | `identity.events.analytics-relay.dlq` | Dead-letter topic of the relay's erasure consumer; must not be empty while the relay is enabled |
 | `RECS_ATTRIBUTION_WINDOW_HOURS` | `24` | `GetRecommendationPerformance` and `GetSearchPerformance` credit an add-to-cart or purchase to a click made at most this many hours earlier; must be > 0 |
 | `FORECAST_REDIS_URL` | empty | Redis URL (DB 3) of the read-only forecast store (keys `fc:v1:seller:<seller_id>:<listing_id>`); optional, unset means forecast reads return `Unavailable` |
 | `FORECAST_READ_TIMEOUT_MS` | `25` | Per-read timeout of the forecast store in milliseconds |
 | `OTEL_ENABLED` | `false` | |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty in code (`.env.example` sets `http://localhost:4317`) | |
-| `OTEL_SERVICE_NAME` | `team-analytics` | |
+| `OTEL_SERVICE_NAME` | `analytics` | |
 
 ## 5. Run locally
 
@@ -159,7 +159,7 @@ docker compose up -d --build                                # whole stack
 docker compose --profile jobs run --rm platform-recsys      # trains from the Parquet export
 ```
 
-The `team-analytics` service in `docker-compose.services.yaml` sets `KAFKA_BROKERS=redpanda:9092`, `PARQUET_EXPORT_PATH=/data/tracking_events.parquet`, `PARQUET_EXPORT_INTERVAL_SECONDS=300`, `FORECAST_REDIS_URL=redis://redis:6379/3` and mounts the `analytics_data` volume at `/data`, where the default `DUCKDB_PATH` is. It publishes no host port; the gateway reaches it at `team-analytics-svc:50059`. Topics, groups and dead-letter topics run on the code defaults.
+The `analytics` service in `docker-compose.services.yaml` sets `KAFKA_BROKERS=redpanda:9092`, `PARQUET_EXPORT_PATH=/data/tracking_events.parquet`, `PARQUET_EXPORT_INTERVAL_SECONDS=300`, `FORECAST_REDIS_URL=redis://redis:6379/3` and mounts the `analytics_data` volume at `/data`, where the default `DUCKDB_PATH` is. It publishes no host port; the gateway reaches it at `analytics:50059`. Topics, groups and dead-letter topics run on the code defaults.
 
 The `ga4-relay` service in `docker-compose.services.yaml` runs the GA4 purchase relay (`/ga4-relay`) with no `GA4_API_SECRET`, so it stays disabled; locally, `make run UNIT=contexts/analytics/analytics BIN=ga4-relay` runs it without Docker.
 
@@ -177,7 +177,7 @@ Without Docker: `cp contexts/analytics/analytics/.env.example contexts/analytics
 | `make check UNIT=contexts/analytics/analytics` | Merge gate: `check-env`, `gofmt -l` (fails on unformatted files), `go vet ./...`, `go test ./...` |
 | `make check-env UNIT=contexts/analytics/analytics` | `.env.example` vs `internal/config` drift gate |
 | `make test UNIT=contexts/analytics/analytics` | `go test ./...` |
-| `docker build -t team-analytics:latest .` | `golang:1.26`, `CGO_ENABLED=1`, runs on `distroless/cc-debian12:nonroot`; `/data` is pre-created and owned by nonroot |
+| `docker build -t agora-analytics:latest .` | `golang:1.26`, `CGO_ENABLED=1`, runs on `distroless/cc-debian12:nonroot`; `/data` is pre-created and owned by nonroot |
 
 There is no CI workflow in this directory; `make check UNIT=contexts/analytics/analytics` is the gate. Go is 1.26 (`go.mod`).
 

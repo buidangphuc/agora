@@ -8,7 +8,7 @@ features:
     priority: P2
     summary: "Navigation opens as a Drawer at 375px"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -24,7 +24,7 @@ features:
     priority: P2
     summary: "Shop card shows the real shop name"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -43,7 +43,7 @@ features:
     priority: P2
     summary: "Empty shop name falls back"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -62,7 +62,7 @@ features:
     priority: P2
     summary: "Active route is announced"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -81,7 +81,7 @@ features:
     priority: P2
     summary: "Missing scope shows a recovery Result"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -100,7 +100,7 @@ features:
     priority: P2
     summary: "KPI row reflects the seller's data"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -116,7 +116,7 @@ features:
     priority: P2
     summary: "A KPI without a source is hidden, not zeroed"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -135,7 +135,7 @@ features:
     priority: P2
     summary: "No hard-coded metric values"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -154,7 +154,7 @@ features:
     priority: P2
     summary: "Quick actions navigate"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -173,7 +173,7 @@ features:
     priority: P2
     summary: "Seller with no orders sees an Empty in recent orders"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -192,7 +192,7 @@ features:
     priority: P2
     summary: "Order status tab is a link and survives reload"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -211,7 +211,7 @@ features:
     priority: P2
     summary: "Pagination moves between pages"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -231,7 +231,7 @@ features:
     priority: P2
     summary: "Invalid page falls back"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -250,7 +250,7 @@ features:
     priority: P2
     summary: "No match shows Empty with a clear action"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -269,7 +269,7 @@ features:
     priority: P2
     summary: "Confirm shows pending then success"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -288,7 +288,7 @@ features:
     priority: P2
     summary: "Failed delete keeps the Modal open"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -308,7 +308,7 @@ features:
     priority: P2
     summary: "Required field error is announced"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -327,7 +327,7 @@ features:
     priority: P2
     summary: "Submit is pending and non-repeatable"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -346,7 +346,7 @@ features:
     priority: P2
     summary: "Create succeeds and the listing appears in the seller's list"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -362,7 +362,7 @@ features:
     priority: P2
     summary: "Server error is surfaced"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -381,7 +381,7 @@ features:
     priority: P2
     summary: "Editing someone else's listing is refused"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -397,7 +397,7 @@ features:
     priority: P2
     summary: "Apply fills the controlled fields"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -417,7 +417,7 @@ features:
     priority: P2
     summary: "Magic Listing failure is recoverable"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -436,7 +436,7 @@ features:
     priority: P2
     summary: "Shipping an order gives feedback"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -452,7 +452,7 @@ features:
     priority: P2
     summary: "Shipping failure is reported"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -472,7 +472,7 @@ features:
     priority: P2
     summary: "Unknown order is a not-found state"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -491,7 +491,7 @@ features:
     priority: P2
     summary: "Print hides chrome"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -510,7 +510,7 @@ features:
     priority: P2
     summary: "Metrics summary is visible"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -526,7 +526,7 @@ features:
     priority: P2
     summary: "Analytics failure is recoverable"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -545,7 +545,7 @@ features:
     priority: P2
     summary: "Payout confirms, pends and toasts"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -562,7 +562,7 @@ features:
     priority: P2
     summary: "Payout is disabled without balance"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -582,7 +582,7 @@ features:
     priority: P2
     summary: "Current plan cannot be re-subscribed"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -602,7 +602,7 @@ features:
     priority: P2
     summary: "Action errors use the error field"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -622,7 +622,7 @@ features:
     priority: P2
     summary: "Bundle creation succeeds"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -638,7 +638,7 @@ features:
     priority: P2
     summary: "An empty or too long name is rejected inline"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -657,7 +657,7 @@ features:
     priority: P2
     summary: "Skeleton matches the page footprint"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -674,7 +674,7 @@ features:
     priority: P2
     summary: "Route error offers recovery"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -694,7 +694,7 @@ features:
     priority: P2
     summary: "Empty product list shows a call to action"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -713,7 +713,7 @@ features:
     priority: P2
     summary: "List read failure shows an Alert"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -732,7 +732,7 @@ features:
     priority: P2
     summary: "Thumbnails reserve their space"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -751,7 +751,7 @@ features:
     priority: P2
     summary: "Below-the-fold images are lazy"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -770,7 +770,7 @@ features:
     priority: P2
     summary: "Token lint passes on seller code"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -789,7 +789,7 @@ features:
     priority: P2
     summary: "One primary CTA per page"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -808,7 +808,7 @@ features:
     priority: P2
     summary: "Form actions stay reachable on mobile"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -824,7 +824,7 @@ features:
     priority: P2
     summary: "Desktop shows a four-up KPI row"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -843,7 +843,7 @@ features:
     priority: P2
     summary: "Impression, click and attribution events still fire"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -860,7 +860,7 @@ features:
     priority: P2
     summary: "Row links keep their targets"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -876,7 +876,7 @@ features:
     priority: P2
     summary: "/sell redirects"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     preconditions:
       login: seller
     acceptance:
@@ -899,7 +899,7 @@ features:
       seller id only when unset) and a 403 Result for a principal without listing.write.
     entry_route: /seller
     related_routes: [/seller/orders, /seller/wallet]
-    services: [team-frontend-seller, team-identity, team-domain]
+    services: [team-frontend-seller, identity, listing]
     preconditions:
       login: seller
     ui:
@@ -930,7 +930,7 @@ features:
       never zeroed), a quick-actions card and a recent-orders table.
     entry_route: /seller
     related_routes: [/seller/wallet]
-    services: [team-frontend-seller, team-domain, order]
+    services: [team-frontend-seller, listing, order]
     preconditions:
       login: seller
       seed_tag: needsListing
@@ -958,7 +958,7 @@ features:
       The product Table List reads q / status / page from the URL, paginates by 20 and falls back to defaults
       for invalid values; the filter bar is the only client island.
     entry_route: /seller
-    services: [team-frontend-seller, team-domain]
+    services: [team-frontend-seller, listing]
     preconditions:
       login: seller
       seed_tag: needsListing
@@ -985,7 +985,7 @@ features:
       The Xoá row action opens a confirm Modal naming the listing; confirm shows pending then a success toast
       and the row disappears; a failed delete keeps the Modal open with an Alert.
     entry_route: /seller
-    services: [team-frontend-seller, team-domain]
+    services: [team-frontend-seller, listing]
     preconditions:
       login: seller
       seed_tag: needsListing
@@ -1010,7 +1010,7 @@ features:
       403 Result.
     entry_route: /seller/new
     related_routes: ["/seller/{id}/edit"]
-    services: [team-frontend-seller, team-domain]
+    services: [team-frontend-seller, listing]
     preconditions:
       login: seller
     ui:
@@ -1092,7 +1092,7 @@ features:
       /seller/analytics shows a Statistic row, funnel Progress rows and a revenue Table; the range Tabs
       (7d / 30d / 90d) live in ?range= and a failed read shows an Alert with retry.
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-analytics]
+    services: [team-frontend-seller, analytics]
     preconditions:
       login: seller
     ui:
@@ -1115,7 +1115,7 @@ features:
       /seller/wallet shows the balance and a ledger Table; Rút tiền opens a confirm Modal, is disabled with an
       explanation at zero balance and reports pending then a toast.
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-payment]
+    services: [team-frontend-seller, payment]
     preconditions:
       login: seller
     ui:
@@ -1183,7 +1183,7 @@ features:
       through UpsertStorefront, so the name shows on /shop/<id>.
     entry_route: /seller/shop
     related_routes: ["/shop/{id}"]
-    services: [team-frontend-seller, team-domain]
+    services: [team-frontend-seller, listing]
     preconditions:
       login: seller
     ui:
@@ -1203,7 +1203,7 @@ features:
     priority: P1
     summary: The seller approves a return from the order page
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1226,7 +1226,7 @@ features:
     priority: P1
     summary: The seller refunds an approved return and it reads refunded
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1249,7 +1249,7 @@ features:
     priority: P1
     summary: The seller rejects a pending return
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1273,7 +1273,7 @@ features:
     priority: P1
     summary: A COD return shows that its refund is handled outside the system
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1298,7 +1298,7 @@ features:
     priority: P1
     summary: Refunding a return that is no longer approved shows the error
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1327,7 +1327,7 @@ features:
     priority: P1
     summary: A refunded return shows processing until the payment applies it
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1336,12 +1336,12 @@ features:
       - And "b1" requests the return "R1" of 200000
       - And the seller approves the return "R1"
       - And the seller opens the returns tab of the order
-      - When team-payment is stopped
+      - When payment is stopped
       - And the seller clicks "Hoàn tiền" on the return "R1" and confirms
       - Then the return "R1" reads "Đã hoàn tiền" and offers the actions ""
       - And the return "R1" shows the refund state "Đang xử lý hoàn tiền"
       - And the payment summary says the payment could not be loaded
-      - When team-payment is started again
+      - When payment is started again
       - And the page is reloaded until the return "R1" shows the refund state "Đã hoàn 200.000₫"
       - Then the payment summary reads "200.000₫" refunded of "500.000₫"
     tags: [seller]
@@ -1355,7 +1355,7 @@ features:
     priority: P1
     summary: A return refunded only in part says how much was refunded
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1379,7 +1379,7 @@ features:
     priority: P1
     summary: The buyer sees the return status without a refund button
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, order, team-payment]
+    services: [team-frontend-seller, gateway, order, payment]
     preconditions:
       login: seller
     acceptance:
@@ -1403,7 +1403,7 @@ features:
     priority: P1
     summary: "Param-less layout uses the x-pathname header"
     entry_route: "/seller/orders"
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -1423,7 +1423,7 @@ features:
     priority: P1
     summary: "Signed-in user without the scope is not redirected to login"
     entry_route: "/seller/new"
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -1441,7 +1441,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, team-gateway, team-ai]
+    services: [team-frontend-seller, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -1458,7 +1458,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, team-gateway, team-ai]
+    services: [team-frontend-seller, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -1476,7 +1476,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, team-gateway, team-ai]
+    services: [team-frontend-seller, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -1505,7 +1505,7 @@ features:
     persona: guest
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, team-gateway, team-ai]
+    services: [team-frontend-seller, gateway, team-ai]
     preconditions:
       login: guest
     acceptance:
@@ -1522,7 +1522,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, team-gateway, team-ai]
+    services: [team-frontend-seller, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -1540,7 +1540,7 @@ features:
     priority: P1
     summary: "Change seller-restricted-inline-notice, capability login-enforcement-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-identity, team-gateway]
+    services: [team-frontend-seller, identity, gateway]
     acceptance:
       - "When the seller layout renders for a signed-in principal whose scopes lack `listing.write` and whose token carries `status: \"restricted\"`"
       - "Then it shows \"Tài khoản Người Bán đang bị hạn chế\" and the line \"Tài khoản bị hạn chế? Người bán bị hạn chế không thể dùng kênh người bán cho đến khi tài khoản được khôi phục.\", renders no children, and `redirect` is called zero times"
@@ -1554,7 +1554,7 @@ features:
     priority: P1
     summary: "Change seller-restricted-inline-notice, capability login-enforcement-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-identity, team-gateway]
+    services: [team-frontend-seller, identity, gateway]
     acceptance:
       - "When the seller layout renders for a signed-in principal whose scopes lack `listing.write` and whose token has no `status` claim"
       - "Then it shows the button \"Đồng ý và trở thành Người Bán\", does not show \"Cần tài khoản Người Bán\", the restricted line or a \"Đăng ký bán hàng\" link, renders no children, and `redirect` is called zero times"
@@ -1568,7 +1568,7 @@ features:
     priority: P1
     summary: "Change seller-restricted-inline-notice, capability login-enforcement-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-identity, team-gateway]
+    services: [team-frontend-seller, identity, gateway]
     acceptance:
       - "When an admin has restricted a freshly registered seller, and that seller logs in and opens `/seller/new` on the seller app"
       - "Then the browser stays on `/seller/new` and the page shows \"Tài khoản Người Bán đang bị hạn chế\" and \"Tài khoản bị hạn chế? Người bán bị hạn chế không thể dùng kênh người bán cho đến khi tài khoản được khôi phục.\""
@@ -1586,7 +1586,7 @@ features:
     priority: P1
     summary: "Change seller-restricted-inline-notice, capability login-enforcement-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-identity, team-gateway]
+    services: [team-frontend-seller, identity, gateway]
     acceptance:
       - "When a freshly registered buyer logs in on the seller app and opens `/seller/new`"
       - "Then the browser stays on `/seller/new`, the page shows the button \"Đồng ý và trở thành Người Bán\", and it shows neither \"Cần tài khoản Người Bán\", the restricted line nor a \"Đăng ký bán hàng\" link"
@@ -1603,7 +1603,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend-seller, team-identity, team-gateway]
+    services: [team-frontend-seller, identity, gateway]
     acceptance:
       - "When each seller page (`/seller`, `/seller/new`, `/seller/ads`, `/seller/plans`, `/seller/shop`, `/seller/wallet`, `/seller/bundles`, `/seller/analytics`, `/seller/orders`, `/seller/{id}/edit`) runs its guard for a signed-in principal without `listing.write`, and again with no principal"
       - "Then with the principal `redirect` is called zero times for every page; with no principal every page calls `redirectGuestToLogin` with its own path"
@@ -1865,7 +1865,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/seller"
-    services: [team-frontend-seller, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend-seller, gateway, order, payment, notification]
     preconditions:
       login: seller
       data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
@@ -1884,7 +1884,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/seller"
-    services: [team-frontend-seller, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend-seller, gateway, order, payment, notification]
     preconditions:
       login: seller
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -1903,7 +1903,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the seller layout renders for a signed-in principal whose scopes lack `listing.write` and whose token has no `status` claim"
       - "Then it shows the terms text, the terms version and the button \"Đồng ý và trở thành Người Bán\", renders no children, calls `redirect` zero times and shows no \"Cần tài khoản Người Bán\""
@@ -1917,7 +1917,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the seller layout renders for a principal with `listing.write`"
       - "Then it renders its children and the sidebar, and the button \"Đồng ý và trở thành Người Bán\" is absent"
@@ -1931,7 +1931,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the accept action runs with a `seller_session` cookie and `BecomeSeller` answers a new access token"
       - "Then `BecomeSeller` is called exactly once with the displayed terms version, `seller_session` holds the new token, `seller_refresh` is not written, and the action redirects to `/seller/new`"
@@ -1945,7 +1945,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the accept action succeeds"
       - "Then the action result and the rendered HTML contain no part of the new access token"
@@ -1959,7 +1959,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the accept action runs with no `seller_session` cookie"
       - "Then it returns an error, calls zero RPCs and sets no cookie"
@@ -1973,7 +1973,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When `BecomeSeller` answers INVALID_ARGUMENT"
       - "Then the onboarding screen stays with a visible error line, the button is enabled again and no cookie changes"
@@ -1987,7 +1987,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When `BecomeSeller` answers UNAVAILABLE"
       - "Then the onboarding screen stays with a visible error line beginning \"Không thể\" and no cookie changes"
@@ -2001,7 +2001,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When `BecomeSeller` answers UNAUTHENTICATED"
       - "Then the action redirects to the seller login with `returnUrl` equal to `/seller/new` (the path the layout was rendered on) and sets no cookie"
@@ -2015,7 +2015,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When `BecomeSeller` answers success with an empty access token"
       - "Then the onboarding screen stays with a visible error line, `seller_session` is unchanged and no redirect happens"
@@ -2029,7 +2029,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the buyer clicks the button and the action has not returned"
       - "Then the button is disabled, and a second click within that time sends no second action call"
@@ -2043,7 +2043,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the onboarding screen renders for a buyer, and when the denied notice renders"
       - "Then each of the two shows a link \"Về trang mua sắm\" to the buyer app and a button \"Đăng xuất\""
@@ -2057,7 +2057,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When a request opens `/sell`"
       - "Then the response redirects to `/seller/new`"
@@ -2071,7 +2071,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When a freshly registered buyer logs in on the seller app, opens `/sell` and clicks \"Đồng ý và trở thành Người Bán\""
       - "Then the browser ends on `/seller/new` with the new-listing form visible, the `seller_session` cookie carries `listing.write`, the `seller_refresh` cookie value is unchanged, and the page shows no \"Cần tài khoản Người Bán\""
@@ -2085,7 +2085,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When `Cần tài khoản Người Bán` is searched with grep across `team-frontend-seller` (excluding `node_modules`, `.next` and test files asserting its absence), `platform-e2e/tests/e2e/step_definitions` and the feature files"
       - "Then zero matches remain, except in assertions that the text is absent"
@@ -2099,7 +2099,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the same user reloads `/seller` after becoming a seller"
       - "Then the seller centre renders and the onboarding screen is absent"
@@ -2113,7 +2113,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When a visitor with no session opens `/sell`"
       - "Then the browser lands on the seller `/login` with `returnUrl` equal to the seller path, not on the onboarding screen"
@@ -2127,7 +2127,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When `BecomeSeller` answers PERMISSION_DENIED with the raw message \"account restricted\""
       - "Then the screen shows the title \"Không thể trở thành Người Bán\" and the fixed line, no button \"Đồng ý và trở thành Người Bán\", no part of the raw message, and the `seller_session` cookie is unchanged"
@@ -2141,7 +2141,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When the seller layout renders for a principal without `listing.write` whose token carries `status: \"restricted\"`"
       - "Then it shows \"Tài khoản Người Bán đang bị hạn chế\", renders no accept button and calls `BecomeSeller` zero times"
@@ -2155,7 +2155,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When a buyer is signed in on the seller app, an admin sets the buyer to \"suspended\" (sessions revoked), and the buyer clicks \"Đồng ý và trở thành Người Bán\""
       - "Then `BecomeSeller` answers UNAUTHENTICATED, the browser lands on the seller `/login`, no onboarding is shown, and the `seller_session` cookie does not carry `listing.write`"
@@ -2169,7 +2169,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When a buyer is signed in on the seller app, an admin sets the buyer to \"banned\" (sessions revoked), and the buyer clicks \"Đồng ý và trở thành Người Bán\""
       - "Then `BecomeSeller` answers UNAUTHENTICATED, the browser lands on the seller `/login`, never reaches `/seller/new`, and the `seller_session` cookie does not carry `listing.write`"
@@ -2186,7 +2186,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When an admin has restricted a buyer, and that buyer logs in on the seller app and opens `/seller/new`"
       - "Then the browser stays on `/seller/new`, the page shows \"Tài khoản Người Bán đang bị hạn chế\", and no button \"Đồng ý và trở thành Người Bán\" is present"
@@ -2204,7 +2204,7 @@ features:
     priority: P1
     summary: "Change seller-onboarding-ui (initiative p10-backend-gaps), capability seller-onboarding-ui."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     acceptance:
       - "When a buyer sees onboarding, an admin sets the buyer to \"restricted\", and the buyer clicks the button"
       - "Then the page shows \"Không thể trở thành Người Bán\" and the `seller_session` cookie does not carry `listing.write`"
@@ -2222,7 +2222,7 @@ features:
     priority: P2
     summary: "Scenario SEO-37 of change frontend-seo."
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-gateway]
+    services: [team-frontend-seller, gateway]
     acceptance:
       - "When a logged-in seller fetches `/seller/wallet` on `team-frontend-seller`"
       - "Then `<title>` is `Ví người bán | Agora` (source title `Ví người bán`, `team-frontend-seller/src/app/seller/wallet/page.tsx:28`) and the robots meta is `noindex, nofollow`"
@@ -2239,7 +2239,7 @@ features:
     priority: P2
     summary: "Scenario SEO-38 of change frontend-seo."
     entry_route: /login
-    services: [team-frontend-seller, team-gateway]
+    services: [team-frontend-seller, gateway]
     acceptance:
       - "When an anonymous crawler fetches `/login` on `team-frontend-seller`"
       - "Then the robots meta is `noindex, nofollow` and `<title>` ends with exactly one ` | Agora`"
@@ -2256,7 +2256,7 @@ features:
     priority: P2
     summary: "Scenario SEO-41 of change frontend-seo."
     entry_route: /
-    services: [team-frontend-seller, team-gateway]
+    services: [team-frontend-seller, gateway]
     acceptance:
       - "When `team-frontend-seller/src/app/titleSuffix.test.ts` scans the `metadata` titles of every page under `team-frontend-seller/src/app` and one contains `| Kênh người bán` or `| Marketplace`"
       - "Then the test fails, naming the file"
@@ -2270,7 +2270,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, order]
+    services: [team-frontend-seller, gateway, payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2289,7 +2289,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, order]
+    services: [team-frontend-seller, gateway, payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2308,7 +2308,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, order]
+    services: [team-frontend-seller, gateway, payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2330,7 +2330,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, order]
+    services: [team-frontend-seller, gateway, payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2352,7 +2352,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, order]
+    services: [team-frontend-seller, gateway, payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2373,7 +2373,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-gateway, team-payment, order]
+    services: [team-frontend-seller, gateway, payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2492,7 +2492,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Paid plan prices show as whole VND per term"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2508,7 +2508,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Active PRO seller sees period end and renewal state"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2524,7 +2524,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: FREE seller has no period"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2540,7 +2540,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Subscription read failure disables the buttons"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2556,7 +2556,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Seller without the listing scope sees nothing"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2572,7 +2572,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Upgrade confirm dialog states price and no proration"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2588,7 +2588,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Confirmed upgrade calls Subscribe once and refreshes"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2604,7 +2604,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Downgrade dialog names the period end"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2620,7 +2620,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Subscribe denied by the gateway shows an error and no change"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2636,7 +2636,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Insufficient balance is explained and nothing changes"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2656,7 +2656,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Paying subscription end to end"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2673,7 +2673,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Cancel button only for renewing paid plans"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2689,7 +2689,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Confirmed cancel calls CancelSubscription once"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2705,7 +2705,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Cancel denied by the gateway shows an error"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2721,7 +2721,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Cancel failure leaves the state unchanged"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2737,7 +2737,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Cancelling keeps the plan until period end"
     entry_route: /seller/plans
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2756,7 +2756,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Cap refusal shows the upgrade link"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2772,7 +2772,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Other resource exhaustion shows no upgrade link"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2788,7 +2788,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Permission denied on create is not shown as a cap"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2804,7 +2804,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Plan unavailable is not shown as a cap"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2820,7 +2820,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Eleventh listing on FREE shows the upgrade CTA"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2837,7 +2837,7 @@ features:
     priority: P2
     summary: "Change seller-plan-ui: Boundary, the tenth listing is accepted"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-promotion, team-payment]
+    services: [team-frontend-seller, gateway, promotion, payment]
     preconditions:
       login: seller
     acceptance:
@@ -2856,7 +2856,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
       data: Registers its own seller, listing and campaign through the gateway.
@@ -2876,7 +2876,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
       data: Registers its own seller, listing and campaign through the gateway.
@@ -2896,7 +2896,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -2912,7 +2912,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -2928,7 +2928,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -2944,7 +2944,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
       data: Registers its own seller, listing and campaign through the gateway.
@@ -2967,7 +2967,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
       data: Registers its own seller, listing and campaign through the gateway.
@@ -2987,7 +2987,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
       data: Registers its own seller, listing and campaign through the gateway.
@@ -3007,7 +3007,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3023,7 +3023,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3039,7 +3039,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3055,7 +3055,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
       data: Registers its own seller, listing and campaign through the gateway.
@@ -3078,7 +3078,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3094,7 +3094,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
       data: Registers its own seller, listing and campaign through the gateway.
@@ -3116,7 +3116,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-ads-ui."
     entry_route: /seller/ads
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3132,7 +3132,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When `/seller/shop` renders for a seller whose storefront has banner B, tagline \"Hoa tươi mỗi ngày\", featured ids [a, b] and theme `festive`"
       - "Then the form shows B as the banner preview, \"Hoa tươi mỗi ngày\" in the tagline field, the titles of listings a and b in that order, and the theme `festive` selected"
@@ -3146,7 +3146,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller changes only the tagline and clicks \"Lưu thay đổi\""
       - "Then `UpsertStorefront` is called exactly once with the unchanged slug, display name, banner, featured ids and theme and the new tagline, and the seller id equals the session principal id"
@@ -3160,7 +3160,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the action is invoked with a `sellerId` field of another seller in its input"
       - "Then `UpsertStorefront` is called with the session principal id and the foreign id appears in no RPC"
@@ -3174,7 +3174,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When `upsertStorefrontAction` runs with no session, and again with a session lacking `listing.write`"
       - "Then both calls return the error \"Bạn cần đăng nhập để cập nhật gian hàng.\" or the access-denied error respectively and `UpsertStorefront` is called zero times"
@@ -3188,7 +3188,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the current storefront cannot be read because `GetStorefront` answers UNAVAILABLE"
       - "Then the action returns \"Không tải được hồ sơ gian hàng hiện tại. Vui lòng thử lại.\" and `UpsertStorefront` is called zero times"
@@ -3202,7 +3202,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When a seller opens `/seller/shop`, uploads a banner, sets tagline \"Hoa tươi mỗi ngày\", picks two published listings and the theme `dark`, saves, and then reloads `/seller/shop`"
       - "Then the reloaded form shows the same banner, tagline, the two listings in the chosen order and `dark`, and the buyer app `/shop/{sellerId}` shows the tagline \"Hoa tươi mỗi ngày\""
@@ -3216,7 +3216,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller enters a tagline of exactly 120 characters and submits, then enters 121 characters and submits"
       - "Then the first submit calls the action once; the second shows \"Tagline tối đa 120 ký tự.\" and calls the action zero more times"
@@ -3230,7 +3230,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the tagline contains a newline or a NUL character and the seller submits"
       - "Then the form shows \"Tagline không được chứa ký tự điều khiển.\" and the action is not called"
@@ -3244,7 +3244,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller empties the tagline of a storefront with a banner and featured ids and saves"
       - "Then `UpsertStorefront` is called with `tagline` empty and the banner, featured ids and theme unchanged"
@@ -3258,7 +3258,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the action receives `INVALID_ARGUMENT` from `UpsertStorefront`"
       - "Then the form shows an error alert with the server message, the typed tagline and the chosen featured listings stay in the form, and no success toast appears"
@@ -3272,7 +3272,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller picks a 2 MB `image/png` file"
       - "Then `getUploadUrlAction` is called once with `image/png`, the file is PUT once to the returned `uploadUrl`, and the preview shows the returned `publicUrl`"
@@ -3286,7 +3286,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller picks an `application/pdf` file, then an `image/png` of 10 MB + 1 byte"
       - "Then each shows an error line (\"Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.\" and \"Kích thước file không vượt quá 10MB.\" respectively) and `getUploadUrlAction` is called zero times"
@@ -3300,7 +3300,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller picks an `image/webp` file of exactly 10 MB"
       - "Then `getUploadUrlAction` is called once"
@@ -3314,7 +3314,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the presigned PUT answers HTTP 500 for a seller who already has banner B"
       - "Then the preview still shows B, an error line beginning \"Upload thất bại\" appears and Save still sends B"
@@ -3328,7 +3328,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller clicks \"Xóa banner\" and saves"
       - "Then `UpsertStorefront` is called with an empty `bannerUrl` and the other fields unchanged"
@@ -3342,7 +3342,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller types \"áo\" in the picker and 300 ms pass"
       - "Then exactly one `ListMyListings` call is made with `statuses = [PUBLISHED]`, `query = \"áo\"` and `pageSize = 20`, and no `ListMyListings` call carries a non-empty cursor"
@@ -3356,7 +3356,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When 6 listings are selected and the seller tries to add another"
       - "Then the add control is disabled, the line \"Tối đa 6 sản phẩm nổi bật.\" is shown and the selection stays at 6"
@@ -3370,7 +3370,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When 5 listings are selected and the seller adds one more"
       - "Then 6 are selected and Save sends 6 ids in the shown order"
@@ -3384,7 +3384,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the seller selects a, b, c and moves c up once, then saves"
       - "Then `UpsertStorefront` receives `featuredListingIds` equal to [a, c, b]"
@@ -3398,7 +3398,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When listing a is selected and the seller adds a again"
       - "Then the selection still contains a once"
@@ -3412,7 +3412,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When `ListMyListings` answers UNAVAILABLE during a search"
       - "Then the picker shows \"Không tải được danh sách sản phẩm.\" with a retry button and the current selection is unchanged"
@@ -3426,7 +3426,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the storefront holds featured id x whose listing is no longer found"
       - "Then the picker shows \"Không còn khả dụng\" for x with a remove control, and after removing x and saving, `UpsertStorefront` receives the remaining ids without x"
@@ -3440,7 +3440,7 @@ features:
     priority: P2
     summary: "Change seller-shop-customisation-ui (initiative seller-centre)."
     entry_route: /seller/shop
-    services: [team-frontend-seller, team-gateway, team-domain]
+    services: [team-frontend-seller, gateway, listing]
     acceptance:
       - "When the action sends a featured id that belongs to another seller and `UpsertStorefront` answers INVALID_ARGUMENT"
       - "Then the form shows the error alert, the storefront returned by the next `GetStorefront` is unchanged, and the buyer shop page shows no listing of the other seller"
@@ -3457,7 +3457,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3473,7 +3473,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3492,7 +3492,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3508,7 +3508,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3527,7 +3527,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3546,7 +3546,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3562,7 +3562,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3583,7 +3583,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3599,7 +3599,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3618,7 +3618,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3639,7 +3639,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3655,7 +3655,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3671,7 +3671,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3687,7 +3687,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3703,7 +3703,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3719,7 +3719,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3738,7 +3738,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3754,7 +3754,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3775,7 +3775,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3791,7 +3791,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3807,7 +3807,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3823,7 +3823,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3839,7 +3839,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3858,7 +3858,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3874,7 +3874,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3890,7 +3890,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3906,7 +3906,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3925,7 +3925,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3941,7 +3941,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3957,7 +3957,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3973,7 +3973,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -3989,7 +3989,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -4005,7 +4005,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -4021,7 +4021,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -4042,7 +4042,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -4061,7 +4061,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -4081,7 +4081,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /seller/marketing
-    services: [team-frontend-seller, team-gateway, team-promotion]
+    services: [team-frontend-seller, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -4097,7 +4097,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When a seller with no display name, no banner, no listing, no voucher and no campaign opens `/seller`"
       - "Then the card \"Bắt đầu bán hàng\" shows exactly four steps, all not done, with links `/seller/shop`, `/seller/shop`, `/seller/new`, `/seller/marketing`, and no step mentions KYC"
@@ -4111,7 +4111,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When the seller has display name \"Shop An\", an empty banner URL, one DRAFT listing, no voucher and one SCHEDULED campaign"
       - "Then steps 1, 3 and 4 are done, step 2 is not done, and the card is still shown"
@@ -4125,7 +4125,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When the seller has one deactivated shop voucher and no campaign"
       - "Then step 4 is done"
@@ -4139,7 +4139,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When `GetStorefront` answers NOT_FOUND for the seller"
       - "Then steps 1 and 2 are not done (not \"chưa rõ\") and steps 3 and 4 are evaluated from their own sources"
@@ -4153,7 +4153,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When `/seller` is requested with the query string `?sellerId=s-other`"
       - "Then `GetStorefront` is called with the principal's seller id and never with `s-other`"
@@ -4167,7 +4167,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When `/seller` renders for an anonymous visitor, and again for a signed-in principal without `listing.write`"
       - "Then the anonymous visitor is redirected to login, the other principal gets no card, and none of the four data sources is called in either case"
@@ -4181,7 +4181,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When the seller has a display name, a banner, one listing and one voucher"
       - "Then the card \"Bắt đầu bán hàng\" is absent from `/seller` and the KPI row is present"
@@ -4195,7 +4195,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When `ListMyListings` answers UNAVAILABLE while the other three sources answer normally"
       - "Then step 3 shows \"chưa rõ\" with its link `/seller/new`, the card stays visible even if the other steps are done, and the dashboard still renders its KPI row, recent orders and product list"
@@ -4209,7 +4209,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When `ListMyShopVouchers` answers UNAVAILABLE and `ListMyCampaigns` returns no rows"
       - "Then step 4 shows \"chưa rõ\""
@@ -4223,7 +4223,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When `ListMyShopVouchers` answers UNAVAILABLE and `ListMyCampaigns` returns one campaign"
       - "Then step 4 is done"
@@ -4237,7 +4237,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When `GetStorefront` does not answer within 3 s"
       - "Then steps 1 and 2 show \"chưa rõ\" at 3 s and the page response is not delayed beyond the other sections"
@@ -4251,7 +4251,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When three steps are done and only the banner is missing"
       - "Then the card is shown with step 2 not done and the other three done"
@@ -4265,7 +4265,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When a freshly granted seller opens `/seller`, saves a shop name and a banner on `/seller/shop`, creates a listing on `/seller/new`, creates a shop voucher on `/seller/marketing`, and returns to `/seller`"
       - "Then the first visit shows four not-done steps, each completed step is done on the next visit, and after the last step the card \"Bắt đầu bán hàng\" is absent"
@@ -4279,7 +4279,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When a seller whose only activity is one flash-sale campaign on their own listing opens `/seller`"
       - "Then step 3 and step 4 are done, steps 1 and 2 are not done, and the card is shown"
@@ -4297,7 +4297,7 @@ features:
     priority: P2
     summary: "Change seller-getting-started (initiative seller-centre)."
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-domain, team-promotion]
+    services: [team-frontend-seller, gateway, listing, promotion]
     acceptance:
       - "When a buyer without `listing.write` opens `/seller` on the seller app"
       - "Then the page shows the onboarding button \"Đồng ý và trở thành Người Bán\" and no text \"Bắt đầu bán hàng\""
@@ -4314,7 +4314,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: First page of a large shop"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4330,7 +4330,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Status tab filters on the server"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4351,7 +4351,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Badges stay stable while searching"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4371,7 +4371,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Next page uses the returned cursor"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4387,7 +4387,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Last page has no next link"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4406,7 +4406,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Query is trimmed to 100 characters"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4425,7 +4425,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Orders page unknown cursor shows the retry state"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4444,7 +4444,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Changing tab or search resets the position"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4463,7 +4463,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: No match shows the empty result"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4482,7 +4482,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: A non-seller principal is denied"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4501,7 +4501,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: KPIs of a large catalogue"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4514,13 +4514,13 @@ features:
         - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: sspu.status-filter-runs-in-team-domain
-    title: "Status filter runs in team-domain"
+  - id: sspu.status-filter-runs-in-listing
+    title: "Status filter runs in listing"
     persona: seller
     priority: P2
-    summary: "Change seller-server-paging-ui: Status filter runs in team-domain"
+    summary: "Change seller-server-paging-ui: Status filter runs in listing"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4530,16 +4530,16 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in team-domain] status=draft sends statuses DRAFT and shows the returned rows"
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: sspu.title-search-runs-in-team-domain
-    title: "Title search runs in team-domain"
+  - id: sspu.title-search-runs-in-listing
+    title: "Title search runs in listing"
     persona: seller
     priority: P2
-    summary: "Change seller-server-paging-ui: Title search runs in team-domain"
+    summary: "Change seller-server-paging-ui: Title search runs in listing"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4549,7 +4549,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Title search runs in team-domain] q is sent as query and rows are not filtered again in the app"
+        - "team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx::[Title search runs in listing] q is sent as query and rows are not filtered again in the app"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.next-product-page-uses-the-cursor
@@ -4558,7 +4558,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Next product page uses the cursor"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4577,7 +4577,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Orders source down degrades only its blocks"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4596,7 +4596,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Listings source down shows the retry state"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4615,7 +4615,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: An unknown product cursor shows the retry state"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4634,7 +4634,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: A principal without the seller scope is denied"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4653,7 +4653,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Picker opens with the first options"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4673,7 +4673,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Typing narrows the options"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4692,7 +4692,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Selection survives a new search"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4711,7 +4711,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Search without a result"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4730,7 +4730,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Search fails"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4749,7 +4749,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: A buyer cannot call the search action"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4765,7 +4765,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Search text stays out of the server logs"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order, team-domain]
+    services: [team-frontend-seller, gateway, order, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4781,7 +4781,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When a seller opens `/seller/orders` with one PAID, one PENDING COD, one PENDING online-payment, one SHIPPED and one CANCELLED order on the page"
       - "Then exactly the PAID and the PENDING COD rows carry a checkbox"
@@ -4795,7 +4795,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the seller ticks the select-all checkbox on a page holding 8 shippable and 12 other rows"
       - "Then the selection bar shows \"8\" selected and both buttons are enabled"
@@ -4809,7 +4809,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the seller opens the order list without selecting any row"
       - "Then \"Gửi hàng loạt\" and \"In phiếu hàng loạt\" are disabled"
@@ -4823,7 +4823,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When 50 orders are selected and the seller ticks one more"
       - "Then the message \"Chọn tối đa 50 đơn\" shows and the selection count stays 50"
@@ -4837,7 +4837,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the seller selects 3 PAID orders, types tracking numbers \"T1\" and \"T2\" for the first two and leaves the third empty, and confirms"
       - "Then `UpdateOrderStatus` is called 3 times with status SHIPPED and tracking \"T1\", \"T2\" and \"\" and the result list shows 3 successes"
@@ -4851,7 +4851,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When 3 orders are confirmed and `UpdateOrderStatus` answers FAILED_PRECONDITION for the second"
       - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)\", and the other two calls still happened"
@@ -4865,7 +4865,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the input contains an order of another seller and `UpdateOrderStatus` answers PERMISSION_DENIED for it"
       - "Then that row shows \"Không có quyền với đơn này\", no other row is affected, and no upstream error text is shown"
@@ -4879,7 +4879,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When 50 orders are confirmed and each `UpdateOrderStatus` takes 100 ms"
       - "Then the observed maximum of concurrent calls is 4 and all 50 results come back in input order"
@@ -4893,7 +4893,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the batch has run for 15 s with 10 orders not yet started"
       - "Then those 10 rows show \"Chưa xử lý, hãy thử lại\", no further call is started, and the 40 earlier rows keep their own results"
@@ -4907,7 +4907,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When a batch of 3 ends with row 2 failed"
       - "Then the selection holds only order 2 and the list is revalidated once"
@@ -4921,7 +4921,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When `UpdateOrderStatus` answers UNAVAILABLE for every order of a batch of 2"
       - "Then both rows show \"Dịch vụ đơn hàng đang bận\" and the modal stays open with the retry option"
@@ -4935,7 +4935,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the action receives 51 distinct order ids"
       - "Then it returns an error \"Chọn tối đa 50 đơn\" and `UpdateOrderStatus` is never called"
@@ -4949,7 +4949,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the action receives an empty list"
       - "Then it returns an error and `UpdateOrderStatus` is never called"
@@ -4963,7 +4963,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the action receives the same order id twice"
       - "Then `UpdateOrderStatus` is called once and the result list has one row for it"
@@ -4977,7 +4977,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the action runs for an anonymous visitor, and again for a signed-in principal without `listing.write`"
       - "Then both get an error result and `UpdateOrderStatus` is never called"
@@ -4991,7 +4991,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When the seller selects 3 orders and opens \"In phiếu hàng loạt\""
       - "Then `/seller/orders/print` renders exactly 3 packing slips in the order of the ids, each with recipient name, phone, address, items and tracking number"
@@ -5005,7 +5005,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When `GetOrder` answers PERMISSION_DENIED for one of 3 ids"
       - "Then 2 slips render and a screen-only notice \"Không in được\" names the third id"
@@ -5019,7 +5019,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When `/seller/orders/print` is requested with 51 distinct ids"
       - "Then the page shows an error and `GetOrder` is never called"
@@ -5033,7 +5033,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When `/seller/orders/print` is requested with no `ids` or with an empty one"
       - "Then the page shows an error and `GetOrder` is never called"
@@ -5047,7 +5047,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When `/seller/orders/print` is requested by an anonymous visitor, and again by a principal without `listing.write`"
       - "Then the visitor is redirected to login, the other principal gets no slips, and `GetOrder` is never called in either case"
@@ -5061,7 +5061,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When `/seller/orders/print` is rendered for a seller"
       - "Then the response has `Cache-Control: no-store` and robots noindex"
@@ -5075,7 +5075,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When a seller with 3 PAID orders selects all three on `/seller/orders`, enters a tracking number for one and confirms"
       - "Then the result list shows 3 successes and the three orders show status \"Đang giao\" on the list, the one tracking number on its detail page"
@@ -5089,7 +5089,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When a seller selects 3 PAID orders, one of them is cancelled by its buyer, and the seller confirms"
       - "Then the cancelled order's row shows its failure reason and the other two orders become \"Đang giao\""
@@ -5103,7 +5103,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When a seller selects 2 orders and clicks \"In phiếu hàng loạt\""
       - "Then the print page shows 2 packing slips with the two buyers' recipient names"
@@ -5120,7 +5120,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When seller B opens `/seller/orders/print?ids=` with an order id of seller A"
       - "Then the page shows no slip and names the order in the \"Không in được\" notice"
@@ -5152,7 +5152,7 @@ features:
     priority: P1
     summary: "Accepting seller terms records a ledger row"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -5167,7 +5167,7 @@ features:
     priority: P1
     summary: "Denied BecomeSeller writes no consent row"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -5185,7 +5185,7 @@ features:
     priority: P1
     summary: "Consent write failure does not undo seller status"
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-identity]
+    services: [team-frontend-seller, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -5203,7 +5203,7 @@ features:
     priority: P1
     summary: "A seller who never submitted sees NOT_SUBMITTED and the form"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5219,7 +5219,7 @@ features:
     priority: P1
     summary: "A pending submission hides the form"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5238,7 +5238,7 @@ features:
     priority: P1
     summary: "A verified seller sees the verified state"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5257,7 +5257,7 @@ features:
     priority: P1
     summary: "A rejected submission shows the reason and allows resubmission"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5276,7 +5276,7 @@ features:
     priority: P1
     summary: "An unknown reject reason code falls back to a generic text"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5292,7 +5292,7 @@ features:
     priority: P1
     summary: "Status read failure is shown as an error, not as not-submitted"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5311,7 +5311,7 @@ features:
     priority: P1
     summary: "A guest is sent to login"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: guest
     acceptance:
@@ -5330,7 +5330,7 @@ features:
     priority: P1
     summary: "A buyer without seller scope cannot use the page"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5349,7 +5349,7 @@ features:
     priority: P1
     summary: "Three valid files are uploaded and submitted"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5365,7 +5365,7 @@ features:
     priority: P1
     summary: "Consent unticked blocks submission"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5384,7 +5384,7 @@ features:
     priority: P1
     summary: "A file over 5 MiB is rejected before upload"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5403,7 +5403,7 @@ features:
     priority: P1
     summary: "A file of exactly 5 MiB is accepted"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5422,7 +5422,7 @@ features:
     priority: P1
     summary: "A wrong file type or an empty file is rejected"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5441,7 +5441,7 @@ features:
     priority: P1
     summary: "More than three files are refused"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5460,7 +5460,7 @@ features:
     priority: P1
     summary: "A failed PUT stops the submission"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5479,7 +5479,7 @@ features:
     priority: P1
     summary: "The server refuses a doc_ref"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5495,7 +5495,7 @@ features:
     priority: P1
     summary: "Submit cannot be sent twice"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5514,7 +5514,7 @@ features:
     priority: P1
     summary: "Image bytes and keys never reach logs or the server action payload"
     entry_route: /seller/verification
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5533,7 +5533,7 @@ features:
     priority: P1
     summary: "Nav lists the verification page"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-verification]
+    services: [team-frontend-seller, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -5552,7 +5552,7 @@ features:
     priority: P1
     summary: "Wallet shows a notice while not verified"
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-gateway, team-verification, team-payment]
+    services: [team-frontend-seller, gateway, verification, payment]
     preconditions:
       login: seller
     acceptance:
@@ -5571,7 +5571,7 @@ features:
     priority: P1
     summary: "A refused payout shows the verification message"
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-gateway, team-verification, team-payment]
+    services: [team-frontend-seller, gateway, verification, payment]
     preconditions:
       login: seller
     acceptance:
@@ -5587,7 +5587,7 @@ features:
     priority: P1
     summary: "Verification outage during payout shows a retry message"
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-gateway, team-verification, team-payment]
+    services: [team-frontend-seller, gateway, verification, payment]
     preconditions:
       login: seller
     acceptance:
@@ -5606,7 +5606,7 @@ features:
     priority: P1
     summary: "A verified seller sees no notice and can pay out"
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-gateway, team-verification, team-payment]
+    services: [team-frontend-seller, gateway, verification, payment]
     preconditions:
       login: seller
     acceptance:
@@ -5622,7 +5622,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5639,7 +5639,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5655,7 +5655,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5671,7 +5671,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5687,7 +5687,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5703,7 +5703,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5719,7 +5719,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5738,7 +5738,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5754,7 +5754,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5770,11 +5770,11 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
-      - "When team-analytics cannot read the forecast store and `GetDemandForecast` returns `Unavailable` for every listing"
+      - "When analytics cannot read the forecast store and `GetDemandForecast` returns `Unavailable` for every listing"
       - "Then every listing section reads \"Dự báo tạm thời không khả dụng\", no forecast number is shown, and the page responds 200"
     tags: [seller, forecast]
     status: not-testable
@@ -5789,7 +5789,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5805,7 +5805,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5821,7 +5821,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5837,7 +5837,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5853,7 +5853,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5869,7 +5869,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5885,7 +5885,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5901,7 +5901,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5917,7 +5917,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5933,7 +5933,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-demand-forecast-card."
     entry_route: /seller/analytics
-    services: [team-frontend-seller, team-gateway, team-analytics]
+    services: [team-frontend-seller, gateway, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5952,7 +5952,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5968,7 +5968,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5984,7 +5984,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6000,7 +6000,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6016,7 +6016,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6033,7 +6033,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6049,7 +6049,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6065,7 +6065,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6081,7 +6081,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, team-gateway, team-ai, team-analytics]
+    services: [team-frontend-seller, gateway, team-ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6157,7 +6157,7 @@ features:
     priority: P1
     summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, order]
+    services: [team-frontend-seller, gateway, order]
     acceptance:
       - "When `UpdateOrderStatus` answers ALREADY_EXISTS for one order of a batch"
       - "Then that row shows \"Mã vận đơn đã được dùng cho đơn khác\" and the other orders are shipped"

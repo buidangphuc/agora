@@ -75,7 +75,7 @@ platform-core for the contract.
      `platform-e2e/.venv/bin/python scripts/repo_doctor.py` report no error.
 
 6. **FEATURES.yaml + gateway route.** Add the capability to
-   `contexts/<context>/<name>/FEATURES.yaml`; if browser-facing, add a route in `team-gateway`
+   `contexts/<context>/<name>/FEATURES.yaml`; if browser-facing, add a route in `gateway`
    (gateway orchestrates + sets deadlines, holds no business logic — §3 rule 2).
    → verify: `contract-boundary-reviewer` subagent reports CLEAN.
 

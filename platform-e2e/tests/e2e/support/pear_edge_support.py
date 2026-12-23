@@ -7,11 +7,11 @@ framed as 1 flag byte + 4 byte big-endian length + JSON), so no generated client
 Container, image and wrapper names come from the environment with the local `agora`
 compose defaults:
 
-    GATEWAY_CONTAINER      agora-team-gateway-svc
+    GATEWAY_CONTAINER      agora-gateway-1
     AI_CONTAINER           agora-team-ai-svc
-    PAYMENT_CONTAINER      agora-team-payment-svc
-    GATEWAY_BOOT_IMAGE     agora-team-gateway:local
-    IDENTITY_BOOT_IMAGE    agora-team-identity:local   (falls back to IDENTITY_IMAGE)
+    PAYMENT_CONTAINER      agora-payment-1
+    GATEWAY_BOOT_IMAGE     agora-gateway:local
+    IDENTITY_BOOT_IMAGE    agora-identity:local   (falls back to IDENTITY_IMAGE)
     DC_WRAPPER             the stack's compose wrapper script
 """
 
@@ -40,7 +40,7 @@ _DOCKER_TIMEOUT_S = 120
 
 # ── names ────────────────────────────────────────────────────────────────
 def gateway_container() -> str:
-    return os.getenv("GATEWAY_CONTAINER", "agora-team-gateway-svc")
+    return os.getenv("GATEWAY_CONTAINER", "agora-gateway-1")
 
 
 def ai_container() -> str:
@@ -48,16 +48,16 @@ def ai_container() -> str:
 
 
 def payment_container() -> str:
-    return os.getenv("PAYMENT_CONTAINER", "agora-team-payment-svc")
+    return os.getenv("PAYMENT_CONTAINER", "agora-payment-1")
 
 
 def gateway_boot_image() -> str:
-    return os.getenv("GATEWAY_BOOT_IMAGE", "agora-team-gateway:local")
+    return os.getenv("GATEWAY_BOOT_IMAGE", "agora-gateway:local")
 
 
 def identity_boot_image() -> str:
     return os.getenv(
-        "IDENTITY_BOOT_IMAGE", os.getenv("IDENTITY_IMAGE", "agora-team-identity:local")
+        "IDENTITY_BOOT_IMAGE", os.getenv("IDENTITY_IMAGE", "agora-identity:local")
     )
 
 

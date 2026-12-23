@@ -61,7 +61,7 @@ TBD - created by archiving change q7-referral-welcome-contract. Update Purpose a
 
 ### Requirement: Referral gains verdict and reward-release events and reward fields
 
-`platform/referral/v1/referral.proto` SHALL define `enum ReferralRejectReason {REFERRAL_REJECT_REASON_UNSPECIFIED=0, REFERRAL_REJECT_REASON_UNKNOWN_CODE=1, REFERRAL_REJECT_REASON_SELF_REFERRAL=2, REFERRAL_REJECT_REASON_REFERRER_CAPPED=3}`, `enum ReferralRewardStatus {REFERRAL_REWARD_STATUS_UNSPECIFIED=0, ..._PENDING=1, ..._RELEASED=2, ..._VOID=3}`, and `ReferralAttributed {referee_id=1, referrer_id=2 (string), attributed_at=3 (Timestamp)}`, `ReferralRejected {referee_id=1 (string), reason=2 (ReferralRejectReason)}`, `ReferralRewardReleased {reward_id=1, referrer_id=2, referee_id=3 (string), amount_xu=4 (int64), released_at=5 (Timestamp)}`. `ReferralReward` SHALL gain `status=5` (`ReferralRewardStatus`) and `release_at=6` (Timestamp) with fields 1-4 unchanged; `GetMyReferralResponse` SHALL gain `pending_xu=4` and `released_xu=5` (int64) with fields 1-3 unchanged. The comments SHALL state: the three events are internal-only (never exposed at the gateway) and go to `referral.events` through the referral outbox, key = referee user id, `EventEnvelope.type` "platform.referral.v1.<Message>"; `ReferralAttributed` and `ReferralRejected` are mutually exclusive verdicts per referee; `ReferralRewardReleased` is emitted once per reward; reward amounts are xu, not đ; `rewards_total` is kept and equals `released_xu`; `RedeemReferral` returns `FAILED_PRECONDITION` for an account older than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` (default 168h, configured in team-referral), an account with a completed order, a second redeem or a self-referral, and credits nothing immediately.
+`platform/referral/v1/referral.proto` SHALL define `enum ReferralRejectReason {REFERRAL_REJECT_REASON_UNSPECIFIED=0, REFERRAL_REJECT_REASON_UNKNOWN_CODE=1, REFERRAL_REJECT_REASON_SELF_REFERRAL=2, REFERRAL_REJECT_REASON_REFERRER_CAPPED=3}`, `enum ReferralRewardStatus {REFERRAL_REWARD_STATUS_UNSPECIFIED=0, ..._PENDING=1, ..._RELEASED=2, ..._VOID=3}`, and `ReferralAttributed {referee_id=1, referrer_id=2 (string), attributed_at=3 (Timestamp)}`, `ReferralRejected {referee_id=1 (string), reason=2 (ReferralRejectReason)}`, `ReferralRewardReleased {reward_id=1, referrer_id=2, referee_id=3 (string), amount_xu=4 (int64), released_at=5 (Timestamp)}`. `ReferralReward` SHALL gain `status=5` (`ReferralRewardStatus`) and `release_at=6` (Timestamp) with fields 1-4 unchanged; `GetMyReferralResponse` SHALL gain `pending_xu=4` and `released_xu=5` (int64) with fields 1-3 unchanged. The comments SHALL state: the three events are internal-only (never exposed at the gateway) and go to `referral.events` through the referral outbox, key = referee user id, `EventEnvelope.type` "platform.referral.v1.<Message>"; `ReferralAttributed` and `ReferralRejected` are mutually exclusive verdicts per referee; `ReferralRewardReleased` is emitted once per reward; reward amounts are xu, not đ; `rewards_total` is kept and equals `released_xu`; `RedeemReferral` returns `FAILED_PRECONDITION` for an account older than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` (default 168h, configured in `referral`), an account with a completed order, a second redeem or a self-referral, and credits nothing immediately.
 
 #### Scenario: Q7 referral welcome contract: Referral enums have fixed names and numbers
 - **WHEN** the descriptor test reads `ReferralRejectReason` and `ReferralRewardStatus`
@@ -95,7 +95,7 @@ TBD - created by archiving change q7-referral-welcome-contract. Update Purpose a
 
 #### Scenario: Q7 referral welcome contract: Referral event semantics are documented
 - **WHEN** a reader opens the comments of the three event messages, `ReferralReward`, `GetMyReferralResponse` and `RedeemReferral`
-- **THEN** they contain `referral.events`, "key = referee", "platform.referral.v1.", "mutually exclusive", "once per reward", "xu", "equals released_xu", `FAILED_PRECONDITION`, "credits nothing", "168h" and "team-referral"
+- **THEN** they contain `referral.events`, "key = referee", "platform.referral.v1.", "mutually exclusive", "once per reward", "xu", "equals released_xu", `FAILED_PRECONDITION`, "credits nothing", "168h" and "`referral`"
 - **VERIFIED BY**: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)
 
 #### Scenario: Q7 referral welcome contract: Referral events are documented as internal-only
@@ -164,7 +164,7 @@ TBD - created by archiving change q7-referral-welcome-contract. Update Purpose a
 
 ### Requirement: Order exposes an internal HasCompletedOrder RPC
 
-`OrderService` in `platform/order/v1/order.proto` SHALL gain `HasCompletedOrder(HasCompletedOrderRequest) returns (HasCompletedOrderResponse)` with `HasCompletedOrderRequest {buyer_id=1 (string)}` and `HasCompletedOrderResponse {has_completed=1 (bool)}`. The RPC comment SHALL state that it is internal service-to-service only (called by team-promotion for `new_user_only` vouchers) and NOT routed at the gateway. Existing RPCs, messages and fields SHALL NOT change.
+`OrderService` in `platform/order/v1/order.proto` SHALL gain `HasCompletedOrder(HasCompletedOrderRequest) returns (HasCompletedOrderResponse)` with `HasCompletedOrderRequest {buyer_id=1 (string)}` and `HasCompletedOrderResponse {has_completed=1 (bool)}`. The RPC comment SHALL state that it is internal service-to-service only (called by `promotion` for `new_user_only` vouchers) and NOT routed at the gateway. Existing RPCs, messages and fields SHALL NOT change.
 
 #### Scenario: Q7 referral welcome contract: HasCompletedOrder RPC exists
 - **WHEN** the descriptor test reads `OrderService`
@@ -178,7 +178,7 @@ TBD - created by archiving change q7-referral-welcome-contract. Update Purpose a
 
 #### Scenario: Q7 referral welcome contract: HasCompletedOrder is documented as internal
 - **WHEN** a reader opens the `HasCompletedOrder` comment to learn whether an external caller may reach it
-- **THEN** it contains "internal", "service-to-service", "team-promotion" and "NOT routed at the gateway"
+- **THEN** it contains "internal", "service-to-service", "`promotion`" and "NOT routed at the gateway"
 - **VERIFIED BY**: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)
 
 #### Scenario: Q7 referral welcome contract: Missing internal note is caught

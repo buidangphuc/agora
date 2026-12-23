@@ -10,7 +10,7 @@ import (
 )
 
 // NotificationForwarder forwards notification-bell feed + price-drop/back-in-stock
-// alert-subscription calls to team-notification.
+// alert-subscription calls to the notification service.
 type NotificationForwarder struct {
 	notificationv1connect.UnimplementedNotificationServiceHandler
 	client notificationv1.NotificationServiceClient

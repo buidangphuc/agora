@@ -2,7 +2,7 @@
 
 Black box. The import runs inside the consumer; the job is triggered with the thin CLI client:
 
-    docker exec <TEAM_ANALYTICS_CONTAINER> /ga4import --date YYYY-MM-DD
+    docker exec <ANALYTICS_CONTAINER> /ga4import --date YYYY-MM-DD
 
 (exit 0 on HTTP 200 from the consumer's internal trigger, non-zero + stderr text otherwise).
 The consumer must run with MOCK_DATA=ga4export, GA4_EXPORT_DATASET=fixture and

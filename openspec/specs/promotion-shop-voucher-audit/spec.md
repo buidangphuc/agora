@@ -22,7 +22,7 @@ An admin creating a SHOP voucher writes one voucher.admin_create audit event fir
 #### Scenario: Shop voucher audit: audit precedes the insert
 - **WHEN** an admin creates a SHOP voucher
 - **THEN** the recorded call order is audit write, then repository insert, then emit
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherShopAdminAuditBeforeInsert`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherShopAdminAuditBeforeInsert`
 
 #### Scenario: Shop voucher audit: audit down blocks an admin shop voucher
 - **WHEN** `audit` is stopped and an admin creates a SHOP voucher with code "SHOP-DOWN"
@@ -32,29 +32,29 @@ An admin creating a SHOP voucher writes one voucher.admin_create audit event fir
 #### Scenario: Shop voucher audit: audit error blocks the voucher
 - **WHEN** the audit write returns an error or exceeds the 2 s `auditx` write bound
 - **THEN** the call returns `Unavailable` within 2.5 s and no voucher row exists
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherShopAdminAuditErrorFailsClosed`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherShopAdminAuditErrorFailsClosed`
 
 #### Scenario: Shop voucher audit: seller path needs no audit writer
 - **WHEN** a seller (`listing.write`, no `promotion.admin`) creates a SHOP voucher and the audit writer fails every write
 - **THEN** the call returns OK and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateVoucherShopSellerWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateVoucherShopSellerWritesNoAudit`
 
 #### Scenario: Shop voucher audit: admin shop voucher is audited by the handler with the admin as actor
 - **WHEN** a principal with scopes `admin` and `promotion.admin` and id "admin-1" calls CreateVoucher with SHOP scope
 - **THEN** the AuditWriter receives exactly one event with action `voucher.admin_create` and actor_id "admin-1"
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateVoucherShopAdminAudited`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateVoucherShopAdminAudited`
 
 #### Scenario: Shop voucher audit: refused callers write nothing
 - **WHEN** a buyer (no `listing.write`, no `promotion.admin`) calls CreateVoucher with SHOP scope, and an anonymous caller does the same
 - **THEN** the calls return `permission_denied` and `unauthenticated` respectively and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateVoucherShopRefusedWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateVoucherShopRefusedWritesNoAudit`
 
 #### Scenario: Shop voucher audit: invalid request writes nothing
 - **WHEN** an admin calls CreateVoucher with SHOP scope and an empty code
 - **THEN** the call returns `InvalidArgument` and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateVoucherShopAdminInvalidWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateVoucherShopAdminInvalidWritesNoAudit`
 
 #### Scenario: Shop voucher audit: platform scope keeps its action
 - **WHEN** an admin creates a PLATFORM voucher after this change
 - **THEN** exactly one event with action `voucher.platform_create` is written and none with `voucher.admin_create`
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherPlatformStillPlatformAction`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherPlatformStillPlatformAction`

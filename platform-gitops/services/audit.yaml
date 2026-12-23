@@ -19,4 +19,4 @@ migrate:
 secrets:
   enabled: true
 networkPolicy:
-  allowFrom: [team-gateway, team-domain, team-engagement, team-identity, order, team-payment, team-promotion, team-verification]
+  allowFrom: [gateway, listing, engagement, identity, order, payment, promotion, verification]

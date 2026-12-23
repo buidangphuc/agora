@@ -12,6 +12,8 @@ identity.events.analytics.dlq
 identity.events.chat.dlq
 identity.events.dlq
 identity.events.engagement.dlq
+identity.events.eval.dlq
+identity.events.listing.dlq
 identity.events.notification.dlq
 identity.events.order.dlq
 identity.events.payment.dlq
@@ -20,9 +22,7 @@ identity.events.recsys.dlq
 identity.events.referral.dlq
 identity.events.search.dlq
 identity.events.team-ai.dlq
-identity.events.team-domain.dlq
-identity.events.team-eval.dlq
-identity.events.team-verification.dlq
+identity.events.verification.dlq
 listing.events
 listing.events.analytics.dlq
 listing.events.dlq

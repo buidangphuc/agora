@@ -68,7 +68,7 @@ func TestSubscriptionRoutesRequireAuth(t *testing.T) {
 			t.Errorf("%s without token = %d %s, want 401 unauthenticated", path, code, body)
 		}
 		if n := up.getCalls.Load() + up.cancelCalls.Load(); n != 0 {
-			t.Errorf("%s without token reached team-promotion %d time(s)", path, n)
+			t.Errorf("%s without token reached promotion %d time(s)", path, n)
 		}
 	}
 }
@@ -101,6 +101,6 @@ func TestSubscriptionForwardsNewRPCsOnly(t *testing.T) {
 		}
 	}
 	if pay.chargeCalls.Load() != 0 {
-		t.Fatalf("ChargeSellerFee reached team-payment %d time(s), want 0", pay.chargeCalls.Load())
+		t.Fatalf("ChargeSellerFee reached payment %d time(s), want 0", pay.chargeCalls.Load())
 	}
 }

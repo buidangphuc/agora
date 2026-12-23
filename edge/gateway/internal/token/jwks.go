@@ -1,5 +1,5 @@
 // JWKS client (ADR-0006). The gateway holds no signing material: it fetches
-// team-identity's RSA *public* keys from JWKS_URL, caches them by `kid`, and
+// the identity service's RSA *public* keys from JWKS_URL, caches them by `kid`, and
 // refreshes on a TTL or when it meets an unknown `kid` (one bounded forced
 // refresh) so a rotated-in key becomes usable without a redeploy.
 package token

@@ -16,7 +16,7 @@ and SHALL exit non-zero when it finds one. Generated, vendored and dependency di
 
 - **WHEN** `repo_doctor` runs on a copy of the workspace whose `contexts/growth/referral/README.md` env table gains the row
   `E2E_GHOST_SETTING`
-- **THEN** it exits non-zero and names `team-referral` and `E2E_GHOST_SETTING`
+- **THEN** it exits non-zero and names `referral` and `E2E_GHOST_SETTING`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_readme_env_var_that_no_code_reads_fails_the_doctor`
 
 #### Scenario: The real workspace passes the env check
@@ -101,14 +101,14 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 
 #### Scenario: An undeclared upstream in compose fails the doctor
 
-- **WHEN** `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `order`
+- **WHEN** `chat` gains `UPSTREAM_PAYMENT_ADDR=payment:50056`, or the `search` indexer gains an address of `order`
 - **THEN** `repo_doctor` exits non-zero and names the caller, the callee and the setting
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_undeclared_compose_upstream_fails_the_doctor`
 
 #### Scenario: An upstream that names no unit fails the doctor
 
-- **WHEN** `team-chat` gains `UPSTREAM_GHOST_ADDR=team-ghost-svc:50099`
-- **THEN** `repo_doctor` exits non-zero and names `team-chat` and `UPSTREAM_GHOST_ADDR`
+- **WHEN** `chat` gains `UPSTREAM_GHOST_ADDR=team-ghost-svc:50099`
+- **THEN** `repo_doctor` exits non-zero and names `chat` and `UPSTREAM_GHOST_ADDR`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_upstream_that_names_no_unit_fails_the_doctor`
 
 #### Scenario: An undeclared team-ai upstream fails the doctor
@@ -125,7 +125,7 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 
 #### Scenario: A declared call nobody uses is reported
 
-- **WHEN** `units.yaml` declares a call from `team-referral` to `audit` that neither compose nor `team-referral` code uses
+- **WHEN** `units.yaml` declares a call from `referral` to `audit` that neither compose nor `referral` code uses
 - **THEN** `repo_doctor` prints a warning naming both units and the setting, and exits zero
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_declared_call_nobody_uses_is_reported`
 

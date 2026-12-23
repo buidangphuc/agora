@@ -1,7 +1,7 @@
 # order-bundle-checkout Specification
 
 ## Purpose
-Defines how a bundle becomes buyable in `order` and team-gateway: `CartService.AddBundleToCart`, the bundle tag on cart and order lines, the pro-rata bundle discount in checkout totals, and the guards that drop the tag when the bundle no longer holds.
+Defines how a bundle becomes buyable in `order` and gateway: `CartService.AddBundleToCart`, the bundle tag on cart and order lines, the pro-rata bundle discount in checkout totals, and the guards that drop the tag when the bundle no longer holds.
 
 ## Requirements
 

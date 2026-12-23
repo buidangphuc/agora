@@ -1,4 +1,4 @@
-// Package identity holds team-identity's business logic: registration, login,
+// Package identity holds the identity service's business logic: registration, login,
 // and token issuance. It is transport-agnostic; the handler maps its results to
 // the proto AuthService.
 package identity

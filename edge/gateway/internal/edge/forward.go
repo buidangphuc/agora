@@ -140,7 +140,7 @@ func (e *Edge) verifyToken(tok string) (*token.Claims, error) {
 }
 
 // NewEdge builds the edge helper. The verifier checks RS256 tokens against
-// team-identity's JWKS (ADR-0006); the edge holds no signing material.
+// the identity service's JWKS (ADR-0006); the edge holds no signing material.
 func NewEdge(verifier *token.Verifier, publicScopes []string, callTimeout time.Duration, retryMax int, rps float64, burst int) *Edge {
 	retry, _ := resilience.Retry(resilience.RetryOptions{
 		MaxAttempts: max(retryMax, 0) + 1,

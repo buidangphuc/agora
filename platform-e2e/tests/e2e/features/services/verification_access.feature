@@ -1,5 +1,5 @@
 Feature: KYC review is an admin-only action
-  ReviewKyc is enforced in team-verification from the gateway-forwarded principal:
+  ReviewKyc is enforced in verification from the gateway-forwarded principal:
   it needs the admin scope and a reviewer can never review their own submission.
   The gateway stays a plain forwarder.
 

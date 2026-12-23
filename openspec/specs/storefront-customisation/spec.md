@@ -1,11 +1,11 @@
 # storefront-customisation Specification
 
 ## Purpose
-Defines how team-domain validates the storefront fields written by `ListingService.UpsertStorefront` (banner, tagline, featured listings, theme) so only safe, owner-scoped values reach the public shop page.
+Defines how `listing` validates the storefront fields written by `ListingService.UpsertStorefront` (banner, tagline, featured listings, theme) so only safe, owner-scoped values reach the public shop page.
 
 ## Requirements
 
-### Requirement: Storefront text and theme are validated by team-domain
+### Requirement: Storefront text and theme are validated by listing
 
 `UpsertStorefront` SHALL reject with INVALID_ARGUMENT, and store nothing, a tagline longer than 120 runes after trimming or containing a control character, and a theme that is neither empty nor one of `default`, `dark`, `festive`. A valid tagline SHALL be stored trimmed.
 

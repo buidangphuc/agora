@@ -126,7 +126,7 @@ describe("CockpitView with real data", () => {
     total_revenue_24h: 2100000,
     services: [
       {
-        name: "team-search",
+        name: "search",
         port: 50052,
         status: "HEALTHY",
         rps: 3.5,
@@ -135,7 +135,7 @@ describe("CockpitView with real data", () => {
         error_rate: 0.1,
       },
       {
-        name: "team-chat",
+        name: "chat",
         port: 50057,
         status: "IDLE",
         rps: 0,
@@ -257,7 +257,7 @@ describe("CockpitView with real data", () => {
     expect(hrefs).toContain("http://localhost:8088");
     expect(hrefs).toContain("http://localhost:3003");
     expect(hrefs).toContain(
-      "http://localhost:16686/search?service=team-gateway",
+      "http://localhost:16686/search?service=gateway",
     );
   });
 });

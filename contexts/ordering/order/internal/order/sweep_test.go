@@ -41,7 +41,7 @@ func newSweepRig(t *testing.T) *sweepRig {
 }
 
 // A checkout attempt that crashed after reserving (saga PENDING, reservation
-// RESERVED in the order service, active in team-domain) is settled once the TTL passes:
+// RESERVED in the order service, active in the listing service) is settled once the TTL passes:
 // the hold is released, the saga COMPENSATED and its key freed.
 func TestSweep_SettlesAStalePendingSaga(t *testing.T) {
 	r := newSweepRig(t)

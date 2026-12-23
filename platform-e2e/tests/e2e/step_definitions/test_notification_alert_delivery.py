@@ -1,7 +1,7 @@
 """Binds notification/alert_delivery.feature.
 
 These scenarios drive the real async alert-delivery flow (subscribe -> seller
-changes price/stock -> notification appears). team-notification self-diffs each
+changes price/stock -> notification appears). notification self-diffs each
 platform.listing.v1.ListingChanged snapshot against the last price/stock it saw,
 so it needs the listing's events in creation order (the outbox relayers keep
 that order within a claimed batch).

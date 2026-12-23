@@ -59,7 +59,7 @@ listingv2.RegisterListingServiceServer(grpcServer, v2Handler)
 ```
 
 ### Bước 3: Định Tuyến Tại Gateway & Chuyển Đổi Consumer Dần Dần (Canary / Phased Rollout)
-- `team-gateway` tiếp nhận cả route `/platform.listing.v1.ListingService/*` và `/platform.listing.v2.ListingService/*`.
+- `gateway` tiếp nhận cả route `/platform.listing.v1.ListingService/*` và `/platform.listing.v2.ListingService/*`.
 - Các mobile app cũ hoặc consumer cũ tiếp tục gọi `v1`.
 - Web frontend hoặc mobile app mới chuyển sang gọi `v2`.
 

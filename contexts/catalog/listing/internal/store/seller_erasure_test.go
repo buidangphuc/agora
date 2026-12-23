@@ -146,8 +146,8 @@ func TestEraseSellerListingsDeleteEventsMatchDeletePath(t *testing.T) {
 		t.Errorf("snapshot status = %v, want pre-delete PUBLISHED", lc.GetListing().GetStatus())
 	}
 	p := env.GetPrincipal()
-	if p.GetId() != "service-team-domain" || p.GetType() != commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE {
-		t.Errorf("principal = %v, want service service-team-domain", p)
+	if p.GetId() != "service-listing" || p.GetType() != commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE {
+		t.Errorf("principal = %v, want service service-listing", p)
 	}
 }
 

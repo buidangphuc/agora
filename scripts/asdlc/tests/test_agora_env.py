@@ -28,29 +28,29 @@ SERVICES = {
         "command": ["redpanda", "start", "--advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092"],
     },
     "otel-collector": {"image": "otel/opentelemetry-collector-contrib:0.104.0"},
-    "team-identity-migrate": {"image": "team-identity:local", "depends_on": {"postgres": {}}},
-    "team-identity": {
-        "image": "team-identity:local",
+    "identity-migrate": {"image": "agora-identity:local", "depends_on": {"postgres": {}}},
+    "identity": {
+        "image": "agora-identity:local",
         "build": {"context": "/r/contexts/identity/identity"},
-        "container_name": "team-identity-svc",
-        "depends_on": {"team-identity-migrate": {}},
+        "container_name": "identity",
+        "depends_on": {"identity-migrate": {}},
         "environment": {"KAFKA_BROKERS": "redpanda:9092", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel-collector:4317"},
     },
     "order": {
         "image": "agora-order:local",
         "build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/ordering/order"}},
-        "environment": {"UPSTREAM_IDENTITY_ADDR": "team-identity-svc:50053"},
+        "environment": {"UPSTREAM_IDENTITY_ADDR": "identity:50053"},
     },
-    "team-referral": {"image": "team-referral:local", "build": {"context": "/r/contexts/growth/referral"}, "container_name": "team-referral-svc"},
-    "team-gateway": {
-        "image": "team-gateway:local",
+    "referral": {"image": "agora-referral:local", "build": {"context": "/r/contexts/growth/referral"}, "container_name": "referral"},
+    "gateway": {
+        "image": "agora-gateway:local",
         "build": {"context": "/r/edge/gateway"},
-        "container_name": "team-gateway-svc",
+        "container_name": "gateway",
         "ports": [{"published": "8080", "target": 8080}],
         "environment": {
-            "JWKS_URL": "http://team-identity-svc:50063/.well-known/jwks.json",
+            "JWKS_URL": "http://identity:50063/.well-known/jwks.json",
             "UPSTREAM_ORDER_ADDR": "order:50055",
-            "UPSTREAM_REFERRAL_ADDR": "team-referral-svc:50062",
+            "UPSTREAM_REFERRAL_ADDR": "referral:50062",
             "TRUSTED_PROXIES": "team-frontend-svc",
             "CORS_ORIGINS": "http://localhost:3000",
             "JAEGER_UI_URL": "http://localhost:16686",
@@ -65,8 +65,8 @@ def test_slug_drops_branch_prefix_and_normalises():
 
 
 def test_closure_follows_depends_on_and_env_hosts_but_not_gateway_fanout():
-    got = ae.closure(SERVICES, {"team-gateway", "team-referral"})
-    assert got == {"team-gateway", "team-referral", "team-identity", "team-identity-migrate", "postgres", "redpanda"}
+    got = ae.closure(SERVICES, {"gateway", "referral"})
+    assert got == {"gateway", "referral", "identity", "identity-migrate", "postgres", "redpanda"}
 
 
 def test_closure_adds_the_init_job_of_every_service_it_starts():
@@ -77,12 +77,12 @@ def test_closure_adds_the_init_job_of_every_service_it_starts():
         "mlflow": {"image": "mlflow", "depends_on": {"minio": {}}},
     }
     assert ae.closure(services, {"mlflow"}) == {"mlflow", "minio", "minio-init"}
-    assert "minio-init" not in ae.closure(services, {"team-referral"})
+    assert "minio-init" not in ae.closure(services, {"referral"})
 
 
 def test_closure_follows_owner_upstreams_and_optional_hosts_on_request():
-    assert "team-identity" in ae.closure(SERVICES, {"order"})
-    assert "otel-collector" in ae.closure(SERVICES, {"team-identity"}, with_optional=True)
+    assert "identity" in ae.closure(SERVICES, {"order"})
+    assert "otel-collector" in ae.closure(SERVICES, {"identity"}, with_optional=True)
 
 
 def test_feature_port_offsets_and_stays_valid():
@@ -93,22 +93,22 @@ def test_feature_port_offsets_and_stays_valid():
 
 def test_override_renames_containers_keeps_aliases_and_retags_owners():
     pm = ae.port_map(SERVICES, 0)
-    ov = ae.make_override("q7", SERVICES, ["team-identity"], pm)["services"]
-    assert ov["team-identity"]["container_name"] == "q7-team-identity-svc"
-    assert ov["team-identity"]["networks"]["default"]["aliases"] == ["team-identity-svc"]
-    assert ov["team-identity"]["image"] == "team-identity:q7"
-    assert ov["team-identity-migrate"]["image"] == "team-identity:q7"
+    ov = ae.make_override("q7", SERVICES, ["identity"], pm)["services"]
+    assert ov["identity"]["container_name"] == "q7-identity-1"
+    assert ov["identity"]["networks"]["default"]["aliases"] == ["identity"]
+    assert ov["identity"]["image"] == "agora-identity:q7"
+    assert ov["identity-migrate"]["image"] == "agora-identity:q7"
     assert not {"image", "container_name", "networks"} & set(ov.get("order", {}))
 
 
 def test_override_remaps_ports_redpanda_and_localhost_env():
     pm = ae.port_map(SERVICES, 0)
     ov = ae.make_override("q7", SERVICES, [], pm)["services"]
-    assert ov["team-gateway"]["ports"].value == ["127.0.0.1:38080:8080"]
-    assert "environment" not in ov["team-gateway"]
+    assert ov["gateway"]["ports"].value == ["127.0.0.1:38080:8080"]
+    assert "environment" not in ov["gateway"]
     with_fe = {**SERVICES, "team-frontend": {"image": "team-frontend:local", "ports": [{"published": "3000", "target": 3000}]}}
     ov_fe = ae.make_override("q7", with_fe, [], ae.port_map(with_fe, 0))["services"]
-    assert ov_fe["team-gateway"]["environment"] == {"CORS_ORIGINS": "http://localhost:33000"}
+    assert ov_fe["gateway"]["environment"] == {"CORS_ORIGINS": "http://localhost:33000"}
     assert any("external://127.0.0.1:49092" in c for c in ov["redpanda"]["command"])
     assert not any("external://localhost" in c for c in ov["redpanda"]["command"])
     dumped = yaml.dump(ae.make_override("q7", SERVICES, [], pm))
@@ -126,8 +126,8 @@ def test_owners_from_slices_skips_contract_owner(tmp_path):
 
 
 def test_k8s_value_maps_container_names_redis_and_public_urls():
-    v = ae.k8s_value("http://team-identity-svc:50063/x,redis:6379,redpanda.marketplace.svc:9092,http://localhost:3000", SERVICES, "fe.local", "api.local")
-    assert v == "http://team-identity:50063/x,valkey:6379,redpanda:9092,http://fe.local"
+    v = ae.k8s_value("http://identity:50063/x,redis:6379,redpanda.marketplace.svc:9092,http://localhost:3000", SERVICES, "fe.local", "api.local")
+    assert v == "http://identity:50063/x,valkey:6379,redpanda:9092,http://fe.local"
 
 
 def test_main_build_passes_frontend_build_args(monkeypatch):
@@ -137,14 +137,14 @@ def test_main_build_passes_frontend_build_args(monkeypatch):
     monkeypatch.setattr(ae, "compose", lambda st, *args, **kw: calls.append(args))
     services = {
         "team-frontend": {"image": "team-frontend:local", "build": {"context": "/r/team-frontend"}},
-        "team-referral": SERVICES["team-referral"],
+        "referral": SERVICES["referral"],
     }
     st = {"env": ae.MAIN, "src": "/r"}
-    ae.build(st, services, ["team-frontend", "team-referral"])
+    ae.build(st, services, ["team-frontend", "referral"])
     fe = next(c for c in calls if c[-1] == "team-frontend")
     assert "NEXT_PUBLIC_GTM_ID=GTM-E2E0001" in fe
     assert "NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080" in fe
-    assert next(c for c in calls if c[-1] == "team-referral") == ("build", "team-referral")
+    assert next(c for c in calls if c[-1] == "referral") == ("build", "referral")
 
 
 def test_frontend_build_args_carry_the_site_url():
@@ -198,15 +198,15 @@ def test_main_env_keeps_default_redis_port_for_fsm(monkeypatch, tmp_path):
 
 def test_promote_builds_job_only_images_that_exist_locally():
     services = {
-        "team-referral": SERVICES["team-referral"],
+        "referral": SERVICES["referral"],
         "featurestore-job": {"image": "platform-featurestore:local", "build": {"context": "/r/platform-featurestore"}},
         "featurestore-dataset": {"image": "platform-featurestore:local"},
         "team-frontend-admin": {"image": "team-frontend-admin:local", "build": {"context": "/r/team-frontend-admin"}},
     }
-    owners = ["team-referral", "featurestore-job", "team-frontend-admin"]
+    owners = ["referral", "featurestore-job", "team-frontend-admin"]
     have = {"platform-featurestore"}
-    got = ae.deployed_owners(services, owners, existing={"team-referral"}, has_image=lambda img: img in have)
-    assert got == ["featurestore-job", "team-referral"]
+    got = ae.deployed_owners(services, owners, existing={"referral"}, has_image=lambda img: img in have)
+    assert got == ["featurestore-job", "referral"]
 
 
 def test_down_removes_leftover_job_containers_and_volumes(monkeypatch, tmp_path):
@@ -241,10 +241,10 @@ def _promote_env(monkeypatch, tmp_path, running, migrate_rc=0, build_fails=False
         "postgres": SERVICES["postgres"],
         "redpanda": SERVICES["redpanda"],
         "redis": {"image": "redis:7"},
-        "team-identity-migrate": {"image": "team-identity:local"},
-        "team-identity": {"image": "team-identity:local", "build": {"context": str(src / "contexts/identity/identity")}},
+        "identity-migrate": {"image": "agora-identity:local"},
+        "identity": {"image": "agora-identity:local", "build": {"context": str(src / "contexts/identity/identity")}},
     }
-    existing = {"postgres", "redpanda", "redis", "team-identity-migrate", "team-identity"}
+    existing = {"postgres", "redpanda", "redis", "identity-migrate", "identity"}
     calls = []
 
     def fake_out(cmd, cwd=None):
@@ -258,7 +258,7 @@ def _promote_env(monkeypatch, tmp_path, running, migrate_rc=0, build_fails=False
 
     def fake_run(cmd, cwd=None, check=True, capture=False, env=None):
         calls.append(cmd)
-        rc = migrate_rc if "team-identity-migrate" in cmd else 0
+        rc = migrate_rc if "identity-migrate" in cmd else 0
         if check and rc:
             raise SystemExit(1)
         return types.SimpleNamespace(returncode=rc, stdout="", stderr="")
@@ -291,7 +291,7 @@ def test_promote_fails_and_keeps_deployed_when_a_migrate_fails(monkeypatch, tmp_
     args, _, state = _promote_env(monkeypatch, tmp_path, running={"postgres", "redpanda", "redis"}, migrate_rc=1)
     with pytest.raises(SystemExit) as e:
         ae.cmd_promote(args)
-    assert "team-identity-migrate" in str(e.value)
+    assert "identity-migrate" in str(e.value)
     assert json.loads(state.read_text())["deployed"] == "a" * 40
 
 
@@ -301,12 +301,12 @@ def test_promote_refuses_when_infra_is_down(monkeypatch, tmp_path):
         ae.cmd_promote(args)
     msg = str(e.value)
     assert "postgres" in msg and "redis" in msg and "redpanda" in msg and "start" in msg
-    assert not any("team-identity-migrate" in c for c in calls)
+    assert not any("identity-migrate" in c for c in calls)
     assert json.loads(state.read_text())["deployed"] == "a" * 40
 
 
 def test_promote_records_deployed_on_success(monkeypatch, tmp_path):
-    args, _, state = _promote_env(monkeypatch, tmp_path, running={"postgres", "redpanda", "redis", "team-identity"})
+    args, _, state = _promote_env(monkeypatch, tmp_path, running={"postgres", "redpanda", "redis", "identity"})
     ae.cmd_promote(args)
     assert json.loads(state.read_text())["deployed"] == "b" * 40
 
@@ -320,7 +320,7 @@ def test_merge_overlays_keeps_recorded_and_appends_new():
 
 def test_changed_builders_maps_files_to_build_dirs():
     files = ["contexts/growth/referral/internal/x.go", "docs/readme.md", "edge/gateway/go.mod"]
-    assert ae.changed_builders(SERVICES, "/r", files) == {"team-referral", "team-gateway"}
+    assert ae.changed_builders(SERVICES, "/r", files) == {"referral", "gateway"}
     assert ae.changed_builders(SERVICES, "/r", ["openspec/x.md"]) == set()
 
 
@@ -328,19 +328,19 @@ def test_changed_builders_never_picks_the_in_stack_e2e_runner():
     services = {**SERVICES, "platform-e2e": {"image": "platform-e2e:local", "build": {"context": "/r/platform-e2e"},
                                              "container_name": "platform-e2e-runner"}}
     files = ["platform-e2e/tests/e2e/step_definitions/x_steps.py", "contexts/growth/referral/main.go"]
-    assert ae.changed_builders(services, "/r", files) == {"team-referral"}
+    assert ae.changed_builders(services, "/r", files) == {"referral"}
 
 
 def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
     services = {**SERVICES, "platform-e2e": {"image": "platform-e2e:local", "build": {"context": "/r/platform-e2e"},
                                              "container_name": "platform-e2e-runner",
-                                             "environment": {"GATEWAY_URL": "http://team-gateway-svc:8080"}}}
+                                             "environment": {"GATEWAY_URL": "http://gateway:8080"}}}
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["platform-e2e/tests/e2e/x.py"])
-    _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["platform-e2e", "team-referral"]))
+    _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["platform-e2e", "referral"]))
     assert "platform-e2e" not in owners
     assert "platform-e2e" not in run_set
-    assert "team-referral" in run_set
+    assert "referral" in run_set
 
 
 def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
@@ -350,7 +350,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
     contract = str(tmp_path / "contracts")
     services = {
         "order": {"image": "agora-order:local", "build": {"context": str(tmp_path / "contexts/ordering/order")}},
-        "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}},
+        "referral": {"image": "agora-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}},
         "team-ai": {
             "image": "team-ai:local",
             "build": {"context": str(tmp_path / "team-ai"), "additional_contexts": {"contract": contract}},
@@ -361,7 +361,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
         },
     }
     got = ae.changed_builders(services, tmp_path, ["contracts/platform/order/v1/order.proto"])
-    assert got == {"order", "team-referral", "team-ai"}
+    assert got == {"order", "referral", "team-ai"}
 
 
 def _frontends(src):
@@ -377,14 +377,14 @@ def _frontends(src):
     "fe-platform/scripts/patch-next.mjs",
 ])
 def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tmp_path, path):
-    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
+    services = {**_frontends(tmp_path), "referral": {"image": "agora-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
     assert ae.changed_builders(services, tmp_path, [path]) == set(_frontends(tmp_path))
 
 
 def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path):
-    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
+    services = {**_frontends(tmp_path), "referral": {"image": "agora-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
     got = ae.changed_builders(services, tmp_path, ["contracts/platform/order/v1/order.proto"])
-    assert got == {*_frontends(tmp_path), "team-referral"}
+    assert got == {*_frontends(tmp_path), "referral"}
 
 
 def test_changed_builders_keeps_app_and_unrelated_platform_changes_narrow(tmp_path):
@@ -427,9 +427,9 @@ def test_one_per_image_prefers_the_service_named_like_its_dir():
     services = {
         "order": {"image": "agora-order:local", "build": {"context": "/r/contexts/ordering/order"}},
         "order-consumer": {"image": "agora-order:local", "build": {"context": "/r/contexts/ordering/order"}},
-        "team-referral": SERVICES["team-referral"],
+        "referral": SERVICES["referral"],
     }
-    assert ae.one_per_image(services, {"order-consumer", "order", "team-referral"}, "/r") == ["order", "team-referral"]
+    assert ae.one_per_image(services, {"order-consumer", "order", "referral"}, "/r") == ["order", "referral"]
 
 
 def _plan_args(**kw):
@@ -441,15 +441,15 @@ def test_plan_builds_branch_changes_without_slices(monkeypatch):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["contexts/growth/referral/main.go"])
     _, _, owners, run_set = ae.cmd_plan(_plan_args())
-    assert owners == ["team-referral"]
-    assert {"team-referral", "team-gateway", "team-identity", "postgres"} <= set(run_set)
+    assert owners == ["referral"]
+    assert {"referral", "gateway", "identity", "postgres"} <= set(run_set)
 
 
 def test_plan_adds_explicit_services_to_branch_changes(monkeypatch):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["contexts/growth/referral/main.go"])
     _, _, owners, _ = ae.cmd_plan(_plan_args(services=["order"]))
-    assert owners == ["order", "team-referral"]
+    assert owners == ["order", "referral"]
 
 
 def test_plan_without_changes_or_names_exits(monkeypatch):
@@ -483,7 +483,7 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
     assert env["team-ai"]["CHAT_BACKEND"] == "mock"
     assert env["team-ai"]["RAG_ENABLED"] == "false"
     assert env["order"]["PAYMENT_DEADLINE"] == "45s"
-    assert env["team-payment"]["PAYOUT_HOLD_WINDOW"] == "20s"
+    assert env["payment"]["PAYOUT_HOLD_WINDOW"] == "20s"
 
 
 def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
@@ -527,7 +527,7 @@ def test_up_keeps_recorded_overlays_and_adds_new_ones(monkeypatch, tmp_path):
     st = json.loads((tmp_path / "feat" / "state.json").read_text())
     assert st["overlays"] == [*ae.default_overlays(), extra, "platform-e2e/compose/ga4-relay-e2e.override.yaml"]
     assert seen["config"] == [st["overlays"]]
-    assert st["owners"] == ["team-referral"]
+    assert st["owners"] == ["referral"]
 
 
 def test_up_seeds_recsys_once_when_recsys_is_in_the_env(monkeypatch, tmp_path):
@@ -637,7 +637,7 @@ EXPORT_SERVICES = {
     **SERVICES,
     "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
     "flipt": {"image": "flipt/flipt"},
-    "team-verification": {"image": "team-verification:local", "container_name": "team-verification-svc"},
+    "verification": {"image": "agora-verification:local", "container_name": "verification"},
     "team-frontend-seller": {"image": "team-frontend-seller:local", "container_name": "team-frontend-seller-svc"},
 }
 
@@ -656,7 +656,7 @@ def test_feature_env_exports_env_minio_redis_and_containers(monkeypatch, tmp_pat
         assert e[k] == "q7-postgres-1"
     assert e["KYC_MINIO_CONTAINER"] == "q7-minio-1"
     assert e["FLIPT_CONTAINER"] == "q7-flipt-1"
-    assert e["VERIFICATION_CONTAINER"] == "q7-team-verification-svc"
+    assert e["VERIFICATION_CONTAINER"] == "q7-verification-1"
     assert e["SELLER_CONTAINER"] == "q7-team-frontend-seller-svc"
     assert e["ORDER_CONTAINER"] == "q7-order-1"
 
@@ -667,7 +667,7 @@ def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_pa
     e = ae.e2e_exports({"env": ae.MAIN, "project": ae.MAIN_PROJECT, "src": str(tmp_path), "ports": {}, "owners": []})
     assert e["KYC_S3_ENDPOINT"] == "http://localhost:9000" and e["AUE_REDIS_PORT"] == "6379"
     assert e["KYC_MINIO_CONTAINER"] == "mainx-minio-1"
-    assert e["VERIFICATION_CONTAINER"] == "team-verification-svc"
+    assert e["VERIFICATION_CONTAINER"] == "verification"
 
 
 def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_code_defaults():
@@ -675,25 +675,25 @@ def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_
         **SERVICES,
         "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
         "minio-init": {"image": "minio/mc", "depends_on": {"minio": {}}},
-        "team-domain": {"image": "team-domain:local", "container_name": "team-domain-svc", "environment": {"ENV": "local"}},
+        "listing": {"image": "agora-listing:local", "container_name": "listing", "environment": {"ENV": "local"}},
         "team-frontend": {"image": "team-frontend:local", "environment": {"NEXT_PUBLIC_GATEWAY_URL": "http://localhost:8080"}},
     }
-    assert {"minio", "minio-init"} <= ae.closure(services, {"team-domain"})
-    assert "team-gateway" in ae.closure(services, {"team-frontend"})
-    assert "minio" not in ae.closure(services, {"team-gateway"})
+    assert {"minio", "minio-init"} <= ae.closure(services, {"listing"})
+    assert "gateway" in ae.closure(services, {"team-frontend"})
+    assert "minio" not in ae.closure(services, {"gateway"})
 
 
-def test_override_points_team_domain_code_default_storage_at_env_minio():
+def test_override_points_listing_code_default_storage_at_env_minio():
     services = {
         "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
-        "team-domain": {"image": "team-domain:local", "container_name": "team-domain-svc", "environment": {"ENV": "local"}},
+        "listing": {"image": "agora-listing:local", "container_name": "listing", "environment": {"ENV": "local"}},
     }
     ov = ae.make_override("q7", services, [], ae.port_map(services, 0))["services"]
-    assert ov["team-domain"]["environment"] == {
+    assert ov["listing"]["environment"] == {
         "STORAGE_ENDPOINT": "localhost:39000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:39000/listing-images"}
-    declared = {**services, "team-domain": {**services["team-domain"], "environment": {"STORAGE_ENDPOINT": "minio:9000"}}}
+    declared = {**services, "listing": {**services["listing"], "environment": {"STORAGE_ENDPOINT": "minio:9000"}}}
     ov2 = ae.make_override("q7", declared, [], ae.port_map(declared, 0))["services"]
-    assert ov2["team-domain"]["environment"] == {"STORAGE_PUBLIC_BASE_URL": "http://localhost:39000/listing-images"}
+    assert ov2["listing"]["environment"] == {"STORAGE_PUBLIC_BASE_URL": "http://localhost:39000/listing-images"}
 
 
 def test_override_points_rpk_at_the_internal_listener():
@@ -702,9 +702,9 @@ def test_override_points_rpk_at_the_internal_listener():
 
 
 def test_env_images_include_names_with_digits(monkeypatch):
-    listing = "platform-e2e:q7\nteam-identity:q7\nteam-identity:local\nredis:q7\nplatform-recsys-nearline:q7\n"
+    listing = "platform-e2e:q7\nagora-identity:q7\nagora-identity:local\nredis:q7\nplatform-recsys-nearline:q7\n"
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: listing)
-    assert ae.env_images("q7") == ["platform-e2e:q7", "platform-recsys-nearline:q7", "team-identity:q7"]
+    assert ae.env_images("q7") == ["platform-e2e:q7", "platform-recsys-nearline:q7", "agora-identity:q7"]
 
 
 def test_with_is_repeatable_and_accepts_commas():
@@ -778,7 +778,7 @@ def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypa
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
     doc = "`platform-e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
-    p = _slices(tmp_path, [{"id": "b", "owner": "team-referral"}], {"b": doc})
+    p = _slices(tmp_path, [{"id": "b", "owner": "referral"}], {"b": doc})
     (tmp_path / "contexts/growth/referral").mkdir()
     _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["order"]))
     assert "platform-recsys" not in owners
@@ -795,9 +795,9 @@ def test_compose_up_retries_once_after_a_failed_first_up(monkeypatch):
 
     monkeypatch.setattr(ae, "compose", fake_compose)
     monkeypatch.setattr(ae.time, "sleep", lambda s: None)
-    ae.compose_up({"env": "feat"}, ["postgres", "team-referral-migrate"])
-    assert calls == [(("up", "-d", "--no-build", "postgres", "team-referral-migrate"), False),
-                     (("up", "-d", "--no-build", "postgres", "team-referral-migrate"), True)]
+    ae.compose_up({"env": "feat"}, ["postgres", "referral-migrate"])
+    assert calls == [(("up", "-d", "--no-build", "postgres", "referral-migrate"), False),
+                     (("up", "-d", "--no-build", "postgres", "referral-migrate"), True)]
 
 
 def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
@@ -815,8 +815,8 @@ def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
     "infra/docker/go.Dockerfile",
 ])
 def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path, path):
-    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path / ("contexts/ordering/order" if n == "order" else n))}} for n in ("order", "team-gateway", "platform-forecast")}
-    assert ae.changed_builders(services, tmp_path, [path]) == {"order", "team-gateway"}
+    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path / ("contexts/ordering/order" if n == "order" else n))}} for n in ("order", "gateway", "platform-forecast")}
+    assert ae.changed_builders(services, tmp_path, [path]) == {"order", "gateway"}
 
 
 def test_changed_builders_rebuilds_the_images_that_copy_the_shared_python_package(tmp_path):
@@ -832,7 +832,7 @@ def test_a_shared_dockerfile_builds_the_unit_named_by_its_argument():
 
 def _renamed(monkeypatch):
     data = yaml.safe_load((Path(__file__).parent / "fixtures/units.yaml").read_text(encoding="utf-8"))
-    entry = {k: v for k, v in data["units"].pop("team-payment").items() if k not in ("target_path", "target_id")}
+    entry = {k: v for k, v in data["units"].pop("payment").items() if k not in ("target_path", "target_id")}
     data["units"]["payment"] = {**entry, "path": "contexts/payment/payment", "name": "payment"}
     moved = ae.units.UnitMap(data, Path("/r"))
     monkeypatch.setattr(ae, "unit_map", lambda src=None: moved)
@@ -852,8 +852,8 @@ def test_a_moved_and_renamed_unit_is_still_found(monkeypatch, tmp_path):
     e = ae.e2e_exports({"env": "q7", "project": "q7", "src": str(tmp_path), "ports": {}, "owners": ["payment"]})
     assert e["PAYMENT_CONTAINER"] == "q7-payment-1"
     assert e["PLP_PAYMENT_IMAGE"] == "agora-payment:q7"
-    monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "agora-payment:q7\nteam-identity:q7\npostgres:q7\n")
-    assert ae.env_images("q7") == ["agora-payment:q7", "team-identity:q7"]
+    monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "agora-payment:q7\nagora-identity:q7\npostgres:q7\n")
+    assert ae.env_images("q7") == ["agora-payment:q7", "agora-identity:q7"]
 
 
 def test_every_name_the_tool_asks_for_is_a_unit_of_the_real_map():

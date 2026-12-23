@@ -389,7 +389,7 @@ func jsonError(msg string) error { return beaconParseError(msg) }
 
 // beaconPrincipal resolves the caller's Principal for a beacon. A browser
 // sendBeacon cannot set an Authorization header, so the edge also honors the
-// `session` cookie (the same JWT team-identity signs); no/invalid credential
+// `session` cookie (the same JWT the identity service signs); no/invalid credential
 // yields the anonymous principal with the configured public scopes.
 func (e *Edge) beaconPrincipal(r *http.Request) *commonv1.Principal {
 	p := &commonv1.Principal{

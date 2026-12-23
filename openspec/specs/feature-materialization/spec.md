@@ -8,7 +8,7 @@ exports into an offline snapshot with a manifest and versioned Redis online keys
 
 ### Requirement: The warehouse exports the feature inputs
 
-When the Parquet export is enabled, team-analytics SHALL write `tracking_events_resolved.parquet`,
+When the Parquet export is enabled, `analytics` SHALL write `tracking_events_resolved.parquet`,
 `engagement_facts.parquet` and `order_facts.parquet` beside `tracking_events.parquet` on every export cycle. Each file
 SHALL be replaced atomically, so a reader never sees a partial file.
 

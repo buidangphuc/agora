@@ -244,7 +244,7 @@ var checkoutSteps = []checkoutStep{
 // (design D6):
 //
 //	A. reserve every item of every seller group (sorted), then the voucher holds;
-//	B. commit every reservation in team-domain, so its TTL sweep can no longer
+//	B. commit every reservation in the listing service, so its TTL sweep can no longer
 //	   restore the stock of an order about to exist;
 //	C. place every order and bind its reservations in one order_db transaction
 //	   (OrderPlacer), which also completes the saga.
@@ -483,7 +483,7 @@ func (s *OrderService) clearCart(ctx context.Context, buyerID string, itemIDs []
 }
 
 // reserveGroup persists a reservation for every item of the group BEFORE asking
-// team-domain to hold its stock (AD3), recording the order items and subtotal.
+// the listing service to hold its stock (AD3), recording the order items and subtotal.
 func (s *OrderService) reserveGroup(ctx context.Context, g *sellerGroup, buyerID, sagaID string, expiresAt time.Time) error {
 	for _, it := range g.items {
 		res := store.Reservation{

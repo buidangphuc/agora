@@ -58,26 +58,23 @@ services:
       "
 
   # ── MIGRATIONS: one job per database, on the shared postgres ──────────────────
-  team-identity-migrate:
+  identity-migrate:
     <<: *migrate
-    image: team-identity:local
-    container_name: team-identity-migrate
+    image: agora-identity:local
     environment:
       ENV: local
       DATABASE_URL: &identity-db postgres://identity_svc:identity_pass@postgres:5432/identity_db?sslmode=disable
 
-  team-domain-migrate:
+  listing-migrate:
     <<: *migrate
-    image: team-domain:local
-    container_name: team-domain-migrate
+    image: agora-listing:local
     environment:
       ENV: local
       DATABASE_URL: &listing-db postgres://listing_svc:listing_pass@postgres:5432/listing_db?sslmode=disable
 
-  team-engagement-migrate:
+  engagement-migrate:
     <<: *migrate
-    image: team-engagement:local
-    container_name: team-engagement-migrate
+    image: agora-engagement:local
     environment:
       ENV: local
       DATABASE_URL: &engagement-db postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
@@ -89,59 +86,52 @@ services:
       ENV: local
       DATABASE_URL: &order-db postgres://order_svc:order_pass@postgres:5432/order_db?sslmode=disable
 
-  team-search-migrate:
+  search-migrate:
     <<: *migrate
-    image: team-search:local
-    container_name: team-search-migrate
+    image: agora-search:local
     environment:
       ENV: local
       DATABASE_URL: &search-db postgres://search_svc:search_pass@postgres:5432/search_db?sslmode=disable
 
-  team-payment-migrate:
+  payment-migrate:
     <<: *migrate
-    image: team-payment:local
-    container_name: team-payment-migrate
+    image: agora-payment:local
     environment:
       ENV: local
       DATABASE_URL: &payment-db postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
 
-  team-chat-migrate:
+  chat-migrate:
     <<: *migrate
-    image: team-chat:local
-    container_name: team-chat-migrate
+    image: agora-chat:local
     command: ["/server", "migrate", "up"]
     environment:
       ENV: local
       DATABASE_URL: &chat-db postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
 
-  team-promotion-migrate:
+  promotion-migrate:
     <<: *migrate
-    image: team-promotion:local
-    container_name: team-promotion-migrate
+    image: agora-promotion:local
     environment:
       ENV: local
       DATABASE_URL: &promotion-db postgres://promotion_svc:promotion_pass@postgres:5432/promotion_db?sslmode=disable
 
-  team-notification-migrate:
+  notification-migrate:
     <<: *migrate
-    image: team-notification:local
-    container_name: team-notification-migrate
+    image: agora-notification:local
     environment:
       ENV: local
       DATABASE_URL: &notification-db postgres://notification_svc:notification_pass@postgres:5432/notification_db?sslmode=disable
 
-  team-referral-migrate:
+  referral-migrate:
     <<: *migrate
-    image: team-referral:local
-    container_name: team-referral-migrate
+    image: agora-referral:local
     environment:
       ENV: local
       DATABASE_URL: &referral-db postgres://referral_svc:referral_pass@postgres:5432/referral_db?sslmode=disable
 
-  team-verification-migrate:
+  verification-migrate:
     <<: *migrate
-    image: team-verification:local
-    container_name: team-verification-migrate
+    image: agora-verification:local
     environment:
       ENV: local
       DATABASE_URL: &verification-db postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
@@ -153,26 +143,24 @@ services:
       ENV: local
       DATABASE_URL: &audit-db postgres://audit_svc:audit_pass@postgres:5432/audit_db?sslmode=disable
 
-  team-eval-migrate:
+  eval-migrate:
     <<: *migrate
-    image: team-eval:local
-    container_name: team-eval-migrate
+    image: agora-eval:local
     environment:
       ENV: local
       DATABASE_URL: &eval-db postgres://eval_svc:eval_pass@postgres:5432/eval_db?sslmode=disable
       EVAL_RO_PASSWORD: ${EVAL_RO_PASSWORD:-eval_ro_local}
 
-  team-identity:
+  identity:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/identity/identity
-    image: team-identity:local
-    container_name: team-identity-svc
+    image: agora-identity:local
     restart: on-failure:5
     depends_on:
-      team-identity-migrate:
+      identity-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
@@ -197,49 +185,47 @@ services:
       # SetUserStatus audits through the audit service and fails closed without it.
       - UPSTREAM_AUDIT_ADDR=audit:50066
       - UPSTREAM_ORDER_ADDR=order:50055
-      - UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056
+      - UPSTREAM_PAYMENT_ADDR=payment:50056
       - ACCOUNT_DELETION_CANCEL_WINDOW=${ACCOUNT_DELETION_CANCEL_WINDOW:-48h}
       - ACCOUNT_ERASURE_SWEEP_INTERVAL=${ACCOUNT_ERASURE_SWEEP_INTERVAL:-1h}
       - GRPC_REFLECTION_ENABLED=true
 
-  team-domain:
+  listing:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/catalog/listing
-    image: team-domain:local
-    container_name: team-domain-svc
+    image: agora-listing:local
     restart: on-failure:5
     depends_on:
-      team-domain-migrate:
+      listing-migrate:
         condition: service_completed_successfully
       redpanda:
         condition: service_healthy
       redpanda-init:
         condition: service_completed_successfully
-      team-promotion:
+      promotion:
         condition: service_started
     environment:
       <<: *go-kafka-env
       UPSTREAM_AUDIT_ADDR: audit:50066
       UPSTREAM_AI_ADDR: team-ai-svc:50060
-      UPSTREAM_PROMOTION_ADDR: team-promotion-svc:50061
+      UPSTREAM_PROMOTION_ADDR: promotion:50061
       DATABASE_URL: *listing-db
       GRPC_PORT: "50051"
 
-  team-search:
+  search:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/catalog/search
-    image: team-search:local
-    container_name: team-search-svc
+    image: agora-search:local
     # it ensures the OpenSearch index at boot and exits if OpenSearch is not up yet
     restart: unless-stopped
     depends_on:
-      team-search-migrate:
+      search-migrate:
         condition: service_completed_successfully
       opensearch:
         condition: service_healthy
@@ -251,14 +237,13 @@ services:
       OPENSEARCH_URL: http://opensearch:9200
       GRPC_PORT: "50052"
 
-  team-search-indexer:
-    image: team-search:local
-    container_name: team-search-indexer-svc
+  search-indexer:
+    image: agora-search:local
     entrypoint: ["/indexer"]
     # without these the indexer can start before OpenSearch/Redpanda are ready and exit
     restart: unless-stopped
     depends_on:
-      team-search-migrate:
+      search-migrate:
         condition: service_completed_successfully
       opensearch:
         condition: service_healthy
@@ -274,17 +259,16 @@ services:
       # A failed call never blocks ingestion: the listing is indexed with tags_pending.
       UPSTREAM_AI_ADDR: team-ai-svc:50060
 
-  team-engagement:
+  engagement:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/community/engagement
-    image: team-engagement:local
-    container_name: team-engagement-svc
+    image: agora-engagement:local
     restart: on-failure:5
     depends_on:
-      team-engagement-migrate:
+      engagement-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
@@ -316,24 +300,23 @@ services:
       <<: *go-kafka-env
       UPSTREAM_AUDIT_ADDR: audit:50066
       DATABASE_URL: *order-db
-      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
-      UPSTREAM_IDENTITY_ADDR: team-identity-svc:50053
+      UPSTREAM_LISTING_ADDR: listing:50051
+      UPSTREAM_IDENTITY_ADDR: identity:50053
       FLIPT_ADDR: flipt:9000
-      UPSTREAM_PROMOTION_ADDR: team-promotion-svc:50061
+      UPSTREAM_PROMOTION_ADDR: promotion:50061
       GRPC_PORT: "50055"
       LOG_KEY_FP_SECRET: local-dev-key-fp-secret
 
-  team-promotion:
+  promotion:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/growth/promotion
-    image: team-promotion:local
-    container_name: team-promotion-svc
+    image: agora-promotion:local
     restart: on-failure:5
     depends_on:
-      team-promotion-migrate:
+      promotion-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
@@ -344,26 +327,25 @@ services:
       UPSTREAM_AUDIT_ADDR: audit:50066
       DATABASE_URL: *promotion-db
       FLIPT_ADDR: flipt:9000
-      # CreateCampaign checks listing ownership against team-domain (fails closed if unset).
-      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
+      # CreateCampaign checks listing ownership against listing (fails closed if unset).
+      UPSTREAM_LISTING_ADDR: listing:50051
       UPSTREAM_ORDER_ADDR: order:50055
       UPSTREAM_ORDER_TIMEOUT: 500ms
-      UPSTREAM_PAYMENT_ADDR: team-payment-svc:50056
+      UPSTREAM_PAYMENT_ADDR: payment:50056
       GRPC_PORT: "50061"
 
-  team-payment:
+  payment:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/payment/payment
-    image: team-payment:local
-    container_name: team-payment-svc
+    image: agora-payment:local
     restart: on-failure:5
     depends_on:
-      team-payment-migrate:
+      payment-migrate:
         condition: service_completed_successfully
-      team-verification:
+      verification:
         condition: service_started
       redpanda-init:
         condition: service_completed_successfully
@@ -372,72 +354,69 @@ services:
       UPSTREAM_AUDIT_ADDR: audit:50066
       DATABASE_URL: *payment-db
       UPSTREAM_ORDER_ADDR: order:50055
-      UPSTREAM_VERIFICATION_ADDR: team-verification-svc:50064
+      UPSTREAM_VERIFICATION_ADDR: verification:50064
       # The payout hold stays at its 7-day default; platform-e2e/compose/standing.yaml shortens it.
       GRPC_PORT: "50056"
       # local/e2e only: enables ProcessMockPayment (refused at boot in staging/prod)
       MOCK_DATA: payment-provider
 
-  team-chat:
+  chat:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/messaging/chat
-    image: team-chat:local
-    container_name: team-chat-svc
+    image: agora-chat:local
     restart: on-failure:5
     depends_on:
-      team-chat-migrate:
+      chat-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
-      team-domain:
+      listing:
         condition: service_started
     environment:
       <<: *go-kafka-env
       DATABASE_URL: *chat-db
-      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
-      # team-chat builds its DB config from POSTGRES_* (default host postgres-chat);
+      UPSTREAM_LISTING_ADDR: listing:50051
+      # chat builds its DB config from POSTGRES_* (default host postgres-chat);
       # point it at the shared instance.
       POSTGRES_HOST: postgres
       GRPC_PORT: "50057"
 
-  team-notification:
+  notification:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/messaging/notification
-    image: team-notification:local
-    container_name: team-notification-svc
+    image: agora-notification:local
     restart: on-failure:5
     depends_on:
-      team-notification-migrate:
+      notification-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
     environment:
       <<: *go-kafka-env
       DATABASE_URL: *notification-db
-      # Chat sender names: shop display name from team-domain, user display name from
-      # team-identity (service principal; any failure falls back to a neutral label).
-      UPSTREAM_DOMAIN_ADDR: team-domain-svc:50051
-      UPSTREAM_IDENTITY_ADDR: team-identity-svc:50053
+      # Chat sender names: shop display name from listing, user display name from
+      # identity (service principal; any failure falls back to a neutral label).
+      UPSTREAM_LISTING_ADDR: listing:50051
+      UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50058"
 
-  # ── gRPC services that mirror the team-notification wiring ─────────────────────
-  team-referral:
+  # ── gRPC services that mirror the notification wiring ─────────────────────
+  referral:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/growth/referral
-    image: team-referral:local
-    container_name: team-referral-svc
+    image: agora-referral:local
     restart: on-failure:5
     depends_on:
-      team-referral-migrate:
+      referral-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
@@ -447,17 +426,16 @@ services:
       LOG_KEY_FP_SECRET: local-dev-log-key-fp-secret
       GRPC_PORT: "50062"
 
-  team-verification:
+  verification:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/identity/verification
-    image: team-verification:local
-    container_name: team-verification-svc
+    image: agora-verification:local
     restart: on-failure:5
     depends_on:
-      team-verification-migrate:
+      verification-migrate:
         condition: service_completed_successfully
       kyc-minio-init:
         condition: service_completed_successfully
@@ -491,17 +469,16 @@ services:
       DATABASE_URL: *audit-db
       GRPC_PORT: "50066"
 
-  team-eval:
+  eval:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/ai/eval
-    image: team-eval:local
-    container_name: team-eval-svc
+    image: agora-eval:local
     restart: on-failure:5
     depends_on:
-      team-eval-migrate:
+      eval-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
@@ -509,7 +486,7 @@ services:
       <<: *go-kafka-env
       DATABASE_URL: *eval-db
       GRPC_PORT: "50067"
-      UPSTREAM_IDENTITY_ADDR: team-identity-svc:50053
+      UPSTREAM_IDENTITY_ADDR: identity:50053
       LANGFUSE_BASE_URL: http://langfuse-web:3000
       LANGFUSE_PUBLIC_KEY: pk-lf-agora-local
       LANGFUSE_SECRET_KEY: sk-lf-agora-local
@@ -519,29 +496,28 @@ services:
     expose:
       - "9467"
 
-  team-gateway:
+  gateway:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: edge/gateway
-    image: team-gateway:local
-    container_name: team-gateway-svc
+    image: agora-gateway:local
     restart: on-failure:5
     environment:
       - GRPC_PORT=8080
-      - UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053
-      - UPSTREAM_LISTING_ADDR=team-domain-svc:50051
-      - UPSTREAM_SEARCH_ADDR=team-search-svc:50052
-      - UPSTREAM_ENGAGEMENT_ADDR=team-engagement-svc:50054
+      - UPSTREAM_IDENTITY_ADDR=identity:50053
+      - UPSTREAM_LISTING_ADDR=listing:50051
+      - UPSTREAM_SEARCH_ADDR=search:50052
+      - UPSTREAM_ENGAGEMENT_ADDR=engagement:50054
       - UPSTREAM_ORDER_ADDR=order:50055
-      - UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056
-      - UPSTREAM_CHAT_ADDR=team-chat-svc:50057
-      - UPSTREAM_NOTIFICATION_ADDR=team-notification-svc:50058
-      - UPSTREAM_PROMOTION_ADDR=team-promotion-svc:50061
+      - UPSTREAM_PAYMENT_ADDR=payment:50056
+      - UPSTREAM_CHAT_ADDR=chat:50057
+      - UPSTREAM_NOTIFICATION_ADDR=notification:50058
+      - UPSTREAM_PROMOTION_ADDR=promotion:50061
       - UPSTREAM_AI_ADDR=team-ai-svc:50060
       - UPSTREAM_RECOMMENDATION_ADDR=team-ai-svc:50060
-      - JWKS_URL=http://team-identity-svc:50063/.well-known/jwks.json
+      - JWKS_URL=http://identity:50063/.well-known/jwks.json
       - CORS_ORIGINS=http://localhost:3000,http://team-frontend:3000,http://127.0.0.1:3000,http://localhost:3001,http://team-frontend-seller:3001,http://localhost:3002,http://team-frontend-admin:3002
       - RATE_LIMIT_RPS=1000
       - RATE_LIMIT_BURST=2000
@@ -557,7 +533,7 @@ services:
       - TRUSTED_PROXIES=team-frontend-svc,team-frontend-seller-svc,team-frontend-admin-svc
       - OTEL_ENABLED=true
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
-      - OTEL_SERVICE_NAME=team-gateway
+      - OTEL_SERVICE_NAME=gateway
       # Local only: export metrics every 10 s (SDK default 60 s) so the admin cockpit
       # reflects traffic quickly; the PeriodicReader reads this standard variable.
       - OTEL_METRIC_EXPORT_INTERVAL=10000
@@ -566,11 +542,11 @@ services:
       - JAEGER_QUERY_URL=http://jaeger:16686
       - JAEGER_UI_URL=http://localhost:16686
       - ENV=local
-      - UPSTREAM_ANALYTICS_ADDR=team-analytics-svc:50059
-      - UPSTREAM_REFERRAL_ADDR=team-referral-svc:50062
-      - UPSTREAM_VERIFICATION_ADDR=team-verification-svc:50064
+      - UPSTREAM_ANALYTICS_ADDR=analytics:50059
+      - UPSTREAM_REFERRAL_ADDR=referral:50062
+      - UPSTREAM_VERIFICATION_ADDR=verification:50064
       - UPSTREAM_AUDIT_ADDR=audit:50066
-      - UPSTREAM_EVAL_ADDR=team-eval:50067
+      - UPSTREAM_EVAL_ADDR=eval:50067
     ports:
       - "8080:8080"
 
@@ -588,9 +564,9 @@ services:
     container_name: team-ai-svc
     restart: on-failure:5
     depends_on:
-      team-search:
+      search:
         condition: service_started
-      team-domain:
+      listing:
         condition: service_started
       modelserve-router:
         condition: service_healthy
@@ -634,11 +610,11 @@ services:
       - RECS_RETRIEVE_TIMEOUT_MS=15
       - RECS_FLIPT_URL=http://flipt:8080
       - RECS_EXPERIMENT_SALT=${RECS_EXPERIMENT_SALT:-local-experiment-salt}
-      - RECS_SEARCH_ADDR=team-search-svc:50052
+      - RECS_SEARCH_ADDR=search:50052
       - RECS_SEARCH_PRINCIPAL_ID=team-ai
       - RECS_SEARCH_PRINCIPAL_SCOPES=search:read
       - ASSISTANT_BACKEND=mock
-      - ASSISTANT_LISTING_ADDR=team-domain-svc:50051
+      - ASSISTANT_LISTING_ADDR=listing:50051
       # Shopping assistant grounding (assistant-rag-default-on): ON by default. RAG_ENABLED also starts the Kafka
       # listing indexer and requires RAG_QDRANT_URL, RAG_EMBED_SERVER_URL and KAFKA_BROKERS. The indexer feeds a
       # Qdrant RAG collection (embedded through modelserve-router -> tei-fake, below) and ShoppingAssistant
@@ -782,7 +758,7 @@ services:
 
   # Feature materialisation job (featurestore-materialization) — a batch, not a server:
   #   docker compose --profile featurestore run --rm featurestore-job
-  # Reads the Parquet that team-analytics exports to the shared volume, writes an
+  # Reads the Parquet that analytics exports to the shared volume, writes an
   # offline snapshot + manifest to /features and the fs:<view>:* keys to Redis DB 2.
   # AS_OF (RFC 3339) pins the point in time; unset means now.
   featurestore-job:
@@ -868,12 +844,11 @@ services:
     depends_on:
       - redis
 
-  team-analytics:
+  analytics:
     build:
       context: .
       dockerfile: contexts/analytics/analytics/Dockerfile
-    image: team-analytics:local
-    container_name: team-analytics-svc
+    image: agora-analytics:local
     restart: on-failure:5
     depends_on:
       redpanda-init:
@@ -894,8 +869,7 @@ services:
     build:
       context: .
       dockerfile: contexts/analytics/analytics/Dockerfile
-    image: team-analytics:local
-    container_name: ga4-relay-svc
+    image: agora-analytics:local
     entrypoint: ["/ga4-relay"]
     environment:
       <<: *go-kafka-env
@@ -921,7 +895,7 @@ services:
       - PORT=3000
       - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
       - NEXT_PUBLIC_SITE_URL=http://localhost:3000
-      - GATEWAY_URL=http://team-gateway-svc:8080
+      - GATEWAY_URL=http://gateway:8080
       - FEATURE_FLAGS_ENABLED=true
       - FLIPT_ADDR=flipt:8080
     ports:
@@ -939,7 +913,7 @@ services:
       - PORT=3001
       - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
       - NEXT_PUBLIC_BUYER_APP_URL=http://localhost:3000
-      - GATEWAY_URL=http://team-gateway-svc:8080
+      - GATEWAY_URL=http://gateway:8080
     ports:
       - "3001:3001"
 
@@ -954,7 +928,7 @@ services:
       - NODE_ENV=production
       - PORT=3002
       - NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080
-      - GATEWAY_URL=http://team-gateway-svc:8080
+      - GATEWAY_URL=http://gateway:8080
     ports:
       - "3002:3002"
 

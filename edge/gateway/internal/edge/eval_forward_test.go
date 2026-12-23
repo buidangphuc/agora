@@ -153,7 +153,7 @@ func TestLabelingForwardsPrincipal(t *testing.T) {
 		t.Fatalf("NextTask = %d %s, want 200", code, body)
 	}
 	if n := up.calls.Load(); n != 1 {
-		t.Fatalf("team-eval calls = %d, want 1", n)
+		t.Fatalf("eval calls = %d, want 1", n)
 	}
 	assertPrincipal(t, up, "eval.label")
 }
@@ -184,7 +184,7 @@ func TestEvalAdminForwardsPrincipal(t *testing.T) {
 		t.Fatalf("CreateBatch = %d %s, want 200 with batch id", code, body)
 	}
 	if n := up.calls.Load(); n != 1 {
-		t.Fatalf("team-eval calls = %d, want 1", n)
+		t.Fatalf("eval calls = %d, want 1", n)
 	}
 	assertPrincipal(t, up, "eval.admin")
 }
@@ -201,13 +201,13 @@ func TestFeedbackForwardsPrincipal(t *testing.T) {
 
 // Scenario: edge-route-policy: A label submission is not retried
 func TestSubmitLabelNotRetried(t *testing.T) {
-	up := &evalFake{err: status.Error(codes.Unavailable, "team-eval down")}
+	up := &evalFake{err: status.Error(codes.Unavailable, "eval down")}
 	code, body := callEval(t, up, evalSubmitLabelPath, `{"task_id":"t-1","verdict":"VERDICT_PASS"}`, []string{"eval.label"}, nil)
 	if code != http.StatusServiceUnavailable {
 		t.Fatalf("SubmitLabel = %d %s, want 503", code, body)
 	}
 	if n := up.calls.Load(); n != 1 {
-		t.Fatalf("team-eval calls = %d, want exactly 1", n)
+		t.Fatalf("eval calls = %d, want exactly 1", n)
 	}
 }
 
@@ -220,7 +220,7 @@ func TestRecordEvalRunNotRouted(t *testing.T) {
 			t.Errorf("RecordEvalRun scopes=%v = %d %s, want 501 unimplemented", scopes, code, body)
 		}
 		if n := up.calls.Load(); n != 0 {
-			t.Errorf("team-eval received %d calls, want 0", n)
+			t.Errorf("eval received %d calls, want 0", n)
 		}
 	}
 }
@@ -235,12 +235,12 @@ func TestRecordEvalRunForgedServicePrincipalNotRouted(t *testing.T) {
 			t.Errorf("forged RecordEvalRun scopes=%v = %d %s, want 501 unimplemented", scopes, code, body)
 		}
 		if n := up.calls.Load(); n != 0 {
-			t.Errorf("team-eval received %d calls, want 0", n)
+			t.Errorf("eval received %d calls, want 0", n)
 		}
 	}
 }
 
-// Scenario: edge-route-policy: team-eval is down
+// Scenario: edge-route-policy: eval is down
 func TestEvalUpstreamDownUnavailable(t *testing.T) {
 	up := &evalFake{err: status.Error(codes.Unavailable, evalDownErrorMessage)}
 	code, body := callEval(t, up, evalListReviewPath, `{}`, []string{"eval.admin"}, nil)

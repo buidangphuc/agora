@@ -65,7 +65,7 @@ fallbacks. A value with no sample SHALL be `null`, not `0`.
 
 #### Scenario: Missing data renders as an empty state
 
-- **WHEN** the gateway, Prometheus, team-analytics or Jaeger is unreachable, or a
+- **WHEN** the gateway, Prometheus, `analytics` or Jaeger is unreachable, or a
   figure is `null`
 - **THEN** the HUD shows a dash or "Chưa có dữ liệu" for that figure and no
   placeholder number, row or trace id
@@ -83,7 +83,7 @@ token).
 #### Scenario: Anonymous request is rejected
 
 - **WHEN** `GET /api/admin/metrics` is called without a token
-- **THEN** the gateway returns 401 and does not query Prometheus, team-analytics or
+- **THEN** the gateway returns 401 and does not query Prometheus, `analytics` or
   Jaeger
 
 #### Scenario: A buyer cannot open the cockpit
@@ -100,7 +100,7 @@ token).
 
 ### Requirement: Orders and GMV over 24h come from order facts
 
-`team-analytics` SHALL expose an admin-scoped `GetPlatformOrderSummary(window)` RPC that
+`analytics` SHALL expose an admin-scoped `GetPlatformOrderSummary(window)` RPC that
 aggregates `order_facts` (fed by `order.events`) into the number of distinct paid orders
 and the GMV (`SUM(quantity * unit_price)`, minor units) for the window, and a
 `ListRecentOrders(limit)` RPC returning the latest paid orders (order id, seller id,
@@ -116,7 +116,7 @@ total, paid_at; no buyer PII). The gateway cockpit handler SHALL call them with 
 
 #### Scenario: Analytics unavailable leaves the figures empty
 
-- **WHEN** team-analytics is unreachable
+- **WHEN** `analytics` is unreachable
 - **THEN** `total_orders_24h` and `total_revenue_24h` are `null`, `recent_orders` is
   empty, and the rest of the response is still returned
 - **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitAnalyticsUnavailable`
@@ -124,7 +124,7 @@ total, paid_at; no buyer PII). The gateway cockpit handler SHALL call them with 
 ### Requirement: Recent traces come from Jaeger
 
 The gateway SHALL query the Jaeger query API server-side (`JAEGER_QUERY_URL`) with a
-fixed query (service `team-gateway`, last 1 h, limit 5) and return each trace's id, root
+fixed query (service `gateway`, last 1 h, limit 5) and return each trace's id, root
 operation, span count, duration and start time in `recent_traces`, linking each to the
 Jaeger UI. It SHALL NOT accept a query from the browser.
 

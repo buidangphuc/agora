@@ -21,13 +21,13 @@ import (
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
 )
 
-const erasureDLQTopic = "identity.events.team-domain.dlq"
+const erasureDLQTopic = "identity.events.listing.dlq"
 
 func erasureSettings(t *testing.T, s config.Settings) config.Settings {
 	t.Helper()
 	f := reflect.ValueOf(&s.Events).Elem().FieldByName("ErasureGroup")
 	if f.IsValid() {
-		f.SetString("team-domain-erasure")
+		f.SetString("listing.erasure")
 	}
 	return s
 }
@@ -72,7 +72,7 @@ func TestErasureRunConsumesUserErasedEvents(t *testing.T) {
 }
 
 func TestErasureMalformedEventGoesToTeamDomainDLQ(t *testing.T) {
-	// scenario: Malformed event goes to the DLQ (identity.events.team-domain.dlq)
+	// scenario: Malformed event goes to the DLQ (identity.events.listing.dlq)
 	url := migratedURL(t)
 	brokers := testkit.Redpanda(t)
 	r := start(t, erasureSettings(t, domainSettings(testkit.FreePort(t), url, brokers)))

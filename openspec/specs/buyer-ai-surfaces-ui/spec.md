@@ -243,7 +243,7 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 - **VERIFIED BY**: `team-frontend/src/features/assistant/actions.test.ts` `stored false counts as success`; `team-frontend/src/features/assistant/AssistantChat.test.tsx` `stored false keeps the vote`
 
 #### Scenario: A failed vote is silent and rolls back
-- **WHEN** a consenting buyer clicks thumbs up and the Server Action returns `ok = false` (or throws); in e2e the real team-eval container is stopped so the gateway call fails
+- **WHEN** a consenting buyer clicks thumbs up and the Server Action returns `ok = false` (or throws); in e2e the real `eval` container is stopped so the gateway call fails
 - **THEN** the view shows no toast, no alert role and no new text, and the thumbs up button returns to its previous state (not pressed)
 - **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `fails silently and rolls back`
 
@@ -262,12 +262,12 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 - **THEN** the question is sent as 1 `ShoppingAssistant` call and the chat input stays enabled
 - **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `vote does not block chat`
 
-#### Scenario: The vote reaches team-eval and is stored as a covert label
+#### Scenario: The vote reaches eval and is stored as a covert label
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply on the local stack
 - **THEN** the gateway answers the call with status 200 and `RecordAssistantFeedbackResponse.stored` is true and a label with the reply's `request_id` exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote reaches team-eval and is stored as a covert label`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote reaches eval and is stored as a covert label`
 
 #### Scenario: An early vote is kept
-- **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply right after it renders, before team-eval has snapshotted the reply's trace
+- **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply right after it renders, before `eval` has snapshotted the reply's trace
 - **THEN** the gateway answers status 200 with `stored` true, the thumbs up button stays pressed (no rollback), and after the next snapshot poll a `buyer_thumb` PASS label exists for that reply's trace
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`; `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`, `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`

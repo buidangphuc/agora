@@ -11,8 +11,8 @@
 | Logs | `kubectl -n marketplace logs deploy/team-ai --tail=200` |
 
 ## Dependencies
-- upstream `team-domain` (`ASSISTANT_LISTING_ADDR=team-domain:50051`)
-- upstream `team-search` (`RECS_SEARCH_ADDR=team-search:50052`)
+- upstream `listing` (`ASSISTANT_LISTING_ADDR=listing:50051`)
+- upstream `search` (`RECS_SEARCH_ADDR=search:50052`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - `REDIS_HOST=valkey`
 - `RECS_QDRANT_URL=http://qdrant:6333`

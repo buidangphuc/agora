@@ -8,7 +8,7 @@ version of this file have all been archived since. Open-change count vs WIP limi
 
 | Change | Tasks | Primary blocker(s) |
 |---|---|---|
-| add-ga4-gtm-datalayer | 2/8 | Implementation not started: team-frontend dataLayer module + call-site migration, team-gateway collector aliases, team-analytics migration/view, platform-recsys weights, E2E BDD scenarios (platform-e2e), then archive. Proto contract + vendoring (tasks 1-2) are done |
+| add-ga4-gtm-datalayer | 2/8 | Implementation not started: team-frontend dataLayer module + call-site migration, `gateway` collector aliases, `analytics` migration/view, platform-recsys weights, E2E BDD scenarios (platform-e2e), then archive. Proto contract + vendoring (tasks 1-2) are done |
 
 ## Blocker legend & how to clear
 

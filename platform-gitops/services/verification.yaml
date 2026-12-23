@@ -1,0 +1,26 @@
+name: verification
+containerPort: 50064
+service:
+  port: 50064
+grpcPort: 50064          # native gRPC health probes (grpc.health.v1.Health)
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50064"
+  # audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
+  STORAGE_ENDPOINT: "minio:9000"
+  STORAGE_BUCKET: "kyc-documents"
+probes:
+  livenessService: liveness
+migrate:
+  enabled: true
+secrets:
+  enabled: true
+networkPolicy:
+  allowFrom: [gateway, payment]

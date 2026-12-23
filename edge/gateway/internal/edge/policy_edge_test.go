@@ -136,7 +136,7 @@ func accountAdminDenied(t *testing.T, auth func(*cockpitFixture) string, want in
 			t.Errorf("%s = %d %s, want %d", path, res.StatusCode, b, want)
 		}
 		if n := up.setCalls.Load() + up.listCalls.Load(); n != 0 {
-			t.Errorf("%s: team-identity received %d requests, want 0", path, n)
+			t.Errorf("%s: identity received %d requests, want 0", path, n)
 		}
 	}
 }

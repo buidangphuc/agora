@@ -35,7 +35,7 @@ func settings(port int, url string) config.Settings {
 		Postgres: sdkconfig.Postgres{URL: url},
 		Kafka:    sdkconfig.Kafka{Brokers: "127.0.0.1:1"},
 		LogKeyFP: sdkconfig.LogKeyFP{Secret: "app-test-fp"},
-		Events:   config.Events{IdentityTopic: "identity.events", ErasureGroup: "team-eval-app-test"},
+		Events:   config.Events{IdentityTopic: "identity.events", ErasureGroup: "eval.app-test"},
 		Upstream: config.Upstream{IdentityAddr: "127.0.0.1:1"},
 		Langfuse: config.Langfuse{BaseURL: "http://127.0.0.1:1"},
 		Eval: config.Eval{

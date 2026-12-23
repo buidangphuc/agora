@@ -32,7 +32,7 @@ Ask the user for anything not given (infer sensible defaults; confirm the name):
 | `jwtShared` | pull the RS256 signing key (`JWT_PRIVATE_KEY` + `JWT_KID`) from `svc/shared/jwt` — identity only (ADR-0006) | off |
 | `env` | inline literal env vars (map) | `{}` |
 
-Read `services/team-search.yaml` (a clean reference) and `charts/service/values.yaml`
+Read `services/search.yaml` (a clean reference) and `charts/service/values.yaml`
 (the full knob surface) before generating, so the output matches current conventions.
 
 ## 2. Generate `services/<name>.yaml`
@@ -136,7 +136,7 @@ ArgoCD syncs. Then `kubectl -n marketplace rollout status deploy/<name>`.
 ## Reference facts (this repo)
 
 - Gateway upstreams: to route the gateway to a new backend, also add
-  `UPSTREAM_<X>_ADDR: "<name>:<port>"` to `services/team-gateway.yaml` env.
+  `UPSTREAM_<X>_ADDR: "<name>:<port>"` to `services/gateway.yaml` env.
 - Service DNS inside the cluster: `<name>.<namespace>.svc` (short `<name>` within the same ns).
 - Ingress hosts in use: `marketplace.localtest.me` (frontend), `api.localtest.me` (gateway).
 - The chart's full knob surface is `charts/service/values.yaml` — never invent keys; use those.

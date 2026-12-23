@@ -36,11 +36,11 @@ FORGED_SERVICE_HEADERS = {
 
 
 def eval_container() -> str:
-    return os.getenv("EVAL_CONTAINER", "agora-team-eval-svc")
+    return os.getenv("EVAL_CONTAINER", "agora-eval-1")
 
 
 def identity_container() -> str:
-    return os.getenv("IDENTITY_CONTAINER", "agora-team-identity-svc")
+    return os.getenv("IDENTITY_CONTAINER", "agora-identity-1")
 
 
 def labeler_actor(w: s.OicWorld, name: str = "labeler") -> s.Actor:

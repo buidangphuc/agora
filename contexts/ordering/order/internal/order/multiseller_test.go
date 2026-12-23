@@ -113,13 +113,13 @@ func TestCheckout_TwoSellers_OneOrderEach(t *testing.T) {
 			t.Fatalf("reservation %+v must be bound COMMITTED", x)
 		}
 		if r.domain.State(x.ID) != upstreamtest.StateCommitted {
-			t.Fatalf("reservation %s must be committed in team-domain, is %q", x.ID, r.domain.State(x.ID))
+			t.Fatalf("reservation %s must be committed in listing, is %q", x.ID, r.domain.State(x.ID))
 		}
 	}
 	if st := r.sagaStatus(t); st != store.SagaStatusCompleted {
 		t.Fatalf("saga status %v, want COMPLETED", st)
 	}
-	// A placed order's stock survives team-domain's TTL sweep.
+	// A placed order's stock survives the listing service's TTL sweep.
 	if n := r.domain.Sweep(); n != 0 || r.domain.Stock("lst_a") != 8 {
 		t.Fatalf("sweep restored %d reservations, stock a=%d", n, r.domain.Stock("lst_a"))
 	}
@@ -127,7 +127,7 @@ func TestCheckout_TwoSellers_OneOrderEach(t *testing.T) {
 
 func TestCheckout_CommitRefused_PlacesNothing(t *testing.T) {
 	r := twoSellerRig(t, 5)
-	// team-domain swept the holds between reserve and commit.
+	// the listing service swept the holds between reserve and commit.
 	r.domain.CommitErr = func(string) error {
 		r.domain.CommitErr = nil
 		r.domain.Sweep()

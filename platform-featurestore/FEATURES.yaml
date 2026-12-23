@@ -28,7 +28,7 @@ features:
     priority: P1
     summary: "A buyer's activity becomes features."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -45,7 +45,7 @@ features:
     priority: P1
     summary: "Events after AS_OF are not used."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -64,7 +64,7 @@ features:
     priority: P1
     summary: "A run leaves a snapshot and a manifest."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -84,7 +84,7 @@ features:
     priority: P1
     summary: "The online store says how fresh it is."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -103,7 +103,7 @@ features:
     priority: P1
     summary: "A tampered online value fails the parity check."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -122,7 +122,7 @@ features:
     priority: P1
     summary: "A buyer's views and favourite become one weighted row."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -141,7 +141,7 @@ features:
     priority: P1
     summary: "Pre-login views count toward the buyer."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -161,7 +161,7 @@ features:
     priority: P1
     summary: "Events after AS_OF are not in the dataset."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -180,7 +180,7 @@ features:
     priority: P1
     summary: "A dataset manifest describes its file."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -199,7 +199,7 @@ features:
     priority: P1
     summary: "A paid order becomes a user feature."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -216,7 +216,7 @@ features:
     priority: P1
     summary: "Only orders in the 30 days before AS_OF count."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -236,7 +236,7 @@ features:
     priority: P1
     summary: "A multi-line order counts once."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -255,7 +255,7 @@ features:
     priority: P1
     summary: "An order without a buyer counts for nobody."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -274,7 +274,7 @@ features:
     priority: P1
     summary: "A tampered order count fails the parity check."
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -293,7 +293,7 @@ features:
     priority: P1
     summary: "A listing's attributes become item features"
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -310,7 +310,7 @@ features:
     priority: P1
     summary: "A buyer's preferred categories follow their interactions"
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -406,7 +406,7 @@ features:
     priority: P1
     summary: "A clicked impression becomes a positive training row"
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -423,7 +423,7 @@ features:
     priority: P1
     summary: "An add-to-cart is a stronger positive than a click"
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -442,7 +442,7 @@ features:
     priority: P1
     summary: "An impression without a click is a negative row"
     entry_route: "/"
-    services: [platform-featurestore, team-analytics]
+    services: [platform-featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:

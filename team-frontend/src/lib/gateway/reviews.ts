@@ -98,7 +98,7 @@ export async function hideReview(
   await gateway().engagement.hideReview({ reviewId, reason });
 }
 
-/** Mark a review helpful; returns the new helpful count (team-engagement
+/** Mark a review helpful; returns the new helpful count (engagement
  * dedupes per user, so calling twice is a no-op there). */
 export async function markReviewHelpful(reviewId: string): Promise<number> {
   const res = await gateway().engagement.markReviewHelpful({ reviewId });

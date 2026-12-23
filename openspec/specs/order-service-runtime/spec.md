@@ -26,7 +26,7 @@ TBD - created by archiving change order-go-sdk-v1. Update Purpose after archive.
 
 ### Requirement: Settings have no dependency flags and refuse unsafe values
 
-`config.Load()` SHALL bind Settings with `sdkconfig.Load`. `ENV` SHALL be required with no default. The declared env keys SHALL NOT include `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `FEATURE_FLAGS_ENABLED`, `SHUTDOWN_GRACE_SECONDS`, `UPSTREAM_CALL_TIMEOUT_SECONDS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `OUTBOX_MAX_ATTEMPTS`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS` or `MOCK_DATA`. `DATABASE_URL` SHALL be required in every ENV. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused when ENV is not `local` or `test`. `UPSTREAM_AUDIT_ADDR`, `UPSTREAM_DOMAIN_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `UPSTREAM_PROMOTION_ADDR` SHALL be required in every ENV with no default and no fallback mode: an upstream the service uses is always dialled. When ENV is a strict environment (staging, stage, prod, production) `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` SHALL also be required; in a local ENV they SHALL default to `localhost:9092` and the documented local secret. The reservation and lifecycle duration keys SHALL keep their existing validation and fallback rules. `.env.example` SHALL document every declared key.
+`config.Load()` SHALL bind Settings with `sdkconfig.Load`. `ENV` SHALL be required with no default. The declared env keys SHALL NOT include `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `FEATURE_FLAGS_ENABLED`, `SHUTDOWN_GRACE_SECONDS`, `UPSTREAM_CALL_TIMEOUT_SECONDS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `OUTBOX_MAX_ATTEMPTS`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS` or `MOCK_DATA`. `DATABASE_URL` SHALL be required in every ENV. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused when ENV is not `local` or `test`. `UPSTREAM_AUDIT_ADDR`, `UPSTREAM_LISTING_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `UPSTREAM_PROMOTION_ADDR` SHALL be required in every ENV with no default and no fallback mode: an upstream the service uses is always dialled. When ENV is a strict environment (staging, stage, prod, production) `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` SHALL also be required; in a local ENV they SHALL default to `localhost:9092` and the documented local secret. The reservation and lifecycle duration keys SHALL keep their existing validation and fallback rules. `.env.example` SHALL document every declared key.
 
 #### Scenario: A missing ENV refuses to start
 - **WHEN** `config.Load()` runs with `ENV` unset and every other required key set
@@ -59,7 +59,7 @@ TBD - created by archiving change order-go-sdk-v1. Update Purpose after archive.
 - **VERIFIED BY**: `order` `internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`
 
 #### Scenario: A missing upstream address refuses to start in every environment
-- **WHEN** `config.Load()` runs with `ENV=local`, `DATABASE_URL` set, and `UPSTREAM_AUDIT_ADDR`, `UPSTREAM_DOMAIN_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `UPSTREAM_PROMOTION_ADDR` unset
+- **WHEN** `config.Load()` runs with `ENV=local`, `DATABASE_URL` set, and `UPSTREAM_AUDIT_ADDR`, `UPSTREAM_LISTING_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `UPSTREAM_PROMOTION_ADDR` unset
 - **THEN** it returns one error naming all four keys
 - **VERIFIED BY**: `order` `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`
 
@@ -220,7 +220,7 @@ Every RPC handler SHALL return errors through `grpcx.Status` with one service `E
 
 ### Requirement: Upstream calls carry the least-privilege principal chosen per call
 
-`order` SHALL create its domain, identity and promotion connections with the SDK `upstream.NewClient`. It SHALL send `ReserveStock`, `CommitReservation` and `ReleaseStock` of `ListingService` as the service principal `service-order` with exactly the scope `listing.write`, and `ValidateAndReserve`, `CommitReservation`, `ReleaseReservation`, `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` of team-promotion as that principal with exactly the scope `promotion.reserve`, whether the call runs inside a buyer's request or in background compensation. A `GetListing` call with no end-user principal in its context SHALL be sent as that principal with exactly the scope `listing.read` (the previous interceptor gave every unmarked call without a caller principal that identity; now only `GetListing` runs without an end-user principal: `GetActiveFlashSale`, the identity address lookups and the preview RPCs are only called from a buyer request from a buyer request, the handlers refusing an anonymous principal, so none of them needs a synthesized identity and none receives one). Every other call SHALL forward the caller's principal unchanged and SHALL NOT add scopes. The buyer's `authorization` header SHALL NOT be forwarded on a service-principal call.
+`order` SHALL create its domain, identity and promotion connections with the SDK `upstream.NewClient`. It SHALL send `ReserveStock`, `CommitReservation` and `ReleaseStock` of `ListingService` as the service principal `service-order` with exactly the scope `listing.write`, and `ValidateAndReserve`, `CommitReservation`, `ReleaseReservation`, `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` of `promotion` as that principal with exactly the scope `promotion.reserve`, whether the call runs inside a buyer's request or in background compensation. A `GetListing` call with no end-user principal in its context SHALL be sent as that principal with exactly the scope `listing.read` (the previous interceptor gave every unmarked call without a caller principal that identity; now only `GetListing` runs without an end-user principal: `GetActiveFlashSale`, the identity address lookups and the preview RPCs are only called from a buyer request from a buyer request, the handlers refusing an anonymous principal, so none of them needs a synthesized identity and none receives one). Every other call SHALL forward the caller's principal unchanged and SHALL NOT add scopes. The buyer's `authorization` header SHALL NOT be forwarded on a service-principal call.
 
 #### Scenario: Stock changes are sent as the service principal with the stock scope
 - **WHEN** `ReserveStock` is called from a context that carries a buyer principal with scope `listing.read`
@@ -491,26 +491,26 @@ The `server` binary SHALL accept the subcommand `migrate up`, which applies the 
 
 ### Requirement: The resync-commits command uses the SDK pool and upstream client
 
-`cmd/resync-commits` SHALL load `config.Load()`, open Postgres with `postgres.Open` and call team-domain through `upstream.NewClient` with the stock service principal. It SHALL exit 1 when Postgres is unreachable, 2 when some rows need attention and 0 when every row is reconciled, as before. It SHALL NOT read `DATABASE_ENABLED`.
+`cmd/resync-commits` SHALL load `config.Load()`, open Postgres with `postgres.Open` and call `listing` through `upstream.NewClient` with the stock service principal. It SHALL exit 1 when Postgres is unreachable, 2 when some rows need attention and 0 when every row is reconciled, as before. It SHALL NOT read `DATABASE_ENABLED`.
 
 #### Scenario: A dry run counts rows and calls nothing
 - **WHEN** the command runs with `-dry-run` against a database holding 4 COMMITTED reservations
-- **THEN** it reports `scanned` 4 and `committed` 0, makes zero calls to team-domain and exits 0
+- **THEN** it reports `scanned` 4 and `committed` 0, makes zero calls to `listing` and exits 0
 - **VERIFIED BY**: `order` `internal/order` `TestResyncDryRunCountsAndCallsNothing`
 
-#### Scenario: A row released in team-domain needs attention
-- **WHEN** team-domain answers `NotFound` for one of 3 COMMITTED reservations
+#### Scenario: A row released in listing needs attention
+- **WHEN** `listing` answers `NotFound` for one of 3 COMMITTED reservations
 - **THEN** the report shows `not_found_in_domain` 1 and `NeedsAttention()` is true
 - **VERIFIED BY**: `order` `internal/order` `TestResyncReportsNotFoundNeedsAttention`
 
-#### Scenario: An unreachable Postgres exits 1 without calling team-domain
+#### Scenario: An unreachable Postgres exits 1 without calling listing
 - **WHEN** the command runs and the Postgres connection fails
-- **THEN** it exits 1 and makes zero calls to team-domain
+- **THEN** it exits 1 and makes zero calls to `listing`
 - **VERIFIED BY**: `order` `internal/order` `TestResyncFailsWhenPostgresUnreachable`
 
 #### Scenario: The command commits stock with the stock scope only
 - **WHEN** the command calls `CommitReservation` for one COMMITTED reservation
-- **THEN** team-domain receives principal id `service-order`, type `service` and scopes exactly `listing.write`
+- **THEN** `listing` receives principal id `service-order`, type `service` and scopes exactly `listing.write`
 - **VERIFIED BY**: `order` `internal/order` `TestResyncCommitsAsServicePrincipal`
 
 ### Requirement: Refusals a user can hit carry a stable reason

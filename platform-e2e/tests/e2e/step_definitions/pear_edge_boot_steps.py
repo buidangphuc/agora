@@ -44,9 +44,9 @@ def _assert_refused(world: World, setting: str) -> None:
     assert setting in log, log
 
 
-@when("the team-gateway image is started with ENV=production and GRPC_REFLECTION_ENABLED=true")
+@when("the gateway image is started with ENV=production and GRPC_REFLECTION_ENABLED=true")
 def start_gateway(world: World) -> None:
-    env = pe.compose_env("team-gateway")
+    env = pe.compose_env("gateway")
     env.update(ENV="production", GRPC_REFLECTION_ENABLED="true")
     world.state.extra["pe_boot"] = _run(world, pe.gateway_boot_image(), env, "gateway")
 

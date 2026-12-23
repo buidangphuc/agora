@@ -81,7 +81,7 @@ with scope `ai:use`, run these checks in this order: (1) `request_id` is 1..128 
 request_id up in the trace snapshot and require that the snapshot HMAC user id equals the HMAC of the caller's user id with `EVAL_USER_HMAC_KEY` (equal to team-ai's
 `LANGFUSE_USER_ID_HMAC_KEY`); a request_id whose snapshot belongs to another user gives NOT_FOUND and no consent lookup is made, while a request_id with no
 snapshot yet goes on to the consent check and is kept as a pending vote (below);
-(3) consent: `ConsentLookupService.GetUserConsent(user_id, purpose = CONSENT_PURPOSE_ANALYTICS)` (called as principal `service-team-eval` holding scope
+(3) consent: `ConsentLookupService.GetUserConsent(user_id, purpose = CONSENT_PURPOSE_ANALYTICS)` (called as principal `service-eval` holding scope
 `consent.read`; identity failure gives UNAVAILABLE). With consent it SHALL store one label per (request_id, user) with mode
 `covert`, source `buyer_thumb` (helpful true = PASS) and answer `RecordAssistantFeedbackResponse { stored: true }`; without consent it SHALL answer OK with `stored: false` and
 store nothing. The label row keeps the identity user id for consent re-verification. It SHALL NOT write to Langfuse.
@@ -179,7 +179,7 @@ request_id in the same transaction as its upsert.
 ### Requirement: Consent withdrawal deletes covert labels
 
 Every `EVAL_CONSENT_SWEEP_INTERVAL` (default 24 h) the service SHALL, for each user with a stored buyer thumb, behaviour label or pending vote, re-read
-`GetUserConsent(user_id, CONSENT_PURPOSE_ANALYTICS)` as `service-team-eval` and delete that user's buyer thumbs, behaviour labels and pending votes when consent is not granted.
+`GetUserConsent(user_id, CONSENT_PURPOSE_ANALYTICS)` as `service-eval` and delete that user's buyer thumbs, behaviour labels and pending votes when consent is not granted.
 Moderator review labels and batch labels are not consent-based and are untouched. When identity is unavailable the sweep deletes nothing for the
 affected users, increases `eval_consent_sweep_errors_total` and retries on the next cycle. The sweep is an internal worker: it has no RPC.
 
@@ -200,7 +200,7 @@ affected users, increases `eval_consent_sweep_errors_total` and retries on the n
 
 ### Requirement: Behaviour labels and A/B aggregates come from the Parquet export
 
-Every `EVAL_ANALYTICS_PULL_INTERVAL` the service SHALL read the team-analytics Parquet export, join AI beacon events
+Every `EVAL_ANALYTICS_PULL_INTERVAL` the service SHALL read the `analytics` Parquet export, join AI beacon events
 to the trace snapshot on `impressionId` = `request_id` (an impression whose trace is not yet snapshotted is skipped and picked up by a later pull), and use only events of users whose analytics
 consent is confirmed by `GetUserConsent`. From them it SHALL store (a) weak labels with mode `covert`, source `behaviour`, one per request_id: click on a
 suggested card or add-to-cart = PASS; the same question asked again = FAIL, where "asked again" means that the same HMAC user (snapshot HMAC user id) has another snapshotted trace with the same `question_hash` (the Parquet export has session_id, principal_id and impression_id but no question text, so the snapshot's `question_hash` is used, never text) whose trace timestamp is at most 30 minutes after the

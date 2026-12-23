@@ -17,7 +17,7 @@ from tests.e2e.support.world import World
 
 
 def _erasure_group() -> str:
-    return os.getenv("GA4_RELAY_ERASURE_CONSUMER_GROUP", "team-analytics.ga4-relay-erasure")
+    return os.getenv("GA4_RELAY_ERASURE_CONSUMER_GROUP", "analytics.ga4-relay-erasure")
 
 
 @when(parsers.parse('a UserErased event for buyer "{buyer}" is consumed by the relay'))

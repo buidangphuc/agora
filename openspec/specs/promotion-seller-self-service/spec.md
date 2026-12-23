@@ -155,10 +155,10 @@ PERMISSION_DENIED with the same message. No audit event SHALL be written. A deac
 
 ### Requirement: The gateway exposes the seller RPCs without opening the admin RPCs
 
-team-gateway SHALL forward `ListMyCampaigns`, `CancelMyCampaign`, `ListMyShopVouchers` and
-`DeactivateMyShopVoucher` to team-promotion with the caller's principal, and SHALL NOT add them to `adminProcedures`.
+`gateway` SHALL forward `ListMyCampaigns`, `CancelMyCampaign`, `ListMyShopVouchers` and
+`DeactivateMyShopVoucher` to `promotion` with the caller's principal, and SHALL NOT add them to `adminProcedures`.
 `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, `DeactivateVoucher` and `UpdateVoucher` SHALL keep requiring
-`promotion.admin` at the edge. IF team-promotion is down, THEN the forwarded call SHALL fail with UNAVAILABLE and
+`promotion.admin` at the edge. IF `promotion` is down, THEN the forwarded call SHALL fail with UNAVAILABLE and
 ErrorInfo reason `PROMOTION_UNAVAILABLE`.
 
 #### Scenario: Seller reaches the seller RPCs but not the admin ones
@@ -167,13 +167,13 @@ ErrorInfo reason `PROMOTION_UNAVAILABLE`.
 - **VERIFIED BY**: `edge/gateway/internal/edge/promotion_seller_test.go` `TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes`
 
 #### Scenario: Promotion down surfaces as unavailable
-- **WHEN** team-promotion is stopped and a seller calls ListMyShopVouchers through the gateway
+- **WHEN** `promotion` is stopped and a seller calls ListMyShopVouchers through the gateway
 - **THEN** the call fails with UNAVAILABLE and ErrorInfo reason `PROMOTION_UNAVAILABLE`
 - **VERIFIED BY**: `edge/gateway/internal/edge/promotion_seller_test.go` `TestPromotionSellerRPCsUnavailable`
 
 ### Requirement: Existing campaigns are backfilled with their seller
 
-`team-promotion backfill-campaign-sellers` SHALL set `seller_id` from `ListingService.GetListing(listing_id).seller_id`
+`promotion backfill-campaign-sellers` SHALL set `seller_id` from `ListingService.GetListing(listing_id).seller_id`
 on every campaign whose `seller_id` is `''`, in batches of 100, and SHALL be idempotent: a second run changes no row.
 A row whose listing is not found SHALL stay `''` and be counted in the summary; a lookup failure SHALL stop the run
 with a non-zero exit, leaving finished batches intact. The column SHALL default to `''`, which means
@@ -185,12 +185,12 @@ unassigned.
 - **VERIFIED BY**: `contexts/growth/promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersIdempotent`
 
 #### Scenario: Deleted listing is left unassigned
-- **WHEN** a campaign's listing no longer exists in team-domain and the backfill runs
+- **WHEN** a campaign's listing no longer exists in `listing` and the backfill runs
 - **THEN** that campaign keeps `seller_id` = '' and the summary counts it as skipped, and no seller's ListMyCampaigns returns it
 - **VERIFIED BY**: `contexts/growth/promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersSkipsMissingListing`
 
-#### Scenario: Team-domain down stops the backfill
-- **WHEN** team-domain is unavailable during the backfill
+#### Scenario: Listing down stops the backfill
+- **WHEN** `listing` is unavailable during the backfill
 - **THEN** the subcommand exits non-zero without changing the current batch, and a re-run after recovery completes
 - **VERIFIED BY**: `contexts/growth/promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersStopsOnLookupFailure`
 

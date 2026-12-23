@@ -5,7 +5,7 @@ slices:
     depends_on: [payout-holdback]
     uses: [PaymentService.HoldPayout]
   - id: payout-holdback
-    owner: team-payment
+    owner: payment
     depends_on: [payout-contract]
     uses: [PaymentService.HoldPayout, PaymentService.GetPayment, payment.events/PayoutHeld, payment.events/OrderPaid]
   - id: payout-contract

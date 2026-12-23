@@ -10,7 +10,7 @@ import (
 )
 
 // SearchForwarder implements the Connect SearchServiceHandler by forwarding to
-// the upstream team-search gRPC service.
+// the upstream the search service gRPC service.
 type SearchForwarder struct {
 	searchv1connect.UnimplementedSearchServiceHandler
 	client searchv1.SearchServiceClient

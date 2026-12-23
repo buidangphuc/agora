@@ -34,7 +34,7 @@ type TrackingTypeQuality struct {
 	ListingScoped       bool    `json:"listing_scoped"`
 }
 
-// RecentOrder is one paid order as reported by team-analytics (minor units, no
+// RecentOrder is one paid order as reported by the analytics service (minor units, no
 // buyer PII). The gateway copies it; it computes nothing.
 type RecentOrder struct {
 	OrderID  string `json:"order_id"`
@@ -43,7 +43,7 @@ type RecentOrder struct {
 	PaidAt   string `json:"paid_at"`
 }
 
-// fillOrders copies team-analytics' admin RPC results into resp, forwarding the
+// fillOrders copies the analytics service's admin RPC results into resp, forwarding the
 // caller's principal (analytics enforces `admin` again). On any failure the
 // matching fields stay null/empty — the gateway never computes or invents them.
 func (h *CockpitHandler) fillOrders(ctx context.Context, header http.Header, resp *CockpitMetricsResponse) {
@@ -94,7 +94,7 @@ func (h *CockpitHandler) fillOrders(ctx context.Context, header http.Header, res
 	}
 }
 
-// fillTrackingQuality copies team-analytics' tracking quality report (one call,
+// fillTrackingQuality copies the analytics service's tracking quality report (one call,
 // fixed 24h window) into resp, forwarding the caller's principal. On any error
 // the section stays null.
 func (h *CockpitHandler) fillTrackingQuality(ctx context.Context, header http.Header, resp *CockpitMetricsResponse) {

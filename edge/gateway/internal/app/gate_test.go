@@ -125,7 +125,7 @@ func TestSpecCitationsResolveToExistingGatewayTests(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, line := range strings.Split(string(raw), "\n") {
-			if !strings.Contains(line, "VERIFIED BY") || !strings.Contains(line, "team-gateway") {
+			if !strings.Contains(line, "VERIFIED BY") || !strings.Contains(line, "gateway") {
 				continue
 			}
 			if m := pathRe.FindStringSubmatch(line); m != nil {
@@ -156,7 +156,7 @@ func gatewaySegments(line string, serviceRe *regexp.Regexp) []string {
 	locs := serviceRe.FindAllStringIndex(line, -1)
 	var out []string
 	for i, loc := range locs {
-		if line[loc[0]:loc[1]] != "team-gateway" {
+		if line[loc[0]:loc[1]] != "gateway" {
 			continue
 		}
 		end := len(line)

@@ -164,24 +164,24 @@ func TestCockpitSourcedFromPrometheus(t *testing.T) {
 
 	var search *edge.ServiceHealth
 	for i := range body.Services {
-		if body.Services[i].Name == "team-search" {
+		if body.Services[i].Name == "search" {
 			search = &body.Services[i]
 		}
 	}
 	if search == nil {
-		t.Fatal("team-search row missing")
+		t.Fatal("search row missing")
 	}
 	if search.RPS != 42.5 {
-		t.Errorf("team-search RPS: want 42.5 from Prometheus, got %v", search.RPS)
+		t.Errorf("search RPS: want 42.5 from Prometheus, got %v", search.RPS)
 	}
 	if search.P95Latency == nil || *search.P95Latency != 13.2 || search.P99Latency == nil || *search.P99Latency != 27.9 {
-		t.Errorf("team-search latency mapping wrong: %+v", *search)
+		t.Errorf("search latency mapping wrong: %+v", *search)
 	}
 	if !body.PrometheusAvailable {
 		t.Error("prometheus_available should be true when Prometheus answers")
 	}
 	if search.Status != "HEALTHY" {
-		t.Errorf("team-search status: want HEALTHY, got %s", search.Status)
+		t.Errorf("search status: want HEALTHY, got %s", search.Status)
 	}
 	if body.TotalRPS < 42.5 {
 		t.Errorf("total_rps should include search RPS, got %v", body.TotalRPS)
@@ -242,13 +242,13 @@ func TestCockpitEmptyPrometheusIsNoDataNotZero(t *testing.T) {
 		if s.P95Latency != nil || s.P99Latency != nil || s.ErrorRate != nil {
 			t.Errorf("%s: want null latency/error without samples, got %+v", s.Name, s)
 		}
-		if s.Name != "team-gateway" && s.Status != "NO_DATA" {
+		if s.Name != "gateway" && s.Status != "NO_DATA" {
 			t.Errorf("%s: want NO_DATA without series, got %s", s.Name, s.Status)
 		}
 	}
 }
 
-// fakeAnalytics stands in for team-analytics' AnalyticsQueryService; it records
+// fakeAnalytics stands in for the analytics service's AnalyticsQueryService; it records
 // the principal metadata it was called with.
 type fakeAnalytics struct {
 	analyticsv1.AnalyticsQueryServiceClient
@@ -379,7 +379,7 @@ func TestCockpitOrdersFromAnalytics(t *testing.T) {
 	}
 }
 
-// TestCockpitAnalyticsUnavailable: when team-analytics fails the figures are
+// TestCockpitAnalyticsUnavailable: when the analytics service fails the figures are
 // null (not 0), recent_orders is empty, and the rest of the response still
 // comes back.
 func TestCockpitAnalyticsUnavailable(t *testing.T) {
@@ -436,7 +436,7 @@ func TestCockpitTracesFromJaeger(t *testing.T) {
 		JaegerQueryURL: jaeger.URL, JaegerUIURL: "http://localhost:16686/",
 	}, nil))
 
-	for _, want := range []string{"service=team-gateway", "lookback=1h", "limit=5"} {
+	for _, want := range []string{"service=gateway", "lookback=1h", "limit=5"} {
 		if !strings.Contains(gotQuery, want) {
 			t.Errorf("jaeger query %q missing %q", gotQuery, want)
 		}

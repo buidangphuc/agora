@@ -1,7 +1,7 @@
 # listing-stock-edits Specification
 
 ## Purpose
-Defines how a listing and its variants are created and edited in team-domain without overwriting stock: stock moves only by an explicit signed delta, and variants keep their identity.
+Defines how a listing and its variants are created and edited in `listing` without overwriting stock: stock moves only by an explicit signed delta, and variants keep their identity.
 
 ## Requirements
 
@@ -13,59 +13,59 @@ Defines how a listing and its variants are created and edited in team-domain wit
 - **GIVEN** a listing created with stock 10 whose stock is 7 after a reservation of 3
 - **WHEN** the owner calls `UpdateListing` with a new title, `Listing.stock` 10 and no `stock_delta`
 - **THEN** the stored stock is 7, the title is new and the `ListingChanged` outbox row carries stock 7
-- **VERIFIED BY**: team-domain `internal/store` `TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestUpdateTxDoesNotWriteStockFromTheRequest_Postgres`
 
 #### Scenario: A restock adds to the current stock
 - **GIVEN** a listing whose stock is 7
 - **WHEN** the owner calls `UpdateListing` with `stock_delta` 5
 - **THEN** the response and the stored stock are 12 and the outbox row carries stock 12
-- **VERIFIED BY**: team-domain `internal/listing` `TestUpdateWithEventAppliesStockDelta`
+- **VERIFIED BY**: `listing` `internal/listing` `TestUpdateWithEventAppliesStockDelta`
 
 #### Scenario: A sale and a restock racing both survive
 - **GIVEN** a listing with stock 10
 - **WHEN** a reservation of 3 and an `UpdateListing` with `stock_delta` 5 run concurrently
 - **THEN** the final stock is 12 in either order
-- **VERIFIED BY**: team-domain `internal/store` `TestStockDeltaAndReserveRaceKeepsBoth_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestStockDeltaAndReserveRaceKeepsBoth_Postgres`
 
 #### Scenario: A delta below zero is refused and nothing is written
 - **GIVEN** a listing with stock 7 and title "A"
 - **WHEN** the owner calls `UpdateListing` with title "B" and `stock_delta` -8
 - **THEN** the call fails `FAILED_PRECONDITION`, the stock is 7, the title is still "A" and no outbox row is written
-- **VERIFIED BY**: team-domain `internal/store` `TestStockDeltaBelowZeroRollsBackUpdate_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestStockDeltaBelowZeroRollsBackUpdate_Postgres`
 
 #### Scenario: A delta cannot withdraw units held by a reservation
 - **GIVEN** a listing created with stock 10 and an active reservation of 4 (stock 6)
 - **WHEN** the owner sends `stock_delta` -7, and then `stock_delta` -6
 - **THEN** the first call fails `FAILED_PRECONDITION` with stock 6, the second succeeds with stock 0, and releasing the reservation afterwards makes stock 4
-- **VERIFIED BY**: team-domain `internal/store` `TestStockDeltaCannotTakeReservedUnits_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestStockDeltaCannotTakeReservedUnits_Postgres`
 
 #### Scenario: A delta of exactly minus the stock is accepted
 - **GIVEN** a listing with stock 7
 - **WHEN** the owner sends `stock_delta` -7
 - **THEN** the stock is 0
-- **VERIFIED BY**: team-domain `internal/store` `TestStockDeltaToExactlyZero_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestStockDeltaToExactlyZero_Postgres`
 
 #### Scenario: A delta that overflows is invalid
 - **GIVEN** a listing with stock 2147483647
 - **WHEN** the owner sends `stock_delta` 1
 - **THEN** the call fails `INVALID_ARGUMENT` and the stock is unchanged
-- **VERIFIED BY**: team-domain `internal/store` `TestStockDeltaOverflowInvalidArgument_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestStockDeltaOverflowInvalidArgument_Postgres`
 
 #### Scenario: A non-owner cannot change stock
 - **WHEN** a seller who does not own the listing calls `UpdateListing` with `stock_delta` 5
 - **THEN** the call fails `PERMISSION_DENIED` and the stock is unchanged; a caller without `listing.write` fails `PERMISSION_DENIED` and an anonymous caller `UNAUTHENTICATED`
-- **VERIFIED BY**: team-domain `internal/rpc` `TestUpdateListingStockDeltaNonOwnerDenied`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestUpdateListingStockDeltaNonOwnerDenied`
 
 #### Scenario: A held or banned listing refuses a stock delta
 - **GIVEN** the owner's listing is `held`
 - **WHEN** the owner sends `stock_delta` 5
 - **THEN** the call fails `FAILED_PRECONDITION` and the stock is unchanged
-- **VERIFIED BY**: team-domain `internal/listing` `TestUpdateWithEventHeldRefusesStockDelta`
+- **VERIFIED BY**: `listing` `internal/listing` `TestUpdateWithEventHeldRefusesStockDelta`
 
 #### Scenario: An admin stock edit is audited with the delta
 - **WHEN** an admin calls `UpdateListing` with `stock_delta` -2 on another seller's listing
 - **THEN** the audit event `listing.admin_update` is written first with metadata `stock_delta` `-2`, and when the audit store is down the call fails `UNAVAILABLE` and the stock is unchanged
-- **VERIFIED BY**: team-domain `internal/rpc` `TestAdminUpdateListingAuditCarriesStockDelta`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestAdminUpdateListingAuditCarriesStockDelta`
 
 #### Scenario: A seller's stock edit is reflected in search
 - **GIVEN** a published listing whose search stock is 8
@@ -81,40 +81,40 @@ Defines how a listing and its variants are created and edited in team-domain wit
 - **GIVEN** a listing with variants V1 (stock 5) and V2 (stock 3), and a reservation of 2 on V1 (V1 stock 3)
 - **WHEN** the owner updates the listing with V1 and V2 carrying their ids, stock 5 and 3, and a new title
 - **THEN** V1 and V2 keep their ids, their stock stays 3 and 3, and releasing the reservation makes V1 stock 5
-- **VERIFIED BY**: team-domain `internal/store` `TestUpdateKeepsVariantIdsAndStock_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestUpdateKeepsVariantIdsAndStock_Postgres`
 
 #### Scenario: A variant restock is a delta
 - **GIVEN** variant V1 with stock 3
 - **WHEN** the owner sends `variant_stock_deltas` of V1 +4
 - **THEN** V1 stock is 7 and the base stock is unchanged
-- **VERIFIED BY**: team-domain `internal/listing` `TestUpdateWithEventAppliesVariantStockDelta`
+- **VERIFIED BY**: `listing` `internal/listing` `TestUpdateWithEventAppliesVariantStockDelta`
 
 #### Scenario: A variant delta below zero rolls back the whole update
 - **GIVEN** variant V1 with stock 3 and a listing titled "A"
 - **WHEN** the owner sends title "B", `stock_delta` +10 and a V1 delta of -4
 - **THEN** the call fails `FAILED_PRECONDITION` and the title, the base stock and V1 stock are all unchanged
-- **VERIFIED BY**: team-domain `internal/store` `TestVariantDeltaBelowZeroRollsBackEverything_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestVariantDeltaBelowZeroRollsBackEverything_Postgres`
 
 #### Scenario: A new variant takes its initial stock
 - **WHEN** the owner updates the listing with one extra variant without an id and stock 6
 - **THEN** the variant is stored with a new id and stock 6 and the existing variants are unchanged
-- **VERIFIED BY**: team-domain `internal/store` `TestUpdateInsertsNewVariantWithInitialStock_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestUpdateInsertsNewVariantWithInitialStock_Postgres`
 
 #### Scenario: A foreign or duplicated variant id is invalid
 - **WHEN** the owner sends a variant id of another listing in `listing.variants`, or an unknown id in `variant_stock_deltas`, or the same variant id twice in `variant_stock_deltas`
 - **THEN** each call fails `INVALID_ARGUMENT` and nothing is written
-- **VERIFIED BY**: team-domain `internal/listing` `TestUpdateWithEventRejectsUnknownOrDuplicateVariantIds`
+- **VERIFIED BY**: `listing` `internal/listing` `TestUpdateWithEventRejectsUnknownOrDuplicateVariantIds`
 
 #### Scenario: A variant with an active reservation cannot be removed
 - **GIVEN** variant V1 has an active reservation
 - **WHEN** the owner updates the listing without V1
 - **THEN** the call fails `FAILED_PRECONDITION` and V1 still exists; the same update succeeds once the reservation is released and then V1 is gone
-- **VERIFIED BY**: team-domain `internal/store` `TestVariantRemovalRefusedWithActiveReservation_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestVariantRemovalRefusedWithActiveReservation_Postgres`
 
 #### Scenario: A removal racing a reserve cannot lose the reservation
 - **WHEN** an update removing V2 and a reservation on V2 run concurrently
 - **THEN** either the removal fails `FAILED_PRECONDITION` or the reserve fails, and no active reservation points at a missing variant
-- **VERIFIED BY**: team-domain `internal/store` `TestVariantRemovalRacingReserve_Postgres`
+- **VERIFIED BY**: `listing` `internal/store` `TestVariantRemovalRacingReserve_Postgres`
 
 ### Requirement: CreateListing assigns the id and validates the fields
 
@@ -123,29 +123,29 @@ Defines how a listing and its variants are created and edited in team-domain wit
 #### Scenario: A client-chosen id is ignored
 - **WHEN** a seller calls `CreateListing` twice with `listing.id` "mine" and two different titles
 - **THEN** both succeed with two different server-generated uuid ids and no listing has the id "mine"
-- **VERIFIED BY**: team-domain `internal/listing` `TestCreateWithEventIgnoresClientId`
+- **VERIFIED BY**: `listing` `internal/listing` `TestCreateWithEventIgnoresClientId`
 
 #### Scenario: An empty or overlong title is refused
 - **WHEN** a seller calls `CreateListing` with title "   ", and then with a 201-character title
 - **THEN** both calls fail `INVALID_ARGUMENT` and no row is written; a 200-character title succeeds
-- **VERIFIED BY**: team-domain `internal/rpc` `TestCreateListingTitleBounds`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingTitleBounds`
 
 #### Scenario: A price of zero or below is refused
 - **WHEN** a seller calls `CreateListing` with price 0, with price -1, and with price 1000000000001
 - **THEN** each call fails `INVALID_ARGUMENT`; price 1 and price 1000000000000 succeed
-- **VERIFIED BY**: team-domain `internal/rpc` `TestCreateListingPriceBounds`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingPriceBounds`
 
 #### Scenario: Negative stock and negative variant price are refused, a zero variant price is kept
 - **WHEN** a seller calls `CreateListing` with stock -1, and with a variant of price -1, and with a variant of price 0
 - **THEN** the first two fail `INVALID_ARGUMENT`; the third succeeds and the variant keeps price 0
-- **VERIFIED BY**: team-domain `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingStockAndVariantPriceBounds`
 
 #### Scenario: An update is validated like a create
 - **WHEN** the owner calls `UpdateListing` with price 0, and then with an empty title
 - **THEN** both fail `INVALID_ARGUMENT` and the stored listing is unchanged
-- **VERIFIED BY**: team-domain `internal/rpc` `TestUpdateListingFieldBounds`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestUpdateListingFieldBounds`
 
 #### Scenario: A caller without the write scope is denied before validation
 - **WHEN** a user without `listing.write` calls `CreateListing` with price 0
 - **THEN** the call fails `PERMISSION_DENIED`
-- **VERIFIED BY**: team-domain `internal/rpc` `TestCreateListingRequiresWriteScopeBeforeValidation`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestCreateListingRequiresWriteScopeBeforeValidation`

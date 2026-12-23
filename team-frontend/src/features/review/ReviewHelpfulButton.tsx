@@ -10,7 +10,7 @@ import { markReviewHelpfulAction } from "./actions";
 /**
  * "Hữu ích" vote. Optimistic: the count goes up at once, then takes the
  * authoritative value from the action; on failure the count reverts and an
- * error toast shows. Single use per mount (team-engagement dedupes per user).
+ * error toast shows. Single use per mount (engagement dedupes per user).
  */
 export function ReviewHelpfulButton({
   reviewId,

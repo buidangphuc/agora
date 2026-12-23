@@ -236,7 +236,7 @@ def audit_count(world: World, code: str, action: str) -> int:
 
 
 def promotion_container() -> str:
-    return os.getenv("PLP_TEAM_PROMOTION_CONTAINER", "agora-team-promotion-svc")
+    return os.getenv("PLP_PROMOTION_CONTAINER", "agora-promotion-1")
 
 
 def _docker(*args: str) -> None:
@@ -254,7 +254,7 @@ def _wait_promotion_up(token: str, code: str) -> None:
         except httpx.HTTPError:
             pass
         time.sleep(1)
-    raise TimeoutError("team-promotion did not recover after the stop")
+    raise TimeoutError("promotion did not recover after the stop")
 
 
 def start_promotion(world: World, token: str) -> None:

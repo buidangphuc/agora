@@ -6,5 +6,5 @@ secrets:
       - docker-compose.services.yaml
       - platform-gitops/platform/vault-config/vault-config.yaml
     statement: >-
-      Dev-only RS256 signing key for the local stack. team-identity refuses it in strict
+      Dev-only RS256 signing key for the local stack. identity refuses it in strict
       environments by fingerprint (internal/config/signingkey.go); e2e mints tokens with it.

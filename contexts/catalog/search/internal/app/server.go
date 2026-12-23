@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	serviceName  = "team-search"
+	serviceName  = "search"
 	closeGrace   = 2 * time.Second
 	modelTimeout = 2 * time.Second
 )

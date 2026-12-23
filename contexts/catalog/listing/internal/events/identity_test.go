@@ -216,8 +216,8 @@ func TestHoldEventCarriesHeldStatus(t *testing.T) {
 		t.Errorf("moderation = %v, want only reason seller_enforcement", m)
 	}
 	p := env.GetPrincipal()
-	if p.GetId() != "service-team-domain" || p.GetType() != commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE {
-		t.Errorf("principal = %v, want service service-team-domain", p)
+	if p.GetId() != "service-listing" || p.GetType() != commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE {
+		t.Errorf("principal = %v, want service service-listing", p)
 	}
 }
 

@@ -1,7 +1,7 @@
 """`.env.example` drift gate.
 
 The env var names declared in recsys.config (_FIELDS) must match `.env.example`
-exactly — both directions — mirroring team-analytics' `make check-env`. A new
+exactly — both directions — mirroring analytics' `make check-env`. A new
 setting without its `.env.example` line (or a stale line) fails here.
 """
 

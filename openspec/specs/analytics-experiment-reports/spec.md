@@ -1,7 +1,7 @@
 # analytics-experiment-reports Specification
 
 ## Purpose
-Defines the admin-only retention-cohort, experiment-readout and AI-surface report RPCs in team-analytics, their gateway routes, and the collector's acceptance of the `experiment_exposure` beacon.
+Defines the admin-only retention-cohort, experiment-readout and AI-surface report RPCs in `analytics`, their gateway routes, and the collector's acceptance of the `experiment_exposure` beacon.
 
 ## Requirements
 
@@ -64,7 +64,7 @@ WHEN an admin calls `AnalyticsQueryService.GetRetentionCohorts`, THE SYSTEM SHAL
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/reports_test.go` "TestReports_UnsupportedIsUnavailable"
 
 ### Requirement: Experiment readout
-WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, THE SYSTEM SHALL return one `ExperimentVariantRow` per variant exposed in `[from, to]`, counting each visitor once in the variant of their first exposure, `converted` as visitors with a PAID order within 7 days after that exposure, `rate = converted / exposed` and a 95% Wilson interval computed in team-analytics, and `window_days` 7. The variant `unassigned` SHALL be excluded.
+WHEN an admin calls `AnalyticsQueryService.GetExperimentReadout` with a `flag`, THE SYSTEM SHALL return one `ExperimentVariantRow` per variant exposed in `[from, to]`, counting each visitor once in the variant of their first exposure, `converted` as visitors with a PAID order within 7 days after that exposure, `rate = converted / exposed` and a 95% Wilson interval computed in `analytics`, and `window_days` 7. The variant `unassigned` SHALL be excluded.
 
 #### Scenario: A visitor is counted once in the first variant
 - **WHEN** one visitor has exposures to flag F as variant `a` and later as variant `b`
@@ -178,16 +178,16 @@ THE SYSTEM SHALL return only counts, shares and interval bounds from the three r
 - **VERIFIED BY**: no automated test (performance figure or environment check)
 
 ### Requirement: Gateway serves the reports to admins only
-WHEN a request for `GetRetentionCohorts`, `GetExperimentReadout` or `GetAiSurfaceReport` reaches team-gateway, THE SYSTEM SHALL forward it to team-analytics only for a verified principal holding scope `admin`, answering an anonymous caller 401 and a caller without the scope 403.
+WHEN a request for `GetRetentionCohorts`, `GetExperimentReadout` or `GetAiSurfaceReport` reaches `gateway`, THE SYSTEM SHALL forward it to `analytics` only for a verified principal holding scope `admin`, answering an anonymous caller 401 and a caller without the scope 403.
 
 #### Scenario: Admin reads each report through the gateway
 - **WHEN** the seeded admin calls the three procedures through the gateway
-- **THEN** each returns 200 with the team-analytics response unchanged
+- **THEN** each returns 200 with the `analytics` response unchanged
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/experiment_reports_access.feature` "Admin reads each report through the gateway"
 
 #### Scenario: Buyer or seller is refused at the edge
 - **WHEN** a logged-in buyer, then a logged-in seller, calls each of the three procedures through the gateway
-- **THEN** every call returns 403 and team-analytics receives no request
+- **THEN** every call returns 403 and `analytics` receives no request
 - **VERIFIED BY**: `edge/gateway/internal/edge/analytics_test.go` `TestExperimentReportForwarder_EdgeRefusesNonAdmins`
 
 #### Scenario: Anonymous caller is refused at the edge
@@ -201,12 +201,12 @@ WHEN a request for `GetRetentionCohorts`, `GetExperimentReadout` or `GetAiSurfac
 - **VERIFIED BY**: `edge/gateway/internal/edge/policy_test.go` "TestPolicy_ReportProceduresAreAdminGated"
 
 #### Scenario: Upstream failure is surfaced, not masked
-- **WHEN** team-analytics answers `Unavailable` to a forwarded report call
+- **WHEN** `analytics` answers `Unavailable` to a forwarded report call
 - **THEN** the gateway returns the same error code to the admin and no partial body
 - **VERIFIED BY**: `edge/gateway/internal/edge/analytics_test.go` "TestExperimentReportForwarder_UnavailablePassesThrough"
 
 ### Requirement: Collector accepts the experiment exposure beacon
-WHEN the beacon collector receives an `experiment_exposure` event, THE SYSTEM SHALL accept it only with properties of exactly `flag` and `variant`, each matching `^[a-z0-9][a-z0-9_.-]{0,63}$`, and publish it as `EVENT_TYPE_EXPERIMENT_EXPOSURE`; team-analytics SHALL store it with `event_type` `experiment_exposure` and the two properties.
+WHEN the beacon collector receives an `experiment_exposure` event, THE SYSTEM SHALL accept it only with properties of exactly `flag` and `variant`, each matching `^[a-z0-9][a-z0-9_.-]{0,63}$`, and publish it as `EVENT_TYPE_EXPERIMENT_EXPOSURE`; `analytics` SHALL store it with `event_type` `experiment_exposure` and the two properties.
 
 #### Scenario: A valid exposure is stored
 - **WHEN** a visitor posts a beacon of type `experiment_exposure` with properties `flag` `home-feed-ranker` and `variant` `treatment`
@@ -239,6 +239,6 @@ WHEN the beacon collector receives an `experiment_exposure` event, THE SYSTEM SH
 - **VERIFIED BY**: `edge/gateway/internal/edge/collector_test.go` "TestCollector_ExperimentExposureExistingTypesUnchanged"
 
 #### Scenario: Consumer names the new event type
-- **WHEN** team-analytics maps a `TrackingEvent` of type `EVENT_TYPE_EXPERIMENT_EXPOSURE`
+- **WHEN** `analytics` maps a `TrackingEvent` of type `EVENT_TYPE_EXPERIMENT_EXPOSURE`
 - **THEN** the stored record has `EventType` `experiment_exposure` and keeps the `flag` and `variant` properties
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/events/tracking_test.go` "TestTracking_ExperimentExposureEventName"

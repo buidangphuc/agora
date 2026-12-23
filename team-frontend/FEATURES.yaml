@@ -1,7 +1,7 @@
 # Feature manifest for team-frontend.
 # Ownership rule: a feature belongs to the repo owning the CAPABILITY. The
 # frontend is the UI shell, so it owns only presentational/cross-cutting journeys;
-# auth lives in team-identity, listing in team-domain, search in team-search, etc.
+# auth lives in identity, listing in listing, search in search, etc.
 # Schema: platform-e2e/schemas/features.schema.json
 repo: team-frontend
 owner: frontend-team
@@ -13,7 +13,7 @@ features:
     priority: P1
     summary: The home page renders the category bar, service hubs and listing grid.
     entry_route: /
-    services: [team-frontend, team-search]
+    services: [team-frontend, search]
     preconditions:
       login: guest
     ui:
@@ -62,7 +62,7 @@ features:
         voucher_card: "testid:voucher-card"
     acceptance:
       - Given the vouchers page is open
-      - Then the vouchers hub lists the vouchers returned by team-promotion and offers no "Lưu mã" button
+      - Then the vouchers hub lists the vouchers returned by promotion and offers no "Lưu mã" button
     tags: [buyer]
     status: automated
     covered_by: "promo/vouchers.feature::Visitor browses available vouchers"
@@ -73,7 +73,7 @@ features:
     priority: P2
     summary: Buyers can view a seller's dedicated shop storefront, follow the shop and browse items.
     entry_route: "/shop/{id}"
-    services: [team-frontend, team-domain]
+    services: [team-frontend, listing]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -102,7 +102,7 @@ features:
     summary: When a seller has no display name, or the name lookup fails, the UI shows "Shop #<first 6 chars of sellerId>".
     entry_route: "/shop/{id}"
     related_routes: [/cart, /account/following]
-    services: [team-frontend, team-gateway, team-domain]
+    services: [team-frontend, gateway, listing]
     preconditions:
       login: guest
       data: A seeded seller that has not created a storefront.
@@ -159,7 +159,7 @@ features:
     priority: P2
     summary: A cart with items from two sellers resolves both shop names with a single BatchGetStorefronts call.
     entry_route: /cart
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
       data: Two sellers with display names, one published listing each, both in the buyer's cart.
@@ -185,7 +185,7 @@ features:
     priority: P2
     summary: /account/following resolves the followed sellers' names with one batch call.
     entry_route: /account/following
-    services: [team-frontend, team-gateway, team-engagement, team-domain]
+    services: [team-frontend, gateway, engagement, listing]
     preconditions:
       login: buyer
       data: Buyer follows three sellers, some with display names.
@@ -210,7 +210,7 @@ features:
     summary: >-
       The product page's shop header shows the seller's display name and links to /shop/<sellerId>.
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-domain, team-gateway]
+    services: [team-frontend, listing, gateway]
     api:
       exercised: [listing.v1.GetStorefront]
     acceptance:
@@ -226,9 +226,9 @@ features:
     persona: buyer
     priority: P1
     summary: >-
-      With team-domain stopped (BatchGetStorefronts fails) the cart still renders every item, each group headed by the Shop #<6 chars> fallback.
+      With listing stopped (BatchGetStorefronts fails) the cart still renders every item, each group headed by the Shop #<6 chars> fallback.
     entry_route: /cart
-    services: [team-frontend, team-gateway, team-domain, order]
+    services: [team-frontend, gateway, listing, order]
     api:
       exercised: [listing.v1.BatchGetStorefronts]
     acceptance:
@@ -239,7 +239,7 @@ features:
     status: automated
     covered_by: "shop/shop_display_name.feature::Lookup failure does not break the page"
     notes: >-
-      @destructive: stops the team-domain container (DOMAIN_CONTAINER) and restores it in teardown; written but not run by the parallel lane. Flip to automated after the serial lane passes.
+      @destructive: stops the listing container (DOMAIN_CONTAINER) and restores it in teardown; written but not run by the parallel lane. Flip to automated after the serial lane passes.
 
   - id: chat.floating-bubble
     title: Floating chat messenger bubble
@@ -247,7 +247,7 @@ features:
     priority: P2
     summary: Floating chat bubble at bottom right allows quick navigation to support and shop chats.
     entry_route: /
-    services: [team-frontend, team-chat]
+    services: [team-frontend, chat]
     preconditions:
       login: buyer
     ui:
@@ -276,7 +276,7 @@ features:
       analytics.events Kafka topic. Best-effort: browsing never blocks on it.
     entry_route: /
     related_routes: ["/listing/{id}"]
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -309,7 +309,7 @@ features:
       hidden and the page still renders.
     entry_route: /
     related_routes: ["/listing/{id}"]
-    services: [team-ai, team-gateway, team-frontend]
+    services: [team-ai, gateway, team-frontend]
     api:
       exercised: [recommendation.v1.Recommend]
     preconditions:
@@ -1139,7 +1139,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -1161,7 +1161,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -2813,7 +2813,7 @@ features:
       - "Then the button is pending, a success toast appears and the code is displayed after revalidation"
     tags: [buyer]
     status: not-testable
-    notes: "Verified by the Vitest test team-frontend/src/app/(shop)/account/referral/page.test.tsx › /account/referral › generating a code is pending, then toasts. NOT E2E-REACHABLE: team-referral GetMyReferral mints the code on first read, so a buyer without a code never reaches the Tạo mã button."
+    notes: "Verified by the Vitest test team-frontend/src/app/(shop)/account/referral/page.test.tsx › /account/referral › generating a code is pending, then toasts. NOT E2E-REACHABLE: referral GetMyReferral mints the code on first read, so a buyer without a code never reaches the Tạo mã button."
 
   # ---- d1-entries-end (append new d1 entries above this line)
   # ---- ui-foundation (design tokens + Exception shells). status: planned until the
@@ -2890,7 +2890,7 @@ features:
       Overriding --color-action-primary on :root restyles every component that
       consumes the alias (primary Button, sale PriceTag) with no component change.
     entry_route: /
-    services: [team-frontend, team-search]
+    services: [team-frontend, search]
     preconditions:
       login: guest
       data: At least one listing must render so a PriceTag is on the page.
@@ -3186,7 +3186,7 @@ features:
     priority: P1
     summary: The hero, hubs and category grid paint first; the feed, recommendations and recently viewed stream in without layout shift.
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain]
+    services: [team-frontend, gateway, listing]
     preconditions:
       login: guest
     ui:
@@ -3215,7 +3215,7 @@ features:
     summary: No fake ratings, sold counts, strike-through prices, discount or MALL badges, flash-sale countdown or "% sold" bars.
     entry_route: /
     related_routes: [/search, /vouchers]
-    services: [team-frontend, team-gateway, team-domain]
+    services: [team-frontend, gateway, listing]
     preconditions:
       login: guest
     acceptance:
@@ -3242,7 +3242,7 @@ features:
     summary: Filters, sort and category are shareable URLs; active filters are removable tags; changing a filter resets the page.
     entry_route: /search
     related_routes: [/]
-    services: [team-frontend, team-gateway, team-search]
+    services: [team-frontend, gateway, search]
     preconditions:
       login: buyer
       data: Seeded listings across categories and price ranges are indexed.
@@ -3282,7 +3282,7 @@ features:
     priority: P1
     summary: At most 24 results per page; page links preserve the other params; a page past the end redirects to the last page.
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search]
+    services: [team-frontend, gateway, search]
     preconditions:
       login: buyer
       data: More than 24 matching listings are indexed.
@@ -3308,7 +3308,7 @@ features:
     priority: P1
     summary: A zero-result search shows Empty with a clear-filters action; a backend failure shows an error Alert with retry, never "no results".
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search]
+    services: [team-frontend, gateway, search]
     preconditions:
       login: buyer
     api:
@@ -3334,7 +3334,7 @@ features:
     priority: P1
     summary: Below 1024px the filters sit behind a "Bộ lọc" button with a count badge and open in a Drawer; the grid stays at two columns.
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search]
+    services: [team-frontend, gateway, search]
     preconditions:
       login: buyer
       data: Seeded listings are indexed.
@@ -3362,9 +3362,9 @@ features:
     title: Vouchers hub shows real vouchers with URL tabs
     persona: guest
     priority: P2
-    summary: /vouchers renders the vouchers returned by team-promotion under ?type= tabs; no "Lưu mã", no browser wallet.
+    summary: /vouchers renders the vouchers returned by promotion under ?type= tabs; no "Lưu mã", no browser wallet.
     entry_route: /vouchers
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     preconditions:
       login: guest
       data: A voucher seeded through the gateway with a seller token (CreateVoucher).
@@ -3399,7 +3399,7 @@ features:
     priority: P1
     summary: The rebuilt cards and search page emit the same view_item_list / select_item events with position and placement.
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search, team-analytics]
+    services: [team-frontend, gateway, search, analytics]
     preconditions:
       login: buyer
       data: Seeded listings are indexed.
@@ -3426,7 +3426,7 @@ features:
     summary: /cart renders one card per seller whose header shows the shop display name (id fallback only when the name is empty).
     entry_route: /cart
     related_routes: ["/shop/{id}"]
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
       seed_tag: needsSeller
@@ -3455,7 +3455,7 @@ features:
     summary: The voucher selector opens a modal; a valid code applies a server-previewed discount, an invalid one shows its reason in the form.
     entry_route: /checkout
     related_routes: ["/cart"]
-    services: [team-frontend, team-gateway, team-promotion, order]
+    services: [team-frontend, gateway, promotion, order]
     preconditions:
       login: buyer
       data: Qualifying cart and a saved address (promo seeding).
@@ -3482,7 +3482,7 @@ features:
     priority: P0
     summary: /checkout is a Địa chỉ, Vận chuyển, Thanh toán, Xác nhận wizard in a distraction-free shell; the step is in ?step=.
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-identity]
+    services: [team-frontend, gateway, order, identity]
     preconditions:
       login: buyer
       data: Qualifying cart and a saved address (promo seeding).
@@ -3509,7 +3509,7 @@ features:
     priority: P1
     summary: The Địa chỉ step shows the selected address and lets the buyer pick another in a modal, which updates ?addr=.
     entry_route: /checkout
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
       data: Two saved addresses.
@@ -3557,7 +3557,7 @@ features:
     priority: P0
     summary: Double-clicking Đặt hàng calls the order action once and creates exactly one order.
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment]
+    services: [team-frontend, gateway, order, payment]
     preconditions:
       login: buyer
       data: Qualifying cart and a saved address.
@@ -3581,7 +3581,7 @@ features:
     priority: P1
     summary: A failed order (for example out of stock) shows an error Alert with retry and back-to-cart, without moving the order button or changing the cart.
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
       data: Another buyer has exhausted the listing stock.
@@ -3604,7 +3604,7 @@ features:
     summary: /checkout/pay/[id] shows the order summary and the mock simulator, then a success or error Result with recovery links.
     entry_route: /checkout/pay/{order_id}
     related_routes: ["/account/orders"]
-    services: [team-frontend, team-gateway, order, team-payment]
+    services: [team-frontend, gateway, order, payment]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -3629,7 +3629,7 @@ features:
     priority: P1
     summary: begin_checkout fires once per checkout entry and apply_promotion on a voucher preview, with unchanged payloads; the browser pushes no purchase (server-side relay).
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-promotion]
+    services: [team-frontend, gateway, order, promotion]
     preconditions:
       login: buyer
       data: Qualifying cart and a saved address (promo seeding).
@@ -3667,7 +3667,7 @@ features:
     priority: P2
     summary: "Items from two shops render as two groups"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3683,7 +3683,7 @@ features:
     priority: P2
     summary: "Shop header shows the real shop name"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3699,7 +3699,7 @@ features:
     priority: P2
     summary: "Empty shop name falls back to the short id"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3718,7 +3718,7 @@ features:
     priority: P2
     summary: "The cart shows no invented shop data"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3737,7 +3737,7 @@ features:
     priority: P2
     summary: "Cart page is not a client component"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3756,7 +3756,7 @@ features:
     priority: P2
     summary: "Checkout kill-switch disables the CTA"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3775,7 +3775,7 @@ features:
     priority: P2
     summary: "Increasing quantity shows pending and then the new total"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3791,7 +3791,7 @@ features:
     priority: P2
     summary: "A failed quantity update is reported and not applied"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3810,7 +3810,7 @@ features:
     priority: P2
     summary: "Clearing the cart shows the empty state"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3829,7 +3829,7 @@ features:
     priority: P2
     summary: "Quantity cannot go below the minimum"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3848,7 +3848,7 @@ features:
     priority: P2
     summary: "Valid code applies a discount"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3864,7 +3864,7 @@ features:
     priority: P2
     summary: "Invalid code is rejected with a reason"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3883,7 +3883,7 @@ features:
     priority: P2
     summary: "Voucher modal traps focus and closes with Escape"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3902,7 +3902,7 @@ features:
     priority: P2
     summary: "No available vouchers"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3921,7 +3921,7 @@ features:
     priority: P2
     summary: "Shell hides consumer chrome"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3940,7 +3940,7 @@ features:
     priority: P2
     summary: "Browser back returns to the previous step"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3956,7 +3956,7 @@ features:
     priority: P2
     summary: "Skipping ahead is redirected"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3975,7 +3975,7 @@ features:
     priority: P2
     summary: "Empty cart and signed-out user are redirected"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -3995,7 +3995,7 @@ features:
     priority: P2
     summary: "Adding an address from the modal"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4014,7 +4014,7 @@ features:
     priority: P2
     summary: "No saved address blocks the step"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4033,7 +4033,7 @@ features:
     priority: P2
     summary: "Free shipping above the threshold"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4052,7 +4052,7 @@ features:
     priority: P2
     summary: "Payment grid wraps on mobile"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4068,7 +4068,7 @@ features:
     priority: P2
     summary: "Total reflects discount and shipping"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4084,7 +4084,7 @@ features:
     priority: P2
     summary: "Mobile summary bar and drawer"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4100,7 +4100,7 @@ features:
     priority: P2
     summary: "Button is disabled while pending"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4119,7 +4119,7 @@ features:
     priority: P2
     summary: "Enter key cannot bypass the guard"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4135,7 +4135,7 @@ features:
     priority: P2
     summary: "Button stays locked after success"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4154,7 +4154,7 @@ features:
     priority: P2
     summary: "Button is re-enabled after failure"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4173,7 +4173,7 @@ features:
     priority: P2
     summary: "Kill-switch shows an info Result"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4190,7 +4190,7 @@ features:
     priority: P2
     summary: "Successful payment shows the success Result"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4206,7 +4206,7 @@ features:
     priority: P2
     summary: "Failed payment offers recovery"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4226,7 +4226,7 @@ features:
     priority: P2
     summary: "Saga compensation is explained"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4242,7 +4242,7 @@ features:
     priority: P2
     summary: "Unknown order id"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4262,7 +4262,7 @@ features:
     priority: P2
     summary: "Empty cart"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4281,7 +4281,7 @@ features:
     priority: P2
     summary: "Gateway failure on the cart"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4300,7 +4300,7 @@ features:
     priority: P2
     summary: "Loading skeleton matches the page footprint"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4317,7 +4317,7 @@ features:
     priority: P2
     summary: "Applying a voucher does not shift the layout"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4334,7 +4334,7 @@ features:
     priority: P2
     summary: "Below-the-fold thumbnails are lazy"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4353,7 +4353,7 @@ features:
     priority: P2
     summary: "Desktop shows a sticky summary"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4369,7 +4369,7 @@ features:
     priority: P2
     summary: "Token lint is clean"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4388,7 +4388,7 @@ features:
     priority: P2
     summary: "begin_checkout fires once per entry"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4404,7 +4404,7 @@ features:
     priority: P2
     summary: "purchase fires once"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4420,7 +4420,7 @@ features:
     priority: P2
     summary: "apply_promotion still fires for valid and invalid codes"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4439,7 +4439,7 @@ features:
     priority: P2
     summary: "The list state survives reload and back navigation"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4458,7 +4458,7 @@ features:
     priority: P2
     summary: "An invalid query falls back safely"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4477,7 +4477,7 @@ features:
     priority: P2
     summary: "A guest is redirected"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4496,7 +4496,7 @@ features:
     priority: P2
     summary: "Reordering shows pending then success"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4512,7 +4512,7 @@ features:
     priority: P2
     summary: "Reorder failure is reported and recoverable"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4532,7 +4532,7 @@ features:
     priority: P2
     summary: "Cancelling an order uses a confirmation Modal"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4552,7 +4552,7 @@ features:
     priority: P2
     summary: "Cancel failure keeps the Modal open"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4572,7 +4572,7 @@ features:
     priority: P2
     summary: "Order row shows the real shop name"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4588,7 +4588,7 @@ features:
     priority: P2
     summary: "Empty shop name falls back"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4607,7 +4607,7 @@ features:
     priority: P2
     summary: "Statuses map to tones"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4626,7 +4626,7 @@ features:
     priority: P2
     summary: "Return statuses use the same component"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4646,7 +4646,7 @@ features:
     priority: P2
     summary: "An unknown status does not break the row"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4662,7 +4662,7 @@ features:
     priority: P2
     summary: "A buyer with no orders sees Empty with a shopping action"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4682,7 +4682,7 @@ features:
     priority: P2
     summary: "A failed load shows an Alert with retry"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4701,7 +4701,7 @@ features:
     priority: P2
     summary: "Loading does not shift layout"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4718,7 +4718,7 @@ features:
     priority: P2
     summary: "The detail shows header, progress, descriptions, items and tabs"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4734,7 +4734,7 @@ features:
     priority: P2
     summary: "The active tab is held in the URL"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4754,7 +4754,7 @@ features:
     priority: P2
     summary: "A cancelled order shows an Alert instead of the Stepper"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4773,7 +4773,7 @@ features:
     priority: P2
     summary: "Cancelling from the detail really cancels"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4789,7 +4789,7 @@ features:
     priority: P2
     summary: "Shipment checkpoints are listed newest first"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4805,7 +4805,7 @@ features:
     priority: P2
     summary: "A pending saga step is distinguished from failure"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4825,7 +4825,7 @@ features:
     priority: P2
     summary: "No tracking information shows Empty"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4841,7 +4841,7 @@ features:
     priority: P2
     summary: "Submitting a valid return"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4857,7 +4857,7 @@ features:
     priority: P2
     summary: "Validation blocks an invalid form"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4876,7 +4876,7 @@ features:
     priority: P2
     summary: "A failed submission keeps the Modal open"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4896,7 +4896,7 @@ features:
     priority: P2
     summary: "The buyer sees the return status without a refund button"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4913,7 +4913,7 @@ features:
     priority: P2
     summary: "The return is not offered for non-eligible orders"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4932,7 +4932,7 @@ features:
     priority: P2
     summary: "A missing order shows 404"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4952,7 +4952,7 @@ features:
     priority: P2
     summary: "A transport failure offers retry"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4971,7 +4971,7 @@ features:
     priority: P2
     summary: "Thumbnails reserve their box"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -4991,7 +4991,7 @@ features:
     priority: P2
     summary: "Below-the-fold images are lazy"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5010,7 +5010,7 @@ features:
     priority: P2
     summary: "The detail does not jump when the timeline resolves"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5026,7 +5026,7 @@ features:
     priority: P2
     summary: "Mobile layout at 375px"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5042,7 +5042,7 @@ features:
     priority: P2
     summary: "Desktop layout at 1280px"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5058,7 +5058,7 @@ features:
     priority: P2
     summary: "No arbitrary type sizes"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5077,7 +5077,7 @@ features:
     priority: P2
     summary: "Actions return the standard shape and revalidate"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5093,7 +5093,7 @@ features:
     priority: P2
     summary: "Pages are not client components"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5112,7 +5112,7 @@ features:
     priority: P2
     summary: "Test ids and data attributes are preserved"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5131,7 +5131,7 @@ features:
     priority: P2
     summary: "Tracking events still fire after reorder"
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
     acceptance:
@@ -5153,7 +5153,7 @@ features:
     summary: Selecting a status tab on /account/orders updates ?status= and filters the list; the tab survives reload.
     entry_route: /account/orders
     related_routes: ["/account/orders?status=completed"]
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5184,7 +5184,7 @@ features:
     priority: P2
     summary: The order list shows 10 orders per page with Pagination links that carry ?page=.
     entry_route: /account/orders
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5215,7 +5215,7 @@ features:
     summary: An empty tab shows Empty with a link back to all orders; a failed load shows an Alert with retry, never the empty state.
     entry_route: /account/orders
     related_routes: ["/account/orders?status=cancelled"]
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5244,7 +5244,7 @@ features:
     summary: The order detail shows breadcrumb, id, status badge, total, a Stepper, recipient/payment descriptions, an items table and Hành trình / Trả hàng tabs.
     entry_route: /account/orders/{order_id}
     related_routes: ["/account/orders"]
-    services: [team-frontend, team-gateway, order, team-payment]
+    services: [team-frontend, gateway, order, payment]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5274,7 +5274,7 @@ features:
     priority: P1
     summary: A compensated order shows the failed saga step as an error checkpoint with a "Mua lại" recovery action.
     entry_route: /account/orders/{order_id}
-    services: [team-frontend, team-gateway, order, team-payment]
+    services: [team-frontend, gateway, order, payment]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5304,7 +5304,7 @@ features:
     priority: P1
     summary: The "Yêu cầu trả hàng" header action opens a Modal with a required reason and a bounded amount; submit calls the real action.
     entry_route: /account/orders/{order_id}
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5335,7 +5335,7 @@ features:
     priority: P1
     summary: Opening an order that belongs to another buyer renders a 403 Result and no order data; a missing order renders 404.
     entry_route: /account/orders/{order_id}
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5359,7 +5359,7 @@ features:
     summary: The order list and detail have no horizontal page scroll at 375px; the tab bar scrolls inside its own container.
     entry_route: /account/orders
     related_routes: ["/account/orders/{order_id}"]
-    services: [team-frontend, team-gateway, order]
+    services: [team-frontend, gateway, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5387,7 +5387,7 @@ features:
       The /account/* settings pages render in AccountShell: breadcrumb, h1 and a menu of links whose current item (aria-current=page) comes from the route; it collapses to one scrollable row on a phone.
     entry_route: /account/security
     related_routes: [/account/addresses, /account/referral, /account/following]
-    services: [team-frontend, team-identity]
+    services: [team-frontend, identity]
     preconditions:
       login: buyer
     ui:
@@ -5414,7 +5414,7 @@ features:
       Addresses are cards; create and edit open a Modal form, delete opens a confirm Modal (no window.confirm), and every action shows a pending state and ends with a toast.
     entry_route: /account/addresses
     related_routes: [/checkout]
-    services: [team-frontend, team-identity]
+    services: [team-frontend, identity]
     preconditions:
       login: buyer
       seed_tag: needsAddress
@@ -5448,7 +5448,7 @@ features:
     summary: >-
       Sessions and login history are Tables with a result Tag; revoking a session asks for confirmation, shows a pending state and ends with a toast; history paginates via ?page=.
     entry_route: /account/security
-    services: [team-frontend, team-identity]
+    services: [team-frontend, identity]
     preconditions:
       login: buyer
     api:
@@ -5478,7 +5478,7 @@ features:
     summary: >-
       The referral page shows the code with a copy button, invited and reward Statistics, a redeem form and the rewards ledger as a Timeline; generate and redeem are Server Actions with pending state and toasts.
     entry_route: /account/referral
-    services: [team-frontend, team-referral]
+    services: [team-frontend, referral]
     preconditions:
       login: buyer
     api:
@@ -5508,7 +5508,7 @@ features:
       /account/following has a summary Statistic and link Tabs on ?tab=shops|items; shop cards show the real shop display name (Shop # plus 6 id characters only when the name is empty) and the product feed loads behind Suspense with a Skeleton.
     entry_route: /account/following
     related_routes: ["/shop/{id}", "/listing/{id}"]
-    services: [team-frontend, team-engagement, team-domain]
+    services: [team-frontend, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -5536,7 +5536,7 @@ features:
       /favorites shows the total in a Badge, the collections manager and the favourites in the unchanged ListingGrid, filtered by ?collection= and paginated by ?page=; an unknown collection id renders a 404 Result.
     entry_route: /favorites
     related_routes: ["/favorites?collection={id}"]
-    services: [team-frontend, team-engagement, team-domain]
+    services: [team-frontend, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -5565,7 +5565,7 @@ features:
     summary: >-
       /notifications filters by ?tab= and paginates by ?page= (20 per page); the list is server-rendered with only preferences and alert subscriptions as client islands; there is no mark-all-read control because the backend has no mark-as-read RPC.
     entry_route: /notifications
-    services: [team-frontend, team-notification]
+    services: [team-frontend, notification]
     preconditions:
       login: buyer
     api:
@@ -5599,7 +5599,7 @@ features:
       /login and /register render a centred Card of FormItems (names username, password, role preserved); client validation blocks empty and too-short input, the submit button is pending and inert during the request, and failures show an error Alert with role=alert.
     entry_route: /login
     related_routes: [/register]
-    services: [team-frontend, team-identity]
+    services: [team-frontend, identity]
     preconditions:
       login: guest
     api:
@@ -5634,7 +5634,7 @@ features:
       row, with exactly one h1.
     entry_route: /listing/{listing_id}
     related_routes: ["/shop/{seller_id}"]
-    services: [team-frontend, team-domain, team-engagement]
+    services: [team-frontend, listing, engagement]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5675,7 +5675,7 @@ features:
       Selecting a variant that changes price or stock writes ?variant=<id> and the
       server derives price, stock, SKU and image from it; a shared URL restores it.
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-domain]
+    services: [team-frontend, listing]
     preconditions:
       login: buyer
       data: a listing with variants (128GB base price, 256GB higher price, one out-of-stock variant)
@@ -5709,7 +5709,7 @@ features:
       result and use the selected variant; Mua ngay then goes to /checkout.
     entry_route: /listing/{listing_id}
     related_routes: [/checkout, /cart]
-    services: [team-frontend, team-domain, order]
+    services: [team-frontend, listing, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5741,7 +5741,7 @@ features:
       Below 1024px a fixed bottom bar shows the price and both actions and shares
       state with the inline panel; only one set of buttons is visible per breakpoint.
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-domain]
+    services: [team-frontend, listing]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5772,7 +5772,7 @@ features:
       with no match shows Empty with a way out; helpful votes and the review modal
       give pending and toast feedback.
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5807,7 +5807,7 @@ features:
       Specs, reviews and Q&A are always-visible sections with ids; an anchor nav
       links to them, sticky on desktop and horizontally scrollable on mobile.
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-domain, team-engagement]
+    services: [team-frontend, listing, engagement]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5841,7 +5841,7 @@ features:
       No invented rating, sold count, strike-through price, Mall badge, vouchers,
       shop stats or response rate; a flash-sale listing shows the real discount.
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-domain, team-engagement, team-promotion]
+    services: [team-frontend, listing, engagement, promotion]
     preconditions:
       login: guest
       seed_tag: needsListing
@@ -5874,7 +5874,7 @@ features:
       status stays 200 while the root loading.tsx streams (see design Open Question),
       so the e2e asserts the rendered result, not the status.
     entry_route: /listing/does-not-exist
-    services: [team-frontend, team-domain]
+    services: [team-frontend, listing]
     preconditions:
       login: guest
     acceptance:
@@ -5901,7 +5901,7 @@ features:
       Skeleton, never delay the page, hide when their service is unavailable and keep
       the similar_items attribution.
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-ai, team-engagement, team-analytics]
+    services: [team-frontend, team-ai, engagement, analytics]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5935,7 +5935,7 @@ features:
     summary: >-
       The checkout page sends one Idempotency-Key per attempt, so replaying the same submission returns the original order instead of creating another.
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -5958,7 +5958,7 @@ features:
     summary: >-
       A completed checkout ends the attempt: the next checkout from the same buyer uses a new key and creates a new order.
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -5978,7 +5978,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6002,7 +6002,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6024,7 +6024,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6048,7 +6048,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6070,7 +6070,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6092,7 +6092,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6114,7 +6114,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6136,7 +6136,7 @@ features:
     priority: P1
     summary: "Change frontend-discovery-sort-rating, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6158,7 +6158,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability frontend-search-rating."
     entry_route: /search
-    services: [team-frontend, team-search, team-gateway]
+    services: [team-frontend, search, gateway]
     preconditions:
       login: buyer
     api:
@@ -6181,7 +6181,7 @@ features:
     priority: P1
     summary: "Every beacon the product page posts to /api/track carries its own UUID eventId, so a re-sent flush dedupes in the warehouse."
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -6218,7 +6218,7 @@ features:
     priority: P2
     summary: "The trained recommendations row on the home page renders cards and emits a viewable impression to the data layer"
     entry_route: /
-    services: [team-ai, team-gateway, team-frontend]
+    services: [team-ai, gateway, team-frontend]
     preconditions:
       login: buyer
     acceptance:
@@ -6393,7 +6393,7 @@ features:
     priority: P1
     summary: "With no agora_consent cookie the banner shows three groups and 0 requests go to Google hosts."
     entry_route: "/"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -6413,7 +6413,7 @@ features:
     priority: P1
     summary: "Granting analytics pushes consent default then update and injects exactly one GTM script."
     entry_route: "/"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -6429,7 +6429,7 @@ features:
     priority: P1
     summary: "With a=0 no GTM script is injected and no request goes to a Google host."
     entry_route: "/"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -6449,7 +6449,7 @@ features:
     priority: P1
     summary: "Rejecting all keeps first-party /api/track beacons flowing with no consent key in the body."
     entry_route: "/"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -6465,7 +6465,7 @@ features:
     priority: P1
     summary: "Granting personalization stamps only beacons sent after the grant."
     entry_route: "/"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -6481,7 +6481,7 @@ features:
     priority: P1
     summary: "The banner mounts in a fixed layer; cold-load CLS stays below 0.1."
     entry_route: "/"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -6896,7 +6896,7 @@ features:
     priority: P1
     summary: "Forged session cookie yields no user_id"
     entry_route: "/"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -6916,7 +6916,7 @@ features:
     priority: P1
     summary: "Gateway principal endpoint accepts only verified tokens"
     entry_route: "/api/session/principal"
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -7242,7 +7242,7 @@ features:
     priority: P1
     summary: "S1 Login sets both cookies"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7260,7 +7260,7 @@ features:
     priority: P1
     summary: "S2 Register sets both cookies"
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7277,7 +7277,7 @@ features:
     priority: P1
     summary: "S4 Failed login sets nothing (error)"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7296,7 +7296,7 @@ features:
     priority: P1
     summary: "S5 Expired access, valid refresh"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7314,7 +7314,7 @@ features:
     priority: P1
     summary: "S6 Missing access, valid refresh"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7334,7 +7334,7 @@ features:
     priority: P1
     summary: "S7 Usable access token (boundary)"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7354,7 +7354,7 @@ features:
     priority: P1
     summary: "S8 No refresh cookie"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7373,7 +7373,7 @@ features:
     priority: P1
     summary: "S9 Refresh rejected (error)"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7391,11 +7391,11 @@ features:
     priority: P1
     summary: "S10 Gateway unavailable (error)"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
-      - "Given an expired session cookie and a valid agora_refresh and team-identity stopped"
+      - "Given an expired session cookie and a valid agora_refresh and identity stopped"
       - "Then the page is anonymous and both cookies are exactly as received"
       - "And after identity returns the refresh token still works"
     tags: [auth, session]
@@ -7411,7 +7411,7 @@ features:
     priority: P1
     summary: "S13 Logout revokes and clears"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7429,11 +7429,11 @@ features:
     priority: P1
     summary: "S14 Revoke fails (error)"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
-      - "Given team-identity is stopped"
+      - "Given identity is stopped"
       - "When the shopper clicks logout"
       - "Then both cookies are cleared and / is anonymous"
     tags: [auth, session]
@@ -7449,7 +7449,7 @@ features:
     priority: P1
     summary: "S15 Logout with only a refresh cookie"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7469,7 +7469,7 @@ features:
     priority: P1
     summary: "S16 Revoked session cannot refresh"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7487,7 +7487,7 @@ features:
     priority: P1
     summary: "S18 Parallel requests share one refresh cookie"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7504,7 +7504,7 @@ features:
     priority: P1
     summary: "S19 Grace replay keeps the refresh cookie"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7523,7 +7523,7 @@ features:
     priority: P1
     summary: "S27 Grace replay renews the refresh cookie (change refresh-replay-and-token-generations)"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7539,7 +7539,7 @@ features:
     priority: P1
     summary: "S20 Access token expiring exactly now (boundary)"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7558,7 +7558,7 @@ features:
     priority: P1
     summary: "S21 Render is signed in on the refreshing request"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7575,11 +7575,11 @@ features:
     priority: P1
     summary: "S24 Logout refresh-only path fails (error)"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
-      - "Given only agora_refresh and team-identity stopped"
+      - "Given only agora_refresh and identity stopped"
       - "When the shopper clicks logout"
       - "Then both cookies are cleared and / is anonymous"
     tags: [auth, session]
@@ -7702,7 +7702,7 @@ features:
     priority: P2
     summary: "Same-origin path with query is kept"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7718,7 +7718,7 @@ features:
     priority: P2
     summary: "Absolute, protocol-relative and scheme URLs are rejected"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7734,7 +7734,7 @@ features:
     priority: P2
     summary: "Percent-encoded tricks are rejected"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7751,7 +7751,7 @@ features:
     priority: P2
     summary: "Login and register targets are rejected to avoid a loop"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7767,7 +7767,7 @@ features:
     priority: P2
     summary: "Paths merely prefixed by login or register are kept"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7783,7 +7783,7 @@ features:
     priority: P2
     summary: "Missing, empty and oversize input fall back"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7799,7 +7799,7 @@ features:
     priority: P2
     summary: "loginPath encodes the return target"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7816,7 +7816,7 @@ features:
     priority: P1
     summary: "Successful login returns to the requested page"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -7832,7 +7832,7 @@ features:
     priority: P2
     summary: "Login without returnUrl goes home"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7848,7 +7848,7 @@ features:
     priority: P1
     summary: "Tampered returnUrl is rejected server-side"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -7867,7 +7867,7 @@ features:
     priority: P2
     summary: "Failed login does not redirect"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7883,7 +7883,7 @@ features:
     priority: P2
     summary: "Register carries returnUrl through"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7900,7 +7900,7 @@ features:
     priority: P2
     summary: "Register with an existing account does not redirect"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7916,7 +7916,7 @@ features:
     priority: P1
     summary: "Guest opening a protected page is sent to login with its path"
     entry_route: "/account/orders/o-9"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7932,7 +7932,7 @@ features:
     priority: P1
     summary: "Query string of the guarded page is preserved with repeated keys in order"
     entry_route: "/chat"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7951,7 +7951,7 @@ features:
     priority: P1
     summary: "Over-length path falls back to plain login"
     entry_route: "/chat"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7971,7 +7971,7 @@ features:
     priority: P1
     summary: "Cart page guard covers update and remove"
     entry_route: "/cart"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -7990,7 +7990,7 @@ features:
     priority: P2
     summary: "Every guard uses the helper"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -8006,7 +8006,7 @@ features:
     priority: P1
     summary: "Returned user passes through the guard after login"
     entry_route: "/favorites"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -8022,7 +8022,7 @@ features:
     priority: P1
     summary: "Guest add-to-cart goes to login with the variant"
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway, team-identity, team-domain, order]
+    services: [team-frontend, gateway, identity, listing, order]
     preconditions:
       login: guest
     acceptance:
@@ -8042,7 +8042,7 @@ features:
     priority: P1
     summary: "Guest buy-now goes to login, then lands on the PDP"
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway, team-identity, team-domain, order]
+    services: [team-frontend, gateway, identity, listing, order]
     preconditions:
       login: guest
     acceptance:
@@ -8058,7 +8058,7 @@ features:
     priority: P2
     summary: "Listing without variants omits the variant parameter"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -8074,7 +8074,7 @@ features:
     priority: P2
     summary: "Other cart errors keep the toast"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -8090,7 +8090,7 @@ features:
     priority: P1
     summary: "Add-to-cart is not replayed after login"
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway, team-identity, team-domain, order]
+    services: [team-frontend, gateway, identity, listing, order]
     preconditions:
       login: guest
     acceptance:
@@ -8109,7 +8109,7 @@ features:
     priority: P2
     summary: "Signed-in shopper is unaffected"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -8125,7 +8125,7 @@ features:
     priority: P2
     summary: "page_location has no returnUrl"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -8141,7 +8141,7 @@ features:
     priority: P2
     summary: "Other query parameters are not removed"
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -8183,7 +8183,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Following the hint reaches the orders page"
     tags: [review-integrity]
@@ -8198,7 +8198,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Review from a completed order still works"
     tags: [review-integrity]
@@ -8211,7 +8211,7 @@ features:
     persona: guest
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "A guest following the hint is sent to login, not to a review form"
     tags: [review-integrity]
@@ -8286,7 +8286,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Duplicate review shown end to end"
     tags: [review-integrity]
@@ -8335,7 +8335,7 @@ features:
     persona: guest
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Stars exclude the legacy review end to end"
     tags: [review-integrity]
@@ -8376,7 +8376,7 @@ features:
     persona: admin
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Hide succeeds and the review disappears"
     tags: [review-integrity]
@@ -8473,7 +8473,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "A non-admin does not get the control in the browser"
     tags: [review-integrity]
@@ -8489,7 +8489,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Seeded reviews are verified"
     tags: [review-integrity]
@@ -8502,7 +8502,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Submit-review scenario runs from the orders page"
     tags: [review-integrity]
@@ -8529,7 +8529,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: /
-    services: [team-frontend, team-engagement]
+    services: [team-frontend, engagement]
     acceptance:
       - "Seeded reviews belong to the buyer who owns the order"
     tags: [review-integrity]
@@ -8643,7 +8643,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -8658,7 +8658,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8675,7 +8675,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8764,7 +8764,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8779,7 +8779,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8796,7 +8796,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8813,7 +8813,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8830,7 +8830,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -8931,7 +8931,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8948,7 +8948,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8966,7 +8966,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -8983,7 +8983,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -9026,7 +9026,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9041,7 +9041,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9070,7 +9070,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9087,7 +9087,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9104,7 +9104,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -9121,7 +9121,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -9138,7 +9138,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -9155,7 +9155,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: seller
     acceptance:
@@ -9184,7 +9184,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9201,7 +9201,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9218,7 +9218,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9238,7 +9238,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change frontend-advertised-price (initiative q5-advertised-price)."
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway, order, team-promotion, team-domain]
+    services: [team-frontend, gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) with a default address and an owner-seeded flash campaign through the gateway."
@@ -9257,7 +9257,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change frontend-advertised-price (initiative q5-advertised-price)."
     entry_route: "/listing/{id}"
-    services: [team-frontend, team-gateway, order, team-promotion, team-domain]
+    services: [team-frontend, gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) with a default address and an owner-seeded flash campaign through the gateway."
@@ -9278,7 +9278,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change frontend-advertised-price (initiative q5-advertised-price)."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, order, team-promotion, team-domain]
+    services: [team-frontend, gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) with a default address and an owner-seeded flash campaign through the gateway."
@@ -9297,7 +9297,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change frontend-advertised-price (initiative q5-advertised-price)."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, order, team-promotion, team-domain]
+    services: [team-frontend, gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) with a default address and an owner-seeded flash campaign through the gateway."
@@ -9316,7 +9316,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change frontend-advertised-price (initiative q5-advertised-price)."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, order, team-promotion, team-domain]
+    services: [team-frontend, gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) with a default address and an owner-seeded flash campaign through the gateway."
@@ -9337,7 +9337,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change frontend-advertised-price (initiative q5-advertised-price)."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, order, team-promotion, team-domain]
+    services: [team-frontend, gateway, order, promotion, listing]
     preconditions:
       login: guest
       data: "Registers its own seller, listing, buyer(s) with a default address and an owner-seeded flash campaign through the gateway."
@@ -9540,7 +9540,7 @@ features:
     priority: P2
     summary: "Unit-verified gateway scenario of change frontend-advertised-price."
     entry_route: /
-    services: [team-gateway]
+    services: [gateway]
     acceptance:
       - "Advertised price: the gateway forwards the shipping fee quote"
     tags: [buyer, pricing, unit]
@@ -9553,7 +9553,7 @@ features:
     priority: P2
     summary: "Unit-verified gateway scenario of change frontend-advertised-price."
     entry_route: /
-    services: [team-gateway]
+    services: [gateway]
     acceptance:
       - "Advertised price: an order-service error on the fee quote is passed through"
     tags: [buyer, pricing, unit]
@@ -9566,7 +9566,7 @@ features:
     priority: P2
     summary: "Unit-verified gateway scenario of change frontend-advertised-price."
     entry_route: /
-    services: [team-gateway]
+    services: [gateway]
     acceptance:
       - "Advertised price: the fee quote needs no buyer scope"
     tags: [buyer, pricing, unit]
@@ -9581,7 +9581,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When `Login` answers `PermissionDenied` with the raw message \"user suspended until 2026-10-20\""
       - "Then the form error is exactly \"Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.\", contains no part of the raw message (no date), and no session cookie is set; a raw message \"user banned\" gives the same text"
@@ -9595,7 +9595,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When `Login` answers `Unauthenticated`"
       - "Then the form error is \"Tên đăng nhập hoặc mật khẩu không chính xác.\" and no session cookie is set"
@@ -9609,7 +9609,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When `Login` answers `Unavailable`"
       - "Then the form error starts with \"Đăng nhập không thành công:\" and no session cookie is set"
@@ -9623,7 +9623,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When a request carries an expired access cookie and a refresh cookie and `RefreshSession` answers `PermissionDenied`"
       - "Then the response deletes both `session` and the refresh cookie, and the page renders as a guest"
@@ -9637,7 +9637,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When `RefreshSession` answers `Unavailable`"
       - "Then only the access cookie is deleted and the refresh cookie is kept for a retry"
@@ -9651,7 +9651,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When an admin has suspended a fresh buyer and that buyer submits the correct password on `/login`"
       - "Then the page shows the fixed refusal text and the browser stays on `/login`"
@@ -9665,7 +9665,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When an admin has set a banned buyer back to \"Hoạt động\" and the buyer logs in with the correct password"
       - "Then the browser leaves `/login` and the header shows the signed-in state"
@@ -9679,7 +9679,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability login-enforcement-ui."
     entry_route: /login
-    services: [team-frontend, team-identity, team-gateway]
+    services: [team-frontend, identity, gateway]
     acceptance:
       - "When a suspended buyer submits a wrong password on `/login`"
       - "Then the page shows \"Tên đăng nhập hoặc mật khẩu không chính xác.\" and not the refusal text"
@@ -9776,7 +9776,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/account/orders/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -9961,7 +9961,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/account/orders/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -9977,7 +9977,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/checkout/pay/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -9996,7 +9996,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/checkout/pay/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
@@ -10103,7 +10103,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/account/orders/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -10119,7 +10119,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/account/orders/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
@@ -10216,7 +10216,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/account/orders/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -10235,7 +10235,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/account/orders/{order_id}"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
@@ -10254,7 +10254,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/notifications"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: seller
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -10270,7 +10270,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/notifications"
-    services: [team-frontend, team-gateway, order, team-payment, team-notification]
+    services: [team-frontend, gateway, order, payment, notification]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
@@ -10291,7 +10291,7 @@ features:
     priority: P1
     summary: "Login behind a TLS proxy (x-forwarded-proto https) sets all three auth cookies Secure."
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -10309,7 +10309,7 @@ features:
     priority: P1
     summary: "Plain http login with COOKIE_SECURE unset sets no Secure cookie, so local login works."
     entry_route: "/login"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -10327,7 +10327,7 @@ features:
     priority: P1
     summary: "Silent refresh rotates session and agora_refresh Secure only when x-forwarded-proto is https."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -10860,7 +10860,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-checkout-coherence (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment, team-promotion, team-identity]
+    services: [team-frontend, gateway, order, payment, promotion, identity]
     acceptance:
       - "Checkout coherence: the shown totals equal the placed orders"
     tags: [buyer, checkout]
@@ -10912,7 +10912,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-checkout-coherence (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment, team-promotion, team-identity]
+    services: [team-frontend, gateway, order, payment, promotion, identity]
     acceptance:
       - "Checkout coherence: another shop's voucher is refused for a group"
     tags: [buyer, checkout]
@@ -10928,7 +10928,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-checkout-coherence (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment, team-promotion, team-identity]
+    services: [team-frontend, gateway, order, payment, promotion, identity]
     acceptance:
       - "Checkout coherence: two shop vouchers and a platform voucher place discounted orders"
     tags: [buyer, checkout]
@@ -11006,7 +11006,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-checkout-coherence (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment, team-promotion, team-identity]
+    services: [team-frontend, gateway, order, payment, promotion, identity]
     acceptance:
       - "Checkout coherence: the delivery date matches the mock rule end to end"
     tags: [buyer, checkout]
@@ -11087,7 +11087,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-checkout-coherence (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment, team-promotion, team-identity]
+    services: [team-frontend, gateway, order, payment, promotion, identity]
     acceptance:
       - "Checkout coherence: an edit after confirm shows the new address"
     tags: [buyer, checkout]
@@ -11181,7 +11181,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-checkout-coherence (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment, team-promotion, team-identity]
+    services: [team-frontend, gateway, order, payment, promotion, identity]
     acceptance:
       - "Checkout coherence: both orders of a two-shop checkout are payable"
     tags: [buyer, checkout]
@@ -11194,7 +11194,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-checkout-coherence (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-payment, team-promotion, team-identity]
+    services: [team-frontend, gateway, order, payment, promotion, identity]
     acceptance:
       - "Checkout coherence: pay now works for an order without a transaction"
     tags: [buyer, checkout]
@@ -11394,7 +11394,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-cart-selection (initiative q11-checkout-coherence)."
     entry_route: /cart
-    services: [team-frontend, team-gateway, order, team-identity, team-domain]
+    services: [team-frontend, gateway, order, identity, listing]
     acceptance:
       - "Cart selection: the cart first response still holds the line rows"
     tags: [buyer, checkout, cart-selection]
@@ -11553,7 +11553,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-cart-selection (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-identity, team-domain]
+    services: [team-frontend, gateway, order, identity, listing]
     acceptance:
       - "Cart selection: another buyer's line id places nothing"
     tags: [buyer, checkout, cart-selection]
@@ -11566,7 +11566,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-cart-selection (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-identity, team-domain]
+    services: [team-frontend, gateway, order, identity, listing]
     acceptance:
       - "Cart selection: an anonymous visitor is sent to login"
     tags: [buyer, checkout, cart-selection]
@@ -11582,7 +11582,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-cart-selection (initiative q11-checkout-coherence)."
     entry_route: /cart
-    services: [team-frontend, team-gateway, order, team-identity, team-domain]
+    services: [team-frontend, gateway, order, identity, listing]
     acceptance:
       - "Cart selection: checking out some lines leaves the others in the cart"
     tags: [buyer, checkout, cart-selection]
@@ -11595,7 +11595,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-cart-selection (initiative q11-checkout-coherence)."
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-identity, team-domain]
+    services: [team-frontend, gateway, order, identity, listing]
     acceptance:
       - "Cart selection: a shop's select-all checks out that shop only"
     tags: [buyer, checkout, cart-selection]
@@ -11624,7 +11624,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-cart-selection (initiative q11-checkout-coherence)."
     entry_route: /listing
-    services: [team-frontend, team-gateway, order, team-identity, team-domain]
+    services: [team-frontend, gateway, order, identity, listing]
     acceptance:
       - "Cart selection: Mua ngay on an existing line checks out the merged quantity"
     tags: [buyer, checkout, cart-selection]
@@ -11718,7 +11718,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-cart-selection (initiative q11-checkout-coherence)."
     entry_route: /listing
-    services: [team-frontend, team-gateway, order, team-identity, team-domain]
+    services: [team-frontend, gateway, order, identity, listing]
     acceptance:
       - "Cart selection: Mua ngay checks out only that line end to end"
     tags: [buyer, checkout, cart-selection]
@@ -11772,7 +11772,7 @@ features:
     priority: P1
     summary: "Scenario S1 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -11787,7 +11787,7 @@ features:
     priority: P1
     summary: "Scenario S2 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -11802,7 +11802,7 @@ features:
     priority: P1
     summary: "Scenario S3 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -11817,7 +11817,7 @@ features:
     priority: P1
     summary: "Scenario S4 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11835,7 +11835,7 @@ features:
     priority: P1
     summary: "Scenario S5 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11854,7 +11854,7 @@ features:
     priority: P1
     summary: "Scenario S6 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11873,7 +11873,7 @@ features:
     priority: P1
     summary: "Scenario S7 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11891,7 +11891,7 @@ features:
     priority: P1
     summary: "Scenario S8 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11909,7 +11909,7 @@ features:
     priority: P1
     summary: "Scenario S9a of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11927,7 +11927,7 @@ features:
     priority: P1
     summary: "Scenario S9b of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11945,7 +11945,7 @@ features:
     priority: P1
     summary: "Scenario S10 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11960,7 +11960,7 @@ features:
     priority: P1
     summary: "Scenario S11 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11978,7 +11978,7 @@ features:
     priority: P1
     summary: "Scenario S12 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -11996,7 +11996,7 @@ features:
     priority: P1
     summary: "Scenario S13 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -12014,7 +12014,7 @@ features:
     priority: P1
     summary: "Scenario S14 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -12032,7 +12032,7 @@ features:
     priority: P1
     summary: "Scenario S15 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -12050,7 +12050,7 @@ features:
     priority: P1
     summary: "Scenario S16 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: guest
     acceptance:
@@ -12068,7 +12068,7 @@ features:
     priority: P1
     summary: "Scenario S17 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12088,7 +12088,7 @@ features:
     priority: P1
     summary: "Scenario S18 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12108,7 +12108,7 @@ features:
     priority: P1
     summary: "Scenario S19 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12126,7 +12126,7 @@ features:
     priority: P1
     summary: "Scenario S20 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12141,7 +12141,7 @@ features:
     priority: P1
     summary: "Scenario S21 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12161,7 +12161,7 @@ features:
     priority: P1
     summary: "Scenario S22 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12179,7 +12179,7 @@ features:
     priority: P1
     summary: "Scenario S23 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12198,7 +12198,7 @@ features:
     priority: P1
     summary: "Scenario S24 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12213,7 +12213,7 @@ features:
     priority: P1
     summary: "Scenario S25 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-referral]
+    services: [team-frontend, gateway, referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12230,7 +12230,7 @@ features:
     priority: P1
     summary: "Scenario W1 of change frontend-welcome-checklist."
     entry_route: "/vouchers"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12245,7 +12245,7 @@ features:
     priority: P1
     summary: "Scenario W2 of change frontend-welcome-checklist."
     entry_route: "/vouchers"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12260,7 +12260,7 @@ features:
     priority: P1
     summary: "Scenario W3 of change frontend-welcome-checklist."
     entry_route: "/vouchers"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12275,7 +12275,7 @@ features:
     priority: P1
     summary: "Scenario W4 of change frontend-welcome-checklist."
     entry_route: "/vouchers"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12294,7 +12294,7 @@ features:
     priority: P1
     summary: "Scenario W5 of change frontend-welcome-checklist."
     entry_route: "/vouchers"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12314,7 +12314,7 @@ features:
     priority: P1
     summary: "Scenario W6 of change frontend-welcome-checklist."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12329,7 +12329,7 @@ features:
     priority: P1
     summary: "Scenario W22 of change frontend-welcome-checklist."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12347,7 +12347,7 @@ features:
     priority: P1
     summary: "Scenario W7 of change frontend-welcome-checklist."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12362,7 +12362,7 @@ features:
     priority: P1
     summary: "Scenario W8 of change frontend-welcome-checklist."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12381,7 +12381,7 @@ features:
     priority: P1
     summary: "Scenario W9 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12396,7 +12396,7 @@ features:
     priority: P1
     summary: "Scenario W10 of change frontend-welcome-checklist."
     entry_route: "/account/addresses"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12411,7 +12411,7 @@ features:
     priority: P1
     summary: "Scenario W11 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12426,7 +12426,7 @@ features:
     priority: P1
     summary: "Scenario W12 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12445,7 +12445,7 @@ features:
     priority: P1
     summary: "Scenario W13 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12460,7 +12460,7 @@ features:
     priority: P1
     summary: "Scenario W14 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12479,7 +12479,7 @@ features:
     priority: P1
     summary: "Scenario W15 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12497,7 +12497,7 @@ features:
     priority: P1
     summary: "Scenario W16 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12512,7 +12512,7 @@ features:
     priority: P1
     summary: "Scenario W17 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12530,7 +12530,7 @@ features:
     priority: P1
     summary: "Scenario W18 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12545,7 +12545,7 @@ features:
     priority: P1
     summary: "Scenario W19 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12564,7 +12564,7 @@ features:
     priority: P1
     summary: "Scenario W20 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12582,7 +12582,7 @@ features:
     priority: P1
     summary: "Scenario W21 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12597,7 +12597,7 @@ features:
     priority: P1
     summary: "Scenario W24 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12612,7 +12612,7 @@ features:
     priority: P1
     summary: "Scenario W25 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12631,7 +12631,7 @@ features:
     priority: P1
     summary: "Scenario W26 of change frontend-welcome-checklist."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12646,7 +12646,7 @@ features:
     priority: P1
     summary: "Scenario W27 of change frontend-welcome-checklist."
     entry_route: "/checkout"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12661,7 +12661,7 @@ features:
     priority: P1
     summary: "Scenario W23 of change frontend-welcome-checklist."
     entry_route: "/account/following"
-    services: [team-frontend, team-gateway, team-identity, team-promotion, order]
+    services: [team-frontend, gateway, identity, promotion, order]
     preconditions:
       login: buyer
     acceptance:
@@ -12679,7 +12679,7 @@ features:
     priority: P2
     summary: "Scenario SEO-1 of change frontend-seo."
     entry_route: /assistant
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When an anonymous visitor fetches `/assistant`, whose page title was once hand-written with the suffix `| Sàn Thương Mại Điện Tử`"
       - "Then the response `<title>` is `Trợ Lý Mua Sắm AI Thông Minh | Agora`"
@@ -12696,7 +12696,7 @@ features:
     priority: P2
     summary: "Scenario SEO-2 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When an anonymous visitor fetches `/`"
       - "Then the response `<title>` is `Agora | Sàn thương mại điện tử`, `<meta name=\"description\">` is non-empty Vietnamese text, and `link rel=canonical` is `<NEXT_PUBLIC_SITE_URL>`"
@@ -12713,7 +12713,7 @@ features:
     priority: P2
     summary: "Scenario SEO-3 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a visitor fetches `/` with the request header `Host: evil.example`"
       - "Then the canonical and `og:url` values start with `NEXT_PUBLIC_SITE_URL` and none contains `evil.example`"
@@ -12731,7 +12731,7 @@ features:
     priority: P2
     summary: "Scenario SEO-4 of change frontend-seo."
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When an anonymous crawler fetches `/listing/<id>` of a published listing with an image"
       - "Then `<title>` is `<listing title> | Agora`, `og:type` is `product`, `og:site_name` is `Agora`, `og:url` equals the canonical `<NEXT_PUBLIC_SITE_URL>/listing/<id>`, and `og:image` is an absolute URL of the first image"
@@ -12745,7 +12745,7 @@ features:
     priority: P2
     summary: "Scenario SEO-5 of change frontend-seo."
     entry_route: /listing/does-not-exist
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/listing/does-not-exist`"
       - "Then the response status is 404 and the HTML contains no `og:*` meta tag and no `link rel=canonical`"
@@ -12759,7 +12759,7 @@ features:
     priority: P2
     summary: "Scenario SEO-6 of change frontend-seo."
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches the page of a listing whose description is 400 characters with line breaks"
       - "Then `<meta name=\"description\">` and `og:description` hold at most 160 characters and no line break"
@@ -12776,7 +12776,7 @@ features:
     priority: P2
     summary: "Scenario SEO-7 of change frontend-seo."
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches the page of a published listing that has no image"
       - "Then the HTML contains no `og:image` tag and the other `og:*` tags are present"
@@ -12793,7 +12793,7 @@ features:
     priority: P2
     summary: "Scenario SEO-8 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When the listing layout, page and `generateMetadata` run for one request"
       - "Then `getListing` is called exactly once"
@@ -12807,7 +12807,7 @@ features:
     priority: P2
     summary: "Scenario SEO-9 of change frontend-seo."
     entry_route: /shop/{seller_id}
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When an anonymous crawler fetches `/shop/<sellerId>` for a seller with display name \"Cửa hàng Mai\" and a banner"
       - "Then `<title>` is `Cửa hàng Mai | Agora`, `og:image` is the absolute banner URL, and the canonical is `<NEXT_PUBLIC_SITE_URL>/shop/<sellerId>`"
@@ -12824,7 +12824,7 @@ features:
     priority: P2
     summary: "Scenario SEO-10 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When the gateway answers an error to `getStorefront` for `/shop/<id>`"
       - "Then `generateMetadata` resolves to the fallback shop name followed by ` | Agora` with no `og:image` and does not throw. The 200 status is asserted in e2e where practical."
@@ -12838,7 +12838,7 @@ features:
     priority: P2
     summary: "Scenario SEO-11 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When `generateMetadata` and the shop page run for one request"
       - "Then `getStorefront` is called exactly once"
@@ -12852,7 +12852,7 @@ features:
     priority: P2
     summary: "Scenario SEO-12 of change frontend-seo."
     entry_route: /search
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/search?category=<id>&sort=price_asc&page=2`"
       - "Then `<title>` is `<category name> | Agora`, the canonical is `<NEXT_PUBLIC_SITE_URL>/search?category=<id>`, and no `noindex` robots tag is present"
@@ -12869,7 +12869,7 @@ features:
     priority: P2
     summary: "Scenario SEO-13 of change frontend-seo."
     entry_route: /search
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/search?q=<script>x</script>`"
       - "Then the robots meta is `noindex, follow`, there is no `link rel=canonical`, and the query text appears in no `<title>` or `og:*` tag"
@@ -12886,7 +12886,7 @@ features:
     priority: P2
     summary: "Scenario SEO-14 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/search?category=no-such-category`"
       - "Then `<title>` is `Tất cả sản phẩm | Agora` and the canonical is `<NEXT_PUBLIC_SITE_URL>/search`"
@@ -12900,7 +12900,7 @@ features:
     priority: P2
     summary: "Scenario SEO-15 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When `listCategories` fails during `generateMetadata` for `/search?category=<id>`"
       - "Then `generateMetadata` resolves to title `Tất cả sản phẩm` and does not throw. The 200 status is asserted in e2e where practical."
@@ -12914,7 +12914,7 @@ features:
     priority: P2
     summary: "Scenario SEO-16 of change frontend-seo."
     entry_route: /login
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When an anonymous crawler fetches `/login` and `/register`, the private URLs that render HTML without a session"
       - "Then each response contains `<meta name=\"robots\" content=\"noindex, nofollow\">` and no `og:*` tag"
@@ -12931,7 +12931,7 @@ features:
     priority: P2
     summary: "Scenario SEO-17 of change frontend-seo."
     entry_route: /cart
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a logged-in buyer fetches `/cart`, `/favorites`, `/notifications`, `/chat`, `/account/orders` and `/account/addresses`, which redirect a guest to `/login`"
       - "Then each response contains `<meta name=\"robots\" content=\"noindex, nofollow\">` and no `og:*` tag"
@@ -12948,7 +12948,7 @@ features:
     priority: P2
     summary: "Scenario SEO-18 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When the `(checkout)` layout is scanned by `seoPrivateRoutes.test.ts`"
       - "Then its `metadata` export contains `robots` with `index: false` and `follow: false`"
@@ -12962,7 +12962,7 @@ features:
     priority: P2
     summary: "Scenario SEO-19 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When `referrerMetadata.test.ts` and `seoPrivateRoutes.test.ts` scan `login/page.tsx` and `login/layout.tsx`"
       - "Then the page's `metadata` block still declares `referrer: \"no-referrer\"` and the layout's `metadata` block declares `robots` with `index: false`, so Next merges both keys"
@@ -12976,7 +12976,7 @@ features:
     priority: P2
     summary: "Scenario SEO-20 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a segment layout under one of the private prefixes lacks `robots` with `index: false`"
       - "Then `seoPrivateRoutes.test.ts` fails, naming the segment"
@@ -12990,7 +12990,7 @@ features:
     priority: P2
     summary: "Scenario SEO-21 of change frontend-seo."
     entry_route: /robots.txt
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/robots.txt`"
       - "Then the response is 200, contains a `Disallow` for each of the twelve prefixes, and ends with `Sitemap: <NEXT_PUBLIC_SITE_URL>/sitemap.xml`"
@@ -13008,7 +13008,7 @@ features:
     priority: P2
     summary: "Scenario SEO-22 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When the `robots` function is called with every gateway client mocked to throw"
       - "Then no gateway call is made and the rules and sitemap line are returned unchanged"
@@ -13022,7 +13022,7 @@ features:
     priority: P2
     summary: "Scenario SEO-23 of change frontend-seo."
     entry_route: /sitemap.xml
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/sitemap.xml` on a stack with 3 categories, 4 published listings of 2 sellers"
       - "Then the document holds the home URL, 3 category URLs, 4 `/listing/<id>` URLs newest first, and 2 `/shop/<sellerId>` URLs, all absolute"
@@ -13036,7 +13036,7 @@ features:
     priority: P2
     summary: "Scenario SEO-24 of change frontend-seo."
     entry_route: /sitemap.xml
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a seller's listing is held or banned and a crawler fetches `/sitemap.xml`"
       - "Then that listing's URL is absent"
@@ -13050,7 +13050,7 @@ features:
     priority: P2
     summary: "Scenario SEO-25 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When the sitemap function reads a search index that holds 5,200 published listings"
       - "Then exactly 5,000 `/listing/<id>` entries are returned in newest-first order and the 200 oldest are absent"
@@ -13064,7 +13064,7 @@ features:
     priority: P2
     summary: "Scenario SEO-26 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When the search call fails while a crawler fetches `/sitemap.xml`"
       - "Then the response is 200 and contains at least the home URL"
@@ -13078,7 +13078,7 @@ features:
     priority: P2
     summary: "Scenario SEO-27 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a visitor opens `/` and `/search` and reads the page text and `<title>`"
       - "Then none contains \"Marketplace Showcase\", \"Polyrepo\" or \"BATDONGSAN SINH VIÊN\""
@@ -13095,7 +13095,7 @@ features:
     priority: P2
     summary: "Scenario SEO-28 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When `brandStrings.test.ts` scans every non-test `.ts` and `.tsx` file under `team-frontend/src` and one contains a demo brand string"
       - "Then the test fails, naming the file"
@@ -13109,7 +13109,7 @@ features:
     priority: P2
     summary: "Scenario SEO-29 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a browser follows the `<link rel=\"icon\">` href found on `/`"
       - "Then the response is 200 with a content type starting `image/`"
@@ -13126,7 +13126,7 @@ features:
     priority: P2
     summary: "Scenario SEO-30 of change frontend-seo."
     entry_route: /robots.txt
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When an anonymous crawler reads `/robots.txt`"
       - "Then the lines `Disallow: /seller` and `Disallow: /admin` are present, although those routes are served by other apps"
@@ -13143,7 +13143,7 @@ features:
     priority: P2
     summary: "Scenario SEO-31 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When `getListing` rejects with an Unavailable error while `generateMetadata` runs for `/listing/<id>`"
       - "Then `generateMetadata` resolves to the root default title and description and does not throw"
@@ -13157,7 +13157,7 @@ features:
     priority: P2
     summary: "Scenario SEO-32 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/shop/unknown-seller` and `getStorefront` returns null"
       - "Then `generateMetadata` resolves to the fallback shop label followed by ` | Agora` with no `og:image` and does not throw. The 200 status is asserted in e2e where practical."
@@ -13171,7 +13171,7 @@ features:
     priority: P2
     summary: "Scenario SEO-33 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/search?q=%20%20%20`"
       - "Then `generateMetadata` resolves to title `Tất cả sản phẩm`, canonical `<NEXT_PUBLIC_SITE_URL>/search` and no `noindex` robots, and does not throw. The 200 status is asserted in e2e where practical."
@@ -13185,7 +13185,7 @@ features:
     priority: P2
     summary: "Scenario SEO-34 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/search?category=<id>&q=ao`"
       - "Then `generateMetadata` resolves to robots `noindex, follow`, no canonical and a title that is not the category name, and does not throw. The 200 status is asserted in e2e where practical."
@@ -13199,7 +13199,7 @@ features:
     priority: P2
     summary: "Scenario SEO-35 of change frontend-seo."
     entry_route: /search
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/search`"
       - "Then `<title>` is `Tất cả sản phẩm | Agora` and `<meta name=\"description\">` is `Tìm và mua sản phẩm từ nhiều người bán trên Agora.`"
@@ -13216,7 +13216,7 @@ features:
     priority: P2
     summary: "Scenario SEO-36 of change frontend-seo."
     entry_route: /sitemap.xml
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When a crawler fetches `/sitemap.xml` on a cold cache after 5,000 published listings are seeded"
       - "Then the response is 200 with 5,000 listing URLs, produced by 100 `SearchListings` requests of `page_size` 50 with no `getListing` call, and the cold-render time is recorded in the run output"
@@ -13230,7 +13230,7 @@ features:
     priority: P2
     summary: "Scenario SEO-44 of change frontend-seo."
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When an anonymous crawler fetches `/listing/<id>` of a listing whose status is held, banned or draft"
       - "Then the response status is 404, the HTML contains no `og:*` meta tag and no `link rel=canonical`"
@@ -13248,7 +13248,7 @@ features:
     priority: P2
     summary: "Scenario SEO-45 of change frontend-seo."
     entry_route: /
-    services: [team-frontend, team-gateway, team-domain, team-search]
+    services: [team-frontend, gateway, listing, search]
     acceptance:
       - "When the sitemap function reads a hit with an empty `seller_id` and a hit with `seller_id` `s1`"
       - "Then both listing URLs are present and exactly one shop URL, `/shop/s1`, is present"
@@ -13262,7 +13262,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Impression and click carry the identity"
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search, team-analytics]
+    services: [team-frontend, gateway, search, analytics]
     acceptance:
       - "When a buyer opens `/search?q=laptop` and clicks the first result"
       - "Then the impression beacons and the click beacon each carry `impression_id` equal to the page's response `request_id` and `model_version` equal to the response `model_version`"
@@ -13277,7 +13277,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Re-sorting gets a new impression id"
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search, team-analytics]
+    services: [team-frontend, gateway, search, analytics]
     acceptance:
       - "When a buyer opens `/search?q=laptop` and then picks a different sort"
       - "Then the second page's beacons carry an `impression_id` different from the first page's"
@@ -13295,7 +13295,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Paging gets a new impression id"
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search, team-analytics]
+    services: [team-frontend, gateway, search, analytics]
     acceptance:
       - "When a buyer moves from page 1 to page 2 of `/search?q=laptop`"
       - "Then the page 2 beacons carry an `impression_id` different from page 1 and equal to the `request_id` of the response that returned page 2"
@@ -13312,7 +13312,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A fallback is labelled with the mode that ran"
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search, team-analytics]
+    services: [team-frontend, gateway, search, analytics]
     acceptance:
       - "When the semantic leg is unavailable and the lexical results are shown"
       - "Then the beacons carry a `model_version` that starts with `lexical@`"
@@ -13330,7 +13330,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A failed search sends no beacons"
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search]
+    services: [team-frontend, gateway, search]
     acceptance:
       - "When the search call fails and the page shows the error state"
       - "Then no impression beacon is sent"
@@ -13344,7 +13344,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: An empty result sends no impression"
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search, team-analytics]
+    services: [team-frontend, gateway, search, analytics]
     acceptance:
       - "When a buyer searches for a term with no matches"
       - "Then the page renders the empty state and sends no impression beacon"
@@ -13361,7 +13361,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A gateway response without an id still renders"
     entry_route: /search
-    services: [team-frontend, team-gateway, team-search]
+    services: [team-frontend, gateway, search]
     acceptance:
       - "When the response carries an empty `request_id`"
       - "Then the page renders the results and sends beacons without `impression_id`"
@@ -13375,7 +13375,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Row shows for a cart with items"
     entry_route: /cart
-    services: [team-frontend, team-gateway, team-ai, order]
+    services: [team-frontend, gateway, team-ai, order]
     preconditions:
       login: buyer
     acceptance:
@@ -13392,7 +13392,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Row is hidden for an empty cart"
     entry_route: /cart
-    services: [team-frontend, team-gateway, team-ai, order]
+    services: [team-frontend, gateway, team-ai, order]
     preconditions:
       login: buyer
     acceptance:
@@ -13453,7 +13453,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Beacons carry the recommendation identity"
     entry_route: /cart
-    services: [team-frontend, team-gateway, team-ai, order]
+    services: [team-frontend, gateway, team-ai, order]
     preconditions:
       login: buyer
     acceptance:
@@ -13474,7 +13474,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Sponsored slot is shown labelled in its category"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a guest opens `/search?category=<c>` where an ACTIVE campaign exists for a published listing L in category c"
       - "Then the page shows L in an element `sponsored-slot` that contains the text \"Tài trợ\", positioned before the first organic card"
@@ -13489,7 +13489,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Sponsored listing is not duplicated in organic results"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the sponsored listing L also matches the organic search of page 1"
       - "Then L appears exactly once on the page, inside `sponsored-slot`, and zero times in `search-results`"
@@ -13506,7 +13506,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Page 2 has no sponsored slots"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a visitor opens `/search?page=2`"
       - "Then zero `sponsored-slot` elements are rendered and `ListSponsoredSlots` is not called"
@@ -13520,7 +13520,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Slot service failure leaves organic results intact"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When `ListSponsoredSlots` fails with UNAVAILABLE or does not answer within 150 ms while the organic search succeeds"
       - "Then the page responds 200 with the organic grid, count and pagination unchanged and zero `sponsored-slot` elements"
@@ -13534,7 +13534,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: No slots when the organic search has no results"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the organic search returns zero items for the query"
       - "Then the page shows \"Không tìm thấy sản phẩm\" and zero `sponsored-slot` elements"
@@ -13548,7 +13548,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Unpublished sponsored listing is dropped"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a returned slot points to a listing that `GetListing` reports as missing or not published"
       - "Then that slot is not rendered and the other slots still render"
@@ -13562,7 +13562,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: At most two slots are rendered"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the service returns 4 slots for the request"
       - "Then exactly 2 `sponsored-slot` elements are rendered, the first 2 in response order, and the request carried limit 2"
@@ -13576,7 +13576,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Sponsored slot is shown on the home feed"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a guest opens `/` while an ACTIVE campaign exists whose slot is served for placement `home`"
       - "Then the feed section \"Gợi ý hôm nay\" contains a `sponsored-slot` with the text \"Tài trợ\" before its first organic card"
@@ -13593,7 +13593,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Home dedupes the sponsored listing"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the sponsored listing also occurs in the feed items"
       - "Then it appears once on the page, inside `sponsored-slot`"
@@ -13607,7 +13607,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Home slot failure does not break the feed"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the sponsored lookup fails or exceeds 150 ms"
       - "Then the feed renders its organic items and zero `sponsored-slot` elements, and the other home blocks still render"
@@ -13621,7 +13621,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Click charges the campaign once and opens the listing"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a buyer clicks the sponsored slot of campaign C (bid 1 000, budget remaining 5 000) on `/search`"
       - "Then the browser lands on `/listing/<L>` and C's spent equals 1 000 (remaining 4 000) when read back through `ListMyAdCampaigns`"
@@ -13636,7 +13636,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Second click on the same slot charges nothing"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the buyer returns to the same results page without reloading and clicks the same slot again"
       - "Then C's spent is still 1 000 and the navigation to `/listing/<L>` still works"
@@ -13653,7 +13653,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Rendering the page charges nothing"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a visitor loads `/search?category=<c>` with a sponsored slot and never clicks"
       - "Then C's spent stays 0 and `RecordAdClick` is not called"
@@ -13668,7 +13668,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Sponsored slot: a seller clicking their own ad is not charged"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the seller who owns C is logged in, opens `/search?category=<c>` and clicks the sponsored slot"
       - "Then the navigation to `/listing/<L>` works and C's spent stays 0"
@@ -13686,7 +13686,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Click beacon fires once per gesture and does not prevent navigation"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a user clicks, or middle-clicks, an anchor inside a `sponsored-slot` once"
       - "Then exactly one beacon with that slot's token is sent and the click event is not default-prevented"
@@ -13700,7 +13700,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Click on an organic card sends no beacon"
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a user clicks an anchor in `search-results` that is not inside a `sponsored-slot`"
       - "Then no request is sent to `/api/ads/click`"
@@ -13714,7 +13714,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Click route rejects a malformed body"
     entry_route: "/api/ads/click"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When `POST /api/ads/click` receives an empty body, a missing token, a token over 256 characters or a token with characters outside the allowed set"
       - "Then it responds 400 and `RecordAdClick` is not called"
@@ -13728,7 +13728,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Click route hides the billing outcome"
     entry_route: "/api/ads/click"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When `RecordAdClick` returns `charged = false` or fails with an error for a well-formed token"
       - "Then `POST /api/ads/click` still responds 204 with an empty body"
@@ -13742,7 +13742,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Click route forwards the session and does not log ids"
     entry_route: "/api/ads/click"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a logged-in buyer's click reaches `POST /api/ads/click`"
       - "Then `RecordAdClick` is called with the session bearer token, and the log line contains only the outcome class and none of the token, listing id or user id"
@@ -13756,7 +13756,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: GET on the click route is not allowed"
     entry_route: "/api/ads/click"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When a client sends `GET /api/ads/click?token=x`"
       - "Then the response is 405 and `RecordAdClick` is not called"
@@ -13770,7 +13770,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: Slots are mapped from the response"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the response holds 2 slots with listing, campaign and token values"
       - "Then the wrapper returns 2 entries with the same values in the same order and sent placement, category and limit as given"
@@ -13784,7 +13784,7 @@ features:
     priority: P1
     summary: "Scenario of change buyer-sponsored-slots: A failing call returns no slots"
     entry_route: "/search"
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     acceptance:
       - "When the underlying RPC rejects with UNAVAILABLE"
       - "Then the wrapper resolves to an empty list and does not throw"
@@ -13798,7 +13798,7 @@ features:
     priority: P2
     summary: "Scenario of change shop-page-featured-theme: Featured listings appear first in the chosen order"
     entry_route: "/shop/{id}"
-    services: [team-frontend, team-gateway, team-domain]
+    services: [team-frontend, gateway, listing]
     preconditions:
       login: guest
     acceptance:
@@ -13815,7 +13815,7 @@ features:
     priority: P2
     summary: "Scenario of change shop-page-featured-theme: A listing unpublished after being featured is skipped"
     entry_route: "/shop/{id}"
-    services: [team-frontend, team-gateway, team-domain]
+    services: [team-frontend, gateway, listing]
     preconditions:
       login: guest
     acceptance:
@@ -13834,7 +13834,7 @@ features:
     priority: P2
     summary: "Scenario of change shop-page-featured-theme: A shop without featured listings has no featured block"
     entry_route: "/shop/{id}"
-    services: [team-frontend, team-gateway, team-domain]
+    services: [team-frontend, gateway, listing]
     preconditions:
       login: guest
     acceptance:
@@ -13853,7 +13853,7 @@ features:
     priority: P2
     summary: "Scenario of change shop-page-featured-theme: A themed shop renders its theme"
     entry_route: "/shop/{id}"
-    services: [team-frontend, team-gateway, team-domain]
+    services: [team-frontend, gateway, listing]
     preconditions:
       login: guest
     acceptance:
@@ -13953,7 +13953,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /vouchers
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -13972,7 +13972,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /vouchers
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     preconditions:
       login: buyer
     acceptance:
@@ -13991,7 +13991,7 @@ features:
     priority: P2
     summary: "Change seller-marketing-hub (initiative seller-centre)."
     entry_route: /vouchers
-    services: [team-frontend, team-gateway, team-promotion]
+    services: [team-frontend, gateway, promotion]
     preconditions:
       login: seller
     acceptance:
@@ -14007,7 +14007,7 @@ features:
     priority: P1
     summary: "C1 Adding an available combo puts every listing in the cart"
     entry_route: /shop/[id]
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
     acceptance:
@@ -14023,7 +14023,7 @@ features:
     priority: P1
     summary: "C2 A combo with an unpublished listing is shown unavailable"
     entry_route: /shop/[id]
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: guest
     acceptance:
@@ -14042,7 +14042,7 @@ features:
     priority: P1
     summary: "C8 Combo lines and the discount are shown in the cart"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
     acceptance:
@@ -14058,7 +14058,7 @@ features:
     priority: P1
     summary: "C10 Removing one combo line shows the cancellation notice"
     entry_route: /cart
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
     acceptance:
@@ -14078,7 +14078,7 @@ features:
     priority: P1
     summary: "C12 The order total reflects the bundle price"
     entry_route: /checkout
-    services: [team-frontend, team-gateway, order, team-domain]
+    services: [team-frontend, gateway, order, listing]
     preconditions:
       login: buyer
     acceptance:
@@ -14339,7 +14339,7 @@ features:
     priority: P1
     summary: "Registering with both boxes checked records two consents"
     entry_route: /register
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -14354,7 +14354,7 @@ features:
     priority: P1
     summary: "Unchecked box blocks submission"
     entry_route: /register
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -14372,7 +14372,7 @@ features:
     priority: P1
     summary: "A forged post without acceptance fields is refused"
     entry_route: /register
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -14390,7 +14390,7 @@ features:
     priority: P1
     summary: "A stale version is reported to the user"
     entry_route: /register
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -14409,7 +14409,7 @@ features:
     priority: P1
     summary: "A legacy user is prompted and accepts"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14424,7 +14424,7 @@ features:
     priority: P1
     summary: "A newer Terms version triggers the prompt"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14442,7 +14442,7 @@ features:
     priority: P1
     summary: "Up-to-date users are not prompted"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14460,7 +14460,7 @@ features:
     priority: P1
     summary: "Anonymous visitors are never prompted"
     entry_route: /
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -14478,7 +14478,7 @@ features:
     priority: P2
     summary: "Consent lookup failure does not block browsing"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14496,7 +14496,7 @@ features:
     priority: P1
     summary: "Declining signs the user out"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14532,7 +14532,7 @@ features:
     priority: P1
     summary: "Signed-in save records only changed purposes"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14547,7 +14547,7 @@ features:
     priority: P1
     summary: "First choice records all three purposes"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14565,7 +14565,7 @@ features:
     priority: P1
     summary: "Anonymous choice is cookie only"
     entry_route: /
-    services: [team-frontend, team-gateway]
+    services: [team-frontend, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -14583,7 +14583,7 @@ features:
     priority: P2
     summary: "Ledger write failure keeps the cookie choice"
     entry_route: /
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14632,7 +14632,7 @@ features:
     priority: P1
     summary: "Buyer opens the privacy page from the account menu (PV1)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14651,7 +14651,7 @@ features:
     priority: P1
     summary: "Guest is sent to login (PV2)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -14702,7 +14702,7 @@ features:
     priority: P1
     summary: "Consent history is listed newest first (PV4)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14723,7 +14723,7 @@ features:
     priority: P1
     summary: "Changing consent stores records and sets the cookie (PV5)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14819,7 +14819,7 @@ features:
     priority: P1
     summary: "User downloads their data (PV11)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14915,7 +14915,7 @@ features:
     priority: P1
     summary: "Buyer schedules account deletion (PV16)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14931,7 +14931,7 @@ features:
     priority: P1
     summary: "Wrong password does not schedule deletion (PV17)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14966,7 +14966,7 @@ features:
     priority: P1
     summary: "Open order blocks deletion with a reason (PV19)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -14998,7 +14998,7 @@ features:
     priority: P1
     summary: "Pending deletion is cancelled (PV21)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -15094,7 +15094,7 @@ features:
     priority: P1
     summary: "Expired session on a privacy action asks to sign in (PV26)"
     entry_route: /account/privacy
-    services: [team-frontend, team-gateway, team-identity]
+    services: [team-frontend, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -15142,7 +15142,7 @@ features:
     priority: P1
     summary: "The buyer route is gone"
     entry_route: /account/verification
-    services: [team-frontend, team-gateway, team-verification]
+    services: [team-frontend, gateway, verification]
     preconditions:
       login: buyer
     acceptance:
@@ -15161,7 +15161,7 @@ features:
     priority: P1
     summary: "Buyer navigation has no verification link"
     entry_route: /account
-    services: [team-frontend, team-gateway, team-verification]
+    services: [team-frontend, gateway, verification]
     preconditions:
       login: buyer
     acceptance:
@@ -15180,7 +15180,7 @@ features:
     priority: P1
     summary: "Verified seller's shop shows the badge"
     entry_route: /shop/{seller_id}
-    services: [team-frontend, team-gateway, team-verification]
+    services: [team-frontend, gateway, verification]
     preconditions:
       login: guest
     acceptance:
@@ -15196,7 +15196,7 @@ features:
     priority: P1
     summary: "Non-verified shops show no badge and no status"
     entry_route: /shop/{seller_id}
-    services: [team-frontend, team-gateway, team-verification]
+    services: [team-frontend, gateway, verification]
     preconditions:
       login: guest
     acceptance:
@@ -15216,7 +15216,7 @@ features:
     priority: P1
     summary: "Badge lookup failure does not break the page"
     entry_route: /shop/{seller_id}
-    services: [team-frontend, team-gateway, team-verification]
+    services: [team-frontend, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -15235,7 +15235,7 @@ features:
     priority: P1
     summary: "The badge call asks for the shop seller only"
     entry_route: /shop/{seller_id}
-    services: [team-frontend, team-gateway, team-verification]
+    services: [team-frontend, gateway, verification]
     preconditions:
       login: seller
     acceptance:
@@ -15250,7 +15250,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15265,7 +15265,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15330,7 +15330,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15395,7 +15395,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15437,7 +15437,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15455,7 +15455,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15495,7 +15495,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     acceptance:
       - "The home entry points to the assistant page"
     tags: [ai-surfaces, buyer-ai-surfaces-ui]
@@ -15558,7 +15558,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, team-gateway, team-ai]
+    services: [team-frontend, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15649,7 +15649,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    services: [team-frontend, gateway, identity, team-ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15666,7 +15666,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    services: [team-frontend, gateway, identity, team-ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15683,7 +15683,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    services: [team-frontend, gateway, identity, team-ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15700,7 +15700,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    services: [team-frontend, gateway, identity, team-ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15717,7 +15717,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    services: [team-frontend, gateway, identity, team-ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15729,27 +15729,27 @@ features:
         - "team-frontend/src/features/assistant/AssistantChat.test.tsx::fails silently and rolls back"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: eval-buyer-feedback.the-vote-reaches-team-eval-and-is-stored-as-a-covert-label
-    title: "The vote reaches team-eval and is stored as a covert label"
+  - id: eval-buyer-feedback.the-vote-reaches-eval-and-is-stored-as-a-covert-label
+    title: "The vote reaches eval and is stored as a covert label"
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    services: [team-frontend, gateway, identity, team-ai, eval]
     preconditions:
       login: buyer
     acceptance:
-      - "The vote reaches team-eval and is stored as a covert label"
+      - "The vote reaches eval and is stored as a covert label"
     tags: [ai-surfaces, eval-buyer-feedback]
     status: automated
-    covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches team-eval and is stored as a covert label"
-    notes: "eval-buyer-feedback spec_sync: e2e scenario frontend/buyer_ai_surfaces.feature::The vote reaches team-eval and is stored as a covert label"
+    covered_by: "frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label"
+    notes: "eval-buyer-feedback spec_sync: e2e scenario frontend/buyer_ai_surfaces.feature::The vote reaches eval and is stored as a covert label"
 
   - id: eval-buyer-feedback.an-early-vote-is-kept
     title: "An early vote is kept"
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, team-gateway, team-identity, team-ai, team-eval]
+    services: [team-frontend, gateway, identity, team-ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -16186,7 +16186,7 @@ features:
     entry_route: /
     services: [team-frontend]
     acceptance:
-      - "When a refusal carries reason `PRICE_CHANGED` with domain `team-payment`"
+      - "When a refusal carries reason `PRICE_CHANGED` with domain `payment`"
       - "Then `checkoutAction` returns the generic message without `priceChanged`"
     tags: [frontend-quality, unit]
     status: not-testable

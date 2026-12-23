@@ -26,7 +26,7 @@ class FavoritesPage(BasePage):
     def is_displayed(self) -> bool:
         return "/favorites" in self.page.url
 
-    # ── Wishlist collections (team-engagement) ──────────────────────────
+    # ── Wishlist collections (the engagement service) ──────────────────────────
     @property
     def create_collection_form(self) -> Locator:
         return self.page.get_by_label("Tạo bộ sưu tập")

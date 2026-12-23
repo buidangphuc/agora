@@ -322,7 +322,7 @@ func TestLoadLocalDefaults(t *testing.T) {
 		"GRPC_PORT":               50054,
 		"GRPC_REFLECTION_ENABLED": false,
 		"KAFKA_LISTING_TOPIC":     "listing.events",
-		"KAFKA_CONSUMER_GROUP":    "team-engagement-feed",
+		"KAFKA_CONSUMER_GROUP":    "engagement.feed",
 		"ENGAGEMENT_EVENTS_TOPIC": "engagement.events",
 	}
 	for k, w := range want {

@@ -1,4 +1,4 @@
-# team-referral
+# referral
 
 Go gRPC service for the **referral program** and the **short share links** of the Promotion & Growth context
 (ADR-0022 merged the former sharing service into it). Referrals: per-user referral codes, redemption of
@@ -8,8 +8,8 @@ invitee's first order completes and is released by a sweeper after that order's 
 return. Share links: a short code per `(target_type, target_id)` pair with UTM parameters and Open Graph
 preview data, counted on every resolve. It owns the `referral_db` Postgres database; no other service writes these tables. Rewards are
 accounting intent only: no wallet or money movement happens here. Deployed in the local compose stack
-on gRPC port **50062**; reached from clients through `team-gateway` (`UPSTREAM_REFERRAL_ADDR`,
-default `team-referral-svc:50062`).
+on gRPC port **50062**; reached from clients through `gateway` (`UPSTREAM_REFERRAL_ADDR`,
+default `referral:50062`).
 
 ## Contract
 
@@ -51,7 +51,7 @@ Consumed (envelope `platform.events.v1.EventEnvelope`, durable consumer groups, 
 |---|---|---|
 | `identity.events` | `platform.identity.v1.UserRegistered` | Stores the registration time; a non-empty `referral_code` creates an `ATTRIBUTED` referral or a rejection. DLQ `referral.identity.dlq`. |
 | `order.events` | `platform.order.v1.OrderCompleted` | Stores the buyer's completed-order fact; the first completed order of an `ATTRIBUTED` referral creates a `PENDING` reward with `release_at = return_window_ends_at`, or marks the referral `CAPPED`. DLQ `referral.order.dlq`. |
-| `identity.events` | `platform.identity.v1.UserErased` | Own group `team-referral-erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` rewards (as referrer) to `VOID`, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` on the user's links, which keep their code, target and `click_count`; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
+| `identity.events` | `platform.identity.v1.UserErased` | Own group `referral.erasure`, DLQ `identity.events.referral.dlq`. In one transaction first sets the user's `PENDING` rewards (as referrer) to `VOID`, then deletes the user's `referral_codes`, `referral_accounts` and `referral_buyer_orders` rows (the code stops resolving) and sets `share_links.created_by` to `''` on the user's links, which keep their code, target and `click_count`; `referrals` and `referral_rewards` stay as the ledger, and `RELEASED` and `VOID` rewards are never changed. Idempotent; a user without data is a no-op; malformed events are parked. The `UserRegistered` consumer skips this type. |
 | `order.events` | `platform.order.v1.ReturnRequested` | Voids a `PENDING` reward of that order and returns the referral to `ATTRIBUTED`. A referrer with no `referral_codes` row is treated as erased: `OrderCompleted` stores the buyer's fact and creates no reward, `ReturnRequested` changes nothing, and neither returns an error. |
 
 Produced through the `referral_outbox_events` outbox relayer on `referral.events`, keyed by referee id,
@@ -81,7 +81,7 @@ Database `referral_db` (role `referral_svc`), one initial migration, `internal/s
 | `referral_outbox_events` | go-sdk outbox rows published to `referral.events`. |
 | `share_links` | One row per short code: `short_code` PK, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
 
-Migrations are applied by the `team-referral-migrate` job in the root `docker-compose.services.yaml`
+Migrations are applied by the `referral-migrate` job in the root `docker-compose.services.yaml`
 (`server migrate up` against the shared `postgres` container). The service itself never migrates.
 
 ## Configuration
@@ -90,7 +90,7 @@ Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at 
 
 | Variable | Default | Notes |
 |---|---|---|
-| `REFERRAL_ERASURE_CONSUMER_GROUP` | `team-referral-erasure` | `UserErased` consumer group on `identity.events`. |
+| `REFERRAL_ERASURE_CONSUMER_GROUP` | `referral.erasure` | `UserErased` consumer group on `identity.events`. |
 | `REFERRAL_ERASURE_DLQ_TOPIC` | `identity.events.referral.dlq` | Dead-letter topic of the erasure consumer. |
 | `ENV` | `local` | Required. Deployment environment. |
 | `LOG_LEVEL` | `info` | Log level. |
@@ -104,7 +104,7 @@ Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at 
 | `DB_MAX_CONNS` | `10` | Postgres pool size. |
 | `OTEL_ENABLED` | `false` | Enable OpenTelemetry. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | OTLP endpoint. |
-| `OTEL_SERVICE_NAME` | `team-referral` | OTel service name. |
+| `OTEL_SERVICE_NAME` | `referral` | OTel service name. |
 | `KAFKA_BROKERS` | `localhost:9092` | Broker list; required in staging and production. |
 | `OUTBOX_POLL_INTERVAL` | `1s` | Outbox relayer poll interval. |
 | `OUTBOX_BATCH_SIZE` | `100` | Outbox rows per relay pass. |
@@ -118,8 +118,8 @@ Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at 
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Consumed topic for `UserRegistered`. |
 | `ORDER_EVENTS_TOPIC` | `order.events` | Consumed topic for `OrderCompleted` and `ReturnRequested`. |
 | `REFERRAL_EVENTS_TOPIC` | `referral.events` | Produced topic. |
-| `REFERRAL_IDENTITY_CONSUMER_GROUP` | `team-referral-identity` | Consumer group for `identity.events`. |
-| `REFERRAL_ORDER_CONSUMER_GROUP` | `team-referral-order` | Consumer group for `order.events`. |
+| `REFERRAL_IDENTITY_CONSUMER_GROUP` | `referral.identity` | Consumer group for `identity.events`. |
+| `REFERRAL_ORDER_CONSUMER_GROUP` | `referral.order` | Consumer group for `order.events`. |
 | `REFERRAL_IDENTITY_DLQ_TOPIC` | `referral.identity.dlq` | Dead-letter topic for `identity.events`. |
 | `REFERRAL_ORDER_DLQ_TOPIC` | `referral.order.dlq` | Dead-letter topic for `order.events`. |
 | `LOG_KEY_FP_SECRET` | none (`.env.example`: `local-dev-log-key-fp-secret`) | Optional key of the fingerprints that replace record keys and principal ids in logs. Unset: a random key per process outside a local `ENV`. |
@@ -135,11 +135,11 @@ GitOps chart points the liveness probe at it. A Kafka outage changes neither.
 Root stack (from the repo root):
 
 ```
-docker compose up -d --build            # whole stack incl. postgres, team-referral-migrate, team-referral
-docker compose up -d --build team-referral   # this service + its migrate job and Postgres
+docker compose up -d --build            # whole stack incl. postgres, referral-migrate, referral
+docker compose up -d --build referral   # this service + its migrate job and Postgres
 ```
 
-`team-referral` has no published host port in compose; reach it via `team-gateway`. There is no
+`referral` has no published host port in compose; reach it via `gateway`. There is no
 `--profile jobs` component for this service.
 
 Standalone: `make run UNIT=contexts/growth/referral` (`go run ./cmd/server`) needs generated code (see Gotchas) and a Postgres
@@ -188,6 +188,6 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
 
 ## Links
 
-- Root rules: [`../../../AGENTS.md`](../../../AGENTS.md) (service table row for team-referral).
+- Root rules: [`../../../AGENTS.md`](../../../AGENTS.md) (service table row for `referral`).
 - ADRs (`../../../platform-core/docs/ADR/`): `0021-one-proto-source.md`, `0003-auth-model.md`,
   `0006-rs256-jwks-auth.md`, `0010-service-zero-trust.md`, `0022-merge-sharing-into-referral.md`.

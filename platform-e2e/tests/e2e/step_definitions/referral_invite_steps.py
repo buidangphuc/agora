@@ -271,14 +271,14 @@ def buyer_on_referral(world: World, situation: str) -> None:
     _until(
         lambda: _referral_knows(user.token),
         timeout_s=ATTRIBUTION_WAIT_S,
-        what="team-referral to record the buyer's registration",
+        what="referral to record the buyer's registration",
     )
     if situation == "a code already redeemed":
         friend = _make_inviter(world, "ri_friend1")
         _until(
             lambda: _redeem_when_registered(user.token, friend["code"]),
             timeout_s=ATTRIBUTION_WAIT_S,
-            what="team-referral to record the buyer's registration and accept the redeem",
+            what="referral to record the buyer's registration and accept the redeem",
         )
     else:
         assert situation == "no earlier redeem", situation

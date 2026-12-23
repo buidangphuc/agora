@@ -1,5 +1,5 @@
 Feature: The gateway logs a keyed principal fingerprint, never the raw id
-  Every edge.request line in the team-gateway container log carries principal_kind and, for an
+  Every edge.request line in the gateway container log carries principal_kind and, for an
   authenticated caller, a keyed principal_fp; the raw principal id never appears in the log.
   Change: gateway-principal-log-fingerprint (initiative p10-backend-gaps).
 

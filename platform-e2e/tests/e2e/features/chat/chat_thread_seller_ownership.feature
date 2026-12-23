@@ -1,6 +1,6 @@
 @chat
 Feature: A chat thread's seller is the owner of its listing
-  GetOrCreateThread requires a listing id, asks team-domain for the listing and accepts only the
+  GetOrCreateThread requires a listing id, asks listing for the listing and accepts only the
   listing's seller as the seller side of the thread. SendMessage refuses content over 4000
   characters. Everything runs through the gateway with real users.
   (change engagement-side-integrity)

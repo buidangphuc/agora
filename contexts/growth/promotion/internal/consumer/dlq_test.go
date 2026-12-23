@@ -58,7 +58,7 @@ func runConsumer(t *testing.T, brokers, group, topic, dlqTopic string, h consume
 func TestPoisonRecordToDLQ(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	e := newEnv(t)
-	runConsumer(t, brokers, "team-promotion.new-user.test-identity", identityTopic, identityDLQ, consumer.NewIdentityHandler(e.pool, e.cfg))
+	runConsumer(t, brokers, "promotion.new-user.test-identity", identityTopic, identityDLQ, consumer.NewIdentityHandler(e.pool, e.cfg))
 
 	garbage := []byte{0xff, 0xff, 0xff, 0x01}
 	testkit.Produce(t, brokers, identityTopic, "k-garbage", garbage)
@@ -81,7 +81,7 @@ func TestPoisonReferralRecordToDLQ(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	e := newEnv(t)
 	e.mustRegister(t, "user-wait", "C")
-	runConsumer(t, brokers, "team-promotion.new-user.test-referral", referralTopic, referralDLQ, consumer.NewReferralHandler(e.pool, e.cfg))
+	runConsumer(t, brokers, "promotion.new-user.test-referral", referralTopic, referralDLQ, consumer.NewReferralHandler(e.pool, e.cfg))
 
 	garbage := []byte{0xff, 0xff, 0xff, 0x01}
 	testkit.Produce(t, brokers, referralTopic, "k-garbage", rawEnvelope(t, "bad-a", typeAttributed, garbage))

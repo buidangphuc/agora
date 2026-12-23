@@ -1,9 +1,9 @@
 """Binds journeys/post_purchase_chat_rma_journey.feature to its step definitions.
 
 The journey runs against the real stack. The notification scenarios depend on
-the notify-chat-and-shipment change: team-chat publishes ChatMessage (with
+the notify-chat-and-shipment change: chat publishes ChatMessage (with
 recipient_id) to chat.events and the order service writes OrderShipped to order.events;
-team-notification consumes both and creates the CHAT / ORDER notifications for
+notification consumes both and creates the CHAT / ORDER notifications for
 the right user, honouring the user's notification preferences.
 """
 

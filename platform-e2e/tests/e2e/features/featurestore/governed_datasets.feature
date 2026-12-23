@@ -1,7 +1,7 @@
 @analytics @batch @recsys
 Feature: The ALS training dataset is governed, point in time, and traceable from the model
   `python -m featurestore dataset` builds als_interactions@v1 from the Parquet exports of
-  team-analytics as of AS_OF, into <offline dir>/datasets/als_interactions/v1 with a manifest. The
+  analytics as of AS_OF, into <offline dir>/datasets/als_interactions/v1 with a manifest. The
   recsys ALS job trains only from such a dataset and records it in the model's parameters.dataset.
   Both jobs run here as the real images on the stack network.
   (featurestore-datasets / governed-datasets)

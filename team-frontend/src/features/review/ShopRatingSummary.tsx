@@ -3,7 +3,7 @@ import type { ViewShopRatingSummary } from "@/lib/gateway/reviews";
 
 /**
  * Compact shop rating rollup (average + count) sourced from
- * GetShopRatingSummary on team-engagement. Presentational: the caller
+ * GetShopRatingSummary on engagement. Presentational: the caller
  * server-fetches and passes the summary in. A shop with no reviews shows
  * "Chưa có đánh giá" (never an invented 0.0 / 5.0 or 5.0 / 5.0).
  */

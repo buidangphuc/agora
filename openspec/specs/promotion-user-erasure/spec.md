@@ -5,9 +5,9 @@ TBD - created by archiving change commerce-user-erasure. Update Purpose after ar
 
 ## Requirements
 
-### Requirement: team-promotion releases a user's vouchers and state on UserErased
+### Requirement: promotion releases a user's vouchers and state on UserErased
 
-On `identity.events/UserErased` team-promotion SHALL, in one transaction and keyed only by the event's `user_id`,
+On `identity.events/UserErased` `promotion` SHALL, in one transaction and keyed only by the event's `user_id`,
 deactivate every voucher whose `owner_user_id` is the user (setting `active` false and `deactivated_at`) and delete
 the user's `new_user_voucher_state` row. It SHALL keep voucher reservations and redemptions with buyer id and
 discount amount, and all vouchers not owned by the user. It SHALL consume with its own consumer group, SHALL write

@@ -4,10 +4,10 @@ Two shapes:
   * subscribe / list / unsubscribe driven through the real UI (toggle on the
     listing page, subscription row on the notifications center);
   * end-to-end alert *delivery* — subscribe, the seller changes price/stock via
-    the gateway (team-domain emits a listing event), then the notification should
+    the gateway (listing emits a listing event), then the notification should
     appear after async propagation (bounded poll).
 
-Alert subscriptions and notifications are owned per user (team-notification
+Alert subscriptions and notifications are owned per user (notification
 resolves the owner from the gateway-forwarded principal, ADR-0003), so every
 call here is made with the acting buyer's own token. Each scenario registers a
 fresh buyer, which gives it a private inbox and keeps it parallel-safe.
@@ -280,8 +280,8 @@ def notification_appears(world: World, kind: str) -> None:
     found = _poll_for_notification(world, kind, listing_id, _DELIVERY_POLL_SECONDS)
     assert found, (
         f"no {kind} notification for listing {listing_id} within "
-        f"{_DELIVERY_POLL_SECONDS}s — check the team-domain outbox relayed the listing's "
-        f"ListingChanged events in order and team-notification consumed them"
+        f"{_DELIVERY_POLL_SECONDS}s — check the listing outbox relayed the listing's "
+        f"ListingChanged events in order and notification consumed them"
     )
     world.navigate_to(PageName.NOTIFICATIONS)
     page: NotificationsPage = world.get_page(PageName.NOTIFICATIONS)  # type: ignore[assignment]

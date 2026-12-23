@@ -9,7 +9,7 @@ import {
 } from "./CockpitView";
 
 // Every figure on this page comes from the gateway's GET /api/admin/metrics
-// (Prometheus telemetry, team-analytics order facts, Jaeger traces). The first
+// (Prometheus telemetry, the analytics service order facts, Jaeger traces). The first
 // payload is fetched server-side with the session token and passed in as
 // `initial`; refreshes go through the same-origin route handler, which forwards
 // the token (the browser never holds it). When a source has no data the widget

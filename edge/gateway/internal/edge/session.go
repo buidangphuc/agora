@@ -10,7 +10,7 @@ import (
 )
 
 // SessionForwarder implements the Connect SessionServiceHandler by forwarding to
-// the upstream team-identity gRPC service (same endpoint as AuthService).
+// the upstream the identity service gRPC service (same endpoint as AuthService).
 type SessionForwarder struct {
 	identityv1connect.UnimplementedSessionServiceHandler
 	client identityv1.SessionServiceClient

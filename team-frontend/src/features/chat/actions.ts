@@ -98,7 +98,7 @@ export async function fetchThreadMessagesAction(threadId: string) {
   return await getThreadMessages(threadId);
 }
 
-/** Server Action: full-text message search through the gateway (team-chat). */
+/** Server Action: full-text message search through the gateway (chat). */
 export async function searchMessagesAction(query: string) {
   return await searchMessages(query);
 }

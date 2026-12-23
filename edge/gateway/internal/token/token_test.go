@@ -29,7 +29,7 @@ type testJWK struct {
 	E   string `json:"e"`
 }
 
-// jwksServer serves a mutable JWKS document (mirrors team-identity's publisher)
+// jwksServer serves a mutable JWKS document (mirrors the identity service's publisher)
 // so the verifier exercises its real HTTP fetch/parse/cache path.
 type jwksServer struct {
 	mu   sync.Mutex
@@ -69,7 +69,7 @@ func (js *jwksServer) url() string { return js.srv.URL }
 
 func (js *jwksServer) close() { js.srv.Close() }
 
-// signRS256 mints a token with the given key + kid, as team-identity would.
+// signRS256 mints a token with the given key + kid, as the identity service would.
 func signRS256(t *testing.T, key *rsa.PrivateKey, kid, subject string) string {
 	t.Helper()
 	claims := &token.Claims{

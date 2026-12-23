@@ -57,7 +57,7 @@ export interface CockpitData {
   services: ServiceHealth[] | null;
   recent_orders: RecentOrder[] | null;
   recent_traces: TraceSummary[] | null;
-  /** Null when team-analytics cannot be reached (or an older gateway). */
+  /** Null when analytics cannot be reached (or an older gateway). */
   tracking_quality?: TrackingQuality | null;
 }
 
@@ -223,7 +223,7 @@ export function CockpitView({
           </div>
           {typeof data?.total_orders_24h !== "number" && (
             <div className="mt-2 text-sm text-text-secondary">
-              Chưa có dữ liệu (team-analytics chưa khả dụng)
+              Chưa có dữ liệu (analytics chưa khả dụng)
             </div>
           )}
         </Card>
@@ -238,7 +238,7 @@ export function CockpitView({
           </div>
           {typeof data?.total_revenue_24h !== "number" && (
             <div className="mt-2 text-sm text-text-secondary">
-              Chưa có dữ liệu (team-analytics chưa khả dụng)
+              Chưa có dữ liệu (analytics chưa khả dụng)
             </div>
           )}
         </Card>
@@ -403,7 +403,7 @@ export function CockpitView({
                 <code className="font-mono text-text-primary">
                   order.events
                 </code>{" "}
-                → team-analytics (làm mới mỗi {pollMs / 1000}s)
+                → analytics (làm mới mỗi {pollMs / 1000}s)
               </span>
             </CardFooter>
           </Card>
@@ -419,7 +419,7 @@ export function CockpitView({
               Distributed Traces Inspection (W3C TraceContext)
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              Trace gần đây của team-gateway (1 giờ qua) từ Jaeger.
+              Trace gần đây của gateway (1 giờ qua) từ Jaeger.
             </p>
           </div>
         </CardHeader>
@@ -453,14 +453,14 @@ export function CockpitView({
           )}
 
           <Link
-            href={`${JAEGER_URL}/search?service=team-gateway`}
+            href={`${JAEGER_URL}/search?service=gateway`}
             target="_blank"
             rel="noreferrer"
             variant="secondary"
             size="sm"
             fullWidth="mobile"
           >
-            Trace của team-gateway trên Jaeger ↗
+            Trace của gateway trên Jaeger ↗
           </Link>
 
           {traces.length === 0 && (

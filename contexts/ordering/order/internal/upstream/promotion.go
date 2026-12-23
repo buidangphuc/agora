@@ -11,7 +11,7 @@ import (
 )
 
 // servicePromotionClient marks exactly the three saga RPCs AsService with the
-// scope promotion.reserve (team-promotion gates Commit/ReleaseReservation, and the
+// scope promotion.reserve (the promotion service gates Commit/ReleaseReservation, and the
 // service path of ValidateAndReserve, on it). Every other VoucherService RPC is
 // left untouched so a forwarded buyer principal is never replaced.
 type servicePromotionClient struct {

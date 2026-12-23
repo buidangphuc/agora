@@ -30,7 +30,7 @@ type CartService struct {
 	flash        FlashSaleClient
 }
 
-// FlashSaleClient is the read side of team-promotion's FlashSaleService that the
+// FlashSaleClient is the read side of the promotion service's FlashSaleService that the
 // cart needs to price a line at the active flash sale price.
 type FlashSaleClient interface {
 	GetActiveFlashSale(ctx context.Context, in *promotionv1.GetActiveFlashSaleRequest, opts ...grpc.CallOption) (*promotionv1.GetActiveFlashSaleResponse, error)

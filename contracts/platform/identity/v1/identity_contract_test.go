@@ -143,7 +143,7 @@ func TestConsentLookupUnspecifiedDocumented(t *testing.T) {
 // Scenario: Consent scope documented
 func TestConsentLookupScopeDocumented(t *testing.T) {
 	c := icConsentComment(t)
-	tcCheck(t, "GetUserConsent", c, "consent.read", "service-team-eval")
+	tcCheck(t, "GetUserConsent", c, "consent.read", "service-eval")
 	if strings.Contains(c, "identity.read") {
 		t.Errorf("GetUserConsent comment must not name identity.read; got:\n%s", c)
 	}

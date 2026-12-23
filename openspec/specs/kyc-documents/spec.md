@@ -143,12 +143,12 @@ rejecting and an empty `reason_code` when approving, and SHALL record it in the 
 #### Scenario: Payment service reads any seller's status
 - **WHEN** a service principal with scope `verification.read` calls `GetVerificationStatus` for a seller's `user_id`
 - **THEN** the response carries that seller's status and an empty `reject_reason_code`
-- **VERIFIED BY**: team-verification `internal/rpc` `TestGetVerificationStatusServiceWithScopeReadsAnyUser`
+- **VERIFIED BY**: `verification` `internal/rpc` `TestGetVerificationStatusServiceWithScopeReadsAnyUser`
 
 #### Scenario: Service principal without the scope is refused
 - **WHEN** a service principal lacking `verification.read` calls `GetVerificationStatus` for another user
 - **THEN** the call fails `PERMISSION_DENIED`
-- **VERIFIED BY**: team-verification `internal/rpc` `TestGetVerificationStatusServiceWithoutScopeDenied`
+- **VERIFIED BY**: `verification` `internal/rpc` `TestGetVerificationStatusServiceWithoutScopeDenied`
 
 #### Scenario: Reviewer cannot review their own submission
 - **WHEN** an admin who submitted KYC calls `ReviewKyc` on their own submission
@@ -237,10 +237,10 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 
 ### Requirement: Retention and erasure of KYC documents
 
-team-verification SHALL delete the stored documents of a REJECTED submission 90 days after its rejection and of a superseded
+`verification` SHALL delete the stored documents of a REJECTED submission 90 days after its rejection and of a superseded
 submission 90 days after its supersession, keep VERIFIED unsuperseded documents while the account exists, and on
 `identity.events/UserErased` SHALL delete all objects and rows of that user idempotently, with own consumer group and DLQ
-`identity.events.team-verification.dlq`.
+`identity.events.verification.dlq`.
 
 #### Scenario: Rejected documents are deleted after 90 days
 - **WHEN** the sweeper runs on a submission rejected 91 days ago
@@ -260,7 +260,7 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 #### Scenario: Object delete failure is retried
 - **WHEN** the sweeper cannot delete an object from storage
 - **THEN** the row is not marked deleted and the next run deletes it
-- **VERIFIED BY**: team-verification `internal/retention` `TestSweeperRetriesFailedObjectDelete`
+- **VERIFIED BY**: `verification` `internal/retention` `TestSweeperRetriesFailedObjectDelete`
 
 #### Scenario: UserErased removes the user's KYC data
 - **WHEN** `UserErased` for a seller with a verified and a rejected submission is consumed
@@ -269,7 +269,7 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 
 #### Scenario: Duplicate UserErased is harmless
 - **WHEN** the same `UserErased` event is delivered twice
-- **THEN** the second delivery succeeds without error and the DLQ `identity.events.team-verification.dlq` has 0 messages
+- **THEN** the second delivery succeeds without error and the DLQ `identity.events.verification.dlq` has 0 messages
 - **VERIFIED BY**: `contexts/identity/verification/internal/app/app_test.go` `TestRunAppliesDuplicateUserErasedWithoutDeadLettering`, `contexts/identity/verification/internal/events/user_erased_test.go` `TestScenarioDuplicateUserErasedIsHarmless`
 
 #### Scenario: Erasure of one user leaves others untouched
@@ -279,12 +279,12 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 
 #### Scenario: Storage outage sends the event to retry then DLQ
 - **WHEN** MinIO is unavailable while `UserErased` is consumed and stays unavailable past the retry limit
-- **THEN** the event lands on `identity.events.team-verification.dlq` and no database row of that user was deleted before the object delete succeeded
-- **VERIFIED BY**: team-verification `internal/events` `TestUserErasedStorageOutageRetriesThenDLQ`
+- **THEN** the event lands on `identity.events.verification.dlq` and no database row of that user was deleted before the object delete succeeded
+- **VERIFIED BY**: `verification` `internal/events` `TestUserErasedStorageOutageRetriesThenDLQ`
 
 ### Requirement: Gateway exposes the new RPCs with the right policy
 
-team-gateway SHALL forward `CreateKycUploadUrl`, `ListKycSubmissions`, `GetKycDocumentUrl` and `GetPublicBadges` to team-verification,
+`gateway` SHALL forward `CreateKycUploadUrl`, `ListKycSubmissions`, `GetKycDocumentUrl` and `GetPublicBadges` to `verification`,
 SHALL require the `admin` scope at the edge for `ListKycSubmissions` and `GetKycDocumentUrl`, and SHALL allow `GetPublicBadges` without a token.
 
 #### Scenario: Anonymous public badge call succeeds through the gateway
@@ -294,7 +294,7 @@ SHALL require the `admin` scope at the edge for `ListKycSubmissions` and `GetKyc
 
 #### Scenario: Admin-only RPCs refuse non-admins at the edge
 - **WHEN** a seller token calls `ListKycSubmissions` through the gateway
-- **THEN** the gateway returns 403 and team-verification receives no call
+- **THEN** the gateway returns 403 and `verification` receives no call
 - **VERIFIED BY**: `edge/gateway/internal/edge/verification_kyc_edge_test.go` `TestScenarioAdminOnlyRPCsRefuseNonAdminsAtTheEdge`
 
 #### Scenario: Unauthenticated upload URL request is refused at the edge
@@ -304,34 +304,34 @@ SHALL require the `admin` scope at the edge for `ListKycSubmissions` and `GetKyc
 
 ### Requirement: Abandoned upload grants are swept
 
-The team-verification retention sweeper SHALL, on every tick, delete every upload grant with `used_at IS NULL` whose `expires_at` is more than 1 hour in the past: the stored object first, then the grant row. An object that is already absent SHALL count as deleted. When the object delete fails the grant row SHALL be kept and retried on the next tick. A grant with `used_at` set, and a grant expired 1 hour or less ago, SHALL NOT be touched. The sweep SHALL delete the row only while `used_at IS NULL`, so a concurrent submission that uses the grant keeps it.
+The `verification` retention sweeper SHALL, on every tick, delete every upload grant with `used_at IS NULL` whose `expires_at` is more than 1 hour in the past: the stored object first, then the grant row. An object that is already absent SHALL count as deleted. When the object delete fails the grant row SHALL be kept and retried on the next tick. A grant with `used_at` set, and a grant expired 1 hour or less ago, SHALL NOT be touched. The sweep SHALL delete the row only while `used_at IS NULL`, so a concurrent submission that uses the grant keeps it.
 
 #### Scenario: An expired unsubmitted grant and its object are removed
 - **WHEN** a grant was issued, its object uploaded, never submitted, and the sweeper runs 2 hours after its expiry
 - **THEN** the object no longer exists in the bucket and the grant row is gone
-- **VERIFIED BY**: team-verification `internal/retention` `TestSweepsAbandonedGrantAndObject`
+- **VERIFIED BY**: `verification` `internal/retention` `TestSweepsAbandonedGrantAndObject`
 
 #### Scenario: A grant expired less than an hour ago is kept
 - **WHEN** the sweeper runs 59 minutes after the grant expired
 - **THEN** the grant row and object still exist
-- **VERIFIED BY**: team-verification `internal/retention` `TestAbandonedGrantInsideMarginKept`
+- **VERIFIED BY**: `verification` `internal/retention` `TestAbandonedGrantInsideMarginKept`
 
 #### Scenario: A submitted grant is never swept
 - **WHEN** a grant with `used_at` set is older than 1 day and the sweeper runs
 - **THEN** its row and object still exist
-- **VERIFIED BY**: team-verification `internal/retention` `TestUsedGrantNeverSwept`
+- **VERIFIED BY**: `verification` `internal/retention` `TestUsedGrantNeverSwept`
 
 #### Scenario: Object delete failure keeps the row and is retried
 - **WHEN** the storage delete fails for an abandoned grant
 - **THEN** the grant row remains and the next sweep deletes object and row
-- **VERIFIED BY**: team-verification `internal/retention` `TestAbandonedGrantRetriedAfterStorageFailure`
+- **VERIFIED BY**: `verification` `internal/retention` `TestAbandonedGrantRetriedAfterStorageFailure`
 
 #### Scenario: A grant whose object was never uploaded is removed
 - **WHEN** an expired unsubmitted grant has no object in the bucket
 - **THEN** the sweep succeeds and the grant row is gone
-- **VERIFIED BY**: team-verification `internal/retention` `TestAbandonedGrantWithoutObjectRemoved`
+- **VERIFIED BY**: `verification` `internal/retention` `TestAbandonedGrantWithoutObjectRemoved`
 
 #### Scenario: A grant used during the sweep survives
 - **WHEN** a submission marks the grant used between the sweeper's selection and its row delete
 - **THEN** the grant row is not deleted
-- **VERIFIED BY**: team-verification `internal/store` `TestDeleteAbandonedGrantSkipsUsed`
+- **VERIFIED BY**: `verification` `internal/store` `TestDeleteAbandonedGrantSkipsUsed`

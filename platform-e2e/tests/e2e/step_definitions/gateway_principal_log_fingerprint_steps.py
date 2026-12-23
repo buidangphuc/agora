@@ -1,7 +1,7 @@
 """Gateway principal log fingerprint steps (gateway-principal-log-fingerprint).
 
 Requests are made over plain Connect JSON with a fresh X-Request-Id; the matching
-`edge.request` line is read back from the team-gateway container log (`docker logs`).
+`edge.request` line is read back from the gateway container log (`docker logs`).
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 /**
- * Server-only gateway module for team-promotion (VoucherService + FlashSaleService),
+ * Server-only gateway module for promotion (VoucherService + FlashSaleService),
  * reached — like every other domain — ONLY through the gateway (ARCHITECTURE Rule 1).
  * A per-request client is built from the caller's httpOnly `session` cookie, mirroring
  * orders.ts / cart.ts. No business logic lives here: discounts are computed by
- * team-promotion; this module just forwards and maps proto → plain view types.
+ * promotion; this module just forwards and maps proto → plain view types.
  */
 import "server-only";
 

@@ -206,7 +206,7 @@ p90 477 h. `metrics.py` reports against it.
 An AI-first marketplace (Shopee-like). `platform-core` owns the gRPC contract, infrastructure
 and ADRs; each service (`team-*` or `contexts/<context>/<unit>`) owns its own database and belongs to one of ten bounded contexts
 ([context map](platform-core/docs/CONTEXT_MAP.md)).
-Browsers reach services only through `team-gateway`. Write-side services publish Kafka events
+Browsers reach services only through `gateway`. Write-side services publish Kafka events
 through a transactional outbox, and read-side services build projections (CQRS). The AI side is
 a RAG assistant plus an ALS recommender trained offline from tracked events. Deployment is
 local GitOps: kind + ArgoCD + Argo Rollouts, fed from a local Gitea (`deploy/`, `platform-gitops/`).

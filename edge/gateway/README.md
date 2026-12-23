@@ -1,4 +1,4 @@
-# team-gateway
+# gateway
 
 The single edge of the Agora marketplace. It serves the platform contracts over **Connect**
 (gRPC, gRPC-web and JSON over HTTP/1.1, plus HTTP/2 cleartext via h2c) on `:8080`, verifies the
@@ -20,33 +20,33 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 
 | Contract service(s) | Upstream (env var) |
 |---|---|
-| identity `AuthService`, `AddressService`, `SessionService`, `AccountAdminService`, `PrivacyService` | team-identity (`UPSTREAM_IDENTITY_ADDR`) |
-| listing `ListingService` | team-domain (`UPSTREAM_LISTING_ADDR`) |
-| search `SearchService` | team-search (`UPSTREAM_SEARCH_ADDR`) |
-| engagement `EngagementService` | team-engagement (`UPSTREAM_ENGAGEMENT_ADDR`) |
+| identity `AuthService`, `AddressService`, `SessionService`, `AccountAdminService`, `PrivacyService` | `identity` (`UPSTREAM_IDENTITY_ADDR`) |
+| listing `ListingService` | `listing` (`UPSTREAM_LISTING_ADDR`) |
+| search `SearchService` | `search` (`UPSTREAM_SEARCH_ADDR`) |
+| engagement `EngagementService` | `engagement` (`UPSTREAM_ENGAGEMENT_ADDR`) |
 | order `CartService` (including `AddBundleToCart`, authenticated callers only), `OrderService` | `order` (`UPSTREAM_ORDER_ADDR`) |
-| payment `PaymentService` | team-payment (`UPSTREAM_PAYMENT_ADDR`) |
-| chat `ChatService` | team-chat (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to team-ai (`UPSTREAM_AI_ADDR`) |
+| payment `PaymentService` | `payment` (`UPSTREAM_PAYMENT_ADDR`) |
+| chat `ChatService` | `chat` (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to team-ai (`UPSTREAM_AI_ADDR`) |
 | ai `AIService` | team-ai (`UPSTREAM_AI_ADDR`) |
 | recommendation `RecommendationService` | team-ai (`UPSTREAM_RECOMMENDATION_ADDR`) |
-| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService` | team-promotion (`UPSTREAM_PROMOTION_ADDR`) |
-| notification `NotificationService` | team-notification (`UPSTREAM_NOTIFICATION_ADDR`) |
-| analytics `AnalyticsQueryService` | team-analytics (`UPSTREAM_ANALYTICS_ADDR`) |
-| referral `ReferralService`, sharing `SharingService` | team-referral (`UPSTREAM_REFERRAL_ADDR`) |
-| verification / audit | team-verification / `audit` (`UPSTREAM_*_ADDR`) |
-| eval `LabelingService`, `EvalAdminService`, `FeedbackService` | team-eval (`UPSTREAM_EVAL_ADDR`) |
+| promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
+| notification `NotificationService` | `notification` (`UPSTREAM_NOTIFICATION_ADDR`) |
+| analytics `AnalyticsQueryService` | `analytics` (`UPSTREAM_ANALYTICS_ADDR`) |
+| referral `ReferralService`, sharing `SharingService` | `referral` (`UPSTREAM_REFERRAL_ADDR`) |
+| verification / audit | `verification` / `audit` (`UPSTREAM_*_ADDR`) |
+| eval `LabelingService`, `EvalAdminService`, `FeedbackService` | `eval` (`UPSTREAM_EVAL_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:187`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
 
-`SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to team-promotion (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
+`SubscriptionService.GetMySubscription` (read) and `CancelSubscription` (write) are forwarded to `promotion` (`internal/edge/promotion_subscription.go:72`, `:91`); the edge rejects an anonymous or missing principal with `Unauthenticated` before calling upstream (`requireAuthenticated`, `internal/edge/promotion.go:30`).
 
-`PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in team-payment by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls team-payment.
+`PaymentService.ChargeSellerFee` is not forwarded: it is service-to-service only (built in `payment` by payment-seller-fee-charge), the mux mounts `http.NotFoundHandler` on its procedure path (`internal/edge/server.go`), so the edge answers HTTP 404 as not routed and never calls `payment`.
 
-Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenticated principal with its scope before any upstream call (`requireScope`, `internal/edge/eval.go:19`; anonymous gets `UNAUTHENTICATED`, a missing scope `PERMISSION_DENIED`): `LabelingService` `NextTask` / `SubmitLabel` need `eval.label`, `EvalAdminService` `CreateBatch`, `GetBatchReport`, `ListLabelerStats`, `GetJudgeAgreement`, `ListReviewItems` and `ResolveReviewItem` need `eval.admin`, `FeedbackService.RecordAssistantFeedback` needs `ai:use`. `NextTask`, `SubmitLabel`, `CreateBatch`, `ResolveReviewItem` and `RecordAssistantFeedback` are writes (never retried); the other admin RPCs are reads. `EvalAdminService.RecordEvalRun` is not forwarded: `EvalAdminForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only). The principal headers are rebuilt from the verified token, so a client cannot claim a `service-*` principal. When `UPSTREAM_EVAL_ADDR` names no reachable team-eval, eval calls fail `Unavailable` and other routes keep working.
+Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenticated principal with its scope before any upstream call (`requireScope`, `internal/edge/eval.go:19`; anonymous gets `UNAUTHENTICATED`, a missing scope `PERMISSION_DENIED`): `LabelingService` `NextTask` / `SubmitLabel` need `eval.label`, `EvalAdminService` `CreateBatch`, `GetBatchReport`, `ListLabelerStats`, `GetJudgeAgreement`, `ListReviewItems` and `ResolveReviewItem` need `eval.admin`, `FeedbackService.RecordAssistantFeedback` needs `ai:use`. `NextTask`, `SubmitLabel`, `CreateBatch`, `ResolveReviewItem` and `RecordAssistantFeedback` are writes (never retried); the other admin RPCs are reads. `EvalAdminService.RecordEvalRun` is not forwarded: `EvalAdminForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only). The principal headers are rebuilt from the verified token, so a client cannot claim a `service-*` principal. When `UPSTREAM_EVAL_ADDR` names no reachable `eval`, eval calls fail `Unavailable` and other routes keep working.
 
-`AccountAdminService.CreateLabeler` needs the `admin` scope at the edge and is forwarded to team-identity as a write, never retried (`internal/edge/accountadmin.go:62`).
+`AccountAdminService.CreateLabeler` needs the `admin` scope at the edge and is forwarded to `identity` as a write, never retried (`internal/edge/accountadmin.go:62`).
 
-`SearchService.GetListingStock` is not forwarded: `SearchForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only, team-ai calls team-search directly).
+`SearchService.GetListingStock` is not forwarded: `SearchForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only, team-ai calls `search` directly).
 
 `RecommendationService.Recommend` rejects more than 50 `context_listing_ids` with `INVALID_ARGUMENT` before any upstream call (no truncation).
 
@@ -55,7 +55,7 @@ Upstream calls get a deadline (`CALL_TIMEOUT_SECONDS`). Idempotent reads (`callR
 the matching Connect codes. An upstream `Unavailable` keeps its first `ErrorInfo` detail (domain, reason)
 behind the sanitized message, and every client-meaningful code (for example `RESOURCE_EXHAUSTED` with
 `contexts/catalog/listing/PLAN_LISTING_LIMIT`) keeps its first `ErrorInfo` next to the upstream message (`internal/edge/forward.go`); the promotion forwarders add `promotion.platform/PROMOTION_UNAVAILABLE`
-when the upstream sent none (`internal/edge/promotion.go`). The seller RPCs `FlashSaleService` `ListMyCampaigns` / `CancelMyCampaign` and `VoucherService` `ListMyShopVouchers` / `DeactivateMyShopVoucher` are forwarded for any authenticated principal (`UNAUTHENTICATED` for anonymous) with no edge scope gate; team-promotion enforces `listing.write` and ownership.
+when the upstream sent none (`internal/edge/promotion.go`). The seller RPCs `FlashSaleService` `ListMyCampaigns` / `CancelMyCampaign` and `VoucherService` `ListMyShopVouchers` / `DeactivateMyShopVoucher` are forwarded for any authenticated principal (`UNAUTHENTICATED` for anonymous) with no edge scope gate; `promotion` enforces `listing.write` and ownership.
 `VoucherService.ListMyVouchers` needs any authenticated principal (no scope; `UNAUTHENTICATED` for anonymous) and is forwarded with the verified principal. `OrderService.HasCompletedOrder` is an internal RPC and is not routed (`501`).
 
 Identity `AuthService` extras at the edge (`internal/edge/auth.go`): `CreateHandoffCode` needs an
@@ -104,7 +104,7 @@ With N replicas the effective limit is N times higher (TODO ADR-0010).
 | `GET /healthz` | none | `200 ok` |
 | `POST /api/track` | none; principal resolved from the `Authorization` bearer or the `session` cookie, anonymous if absent or invalid | Accepts one beacon object or an array of up to 100 (body capped at 64 KiB, `413` above). Each beacon is validated on its own: an unknown `type`, an `ai_interaction` whose properties are not exactly `surface` and `action` from their closed sets, or an over-long field drops only that beacon. A malformed body, an empty batch, or a batch with no valid beacon gets `400`. Otherwise each valid beacon becomes a `TrackingEvent` and the response is `202` with `{accepted, dropped}`, even if the Kafka produce fails (logged). Accepted types (`beaconEventTypes`, `collector.go`): browse and commerce `view`, `click`, `add_to_cart`, `impression`, `remove_from_cart`, `begin_checkout`, `apply_promotion`, `search_filter`, `favorite`, `share`, `view_cart`, `add_shipping_info`, `add_payment_info`, `purchase`; activation and loop `sign_up`, `login`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `ai_interaction`; GA4 aliases `view_item`, `select_item`, `view_item_list`. Consent: the `agora_consent` cookie (`v=1&a=0|1&m=0|1&p=0|1&ts=<epoch>`, parsed in `consent_cookie.go`) is stamped on every event. A missing or malformed cookie means all denied (version 0). Only `a=1` keeps `gaClientId`. Nothing is dropped for denied consent. |
 | `GET /api/events/live?room=<room>` (SSE) | Per room, see below. A browser `EventSource` cannot set headers, so the `session` cookie is honored when `Authorization` is absent. | Charges the per-identity bucket on open (`429` when empty, no room created), echoes `X-Request-Id` and writes one `edge.request` line when the connection ends. Sends a `connected` event, then a heartbeat every 15 s, then any message broadcast to the room (nothing broadcasts yet, see Known gaps). The handler sets no CORS headers (no wildcard); CORS comes from the gateway-wide `CORS_ORIGINS` middleware. |
-| `GET /api/admin/metrics` (cockpit) | Bearer only. No token or anonymous: `401`. Invalid token: `401`. No `admin` scope: `403`. All checked before any upstream call. | Shapes a fixed payload from three sources, fetched concurrently: Prometheus (fixed PromQL set, `PROMETHEUS_URL`), team-analytics admin RPCs (24 h order total, revenue, recent paid orders) and Jaeger (recent traces, fixed query: service `team-gateway`, last 1 h, limit 5, 2 s timeout). The browser supplies no query. A missing or unreachable source yields `null` figures, `prometheus_available=false` or empty `recent_orders` / `recent_traces`, never fabricated values. |
+| `GET /api/admin/metrics` (cockpit) | Bearer only. No token or anonymous: `401`. Invalid token: `401`. No `admin` scope: `403`. All checked before any upstream call. | Shapes a fixed payload from three sources, fetched concurrently: Prometheus (fixed PromQL set, `PROMETHEUS_URL`), `analytics` admin RPCs (24 h order total, revenue, recent paid orders) and Jaeger (recent traces, fixed query: service `gateway`, last 1 h, limit 5, 2 s timeout). The browser supplies no query. A missing or unreachable source yields `null` figures, `prometheus_available=false` or empty `recent_orders` / `recent_traces`, never fabricated values. |
 
 SSE room rules (`SSEHandler.authorizeRoom`, `realtime.go`):
 
@@ -120,7 +120,7 @@ An invalid or expired token gets `401`; an anonymous caller on a protected room 
 
 ### Consumes
 
-The upstream gRPC services above, team-identity's JWKS over HTTP (`JWKS_URL`), Prometheus and
+The upstream gRPC services above, `identity`'s JWKS over HTTP (`JWKS_URL`), Prometheus and
 Jaeger for the cockpit, and `identity.events` (below).
 
 ## Events
@@ -183,18 +183,18 @@ is not covered by that gate.
 | `UPSTREAM_RECOMMENDATION_ADDR` | `localhost:50060` | team-ai |
 | `UPSTREAM_PROMOTION_ADDR` | `localhost:50061` | |
 | `UPSTREAM_NOTIFICATION_ADDR` | `localhost:50058` | |
-| `UPSTREAM_ANALYTICS_ADDR` | `team-analytics-svc:50059` | |
-| `UPSTREAM_REFERRAL_ADDR` | `team-referral-svc:50062` | |
-| `UPSTREAM_VERIFICATION_ADDR` | `team-verification-svc:50064` | |
+| `UPSTREAM_ANALYTICS_ADDR` | `analytics:50059` | |
+| `UPSTREAM_REFERRAL_ADDR` | `referral:50062` | |
+| `UPSTREAM_VERIFICATION_ADDR` | `verification:50064` | |
 | `UPSTREAM_AUDIT_ADDR` | `audit:50066` | |
-| `UPSTREAM_EVAL_ADDR` | none, **required** | team-eval; empty fails startup (`.env.example` uses `team-eval-svc:50067`, the root compose file `team-eval:50067`) |
+| `UPSTREAM_EVAL_ADDR` | none, **required** | `eval`; empty fails startup (`.env.example` uses `eval:50067`, the root compose file `eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
 | `TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST` | `5` / `20` | `/api/track` bucket per user or IP |
 | `AI_CALL_TIMEOUT_SECONDS` | `30` | Single-attempt deadline of the four AI generation RPCs |
 | `STREAM_MAX_REQUEST_BYTES` | `16384` | Max `StreamChat` request message |
 | `STREAM_REVOCATION_CHECK_SECONDS` | `5` | How often an open stream re-checks its session against the revocation denylist; a revoked session or expired token ends it with `unauthenticated` (also an authenticated `/api/events/live` SSE room: final `event: unauthenticated`, then close) |
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; refused when `ENV` is staging/production |
-| `JWKS_URL` | none, **required** | team-identity `/.well-known/jwks.json` (`.env.example` uses `http://localhost:50063/...`) |
+| `JWKS_URL` | none, **required** | `identity` `/.well-known/jwks.json` (`.env.example` uses `http://localhost:50063/...`) |
 | `JWKS_CACHE_TTL` | `300` | Seconds, must be > 0. Also refreshed on an unknown `kid` (at most once per 10 s). Refreshes are single-flight; a stale cache serves a cached `kid` at once and refreshes in the background; a failed fetch is not retried for 10 s. |
 | `PUBLIC_SCOPES` | `listing.read,search:read` | Scopes of anonymous callers (comma-separated) |
 | `RATE_LIMIT_RPS` | `20` | Per principal or per IP |
@@ -211,7 +211,7 @@ is not covered by that gate.
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Revocation source |
 | `OTEL_ENABLED` | `false` | Tracer and meter providers; also needed for the gRPC RED metrics and revocation gauges |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (`.env.example` sets `http://localhost:4317`) | |
-| `OTEL_SERVICE_NAME` | `team-gateway` | |
+| `OTEL_SERVICE_NAME` | `gateway` | |
 | `LOG_KEY_FP_SECRET` | empty (`.env.example` sets a local value) | HMAC key for the principal fingerprints in logs. Seeded from Vault in gitops, never a literal. |
 
 The root compose file sets `TRUSTED_PROXIES=team-frontend-svc,team-frontend-seller-svc,team-frontend-admin-svc` (the three Next apps), `KAFKA_BROKERS=redpanda:9092` and `RATE_LIMIT_RPS=1000` (burst 2000).
@@ -219,10 +219,10 @@ The root compose file sets `TRUSTED_PROXIES=team-frontend-svc,team-frontend-sell
 ## Run locally
 
 Root compose (from the repo root; the gateway publishes `8080:8080` and fetches JWKS from
-`team-identity-svc:50063`):
+`identity:50063`):
 
 ```bash
-docker compose up -d --build team-gateway
+docker compose up -d --build gateway
 ```
 
 The gateway is not in the `jobs` profile. Generate code before building the image (see Gotchas):

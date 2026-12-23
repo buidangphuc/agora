@@ -1,5 +1,5 @@
 Feature: An SSE connection ends when its token expires or its session is revoked
-  team-gateway authorizes /api/events/live when the connection opens and then watches it: for a
+  gateway authorizes /api/events/live when the connection opens and then watches it: for a
   room that needs a credential it sends one final `unauthenticated` event and closes the
   connection when the token's exp passes, or shortly after the token's session is revoked. Public
   rooms need no credential and are not cut. The revocation scenario runs on a private gateway

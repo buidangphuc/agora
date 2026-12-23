@@ -104,6 +104,6 @@ func TestRecordAdClickRejectsBadBearer(t *testing.T) {
 		t.Fatalf("code = %v (%v), want Unauthenticated", connect.CodeOf(err), err)
 	}
 	if f.spy.calls != 0 {
-		t.Errorf("malformed bearer must not reach team-promotion, got %d calls", f.spy.calls)
+		t.Errorf("malformed bearer must not reach promotion, got %d calls", f.spy.calls)
 	}
 }

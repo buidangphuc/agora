@@ -56,7 +56,7 @@ The service SHALL expose Prometheus metrics `eval_next_task_seconds` (histogram)
 
 ### Requirement: Dashboards read a view-only contract
 
-The migrations (`team-eval-migrate`) SHALL create schema `eval_dash` holding exactly the views `l1_pass_rate`,
+The migrations (`eval-migrate`) SHALL create schema `eval_dash` holding exactly the views `l1_pass_rate`,
 `judge_pass_rate`, `judge_human_agreement`, `labeler_reliability` and `ab_arm_metrics`, and role `eval_ro` (login password from env `EVAL_RO_PASSWORD`, default `eval_ro_local`, read by the migrations) with USAGE on
 schema `eval_dash` and SELECT on those five views only. `eval_ro` SHALL have no privilege on any base table or on any
 other schema, and no INSERT, UPDATE, DELETE, TRUNCATE or DDL privilege. View `labeler_reliability` SHALL expose the
@@ -85,7 +85,7 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 - **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite`
 
 #### Scenario: EO-20 The migrations create the contract
-- **WHEN** `team-eval-migrate` runs on an empty `eval_db`
+- **WHEN** `eval-migrate` runs on an empty `eval_db`
 - **THEN** schema `eval_dash` holds exactly the five named views, role `eval_ro` exists, and re-running the migration succeeds without change
 - **VERIFIED BY**: `contexts/ai/eval/internal/store/grants_test.go` `TestMigrationsCreateContract_EO20`
 
@@ -183,7 +183,7 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 
 #### Scenario: EO-14 A malformed event is rejected without blocking
 - **WHEN** an event cannot be decoded, or a `UserErased` has an empty user_id or event id
-- **THEN** it is parked on `identity.events.team-eval.dlq` without retry, counter `eval_erasure_malformed_total` increases by 1 and the next event is processed
+- **THEN** it is parked on `identity.events.eval.dlq` without retry, counter `eval_erasure_malformed_total` increases by 1 and the next event is processed
 - **VERIFIED BY**: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestMalformedEventIsPermanent_EO14`, `TestUnreadableEventIsPermanentAndCounted_EO14`
 
 #### Scenario: EO-15 An erased labeller loses attribution
@@ -203,11 +203,11 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 
 ### Requirement: The service is deployable and healthy
 
-The service SHALL run as `team-eval-svc` on gRPC port 50067 (gateway upstream key `UPSTREAM_EVAL_ADDR`) behind `team-eval-migrate`, as a non-root user, with Postgres
+The service SHALL run as `eval` on gRPC port 50067 (gateway upstream key `UPSTREAM_EVAL_ADDR`) behind `eval-migrate`, as a non-root user, with Postgres
 `eval_db` owned by role `eval_svc`, and report health through the go-sdk health endpoint.
 
 #### Scenario: EO-16 The service starts after migration
-- **WHEN** the compose stack starts team-eval-migrate then team-eval-svc
+- **WHEN** the compose stack starts eval-migrate then eval
 - **THEN** the health endpoint reports serving and `eval_db` holds the migrated tables
 - **VERIFIED BY**: `contexts/ai/eval/internal/app/app_test.go` `TestServiceStartsAfterMigration_EO16`
 

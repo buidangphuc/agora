@@ -284,7 +284,7 @@ describe("order refusals by reason", () => {
 
   it("a reason of another service is not read as an order reason", async () => {
     vi.mocked(createOrder).mockRejectedValue(
-      refusal("PRICE_CHANGED", Code.FailedPrecondition, "team-payment"),
+      refusal("PRICE_CHANGED", Code.FailedPrecondition, "payment"),
     );
     expect(await checkoutAction(input)).toEqual({ ok: false, error: GENERIC });
   });

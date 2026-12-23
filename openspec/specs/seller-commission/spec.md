@@ -1,13 +1,13 @@
 # seller-commission Specification
 
 ## Purpose
-Defines how team-payment books a commission against the seller when an order settles, returns it proportionally on refunds, keeps commission ledger rows unique and sign-consistent, and lets a seller read gross, commission and net of a settled order.
+Defines how `payment` books a commission against the seller when an order settles, returns it proportionally on refunds, keeps commission ledger rows unique and sign-consistent, and lets a seller read gross, commission and net of a settled order.
 
 ## Requirements
 
 ### Requirement: Settlement books a commission against the seller
 
-When `team-payment` settles an order from an `OrderPaidEvent` that carries the price breakdown, it SHALL append, in the
+When `payment` settles an order from an `OrderPaidEvent` that carries the price breakdown, it SHALL append, in the
 same database transaction as the `ORDER_SETTLEMENT` credit, exactly one `COMMISSION` ledger entry with status
 `COMPLETED` for the credited seller, referencing the payment transaction, of the amount
 `-floor((base x rate_bps + 5000) / 10000)` in integer VND, where `base = items_subtotal - shop_discount_amount` and
@@ -90,7 +90,7 @@ rate applied.
 - **WHEN** a seller or an admin calls any `PaymentService` method through the gateway
 - **THEN** no request message carries a commission amount or rate, and a `COMMISSION` entry exists only for payments
   settled from `order.events`
-- **AND** a direct call to `ChargeSellerFee` with a seller token is denied by `team-gateway` as not routed
+- **AND** a direct call to `ChargeSellerFee` with a seller token is denied by `gateway` as not routed
 - **VERIFIED BY**: `edge/gateway/internal/edge/payment_settlement_test.go` `TestChargeSellerFeeIsNotRoutedAtTheGateway`
 
 #### Scenario: Commission adds at most 5 ms p95 to settlement
@@ -102,7 +102,7 @@ rate applied.
 
 ### Requirement: Refunds return commission proportionally
 
-When a refund of a payment that was credited and charged a commission is applied, `team-payment` SHALL append, in the
+When a refund of a payment that was credited and charged a commission is applied, `payment` SHALL append, in the
 same database transaction as the refund's `REFUND_DEDUCTION`, one `COMMISSION_REVERSAL` ledger entry (positive, status
 `COMPLETED`, for the credited seller) referencing the refund key, of the amount `target - already_reversed`, where
 `target = round_half_up(commission x refunded / paid)`, `refunded` is the payment's cumulative refunded amount after
@@ -191,7 +191,7 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 
 ### Requirement: The ledger store keeps commission rows unique and sign-consistent
 
-The `team-payment` ledger store SHALL refuse a second `COMMISSION` entry for one payment reference, a second
+The `payment` ledger store SHALL refuse a second `COMMISSION` entry for one payment reference, a second
 `COMMISSION_REVERSAL` entry for one refund reference, a `COMMISSION` entry that is not negative, a
 `COMMISSION_REVERSAL` entry that is not positive, and any `COMMISSION` or `COMMISSION_REVERSAL` entry without a
 reference. Entries of the other types SHALL keep their rules.
@@ -199,7 +199,7 @@ reference. Entries of the other types SHALL keep their rules.
 #### Scenario: The store refuses a second commission for one payment
 
 - **WHEN** a second `COMMISSION` row with the reference of an already charged payment is inserted directly into
-  `team-payment`'s database
+  `payment`'s database
 - **THEN** the insert fails with a unique violation and the seller's balance is unchanged
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/schema_pg_test.go` `TestStoreRefusesSecondCommissionForOnePayment`
 
@@ -223,26 +223,26 @@ reference. Entries of the other types SHALL keep their rules.
 
 ### Requirement: The commission rate is configured and validated at startup
 
-`team-payment` SHALL read the commission rate from `COMMISSION_RATE_BPS` (integer basis points, default 500, valid
-0 to 3000, 0 disables commission). Any other value, including a non-integer, SHALL make `team-payment` refuse to start
+`payment` SHALL read the commission rate from `COMMISSION_RATE_BPS` (integer basis points, default 500, valid
+0 to 3000, 0 disables commission). Any other value, including a non-integer, SHALL make `payment` refuse to start
 with an error naming the key. The key SHALL be documented in the README and `.env.example`. A rate change SHALL affect
 only orders settled afterwards.
 
 #### Scenario: An invalid rate refuses to start
 
-- **WHEN** the `team-payment` image is started with `COMMISSION_RATE_BPS=-1`, `3001`, `abc` or `5.5`
+- **WHEN** the `payment` image is started with `COMMISSION_RATE_BPS=-1`, `3001`, `abc` or `5.5`
 - **THEN** each container exits non-zero and its log names `COMMISSION_RATE_BPS`
 - **VERIFIED BY**: `contexts/payment/payment/internal/config/config_test.go` `TestCommissionRateInvalidRefusesStart`
 
 #### Scenario: The boundary rates are accepted
 
-- **WHEN** `team-payment` is started with `COMMISSION_RATE_BPS=0` and with `3000`
+- **WHEN** `payment` is started with `COMMISSION_RATE_BPS=0` and with `3000`
 - **THEN** it starts, and with 3000 an order of items_subtotal 100000 books a `COMMISSION` of -30000
 - **VERIFIED BY**: `contexts/payment/payment/internal/config/config_test.go` `TestCommissionRateBoundariesAccepted`
 
 #### Scenario: A rate change does not alter earlier orders
 
-- **WHEN** an order is settled at 500 bps, `team-payment` is restarted with 1000 bps, and the earlier order is
+- **WHEN** an order is settled at 500 bps, `payment` is restarted with 1000 bps, and the earlier order is
   refunded in full
 - **THEN** the reversal equals the original commission and `GetOrderSettlement` for it reports
   `commission_rate_bps` 500
@@ -255,7 +255,7 @@ only orders settled afterwards.
 commission + commission_reversed - refund_deducted - platform_voucher_clawed_back`, where the clawback is the sum of the payment's `PLATFORM_VOUCHER_CLAWBACK` entries (see `seller-refund-deduction`) and is returned as `platform_voucher_clawback` (positive VND, 0 when none), and `commission_rate_bps` (the rate recorded on the commission
 entry, 0 when none). It SHALL be callable by the seller the credit belongs to and by an admin. It SHALL return
 `NOT_FOUND` for any other caller, for an unknown order, and for an order that is not settled (unpaid, cancelled before
-payment, or paid but not yet credited). An empty `order_id` SHALL return `INVALID_ARGUMENT`. `team-gateway` SHALL
+payment, or paid but not yet credited). An empty `order_id` SHALL return `INVALID_ARGUMENT`. `gateway` SHALL
 forward it with the caller's credentials and reject an unauthenticated call with `UNAUTHENTICATED`. The call SHALL
 write nothing.
 
@@ -312,7 +312,7 @@ write nothing.
 #### Scenario: An unauthenticated call is refused
 
 - **WHEN** the gateway receives the call without a token
-- **THEN** it responds `UNAUTHENTICATED` and `team-payment` receives no request
+- **THEN** it responds `UNAUTHENTICATED` and `payment` receives no request
 - **VERIFIED BY**: `edge/gateway/internal/edge/payment_settlement_test.go` `TestGetOrderSettlementUnauthenticatedIsRefused`
 
 #### Scenario: Reading the settlement writes nothing
@@ -324,9 +324,9 @@ write nothing.
 #### Scenario: The net of a fully refunded voucher order is zero
 - **WHEN** an order paid 320000 with a platform voucher of 10000 (credited 330000) is refunded in full and the seller calls it
 - **THEN** net is 0, `refund_deducted` is 320000 and `platform_voucher_clawback` is 10000
-- **VERIFIED BY**: team-payment `internal/rpc` `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestGetOrderSettlement_NetIncludesPlatformVoucherClawback`
 
 #### Scenario: An order without a platform voucher reports zero clawback
 - **WHEN** the seller calls it for an order paid with no platform voucher and refunded in part
 - **THEN** `platform_voucher_clawback` is 0
-- **VERIFIED BY**: team-payment `internal/rpc` `TestGetOrderSettlement_NoVoucherReportsZeroClawback`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestGetOrderSettlement_NoVoucherReportsZeroClawback`

@@ -218,7 +218,7 @@ type WarehouseWriter interface {
 
 // ListingSellerRecord maps a listing to its owning seller. Tracking events carry
 // only a listing id, so the seller funnel joins through this table. It is
-// derived from team-domain's ListingChanged events (listing.events).
+// derived from the listing service's ListingChanged events (listing.events).
 type ListingSellerRecord struct {
 	ListingID string
 	SellerID  string
@@ -254,7 +254,7 @@ const (
 )
 
 // EngagementFactRecord is one row of engagement_facts: a server-truth preference
-// signal published by team-engagement. Fields that do not apply to the fact are
+// signal published by the engagement service. Fields that do not apply to the fact are
 // empty (Rating is 0 and stored as NULL for every fact but review_created).
 type EngagementFactRecord struct {
 	EventID    string

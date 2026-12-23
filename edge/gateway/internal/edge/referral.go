@@ -9,7 +9,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/referral/v1/referralv1connect"
 )
 
-// ReferralForwarder forwards referral-code lifecycle calls to team-referral.
+// ReferralForwarder forwards referral-code lifecycle calls to the referral service.
 type ReferralForwarder struct {
 	referralv1connect.UnimplementedReferralServiceHandler
 	client referralv1.ReferralServiceClient

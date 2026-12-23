@@ -1,7 +1,7 @@
 """Notification delivery hardening (OpenSpec change `notification-delivery-hardening`).
 
 Reuses the journey / alert / shop-display-name steps; adds only the sender-name
-assertion and the team-notification restart. The restart scenario is `@destructive`
+assertion and the notification restart. The restart scenario is `@destructive`
 (serial only): it restarts the real container named by NOTIFICATION_CONTAINER and the
 durable consumer state in Postgres must carry the price baseline across it.
 """

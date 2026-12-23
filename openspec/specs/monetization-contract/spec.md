@@ -70,7 +70,7 @@ Defines the platform-core proto contract for monetization: the price breakdown o
 - **VERIFIED BY**: `contracts/platform/payment/v1/monetization_compat_test.go` "TestMonetization_NoFloatMoney"
 
 ### Requirement: Seller fee charge RPC
-`PaymentService` SHALL add `rpc ChargeSellerFee(ChargeSellerFeeRequest) returns (ChargeSellerFeeResponse)` with `enum SellerFeeKind { SELLER_FEE_KIND_UNSPECIFIED = 0; SELLER_FEE_KIND_SUBSCRIPTION = 1; SELLER_FEE_KIND_AD_SPEND = 2; }`, `ChargeSellerFeeRequest { string seller_id = 1; int64 amount = 2; SellerFeeKind kind = 3; string reference_id = 4; }` and `ChargeSellerFeeResponse { string entry_id = 1; bool created = 2; }`. The comments SHALL state that the RPC is service-to-service only and not exposed by team-gateway, that `amount` is integer VND greater than 0 and any other value is INVALID_ARGUMENT, that `reference_id` is the idempotency key and a replay returns `created = false` with nothing booked, that only the withdrawable balance is debited and FAILED_PRECONDITION is returned with nothing booked when the amount exceeds it, and that `SELLER_FEE_KIND_AD_SPEND` is reserved and rejected in v1.
+`PaymentService` SHALL add `rpc ChargeSellerFee(ChargeSellerFeeRequest) returns (ChargeSellerFeeResponse)` with `enum SellerFeeKind { SELLER_FEE_KIND_UNSPECIFIED = 0; SELLER_FEE_KIND_SUBSCRIPTION = 1; SELLER_FEE_KIND_AD_SPEND = 2; }`, `ChargeSellerFeeRequest { string seller_id = 1; int64 amount = 2; SellerFeeKind kind = 3; string reference_id = 4; }` and `ChargeSellerFeeResponse { string entry_id = 1; bool created = 2; }`. The comments SHALL state that the RPC is service-to-service only and not exposed by `gateway`, that `amount` is integer VND greater than 0 and any other value is INVALID_ARGUMENT, that `reference_id` is the idempotency key and a replay returns `created = false` with nothing booked, that only the withdrawable balance is debited and FAILED_PRECONDITION is returned with nothing booked when the amount exceeds it, and that `SELLER_FEE_KIND_AD_SPEND` is reserved and rejected in v1.
 
 #### Scenario: RPC, enum and messages present at the specified numbers
 - **WHEN** the descriptors of `PaymentService`, `SellerFeeKind`, `ChargeSellerFeeRequest` and `ChargeSellerFeeResponse` are inspected
@@ -84,7 +84,7 @@ Defines the platform-core proto contract for monetization: the price breakdown o
 
 #### Scenario: The RPC is documented as internal and ad spend as reserved
 - **WHEN** the comments on the `ChargeSellerFee` rpc and on `SELLER_FEE_KIND_AD_SPEND` are read
-- **THEN** the first states that the RPC is service-to-service only and not exposed by team-gateway, and the second that the value is reserved and rejected in v1
+- **THEN** the first states that the RPC is service-to-service only and not exposed by `gateway`, and the second that the value is reserved and rejected in v1
 - **VERIFIED BY**: `contracts/platform/payment/v1/monetization_compat_test.go` "TestMonetization_ChargeSellerFeeInternalOnlyDocumented"
 
 #### Scenario: Fee charge is not reachable by a seller through the edge

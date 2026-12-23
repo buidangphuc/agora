@@ -12,7 +12,7 @@ Feature: Register carries a referral code and announces the new user
 
   @destructive
   Scenario: Register does not depend on downstream services
-    Given team-referral, team-promotion and Kafka are stopped
+    Given referral, promotion and Kafka are stopped
     When a visitor registers a new username with referral code "DOWN1"
     Then Register succeeds within the existing Register latency budget
     When Kafka is started again

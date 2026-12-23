@@ -1,0 +1,28 @@
+name: promotion
+containerPort: 50061
+service:
+  port: 50061
+grpcPort: 50061          # native gRPC health probes (grpc.health.v1.Health)
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50061"
+  FLIPT_ADDR: "flipt:9000"
+  UPSTREAM_LISTING_ADDR: "listing:50051"
+  # audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
+  UPSTREAM_ORDER_ADDR: "order:50055"
+  UPSTREAM_PAYMENT_ADDR: "payment:50056"
+probes:
+  livenessService: liveness
+migrate:
+  enabled: true
+secrets:
+  enabled: true
+networkPolicy:
+  allowFrom: [gateway, order, listing]

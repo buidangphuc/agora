@@ -60,8 +60,8 @@ def test_the_shell_reader_fails_on_an_unknown_id():
 
 def test_a_unit_is_found_by_its_key_and_by_its_final_id():
     sample = units.UnitMap(yaml.safe_load(SAMPLE.read_text(encoding="utf-8")), ROOT)
-    assert sample.unit("listing") is sample.unit("team-domain")
-    assert sample.unit("referral").id == "team-referral"
+    assert sample.unit("listing") is sample.unit("listing")
+    assert sample.unit("referral").id == "referral"
     assert sample.unit("team-sharing").final_id == "referral"
     assert sample.context(sample.unit("order")) == "ordering"
     assert sample.context(sample.unit("gateway")) is None

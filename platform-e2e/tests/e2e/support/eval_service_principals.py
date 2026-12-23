@@ -56,7 +56,7 @@ def shopping_assistant(world: World, principal: g.Principal, text: str, user_id:
 
 
 def eval_addr_from_team_ai() -> str:
-    return os.getenv("EVAL_INTERNAL_ADDR", "team-eval-svc:50067")
+    return os.getenv("EVAL_INTERNAL_ADDR", "eval:50067")
 
 
 def run_l1_suite(commit_sha: str, suite: str, eval_addr: str | None = None):
@@ -64,7 +64,7 @@ def run_l1_suite(commit_sha: str, suite: str, eval_addr: str | None = None):
     evals_dir = pe.REPO_ROOT / "team-ai" / "evals"
     pe.docker("cp", str(evals_dir), f"{container}:/app/", timeout=120)
     cmd = ["exec", "-e", f"COMMIT_SHA={commit_sha}"]
-    cmd += ["-e", f"TEAM_EVAL_ADDR={eval_addr or eval_addr_from_team_ai()}"]
+    cmd += ["-e", f"UPSTREAM_EVAL_ADDR={eval_addr or eval_addr_from_team_ai()}"]
     cmd += [container, "python", "-m", "scripts.run_eval"]
     cmd += ["--cases", "evals/assistant_l1.jsonl", "--suite", suite]
     return pe.docker(*cmd, check=False, timeout=600)

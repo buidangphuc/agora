@@ -2,7 +2,7 @@
 
 KYC state is reached only through the real RPCs (`flows.kyc_flow`: SubmitKyc and an admin ReviewKyc);
 submissions are read back through ListKycSubmissions and GetVerificationStatus. Faults are real
-container stops (team-verification, the document storage), restored by world cleanups.
+container stops (verification, the document storage), restored by world cleanups.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 /**
- * Server-only gateway module for team-search (SearchService), reached — like
+ * Server-only gateway module for search (SearchService), reached — like
  * every other domain — ONLY through the gateway (ARCHITECTURE Rule 1). Clients
  * are built per request with the caller's session token, mirroring orders.ts /
  * promotion.ts. No business logic lives here: relevance + facet aggregation are
- * computed by team-search; this module forwards the request and maps proto →
+ * computed by search; this module forwards the request and maps proto →
  * plain view types the RSC search page can render.
  */
 import "server-only";
@@ -204,7 +204,7 @@ export async function searchListings(
 }
 
 // ── Saved searches ──────────────────────────────────────────────────────────
-// team-search persists a buyer's queries; the UI lets them re-run a saved query
+// the search service persists a buyer's queries; the UI lets them re-run a saved query
 // later. filtersJson carries the serialized filter selections opaque to the UI.
 
 export interface ViewSavedSearch {

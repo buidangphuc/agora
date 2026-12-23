@@ -1,7 +1,7 @@
 # session-retention Specification
 
 ## Purpose
-team-identity purges sessions 30 days after revoke or refresh expiry and login history after 180 days, in bounded batches.
+`identity` purges sessions 30 days after revoke or refresh expiry and login history after 180 days, in bounded batches.
 
 ## Requirements
 
@@ -12,42 +12,42 @@ The identity sweeper SHALL delete `sessions` rows that are revoked or past their
 #### Scenario: Session retention: revoked session older than retention is deleted
 - **WHEN** a session revoked 31 days ago exists and a sweep runs
 - **THEN** its row is gone (0 rows with that id) and the sweep reports it in its deleted count
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeSessionsDeletesOldRevoked`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsDeletesOldRevoked`
 
 #### Scenario: Session retention: expired refresh session is deleted
 - **WHEN** an un-revoked session has `refresh_expires_at` 31 days in the past and a sweep runs
 - **THEN** its row is deleted
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeSessionsDeletesExpiredRefresh`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsDeletesExpiredRefresh`
 
 #### Scenario: Session retention: absolute max age counts as expiry
 - **WHEN** an un-revoked session has `created_at` 121 days ago (90-day absolute max plus 31 days) and a `refresh_expires_at` still in the future, and a sweep runs
 - **THEN** its row is deleted
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeSessionsAbsoluteMaxAge`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsAbsoluteMaxAge`
 
 #### Scenario: Session retention: legacy rows without timestamps
 - **WHEN** a revoked session has NULL `revoked_at` and `last_seen` 31 days ago, and an un-revoked legacy session has NULL `refresh_expires_at` and `created_at` 121 days ago
 - **THEN** both rows are deleted
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeSessionsLegacyRows`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsLegacyRows`
 
 #### Scenario: Session retention: active session is never touched
 - **WHEN** a sweep runs while the DB holds an un-revoked session with `refresh_expires_at` in the future and `created_at` 80 days ago, and a session whose refresh expired yesterday
 - **THEN** both rows still exist and their columns are unchanged
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeSessionsKeepsActive`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsKeepsActive`
 
 #### Scenario: Session retention: boundary at exactly the retention
 - **WHEN** sessions ended `SESSION_RETENTION` minus 1 s, exactly `SESSION_RETENTION`, and `SESSION_RETENTION` plus 1 s ago, and a sweep runs
 - **THEN** only the plus-1-s session is deleted (deletion needs strictly older)
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeSessionsRetentionBoundary`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsRetentionBoundary`
 
 #### Scenario: Session retention: recently revoked session is kept
 - **WHEN** a session was revoked 29 days ago and a sweep runs
 - **THEN** its row still exists with `revoked = true`
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeSessionsKeepsRecentRevoked`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsKeepsRecentRevoked`
 
 #### Scenario: Session retention: revoke records revoked_at
 - **WHEN** a session is revoked by the user, by reuse detection, and by the absolute-lifetime check
 - **THEN** each row has `revoked_at` within 5 s of now
-- **VERIFIED BY**: team-identity `internal/repository` `TestRevokePathsSetRevokedAt`
+- **VERIFIED BY**: `identity` `internal/repository` `TestRevokePathsSetRevokedAt`
 
 ### Requirement: Login history is purged after 180 days
 
@@ -56,17 +56,17 @@ The sweeper SHALL delete `login_history` rows whose `created_at` is older than `
 #### Scenario: Session retention: old login history is deleted
 - **WHEN** login_history holds rows aged 181 days and 179 days and a sweep runs
 - **THEN** only the 181-day row is deleted and `ListLoginHistory` for that user returns the 179-day row
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeLoginHistory`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeLoginHistory`
 
 #### Scenario: Session retention: login history without rows or with a failed purge
 - **WHEN** login_history is empty, or the delete fails with a DB error
 - **THEN** the sweep returns 0 deleted without panic, and session purging still ran in the same pass
-- **VERIFIED BY**: team-identity `internal/service` `TestSweepOnceLoginHistoryErrorIsolated`
+- **VERIFIED BY**: `identity` `internal/service` `TestSweepOnceLoginHistoryErrorIsolated`
 
 #### Scenario: Session retention: login history boundary
 - **WHEN** a row is exactly 180 days old at sweep time
 - **THEN** the row is kept
-- **VERIFIED BY**: team-identity `internal/repository` `TestPurgeLoginHistoryBoundary`
+- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeLoginHistoryBoundary`
 
 ### Requirement: The sweeper runs hourly in bounded batches without blocking live traffic
 
@@ -75,56 +75,56 @@ The sweeper SHALL always run, with no enable variable, once at start and then ev
 #### Scenario: Session retention: batches of 500
 - **WHEN** 1,200 eligible sessions exist and one sweep runs
 - **THEN** exactly 3 delete batches run (500, 500, 200) and 0 eligible rows remain
-- **VERIFIED BY**: team-identity `internal/identity` `TestSweepOnceBatches`
+- **VERIFIED BY**: `identity` `internal/identity` `TestSweepOnceBatches`
 
 #### Scenario: Session retention: locked row is skipped
 - **WHEN** a concurrent transaction holds `FOR UPDATE` on an eligible session and a sweep runs
 - **THEN** the sweep completes within 2 s without waiting and leaves that row for the next sweep
-- **VERIFIED BY**: team-identity `internal/store` `TestPurgeSessionsSkipsLocked`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsSkipsLocked`
 
 #### Scenario: Session retention: sweep error is logged and retried
 - **WHEN** a tick runs and the purge returns a DB error
 - **THEN** the sweeper logs a warning, keeps running, and the next tick purges normally; readiness stays SERVING
-- **VERIFIED BY**: team-identity `internal/identity` `TestSweeperSurvivesError`
+- **VERIFIED BY**: `identity` `internal/identity` `TestSweeperSurvivesError`
 
 #### Scenario: Session retention: shutdown drains the sweeper
 - **WHEN** the process context is cancelled during a sweep
 - **THEN** the sweeper returns before the pool closes, no error is logged, and `Run` returns nil
-- **VERIFIED BY**: team-identity `internal/app` `TestShutdownStopsSweeperBeforePoolCloses`
+- **VERIFIED BY**: `identity` `internal/app` `TestShutdownStopsSweeperBeforePoolCloses`
 
 #### Scenario: Session retention: the sweeper always runs
 - **WHEN** the service starts with a database holding one purgeable session and `SESSION_SWEEP_INTERVAL=1h`
 - **THEN** the session row is gone within 5 s of start, because the first sweep runs at start and no variable switches the sweeper off
-- **VERIFIED BY**: team-identity `internal/app` `TestSweeperRunsAtStart`
+- **VERIFIED BY**: `identity` `internal/app` `TestSweeperRunsAtStart`
 
 #### Scenario: Session retention: purge does not log personal data
 - **WHEN** a sweep deletes rows
 - **THEN** captured log lines contain only counts and durations, never an ip, device, user id or hash
-- **VERIFIED BY**: team-identity `internal/identity` `TestSweeperLogsCountsOnly`
+- **VERIFIED BY**: `identity` `internal/identity` `TestSweeperLogsCountsOnly`
 
 ### Requirement: Retention and cadence are configurable and validated
 
-team-identity SHALL read `SESSION_RETENTION` (720h), `LOGIN_HISTORY_RETENTION` (4320h), `SESSION_SWEEP_INTERVAL` (1h), `SESSION_SWEEP_BATCH_SIZE` (500), list them in `.env.example` and the README configuration table, SHALL NOT read `SESSION_SWEEP_ENABLED`, and SHALL refuse to start on non-positive or unparsable values naming the variable.
+`identity` SHALL read `SESSION_RETENTION` (720h), `LOGIN_HISTORY_RETENTION` (4320h), `SESSION_SWEEP_INTERVAL` (1h), `SESSION_SWEEP_BATCH_SIZE` (500), list them in `.env.example` and the README configuration table, SHALL NOT read `SESSION_SWEEP_ENABLED`, and SHALL refuse to start on non-positive or unparsable values naming the variable.
 
 #### Scenario: Session retention: defaults
 - **WHEN** none of the variables is set
 - **THEN** config load yields 720h, 4320h, 1h and 500
-- **VERIFIED BY**: team-identity `internal/config` `TestRetentionDefaults`
+- **VERIFIED BY**: `identity` `internal/config` `TestRetentionDefaults`
 
 #### Scenario: Session retention: invalid value is refused
 - **WHEN** config loads with `SESSION_RETENTION=0`, `SESSION_RETENTION=abc`, or `SESSION_SWEEP_BATCH_SIZE=0`
 - **THEN** config load returns an error naming the variable
-- **VERIFIED BY**: team-identity `internal/config` `TestRetentionInvalidRejected`
+- **VERIFIED BY**: `identity` `internal/config` `TestRetentionInvalidRejected`
 
 #### Scenario: Session retention: env example matches config
 - **WHEN** `make check-env` runs
 - **THEN** it exits 0 with all four variables present in `.env.example` and no `SESSION_SWEEP_ENABLED`
-- **VERIFIED BY**: team-identity `make check-env`
+- **VERIFIED BY**: `identity` `make check-env`
 
 #### Scenario: Session retention: disabled sweeper
 - **WHEN** the environment sets `SESSION_SWEEP_ENABLED=false` and the service starts
 - **THEN** config load succeeds, the declared keys do not include `SESSION_SWEEP_ENABLED`, and the first sweep still runs
-- **VERIFIED BY**: team-identity `internal/config` `TestRetentionHasNoEnableFlag`
+- **VERIFIED BY**: `identity` `internal/config` `TestRetentionHasNoEnableFlag`
 
 ### Requirement: Retention is observable end to end
 

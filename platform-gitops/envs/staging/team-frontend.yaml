@@ -1,5 +1,5 @@
 # staging frontend on kind: reachable at http://marketplace-staging.localtest.me,
-# talks to the staging gateway in the same namespace (GATEWAY_URL baseline http://team-gateway:8080).
+# talks to the staging gateway in the same namespace (GATEWAY_URL baseline http://gateway:8080).
 ingress:
   enabled: true
   host: marketplace-staging.localtest.me

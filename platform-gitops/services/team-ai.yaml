@@ -16,8 +16,8 @@ env:
   RECS_QDRANT_URL: "http://qdrant:6333"
   RECS_FEATURESTORE_REDIS_URL: "redis://valkey:6379/2"
   RECS_NEARLINE_REDIS_URL: "redis://valkey:6379/0"
-  ASSISTANT_LISTING_ADDR: "team-domain:50051"
-  RECS_SEARCH_ADDR: "team-search:50052"
+  ASSISTANT_LISTING_ADDR: "listing:50051"
+  RECS_SEARCH_ADDR: "search:50052"
 resources:
   requests:
     cpu: 100m
@@ -39,10 +39,10 @@ autoscaling:
           serverAddress: http://prometheus.marketplace.svc:9090
           query: sum(rate(teamai_grpc_requests_total[30s]))
           threshold: "5"     # ~5 rps per replica → scale up
-# gRPC callers: the gateway, team-search-indexer for the internal ClassifyTags and
-# team-domain for ScreenListing (both scope ai.classify). Prometheus is the KEDA metric source.
+# gRPC callers: the gateway, search-indexer for the internal ClassifyTags and
+# listing for ScreenListing (both scope ai.classify). Prometheus is the KEDA metric source.
 networkPolicy:
   enabled: true
-  allowFrom: [team-gateway, team-search-indexer, team-domain, prometheus]
+  allowFrom: [gateway, search-indexer, listing, prometheus]
 secrets:
   enabled: true

@@ -1,7 +1,7 @@
 """Steps for services/share_link_user_erasure.feature (change engagement-side-integrity).
 
 Black box through the gateway. created_by is exposed by no RPC, so the erasure scenario reads
-share_links.created_by directly in referral_db and waits on the team-referral-erasure consumer group.
+share_links.created_by directly in referral_db and waits on the referral.erasure consumer group.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import review_order_support as ros
 
 SHARING = "/platform.sharing.v1.SharingService"
-ERASURE_GROUP = "team-referral-erasure"
+ERASURE_GROUP = "referral.erasure"
 
 
 def _sl(oic) -> dict:
@@ -78,7 +78,7 @@ def sl_records_creator(oic, name: str, who: str) -> None:
     assert _creator(_sl(oic)["codes"][name]) == oic.actors[who].user_id
 
 
-@when(parsers.parse('a UserErased event for "{name}" is consumed by team-referral'))
+@when(parsers.parse('a UserErased event for "{name}" is consumed by referral'))
 def sl_erase(oic, name: str) -> None:
     ev.publish_user_erased(oic.actors[name].user_id)
     stack.wait_group_caught_up(ERASURE_GROUP, timeout=ev.CONSUME_WAIT_S)

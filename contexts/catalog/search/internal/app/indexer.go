@@ -28,8 +28,8 @@ import (
 )
 
 const (
-	indexerServiceName = "team-search-indexer"
-	aiPrincipalID      = "service-team-search"
+	indexerServiceName = "search-indexer"
+	aiPrincipalID      = "service-search"
 	indexerRetryBudget = 25 * time.Second
 	aiClassifyScope    = "ai.classify"
 	classifyTimeout    = 2 * time.Second

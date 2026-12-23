@@ -8,7 +8,7 @@ compose sets it to `redis://redis:6379/2`); when it is empty the feature store i
 
 ## Contract
 
-**Inputs** (read-only, `FEATURESTORE_INPUT_DIR`, written by team-analytics): `tracking_events_resolved.parquet`
+**Inputs** (read-only, `FEATURESTORE_INPUT_DIR`, written by `analytics`): `tracking_events_resolved.parquet`
 (`tracking_events` columns plus `user_key`), `engagement_facts.parquet`, `order_facts.parquet` (with `buyer_id`). Optional: `listing_sellers.parquet` (`listing_id`,
 `seller_id`, `updated_at`, `category_id`, `price`; the table of `ListingChanged` snapshots). Without it the attribute views
 are empty and the job warns (and fails parity if the previous run had rows for them); with it but without `category_id` or `price` the job exits 2 naming the column.
@@ -36,7 +36,7 @@ Feature types are `int`, `float` and `string`.
 with `occurred_at` in `(AS_OF - 30d, AS_OF]`. Order lines without a `buyer_id` (rows ingested before the column
 existed) count for nobody; a buyer with orders but no events still gets a row. Refunds and cancellations do not lower
 it (order_facts only holds PAID facts). `user_activity@v1` was retired by `order-facts-buyer`; the job exits 2 if
-`order_facts.parquet` has no `buyer_id` column (upgrade team-analytics first, wait one export cycle).
+`order_facts.parquet` has no `buyer_id` column (upgrade `analytics` first, wait one export cycle).
 
 **Point in time.** Everything is computed as of `AS_OF` (RFC 3339 with offset; empty or unset means now, UTC). The SQL
 only sees the views `events` and `facts` (`ingested_at <= AS_OF`), `orders` (`occurred_at <= AS_OF`) and `listings` (`updated_at <= AS_OF`), created by

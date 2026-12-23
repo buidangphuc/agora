@@ -42,7 +42,7 @@ type Submission struct {
 
 // KycRepository stores KYC submissions. One user may submit multiple times;
 // GetLatestByUser returns the most recent for status lookups. Owned by
-// team-verification.
+// the verification service.
 type KycRepository interface {
 	DocumentRepository
 	ReviewRepository

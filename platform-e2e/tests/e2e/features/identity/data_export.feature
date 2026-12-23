@@ -1,5 +1,5 @@
 @auth @data_export
-Feature: A signed-in user exports the data team-identity holds about them
+Feature: A signed-in user exports the data identity holds about them
   PrivacyService.ExportMyData returns one bounded JSON document for the caller only, without
   credentials, never cacheable (change identity-data-export).
 

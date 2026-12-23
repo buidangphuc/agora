@@ -29,7 +29,7 @@ const (
 
 var erasureEnv = map[string]string{
 	"IDENTITY_EVENTS_TOPIC":    "identity.events",
-	"ERASURE_CONSUMER_GROUP":   "team-analytics.user-erasure",
+	"ERASURE_CONSUMER_GROUP":   "analytics.user-erasure",
 	"ERASURE_DLQ_TOPIC":        "identity.events.analytics.dlq",
 	"ERASURE_TOMBSTONE_SECRET": "app-test-secret",
 }
@@ -96,7 +96,7 @@ func TestErasureConsumerPurgesUserAndCommitsAfterPurge(t *testing.T) {
 	assert.Zero(t, mentions(t, w, "user-erase-app-1"))
 	assert.NotZero(t, mentions(t, w, "user-keep-app-1"))
 	p.stopAndWait(t)
-	assert.GreaterOrEqual(t, committedOffset(t, brokers, "team-analytics.user-erasure", "identity.events"), int64(1))
+	assert.GreaterOrEqual(t, committedOffset(t, brokers, "analytics.user-erasure", "identity.events"), int64(1))
 }
 
 // Scenario: AUE-2 and AUE-3 Other types are skipped, poison records are dead-lettered with an error header, and the group moves on
@@ -129,7 +129,7 @@ func TestErasureConsumerSkipsOtherTypesAndDeadLettersPoison(t *testing.T) {
 	assert.NotZero(t, mentions(t, w, "user-keep-app-2"))
 	assert.Equal(t, 0, tombstones(t, w))
 	p.stopAndWait(t)
-	assert.GreaterOrEqual(t, committedOffset(t, brokers, "team-analytics.user-erasure", "identity.events"), int64(3))
+	assert.GreaterOrEqual(t, committedOffset(t, brokers, "analytics.user-erasure", "identity.events"), int64(3))
 }
 
 var evSeq atomic.Int64

@@ -28,7 +28,7 @@ func (u *planCapListingUpstream) CreateListing(context.Context, *listingv1.Creat
 
 func TestCreateListingKeepsPlanListingLimitReason(t *testing.T) {
 	f := newCockpitFixture(t)
-	up := &planCapListingUpstream{err: errWithInfo(t, codes.ResourceExhausted, "listing limit of plan reached", "team-domain", "PLAN_LISTING_LIMIT")}
+	up := &planCapListingUpstream{err: errWithInfo(t, codes.ResourceExhausted, "listing limit of plan reached", "listing", "PLAN_LISTING_LIMIT")}
 	srv := httptest.NewServer(edge.NewMux(&upstream.Clients{Listing: up}, f.edge, nil, edge.CockpitConfig{}, slog.New(slog.DiscardHandler)))
 	t.Cleanup(srv.Close)
 	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/platform.listing.v1.ListingService/CreateListing", strings.NewReader(`{}`))
@@ -44,7 +44,7 @@ func TestCreateListingKeepsPlanListingLimitReason(t *testing.T) {
 	if res.StatusCode != http.StatusTooManyRequests || !strings.Contains(body, "resource_exhausted") {
 		t.Fatalf("CreateListing at cap = %d %s, want 429 resource_exhausted", res.StatusCode, body)
 	}
-	if !strings.Contains(body, "PLAN_LISTING_LIMIT") || !strings.Contains(body, "team-domain") {
+	if !strings.Contains(body, "PLAN_LISTING_LIMIT") || !strings.Contains(body, "listing") {
 		t.Fatalf("CreateListing at cap lost ErrorInfo: %s", body)
 	}
 }

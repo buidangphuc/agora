@@ -54,7 +54,7 @@ func startAudit(t *testing.T, svc *recordingAudit) auditx.Writer {
 	auditv1.RegisterAuditServiceServer(srv, svc)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
-	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "service-team-identity", "audit.write")
+	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "service-identity", "audit.write")
 	if err != nil || conn == nil {
 		t.Fatalf("auditx.Dial: %v, %v", conn, err)
 	}
@@ -103,7 +103,7 @@ func TestAuditUsesServicePrincipal(t *testing.T) {
 		}
 	}
 	want := map[string]string{
-		"x-principal-id":     "service-team-identity",
+		"x-principal-id":     "service-identity",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "audit.write",
 	}
@@ -132,8 +132,8 @@ func TestAuditWriterMapsEventWithoutOptionalMetadata(t *testing.T) {
 	if len(m) != 2 || m["status"] != "banned" || m["reason_code"] != "scam" {
 		t.Errorf("metadata = %v, want status+reason_code only", m)
 	}
-	if got := rec.mds[0].Get("x-principal-id"); len(got) != 1 || got[0] != "service-team-identity" {
-		t.Errorf("x-principal-id = %v, want [service-team-identity] even with no caller principal", got)
+	if got := rec.mds[0].Get("x-principal-id"); len(got) != 1 || got[0] != "service-identity" {
+		t.Errorf("x-principal-id = %v, want [service-identity] even with no caller principal", got)
 	}
 }
 

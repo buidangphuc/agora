@@ -25,7 +25,7 @@ import (
 //   - func (s *CartService) AddBundleToCart(ctx, userID, bundleID string, quantity int32)
 //     ([]store.CartItem, int64, error): same return shape as AddToCart (items, net subtotal).
 //   - upstream.DomainClient gains GetBundle(ctx, *listingv1.GetBundleRequest, ...grpc.CallOption)
-//     (*listingv1.GetBundleResponse, error); a bundle unknown to team-domain surfaces as a
+//     (*listingv1.GetBundleResponse, error); a bundle unknown to the listing service surfaces as a
 //     gRPC NotFound error from the client.
 //   - store.CartRepository / store.OrderRepository carry BundleID and BundleDiscount on lines.
 //   - GetCart's subtotal is net of bundle discounts.

@@ -23,7 +23,7 @@ PROM = GITOPS / "platform/monitoring/prometheus.yaml"
 def _render() -> list[dict]:
     if shutil.which("kubectl") is None:
         pytest.fail("kubectl is not installed")
-    run = subprocess.run(["kubectl", "kustomize", "platform/team-analytics"], cwd=GITOPS,
+    run = subprocess.run(["kubectl", "kustomize", "platform/analytics"], cwd=GITOPS,
                          capture_output=True, text=True, timeout=120)  # fmt: skip
     assert run.returncode == 0, run.stderr[:400]
     return [d for d in yaml.safe_load_all(run.stdout) if d]
@@ -37,7 +37,7 @@ def _by_kind(kind: str, name: str) -> dict:
 
 
 def _consumer() -> dict:
-    return _by_kind("Deployment", "team-analytics")["spec"]["template"]["spec"]["containers"][0]
+    return _by_kind("Deployment", "analytics")["spec"]["template"]["spec"]["containers"][0]
 
 
 def _env(c: dict) -> dict:
@@ -47,7 +47,7 @@ def _env(c: dict) -> dict:
 # --- scenario: The job is a no-op when unconfigured (import runs in the consumer, no CronJob) ----
 
 
-def test_job_noop_when_unconfigured__no_cronjob_in_team_analytics_kustomize_output():
+def test_job_noop_when_unconfigured__no_cronjob_in_analytics_kustomize_output():
     crons = [d["metadata"]["name"] for d in _render() if d["kind"] in ("CronJob", "Job")]
     assert crons == [], f"import runs inside the consumer; found {crons}"
 
@@ -77,10 +77,10 @@ def test_job_noop_when_unconfigured__local_and_staging_never_set_dataset(path):
 # --- scenario: The internal trigger is not exposed through the gateway ----------------------
 
 
-def test_trigger_not_exposed__no_ingress_or_public_service_for_team_analytics():
+def test_trigger_not_exposed__no_ingress_or_public_service_for_analytics():
     docs = _render()
     assert not [d for d in docs if d["kind"] in ("Ingress", "HTTPRoute", "IngressRoute")]
-    svc = _by_kind("Service", "team-analytics")
+    svc = _by_kind("Service", "analytics")
     assert svc["spec"].get("type", "ClusterIP") == "ClusterIP"
     assert not any(p.get("nodePort") for p in svc["spec"]["ports"])
     for path in sorted([*(GITOPS / "envs").rglob("*.y*ml"), *(GITOPS / "services").glob("*.yaml")]):
@@ -89,9 +89,9 @@ def test_trigger_not_exposed__no_ingress_or_public_service_for_team_analytics():
                 continue
             ing = d.get("ingress") or {}
             if isinstance(ing, dict) and ing.get("enabled") and (
-                d.get("name") == "team-analytics" or path.stem == "team-analytics"
+                d.get("name") == "analytics" or path.stem == "analytics"
             ):
-                raise AssertionError(f"{path} enables an ingress for team-analytics")
+                raise AssertionError(f"{path} enables an ingress for analytics")
 
 
 def test_trigger_not_exposed__no_gateway_route_maps_internal_ga4import():
@@ -107,15 +107,15 @@ def test_trigger_not_exposed__no_gateway_route_maps_internal_ga4import():
 
 
 def test_reconcile_gauge_scrape__consumer_exposes_9109_and_prometheus_scrapes_it():
-    dep = _by_kind("Deployment", "team-analytics")
+    dep = _by_kind("Deployment", "analytics")
     c = dep["spec"]["template"]["spec"]["containers"][0]
     assert any(p.get("containerPort") == 9109 for p in c.get("ports", [])), "containerPort 9109"
-    svc = _by_kind("Service", "team-analytics")
+    svc = _by_kind("Service", "analytics")
     assert any(p["port"] == 9109 for p in svc["spec"]["ports"]), "Service must expose 9109"
     cm = yaml.safe_load(PROM.read_text().split("\n---")[0])
     cfg = yaml.safe_load(cm["data"]["prometheus.yml"])
     targets = [t for j in cfg["scrape_configs"] for sc in j.get("static_configs", []) for t in sc["targets"]]
-    assert "team-analytics.marketplace.svc:9109" in targets
+    assert "analytics.marketplace.svc:9109" in targets
 
 
 # --- scenario: Divergence beyond the threshold raises the alert -------------------------

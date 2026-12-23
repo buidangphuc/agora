@@ -55,7 +55,7 @@ def no_oos_card(world: World) -> None:
     assert s.listing(world, "oos").id not in ids, ids
 
 
-@given("team-search is stopped")
+@given("search is stopped")
 def search_stopped(world: World) -> None:
     restore = stop_container(SETTINGS.search_container)
 
@@ -84,7 +84,7 @@ def degraded(world: World) -> None:
     assert a.REQUEST_ID.match(data.get("requestId", "")), data
 
 
-@then("the control card comes back once team-search is restored")
+@then("the control card comes back once search is restored")
 def card_returns(world: World) -> None:
     a.bag(world)["restart"]()
     a.wait_returned(world, a.word(world), "keep")

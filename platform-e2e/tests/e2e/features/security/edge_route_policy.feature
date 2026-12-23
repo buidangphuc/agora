@@ -1,5 +1,5 @@
 Feature: The gateway edge enforces a route policy
-  team-gateway refuses to route internal-only RPCs, gates admin-only RPCs on the
+  gateway refuses to route internal-only RPCs, gates admin-only RPCs on the
   admin scope before forwarding, reports upstream failures without internal detail,
   rejects tokens without exp or sub and validates the request-id and idempotency
   headers. Defence in depth in front of each service's own checks.

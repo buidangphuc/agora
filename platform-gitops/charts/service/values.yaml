@@ -37,7 +37,7 @@ healthPath: ""          # e.g. /healthz -> HTTP readiness + liveness + startup p
 grpcPort: 0             # e.g. 50051 -> adds gRPC readiness/liveness/startup probes
 
 # Optional second HTTP port exposed alongside the primary port, for a service that
-# serves an extra plain-HTTP endpoint on its own port (e.g. team-identity's JWKS at
+# serves an extra plain-HTTP endpoint on its own port (e.g. identity's JWKS at
 # GET /.well-known/jwks.json on 50063, ADR-0006). 0/empty = disabled: nothing extra
 # renders and the default single-port Service/container is unchanged. When > 0, the
 # chart adds a second named (`jwks`) containerPort and a matching Service port so the
@@ -97,7 +97,7 @@ autoscaling:
 # renders an argoproj.io/v1alpha1 Rollout (canary strategy) in place of the
 # Deployment, plus an AnalysisTemplate that gates promotion on Prometheus RED
 # metrics; the HPA scaleTargetRef then points at the Rollout (the Rollout owns
-# replica count). Enabled only for team-gateway in staging.
+# replica count). Enabled only for gateway in staging.
 rollout:
   enabled: false
   canary:
@@ -153,7 +153,7 @@ ingress:
 # NetworkPolicy: default-deny ingress, allow from the named sources (pod app labels).
 networkPolicy:
   enabled: false
-  allowFrom: []         # e.g. [team-gateway]  (pods with app=<x> may connect)
+  allowFrom: []         # e.g. [gateway]  (pods with app=<x> may connect)
 
 # Vault + External Secrets: each service auths to Vault as its own SA (role=name),
 # reads only svc/<name>/* (+ shared/jwt), synced to Secret <name>-env, used via envFrom.

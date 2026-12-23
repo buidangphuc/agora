@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	serviceName        = "team-referral"
+	serviceName        = "referral"
 	consumeRetryBudget = 25 * time.Second
 )
 

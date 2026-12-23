@@ -8,7 +8,7 @@ import {
 import { promotion, tsToString } from "./promotion-shared.js";
 
 // ── Sponsored placements (pay-per-slot ad campaigns) ────────────────────────
-// Budget/bid are pure inputs; team-promotion runs the auction. This module
+// Budget/bid are pure inputs; the promotion service runs the auction. This module
 // forwards + maps proto → view types.
 
 export { AdCampaignStatus };

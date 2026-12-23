@@ -107,10 +107,10 @@ func TestLoadKafkaSettings(t *testing.T) {
 		if s.Events.IdentityTopic != "identity.events" {
 			t.Errorf("IdentityTopic = %q, want identity.events", s.Events.IdentityTopic)
 		}
-		if s.Events.IdentityDLQTopic != "identity.events.team-verification.dlq" {
-			t.Errorf("IdentityDLQTopic = %q, want identity.events.team-verification.dlq", s.Events.IdentityDLQTopic)
+		if s.Events.IdentityDLQTopic != "identity.events.verification.dlq" {
+			t.Errorf("IdentityDLQTopic = %q, want identity.events.verification.dlq", s.Events.IdentityDLQTopic)
 		}
-		if s.Events.IdentityGroup == "" || s.Events.IdentityGroup == "team-domain-identity" {
+		if s.Events.IdentityGroup == "" || s.Events.IdentityGroup == "listing.identity" {
 			t.Errorf("IdentityGroup = %q, want an own consumer group", s.Events.IdentityGroup)
 		}
 	})

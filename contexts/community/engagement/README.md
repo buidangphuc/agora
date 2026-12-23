@@ -1,8 +1,8 @@
-# team-engagement
+# engagement
 
 Community, trust and post-order engagement service (Go, gRPC). It owns `engagement_db` (Postgres, Rule 3: nobody else connects to it) and serves `platform.engagement.v1.EngagementService` on `:50054`.
 
-Bounded context: favorites, listing view/favorite stats and recently-viewed history, reviews and ratings (listing and shop level), wishlist collections, product Q&A, order disputes, seller follows, and loyalty daily check-in. Deployed: yes, in the root compose (`team-engagement` plus the one-shot `team-engagement-migrate`). Reached only through `team-gateway`.
+Bounded context: favorites, listing view/favorite stats and recently-viewed history, reviews and ratings (listing and shop level), wishlist collections, product Q&A, order disputes, seller follows, and loyalty daily check-in. Deployed: yes, in the root compose (`engagement` plus the one-shot `engagement-migrate`). Reached only through `gateway`.
 
 ---
 
@@ -40,11 +40,11 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 
 Verified purchase (`CreateReview`): when the request has an `order_id`, the service calls `order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). `verified_purchase = true` requires the order's `buyer_id` to equal the caller, status `ORDER_STATUS_COMPLETED`, and the order to contain the listing. The order's `seller_id` is stored on the review. If no `order_id` is given, or the upstream call fails, the review is saved unverified (upstream errors are logged as a warning, never returned).
 
-Consumes: `order` `GetOrder` (gRPC), called as the service principal `service-team-engagement` (type `service`, scope `order.read`; `order` requires a principal). Also calls `audit` (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
+Consumes: `order` `GetOrder` (gRPC), called as the service principal `service-engagement` (type `service`, scope `order.read`; `order` requires a principal). Also calls `audit` (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
 
 ## 2. Events
 
-Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden`, `DisputeResolved`; no free text) to `engagement.events` through a transactional outbox (`engagement_outbox_events`) and the SDK `outbox` relayer that publishes in `seq` order, keyed by listing id (seller id for follows); an hourly job owned by `internal/app` deletes published rows older than 7 days; an idempotent no-op writes no fact (an already-hidden `HideReview` writes no `ReviewHidden`). `DisputeResolved` (dispute id, order id, `return_id`, status, `ruling`, resolver id, resolved time) is written in the same transaction as the move to `RESOLVED` or `REJECTED`, keyed by dispute id. Deploy order for `ReviewHidden`: deploy team-analytics before team-engagement, so the consumer understands the fact before it is published. Consumes `listing.events` (`platform.events.v1.EventEnvelope`) with the SDK `consume` loop; the consumer and relayer always run (no enable flags, Kafka and Postgres are required); it is the only writer of `seller_listings` (the follow-feed source). `platform.engagement.v1.ListingRatingChanged` (key = listing id, no principal in the envelope; average rating and count of verified, visible reviews) is written in the same transaction as every `CreateReview` and every `HideReview` that hides a review, under a per-listing advisory lock (`pg_advisory_xact_lock`), so summaries for one listing are enqueued in commit order; an already-hidden `HideReview` writes none. team-search consumes it (indexer group `team-search-indexer`) to project `rating_avg` and `review_count`.
+Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden`, `DisputeResolved`; no free text) to `engagement.events` through a transactional outbox (`engagement_outbox_events`) and the SDK `outbox` relayer that publishes in `seq` order, keyed by listing id (seller id for follows); an hourly job owned by `internal/app` deletes published rows older than 7 days; an idempotent no-op writes no fact (an already-hidden `HideReview` writes no `ReviewHidden`). `DisputeResolved` (dispute id, order id, `return_id`, status, `ruling`, resolver id, resolved time) is written in the same transaction as the move to `RESOLVED` or `REJECTED`, keyed by dispute id. Deploy order for `ReviewHidden`: deploy `analytics` before `engagement`, so the consumer understands the fact before it is published. Consumes `listing.events` (`platform.events.v1.EventEnvelope`) with the SDK `consume` loop; the consumer and relayer always run (no enable flags, Kafka and Postgres are required); it is the only writer of `seller_listings` (the follow-feed source). `platform.engagement.v1.ListingRatingChanged` (key = listing id, no principal in the envelope; average rating and count of verified, visible reviews) is written in the same transaction as every `CreateReview` and every `HideReview` that hides a review, under a per-listing advisory lock (`pg_advisory_xact_lock`), so summaries for one listing are enqueued in commit order; an already-hidden `HideReview` writes none. `search` consumes it (indexer group `search.indexer`) to project `rating_avg` and `review_count`.
 
 - `ListingChanged` with a `PUBLISHED` listing (created or updated): upsert `(seller_id, listing_id)`. `created_at` is the envelope's `occurred_at` and is kept on redelivery and later updates, so editing a listing does not bump it in the feed. A listing has one owning seller.
 - `ListingChanged` `DELETED`, or any non-published status; and `ListingStatusChanged` to a non-published status: remove the row. `ListingStatusChanged` to `PUBLISHED` is ignored (it carries no seller id; the matching `ListingChanged` upserts).
@@ -72,7 +72,7 @@ Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `int
 | `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
 | `outbox` | legacy outbox; nothing writes or reads it |
 
-Migrations are applied by the same binary: `server migrate up` (`internal/app/migrate.go`), never by the serving process. Root compose: the `team-engagement-migrate` one-shot runs it before `team-engagement`. Standalone: `make migrate UNIT=contexts/community/engagement`.
+Migrations are applied by the same binary: `server migrate up` (`internal/app/migrate.go`), never by the serving process. Root compose: the `engagement-migrate` one-shot runs it before `engagement`. Standalone: `make migrate UNIT=contexts/community/engagement`.
 
 ## 4. Configuration
 
@@ -94,11 +94,11 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `LOG_KEY_FP_SECRET` | required | HMAC secret for the `key_fp` log fields |
 | `UPSTREAM_ORDER_ADDR` | required | `order` gRPC address (root compose: `order:50055`) |
 | `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
-| `KAFKA_CONSUMER_GROUP` | `team-engagement-feed` | Consumer group |
+| `KAFKA_CONSUMER_GROUP` | `engagement.feed` | Consumer group |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Topic; the DLQ is `<topic>.dlq` |
 | `ENGAGEMENT_EVENTS_TOPIC` | `engagement.events` | Topic the outbox relayer publishes facts to |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Erasure source topic (must be non-empty) |
-| `KAFKA_ERASURE_CONSUMER_GROUP` | `team-engagement-erasure` | Erasure consumer group (must be non-empty) |
+| `KAFKA_ERASURE_CONSUMER_GROUP` | `engagement.erasure` | Erasure consumer group (must be non-empty) |
 | `OUTBOX_POLL_INTERVAL` | `1s` | Outbox relay poll interval |
 | `OUTBOX_BATCH_SIZE` | `100` | Outbox relay batch size |
 | `OUTBOX_CLAIM_LOCK` | `60s` | Outbox claim lock duration |
@@ -106,7 +106,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `REPORT_SWEEP_INTERVAL` | `24h` | How often the retention sweep runs, also once at startup (must be > 0) |
 | `OTEL_ENABLED` | `false` | Tracing |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty (`.env.example` sets `http://localhost:4317`) | OTLP endpoint |
-| `OTEL_SERVICE_NAME` | `team-engagement` | Service name in traces |
+| `OTEL_SERVICE_NAME` | `engagement` | Service name in traces |
 
 Health: `grpc.health.v1.Health` reports `liveness` and a `postgres` check.
 
@@ -117,7 +117,7 @@ Drift gate: `make check-env UNIT=contexts/community/engagement` (`TestEnvExample
 Whole stack (root `docker-compose.yaml` includes `platform-core/infra` and `docker-compose.services.yaml`; one shared Postgres with a logical DB per service):
 
 ```bash
-docker compose up -d --build        # from the repo root; migrate job runs first, then team-engagement
+docker compose up -d --build        # from the repo root; migrate job runs first, then engagement
 ```
 
 This service has no `--profile jobs` component.

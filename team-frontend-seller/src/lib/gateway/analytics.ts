@@ -1,5 +1,5 @@
 /**
- * Server-only gateway module for team-analytics (AnalyticsQueryService),
+ * Server-only gateway module for analytics (AnalyticsQueryService),
  * reached — like every other domain — ONLY through the gateway (ARCHITECTURE
  * Rule 1). A per-request client is built from the caller's httpOnly `session`
  * cookie, mirroring promotion.ts / notification.ts. No business logic lives

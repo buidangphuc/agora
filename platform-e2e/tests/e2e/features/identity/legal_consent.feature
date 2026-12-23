@@ -5,7 +5,7 @@ Feature: Legal versions at registration and the consent ledger
 
   @destructive
   Scenario: Boot fails without a configured version
-    When the team-identity image is started with PRIVACY_POLICY_VERSIONS empty
+    When the identity image is started with PRIVACY_POLICY_VERSIONS empty
     Then the identity process exits non-zero and its log names PRIVACY_POLICY_VERSIONS
 
   Scenario: Banner choice stores one row per changed purpose

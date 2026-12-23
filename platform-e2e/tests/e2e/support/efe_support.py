@@ -2,7 +2,7 @@
 
 Black box: engagement RPCs go through the gateway (Connect JSON, via the oic helpers); facts are
 observed on `engagement.events` (binary EventEnvelope, decoded without stubs) and in the
-team-analytics warehouse (`tii_support.warehouse_rows`). The Kafka-down scenario stops and starts
+analytics warehouse (`tii_support.warehouse_rows`). The Kafka-down scenario stops and starts
 redpanda through the compose wrapper named by DC_WRAPPER.
 """
 

@@ -91,7 +91,7 @@ func TestOrderCallCarriesServicePrincipal(t *testing.T) {
 	}
 	md := svc.mds[0]
 	want := map[string]string{
-		"x-principal-id":     "service-team-promotion",
+		"x-principal-id":     "service-promotion",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "order.read",
 	}

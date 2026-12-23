@@ -1,4 +1,4 @@
-// Package repository is team-identity's persistence boundary: users +
+// Package repository is the identity service's persistence boundary: users +
 // credentials. Passwords are stored as bcrypt hashes; the port is swappable
 // (Postgres in prod, in-memory for tests).
 package store

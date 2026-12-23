@@ -1,10 +1,10 @@
 /**
- * Server-only gateway module for team-referral (ReferralService), reached — like
+ * Server-only gateway module for referral (ReferralService), reached — like
  * every other domain — ONLY through the gateway (ARCHITECTURE Rule 1). A
  * per-request client is built from the caller's httpOnly `session` cookie,
  * mirroring sessions.ts / promotion.ts (ReferralService is not part of the shared
  * makeClients bundle, so it stays a self-contained gateway module). No business
- * logic here: team-referral owns codes/redemptions/rewards; this module forwards
+ * logic here: referral owns codes/redemptions/rewards; this module forwards
  * and maps proto → plain view types.
  */
 import "server-only";

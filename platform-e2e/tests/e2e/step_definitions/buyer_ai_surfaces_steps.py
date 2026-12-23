@@ -218,11 +218,11 @@ def _wait_feedback(world: World, n: int = 1) -> None:
         world.page.wait_for_timeout(250)
 
 
-@given("team-eval is stopped")
-def team_eval_stopped(world: World) -> None:
-    name = os.getenv("EVAL_CONTAINER", "agora-team-eval-svc")
+@given("eval is stopped")
+def eval_stopped(world: World) -> None:
+    name = os.getenv("EVAL_CONTAINER", "agora-eval-1")
     world.add_cleanup(stop_container(name))
-    _x(world)["team_eval_stopped"] = True
+    _x(world)["eval_stopped"] = True
 
 
 @then(
@@ -258,7 +258,7 @@ def _buyer_sub(world: World) -> str:
 
 
 def _ensure_snapshot(world: World) -> None:
-    if _x(world).get("team_eval_stopped"):
+    if _x(world).get("eval_stopped"):
         return
     if not _x(world).get("consent_withdrawn"):
         consent = lr.record_consent(_buyer_session(world)[1], True)

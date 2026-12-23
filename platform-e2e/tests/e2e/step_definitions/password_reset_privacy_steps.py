@@ -1,6 +1,6 @@
 """Password reset privacy and session revocation on password change (change: identity-session-integrity).
 
-The gateway does not route RequestPasswordReset, so it is driven with `grpcurl` against team-identity
+The gateway does not route RequestPasswordReset, so it is driven with `grpcurl` against identity
 from a throwaway container on the stack network (public RPC, no principal headers). Login, ChangePassword
 and RefreshSession go through the gateway; ChangePassword needs the caller's bearer token. Gateway
 responses are Connect JSON (`result.*`); failures are HTTP 401 with code `unauthenticated`.

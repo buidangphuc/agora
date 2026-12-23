@@ -1,8 +1,8 @@
-Feature: team-search refuses to boot without a reachable database outside local
-  Black box: the real team-search image built by the stack is started with docker run.
+Feature: search refuses to boot without a reachable database outside local
+  Black box: the real search image built by the stack is started with docker run.
 
-  Scenario: team-search refuses to boot without a reachable database in production
-    Given the team-search image
+  Scenario: search refuses to boot without a reachable database in production
+    Given the search image
     When it is started with ENV production and no DATABASE_URL
     Then the process exits non-zero
     And its log names the database setting

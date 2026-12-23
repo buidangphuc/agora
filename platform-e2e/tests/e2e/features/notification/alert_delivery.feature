@@ -3,7 +3,7 @@ Feature: Alert notification delivery
   As a subscribed buyer, when the seller lowers the price or restocks the item,
   I receive the corresponding notification in my notifications center.
 
-  # Drives the real async flow: team-notification diffs each ListingChanged
+  # Drives the real async flow: notification diffs each ListingChanged
   # snapshot against the last-seen price/stock, so events must arrive in order.
 
   Scenario: Price-drop notification after the seller lowers the price

@@ -1,6 +1,6 @@
-// Package token signs the platform's JWTs (ADR-0006). team-identity is the sole
+// Package token signs the platform's JWTs (ADR-0006). the identity service is the sole
 // issuer: it signs RS256 with an RSA private key it alone holds and stamps a
-// `kid` in the header so the edge (team-gateway) can pick the matching public
+// `kid` in the header so the edge (the gateway service) can pick the matching public
 // key from the JWKS this package also publishes. There is no HMAC/HS256 path and
 // no Verify here — the issuer never verifies its own tokens; the edge does, using
 // only the public key.

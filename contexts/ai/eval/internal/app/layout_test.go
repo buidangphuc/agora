@@ -44,7 +44,7 @@ func TestScaffoldMakefileUsesSharedFiles_EO16(t *testing.T) {
 	root := serviceRoot(t)
 	for _, name := range []string{"Makefile", "make", ".golangci.yml"} {
 		if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
-			t.Errorf("team-eval must not hold its own %s (stat err: %v)", name, err)
+			t.Errorf("eval must not hold its own %s (stat err: %v)", name, err)
 		}
 	}
 }

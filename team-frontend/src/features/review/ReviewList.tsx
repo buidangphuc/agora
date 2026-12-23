@@ -74,7 +74,7 @@ function ReviewItem({
 
 /**
  * The reviews of the "Đánh giá" section: filtered by `?rating=`, 10 per page
- * (`?rpage=`) as served by team-engagement (the page is requested, not sliced), with Empty states that give the buyer a way out. An async server
+ * (`?rpage=`) as served by engagement (the page is requested, not sliced), with Empty states that give the buyer a way out. An async server
  * component, rendered inside its own Suspense boundary.
  */
 export async function ReviewList({

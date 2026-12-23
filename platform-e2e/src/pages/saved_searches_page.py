@@ -1,6 +1,6 @@
 """Saved-searches panel on the search results page (`/search?q=...`).
 
-The "Tìm kiếm đã lưu" panel (team-search via the gateway) lets a logged-in buyer
+The "Tìm kiếm đã lưu" panel (search via the gateway) lets a logged-in buyer
 save the current query and re-run / delete saved ones. This is a standalone page
 object (not registered in the PageFactory) so step files instantiate it directly
 with `world.page`, mirroring the existing SearchPage locator style.

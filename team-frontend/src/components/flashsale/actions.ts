@@ -7,8 +7,8 @@ import {
 
 /**
  * Server Action polled by the LiveFlashSaleStock client component for the live
- * remaining stock of a running campaign (team-promotion GetFlashSaleStock). The
- * browser never talks to team-promotion directly (ARCHITECTURE Rule 1).
+ * remaining stock of a running campaign (promotion GetFlashSaleStock). The
+ * browser never talks to promotion directly (ARCHITECTURE Rule 1).
  */
 export async function getFlashSaleStockAction(
   campaignId: string,

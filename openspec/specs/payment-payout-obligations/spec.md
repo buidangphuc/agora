@@ -62,7 +62,7 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 
 #### Scenario: PAY-10 The gateway does not route the RPC
 - **WHEN** a browser client calls `PaymentService/GetPayoutObligations` through the gateway
-- **THEN** the gateway answers HTTP 501 and team-payment receives no request
+- **THEN** the gateway answers HTTP 501 and `payment` receives no request
 - **VERIFIED BY**: `edge/gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
 
 #### Scenario: PAY-11 A store failure never reads as zero money
@@ -79,16 +79,16 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 - **GIVEN** seller S has 2 PENDING payouts
 - **WHEN** one is resolved COMPLETED
 - **THEN** `GetPayoutObligations` for S reports `pending_payouts` 1
-- **VERIFIED BY**: team-payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
+- **VERIFIED BY**: `payment` `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
 
 #### Scenario: A rejected payout is no longer pending and its money is available again
 - **GIVEN** seller S with a 200000 PENDING payout and a remaining available balance of 100000 outside the hold window
 - **WHEN** the payout is resolved REJECTED
 - **THEN** `pending_payouts` is 0 and `available_balance` is 300000
-- **VERIFIED BY**: team-payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
+- **VERIFIED BY**: `payment` `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
 
 #### Scenario: A PROCESSING payout still counts
 - **GIVEN** seller S has a payout in PROCESSING
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** `pending_payouts` is 1
-- **VERIFIED BY**: team-payment `internal/store` `TestPayoutObligationsBalances`
+- **VERIFIED BY**: `payment` `internal/store` `TestPayoutObligationsBalances`

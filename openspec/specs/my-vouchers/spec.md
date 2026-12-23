@@ -7,7 +7,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 
 ### Requirement: A buyer lists their own vouchers
 
-`VoucherService.ListMyVouchers` SHALL return the vouchers whose `owner_user_id` equals the caller principal id, limited to those that are active, started (`starts_at` is null or not after now), not expired (`ends_at` is null or after now) and not exhausted (`used < quota` or `quota = 0`), ordered by `ends_at` ascending then code, at most 50. It SHALL take no user id. It SHALL require an authenticated principal and no scope. team-gateway SHALL route it for any signed-in principal (not in the admin-procedure map) and answer `UNAUTHENTICATED` for an anonymous caller. A voucher with a live hold stays listed.
+`VoucherService.ListMyVouchers` SHALL return the vouchers whose `owner_user_id` equals the caller principal id, limited to those that are active, started (`starts_at` is null or not after now), not expired (`ends_at` is null or after now) and not exhausted (`used < quota` or `quota = 0`), ordered by `ends_at` ascending then code, at most 50. It SHALL take no user id. It SHALL require an authenticated principal and no scope. `gateway` SHALL route it for any signed-in principal (not in the admin-procedure map) and answer `UNAUTHENTICATED` for an anonymous caller. A voucher with a live hold stays listed.
 
 #### Scenario: A signed-in buyer sees only their own vouchers
 - **WHEN** buyer A holds a VOUCHER_KIND_NEW_USER voucher and buyer B holds another, and A calls `ListMyVouchers` through the gateway
@@ -16,7 +16,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 
 #### Scenario: An anonymous caller is refused
 - **WHEN** `ListMyVouchers` is called through the gateway without a token
-- **THEN** the response is `UNAUTHENTICATED` and team-promotion receives zero calls
+- **THEN** the response is `UNAUTHENTICATED` and `promotion` receives zero calls
 - **VERIFIED BY**: `edge/gateway/internal/edge/q7_promotion_test.go` `TestListMyVouchersAnonymous`; unit `edge/gateway/internal/edge/q7_promotion_test.go` `TestListMyVouchersAnonymous`
 
 #### Scenario: Any signed-in principal needs no scope
@@ -41,7 +41,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 
 ### Requirement: User-bound vouchers stay out of public reads
 
-`ListVouchers` SHALL exclude every voucher with a non-empty `owner_user_id`. `GetVoucher` SHALL answer `NOT_FOUND` for a user-bound voucher unless the caller principal is its owner. `owner_user_id` SHALL be set in a response only for the owner. `OrderService.HasCompletedOrder` SHALL NOT be reachable through team-gateway.
+`ListVouchers` SHALL exclude every voucher with a non-empty `owner_user_id`. `GetVoucher` SHALL answer `NOT_FOUND` for a user-bound voucher unless the caller principal is its owner. `owner_user_id` SHALL be set in a response only for the owner. `OrderService.HasCompletedOrder` SHALL NOT be reachable through `gateway`.
 
 #### Scenario: Public list excludes user-bound vouchers
 - **WHEN** an anonymous visitor calls `ListVouchers` while 3 VOUCHER_KIND_NEW_USER vouchers and 2 public vouchers exist

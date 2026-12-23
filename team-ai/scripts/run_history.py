@@ -42,9 +42,9 @@ def _warn(message: str) -> None:
 
 
 async def record_eval_run(suite: str, features: dict[str, dict]) -> None:
-    addr = os.environ.get("TEAM_EVAL_ADDR", "").strip()
+    addr = os.environ.get("UPSTREAM_EVAL_ADDR", "").strip()
     if not addr:
-        _warn("TEAM_EVAL_ADDR empty, run history not recorded")
+        _warn("UPSTREAM_EVAL_ADDR empty, run history not recorded")
         return
     if not features:
         return
@@ -85,7 +85,7 @@ async def record_eval_run(suite: str, features: dict[str, dict]) -> None:
                     break
     if last in _RETRYABLE:
         _warn(
-            f"team-eval unreachable at {addr} ({last.name}), run history not recorded"
+            f"eval unreachable at {addr} ({last.name}), run history not recorded"
         )
     else:
-        _warn(f"team-eval rejected run history ({last.name if last else 'unknown'})")
+        _warn(f"eval rejected run history ({last.name if last else 'unknown'})")

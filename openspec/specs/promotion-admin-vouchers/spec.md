@@ -74,8 +74,8 @@ The system SHALL let an admin deactivate a voucher so that no new reservation is
 
 #### Scenario: V7a anonymous request does not reach promotion
 - **WHEN** a request without a token calls `DeactivateVoucher` or `UpdateVoucher` through the gateway
-- **THEN** team-promotion SHALL receive no call
-- **VERIFIED BY**: team-gateway `internal/edge` `TestV7_AnonymousCannotStopOrUpdate_NoUpstreamCall`
+- **THEN** `promotion` SHALL receive no call
+- **VERIFIED BY**: `gateway` `internal/edge` `TestV7_AnonymousCannotStopOrUpdate_NoUpstreamCall`
 
 #### Scenario: V7b buyer token cannot stop or update through the gateway
 - **WHEN** a buyer token calls `DeactivateVoucher` or `UpdateVoucher` through the gateway
@@ -203,25 +203,25 @@ The system SHALL let an admin change only `ends_at` and raise `quota` of an acti
 #### Scenario: V16d race with a concurrent reservation
 - **WHEN** `UpdateVoucher` with `quota=Q` runs concurrently with commits that make `used` exceed `Q` before the conditional UPDATE
 - **THEN** the system SHALL return `INVALID_ARGUMENT` and the stored `quota` SHALL never be below `used`
-- **VERIFIED BY**: team-promotion `internal/store` `TestPostgresVoucherUpdateAgainstConcurrentReservationsNeverBreaksQuotaInvariant_V16d`
-- **VERIFIED BY**: team-promotion `internal/store` `TestPostgresVoucherConcurrentUpdatesNeverLowerQuotaBelowUsed_V16d`
+- **VERIFIED BY**: `promotion` `internal/store` `TestPostgresVoucherUpdateAgainstConcurrentReservationsNeverBreaksQuotaInvariant_V16d`
+- **VERIFIED BY**: `promotion` `internal/store` `TestPostgresVoucherConcurrentUpdatesNeverLowerQuotaBelowUsed_V16d`
 
 #### Scenario: V16e lost race keeps the audit entry
 - **WHEN** an `UpdateVoucher` loses the race of V16d after its audit append
 - **THEN** the `voucher.update` audit entry SHALL remain and record the attempt (assumption, flagged for the human in LOCK.md)
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestUpdateVoucher_V16d_V16e_lostRaceIsInvalidKeepsAuditAndNeverBelowUsed`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestUpdateVoucher_V16d_V16e_lostRaceIsInvalidKeepsAuditAndNeverBelowUsed`
 
 #### Scenario: V16f concurrent deactivate during update
 - **WHEN** a `DeactivateVoucher` commits between the validation and the conditional UPDATE of an `UpdateVoucher`
 - **THEN** the conditional UPDATE, which also requires `active=true`, SHALL match no row and the call SHALL return `FAILED_PRECONDITION`
-- **VERIFIED BY**: team-promotion `internal/store` `TestPostgresVoucherConcurrentDeactivateAndUpdateStayConsistent_V16f`
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestUpdateVoucher_V16f_deactivateBetweenValidationAndUpdateIsFailedPrecondition`
+- **VERIFIED BY**: `promotion` `internal/store` `TestPostgresVoucherConcurrentDeactivateAndUpdateStayConsistent_V16f`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestUpdateVoucher_V16f_deactivateBetweenValidationAndUpdateIsFailedPrecondition`
 
 #### Scenario: V16g error precedence
 - **WHEN** an admin write fails several checks at once
 - **THEN** the system SHALL return the first applicable code in the order `UNAUTHENTICATED`, `PERMISSION_DENIED`, `NOT_FOUND`, `FAILED_PRECONDITION`, `INVALID_ARGUMENT`
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestUpdateVoucher_V16g_errorPrecedence`
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestUpdateVoucherFailedPreconditionBeatsInvalidArgument_V16g`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestUpdateVoucher_V16g_errorPrecedence`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestUpdateVoucherFailedPreconditionBeatsInvalidArgument_V16g`
 
 #### Scenario: V17 non-admin cannot edit
 - **WHEN** a seller token calls `UpdateVoucher`
@@ -271,7 +271,7 @@ The system SHALL fail closed on every admin voucher write and SHALL tell the bro
 
 #### Scenario: V21 audit down on any admin voucher write
 - **WHEN** `audit` is unavailable and an admin calls `CreateVoucher`, `DeactivateVoucher` or `UpdateVoucher` with valid input
-- **THEN** team-promotion SHALL return `UNAVAILABLE` with `ErrorInfo{domain:"promotion.platform", reason:"AUDIT_UNAVAILABLE"}`
+- **THEN** `promotion` SHALL return `UNAVAILABLE` with `ErrorInfo{domain:"promotion.platform", reason:"AUDIT_UNAVAILABLE"}`
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_audit_unavailable_test.go` `TestAdminVoucherWritesAuditDownUnavailableWithReason_V21_V21a`
 
 #### Scenario: V21a audit down changes nothing
@@ -287,8 +287,8 @@ The system SHALL fail closed on every admin voucher write and SHALL tell the bro
 #### Scenario: V22 audit written before the change
 - **WHEN** an admin write passes validation
 - **THEN** the audit entry (`voucher.platform_create`, `voucher.deactivate` or `voucher.update`) SHALL be appended before the voucher row is written, with the admin id as actor and the voucher code as target
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestDeactivateVoucher_V22_auditBeforeWriteWithActorAndCode`
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestUpdateVoucher_V22_auditBeforeWriteWithActorAndCode`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestDeactivateVoucher_V22_auditBeforeWriteWithActorAndCode`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestUpdateVoucher_V22_auditBeforeWriteWithActorAndCode`
 
 #### Scenario: V23 gateway keeps the audit reason
 - **WHEN** the gateway receives an upstream `UNAVAILABLE` carrying `ErrorInfo` reason `AUDIT_UNAVAILABLE`
@@ -301,7 +301,7 @@ The system SHALL fail closed on every admin voucher write and SHALL tell the bro
 - **VERIFIED BY**: `edge/gateway/internal/edge/promotion_unavailable_test.go` `TestV23_AuditUnavailableReasonKept_V23a_RawMessageDropped`
 
 #### Scenario: V24 gateway reports promotion down
-- **WHEN** team-promotion cannot be reached from the gateway on an admin voucher write
+- **WHEN** `promotion` cannot be reached from the gateway on an admin voucher write
 - **THEN** the gateway SHALL return Connect `unavailable` with `ErrorInfo{domain:"promotion.platform", reason:"PROMOTION_UNAVAILABLE"}`
 - **VERIFIED BY**: `edge/gateway/internal/edge/promotion_unavailable_test.go` `TestV24_PromotionUnreachableReportsPromotionUnavailable`
 
@@ -320,12 +320,12 @@ The system SHALL fail closed on every admin voucher write and SHALL tell the bro
 - **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V26a shows the audit-down change message and keeps the form open`
 
 #### Scenario: V27 admin UI promotion-down message
-- **WHEN** an admin submits create while team-promotion is down
+- **WHEN** an admin submits create while `promotion` is down
 - **THEN** the admin app SHALL show "promotion is down, nothing created"
 - **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/actions.test.ts` `V27 explains that nothing was created when promotion is down`
 
 #### Scenario: V27b admin UI promotion-down on stop and edit
-- **WHEN** an admin submits stop or edit while team-promotion is down
+- **WHEN** an admin submits stop or edit while `promotion` is down
 - **THEN** the admin app SHALL show "promotion is down, nothing changed"
 - **VERIFIED BY**: `team-frontend-admin/src/features/vouchers/VoucherActions.test.tsx` `V27b shows the promotion-down change message and keeps the form open`
 
@@ -411,37 +411,37 @@ The documentation SHALL no longer list gaps G9, G10 and G11.
 #### Scenario: Negative quota is refused
 - **WHEN** an admin calls `CreateVoucher` with `quota = -1`, and again with 0 and with 1
 - **THEN** the first fails `INVALID_ARGUMENT` naming `quota` and writes no row and no audit entry; 0 (unlimited) and 1 are created
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherRefusesNegativeQuota`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherRefusesNegativeQuota`
 
 #### Scenario: Percent outside 1 to 100 is refused
 - **WHEN** an admin creates a percent voucher with `discount_value` 0, 101, then 1 and 100
 - **THEN** 0 and 101 fail `INVALID_ARGUMENT` and create nothing; 1 and 100 are created
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherPercentBounds`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherPercentBounds`
 
 #### Scenario: Unspecified discount type is refused
 - **WHEN** an admin calls `CreateVoucher` with `discount_type` unspecified
 - **THEN** the call fails `INVALID_ARGUMENT` naming `discount_type` and creates nothing
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherRefusesUnspecifiedDiscountType`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherRefusesUnspecifiedDiscountType`
 
 #### Scenario: End not after start is refused
 - **WHEN** an admin calls `CreateVoucher` with `ends_at` one second before `starts_at`, with `ends_at` equal to `starts_at`, and with `ends_at` one second after
 - **THEN** the first two fail `INVALID_ARGUMENT` naming `ends_at` and create nothing; the third is created
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherEndsNotAfterStartsRefused`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherEndsNotAfterStartsRefused`
 
 #### Scenario: Non-positive discount value is refused
 - **WHEN** an admin calls `CreateVoucher` with a fixed discount and `discount_value` 0, then -1, then 1
 - **THEN** 0 and -1 fail `INVALID_ARGUMENT` naming `discount_value` and create nothing; 1 is created
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherRefusesNonPositiveDiscountValue`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherRefusesNonPositiveDiscountValue`
 
 #### Scenario: Negative minimum spend is refused
 - **WHEN** an admin calls `CreateVoucher` with `min_spend = -1`, and again with 0
 - **THEN** the first fails `INVALID_ARGUMENT` naming `min_spend`; 0 is created
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherRefusesNegativeMinSpend`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherRefusesNegativeMinSpend`
 
 #### Scenario: A buyer gets PermissionDenied before validation
 - **WHEN** a principal without `listing.write` or admin scope calls `CreateVoucher` with `quota = -1`
 - **THEN** the call fails `PERMISSION_DENIED`
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestPerUserFieldsKeepAuthz`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestPerUserFieldsKeepAuthz`
 
 ### Requirement: A voucher update is all or nothing
 
@@ -450,9 +450,9 @@ The documentation SHALL no longer list gaps G9, G10 and G11.
 #### Scenario: A failed update of several fields changes none
 - **WHEN** an admin sends a valid `ends_at` and `quota` together with a `per_user_limit` that the database refuses
 - **THEN** the call fails and `ends_at`, `quota` and `per_user_limit` are unchanged; the same request with an accepted limit changes all three
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestUpdateVoucherChangesAllFieldsOrNone`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestUpdateVoucherChangesAllFieldsOrNone`
 
 #### Scenario: Per-user rules refused by kind leave the quota unchanged
 - **WHEN** the store receives a valid quota with a per-user change for a VOUCHER_KIND_NEW_USER voucher
 - **THEN** it refuses the write and neither field changes
-- **VERIFIED BY**: team-promotion `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`
+- **VERIFIED BY**: `promotion` `internal/store` `TestPostgresVoucherUpdateRefusedByKindChangesNothing`

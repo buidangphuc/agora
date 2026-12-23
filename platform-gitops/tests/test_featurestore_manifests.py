@@ -80,8 +80,8 @@ class FeaturestoreManifests(unittest.TestCase):
         self.assertEqual(config(self.fs, "featurestore-config")["FEATURESTORE_OFFLINE_DIR"], "/features")
 
     def test_analytics_export_claim_is_the_featurestore_read_only_input(self):
-        an = docs_of("platform/team-analytics/consumer.yaml")
-        pod = one(an, "Deployment", "team-analytics")["spec"]["template"]["spec"]
+        an = docs_of("platform/analytics/consumer.yaml")
+        pod = one(an, "Deployment", "analytics")["spec"]["template"]["spec"]
         c = pod["containers"][0]
         env = {e["name"]: e.get("value") for e in c["env"]}
         mount = next(m for m in c["volumeMounts"] if m["name"] == "analytics-data")

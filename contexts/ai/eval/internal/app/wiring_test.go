@@ -247,7 +247,7 @@ func TestRunningAppServesEveryRPCAndRunsWorkers(t *testing.T) {
 	s.Kafka.Brokers = brokers
 	s.LogKeyFP.Secret = "wiring-test-fp"
 	s.Events.IdentityTopic = "identity.events"
-	s.Events.ErasureGroup = "team-eval-wiring-test"
+	s.Events.ErasureGroup = "eval.wiring-test"
 	s.Upstream.IdentityAddr = identityAddr
 	s.Langfuse.BaseURL = lfSrv.URL
 	s.Langfuse.PublicKey = "pk-test"
@@ -387,8 +387,8 @@ INSERT INTO eval_labels (task_id, item_id, labeler_id, trace_id, criterion, verd
 	eventually(t, "consent sweep to delete the withdrawn buyer's covert label", func() bool {
 		return rowCount(t, pool, `SELECT count(*) FROM eval_labels WHERE labeler_id = 'buyer-gone'`) == 0
 	})
-	if !identity.asked("service-team-eval|CONSENT_PURPOSE_ANALYTICS|buyer-gone") {
-		t.Errorf("consent lookup not made as service-team-eval for analytics: %v", identity.calls)
+	if !identity.asked("service-eval|CONSENT_PURPOSE_ANALYTICS|buyer-gone") {
+		t.Errorf("consent lookup not made as service-eval for analytics: %v", identity.calls)
 	}
 	eventually(t, "retention sweep to expire the old real trace", func() bool {
 		return rowCount(t, pool, `SELECT count(*) FROM eval_trace_snapshots WHERE trace_id = 'old-1'`) == 0

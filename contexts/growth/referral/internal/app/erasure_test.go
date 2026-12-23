@@ -70,7 +70,7 @@ func TestErasureConsumerWiredOnIdentityTopic(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), brokers)
-	s.Referral.ErasureGroup = "team-referral-erasure"
+	s.Referral.ErasureGroup = "referral.erasure"
 	s.Referral.ErasureDLQTopic = erasureDLQ
 	r := startApp(t, s)
 	waitServing(t, r)

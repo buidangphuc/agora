@@ -131,7 +131,7 @@ async def test_unreachable_warns_and_keeps_exit_code_L1_POST_2(
     tmp_path, monkeypatch, capsys
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
-    monkeypatch.setenv("TEAM_EVAL_ADDR", _closed_addr())
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", _closed_addr())
 
     started = time.monotonic()
     code = await _go(cases, thresholds)
@@ -139,7 +139,7 @@ async def test_unreachable_warns_and_keeps_exit_code_L1_POST_2(
 
     assert code == 0
     assert elapsed < 3.5
-    assert "team-eval unreachable" in capsys.readouterr().err
+    assert "eval unreachable" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -150,7 +150,7 @@ async def test_rejected_principal_warns_and_keeps_breach_exit_L1_POST_3(
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=2)
     rec = recorder(status)
-    monkeypatch.setenv("TEAM_EVAL_ADDR", rec.addr)
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", rec.addr)
 
     code = await _go(cases, thresholds)
     err = capsys.readouterr().err
@@ -165,7 +165,7 @@ async def test_rejected_principal_keeps_exit_0_when_thresholds_hold_L1_POST_3(
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
     rec = recorder(grpc.StatusCode.PERMISSION_DENIED)
-    monkeypatch.setenv("TEAM_EVAL_ADDR", rec.addr)
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", rec.addr)
 
     assert await _go(cases, thresholds) == 0
     assert "PERMISSION_DENIED" in capsys.readouterr().err
@@ -176,7 +176,7 @@ async def test_payload_has_only_pinned_fields_L1_POST_4(
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=1, total=4)
     rec = recorder()
-    monkeypatch.setenv("TEAM_EVAL_ADDR", rec.addr)
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", rec.addr)
     monkeypatch.setenv("COMMIT_SHA", "abc123")
 
     code = await _go(cases, thresholds)
@@ -205,7 +205,7 @@ async def test_principal_metadata_is_service_team_ai_with_eval_run_L1_POST_4(
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
     rec = recorder()
-    monkeypatch.setenv("TEAM_EVAL_ADDR", rec.addr)
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", rec.addr)
 
     await _go(cases, thresholds)
 
@@ -218,7 +218,7 @@ async def test_principal_metadata_is_service_team_ai_with_eval_run_L1_POST_4(
 async def test_suite_flag_is_posted_L1_POST_4(tmp_path, monkeypatch, recorder):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
     rec = recorder()
-    monkeypatch.setenv("TEAM_EVAL_ADDR", rec.addr)
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", rec.addr)
 
     await _go(cases, thresholds, suite="custom-suite")
 
@@ -230,7 +230,7 @@ async def test_run_id_is_stable_per_commit_and_suite_L1_POST_5(
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
     rec = recorder()
-    monkeypatch.setenv("TEAM_EVAL_ADDR", rec.addr)
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", rec.addr)
     monkeypatch.setenv("COMMIT_SHA", "abc123")
 
     await _go(cases, thresholds)
@@ -247,7 +247,7 @@ async def test_commit_sha_unknown_without_env_or_git_L1_POST_5(
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
     rec = recorder()
-    monkeypatch.setenv("TEAM_EVAL_ADDR", rec.addr)
+    monkeypatch.setenv("UPSTREAM_EVAL_ADDR", rec.addr)
     monkeypatch.delenv("COMMIT_SHA", raising=False)
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "no-such-git-dir"))
     monkeypatch.chdir(tmp_path)
@@ -263,9 +263,9 @@ async def test_empty_addr_skips_post_with_warning_L1_POST_7(
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
     if value is None:
-        monkeypatch.delenv("TEAM_EVAL_ADDR", raising=False)
+        monkeypatch.delenv("UPSTREAM_EVAL_ADDR", raising=False)
     else:
-        monkeypatch.setenv("TEAM_EVAL_ADDR", value)
+        monkeypatch.setenv("UPSTREAM_EVAL_ADDR", value)
     attempts: list[str] = []
 
     def spy(*args, **kwargs):
@@ -280,4 +280,4 @@ async def test_empty_addr_skips_post_with_warning_L1_POST_7(
 
     assert code == 0
     assert attempts == []
-    assert "TEAM_EVAL_ADDR empty" in capsys.readouterr().err
+    assert "UPSTREAM_EVAL_ADDR empty" in capsys.readouterr().err

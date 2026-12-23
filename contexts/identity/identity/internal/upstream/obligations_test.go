@@ -96,7 +96,7 @@ func serve(t *testing.T, reg func(*grpc.Server), opts ...sdkup.Option) *grpc.Cli
 	reg(srv)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
-	opts = append([]sdkup.Option{sdkup.AsService("service-team-identity", "obligations.read")}, opts...)
+	opts = append([]sdkup.Option{sdkup.AsService("service-identity", "obligations.read")}, opts...)
 	conn, err := sdkup.NewClient(lis.Addr().String(), opts...)
 	if err != nil {
 		t.Fatal(err)
@@ -161,7 +161,7 @@ func TestObligationsClientUsesServicePrincipal(t *testing.T) {
 		if got := md.Get("x-principal-type"); len(got) != 1 || got[0] != "service" {
 			t.Errorf("%s x-principal-type = %v, want [service]", name, got)
 		}
-		if got := md.Get("x-principal-id"); len(got) != 1 || got[0] != "service-team-identity" {
+		if got := md.Get("x-principal-id"); len(got) != 1 || got[0] != "service-identity" {
 			t.Errorf("%s x-principal-id = %v, want the service id, never the user", name, got)
 		}
 	}

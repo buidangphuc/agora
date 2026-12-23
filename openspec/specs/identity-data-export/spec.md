@@ -9,7 +9,7 @@ TBD - created by archiving change identity-data-export. Update Purpose after arc
 
 `PrivacyService.ExportMyData` SHALL return, for the calling user principal, one JSON document (`schema_version` 1)
 with the keys `account`, `addresses`, `sessions`, `login_history`, `consents`, `deletion` and `truncated`, built only
-from data team-identity holds for that user, with `content_type` `application/json; charset=utf-8` and a server-set
+from data `identity` holds for that user, with `content_type` `application/json; charset=utf-8` and a server-set
 `generated_at`. The document SHALL NOT contain the password hash, refresh tokens, handoff codes or `status_reason`.
 
 #### Scenario: E1 Export lists every identity-held record of the caller
@@ -43,12 +43,12 @@ request. An anonymous caller SHALL receive `UNAUTHENTICATED` and a service princ
 
 #### Scenario: E5 Anonymous caller is refused
 - **WHEN** a caller without a token calls `ExportMyData` through the gateway
-- **THEN** the call fails `UNAUTHENTICATED` and team-identity receives 0 requests
+- **THEN** the call fails `UNAUTHENTICATED` and `identity` receives 0 requests
 - **VERIFIED BY**: `edge/gateway/internal/edge/privacy_export_test.go` `TestExportMyDataAnonymousRefusedAtEdge`
 - **VERIFIED BY**: `edge/gateway/internal/edge/privacy_export_test.go` `TestExportMyDataAnonymousRefusedAtEdge`
 
 #### Scenario: E6 Service principal is refused
-- **WHEN** a service principal with any scope calls `ExportMyData` on team-identity
+- **WHEN** a service principal with any scope calls `ExportMyData` on `identity`
 - **THEN** the call fails `PERMISSION_DENIED` and 0 database reads occur
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/export_test.go` `TestExportMyDataServicePrincipalDenied`
 

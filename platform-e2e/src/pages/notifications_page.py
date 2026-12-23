@@ -19,7 +19,7 @@ class NotificationsPage(BasePage):
     def is_displayed(self) -> bool:
         return "/notifications" in self.page.url
 
-    # ── Alert subscriptions management (team-notification) ──────────────
+    # ── Alert subscriptions management (the notification service) ──────────────
     @property
     def alert_subscriptions(self) -> Locator:
         return self.page.get_by_test_id("alert-subscription")
@@ -31,7 +31,7 @@ class NotificationsPage(BasePage):
     def unsubscribe(self, alert_type: str) -> None:
         self.alert_subscription(alert_type).get_by_role("button", name="Hủy").click()
 
-    # ── Notification list (team-notification) ───────────────────────────
+    # ── Notification list (the notification service) ───────────────────────────
     @property
     def notification_items(self) -> Locator:
         return self.page.get_by_test_id("notification-item")

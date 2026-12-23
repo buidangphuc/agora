@@ -1,6 +1,6 @@
-# Feature manifest for team-verification (mock KYC).
+# Feature manifest for verification (mock KYC).
 # Schema: platform-e2e/schemas/features.schema.json
-repo: team-verification
+repo: verification
 owner: verification-team
 
 features:
@@ -10,7 +10,7 @@ features:
     priority: P1
     summary: ReviewKyc needs the admin scope; a buyer (even the submitter) is denied and stays unverified.
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     preconditions:
       login: buyer
     api:
@@ -32,7 +32,7 @@ features:
     priority: P1
     summary: An admin with the admin scope approves another user's pending KYC and the user becomes verified.
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     preconditions:
       login: admin
     api:
@@ -51,7 +51,7 @@ features:
     priority: P1
     summary: "admin approves a pending KYC; gateway 200, seller verified, exactly one kyc.review event with decision approve and the seller's user_id."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     preconditions:
       login: admin
     api:
@@ -70,7 +70,7 @@ features:
     priority: P1
     summary: "admin rejects a pending KYC; gateway 200, seller rejected not verified, exactly one kyc.review event with decision reject."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     preconditions:
       login: admin
     api:
@@ -93,7 +93,7 @@ features:
     priority: P1
     summary: "with audit stopped the approval returns 503 unavailable and the seller stays unverified; after restart the approval returns 200 with exactly one event."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     preconditions:
       login: admin
     api:
@@ -112,7 +112,7 @@ features:
     priority: P1
     summary: "a buyer approving their own KYC gets 403 and QueryAuditLog returns no event for the submission."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     preconditions:
       login: buyer
     api:
@@ -131,14 +131,14 @@ features:
     priority: P2
     summary: "Admin approval writes one audit event (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Admin approval writes one audit event (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycWritesAuditEvent`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycWritesAuditEvent`. Not producible end to end."
 
   - id: verification.unit-decision-alias-is-normalized-in-the-event
     title: "Decision alias is normalized in the event"
@@ -146,14 +146,14 @@ features:
     priority: P2
     summary: "Decision alias is normalized in the event (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Decision alias is normalized in the event (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycAuditDecisionNormalized`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditDecisionNormalized`. Not producible end to end."
 
   - id: verification.unit-audit-is-written-before-the-review-is-applied
     title: "Audit is written before the review is applied"
@@ -161,14 +161,14 @@ features:
     priority: P2
     summary: "Audit is written before the review is applied (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Audit is written before the review is applied (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycAuditBeforeUpdate`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditBeforeUpdate`. Not producible end to end."
 
   - id: verification.unit-actor-comes-from-the-principal-not-the-request
     title: "Actor comes from the principal, not the request"
@@ -176,14 +176,14 @@ features:
     priority: P2
     summary: "Actor comes from the principal, not the request (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Actor comes from the principal, not the request (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycAuditActorAndNoDocumentData`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditActorAndNoDocumentData`. Not producible end to end."
 
   - id: verification.unit-non-admin-caller-is-denied-without-an-audit-write
     title: "Non-admin caller is denied without an audit write"
@@ -191,14 +191,14 @@ features:
     priority: P2
     summary: "Non-admin caller is denied without an audit write (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Non-admin caller is denied without an audit write (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycNonAdminNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycNonAdminNoAudit`. Not producible end to end."
 
   - id: verification.unit-audit-call-uses-the-service-principal
     title: "Audit call uses the service principal"
@@ -206,14 +206,14 @@ features:
     priority: P2
     summary: "Audit call uses the service principal (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Audit call uses the service principal (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/upstream` `TestAuditClientUsesServicePrincipal`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/upstream` `TestAuditClientUsesServicePrincipal`. Not producible end to end."
 
   - id: verification.unit-audit-error-leaves-the-submission-pending
     title: "Audit error leaves the submission pending"
@@ -221,14 +221,14 @@ features:
     priority: P2
     summary: "Audit error leaves the submission pending (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Audit error leaves the submission pending (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycAuditErrorUnavailableNoChange`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditErrorUnavailableNoChange`. Not producible end to end."
 
   - id: verification.unit-audit-client-call-is-bounded-by-the-timeout
     title: "Audit client call is bounded by the timeout"
@@ -236,14 +236,14 @@ features:
     priority: P2
     summary: "Audit client call is bounded by the timeout (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Audit client call is bounded by the timeout (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/upstream` `TestAuditClientTimeoutBounded`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/upstream` `TestAuditClientTimeoutBounded`. Not producible end to end."
 
   - id: verification.unit-audit-timeout-error-is-unavailable
     title: "Audit timeout error is Unavailable"
@@ -251,14 +251,14 @@ features:
     priority: P2
     summary: "Audit timeout error is Unavailable (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Audit timeout error is Unavailable (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycAuditTimeoutUnavailableNoChange`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAuditTimeoutUnavailableNoChange`. Not producible end to end."
 
   - id: verification.unit-kyc-audit-no-audit-upstream-configured
     title: "KYC audit: no audit upstream configured"
@@ -266,14 +266,14 @@ features:
     priority: P2
     summary: "KYC audit: no audit upstream configured (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "KYC audit: no audit upstream configured (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/config` `TestLoadRequiresAuditAddr`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/config` `TestLoadRequiresAuditAddr`. Not producible end to end."
 
   - id: verification.unit-empty-audit-address-yields-no-client
     title: "Empty audit address yields no client"
@@ -281,14 +281,14 @@ features:
     priority: P2
     summary: "Empty audit address yields no client (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Empty audit address yields no client (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/app` `TestRunRefusesEmptyAuditAddr`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/app` `TestRunRefusesEmptyAuditAddr`. Not producible end to end."
 
   - id: verification.unit-non-positive-call-timeout-is-rejected
     title: "Non-positive call timeout is rejected"
@@ -296,14 +296,14 @@ features:
     priority: P2
     summary: "Non-positive call timeout is rejected (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Non-positive call timeout is rejected (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/config` `TestRetiredTimeoutKeyIgnored`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/config` `TestRetiredTimeoutKeyIgnored`. Not producible end to end."
 
   - id: verification.unit-non-admin-is-denied-and-nothing-is-written
     title: "Non-admin is denied and nothing is written"
@@ -311,14 +311,14 @@ features:
     priority: P2
     summary: "Non-admin is denied and nothing is written (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Non-admin is denied and nothing is written (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycNonAdminNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycNonAdminNoAudit`. Not producible end to end."
 
   - id: verification.unit-anonymous-and-identity-less-callers-are-refused
     title: "Anonymous and identity-less callers are refused"
@@ -326,14 +326,14 @@ features:
     priority: P2
     summary: "Anonymous and identity-less callers are refused (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Anonymous and identity-less callers are refused (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycAnonymousNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAnonymousNoAudit`. Not producible end to end."
 
   - id: verification.unit-admin-cannot-review-their-own-submission
     title: "Admin cannot review their own submission"
@@ -341,14 +341,14 @@ features:
     priority: P2
     summary: "Admin cannot review their own submission (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Admin cannot review their own submission (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycSelfReviewNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycSelfReviewNoAudit`. Not producible end to end."
 
   - id: verification.unit-unknown-submission
     title: "Unknown submission"
@@ -356,14 +356,14 @@ features:
     priority: P2
     summary: "Unknown submission (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Unknown submission (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycNotFoundNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycNotFoundNoAudit`. Not producible end to end."
 
   - id: verification.unit-empty-submission-id-is-rejected
     title: "Empty submission id is rejected"
@@ -371,14 +371,14 @@ features:
     priority: P2
     summary: "Empty submission id is rejected (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Empty submission id is rejected (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycEmptyIDNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycEmptyIDNoAudit`. Not producible end to end."
 
   - id: verification.unit-invalid-decision-is-rejected-before-audit
     title: "Invalid decision is rejected before audit"
@@ -386,14 +386,14 @@ features:
     priority: P2
     summary: "Invalid decision is rejected before audit (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Invalid decision is rejected before audit (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycInvalidDecisionNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycInvalidDecisionNoAudit`. Not producible end to end."
 
   - id: verification.unit-already-reviewed-submission-is-refused-before-audit
     title: "Already reviewed submission is refused before audit"
@@ -401,14 +401,14 @@ features:
     priority: P2
     summary: "Already reviewed submission is refused before audit (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Already reviewed submission is refused before audit (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycAlreadyReviewedNoAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycAlreadyReviewedNoAudit`. Not producible end to end."
 
   - id: verification.unit-update-failure-after-audit-then-retry
     title: "Update failure after audit then retry"
@@ -416,14 +416,14 @@ features:
     priority: P2
     summary: "Update failure after audit then retry (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Update failure after audit then retry (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestReviewKycUpdateFailureInternalThenRetry`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestReviewKycUpdateFailureInternalThenRetry`. Not producible end to end."
 
   - id: verification.unit-submit-and-status-work-with-audit-down
     title: "Submit and status work with audit down"
@@ -431,14 +431,14 @@ features:
     priority: P2
     summary: "Submit and status work with audit down (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Submit and status work with audit down (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/rpc` `TestSubmitAndStatusIndependentOfAudit`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/rpc` `TestSubmitAndStatusIndependentOfAudit`. Not producible end to end."
 
   - id: verification.unit-config-defaults-and-overrides
     title: "Config defaults and overrides"
@@ -446,14 +446,14 @@ features:
     priority: P2
     summary: "Config defaults and overrides (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Config defaults and overrides (unit-verified)"
     tags: [verification, audit, unit]
     status: not-testable
-    notes: "kyc-audit: unit-verified: team-verification `internal/config` `TestAuditConfigDefaultsAndOverrides`. Not producible end to end."
+    notes: "kyc-audit: unit-verified: verification `internal/config` `TestAuditConfigDefaultsAndOverrides`. Not producible end to end."
 
   - id: verification.unit-settings-declare-no-dependency-enable-flags
     title: "Settings declare no dependency enable flags"
@@ -461,14 +461,14 @@ features:
     priority: P2
     summary: "Settings declare no dependency enable flags (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Settings declare no dependency enable flags (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestNoDependencyEnableFlags`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestNoDependencyEnableFlags`. Not producible end to end."
 
   - id: verification.unit-env-is-required
     title: "ENV is required"
@@ -476,14 +476,14 @@ features:
     priority: P2
     summary: "ENV is required (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "ENV is required (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestLoadRequiresEnv`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestLoadRequiresEnv`. Not producible end to end."
 
   - id: verification.unit-defaults-and-overrides
     title: "Defaults and overrides"
@@ -491,14 +491,14 @@ features:
     priority: P2
     summary: "Defaults and overrides (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Defaults and overrides (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestLoadDefaultsAndOverrides`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestLoadDefaultsAndOverrides`. Not producible end to end."
 
   - id: verification.unit-docker-backed-tests-run-never-skip
     title: "Docker-backed tests run, never skip"
@@ -506,14 +506,14 @@ features:
     priority: P2
     summary: "Docker-backed tests run, never skip (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Docker-backed tests run, never skip (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/store` `TestPostgresSubmitReviewRoundTrip` (run under `GO_SDK_REQUIRE_DOCKER=1`; the gate fails on any skip). Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/store` `TestPostgresSubmitReviewRoundTrip` (run under `GO_SDK_REQUIRE_DOCKER=1`; the gate fails on any skip). Not producible end to end."
 
   - id: verification.unit-missing-database-url-is-rejected-in-every-environment
     title: "Missing database url is rejected in every environment"
@@ -521,14 +521,14 @@ features:
     priority: P2
     summary: "Missing database url is rejected in every environment (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Missing database url is rejected in every environment (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestLoadRequiresDatabaseURL`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestLoadRequiresDatabaseURL`. Not producible end to end."
 
   - id: verification.unit-env-example-matches-the-settings
     title: "Env example matches the settings"
@@ -536,14 +536,14 @@ features:
     priority: P2
     summary: "Env example matches the settings (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Env example matches the settings (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestEnvExampleInSync`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestEnvExampleInSync`. Not producible end to end."
 
   - id: verification.unit-audit-address-is-required-in-every-environment
     title: "Audit address is required in every environment"
@@ -551,14 +551,14 @@ features:
     priority: P2
     summary: "Audit address is required in every environment (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Audit address is required in every environment (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestLoadRequiresAuditAddr`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestLoadRequiresAuditAddr`. Not producible end to end."
 
   - id: verification.unit-the-runtime-binary-does-not-import-the-test-fake
     title: "The runtime binary does not import the test fake"
@@ -566,14 +566,14 @@ features:
     priority: P2
     summary: "The runtime binary does not import the test fake (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "The runtime binary does not import the test fake (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestRuntimeDoesNotImportStoreFake`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestRuntimeDoesNotImportStoreFake`. Not producible end to end."
 
   - id: verification.unit-go-mod-uses-the-tag-without-replace
     title: "go.mod uses the tag without replace"
@@ -581,14 +581,14 @@ features:
     priority: P2
     summary: "go.mod uses the tag without replace (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "go.mod uses the tag without replace (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestGoModRequiresSDKTagWithoutReplace`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestGoModRequiresSDKTagWithoutReplace`. Not producible end to end."
 
   - id: verification.unit-an-unreachable-database-fails-boot-locally
     title: "An unreachable database fails boot locally"
@@ -596,14 +596,14 @@ features:
     priority: P2
     summary: "An unreachable database fails boot locally (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "An unreachable database fails boot locally (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestRunFailsWhenDatabaseUnreachable`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestRunFailsWhenDatabaseUnreachable`. Not producible end to end."
 
   - id: verification.unit-migrate-up-applies-the-schema-and-boot-never-migrates
     title: "migrate up applies the schema and boot never migrates"
@@ -611,14 +611,14 @@ features:
     priority: P2
     summary: "migrate up applies the schema and boot never migrates (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "migrate up applies the schema and boot never migrates (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestMigrateUpSubcommandAppliesSchema` and `TestRunDoesNotMigrate`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestMigrateUpSubcommandAppliesSchema` and `TestRunDoesNotMigrate`. Not producible end to end."
 
   - id: verification.unit-submit-and-review-round-trip-on-a-real-database
     title: "Submit and review round trip on a real database"
@@ -626,14 +626,14 @@ features:
     priority: P2
     summary: "Submit and review round trip on a real database (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Submit and review round trip on a real database (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/store` `TestPostgresSubmitReviewRoundTrip`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/store` `TestPostgresSubmitReviewRoundTrip`. Not producible end to end."
 
   - id: verification.unit-a-decision-is-final-in-the-store
     title: "A decision is final in the store"
@@ -641,14 +641,14 @@ features:
     priority: P2
     summary: "A decision is final in the store (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A decision is final in the store (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/store` `TestPostgresUpdateStatusIsFinal`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/store` `TestPostgresUpdateStatusIsFinal`. Not producible end to end."
 
   - id: verification.unit-unknown-submission-in-the-store
     title: "Unknown submission in the store"
@@ -656,14 +656,14 @@ features:
     priority: P2
     summary: "Unknown submission in the store (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Unknown submission in the store (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/store` `TestPostgresNotFound`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/store` `TestPostgresNotFound`. Not producible end to end."
 
   - id: verification.unit-one-user-s-status-is-not-another-s
     title: "One user's status is not another's"
@@ -671,14 +671,14 @@ features:
     priority: P2
     summary: "One user's status is not another's (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "One user's status is not another's (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/store` `TestPostgresStatusIsPerUser`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/store` `TestPostgresStatusIsPerUser`. Not producible end to end."
 
   - id: verification.unit-status-is-the-latest-submission-by-created-at
     title: "Status is the latest submission by created_at"
@@ -686,14 +686,14 @@ features:
     priority: P2
     summary: "Status is the latest submission by created_at (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Status is the latest submission by created_at (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/store` `TestPostgresLatestByCreatedAt`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/store` `TestPostgresLatestByCreatedAt`. Not producible end to end."
 
   - id: verification.unit-a-user-with-no-submission-reports-pending-without-a-badge
     title: "A user with no submission reports PENDING without a badge"
@@ -701,14 +701,14 @@ features:
     priority: P2
     summary: "A user with no submission reports PENDING without a badge (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A user with no submission reports PENDING without a badge (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/verification` `TestGetStatusUnknownUserReturnsPending`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/verification` `TestGetStatusUnknownUserReturnsPending`. Not producible end to end."
 
   - id: verification.unit-duplicate-submission-id-is-alreadyexists
     title: "Duplicate submission id is AlreadyExists"
@@ -716,14 +716,14 @@ features:
     priority: P2
     summary: "Duplicate submission id is AlreadyExists (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Duplicate submission id is AlreadyExists (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestDuplicateIDIsAlreadyExists`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestDuplicateIDIsAlreadyExists`. Not producible end to end."
 
   - id: verification.unit-healthy-database-serves
     title: "Healthy database serves"
@@ -731,14 +731,14 @@ features:
     priority: P2
     summary: "Healthy database serves (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Healthy database serves (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestHealthServingWhenDatabaseUp`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestHealthServingWhenDatabaseUp`. Not producible end to end."
 
   - id: verification.unit-readiness-fails-when-the-database-is-lost-liveness-stays
     title: "Readiness fails when the database is lost, liveness stays"
@@ -746,14 +746,14 @@ features:
     priority: P2
     summary: "Readiness fails when the database is lost, liveness stays (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Readiness fails when the database is lost, liveness stays (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestReadinessFollowsDatabaseLivenessIndependent`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestReadinessFollowsDatabaseLivenessIndependent`. Not producible end to end."
 
   - id: verification.unit-context-cancel-shuts-down-within-the-grace
     title: "Context cancel shuts down within the grace"
@@ -761,14 +761,14 @@ features:
     priority: P2
     summary: "Context cancel shuts down within the grace (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Context cancel shuts down within the grace (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestRunShutsDownWithinGrace`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestRunShutsDownWithinGrace`. Not producible end to end."
 
   - id: verification.unit-reflection-is-off-by-default
     title: "Reflection is off by default"
@@ -776,14 +776,14 @@ features:
     priority: P2
     summary: "Reflection is off by default (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Reflection is off by default (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestReflectionOffByDefault`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestReflectionOffByDefault`. Not producible end to end."
 
   - id: verification.unit-reflection-is-refused-in-a-strict-environment
     title: "Reflection is refused in a strict environment"
@@ -791,14 +791,14 @@ features:
     priority: P2
     summary: "Reflection is refused in a strict environment (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Reflection is refused in a strict environment (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestStrictEnvRefusesReflection`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestStrictEnvRefusesReflection`. Not producible end to end."
 
   - id: verification.unit-mock-data-is-refused-in-a-strict-environment-before-validation
     title: "MOCK_DATA is refused in a strict environment before validation"
@@ -806,14 +806,14 @@ features:
     priority: P2
     summary: "MOCK_DATA is refused in a strict environment before validation (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "MOCK_DATA is refused in a strict environment before validation (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/config` `TestStrictEnvRefusesMockDataFirst`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/config` `TestStrictEnvRefusesMockDataFirst`. Not producible end to end."
 
   - id: verification.unit-an-unknown-mock-adapter-fails-boot
     title: "An unknown mock adapter fails boot"
@@ -821,14 +821,14 @@ features:
     priority: P2
     summary: "An unknown mock adapter fails boot (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "An unknown mock adapter fails boot (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/app` `TestUnknownMockAdapterFailsBoot`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/app` `TestUnknownMockAdapterFailsBoot`. Not producible end to end."
 
   - id: verification.unit-domain-errors-map-to-their-codes
     title: "Domain errors map to their codes"
@@ -836,14 +836,14 @@ features:
     priority: P2
     summary: "Domain errors map to their codes (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Domain errors map to their codes (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestErrorTableMapsDomainErrors`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestErrorTableMapsDomainErrors`. Not producible end to end."
 
   - id: verification.unit-internal-cause-is-hidden
     title: "Internal cause is hidden"
@@ -851,14 +851,14 @@ features:
     priority: P2
     summary: "Internal cause is hidden (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Internal cause is hidden (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestMapErrHidesInternalCause`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestMapErrHidesInternalCause`. Not producible end to end."
 
   - id: verification.unit-a-panic-does-not-stop-the-server
     title: "A panic does not stop the server"
@@ -866,14 +866,14 @@ features:
     priority: P2
     summary: "A panic does not stop the server (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A panic does not stop the server (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestPanicReturnsInternalAndKeepsServing`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestPanicReturnsInternalAndKeepsServing`. Not producible end to end."
 
   - id: verification.unit-anonymous-and-service-callers-are-refused
     title: "Anonymous and service callers are refused"
@@ -881,14 +881,14 @@ features:
     priority: P2
     summary: "Anonymous and service callers are refused (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Anonymous and service callers are refused (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestAnonymousAndNoPrincipalAreUnauthenticated`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestAnonymousAndNoPrincipalAreUnauthenticated`. Not producible end to end."
 
   - id: verification.unit-a-principal-with-no-type-is-refused
     title: "A principal with no type is refused"
@@ -896,14 +896,14 @@ features:
     priority: P2
     summary: "A principal with no type is refused (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A principal with no type is refused (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestTypelessPrincipalUnauthenticated`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestTypelessPrincipalUnauthenticated`. Not producible end to end."
 
   - id: verification.unit-a-principal-with-an-unrecognised-type-is-refused
     title: "A principal with an unrecognised type is refused"
@@ -911,14 +911,14 @@ features:
     priority: P2
     summary: "A principal with an unrecognised type is refused (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A principal with an unrecognised type is refused (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestUnknownTypePrincipalUnauthenticated`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestUnknownTypePrincipalUnauthenticated`. Not producible end to end."
 
   - id: verification.unit-service-principal-cannot-read-own-status
     title: "Service principal cannot read own status"
@@ -926,14 +926,14 @@ features:
     priority: P2
     summary: "Service principal cannot read own status (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Service principal cannot read own status (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestStatusServicePrincipalDenied`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestStatusServicePrincipalDenied`. Not producible end to end."
 
   - id: verification.unit-non-admin-cannot-read-another-user-s-status
     title: "Non-admin cannot read another user's status"
@@ -941,14 +941,14 @@ features:
     priority: P2
     summary: "Non-admin cannot read another user's status (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Non-admin cannot read another user's status (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestStatusOtherUserNeedsAdmin`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestStatusOtherUserNeedsAdmin`. Not producible end to end."
 
   - id: verification.unit-admin-can-read-another-user-s-status
     title: "Admin can read another user's status"
@@ -956,14 +956,14 @@ features:
     priority: P2
     summary: "Admin can read another user's status (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Admin can read another user's status (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestStatusAdminReadsOtherUser`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestStatusAdminReadsOtherUser`. Not producible end to end."
 
   - id: verification.unit-anonymous-caller-cannot-read-a-status
     title: "Anonymous caller cannot read a status"
@@ -971,14 +971,14 @@ features:
     priority: P2
     summary: "Anonymous caller cannot read a status (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Anonymous caller cannot read a status (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestStatusAnonymousUnauthenticated`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestStatusAnonymousUnauthenticated`. Not producible end to end."
 
   - id: verification.unit-a-buyer-cannot-review
     title: "A buyer cannot review"
@@ -986,14 +986,14 @@ features:
     priority: P2
     summary: "A buyer cannot review (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A buyer cannot review (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestBuyerCannotReview`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestBuyerCannotReview`. Not producible end to end."
 
   - id: verification.unit-submit-then-review-through-the-handler
     title: "Submit then review through the handler"
@@ -1001,14 +1001,14 @@ features:
     priority: P2
     summary: "Submit then review through the handler (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Submit then review through the handler (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestHandlerSubmitReviewFlow`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestHandlerSubmitReviewFlow`. Not producible end to end."
 
   - id: verification.unit-two-users-do-not-see-each-other-s-status
     title: "Two users do not see each other's status"
@@ -1016,14 +1016,14 @@ features:
     priority: P2
     summary: "Two users do not see each other's status (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Two users do not see each other's status (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestTwoUsersDoNotSeeEachOthersStatus`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestTwoUsersDoNotSeeEachOthersStatus`. Not producible end to end."
 
   - id: verification.unit-a-service-principal-cannot-submit
     title: "A service principal cannot submit"
@@ -1031,14 +1031,14 @@ features:
     priority: P2
     summary: "A service principal cannot submit (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A service principal cannot submit (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestServicePrincipalCannotSubmit`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestServicePrincipalCannotSubmit`. Not producible end to end."
 
   - id: verification.unit-an-admin-can-review-someone-else
     title: "An admin can review someone else"
@@ -1046,14 +1046,14 @@ features:
     priority: P2
     summary: "An admin can review someone else (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "An admin can review someone else (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestAdminCanReviewSomeoneElse`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestAdminCanReviewSomeoneElse`. Not producible end to end."
 
   - id: verification.unit-a-review-decision-is-final-through-the-handler
     title: "A review decision is final through the handler"
@@ -1061,14 +1061,14 @@ features:
     priority: P2
     summary: "A review decision is final through the handler (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "A review decision is final through the handler (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestReviewIsFinal`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestReviewIsFinal`. Not producible end to end."
 
   - id: verification.unit-document-references-never-reach-the-logs
     title: "Document references never reach the logs"
@@ -1076,14 +1076,14 @@ features:
     priority: P2
     summary: "Document references never reach the logs (unit-verified)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     preconditions:
       login: admin
     acceptance:
       - "Document references never reach the logs (unit-verified)"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "verification-runtime: unit-verified: team-verification `internal/rpc` `TestDocRefNeverLogged`. Not producible end to end."
+    notes: "verification-runtime: unit-verified: verification `internal/rpc` `TestDocRefNeverLogged`. Not producible end to end."
 
   - id: verification.kyc-upload.seller-receives-an-upload-url
     title: "Seller receives an upload URL"
@@ -1091,7 +1091,7 @@ features:
     priority: P1
     summary: "kyc-documents: the response has a doc_ref matching kyc/<own id>/<uuid>, an expires_at 15 minutes (+-30 s) ahead, and a PUT of exactly 1048576 bytes of image/jpeg to upload_url returns 2xx"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a signed-in seller calls CreateKycUploadUrl with image/jpeg and size_bytes 1048576"
       - "Then the response has a doc_ref matching kyc/<own id>/<uuid>, an expires_at 15 minutes (+-30 s) ahead, and a PUT of exactly 1048576 bytes of image/jpeg to upload_url returns 2xx"
@@ -1108,7 +1108,7 @@ features:
     priority: P1
     summary: "kyc-documents: the storage endpoint refuses the request with 403 and no object exists under doc_ref"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When the seller PUTs a body of a different content type or length than the one requested to upload_url"
       - "Then the storage endpoint refuses the request with 403 and no object exists under doc_ref"
@@ -1122,7 +1122,7 @@ features:
     priority: P1
     summary: "kyc-documents: each call fails INVALID_ARGUMENT and no grant row is created"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls CreateKycUploadUrl with image/gif, or with size_bytes 0, or with size_bytes 5242881"
       - "Then each call fails INVALID_ARGUMENT and no grant row is created"
@@ -1139,7 +1139,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call succeeds and returns a doc_ref"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls CreateKycUploadUrl with application/pdf and size_bytes 5242880"
       - "Then the call succeeds and returns a doc_ref"
@@ -1156,7 +1156,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails RESOURCE_EXHAUSTED and the 11th grant does not exist"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller who holds 10 unused unexpired grants calls CreateKycUploadUrl again"
       - "Then the call fails RESOURCE_EXHAUSTED and the 11th grant does not exist"
@@ -1175,7 +1175,7 @@ features:
     priority: P1
     summary: "kyc-documents: the anonymous call fails UNAUTHENTICATED and the service call fails PERMISSION_DENIED"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an anonymous caller, or a service principal, calls CreateKycUploadUrl"
       - "Then the anonymous call fails UNAUTHENTICATED and the service call fails PERMISSION_DENIED"
@@ -1192,7 +1192,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call returns status PENDING and GetVerificationStatus for the seller returns PENDING"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller uploads one image to a granted doc_ref and calls SubmitKyc with doc_type national_id and that doc_ref"
       - "Then the call returns status PENDING and GetVerificationStatus for the seller returns PENDING"
@@ -1206,7 +1206,7 @@ features:
     priority: P1
     summary: "kyc-documents: the submission lists document_count 3 in ListKycSubmissions"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller uploads three granted objects and calls SubmitKyc with one doc_ref and two additional_doc_refs"
       - "Then the submission lists document_count 3 in ListKycSubmissions"
@@ -1223,7 +1223,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails INVALID_ARGUMENT and no submission exists"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls SubmitKyc with a doc_ref and 3 additional_doc_refs"
       - "Then the call fails INVALID_ARGUMENT and no submission exists"
@@ -1240,7 +1240,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails INVALID_ARGUMENT with the same message as for an unknown key and no submission exists for seller B"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When seller B calls SubmitKyc with a doc_ref that was issued to seller A"
       - "Then the call fails INVALID_ARGUMENT with the same message as for an unknown key and no submission exists for seller B"
@@ -1259,7 +1259,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails INVALID_ARGUMENT and no submission exists"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls SubmitKyc with doc_ref my-id-card.jpg"
       - "Then the call fails INVALID_ARGUMENT and no submission exists"
@@ -1276,7 +1276,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails FAILED_PRECONDITION and the grant stays unused"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls SubmitKyc with a granted doc_ref to which no object was uploaded"
       - "Then the call fails FAILED_PRECONDITION and the grant stays unused"
@@ -1293,7 +1293,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails FAILED_PRECONDITION and the object no longer exists in the bucket"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls SubmitKyc for a key whose stored object size differs from the granted size"
       - "Then the call fails FAILED_PRECONDITION and the object no longer exists in the bucket"
@@ -1310,7 +1310,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails INVALID_ARGUMENT and the number of submissions is unchanged"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls SubmitKyc with a doc_ref already used by an earlier submission, or lists the same key twice"
       - "Then the call fails INVALID_ARGUMENT and the number of submissions is unchanged"
@@ -1327,7 +1327,7 @@ features:
     priority: P1
     summary: "kyc-documents: exactly 1 call succeeds and the other fails INVALID_ARGUMENT"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When two SubmitKyc calls with the same granted key are made concurrently"
       - "Then exactly 1 call succeeds and the other fails INVALID_ARGUMENT"
@@ -1344,7 +1344,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails FAILED_PRECONDITION and no submission exists"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller calls SubmitKyc with a key whose grant is older than 15 minutes"
       - "Then the call fails FAILED_PRECONDITION and no submission exists"
@@ -1363,7 +1363,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails UNAUTHENTICATED"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an anonymous caller calls SubmitKyc"
       - "Then the call fails UNAUTHENTICATED"
@@ -1380,7 +1380,7 @@ features:
     priority: P1
     summary: "kyc-documents: the response has status NOT_SUBMITTED, badge false and an empty reject_reason_code"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a signed-in seller with no submission calls GetVerificationStatus with an empty user_id"
       - "Then the response has status NOT_SUBMITTED, badge false and an empty reject_reason_code"
@@ -1397,7 +1397,7 @@ features:
     priority: P1
     summary: "kyc-documents: the response has status REJECTED and reject_reason_code document_unreadable"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an admin rejects a pending submission with reason_code document_unreadable and the seller calls GetVerificationStatus"
       - "Then the response has status REJECTED and reject_reason_code document_unreadable"
@@ -1411,7 +1411,7 @@ features:
     priority: P1
     summary: "kyc-documents: each call fails INVALID_ARGUMENT and the submission stays PENDING"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an admin calls ReviewKyc with decision reject and an empty reason_code, or a reason_code Bad Reason! or one of 65 characters"
       - "Then each call fails INVALID_ARGUMENT and the submission stays PENDING"
@@ -1428,7 +1428,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails INVALID_ARGUMENT and the submission stays PENDING"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an admin calls ReviewKyc with decision approve and a non-empty reason_code"
       - "Then the call fails INVALID_ARGUMENT and the submission stays PENDING"
@@ -1445,7 +1445,7 @@ features:
     priority: P1
     summary: "kyc-documents: audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     acceptance:
       - "When an admin rejects a submission with reason_code document_expired"
       - "Then audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
@@ -1464,7 +1464,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails PERMISSION_DENIED"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When seller A calls GetVerificationStatus with the user_id of seller B"
       - "Then the call fails PERMISSION_DENIED"
@@ -1481,13 +1481,13 @@ features:
     priority: P1
     summary: "kyc-documents: the response carries that seller's status and an empty reject_reason_code"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a service principal with scope verification.read calls GetVerificationStatus for a seller's user_id"
       - "Then the response carries that seller's status and an empty reject_reason_code"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "kyc-documents: unit-verified: team-verification `internal/rpc` `TestGetVerificationStatusServiceWithScopeReadsAnyUser`. Needs a service principal or a storage fault not producible through the gateway."
+    notes: "kyc-documents: unit-verified: verification `internal/rpc` `TestGetVerificationStatusServiceWithScopeReadsAnyUser`. Needs a service principal or a storage fault not producible through the gateway."
 
   - id: verification.kyc-upload.service-principal-without-the-scope-is-refused
     title: "Service principal without the scope is refused"
@@ -1495,13 +1495,13 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails PERMISSION_DENIED"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a service principal lacking verification.read calls GetVerificationStatus for another user"
       - "Then the call fails PERMISSION_DENIED"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "kyc-documents: unit-verified: team-verification `internal/rpc` `TestGetVerificationStatusServiceWithoutScopeDenied`. Needs a service principal or a storage fault not producible through the gateway."
+    notes: "kyc-documents: unit-verified: verification `internal/rpc` `TestGetVerificationStatusServiceWithoutScopeDenied`. Needs a service principal or a storage fault not producible through the gateway."
 
   - id: verification.kyc-upload.reviewer-cannot-review-their-own-submission
     title: "Reviewer cannot review their own submission"
@@ -1509,7 +1509,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails PERMISSION_DENIED and the submission stays PENDING"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an admin who submitted KYC calls ReviewKyc on their own submission"
       - "Then the call fails PERMISSION_DENIED and the submission stays PENDING"
@@ -1526,7 +1526,7 @@ features:
     priority: P1
     summary: "kyc-documents: pages hold 10, 10 and 5 submissions in ascending created_at order with no duplicates, and the last page has an empty next_cursor"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an admin lists status PENDING with page_size 10 over 25 pending submissions, following next_cursor"
       - "Then pages hold 10, 10 and 5 submissions in ascending created_at order with no duplicates, and the last page has an empty next_cursor"
@@ -1543,7 +1543,7 @@ features:
     priority: P1
     summary: "kyc-documents: the first call returns at most 100 submissions and the second fails INVALID_ARGUMENT"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an admin lists with page_size 500, and separately with cursor garbage"
       - "Then the first call returns at most 100 submissions and the second fails INVALID_ARGUMENT"
@@ -1562,7 +1562,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails INVALID_ARGUMENT"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an admin lists with status NOT_SUBMITTED"
       - "Then the call fails INVALID_ARGUMENT"
@@ -1579,7 +1579,7 @@ features:
     priority: P1
     summary: "kyc-documents: the seller call fails PERMISSION_DENIED and the anonymous call fails UNAUTHENTICATED, at the gateway and at the service"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller without the admin scope, or an anonymous caller, calls ListKycSubmissions"
       - "Then the seller call fails PERMISSION_DENIED and the anonymous call fails UNAUTHENTICATED, at the gateway and at the service"
@@ -1596,7 +1596,7 @@ features:
     priority: P1
     summary: "kyc-documents: the response expires_at is 5 minutes (+-30 s) ahead, a GET of url returns the uploaded bytes, and audit holds exactly one kyc.document_view event by that admin for that submission"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     acceptance:
       - "When an admin calls GetKycDocumentUrl with a pending submission id and index 0"
       - "Then the response expires_at is 5 minutes (+-30 s) ahead, a GET of url returns the uploaded bytes, and audit holds exactly one kyc.document_view event by that admin for that submission"
@@ -1610,7 +1610,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails UNAVAILABLE and the response contains no url"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     acceptance:
       - "When audit is unavailable and an admin calls GetKycDocumentUrl"
       - "Then the call fails UNAVAILABLE and the response contains no url"
@@ -1624,7 +1624,7 @@ features:
     priority: P1
     summary: "kyc-documents: the first call fails INVALID_ARGUMENT and the second fails NOT_FOUND, and neither writes an audit event"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, audit]
+    services: [verification, gateway, identity, audit]
     acceptance:
       - "When an admin calls GetKycDocumentUrl with index 3 on a submission with 3 documents, or with an unknown submission id"
       - "Then the first call fails INVALID_ARGUMENT and the second fails NOT_FOUND, and neither writes an audit event"
@@ -1641,7 +1641,7 @@ features:
     priority: P1
     summary: "kyc-documents: the storage endpoint refuses it with 403"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a presigned GET is used more than 5 minutes after issue"
       - "Then the storage endpoint refuses it with 403"
@@ -1658,7 +1658,7 @@ features:
     priority: P1
     summary: "kyc-documents: the seller calls fail PERMISSION_DENIED, the anonymous call fails UNAUTHENTICATED, and no kyc.document_view event is written"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When the submission owner, another seller, or an anonymous caller calls GetKycDocumentUrl"
       - "Then the seller calls fail PERMISSION_DENIED, the anonymous call fails UNAUTHENTICATED, and no kyc.document_view event is written"
@@ -1675,7 +1675,7 @@ features:
     priority: P1
     summary: "kyc-documents: the storage endpoint refuses the request with 403 and the bucket is configured with default server-side encryption"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an anonymous client requests an object in kyc-documents without a signature"
       - "Then the storage endpoint refuses the request with 403 and the bucket is configured with default server-side encryption"
@@ -1689,7 +1689,7 @@ features:
     priority: P1
     summary: "kyc-documents: the response has 4 entries with verified true only for the verified seller"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When an anonymous caller calls GetPublicBadges with a verified seller, a pending seller, a rejected seller and an unknown id"
       - "Then the response has 4 entries with verified true only for the verified seller"
@@ -1703,7 +1703,7 @@ features:
     priority: P1
     summary: "kyc-documents: each call fails INVALID_ARGUMENT"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a caller calls GetPublicBadges with 0 ids, or with 51 ids"
       - "Then each call fails INVALID_ARGUMENT"
@@ -1720,7 +1720,7 @@ features:
     priority: P1
     summary: "kyc-documents: the call succeeds with 50 entries"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a caller calls GetPublicBadges with 50 distinct ids"
       - "Then the call succeeds with 50 entries"
@@ -1737,7 +1737,7 @@ features:
     priority: P1
     summary: "kyc-documents: its objects no longer exist in the bucket, GetKycDocumentUrl for it fails NOT_FOUND, and its status remains REJECTED"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When the sweeper runs on a submission rejected 91 days ago"
       - "Then its objects no longer exist in the bucket, GetKycDocumentUrl for it fails NOT_FOUND, and its status remains REJECTED"
@@ -1751,7 +1751,7 @@ features:
     priority: P1
     summary: "kyc-documents: all their objects still exist"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When the sweeper runs on a submission rejected 89 days ago, and on a verified unsuperseded submission"
       - "Then all their objects still exist"
@@ -1769,7 +1769,7 @@ features:
     priority: P1
     summary: "kyc-documents: the earlier submission's objects no longer exist and the newer submission's objects still exist"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller submitted again 91 days ago and the sweeper runs on the earlier submission"
       - "Then the earlier submission's objects no longer exist and the newer submission's objects still exist"
@@ -1787,13 +1787,13 @@ features:
     priority: P1
     summary: "kyc-documents: the row is not marked deleted and the next run deletes it"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When the sweeper cannot delete an object from storage"
       - "Then the row is not marked deleted and the next run deletes it"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "kyc-documents: unit-verified: team-verification `internal/retention` `TestSweeperRetriesFailedObjectDelete`. Needs a service principal or a storage fault not producible through the gateway."
+    notes: "kyc-documents: unit-verified: verification `internal/retention` `TestSweeperRetriesFailedObjectDelete`. Needs a service principal or a storage fault not producible through the gateway."
 
   - id: verification.kyc-erasure.usererased-removes-the-user-s-kyc-data
     title: "UserErased removes the user's KYC data"
@@ -1801,7 +1801,7 @@ features:
     priority: P1
     summary: "kyc-documents: within 1 hour no object under kyc/<user>/ exists, ListKycSubmissions holds no row of that user, and GetVerificationStatus returns NOT_SUBMITTED"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When UserErased for a seller with a verified and a rejected submission is consumed"
       - "Then within 1 hour no object under kyc/<user>/ exists, ListKycSubmissions holds no row of that user, and GetVerificationStatus returns NOT_SUBMITTED"
@@ -1813,12 +1813,12 @@ features:
     title: "Duplicate UserErased is harmless"
     persona: guest
     priority: P1
-    summary: "kyc-documents: the second delivery succeeds without error and the DLQ identity.events.team-verification.dlq has 0 messages"
+    summary: "kyc-documents: the second delivery succeeds without error and the DLQ identity.events.verification.dlq has 0 messages"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When the same UserErased event is delivered twice"
-      - "Then the second delivery succeeds without error and the DLQ identity.events.team-verification.dlq has 0 messages"
+      - "Then the second delivery succeeds without error and the DLQ identity.events.verification.dlq has 0 messages"
     tags: [verification, kyc-documents]
     status: not-testable
     tests:
@@ -1834,7 +1834,7 @@ features:
     priority: P1
     summary: "kyc-documents: seller B's submissions and objects are unchanged"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When UserErased for seller A is consumed"
       - "Then seller B's submissions and objects are unchanged"
@@ -1846,15 +1846,15 @@ features:
     title: "Storage outage sends the event to retry then DLQ"
     persona: seller
     priority: P1
-    summary: "kyc-documents: the event lands on identity.events.team-verification.dlq and no database row of that user was deleted before the object delete succeeded"
+    summary: "kyc-documents: the event lands on identity.events.verification.dlq and no database row of that user was deleted before the object delete succeeded"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When MinIO is unavailable while UserErased is consumed and stays unavailable past the retry limit"
-      - "Then the event lands on identity.events.team-verification.dlq and no database row of that user was deleted before the object delete succeeded"
+      - "Then the event lands on identity.events.verification.dlq and no database row of that user was deleted before the object delete succeeded"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "kyc-documents: unit-verified: team-verification `internal/events` `TestUserErasedStorageOutageRetriesThenDLQ`. Needs a service principal or a storage fault not producible through the gateway."
+    notes: "kyc-documents: unit-verified: verification `internal/events` `TestUserErasedStorageOutageRetriesThenDLQ`. Needs a service principal or a storage fault not producible through the gateway."
 
   - id: verification.kyc-upload.anonymous-public-badge-call-succeeds-through-the-gateway
     title: "Anonymous public badge call succeeds through the gateway"
@@ -1862,7 +1862,7 @@ features:
     priority: P1
     summary: "kyc-documents: the response status is 200 and the body holds one entry"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a client without a token calls GetPublicBadges through the gateway with one id"
       - "Then the response status is 200 and the body holds one entry"
@@ -1874,12 +1874,12 @@ features:
     title: "Admin-only RPCs refuse non-admins at the edge"
     persona: seller
     priority: P1
-    summary: "kyc-documents: the gateway returns 403 and team-verification receives no call"
+    summary: "kyc-documents: the gateway returns 403 and verification receives no call"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a seller token calls ListKycSubmissions through the gateway"
-      - "Then the gateway returns 403 and team-verification receives no call"
+      - "Then the gateway returns 403 and verification receives no call"
     tags: [verification, kyc-documents]
     status: not-testable
     tests:
@@ -1893,7 +1893,7 @@ features:
     priority: P1
     summary: "kyc-documents: the gateway returns 401"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity]
+    services: [verification, gateway, identity]
     acceptance:
       - "When a client without a token calls CreateKycUploadUrl through the gateway"
       - "Then the gateway returns 401"
@@ -1910,12 +1910,12 @@ features:
     priority: P1
     summary: "An expired unsubmitted grant and its object are removed (change identity-session-integrity)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     acceptance:
       - "An expired unsubmitted grant and its object are removed (unit-verified)"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestSweepsAbandonedGrantAndObject. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestSweepsAbandonedGrantAndObject. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
 
   - id: verification.kyc-abandoned-grants.a-grant-expired-less-than-an-hour-ago-is-kept
     title: "A grant expired less than an hour ago is kept"
@@ -1923,12 +1923,12 @@ features:
     priority: P1
     summary: "A grant expired less than an hour ago is kept (change identity-session-integrity)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     acceptance:
       - "A grant expired less than an hour ago is kept (unit-verified)"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestAbandonedGrantInsideMarginKept. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestAbandonedGrantInsideMarginKept. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
 
   - id: verification.kyc-abandoned-grants.a-submitted-grant-is-never-swept
     title: "A submitted grant is never swept"
@@ -1936,12 +1936,12 @@ features:
     priority: P1
     summary: "A submitted grant is never swept (change identity-session-integrity)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     acceptance:
       - "A submitted grant is never swept (unit-verified)"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestUsedGrantNeverSwept. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestUsedGrantNeverSwept. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
 
   - id: verification.kyc-abandoned-grants.object-delete-failure-keeps-the-row-and-is-retried
     title: "Object delete failure keeps the row and is retried"
@@ -1949,12 +1949,12 @@ features:
     priority: P1
     summary: "Object delete failure keeps the row and is retried (change identity-session-integrity)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     acceptance:
       - "Object delete failure keeps the row and is retried (unit-verified)"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestAbandonedGrantRetriedAfterStorageFailure. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestAbandonedGrantRetriedAfterStorageFailure. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
 
   - id: verification.kyc-abandoned-grants.a-grant-whose-object-was-never-uploaded-is-removed
     title: "A grant whose object was never uploaded is removed"
@@ -1962,12 +1962,12 @@ features:
     priority: P1
     summary: "A grant whose object was never uploaded is removed (change identity-session-integrity)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     acceptance:
       - "A grant whose object was never uploaded is removed (unit-verified)"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestAbandonedGrantWithoutObjectRemoved. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY verification `contexts/identity/verification/internal/retention/abandoned_test.go` TestAbandonedGrantWithoutObjectRemoved. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
 
   - id: verification.kyc-abandoned-grants.a-grant-used-during-the-sweep-survives
     title: "A grant used during the sweep survives"
@@ -1975,9 +1975,9 @@ features:
     priority: P1
     summary: "A grant used during the sweep survives (change identity-session-integrity)"
     entry_route: /
-    services: [team-verification]
+    services: [verification]
     acceptance:
       - "A grant used during the sweep survives (unit-verified)"
     tags: [verification, kyc-documents, unit]
     status: not-testable
-    notes: "identity-session-integrity (kyc-documents): VERIFIED BY team-verification `contexts/identity/verification/internal/store/abandoned_pg_test.go` TestDeleteAbandonedGrantSkipsUsed. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."
+    notes: "identity-session-integrity (kyc-documents): VERIFIED BY verification `contexts/identity/verification/internal/store/abandoned_pg_test.go` TestDeleteAbandonedGrantSkipsUsed. Not producible end to end: needs a controlled clock, storage fault injection or a race between the sweeper and a submission."

@@ -1,7 +1,7 @@
 export const SHOP_NAME_MAX = 80;
 
 /**
- * Shop display-name rule (team-domain: trimmed, 1-80 characters, no control
+ * Shop display-name rule (listing: trimmed, 1-80 characters, no control
  * characters). Returns the error text, or null when valid.
  */
 export function validateShopName(value: string): string | null {

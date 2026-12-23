@@ -3,7 +3,7 @@ Feature: GA4 server-side purchase relay
   A relay consumes OrderPaidEvent from order.events, resolves the buyer's last consented GA4 client
   id from analytics.events and posts one Measurement Protocol purchase per paid order to a GA4 MP
   mock (the relay is pointed at the mock; no request leaves the stack to Google).
-  Stack: the relay container (GA4_RELAY_CONTAINER, default agora-ga4-relay-svc, gRPC probes at GA4_RELAY_GRPC_ADDR) runs with
+  Stack: the relay container (GA4_RELAY_CONTAINER, default agora-ga4-relay-1, gRPC probes at GA4_RELAY_GRPC_ADDR) runs with
   GA4_ENDPOINT=http://host.docker.internal:<GA4_MOCK_PORT>/mp/collect and the secret set;
   scenarios that pre-seed mappings wait GA4_MAPPING_SETTLE_S for the pipeline to catch up.
   "Mapping expires" and "Forged OrderPaidEvent ..." are verified outside e2e (not-testable, VERIFIED BY in the spec).

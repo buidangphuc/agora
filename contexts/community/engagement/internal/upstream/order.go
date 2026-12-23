@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	servicePrincipalID    = "service-team-engagement"
+	servicePrincipalID    = "service-engagement"
 	servicePrincipalScope = "order.read"
 )
 

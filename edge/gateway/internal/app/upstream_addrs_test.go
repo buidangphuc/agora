@@ -7,12 +7,12 @@ import (
 )
 
 func TestEveryConfiguredUpstreamIsDialled(t *testing.T) {
-	u := config.Upstream{AuditAddr: "audit:50066", EvalAddr: "team-eval:50067", AIAddr: "team-ai-svc:50060"}
+	u := config.Upstream{AuditAddr: "audit:50066", EvalAddr: "eval:50067", AIAddr: "team-ai-svc:50060"}
 	got := map[string]string{}
 	for _, a := range upstreamAddrs(u) {
 		got[a.Name] = a.Address
 	}
-	for name, want := range map[string]string{"eval": "team-eval:50067", "audit": "audit:50066", "ai": "team-ai-svc:50060"} {
+	for name, want := range map[string]string{"eval": "eval:50067", "audit": "audit:50066", "ai": "team-ai-svc:50060"} {
 		if got[name] != want {
 			t.Errorf("upstream %q dialled at %q, want %q", name, got[name], want)
 		}

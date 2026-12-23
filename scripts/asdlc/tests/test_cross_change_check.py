@@ -145,7 +145,7 @@ def test_ownership_scenario_in_two_manifests(tree):
     (other / "FEATURES.yaml").write_text(
         "repo: order\nfeatures:\n  - {id: o.x, title: Hold payout on dispute, status: todo}\n")
     (tree / "contexts/payment/payment/FEATURES.yaml").write_text(
-        "repo: team-payment\nfeatures:\n  - {id: p.x, title: 'Hold payout on dispute', capability: payout-holdback}\n")
+        "repo: payment\nfeatures:\n  - {id: p.x, title: 'Hold payout on dispute', capability: payout-holdback}\n")
     v, _ = run(tree)
     assert any(r == "ownership" and "exactly one" in m for r, m in v)
 
@@ -161,7 +161,7 @@ def test_conflict_same_requirement(tree):
     d.mkdir()
     (d / "spec.md").write_text(
         "## MODIFIED Requirements\n\n### Requirement: Payout holdback\nx\n\n#### Scenario: Other\n- ok\n")
-    edit_slices(tree, lambda s: s["payout-seller-ui"].update(owner="team-payment"))
+    edit_slices(tree, lambda s: s["payout-seller-ui"].update(owner="payment"))
     assert "conflict" in rules(tree)
 
 

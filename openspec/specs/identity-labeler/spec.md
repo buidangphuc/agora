@@ -54,7 +54,7 @@ nothing created). The one-time password SHALL be documented as 22 base64url char
 
 `platform.identity.v1.ConsentLookupService` SHALL define `GetUserConsent(GetUserConsentRequest { user_id, purpose }) returns
 (GetUserConsentResponse { granted })`, with `purpose` of the existing enum type `ConsentPurpose` (not a string). The RPC comment
-SHALL state scope `consent.read`, held by service principal `service-team-eval` only and granted to no role, that
+SHALL state scope `consent.read`, held by service principal `service-eval` only and granted to no role, that
 `CONSENT_PURPOSE_UNSPECIFIED` returns INVALID_ARGUMENT, and that the latest record wins with ties broken by the highest record id.
 
 #### Scenario: GetUserConsent shape
@@ -72,7 +72,7 @@ SHALL state scope `consent.read`, held by service principal `service-team-eval` 
 #### Scenario: Consent scope documented
 
 - **WHEN** the leading comment of `GetUserConsent` is read
-- **THEN** it names scope `consent.read` and principal `service-team-eval` and does not name `identity.read`
+- **THEN** it names scope `consent.read` and principal `service-eval` and does not name `identity.read`
 - **VERIFIED BY**: `contracts/platform/identity/v1/identity_contract_test.go` `TestConsentLookupScopeDocumented`
 
 ### Requirement: Identity additions are backward compatible
@@ -82,7 +82,7 @@ The identity and audit additions SHALL be purely additive.
 #### Scenario: Identity and audit protos pass the gates
 
 - **WHEN** `buf lint` and `buf breaking --against main` run on `contracts`
-- **THEN** both exit 0 for `identity.proto` and `audit.proto`, and `UserErased` is untouched (team-eval consumes the existing event, no proto change)
+- **THEN** both exit 0 for `identity.proto` and `audit.proto`, and `UserErased` is untouched (`eval` consumes the existing event, no proto change)
 - **VERIFIED BY**: `contracts/platform/identity/v1/identity_contract_test.go` `TestIdentityAdditionsAreAdditive`
 
 #### Scenario: A breaking identity edit is rejected

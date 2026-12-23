@@ -1,4 +1,4 @@
-# team-notification
+# notification
 
 Go gRPC service (port `:50058`) that owns the in-app notification inbox, price-drop and
 back-in-stock alert subscriptions, and per-user notification preferences. It also runs three
@@ -10,7 +10,7 @@ It sends nothing outside the inbox: no email, push or SMS exists in the code.
 ## Contract
 
 Service `platform.notification.v1.NotificationService` (contract in `contracts/platform/notification/v1/`).
-The service is reached through `team-gateway`, which forwards a resolved Principal as
+The service is reached through `gateway`, which forwards a resolved Principal as
 `x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata (ADR-0003).
 
 **Authorization rule for every RPC** (`callerUserID`, `internal/handler/notification.go`): no principal, an
@@ -32,12 +32,12 @@ anonymous principal or an empty id gives `Unauthenticated`; a non-user (service)
 The gRPC server registers the standard health service; reflection only when `GRPC_REFLECTION_ENABLED` is set in a local ENV.
 
 **Consumes (outbound gRPC)**, only for chat sender names (`internal/upstream/names.go`). It calls as a
-service principal `service-team-notification` with scopes `listing.read,identity.read`:
+service principal `service-notification` with scopes `listing.read,identity.read`:
 
 | Upstream | RPC | Env |
 |---|---|---|
-| team-domain | `ListingService.BatchGetStorefronts` (shop display name, when the sender is the thread's seller) | `UPSTREAM_DOMAIN_ADDR` |
-| team-identity | `PublicProfileService.GetPublicProfiles` (user display name) | `UPSTREAM_IDENTITY_ADDR` |
+| `listing` | `ListingService.BatchGetStorefronts` (shop display name, when the sender is the thread's seller) | `UPSTREAM_LISTING_ADDR` |
+| `identity` | `PublicProfileService.GetPublicProfiles` (user display name) | `UPSTREAM_IDENTITY_ADDR` |
 
 Each lookup has a 2 s timeout; any failure falls back to the label `Người dùng` and the notification is
 still created. Connections are lazy.
@@ -67,7 +67,7 @@ missing ids) goes to the DLQ. Chat and order notifications honour the recipient'
 with no stored setting counts as enabled). Listing alerts do not check prefs.
 
 Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, recorded after the effect
-succeeds. Consumer names: `team-notification.listing`, `team-notification.chat`, `team-notification.order`.
+succeeds. Consumer names: `notification.listing`, `notification.chat`, `notification.order`.
 
 The consumers always start with the service. Brokers are shared by all four; topic, DLQ and group are per consumer.
 
@@ -75,7 +75,7 @@ The consumers always start with the service. Brokers are shared by all four; top
 
 Database `notification_db` on the shared Postgres (user `notification_svc`). One initial migration,
 `internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
-`team-notification-migrate` job in `docker-compose.services.yaml` applies it (`up`) before the service starts.
+`notification-migrate` job in `docker-compose.services.yaml` applies it (`up`) before the service starts.
 
 | Table | Notes |
 |---|---|
@@ -108,16 +108,16 @@ is checked against `Settings` by a test.
 | `KAFKA_BROKERS` | `localhost:9092` in a local ENV | Required in staging and prod (comma-separated). |
 | `LOG_KEY_FP_SECRET` | local default in a local ENV | Required in staging and prod. |
 | `OTEL_ENABLED` / `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_SERVICE_NAME` | `false` / none / none | |
-| `UPSTREAM_DOMAIN_ADDR` | none | Required in every ENV. |
+| `UPSTREAM_LISTING_ADDR` | none | Required in every ENV. |
 | `UPSTREAM_IDENTITY_ADDR` | none | Required in every ENV. |
 | `LISTING_EVENTS_TOPIC` / `LISTING_EVENTS_DLQ_TOPIC` | `listing.events` / `listing.events.dlq` | |
-| `NOTIFICATION_LISTING_CONSUMER_GROUP` | `team-notification.listing` | |
+| `NOTIFICATION_LISTING_CONSUMER_GROUP` | `notification.listing` | |
 | `CHAT_EVENTS_TOPIC` / `CHAT_EVENTS_DLQ_TOPIC` | `chat.events` / `chat.events.dlq` | |
-| `NOTIFICATION_CHAT_CONSUMER_GROUP` | `team-notification.chat` | |
+| `NOTIFICATION_CHAT_CONSUMER_GROUP` | `notification.chat` | |
 | `ORDER_EVENTS_TOPIC` / `ORDER_EVENTS_DLQ_TOPIC` | `order.events` / `order.events.dlq` | |
-| `NOTIFICATION_ORDER_CONSUMER_GROUP` | `team-notification.order` | |
+| `NOTIFICATION_ORDER_CONSUMER_GROUP` | `notification.order` | |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | Erasure source topic. |
-| `KAFKA_ERASURE_CONSUMER_GROUP` | `team-notification-erasure` | |
+| `KAFKA_ERASURE_CONSUMER_GROUP` | `notification.erasure` | |
 | `LOW_STOCK_THRESHOLD` | `5` | Integer in [0, 2147483647]; anything else fails load. |
 
 ## Run locally
@@ -125,12 +125,12 @@ is checked against `Settings` by a test.
 Root compose (shared Postgres, Redpanda, migrate job, service), from the repo root:
 
 ```bash
-docker compose up -d --build team-notification   # pulls in postgres, redpanda-init and team-notification-migrate
+docker compose up -d --build notification   # pulls in postgres, redpanda-init and notification-migrate
 ```
 
 The service container sets `KAFKA_BROKERS=redpanda:9092`, the topic, group and DLQ
-names, and `UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051` / `UPSTREAM_IDENTITY_ADDR=team-identity-svc:50053`. It
-publishes no host port; the gateway reaches it at `team-notification-svc:50058`. There is no `--profile jobs`
+names, and `UPSTREAM_LISTING_ADDR=listing:50051` / `UPSTREAM_IDENTITY_ADDR=identity:50053`. It
+publishes no host port; the gateway reaches it at `notification:50058`. There is no `--profile jobs`
 component.
 
 Standalone (needs a reachable Postgres with the migrations applied, and `generated/` present):

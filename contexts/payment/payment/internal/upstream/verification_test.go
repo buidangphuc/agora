@@ -206,7 +206,7 @@ func TestPayoutGateSlowServerUnavailableOneAttempt(t *testing.T) {
 	}
 }
 
-// Scenario: Verification rejects the service principal (call is made as service-team-payment with verification.read)
+// Scenario: Verification rejects the service principal (call is made as service-payment with verification.read)
 func TestPayoutGateUsesServicePrincipal(t *testing.T) {
 	rec := &recordingVerification{status: verificationv1.VerificationStatus_VERIFICATION_STATUS_VERIFIED}
 	g := dialGate(t, startVerification(t, rec))
@@ -218,7 +218,7 @@ func TestPayoutGateUsesServicePrincipal(t *testing.T) {
 	rec.mu.Lock()
 	defer rec.mu.Unlock()
 	want := map[string]string{
-		"x-principal-id":     "service-team-payment",
+		"x-principal-id":     "service-payment",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "verification.read",
 	}

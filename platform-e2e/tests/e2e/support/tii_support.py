@@ -3,7 +3,7 @@
 Black box through the public gateway edge (`POST /api/track`), observed on two surfaces:
 
 * the `analytics.events` Kafka topic (binary protobuf envelopes, decoded here without stubs);
-* the team-analytics DuckDB warehouse. The image is distroless (no `docker exec`) and DuckDB
+* the analytics DuckDB warehouse. The image is distroless (no `docker exec`) and DuckDB
   allows one writer, so the live file cannot be opened concurrently. `warehouse_rows` therefore
   `docker cp`s `analytics.duckdb` and `analytics.duckdb.wal` into a temp dir and opens the COPY
   read-only with the `duckdb` Python package (a read-only open replays the WAL). A copy can be
@@ -11,7 +11,7 @@ Black box through the public gateway edge (`POST /api/track`), observed on two s
 
 Container and path come from the environment with the local `agora` compose defaults:
 
-    TEAM_ANALYTICS_CONTAINER   agora-team-analytics-svc
+    ANALYTICS_CONTAINER   agora-analytics-1
     WAREHOUSE_DB_PATH          /data/analytics.duckdb
 """
 
@@ -152,7 +152,7 @@ def decode_envelope(raw: Any) -> dict[str, str]:
 
 # ── Warehouse ────────────────────────────────────────────────────────────
 def analytics_container() -> str:
-    return os.getenv("TEAM_ANALYTICS_CONTAINER", "agora-team-analytics-svc")
+    return os.getenv("ANALYTICS_CONTAINER", "agora-analytics-1")
 
 
 def warehouse_path() -> str:

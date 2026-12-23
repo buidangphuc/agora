@@ -4,13 +4,13 @@
 # trusts the payment.events topic and does NOT re-verify the producer per message,
 # so producer identity must be enforced at the broker. Intended ACLs once Redpanda
 # auth (SASL/mTLS) is enabled in deployed envs (dev single-node runs open):
-#   • payment.events        — PRODUCE: allow ONLY principal team-payment (the sole
+#   • payment.events        — PRODUCE: allow ONLY principal payment (the sole
 #                             writer via its transactional outbox, AD4); deny all
 #                             other producers.
 #                             CONSUME: allow group order.payment (order).
 #   • payment.events.dlq    — PRODUCE/CONSUME: allow ONLY order (parks and
 #                             replays poison PaymentSettled records, AD1).
-#   • analytics.ga4-relay.dlq — PRODUCE/CONSUME: allow ONLY ga4-relay or team-analytics
+#   • analytics.ga4-relay.dlq — PRODUCE/CONSUME: allow ONLY ga4-relay or analytics
 #                             (parks retries-exhausted purchase relays).
 #   • order.events — PRODUCE: allow ONLY principal order; deny all other producers
 #                             (the GA4 purchase relay trusts it; ga4-relay is consume-only).
@@ -78,12 +78,12 @@ spec:
 # PostSync hook: re-runs on every sync once the broker is Healthy; `rpk topic create`
 # is idempotent for existing topics (errors tolerated per topic). Event topics follow
 # <domain>.events with a .dlq park for consumers that dead-letter poison records.
-#   payment.events   produced by team-payment (outbox)      consumed by order (+ .dlq)
-#   order.events     produced by order (outbox)        consumed by team-notification, team-analytics (+ .dlq)
-#   analytics.ga4-relay.dlq  owner: team-analytics (ga4-relay parks retries-exhausted records)
-#   chat.events      produced by team-chat                  consumed by team-notification (+ .dlq)
-#   listing.events   produced by team-domain (outbox)       consumed by team-search indexer, team-notification (+ .dlq)
-#   identity.events  produced by team-identity (outbox)     consumed by team-gateway (revocation denylist)
+#   payment.events   produced by payment (outbox)      consumed by order (+ .dlq)
+#   order.events     produced by order (outbox)        consumed by notification, analytics (+ .dlq)
+#   analytics.ga4-relay.dlq  owner: analytics (ga4-relay parks retries-exhausted records)
+#   chat.events      produced by chat                  consumed by notification (+ .dlq)
+#   listing.events   produced by listing (outbox)       consumed by search indexer, notification (+ .dlq)
+#   identity.events  produced by identity (outbox)     consumed by gateway (revocation denylist)
 #   promotion.events, analytics.events — producers/consumers per their services
 apiVersion: batch/v1
 kind: Job
@@ -120,9 +120,9 @@ spec:
                        referral.identity.dlq referral.order.dlq \
                        identity.events.promotion.dlq referral.events.promotion.dlq \
                        identity.events.search.dlq \
-                       identity.events.analytics-relay.dlq identity.events.team-eval.dlq \
+                       identity.events.analytics-relay.dlq identity.events.eval.dlq \
                        identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq \
-                       identity.events.team-domain.dlq identity.events.team-verification.dlq \
+                       identity.events.listing.dlq identity.events.verification.dlq \
                        identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq \
                        identity.events.engagement.dlq identity.events.chat.dlq identity.events.notification.dlq \
                        referral.events.dlq engagement.events.order.dlq search-indexer.listing.events.dlq \

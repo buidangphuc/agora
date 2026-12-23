@@ -1,6 +1,6 @@
-# Feature manifest for team-notification (in-app notification center).
+# Feature manifest for notification (in-app notification center).
 # Schema: platform-e2e/schemas/features.schema.json
-repo: team-notification
+repo: notification
 owner: notification-team
 
 features:
@@ -10,7 +10,7 @@ features:
     priority: P1
     summary: A user reads notifications and marks them as read.
     entry_route: /notifications
-    services: [team-notification, team-frontend]
+    services: [notification, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -33,7 +33,7 @@ features:
     summary: A buyer subscribes to price-drop and back-in-stock alerts on a listing and manages them from the notifications center.
     entry_route: "/listing/{listing_id}"
     related_routes: [/notifications]
-    services: [team-notification, team-frontend]
+    services: [notification, team-frontend]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -57,7 +57,7 @@ features:
     summary: When the seller lowers price or restocks, the subscribed buyer receives a price-drop / back-in-stock notification.
     entry_route: /notifications
     related_routes: ["/listing/{listing_id}"]
-    services: [team-notification, team-domain, team-frontend]
+    services: [notification, listing, team-frontend]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -69,10 +69,10 @@ features:
       - Then the corresponding notification appears in the center
     tags: [buyer]
     # Scenarios authored (notification/alert_delivery.feature) and bound as xfail.
-    # BLOCKED by a backend contract gap: team-domain publishes
-    # platform.listing.v1.ListingChanged on listing.events, but team-notification's
+    # BLOCKED by a backend contract gap: listing publishes
+    # platform.listing.v1.ListingChanged on listing.events, but notification's
     # consumer only reacts to ListingPricingChanged / ListingStockChanged (which
-    # Reconciled: team-notification's consumer now handles platform.listing.v1.ListingChanged
+    # Reconciled: notification's consumer now handles platform.listing.v1.ListingChanged
     # and self-diffs price/stock; price-drop + back-in-stock delivery scenarios pass.
     status: automated
     covered_by: "notification/alert_delivery.feature::Price-drop notification after the seller lowers the price"
@@ -83,7 +83,7 @@ features:
     priority: P0
     summary: Each user has their own inbox, alert subscriptions and preferences; one buyer never sees another's.
     entry_route: /notifications
-    services: [team-notification, team-domain, team-frontend]
+    services: [notification, listing, team-frontend]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -111,7 +111,7 @@ features:
     summary: When a seller replies in a chat thread, the buyer gets one CHAT notification linking to the thread; the sender is never notified of their own message.
     entry_route: /notifications
     related_routes: ["/chat/{thread_id}"]
-    services: [team-notification, team-chat, order]
+    services: [notification, chat, order]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -131,7 +131,7 @@ features:
     priority: P1
     summary: A buyer who disabled CHAT notifications gets none when the seller replies.
     entry_route: /notifications
-    services: [team-notification, team-chat, order]
+    services: [notification, chat, order]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -156,7 +156,7 @@ features:
     summary: When the seller creates a shipment, the buyer gets one ORDER notification naming the carrier and tracking code and linking to the order.
     entry_route: /notifications
     related_routes: ["/account/orders/{order_id}"]
-    services: [team-notification, order]
+    services: [notification, order]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -178,7 +178,7 @@ features:
     summary: A seller's reply notifies the buyer with the shop display name in the title; when the lookup fails the notification still arrives with a neutral label.
     entry_route: /notifications
     related_routes: ["/chat/{thread_id}"]
-    services: [team-notification, team-chat, team-domain, team-identity]
+    services: [notification, chat, listing, identity]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -197,12 +197,12 @@ features:
       covered by unit tests (upstream/names_test.go, consumer/sender_name_test.go).
 
   - id: notification.state-survives-restart
-    title: Consumer state survives a team-notification restart
+    title: Consumer state survives a notification restart
     persona: buyer
     priority: P1
     summary: The dedupe ledger and last-seen price/stock live in Postgres, so a price drop after a restart is still detected and a redelivered event notifies once.
     entry_route: /notifications
-    services: [team-notification, team-domain, team-frontend]
+    services: [notification, listing, team-frontend]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -210,7 +210,7 @@ features:
       exercised: [notification.v1.SubscribeAlert, listing.v1.UpdateListing, notification.v1.ListNotifications]
     acceptance:
       - Given a buyer subscribed to a price-drop alert on a listing last seen at 2,000,000
-      - When team-notification restarts and the seller lowers the price to 500,000
+      - When notification restarts and the seller lowers the price to 500,000
       - Then the buyer receives the price-drop notification
     tags: [buyer, destructive]
     status: not-testable
@@ -223,9 +223,9 @@ features:
     title: A chat message sent while Kafka is down is delivered later
     persona: buyer
     priority: P1
-    summary: team-chat writes chat.events through an outbox, so a message stored while the relayer cannot publish still notifies the buyer once after recovery.
+    summary: chat writes chat.events through an outbox, so a message stored while the relayer cannot publish still notifies the buyer once after recovery.
     entry_route: /notifications
-    services: [team-notification, team-chat]
+    services: [notification, chat]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -245,9 +245,9 @@ features:
     title: A rejected chat write stores nothing and notifies nobody
     persona: buyer
     priority: P1
-    summary: A SendMessage the service rejects leaves no message, no event and no notification (the mid-transaction outbox rollback is covered by team-chat's Postgres test).
+    summary: A SendMessage the service rejects leaves no message, no event and no notification (the mid-transaction outbox rollback is covered by chat's Postgres test).
     entry_route: /notifications
-    services: [team-chat, team-notification]
+    services: [chat, notification]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -268,9 +268,9 @@ features:
     title: A redelivered chat event after a restart notifies once
     persona: buyer
     priority: P1
-    summary: team-notification's dedupe ledger lives in Postgres, so replaying chat.events after a restart does not create a second notification.
+    summary: notification's dedupe ledger lives in Postgres, so replaying chat.events after a restart does not create a second notification.
     entry_route: /notifications
-    services: [team-notification, team-chat]
+    services: [notification, chat]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -278,7 +278,7 @@ features:
       exercised: [chat.v1.SendMessage, notification.v1.ListNotifications]
     acceptance:
       - Given the buyer already has one chat notification for the seller's reply
-      - When team-notification restarts and chat.events is delivered again
+      - When notification restarts and chat.events is delivered again
       - Then no second notification is created
     tags: [buyer, seller, destructive]
     status: not-testable
@@ -291,9 +291,9 @@ features:
     title: A chat notification is still created when the sender-name lookup fails
     persona: buyer
     priority: P1
-    summary: With team-identity unreachable the seller's chat notification is created with the neutral sender label.
+    summary: With identity unreachable the seller's chat notification is created with the neutral sender label.
     entry_route: /notifications
-    services: [team-notification, team-chat, team-identity]
+    services: [notification, chat, identity]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -318,7 +318,7 @@ features:
     priority: P1
     summary: A CreateShipment the service rejects stores no shipment and notifies no one (the mid-transaction rollback is covered by order's Postgres test).
     entry_route: /notifications
-    services: [order, team-notification]
+    services: [order, notification]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -339,9 +339,9 @@ features:
     title: "Order analytics ignores the new event"
     persona: buyer
     priority: P1
-    summary: team-analytics' order-facts consumer skips OrderShipped on order.events and its committed offset advances past it.
+    summary: analytics' order-facts consumer skips OrderShipped on order.events and its committed offset advances past it.
     entry_route: /notifications
-    services: [order, team-analytics]
+    services: [order, analytics]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -350,7 +350,7 @@ features:
     acceptance:
       - Given the order.events end offset is noted
       - When the seller creates a shipment (OrderShipped is published)
-      - Then within 30 s team-analytics' consumer group has committed past it and is still running
+      - Then within 30 s analytics' consumer group has committed past it and is still running
     tags: [seller, analytics]
     status: not-testable
     tests:
@@ -365,7 +365,7 @@ features:
     priority: P1
     summary: "Order work: A COD order reaches the seller feed end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [order, team-notification]
+    services: [order, notification]
     preconditions:
       login: seller
     api:
@@ -385,7 +385,7 @@ features:
     priority: P1
     summary: "Order work: A paid online order reaches the seller feed once end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [order, team-notification]
+    services: [order, notification]
     preconditions:
       login: seller
     api:
@@ -402,7 +402,7 @@ features:
     priority: P1
     summary: "Order work: An unpaid order reminds and then expires its buyer end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [order, team-notification]
+    services: [order, notification]
     preconditions:
       login: buyer
     api:
@@ -419,7 +419,7 @@ features:
     priority: P1
     summary: "Order work: A return request reaches the seller feed end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [order, team-notification]
+    services: [order, notification]
     preconditions:
       login: seller
     api:
@@ -439,7 +439,7 @@ features:
     priority: P1
     summary: "Order work: A completed order reaches the buyer feed end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [order, team-notification]
+    services: [order, notification]
     preconditions:
       login: buyer
     api:
@@ -456,7 +456,7 @@ features:
     priority: P1
     summary: "Order work: Selling stock down notifies the seller once end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [order, team-notification]
+    services: [order, notification]
     preconditions:
       login: seller
     api:
@@ -476,391 +476,391 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A COD order notifies its seller at placement"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPlacedCODNotifiesSeller. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPlacedCODNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-online-order-notifies-its-seller-at-payment
     title: "Order work: An online order notifies its seller at payment"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: An online order notifies its seller at payment"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPaidNotifiesSeller. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPaidNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-another-seller-receives-no-order-notification
     title: "Order work: Another seller receives no order notification"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: Another seller receives no order notification"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPlacedOtherSellerNotNotified. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPlacedOtherSellerNotNotified. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-online-order-is-not-notified-at-placement
     title: "Order work: An online order is not notified at placement"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: An online order is not notified at placement"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPlacedOnlineCreatesNothing. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPlacedOnlineCreatesNothing. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-redelivered-order-event-does-not-notify-twice
     title: "Order work: A redelivered order event does not notify twice"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A redelivered order event does not notify twice"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPaidRedeliveryNotifiesOnce. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPaidRedeliveryNotifiesOnce. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-paid-event-without-seller-id-is-skipped
     title: "Order work: A paid event without seller_id is skipped"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A paid event without seller_id is skipped"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPaidEvent_IsIgnoredWithoutSeller. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPaidEvent_IsIgnoredWithoutSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-malformed-order-payload-is-a-permanent-error
     title: "Order work: A malformed order payload is a permanent error"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A malformed order payload is a permanent error"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPlacedMalformedIsPermanent. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPlacedMalformedIsPermanent. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-seller-disabling-order-notifications-receives-none
     title: "Order work: A seller disabling ORDER notifications receives none"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A seller disabling ORDER notifications receives none"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderPaidRespectsTypePreference. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderPaidRespectsTypePreference. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-payment-reminder-notifies-the-buyer-with-a-pay-link
     title: "Order work: A payment reminder notifies the buyer with a pay link"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A payment reminder notifies the buyer with a pay link"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-expiry-cancel-notifies-the-buyer
     title: "Order work: An expiry cancel notifies the buyer"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: An expiry cancel notifies the buyer"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestCancelExpiredNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestCancelExpiredNotifiesBuyer. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-buyer-s-own-cancel-creates-no-notification
     title: "Order work: A buyer's own cancel creates no notification"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A buyer's own cancel creates no notification"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestCancelOtherReasonCreatesNothing. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestCancelOtherReasonCreatesNothing. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-reminder-without-buyer-id-is-skipped
     title: "Order work: A reminder without buyer_id is skipped"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A reminder without buyer_id is skipped"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestPaymentReminderMissingBuyerSkipped. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestPaymentReminderMissingBuyerSkipped. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-reminder-is-created-for-the-buyer-only
     title: "Order work: A reminder is created for the buyer only"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A reminder is created for the buyer only"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestPaymentReminderNotifiesBuyer. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-completed-order-prompts-the-buyer-to-review
     title: "Order work: A completed order prompts the buyer to review"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A completed order prompts the buyer to review"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderCompletedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderCompletedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-completion-by-the-buyer-or-the-seller-notifies-the-buyer-too
     title: "Order work: Completion by the buyer or the seller notifies the buyer too"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: Completion by the buyer or the seller notifies the buyer too"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderCompletedAnyActorNotifiesBuyerOnly. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderCompletedAnyActorNotifiesBuyerOnly. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-return-request-notifies-the-seller-with-the-returns-link
     title: "Order work: A return request notifies the seller with the returns link"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A return request notifies the seller with the returns link"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestReturnRequestedNotifiesSeller. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestReturnRequestedNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-refunded-return-notifies-the-buyer
     title: "Order work: A refunded return notifies the buyer"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A refunded return notifies the buyer"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestReturnRefundedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestReturnRefundedNotifiesBuyer. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-redelivered-return-request-does-not-notify-twice
     title: "Order work: A redelivered return request does not notify twice"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A redelivered return request does not notify twice"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestReturnRequestedRedeliveryNotifiesOnce. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestReturnRequestedRedeliveryNotifiesOnce. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-notification-failure-leaves-the-event-unrecorded
     title: "Order work: A notification failure leaves the event unrecorded"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A notification failure leaves the event unrecorded"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestOrderCompletedTransientFailureRetries. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestOrderCompletedTransientFailureRetries. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-stock-falling-to-the-threshold-notifies-the-seller-once
     title: "Order work: Stock falling to the threshold notifies the seller once"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: Stock falling to the threshold notifies the seller once"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockCrossingNotifiesSeller. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockCrossingNotifiesSeller. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-stock-staying-at-or-below-the-threshold-does-not-repeat
     title: "Order work: Stock staying at or below the threshold does not repeat"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: Stock staying at or below the threshold does not repeat"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockNoRepeatWhileLow. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockNoRepeatWhileLow. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-fall-after-a-rise-above-the-threshold-notifies-again
     title: "Order work: A fall after a rise above the threshold notifies again"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A fall after a rise above the threshold notifies again"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockRearmsAfterRiseAboveThreshold. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockRearmsAfterRiseAboveThreshold. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-stock-above-the-threshold-creates-nothing
     title: "Order work: Stock above the threshold creates nothing"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: Stock above the threshold creates nothing"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockAboveThresholdCreatesNothing. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockAboveThresholdCreatesNothing. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-listing-seen-first-with-low-stock-does-not-notify
     title: "Order work: A listing seen first with low stock does not notify"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A listing seen first with low stock does not notify"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockSeedLowDoesNotNotify. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockSeedLowDoesNotNotify. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-restock-through-a-listing-edit-re-arms-low-stock
     title: "Order work: A restock through a listing edit re-arms low stock"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A restock through a listing edit re-arms low stock"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockRearmsOnListingChangedRestock. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockRearmsOnListingChangedRestock. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-deleted-listing-drops-its-low-stock-state
     title: "Order work: A deleted listing drops its low-stock state"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A deleted listing drops its low-stock state"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockDeletedListingDropsState; team-notification internal/store TestPostgresLowStockStoreDelete. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockDeletedListingDropsState; notification internal/store TestPostgresLowStockStoreDelete. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-stock-event-for-an-unknown-listing-is-ignored
     title: "Order work: A stock event for an unknown listing is ignored"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A stock event for an unknown listing is ignored"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockUnknownListingIgnored. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockUnknownListingIgnored. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-a-failed-low-stock-notification-re-detects-on-redelivery
     title: "Order work: A failed low-stock notification re-detects on redelivery"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: A failed low-stock notification re-detects on redelivery"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockFailureRedetectsOnRedelivery. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockFailureRedetectsOnRedelivery. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-the-notification-goes-to-the-listing-s-owner-only
     title: "Order work: The notification goes to the listing's owner only"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: The notification goes to the listing's owner only"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockOnlyOwnerNotified. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockOnlyOwnerNotified. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-the-threshold-is-configurable
     title: "Order work: The threshold is configurable"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: The threshold is configurable"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockConfiguredThreshold; team-notification internal/config TestLoadLowStockThreshold. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockConfiguredThreshold; notification internal/config TestLoadLowStockThreshold. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-an-invalid-threshold-value-fails-startup
     title: "Order work: An invalid threshold value fails startup"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: An invalid threshold value fails startup"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/config TestLoadLowStockThreshold. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/config TestLoadLowStockThreshold. Not producible end to end through the gateway (unit level)."
   - id: notification.ow-low-stock-state-survives-a-restart
     title: "Order work: Low-stock state survives a restart"
     persona: seller
     priority: P2
     summary: "Unit-verified scenario of change notification-order-work."
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Order work: Low-stock state survives a restart"
     tags: [unit]
     status: not-testable
-    notes: "VERIFIED BY team-notification internal/events TestLowStockStateSurvivesRestart. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY notification internal/events TestLowStockStateSurvivesRestart. Not producible end to end through the gateway (unit level)."
   - id: notification.service-runtime
     title: Notification service runtime
     persona: buyer
     priority: P2
-    summary: Runtime behaviour of team-notification after the go-sdk migration (change notification-go-sdk-v1).
+    summary: Runtime behaviour of notification after the go-sdk migration (change notification-go-sdk-v1).
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - Each scenario of notification-service-runtime names its Go test in VERIFIED BY
     tags: [notification, unit]
@@ -872,7 +872,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "The module requires the SDK tag without a replace"
     tags: [notification, unit]
@@ -884,7 +884,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A go.mod with a replace directive is rejected"
     tags: [notification, unit]
@@ -896,7 +896,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "The Makefile reuses the shared targets"
     tags: [notification, unit]
@@ -908,7 +908,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A missing DATABASE_URL fails load"
     tags: [notification, unit]
@@ -920,7 +920,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Kafka brokers and the key fingerprint secret are required in a strict ENV"
     tags: [notification, unit]
@@ -932,7 +932,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Upstream addresses are required in every ENV"
     tags: [notification, unit]
@@ -944,7 +944,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "No dependency enable flag exists"
     tags: [notification, unit]
@@ -956,7 +956,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Reflection is refused in a strict ENV and off by default"
     tags: [notification, unit]
@@ -968,7 +968,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "The low-stock threshold boundaries"
     tags: [notification, unit]
@@ -980,7 +980,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - ".env.example matches Settings"
     tags: [notification, unit]
@@ -992,7 +992,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "An unreachable database fails boot"
     tags: [notification, unit]
@@ -1004,7 +1004,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A failed migration fails the migrate subcommand"
     tags: [notification, unit]
@@ -1016,7 +1016,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Boot never migrates"
     tags: [notification, unit]
@@ -1028,7 +1028,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Migrate then boot serves every RPC"
     tags: [notification, unit]
@@ -1040,7 +1040,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A consumer failure stops the process"
     tags: [notification, unit]
@@ -1052,7 +1052,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Postgres open is bounded and fails fast"
     tags: [notification, unit]
@@ -1064,7 +1064,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Docker-backed tests never skip"
     tags: [notification, unit]
@@ -1076,7 +1076,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Production wiring has no in-memory fallback"
     tags: [notification, unit]
@@ -1088,7 +1088,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A database outage flips readiness but not liveness"
     tags: [notification, unit]
@@ -1100,7 +1100,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A broker outage does not flip readiness"
     tags: [notification, unit]
@@ -1112,7 +1112,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Liveness answers from memory"
     tags: [notification, unit]
@@ -1124,7 +1124,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Shutdown drains health first"
     tags: [notification, unit]
@@ -1136,7 +1136,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Reflection is off unless enabled"
     tags: [notification, unit]
@@ -1148,7 +1148,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A panicking handler does not kill the process"
     tags: [notification, unit]
@@ -1160,7 +1160,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A user sees only their own notifications"
     tags: [notification, unit]
@@ -1172,7 +1172,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Another user's notification id is NotFound"
     tags: [notification, unit]
@@ -1184,7 +1184,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "An empty id marks all of the caller's notifications read"
     tags: [notification, unit]
@@ -1196,7 +1196,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Listing stays fast at 10,000 rows per user"
     tags: [notification, unit]
@@ -1208,7 +1208,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Principal types are enforced on every per-user RPC"
     tags: [notification, unit]
@@ -1220,7 +1220,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "The page size is clamped at the boundaries"
     tags: [notification, unit]
@@ -1232,7 +1232,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A store failure is not leaked"
     tags: [notification, unit]
@@ -1244,7 +1244,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A unique-key violation maps to AlreadyExists"
     tags: [notification, unit]
@@ -1256,7 +1256,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Subscribing twice returns the same subscription"
     tags: [notification, unit]
@@ -1268,7 +1268,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "An invalid subscription is rejected"
     tags: [notification, unit]
@@ -1280,7 +1280,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Unsubscribing another user's subscription changes nothing"
     tags: [notification, unit]
@@ -1292,7 +1292,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Preferences default and round-trip per user"
     tags: [notification, unit]
@@ -1304,7 +1304,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A missing prefs payload is rejected"
     tags: [notification, unit]
@@ -1316,7 +1316,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A redelivered event notifies once"
     tags: [notification, unit]
@@ -1328,7 +1328,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A failed write rolls the ledger row back"
     tags: [notification, unit]
@@ -1340,7 +1340,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A malformed record goes to the DLQ and the offset advances"
     tags: [notification, unit]
@@ -1352,7 +1352,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A transient failure retries without committing"
     tags: [notification, unit]
@@ -1364,7 +1364,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Logs show the key fingerprint, not the key"
     tags: [notification, unit]
@@ -1376,7 +1376,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A chat message becomes a notification within 30 seconds"
     tags: [notification, unit]
@@ -1388,7 +1388,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Consumer settings keep their names and defaults"
     tags: [notification, unit]
@@ -1400,7 +1400,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A first-seen listing creates nothing"
     tags: [notification, unit]
@@ -1412,7 +1412,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A disabled notification type is skipped"
     tags: [notification, unit]
@@ -1424,7 +1424,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A disabled order notification type is skipped"
     tags: [notification, unit]
@@ -1436,7 +1436,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A listing alert ignores preferences"
     tags: [notification, unit]
@@ -1448,7 +1448,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "An event for user A never creates a row for user B"
     tags: [notification, unit]
@@ -1460,7 +1460,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "The low-stock state survives a restart"
     tags: [notification, unit]
@@ -1472,7 +1472,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Only the buyer of a shipped order is notified"
     tags: [notification, unit]
@@ -1484,7 +1484,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "An order event for a different seller notifies nobody else"
     tags: [notification, unit]
@@ -1496,7 +1496,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "The lookup carries the read-only service principal"
     tags: [notification, unit]
@@ -1508,7 +1508,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "The resolver principal cannot use the per-user RPCs"
     tags: [notification, unit]
@@ -1520,7 +1520,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change notification-go-sdk-v1.
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "A slow upstream is cut at 2 seconds"
     tags: [notification, unit]
@@ -1533,7 +1533,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): The user's notification data is deleted"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a `UserErased` event is consumed for a user with 4 notifications, 2 alert subscriptions and a preferences row"
       - "Then zero rows for that user remain in `notifications`, `alert_subscriptions` and `notification_prefs`"
@@ -1548,7 +1548,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): Other users' notifications are untouched"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a `UserErased` event for user A is consumed and user B has notifications and alert subscriptions"
       - "Then every row of user B is unchanged and user B still lists their notifications"
@@ -1563,7 +1563,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): A user with no notification data is a no-op"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a `UserErased` event is consumed for a user who has no rows"
       - "Then the handler returns no error and nothing is published to the DLQ"
@@ -1577,9 +1577,9 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): Erasure is reachable only through the identity topic"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
-      - "When a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-notification RPC naming another user"
+      - "When a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any notification RPC naming another user"
       - "Then no notification of the named user is deleted"
     tags: [user-erasure, notification]
     status: not-testable
@@ -1594,7 +1594,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): A replayed event changes nothing"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When the same `UserErased` event is delivered twice"
       - "Then the second delivery returns no error and no row of the user exists"
@@ -1612,7 +1612,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): A malformed event goes to the DLQ"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`"
       - "Then the record is published to `identity.events.notification.dlq` without retry and no row changes"
@@ -1629,7 +1629,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): A store failure rolls back and is retried"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When the erase transaction fails half-way because Postgres is unavailable"
       - "Then no table keeps a partial deletion, the record is retried up to 5 times, and the erasure completes after the database returns with the DLQ empty"
@@ -1643,7 +1643,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): Other identity events are ignored"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a `UserStatusChanged` event for a user is consumed"
       - "Then no notification of that user is deleted and nothing is published to the DLQ"
@@ -1657,7 +1657,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (notification-user-erasure): The erased id is not logged"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When the consumer handles a `UserErased` event"
       - "Then the service log holds a count and a hashed id and no line contains the raw user id"
@@ -1671,14 +1671,14 @@ features:
     priority: P1
     summary: "A restock after orders sold the listing out alerts (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given a subscriber to back-in-stock for a listing last seen with stock 5 by `ListingChanged`"
       - "When `ListingStockChanged` events take its stock to 3 and then 0, and a seller edit then produces `ListingChanged` with stock 10"
       - "Then the subscriber receives exactly one `NOTIFICATION_TYPE_BACK_IN_STOCK` notification and the last-seen stock is 10"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStockFiresAfterOrdersSoldOut`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestBackInStockFiresAfterOrdersSoldOut`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.a-stock-event-that-raises-stock-never-alerts
     title: "A stock event that raises stock never alerts"
@@ -1686,14 +1686,14 @@ features:
     priority: P1
     summary: "A stock event that raises stock never alerts (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given a subscriber and a listing whose last-seen stock is 0"
       - "When a `ListingStockChanged` with stock 4 (a cancelled order released units) is consumed"
       - "Then no notification is created and the last-seen stock is 4"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestStockEventNeverFiresBackInStock`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestStockEventNeverFiresBackInStock`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.a-listing-seen-first-through-a-stock-event-keeps-a-baseline
     title: "A listing seen first through a stock event keeps a baseline"
@@ -1701,14 +1701,14 @@ features:
     priority: P1
     summary: "A listing seen first through a stock event keeps a baseline (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given a subscriber and no `listing_last_seen` row for the listing"
       - "When a `ListingStockChanged` with stock 0 is consumed and then a `ListingChanged` with stock 6"
       - "Then the subscriber receives one back-in-stock notification"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestStockEventCreatesBaselineForUnseenListing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestStockEventCreatesBaselineForUnseenListing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.an-unknown-prior-level-does-not-fire
     title: "An unknown prior level does not fire"
@@ -1716,13 +1716,13 @@ features:
     priority: P1
     summary: "An unknown prior level does not fire (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When the first event for a listing is a `ListingChanged` with stock 6"
       - "Then no back-in-stock notification is created"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStock_UnknownPrior_DoesNotFire`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestBackInStock_UnknownPrior_DoesNotFire`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.a-seller-edit-that-leaves-stock-at-zero-does-not-fire
     title: "A seller edit that leaves stock at zero does not fire"
@@ -1730,14 +1730,14 @@ features:
     priority: P1
     summary: "A seller edit that leaves stock at zero does not fire (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given a listing whose last-seen stock is 0 from a stock event"
       - "When a `ListingChanged` with a new title and stock 0 is consumed"
       - "Then no notification is created"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStockNotFiredWhenStockStaysZero`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestBackInStockNotFiredWhenStockStaysZero`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.the-baseline-survives-a-restart
     title: "The baseline survives a restart"
@@ -1745,13 +1745,13 @@ features:
     priority: P1
     summary: "The baseline survives a restart (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a stock event takes the last-seen stock to 0, the service restarts, and a `ListingChanged` with stock 5 arrives"
       - "Then the alert fires once"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestRestockDetectedAfterRestart`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestRestockDetectedAfterRestart`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.only-the-listing-s-own-subscribers-are-notified
     title: "Only the listing's own subscribers are notified"
@@ -1759,14 +1759,14 @@ features:
     priority: P1
     summary: "Only the listing's own subscribers are notified (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given user A subscribed to back-in-stock on listing L1 and user B on listing L2"
       - "When a `ListingChanged` takes L1 from stock 0 to 5"
       - "Then A receives one notification and B receives none"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestBackInStockNotifiesOnlySubscribersOfThatListing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestBackInStockNotifiesOnlySubscribersOfThatListing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.a-stock-event-without-a-listing-id-is-parked
     title: "A stock event without a listing id is parked"
@@ -1774,13 +1774,13 @@ features:
     priority: P1
     summary: "A stock event without a listing id is parked (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a `ListingStockChanged` with an empty `listing_id` is consumed"
       - "Then the record goes to the DLQ without retry and no row changes"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestStockEventMissingListingIdIsPermanent`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestStockEventMissingListingIdIsPermanent`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.alerts-baseline.back-in-stock-is-delivered-end-to-end
     title: "Back in stock is delivered end to end"
@@ -1788,7 +1788,7 @@ features:
     priority: P1
     summary: "Back in stock is delivered end to end (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given a buyer subscribed to back-in-stock on a listing that the seller sold out through orders"
       - "When the seller restocks the listing through the gateway"
@@ -1804,14 +1804,14 @@ features:
     priority: P1
     summary: "Read rows are not counted (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given user U1 has 5 notifications of which 3 are read"
       - "When U1 calls `ListNotifications`"
       - "Then `total_unread` is 2 and it is the same for page 2"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/rpc` `TestListNotificationsTotalUnreadCountsUnreadOnly`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/rpc` `TestListNotificationsTotalUnreadCountsUnreadOnly`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.unread-badge.marking-read-lowers-the-total
     title: "Marking read lowers the total"
@@ -1819,13 +1819,13 @@ features:
     priority: P1
     summary: "Marking read lowers the total (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When U1 marks one unread notification read and lists again"
       - "Then `total_unread` is 1"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/rpc` `TestListNotificationsTotalUnreadFollowsMarkAsRead`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/rpc` `TestListNotificationsTotalUnreadFollowsMarkAsRead`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.unread-badge.a-user-with-no-unread-rows-reads-zero-and-another-user-s-rows-are-not
     title: "A user with no unread rows reads zero and another user's rows are not counted"
@@ -1833,14 +1833,14 @@ features:
     priority: P1
     summary: "A user with no unread rows reads zero and another user's rows are not counted (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given U1 has only read notifications and U2 has 4 unread"
       - "When U1 calls `ListNotifications`"
       - "Then `total_unread` is 0"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/rpc` `TestListNotificationsTotalUnreadIsPerUser`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/rpc` `TestListNotificationsTotalUnreadIsPerUser`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.runtime-integrity.a-created-notification-has-a-full-uuid-id
     title: "A created notification has a full UUID id"
@@ -1848,13 +1848,13 @@ features:
     priority: P1
     summary: "A created notification has a full UUID id (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When the consumer creates a notification"
       - "Then its id matches `^noti_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateNotificationIdIsFullUUID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/store` `TestCreateNotificationIdIsFullUUID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.runtime-integrity.a-subscription-has-a-full-uuid-id
     title: "A subscription has a full UUID id"
@@ -1862,13 +1862,13 @@ features:
     priority: P1
     summary: "A subscription has a full UUID id (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a user subscribes to an alert"
       - "Then the subscription id matches `^alert_` followed by a full UUID"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateAlertIdIsFullUUID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/store` `TestCreateAlertIdIsFullUUID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.runtime-integrity.a-large-fan-out-creates-distinct-ids
     title: "A large fan-out creates distinct ids"
@@ -1876,13 +1876,13 @@ features:
     priority: P1
     summary: "A large fan-out creates distinct ids (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When a listing event fans out to 2000 subscribers"
       - "Then 2000 notifications exist with 2000 distinct ids and the event is applied once"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/events` `TestFanOutToManySubscribersCreatesDistinctIds_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/events` `TestFanOutToManySubscribersCreatesDistinctIds_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.runtime-integrity.a-caller-supplied-id-is-kept
     title: "A caller-supplied id is kept"
@@ -1890,13 +1890,13 @@ features:
     priority: P1
     summary: "A caller-supplied id is kept (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When the store creates a notification whose `id` is `noti_fixed`"
       - "Then the stored id is `noti_fixed`"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateNotificationKeepsSuppliedId`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/store` `TestCreateNotificationKeepsSuppliedId`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification.runtime-integrity.a-colliding-supplied-id-is-refused-and-overwrites-nothing
     title: "A colliding supplied id is refused and overwrites nothing"
@@ -1904,14 +1904,14 @@ features:
     priority: P1
     summary: "A colliding supplied id is refused and overwrites nothing (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "Given a stored notification with id `noti_fixed`"
       - "When the store creates another notification with the same id"
       - "Then the call fails with a unique violation and the first row is unchanged"
     tags: [buyer, notification, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY team-notification `internal/store` `TestCreateNotificationDuplicateIdRefused`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (notification-service-runtime): VERIFIED BY notification `internal/store` `TestCreateNotificationDuplicateIdRefused`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: notification-order-work.order-work-payment-and-return-deadlines-are-shown-in-vietnam-time
     title: "Order work: Payment and return deadlines are shown in Vietnam time"
@@ -1919,7 +1919,7 @@ features:
     priority: P2
     summary: "Order work: Payment and return deadlines are shown in Vietnam time (change vietnam-time-and-frontend-guards)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z and an `OrderCompleted` with `return_window_ends_at` 2026-01-01T18:30:00Z are consumed"
       - "Then the reminder body contains `01:30 02/01/2026` and the completion body contains `02/01/2026`"
@@ -1933,7 +1933,7 @@ features:
     priority: P2
     summary: "Order work: The zone of the host is not used for a deadline (change vietnam-time-and-frontend-guards)"
     entry_route: /
-    services: [team-notification]
+    services: [notification]
     acceptance:
       - "When an `OrderPaymentReminder` with `payment_due_at` 2026-01-01T18:30:00Z is consumed on a host in UTC-5"
       - "Then the reminder body does not contain `18:30`, `13:30` or `01/01/2026`"

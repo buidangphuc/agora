@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Seed the marketplace with realistic data through the GATEWAY (so it flows the
-# full pipeline: team-domain write → Kafka → team-search index). Idempotent-ish:
+# full pipeline: the listing service write → Kafka → the search service index). Idempotent-ish:
 # registering an existing shop is ignored; listings are always appended.
 #
 # Usage: GATEWAY_URL=http://localhost:8080 PER_SHOP=15 tools/seed-marketplace.sh

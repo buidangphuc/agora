@@ -272,7 +272,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # OpenSearch: the search read-model store (ADR-0005). team-search consumes
+  # OpenSearch: the search read-model store (ADR-0005). search consumes
   # listing events and indexes here; security disabled for local dev only.
   opensearch:
     image: opensearchproject/opensearch:2.19.5

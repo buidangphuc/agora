@@ -8,7 +8,7 @@ sort and filter controls a buyer sees do what they say.
 
 ### Requirement: Newest-first orders by creation time in every search mode
 
-`team-search` SHALL record each listing's creation time from the `occurred_at` of its `ListingChanged` CREATED event,
+`search` SHALL record each listing's creation time from the `occurred_at` of its `ListingChanged` CREATED event,
 SHALL keep it unchanged across later updates, and SHALL record it even when the CREATED event arrives after a newer
 update. `SORT_BY_NEWEST` SHALL order hits by creation time, most recent first, with ties broken by listing id, and
 listings without a recorded creation time last. An explicit `SORT_BY_NEWEST`, `SORT_BY_PRICE_ASC` or

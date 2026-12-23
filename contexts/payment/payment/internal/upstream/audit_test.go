@@ -59,7 +59,7 @@ func startAudit(t *testing.T, svc *recordingAudit) string {
 
 func dialWriter(t *testing.T, addr string) auditx.Writer {
 	t.Helper()
-	conn, err := auditx.Dial(config.Audit{Addr: addr}, "service-team-payment", "audit.write")
+	conn, err := auditx.Dial(config.Audit{Addr: addr}, "service-payment", "audit.write")
 	if err != nil || conn == nil {
 		t.Fatalf("auditx.Dial: %v, %v", conn, err)
 	}
@@ -91,7 +91,7 @@ func TestAuditWriterUsesServicePrincipal(t *testing.T) {
 		t.Fatalf("want exactly 1 WriteAuditEvent call, got %d", len(rec.reqs))
 	}
 	want := map[string]string{
-		"x-principal-id":     "service-team-payment",
+		"x-principal-id":     "service-payment",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "audit.write",
 	}

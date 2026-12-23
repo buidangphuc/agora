@@ -31,7 +31,7 @@ func (f *fakeListings) GetListing(_ context.Context, in *listingv1.GetListingReq
 	f.calls++
 	id := in.GetId()
 	if id == f.failOn {
-		return nil, status.Error(codes.Unavailable, "team-domain down")
+		return nil, status.Error(codes.Unavailable, "listing down")
 	}
 	seller, ok := f.sellers[id]
 	if !ok {
@@ -128,7 +128,7 @@ func TestBackfillCampaignSellersStopsOnLookupFailure(t *testing.T) {
 	listings := &fakeListings{sellers: map[string]string{"l-1": "A", "l-2": "A", "l-3": "B"}, failOn: "l-3"}
 
 	if _, err := app.BackfillCampaignSellers(t.Context(), repo, listings); err == nil {
-		t.Fatal("run with team-domain down returned nil, want error")
+		t.Fatal("run with listing down returned nil, want error")
 	}
 	for _, id := range []string{"c-1", "c-2", "c-3"} {
 		if got := sellerOf(t, pool, id); got != "" {
@@ -172,7 +172,7 @@ func TestBackfillCampaignSellersStopsOnLookupFailure_FinishedBatchesStayIntact(t
 
 func TestBackfillCampaignSellersSubcommandRegistered(t *testing.T) {
 	migrateEnv(t, closedDatabaseURL)
-	t.Setenv("UPSTREAM_DOMAIN_ADDR", "127.0.0.1:1")
+	t.Setenv("UPSTREAM_LISTING_ADDR", "127.0.0.1:1")
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	err := app.Execute(ctx, []string{"backfill-campaign-sellers"})

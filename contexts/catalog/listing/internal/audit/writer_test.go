@@ -62,7 +62,7 @@ func startAudit(t *testing.T, svc *recordingAudit) *audit.Writer {
 	auditv1.RegisterAuditServiceServer(srv, svc)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
-	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "service-team-domain", "audit.write")
+	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "service-listing", "audit.write")
 	if err != nil || conn == nil {
 		t.Fatalf("auditx.Dial: %v, %v", conn, err)
 	}
@@ -120,7 +120,7 @@ func TestAuditWriterUsesServicePrincipal(t *testing.T) {
 		}
 	}
 	want := map[string]string{
-		"x-principal-id":     "service-team-domain",
+		"x-principal-id":     "service-listing",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "audit.write",
 	}

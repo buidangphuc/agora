@@ -29,7 +29,7 @@ type ServiceHealth struct {
 // CockpitMetricsResponse is the shaped cockpit payload. PrometheusAvailable is
 // false when PROMETHEUS_URL is unset/unreachable — consumers must then render an
 // unavailable state rather than the (meaningless) zero RPS. TotalOrders24h and
-// TotalRevenue24h come from team-analytics' order_facts and are null when it is
+// TotalRevenue24h come from the analytics service's order_facts and are null when it is
 // unavailable (never 0-as-real); RecentOrders is empty then. RecentTraces comes
 // from the Jaeger query API and is empty when Jaeger is unset/unreachable.
 type CockpitMetricsResponse struct {
@@ -42,8 +42,8 @@ type CockpitMetricsResponse struct {
 	Services            []ServiceHealth `json:"services"`
 	RecentOrders        []RecentOrder   `json:"recent_orders"`
 	RecentTraces        []TraceSummary  `json:"recent_traces"`
-	// TrackingQuality is team-analytics' 24h tracking data-quality report, null
-	// when team-analytics cannot be reached (never zeros-as-real).
+	// TrackingQuality is the analytics service's 24h tracking data-quality report, null
+	// when the analytics service cannot be reached (never zeros-as-real).
 	TrackingQuality *TrackingQuality `json:"tracking_quality"`
 }
 
@@ -73,15 +73,15 @@ type serviceRow struct {
 // cockpitRoster is the fixed set of rows the HUD renders, in display order. The
 // same 10 services as before; the rpc_service mappings mirror internal/upstream.
 var cockpitRoster = []serviceRow{
-	{name: "team-gateway", port: 8080, rpcServices: nil}, // the edge itself: aggregate-derived (sum of upstreams)
-	{name: "team-domain", port: 50051, rpcServices: []string{"platform.listing.v1.ListingService"}},
-	{name: "team-search", port: 50052, rpcServices: []string{"platform.search.v1.SearchService"}},
-	{name: "team-identity", port: 50053, rpcServices: []string{"platform.identity.v1.AuthService", "platform.identity.v1.AddressService"}},
-	{name: "team-engagement", port: 50054, rpcServices: []string{"platform.engagement.v1.EngagementService"}},
+	{name: "gateway", port: 8080, rpcServices: nil}, // the edge itself: aggregate-derived (sum of upstreams)
+	{name: "listing", port: 50051, rpcServices: []string{"platform.listing.v1.ListingService"}},
+	{name: "search", port: 50052, rpcServices: []string{"platform.search.v1.SearchService"}},
+	{name: "identity", port: 50053, rpcServices: []string{"platform.identity.v1.AuthService", "platform.identity.v1.AddressService"}},
+	{name: "engagement", port: 50054, rpcServices: []string{"platform.engagement.v1.EngagementService"}},
 	{name: "order", port: 50055, rpcServices: []string{"platform.order.v1.CartService", "platform.order.v1.OrderService"}},
-	{name: "team-payment", port: 50056, rpcServices: []string{"platform.payment.v1.PaymentService"}},
-	{name: "team-chat", port: 50057, rpcServices: []string{"platform.chat.v1.ChatService"}},
-	{name: "team-notification", port: 50058, rpcServices: []string{"platform.notification.v1.NotificationService"}},
+	{name: "payment", port: 50056, rpcServices: []string{"platform.payment.v1.PaymentService"}},
+	{name: "chat", port: 50057, rpcServices: []string{"platform.chat.v1.ChatService"}},
+	{name: "notification", port: 50058, rpcServices: []string{"platform.notification.v1.NotificationService"}},
 	{name: "team-ai", port: 8000, rpcServices: []string{"platform.ai.v1.AIService"}},
 }
 
@@ -106,7 +106,7 @@ const (
 
 // CockpitHandler serves the Admin Cockpit HUD (GET /api/admin/metrics). It
 // requires the `admin` scope (verified once by the edge), runs a fixed,
-// hardcoded PromQL set against Prometheus, asks team-analytics for the order
+// hardcoded PromQL set against Prometheus, asks the analytics service for the order
 // figures and Jaeger for recent traces, and shapes the results into
 // CockpitMetricsResponse. It never proxies arbitrary queries and never returns
 // raw upstream payloads to the browser (Rule 2, thin proxy).
@@ -220,10 +220,10 @@ func (h *CockpitHandler) buildResponse(ctx context.Context, header http.Header) 
 		services = append(services, sh)
 	}
 
-	// team-gateway (the edge itself) has no client series — surface it as the
+	// the gateway service (the edge itself) has no client series — surface it as the
 	// aggregate of everything it routes, so the "Total Gateway Throughput" row is
 	// real (derived from real upstream series), not fabricated.
-	if ok && len(services) > 0 && services[0].Name == "team-gateway" {
+	if ok && len(services) > 0 && services[0].Name == "gateway" {
 		services[0].RPS = totalRPS
 		if active > 0 {
 			avg := sumP95 / float64(active)

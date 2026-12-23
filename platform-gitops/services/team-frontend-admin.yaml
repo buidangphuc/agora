@@ -13,7 +13,7 @@ resources:
     cpu: 500m
     memory: 256Mi
 env:
-  GATEWAY_URL: "http://team-gateway:8080"
+  GATEWAY_URL: "http://gateway:8080"
 ingress:
   enabled: true
   host: admin.localtest.me

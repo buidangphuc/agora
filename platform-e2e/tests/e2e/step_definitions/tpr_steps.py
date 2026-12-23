@@ -1,6 +1,6 @@
 """Steps for serve-trained-recs-locally (area tpr).
 
-Black box. The Parquet export scenarios run the real team-analytics image as a throwaway container
+Black box. The Parquet export scenarios run the real analytics image as a throwaway container
 on the stack network (own warehouse directory, own Kafka consumer groups) and observe the files it
 writes the way a reader would. The serving scenarios read Recommend through the gateway and the
 trained collection in the stack's Qdrant. The evaluation scenarios run the real platform-recsys image
@@ -21,7 +21,7 @@ from tests.e2e.step_definitions.ssa_steps import ssa_qdrant
 from tests.e2e.support.world import World
 
 
-# ── throwaway team-analytics ──────────────────────────────────────────────
+# ── throwaway the analytics service ──────────────────────────────────────────────
 # ── serving ───────────────────────────────────────────────────────────────
 def _serving_collection(world: World) -> tuple[str, str]:
     """(model_version, item collection) of the generation the gateway currently serves."""

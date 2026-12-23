@@ -24,14 +24,14 @@ const (
 	defaultReleaseTimeout = 30 * time.Second
 	// defaultInlineReleaseTimeout bounds the release a buyer-facing cancel waits
 	// for; it must stay under the gateway's per-call deadline (5s) so a slow or
-	// stopped team-domain parks the release for the sweep instead of failing
+	// stopped listing service parks the release for the sweep instead of failing
 	// the cancel at the edge.
 	defaultInlineReleaseTimeout = 2 * time.Second
 	defaultReleaseMaxAttempts   = 3
 	defaultReleaseBackoff       = 100 * time.Millisecond
 )
 
-// ErrReservationLost: a reservation can no longer back an order — team-domain
+// ErrReservationLost: a reservation can no longer back an order — the listing service
 // refused the commit because it was already released (TTL sweep) or is unknown, or
 // placement found it no longer RESERVED. No order is placed. -> FAILED_PRECONDITION.
 var ErrReservationLost = store.ErrReservationLost
@@ -138,7 +138,7 @@ func WithReleaseRetry(timeout time.Duration, maxAttempts int, backoff time.Durat
 // ReservationID is the reservation id of one cart item within one checkout
 // ATTEMPT (its saga). Every attempt has its own saga id, so two attempts never
 // share a reservation: a checkout that follows a compensated one reserves normally
-// instead of hitting team-domain's refusal to re-reserve a released id. The same
+// instead of hitting the listing service's refusal to re-reserve a released id. The same
 // attempt and item always map to the same id. The idempotency key is deliberately
 // not part of the seed: a keyed replay never reserves (it returns the first
 // attempt's orders) and concurrent same-key requests collapse on the saga's unique
@@ -150,12 +150,12 @@ func ReservationID(sagaID string, item store.CartItem) string {
 	return uuid.NewSHA1(reservationNamespace, []byte(seed)).String()
 }
 
-// reserveStock asks team-domain to hold one reservation's stock and records the
+// reserveStock asks the listing service to hold one reservation's stock and records the
 // outcome durably:
 //
 //	success                       -> RESERVED
 //	Success=false (short stock)   -> FAILED (nothing held), ErrInsufficientStock
-//	transport error (no answer)   -> RELEASE_FAILED: team-domain may have applied
+//	transport error (no answer)   -> RELEASE_FAILED: the listing service may have applied
 //	                                 it, so compensation releases it by id (a no-op
 //	                                 when nothing was held), ErrInsufficientStock
 //	any other error               -> FAILED, ErrInsufficientStock
@@ -211,11 +211,11 @@ func isTransportError(err error) bool {
 	return false
 }
 
-// commitDomainReservations commits every reservation in team-domain
+// commitDomainReservations commits every reservation in the listing service
 // (CommitReservation, idempotent). FAILED_PRECONDITION / NOT_FOUND mean the hold is
 // gone (swept or unknown): ErrReservationLost, no order is placed. Any other error,
 // UNIMPLEMENTED included, fails the checkout too: the commit is not confirmed, so
-// placing the order could let team-domain's sweep give its stock away.
+// placing the order could let the listing service's sweep give its stock away.
 func (s *OrderService) commitDomainReservations(ctx context.Context, reservations []store.Reservation) error {
 	for _, res := range reservations {
 		_, err := s.domainClient.CommitReservation(ctx, &listingv1.CommitReservationRequest{ReservationId: res.ID})
@@ -365,7 +365,7 @@ func (s *OrderService) releaseOrPark(ctx context.Context, res store.Reservation)
 		return false, nil
 	}
 	if uerr := s.sagaRepo.UpdateReservationStatus(ctx, res.ID, store.ReservationStatusReleased); uerr != nil {
-		// The stock is back; re-releasing a stale row is a no-op in team-domain.
+		// The stock is back; re-releasing a stale row is a no-op in the listing service.
 		s.logger.ErrorContext(ctx, "failed to mark reservation released",
 			"reservation_id", res.ID, "err", uerr)
 	}
@@ -373,7 +373,7 @@ func (s *OrderService) releaseOrPark(ctx context.Context, res store.Reservation)
 }
 
 // releaseReservationWithRetry calls ReleaseStock up to maxAttempts with backoff,
-// keyed by the reservation's original id (team-domain restores the stored
+// keyed by the reservation's original id (the listing service restores the stored
 // quantity once; the quantity sent is ignored).
 func (s *OrderService) releaseReservationWithRetry(ctx context.Context, res store.Reservation) error {
 	policy, err := resilience.Retry(resilience.RetryOptions{

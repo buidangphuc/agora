@@ -7,7 +7,7 @@ TBD - created by archiving change content-user-erasure. Update Purpose after arc
 
 ### Requirement: An erased user's chat messages are replaced by a placeholder
 
-On `identity.events/UserErased` team-chat SHALL replace the text of every message the user sent with the fixed text
+On `identity.events/UserErased` `chat` SHALL replace the text of every message the user sent with the fixed text
 "Tin nhắn đã bị xóa", set the sender name to "Người dùng đã xóa", empty the rich payload, keep the thread and the
 counterparty's messages, and replace `last_message_text` of a thread whose last message was the user's.
 
@@ -37,13 +37,13 @@ counterparty's messages, and replace `last_message_text` of a thread whose last 
 
 #### Scenario: Erasure is reachable only through the identity topic
 
-- **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-chat RPC naming another user
+- **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any `chat` RPC naming another user
 - **THEN** no message of the named user is replaced or changed
 - **VERIFIED BY**: `contexts/messaging/chat/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopic`
 
 ### Requirement: The chat erasure consumer is idempotent and fail-visible
 
-The team-chat consumer SHALL use its own consumer group and the DLQ `identity.events.chat.dlq`, SHALL apply each
+The `chat` consumer SHALL use its own consumer group and the DLQ `identity.events.chat.dlq`, SHALL apply each
 event in one transaction, SHALL skip event types other than `UserErased`, and SHALL produce the same end state on replay.
 
 #### Scenario: A replayed event changes nothing

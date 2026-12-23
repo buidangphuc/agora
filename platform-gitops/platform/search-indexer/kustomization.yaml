@@ -5,5 +5,5 @@ kind: Kustomization
 resources:
   - indexer.yaml
 images:
-  - name: localhost:5001/team-search-indexer
+  - name: localhost:5001/agora-search-indexer
     newTag: sha-c54d65acc3d9

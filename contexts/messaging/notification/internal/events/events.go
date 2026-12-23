@@ -25,9 +25,9 @@ type SenderNames interface {
 }
 
 const (
-	listingConsumerName = "team-notification.listing"
-	chatConsumerName    = "team-notification.chat"
-	orderConsumerName   = "team-notification.order"
+	listingConsumerName = "notification.listing"
+	chatConsumerName    = "notification.chat"
+	orderConsumerName   = "notification.order"
 )
 
 var dedupe consume.Dedupe

@@ -108,7 +108,7 @@ func callModeration(t *testing.T, up *moderationUpstream, path func(f *cockpitFi
 	return res.StatusCode, string(b)
 }
 
-// Scenario: Edge: Admin token reaches team-domain.
+// Scenario: Edge: Admin token reaches listing.
 func TestListingForwarderModerationForwards(t *testing.T) {
 	up := &moderationUpstream{}
 	admin := func(f *cockpitFixture) string { return "Bearer " + f.token(t, "admin") }

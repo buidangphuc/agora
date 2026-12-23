@@ -28,7 +28,7 @@ var skippedNoBreakdown, _ = otel.Meter("contexts/payment/payment/settlement").In
 
 const (
 	DefaultTopic    = "order.events"
-	DefaultGroup    = "team-payment.settlement"
+	DefaultGroup    = "payment.settlement"
 	DefaultDLQTopic = "order.events.payment-settlement.dlq"
 )
 

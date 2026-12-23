@@ -175,7 +175,7 @@ func TestIndexerErasureSettingsDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Events.IdentityTopic != "identity.events" || s.Events.ErasureConsumerGroup != "team-search-erasure" {
+	if s.Events.IdentityTopic != "identity.events" || s.Events.ErasureConsumerGroup != "search.erasure" {
 		t.Errorf("defaults = %q, %q", s.Events.IdentityTopic, s.Events.ErasureConsumerGroup)
 	}
 }
@@ -268,8 +268,8 @@ func TestOTelServiceNameDefaultsPerBinary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if s.OTel.ServiceName != "team-search" {
-		t.Errorf("server service name = %q, want team-search", s.OTel.ServiceName)
+	if s.OTel.ServiceName != "search" {
+		t.Errorf("server service name = %q, want search", s.OTel.ServiceName)
 	}
 
 	indexerEnv(t)
@@ -277,8 +277,8 @@ func TestOTelServiceNameDefaultsPerBinary(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadIndexer: %v", err)
 	}
-	if i.OTel.ServiceName != "team-search-indexer" {
-		t.Errorf("indexer service name = %q, want team-search-indexer", i.OTel.ServiceName)
+	if i.OTel.ServiceName != "search-indexer" {
+		t.Errorf("indexer service name = %q, want search-indexer", i.OTel.ServiceName)
 	}
 }
 

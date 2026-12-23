@@ -76,17 +76,17 @@ Defines how the seller app pages, searches and counts orders and listings throug
 - **THEN** "Tổng sản phẩm" shows 2000, "Đang bán" shows 1200 and the product table shows 20 rows
 - **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[KPIs of a large catalogue] shows counted totals and the to-ship count from status_counts`
 
-#### Scenario: Status filter runs in team-domain
+#### Scenario: Status filter runs in listing
 
 - **WHEN** the seller opens `/seller?status=draft`
 - **THEN** every row is a draft listing and the request carried `statuses = [DRAFT]`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Status filter runs in team-domain] status=draft sends statuses DRAFT and shows the returned rows`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows`
 
-#### Scenario: Title search runs in team-domain
+#### Scenario: Title search runs in listing
 
 - **WHEN** the seller opens `/seller?q=áo thun`
 - **THEN** every row title contains "áo thun" ignoring case and the request carried `query = "áo thun"`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Title search runs in team-domain] q is sent as query and rows are not filtered again in the app`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/(dashboard)/page.test.tsx` `[Title search runs in listing] q is sent as query and rows are not filtered again in the app`
 
 #### Scenario: Next product page uses the cursor
 

@@ -18,8 +18,8 @@ func TestErasureConsumerDefaults(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	r := s.Referral
-	if r.ErasureGroup != "team-referral-erasure" {
-		t.Errorf("ErasureGroup = %q, want team-referral-erasure", r.ErasureGroup)
+	if r.ErasureGroup != "referral.erasure" {
+		t.Errorf("ErasureGroup = %q, want referral.erasure", r.ErasureGroup)
 	}
 	if r.ErasureDLQTopic != "identity.events.referral.dlq" {
 		t.Errorf("ErasureDLQTopic = %q, want identity.events.referral.dlq", r.ErasureDLQTopic)
@@ -68,7 +68,7 @@ func TestErasureReadmeDocumentsConsumer(t *testing.T) {
 	// REF-1, REF-4, REF-6, REF-8: Events and Configuration sections
 	ev := readmeSection(t, "Events")
 	for _, want := range []string{
-		"identity.events", "platform.identity.v1.UserErased", "team-referral-erasure", "identity.events.referral.dlq",
+		"identity.events", "platform.identity.v1.UserErased", "referral.erasure", "identity.events.referral.dlq",
 		"referral_codes", "referral_accounts", "referral_buyer_orders", "referral_rewards", "referrals",
 	} {
 		if !strings.Contains(ev, want) {
@@ -118,10 +118,10 @@ func TestErasureComposeConsumerEnv(t *testing.T) {
 	// REF-4, REF-6: each service that consumes UserErased runs with its own group and DLQ: the code default, which compose does not change
 	want := map[string][]string{
 		"order":         {"ORDER_ERASURE_CONSUMER_GROUP=order.erasure", "ORDER_ERASURE_DLQ_TOPIC=identity.events.order.dlq"},
-		"team-payment":  {"PAYMENT_ERASURE_CONSUMER_GROUP=team-payment.erasure", "PAYMENT_ERASURE_DLQ_TOPIC=identity.events.payment.dlq"},
-		"team-referral": {"REFERRAL_ERASURE_CONSUMER_GROUP=team-referral-erasure", "REFERRAL_ERASURE_DLQ_TOPIC=identity.events.referral.dlq"},
+		"payment":  {"PAYMENT_ERASURE_CONSUMER_GROUP=payment.erasure", "PAYMENT_ERASURE_DLQ_TOPIC=identity.events.payment.dlq"},
+		"referral": {"REFERRAL_ERASURE_CONSUMER_GROUP=referral.erasure", "REFERRAL_ERASURE_DLQ_TOPIC=identity.events.referral.dlq"},
 	}
-	places := map[string]string{"order": "ordering/order", "team-payment": "payment/payment", "team-referral": "growth/referral"}
+	places := map[string]string{"order": "ordering/order", "payment": "payment/payment", "referral": "growth/referral"}
 	for svc, lines := range want {
 		block := composeService(t, svc)
 		code := readFile(t, filepath.Join("..", "..", "..", "..", places[svc], "internal", "config", "config.go"))

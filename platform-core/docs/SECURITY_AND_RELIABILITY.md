@@ -11,7 +11,7 @@ Tài liệu thiết kế mô hình Zero-Trust Security, phòng chống tấn cô
         │
         ▼ (Bearer JWT in HTTP Authorization header / Session Cookie)
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        team-gateway (:8080)                            │
+│                        gateway (:8080)                            │
 │ 1. Xác thực chữ ký HS256 / RS256 JWT một lần duy nhất tại Edge         │
 │ 2. Giải mã Claims -> Principal { id, type, scopes }                   │
 │ 3. Bỏ header Authorization của client, TẠO MỚI gRPC Metadata:          │
@@ -38,7 +38,7 @@ Tài liệu thiết kế mô hình Zero-Trust Security, phòng chống tấn cô
 ## 🛡️ 2. RATE LIMITING & CHỐNG TẤN CÔNG DDOS
 
 1. **Thuật Toán Token Bucket**:
-   - Áp dụng tại `team-gateway` qua thư viện `golang.org/x/time/rate`.
+   - Áp dụng tại `gateway` qua thư viện `golang.org/x/time/rate`.
    - **Mặc định**: 100 requests/giây (Burst: 200) cho mỗi IP / Authenticated User.
    - **Xử lý khi vượt ngưỡng**: Trả về ngay `429 Too Many Requests` kèm header `Retry-After: 1` trước khi request chạm vào backend services.
 2. **CORS & CSRF Protection**:
@@ -59,7 +59,7 @@ Tài liệu thiết kế mô hình Zero-Trust Security, phòng chống tấn cô
 
 1. **gRPC Context Deadlines**: Mọi request xuyên service đều có deadline tối đa (2000ms). Tránh tình huống 1 service bị nghẽn làm treo cả chuỗi gọi (Cascading Failure).
 2. **Graceful Degradation (Giảm cấp dịch vụ an toàn)**:
-   - Nếu `team-search` (OpenSearch) gặp sự cố quá tải $\rightarrow$ Gateway tự động fallback đọc trực tiếp từ `team-domain` theo ID hoặc trả về dữ liệu cache Redis gần nhất kèm thông báo nhẹ nhàng cho người dùng.
+   - Nếu `search` (OpenSearch) gặp sự cố quá tải $\rightarrow$ Gateway tự động fallback đọc trực tiếp từ `listing` theo ID hoặc trả về dữ liệu cache Redis gần nhất kèm thông báo nhẹ nhàng cho người dùng.
    - Nếu AI Recommendation service chậm $\rightarrow$ Tự động fallback về danh sách sản phẩm mới nhất thay vì báo lỗi toàn trang.
 
 ---

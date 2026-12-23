@@ -26,8 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 WORKSPACE = ROOT.parent
 UNIT_MAP = WORKSPACE / "units.yaml"
-RAW_MANIFEST_UNITS = {"team-analytics"}
-NOT_IN_CLUSTER = {"team-eval"}
+RAW_MANIFEST_UNITS = {"analytics"}
+NOT_IN_CLUSTER = {"eval"}
 
 REMOVED_KEYS = {"DATABASE_ENABLED", "KAFKA_ENABLED", "OUTBOX_ENABLED", "OUTBOX_MAX_ATTEMPTS",
                 "OUTBOX_CLAIM_LOCK_SECONDS", "FEATURE_FLAGS_ENABLED", "FEATURE_FLAGS_EVAL_TIMEOUT_MS",
@@ -203,7 +203,7 @@ def parsed_names(path: Path):
     return out
 
 
-RAW = {"team-analytics": ROOT / "platform/team-analytics", "search-indexer": ROOT / "platform/search-indexer"}
+RAW = {"analytics": ROOT / "platform/analytics", "search-indexer": ROOT / "platform/search-indexer"}
 
 
 class Probes(unittest.TestCase):
@@ -236,7 +236,7 @@ class StrictEnv(unittest.TestCase):
                 self.assertNotIn("ENV", baseline(svc).get("env") or {})
                 self.assertNotIn("KAFKA_BROKERS", baseline(svc).get("env") or {})
         for env in ("local", "staging"):
-            shared = [f for f in layers("team-gateway", env) if "envs/" in str(f)]
+            shared = [f for f in layers("gateway", env) if "envs/" in str(f)]
             values = [yq_json(f.read_text()).get("global", {}).get("env", {}).get("ENV") for f in shared]
             self.assertEqual([v for v in values if v], [env])
 
@@ -273,8 +273,8 @@ class MigrateJob(unittest.TestCase):
         self.assertEqual([e["secretRef"]["name"] for e in c["envFrom"]], ["order-env"])
 
     def test_migrate_job_absent_when_disabled(self):
-        self.assertEqual(len(jobs(helm("team-verification", sets=["migrate.enabled=true"]))), 1)
-        self.assertEqual(jobs(helm("team-verification", sets=["migrate.enabled=false"])), [])
+        self.assertEqual(len(jobs(helm("verification", sets=["migrate.enabled=true"]))), 1)
+        self.assertEqual(jobs(helm("verification", sets=["migrate.enabled=false"])), [])
 
     def test_secret_resources_precede_migrate_job(self):
         docs = helm("order", sets=["migrate.enabled=true", "secrets.enabled=true"])
@@ -339,21 +339,21 @@ class MigrateJob(unittest.TestCase):
 
 class GatewayAndPorts(unittest.TestCase):
     def test_scenario_the_gateway_renders_no_http_probe(self):
-        c = container(workload(helm("team-gateway")))
+        c = container(workload(helm("gateway")))
         for probe in ("readinessProbe", "livenessProbe", "startupProbe"):
             with self.subTest(probe=probe):
                 self.assertNotIn("httpGet", c[probe])
                 self.assertEqual(c[probe]["grpc"]["port"], 8080)
-        self.assertNotIn("healthPath", baseline("team-gateway"))
+        self.assertNotIn("healthPath", baseline("gateway"))
 
     def test_scenario_the_domain_service_gets_its_container_port(self):
-        c = container(workload(helm("team-domain")))
+        c = container(workload(helm("listing")))
         self.assertIn(50051, [p["containerPort"] for p in c["ports"]])
         self.assertEqual(env_of(c).get("GRPC_PORT"), "50051")
 
     def test_scenario_design_d1_additions_present(self):
-        self.assertEqual(baseline("team-search").get("grpcPort"), 50052)
-        self.assertEqual(env_of(container(workload(helm("team-engagement")))).get("OUTBOX_POLL_INTERVAL"), "500ms")
+        self.assertEqual(baseline("search").get("grpcPort"), 50052)
+        self.assertEqual(env_of(container(workload(helm("engagement")))).get("OUTBOX_POLL_INTERVAL"), "500ms")
 
 
 class Strategy(unittest.TestCase):
@@ -373,18 +373,18 @@ class Strategy(unittest.TestCase):
 class RemovedKeysAndEnv(unittest.TestCase):
     def test_no_removed_key_in_gitops(self):
         files = yaml_files(ROOT / "services") + yaml_files(ROOT / "envs")
-        files += yaml_files(RAW["team-analytics"]) + yaml_files(RAW["search-indexer"])
+        files += yaml_files(RAW["analytics"]) + yaml_files(RAW["search-indexer"])
         for f in files:
             with self.subTest(file=str(f.relative_to(ROOT))):
                 present = parsed_names(f)
                 self.assertEqual(sorted(present & REMOVED_KEYS), [])
-                if f.name == "team-gateway.yaml":
+                if f.name == "gateway.yaml":
                     self.assertNotIn("HTTP_PORT", present)
 
     def test_promotion_kill_switch_live_and_upstreams_set(self):
-        env_map = env_of(container(workload(helm("team-promotion"))))
+        env_map = env_of(container(workload(helm("promotion"))))
         self.assertNotIn("FEATURE_FLAGS_ENABLED", env_map)
-        for key in ("FLIPT_ADDR", "KAFKA_BROKERS", "UPSTREAM_DOMAIN_ADDR", "UPSTREAM_AUDIT_ADDR"):
+        for key in ("FLIPT_ADDR", "KAFKA_BROKERS", "UPSTREAM_LISTING_ADDR", "UPSTREAM_AUDIT_ADDR"):
             self.assertTrue(env_map.get(key), key)
 
     def test_required_upstream_addresses_set_in_every_env(self):
@@ -393,7 +393,7 @@ class RemovedKeysAndEnv(unittest.TestCase):
         for svc in GO_SERVICES:
             for target, keys in calls.get(svc, {}).items():
                 for addr in keys:
-                    if svc == "team-search" and addr == "UPSTREAM_AI_ADDR":
+                    if svc == "search" and addr == "UPSTREAM_AI_ADDR":
                         continue
                     for env in rendered_envs(svc):
                         with self.subTest(addr=addr, svc=svc, env=env):
@@ -406,16 +406,16 @@ class RemovedKeysAndEnv(unittest.TestCase):
         self.assertTrue((env_entry(c, "UPSTREAM_AI_ADDR") or {}).get("value"))
 
     def test_grpc_port_in_container_env(self):
-        self.assertEqual(env_of(container(workload(helm("team-domain")))).get("GRPC_PORT"), "50051")
-        self.assertEqual(env_of(container(workload(helm("team-gateway")))).get("GRPC_PORT"), "8080")
-        chat = baseline("team-chat")
-        self.assertEqual(env_of(container(workload(helm("team-chat")))).get("GRPC_PORT"), str(chat["containerPort"]))
+        self.assertEqual(env_of(container(workload(helm("listing")))).get("GRPC_PORT"), "50051")
+        self.assertEqual(env_of(container(workload(helm("gateway")))).get("GRPC_PORT"), "8080")
+        chat = baseline("chat")
+        self.assertEqual(env_of(container(workload(helm("chat")))).get("GRPC_PORT"), str(chat["containerPort"]))
 
 
 class RawManifests(unittest.TestCase):
     def test_raw_manifest_bases_set_local_env_and_grpc_port(self):
-        docs = kustomize(RAW["team-analytics"])
-        for name in ("team-analytics", "ga4-relay"):
+        docs = kustomize(RAW["analytics"])
+        for name in ("analytics", "ga4-relay"):
             dep = [d for d in of_kind(docs, "Deployment") if d["metadata"]["name"] == name]
             self.assertEqual(len(dep), 1, name)
             env = env_of(container(dep[0]))
@@ -425,17 +425,17 @@ class RawManifests(unittest.TestCase):
         self.assertEqual(env_of(idx).get("ENV"), "local")
 
     def test_analytics_consumer_has_external_secret(self):
-        docs = kustomize(RAW["team-analytics"])
-        es = [d for d in of_kind(docs, "ExternalSecret") if d["metadata"]["name"] == "team-analytics"]
+        docs = kustomize(RAW["analytics"])
+        es = [d for d in of_kind(docs, "ExternalSecret") if d["metadata"]["name"] == "analytics"]
         self.assertEqual(len(es), 1)
-        self.assertEqual(es[0]["spec"]["target"]["name"], "team-analytics-env")
+        self.assertEqual(es[0]["spec"]["target"]["name"], "analytics-env")
         keys = [x["extract"]["key"] for x in es[0]["spec"].get("dataFrom", [])]
         keys += [x["remoteRef"]["key"] for x in es[0]["spec"].get("data", [])]
         self.assertIn("contexts/analytics/analytics/config", keys)
         consumer = container(
-            [d for d in of_kind(docs, "Deployment") if d["metadata"]["name"] == "team-analytics"][0], "consumer")
+            [d for d in of_kind(docs, "Deployment") if d["metadata"]["name"] == "analytics"][0], "consumer")
         ref = env_entry(consumer, "LOG_KEY_FP_SECRET")["valueFrom"]["secretKeyRef"]
-        self.assertEqual(ref["name"], "team-analytics-env")
+        self.assertEqual(ref["name"], "analytics-env")
 
 
 def committed_values():
@@ -470,7 +470,7 @@ class Guards(unittest.TestCase):
         for d in docs:
             data.update(d.get("data", {}) if isinstance(d.get("data"), dict) else {})
         services = data["SERVICES"].split()
-        self.assertIn("team-analytics", services)
+        self.assertIn("analytics", services)
         script = "\n".join(v for v in data.values() if "vault kv" in v)
         guard = re.search(r"kv get[^\n]*LOG_KEY_FP_SECRET", script)
         write = re.search(r"LOG_KEY_FP_SECRET=", script)
@@ -493,13 +493,13 @@ class Guards(unittest.TestCase):
         for d in yq_docs((ROOT / "platform/vault-config/vault-config.yaml").read_text()):
             data.update(d.get("data", {}) if isinstance(d.get("data"), dict) else {})
         script = "\n".join(v for v in data.values() if "vault kv" in v)
-        block = re.search(r'refresh_key=""\n\s*if \[ "\$svc" = "team-identity" \]; then\n(.*?)\n\s*vault kv put', script, re.S)
-        self.assertIsNotNone(block, "the secret is seeded for team-identity only")
+        block = re.search(r'refresh_key=""\n\s*if \[ "\$svc" = "identity" \]; then\n(.*?)\n\s*vault kv put', script, re.S)
+        self.assertIsNotNone(block, "the secret is seeded for identity only")
         self.assertRegex(block.group(1), r"kv get -field=REFRESH_TOKEN_HMAC_SECRET")
         self.assertRegex(block.group(1), r'if \[ -z "\$refresh_key" \]')
         self.assertIn("/dev/urandom", block.group(1))
         self.assertIn('${refresh_key:+REFRESH_TOKEN_HMAC_SECRET="$refresh_key"}', script)
-        self.assertTrue(baseline("team-identity")["secrets"]["enabled"])
+        self.assertTrue(baseline("identity")["secrets"]["enabled"])
 
     def test_dlq_topics_have_seven_day_retention(self):
         text = (ROOT / "platform/infra/redpanda.yaml").read_text()

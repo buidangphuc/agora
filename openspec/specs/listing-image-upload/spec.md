@@ -1,7 +1,7 @@
 # listing-image-upload Specification
 
 ## Purpose
-Defines which image types team-domain signs upload URLs for and how the signed URL binds the content type.
+Defines which image types `listing` signs upload URLs for and how the signed URL binds the content type.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ Defines which image types team-domain signs upload URLs for and how the signed U
 #### Scenario: An allowed content type gets a URL that binds it
 - **WHEN** a seller calls `GetImageUploadUrl` with `image/png` and filename `a.png`
 - **THEN** the key ends in `.png`, the URL query has `X-Amz-SignedHeaders` `content-type;host`, and a PUT of a PNG with `Content-Type: image/png` to `upload_url` returns 2xx
-- **VERIFIED BY**: team-domain `internal/objects` `TestPresignedUploadSignsContentType`
+- **VERIFIED BY**: `listing` `internal/objects` `TestPresignedUploadSignsContentType`
 
 #### Scenario: A PUT with another content type is refused by storage
 - **WHEN** the seller PUTs to that `upload_url` with `Content-Type: text/html`
@@ -22,19 +22,19 @@ Defines which image types team-domain signs upload URLs for and how the signed U
 #### Scenario: The filename extension cannot choose the stored type
 - **WHEN** a seller calls `GetImageUploadUrl` with `image/png` and filename `x.html`
 - **THEN** the key ends in `.png`
-- **VERIFIED BY**: team-domain `internal/objects` `TestPresignedUploadIgnoresClientExtension`
+- **VERIFIED BY**: `listing` `internal/objects` `TestPresignedUploadIgnoresClientExtension`
 
 #### Scenario: A content type outside the list is refused
 - **WHEN** a seller calls `GetImageUploadUrl` with `image/svg+xml`, with `text/html`, and with an empty content type
 - **THEN** each call fails `INVALID_ARGUMENT` and returns no `upload_url`
-- **VERIFIED BY**: team-domain `internal/rpc` `TestGetImageUploadUrl_DisallowedContentType`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestGetImageUploadUrl_DisallowedContentType`
 
 #### Scenario: Every allowed type is accepted
 - **WHEN** a seller calls `GetImageUploadUrl` with each of `image/jpeg`, `image/png`, `image/webp` and `image/gif`
 - **THEN** each succeeds with the matching extension
-- **VERIFIED BY**: team-domain `internal/objects` `TestPresignedUploadAllowListExtensions`
+- **VERIFIED BY**: `listing` `internal/objects` `TestPresignedUploadAllowListExtensions`
 
 #### Scenario: A caller without the write scope is denied
 - **WHEN** a user without `listing.write` calls `GetImageUploadUrl`
 - **THEN** the call fails `PERMISSION_DENIED`
-- **VERIFIED BY**: team-domain `internal/rpc` `TestGetImageUploadUrl_RequiresWriteScope`
+- **VERIFIED BY**: `listing` `internal/rpc` `TestGetImageUploadUrl_RequiresWriteScope`

@@ -1,4 +1,4 @@
-"""Steps for order-cod-sales-count: a completed COD order raises the sold count in team-search.
+"""Steps for order-cod-sales-count: a completed COD order raises the sold count in search.
 
 Actors and orders go through the gateway; the sold count is read as `soldCount` of the listing hit
 from SearchListings. The sweep scenario waits out the auto-complete window configured by

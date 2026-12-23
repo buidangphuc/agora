@@ -1,7 +1,7 @@
 @notification @chat
 Feature: Chat delivery survives faults and failed writes publish nothing
-  notification-delivery-hardening: team-chat writes chat.events through an outbox,
-  team-notification keeps its dedupe ledger in Postgres, and a chat notification is still
+  notification-delivery-hardening: chat writes chat.events through an outbox,
+  notification keeps its dedupe ledger in Postgres, and a chat notification is still
   created when the sender-name lookup fails.
 
   # Stops the shared redpanda container: serial lane only. The seller's reply is stored

@@ -65,7 +65,7 @@ func callerCtx() context.Context {
 func assertOrderPrincipal(t *testing.T, label string, md metadata.MD) {
 	t.Helper()
 	want := map[string]string{
-		"x-principal-id":     "service-team-engagement",
+		"x-principal-id":     "service-engagement",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "order.read",
 	}

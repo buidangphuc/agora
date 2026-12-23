@@ -1,12 +1,12 @@
-# Feature manifest for team-analytics (warehouse writer — capability owner).
+# Feature manifest for analytics (warehouse writer — capability owner).
 # Schema: platform-e2e/schemas/features.schema.json
 #
-# team-analytics has NO user-facing UI: its capabilities are a backend
+# analytics has NO user-facing UI: its capabilities are a backend
 # consumer/integration assertion (produce → consume → warehouse), not a
 # Playwright journey. These features are therefore marked `not-testable` for the
 # UI auto-generator; the pipeline is verified by a platform-e2e *integration*
 # (non-UI) test that produces to analytics.events and asserts the DuckDB row.
-repo: team-analytics
+repo: analytics
 owner: analytics-team
 
 features:
@@ -16,13 +16,13 @@ features:
     priority: P2
     summary: A TrackingEvent produced to analytics.events is consumed and appended to the warehouse; non-tracking envelopes are skipped.
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
-      data: Requires Redpanda (analytics.events topic) and the team-analytics worker running with WAREHOUSE_DRIVER=duckdb.
+      data: Requires Redpanda (analytics.events topic) and the analytics worker running with WAREHOUSE_DRIVER=duckdb.
     acceptance:
       - Given an EventEnvelope carrying a TrackingEvent is produced to analytics.events
-      - When the team-analytics worker consumes it
+      - When the analytics worker consumes it
       - Then the event's behavioral fields plus the envelope principal appear as a row in the DuckDB warehouse
       - And an envelope whose type is not platform.analytics.v1.TrackingEvent is skipped without a row and without failing the consumer
     tags: [analytics, integration]
@@ -38,7 +38,7 @@ features:
     priority: P2
     summary: The worker writes through one WarehouseWriter interface; WAREHOUSE_DRIVER selects duckdb (local/test) or bigquery (prod) with no change to event handling.
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
       data: WAREHOUSE_DRIVER=duckdb locally; bigquery is unit/parity-tested only (no local creds).
@@ -59,7 +59,7 @@ features:
     priority: P2
     summary: The worker fetches up to BATCH_MAX_SIZE records waiting at most BATCH_FLUSH_INTERVAL_SECONDS and commits Kafka offsets only after a durable write (at-least-once); a batch that keeps failing is dead-lettered once its 25 s retry budget is spent.
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
       data: A burst of tracking events on analytics.events.
@@ -80,13 +80,13 @@ features:
     priority: P1
     summary: OrderPaidEvent envelopes on order.events are consumed, unpacked into line-item facts, and appended to the columnar order_facts table.
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
-      data: Redpanda order.events topic and team-analytics worker.
+      data: Redpanda order.events topic and analytics worker.
     acceptance:
       - Given an OrderPaidEvent on Kafka topic order.events with multiple line items
-      - When team-analytics processes the message
+      - When analytics processes the message
       - Then one row per line item is inserted into order_facts with matching seller_id, listing_id, quantity, and unit_price
     tags: [analytics, order, integration]
     status: not-testable
@@ -102,7 +102,7 @@ features:
     priority: P1
     summary: AnalyticsQueryService aggregates revenue, orders, and top SKUs directly from the order_facts warehouse table.
     entry_route: /seller/analytics
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: seller
       data: Seeded order_facts for the seller.
@@ -123,7 +123,7 @@ features:
     priority: P1
     summary: "GetDemandForecast returns the stored points, model_version and generated_at of the nightly job key unchanged."
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
       data: A key fc:v1:seller:<seller_id>:<listing_id> seeded in Redis DB 3 by the steps.
@@ -143,7 +143,7 @@ features:
     summary: >-
       GetSellerFunnel for the caller's own seller id is served.
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -163,9 +163,9 @@ features:
     persona: seller
     priority: P1
     summary: >-
-      GetRevenueBreakdown with another seller's id is denied by team-analytics and surfaced as 403 by the gateway, with no revenue figures.
+      GetRevenueBreakdown with another seller's id is denied by analytics and surfaced as 403 by the gateway, with no revenue figures.
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -187,7 +187,7 @@ features:
     summary: >-
       GetDemandForecast without a token is rejected with 401.
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -207,7 +207,7 @@ features:
     summary: >-
       A principal with the admin scope may call GetSellerFunnel for any seller id.
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -229,10 +229,10 @@ features:
       GetSellerFunnel counts only tracking events on listings the seller owns; the
       listing -> seller mapping comes from listing.events (listing_sellers table).
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway, team-domain]
+    services: [analytics, gateway, listing]
     preconditions:
       login: seller
-      data: Requires the listing.events consumer in team-analytics (KAFKA_LISTING_TOPIC).
+      data: Requires the listing.events consumer in analytics (KAFKA_LISTING_TOPIC).
     acceptance:
       - Given seller A and seller B exist and seller A has published a listing
       - When view beacons are collected through the gateway for seller A's listing
@@ -251,7 +251,7 @@ features:
     priority: P1
     summary: "The envelope event_id is derived from the visitor and the client eventId, so a re-sent beacon carries the same id and the warehouse keeps one row."
     entry_route: "/"
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -268,7 +268,7 @@ features:
     priority: P1
     summary: "The event id is scoped by visitor, so one visitor cannot suppress another's event by reusing its eventId."
     entry_route: "/"
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -287,7 +287,7 @@ features:
     priority: P1
     summary: "The warehouse sink stamps ingested_at with its own clock at write time; occurred_at stays the edge receive time."
     entry_route: "/"
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -306,7 +306,7 @@ features:
     priority: P1
     summary: "tracking_identity maps an anonymous id seen on a USER event to that principal, and tracking_events_resolved exposes it as user_key for the anonymous events too."
     entry_route: "/"
-    services: [team-gateway, team-analytics, team-identity]
+    services: [gateway, analytics, identity]
     preconditions:
       login: guest
     acceptance:
@@ -323,7 +323,7 @@ features:
     priority: P1
     summary: "An anonymous id seen with two accounts is not stitched"
     entry_route: /
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When a visitor posts a view anonymously with `anonymousId` Z, then two different new buyers each post a view with the same `anonymousId` Z"
       - "Then in `tracking_events_resolved` the anonymous view has `user_key` \"anon:Z\" and each buyer's view has that buyer's id"
@@ -340,7 +340,7 @@ features:
     priority: P1
     summary: "A visitor with no USER event keeps user_key anon:<anonymous_id> in tracking_events_resolved."
     entry_route: "/"
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -359,7 +359,7 @@ features:
     priority: P1
     summary: "A re-sent event is counted as a skipped duplicate"
     entry_route: /admin/cockpit
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -379,7 +379,7 @@ features:
     priority: P1
     summary: "Fresh views appear in the report"
     entry_route: /admin/cockpit
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -396,7 +396,7 @@ features:
     priority: P1
     summary: "Views without a listing make the report incomplete"
     entry_route: /admin/cockpit
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -415,7 +415,7 @@ features:
     priority: P1
     summary: "A window out of range is rejected"
     entry_route: /admin/cockpit
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -436,7 +436,7 @@ features:
     priority: P1
     summary: "A favourite that was removed is not current."
     entry_route: "/"
-    services: [team-analytics, team-engagement]
+    services: [analytics, engagement]
     preconditions:
       login: buyer
     acceptance:
@@ -453,7 +453,7 @@ features:
     priority: P1
     summary: "A follow appears in the current follows."
     entry_route: "/"
-    services: [team-analytics, team-engagement]
+    services: [analytics, engagement]
     preconditions:
       login: buyer
     acceptance:
@@ -470,7 +470,7 @@ features:
     priority: P1
     summary: "A malformed engagement record is dead-lettered."
     entry_route: "/"
-    services: [team-analytics, team-engagement]
+    services: [analytics, engagement]
     preconditions:
       login: buyer
     acceptance:
@@ -489,7 +489,7 @@ features:
     priority: P1
     summary: "A tracked view reaches the resolved export."
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -506,7 +506,7 @@ features:
     priority: P1
     summary: "Impressions and clicks are counted per placement and model"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -523,7 +523,7 @@ features:
     priority: P1
     summary: "A purchase without a recommended click is not attributed"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -542,7 +542,7 @@ features:
     priority: P1
     summary: "The fallback share is reported"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetRecommendationPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -561,7 +561,7 @@ features:
     priority: P1
     summary: "OrderPaidEvent.buyer_id is stored on every order_facts row and exported in order_facts.parquet."
     entry_route: "/"
-    services: [team-analytics, order]
+    services: [analytics, order]
     preconditions:
       login: buyer
     acceptance:
@@ -578,7 +578,7 @@ features:
     priority: P1
     summary: "A purchase after a recommended click is attributed."
     entry_route: "/"
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -595,7 +595,7 @@ features:
     priority: P1
     summary: "A purchase beacon without an order is not counted."
     entry_route: "/"
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -614,7 +614,7 @@ features:
     priority: P1
     summary: "A click on a listing the impression did not show is not counted."
     entry_route: "/"
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -633,7 +633,7 @@ features:
     priority: P1
     summary: "A reused impression id keeps its placements and models apart."
     entry_route: "/"
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -652,7 +652,7 @@ features:
     priority: P1
     summary: "A conversion on a still-open attribution window is left out of the rate."
     entry_route: "/"
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -671,10 +671,10 @@ features:
     priority: P2
     summary: "The export replaces the file atomically"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
-      data: "The real team-analytics image on the stack network, exporting every second into a scratch directory."
+      data: "The real analytics image on the stack network, exporting every second into a scratch directory."
     acceptance:
       - "When an export runs while a previous export file exists"
       - "Then the new data is written to a temporary file and renamed over the old one: a reader opening the file throughout sees a complete Parquet file each time and a new file at each export"
@@ -691,7 +691,7 @@ features:
     priority: P2
     summary: "Export disabled by default"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -710,7 +710,7 @@ features:
     priority: P1
     summary: "A listing's category and price reach the listing export"
     entry_route: "/"
-    services: [team-analytics, platform-featurestore]
+    services: [analytics, platform-featurestore]
     preconditions:
       login: seller
     acceptance:
@@ -727,7 +727,7 @@ features:
     priority: P1
     summary: "An edited listing's attributes replace the old ones"
     entry_route: "/"
-    services: [team-analytics, platform-featurestore]
+    services: [analytics, platform-featurestore]
     preconditions:
       login: seller
     acceptance:
@@ -748,7 +748,7 @@ features:
     priority: P1
     summary: "A rendered product list pushes a view_item_list entry with ecommerce.items to window.dataLayer, preceded by an ecommerce null reset."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -764,7 +764,7 @@ features:
     priority: P1
     summary: "All beacons of one rendered list travel in a single POST to /api/track."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -783,7 +783,7 @@ features:
     priority: P1
     summary: "A multi-item list fans out to one beacon per item sharing one event_group_id."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -802,7 +802,7 @@ features:
     priority: P1
     summary: "With NEXT_PUBLIC_GTM_ID set exactly one GTM script carrying that id is in the DOM and window.dataLayer exists."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -834,7 +834,7 @@ features:
     priority: P1
     summary: "Neither dataLayer nor beacon bodies carry email, phone, name or address of the buyer."
     entry_route: "/"
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -853,7 +853,7 @@ features:
     priority: P2
     summary: "DuckDB migrates a legacy database"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -868,7 +868,7 @@ features:
     priority: P2
     summary: "BigQuery migration is idempotent"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -883,7 +883,7 @@ features:
     priority: P2
     summary: "BigQuery migration failure is surfaced"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -898,7 +898,7 @@ features:
     priority: P2
     summary: "Schema parity"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -913,7 +913,7 @@ features:
     priority: P2
     summary: "Funnel purchases count distinct transaction ids"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -928,7 +928,7 @@ features:
     priority: P2
     summary: "Funnel projects checkout and purchase"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -943,7 +943,7 @@ features:
     priority: P2
     summary: "Exported file has ecommerce columns"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -958,7 +958,7 @@ features:
     priority: P2
     summary: "Failed export keeps previous file"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -973,7 +973,7 @@ features:
     priority: P2
     summary: "Tracking value excluded from revenue"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -988,7 +988,7 @@ features:
     priority: P2
     summary: "Tracking purchase without order not counted as revenue"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1005,7 +1005,7 @@ features:
     priority: P2
     summary: "Import of a fixture day produces sessions"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1020,7 +1020,7 @@ features:
     priority: P2
     summary: "Import of 5M rows meets the time budget"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1038,7 +1038,7 @@ features:
     priority: P2
     summary: "Re-running the same date is idempotent"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1056,7 +1056,7 @@ features:
     priority: P2
     summary: "A missing export table fails without changing data"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1074,7 +1074,7 @@ features:
     priority: P2
     summary: "Landing page query strings are removed"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1092,7 +1092,7 @@ features:
     priority: P2
     summary: "Empty day is a valid import"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1110,7 +1110,7 @@ features:
     priority: P2
     summary: "Schema parity holds"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1125,7 +1125,7 @@ features:
     priority: P2
     summary: "ga4_sessions carries export_date"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1143,7 +1143,7 @@ features:
     priority: P2
     summary: "Migration is idempotent"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1158,7 +1158,7 @@ features:
     priority: P2
     summary: "A BigQuery migration failure is surfaced"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1173,7 +1173,7 @@ features:
     priority: P2
     summary: "An event with a matching client id is attributed"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1188,7 +1188,7 @@ features:
     priority: P2
     summary: "An event outside any session is unattributed"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1203,7 +1203,7 @@ features:
     priority: P2
     summary: "Session end is bounded by the next session or 30 minutes after ended_at"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1218,7 +1218,7 @@ features:
     priority: P2
     summary: "ga4_sessions stores ended_at"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1236,7 +1236,7 @@ features:
     priority: P2
     summary: "An event without a client id is kept as unattributed"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1251,7 +1251,7 @@ features:
     priority: P2
     summary: "A client with two sessions does not duplicate events"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1266,7 +1266,7 @@ features:
     priority: P2
     summary: "A seller filter narrows the funnel"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1281,7 +1281,7 @@ features:
     priority: P2
     summary: "Counts are split by channel"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1299,7 +1299,7 @@ features:
     priority: P2
     summary: "Funnel query meets p95 latency"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1317,7 +1317,7 @@ features:
     priority: P2
     summary: "A window with no events returns no rows"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1335,7 +1335,7 @@ features:
     priority: P2
     summary: "An invalid window is rejected"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1353,7 +1353,7 @@ features:
     priority: P2
     summary: "Only admins can read the channel funnel"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1371,7 +1371,7 @@ features:
     priority: P2
     summary: "Revenue is never read from GA4 data"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1386,7 +1386,7 @@ features:
     priority: P2
     summary: "The job is a no-op when unconfigured"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1401,7 +1401,7 @@ features:
     priority: P2
     summary: "Invalid threshold is rejected at startup"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1419,7 +1419,7 @@ features:
     priority: P2
     summary: "Divergence beyond the threshold raises the alert"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1437,7 +1437,7 @@ features:
     priority: P2
     summary: "Divergence at the threshold does not alert"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1452,7 +1452,7 @@ features:
     priority: P2
     summary: "Zero first-party events are handled"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1467,7 +1467,7 @@ features:
     priority: P2
     summary: "A missing import is reported, not treated as divergence"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1486,7 +1486,7 @@ features:
     priority: P2
     summary: "A missing import adds a reason only"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1505,7 +1505,7 @@ features:
     priority: P2
     summary: "Reconciliation failure does not break the report"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1520,7 +1520,7 @@ features:
     priority: P2
     summary: "Only admins see reconciliation reasons"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -1535,7 +1535,7 @@ features:
     priority: P2
     summary: "Consent and client id are persisted"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1550,7 +1550,7 @@ features:
     priority: P2
     summary: "Client id is blanked without analytics consent"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1565,7 +1565,7 @@ features:
     priority: P2
     summary: "A legacy payload without consent is stored as no consent"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1580,7 +1580,7 @@ features:
     priority: P2
     summary: "The import runs inside the consumer without a second writer"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1595,7 +1595,7 @@ features:
     priority: P2
     summary: "The internal trigger is not exposed through the gateway"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1610,7 +1610,7 @@ features:
     priority: P2
     summary: "An invalid date is rejected by the trigger"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1625,7 +1625,7 @@ features:
     priority: P2
     summary: "A failed import returns 5xx with the date"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1642,7 +1642,7 @@ features:
     priority: P2
     summary: "Latest consented client id wins"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1661,7 +1661,7 @@ features:
     priority: P2
     summary: "Denied consent deletes the mapping"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1680,7 +1680,7 @@ features:
     priority: P2
     summary: "Anonymous event is ignored"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1698,7 +1698,7 @@ features:
     priority: P2
     summary: "Paid order is relayed"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1713,7 +1713,7 @@ features:
     priority: P2
     summary: "Payload carries no personal data"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1728,7 +1728,7 @@ features:
     priority: P2
     summary: "Item ids and value mapping"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1746,7 +1746,7 @@ features:
     priority: P2
     summary: "Paid_at is nil"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1764,7 +1764,7 @@ features:
     priority: P2
     summary: "Latency budget"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1782,7 +1782,7 @@ features:
     priority: P2
     summary: "Other envelope types are skipped"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1800,7 +1800,7 @@ features:
     priority: P2
     summary: "Large order is capped"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1818,7 +1818,7 @@ features:
     priority: P2
     summary: "Malformed order event is rejected"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1837,7 +1837,7 @@ features:
     priority: P2
     summary: "Another buyer's client id is never used"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1855,7 +1855,7 @@ features:
     priority: P2
     summary: "Kafka redelivery"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1874,7 +1874,7 @@ features:
     priority: P2
     summary: "Restart after send"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1892,7 +1892,7 @@ features:
     priority: P2
     summary: "Concurrent duplicates"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1911,7 +1911,7 @@ features:
     priority: P2
     summary: "Failed send is not recorded as sent"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1929,7 +1929,7 @@ features:
     priority: P2
     summary: "Transient failure then success"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1947,7 +1947,7 @@ features:
     priority: P2
     summary: "Permanent client error is not retried"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1966,7 +1966,7 @@ features:
     priority: P2
     summary: "Rate limited is retried"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1984,7 +1984,7 @@ features:
     priority: P2
     summary: "Server error backoff schedule"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2002,7 +2002,7 @@ features:
     priority: P2
     summary: "Retries exhausted"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2020,7 +2020,7 @@ features:
     priority: P2
     summary: "Request timeout boundary"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2038,7 +2038,7 @@ features:
     priority: P2
     summary: "Buyer without mapping"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2056,7 +2056,7 @@ features:
     priority: P2
     summary: "Consent revoked before payment"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2075,7 +2075,7 @@ features:
     priority: P2
     summary: "Unconsented buyer is not sent under another identity"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2093,7 +2093,7 @@ features:
     priority: P2
     summary: "Plain HTTP is not served"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2111,7 +2111,7 @@ features:
     priority: P2
     summary: "The relay is probed over gRPC"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2130,7 +2130,7 @@ features:
     priority: P2
     summary: "Secret unset"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2148,7 +2148,7 @@ features:
     priority: P2
     summary: "Secret never logged"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2166,7 +2166,7 @@ features:
     priority: P2
     summary: "No Google traffic in e2e"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2184,7 +2184,7 @@ features:
     priority: P2
     summary: "dataLayer has no purchase"
     entry_route: /
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -2199,7 +2199,7 @@ features:
     priority: P2
     summary: "Other events unchanged"
     entry_route: /
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -2214,7 +2214,7 @@ features:
     priority: P2
     summary: "Warehouse purchase still recorded"
     entry_route: /
-    services: [team-frontend, team-gateway, team-analytics]
+    services: [team-frontend, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -2229,7 +2229,7 @@ features:
     priority: P2
     summary: "Mapping expires"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2274,7 +2274,7 @@ features:
     priority: P2
     summary: "Loop storage: each new type is stored under its name"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2289,7 +2289,7 @@ features:
     priority: P2
     summary: "Loop storage: a produced event of each new type reaches the warehouse"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2304,7 +2304,7 @@ features:
     priority: P2
     summary: "Loop storage: existing types keep their names"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2319,7 +2319,7 @@ features:
     priority: P2
     summary: "Loop storage: an unrecognised enum value is stored as unspecified without failing"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2334,7 +2334,7 @@ features:
     priority: P2
     summary: "Loop storage: properties and listing id are preserved"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2350,7 +2350,7 @@ features:
     priority: P2
     summary: "Loop storage: an event with no properties is stored with empty properties"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2365,7 +2365,7 @@ features:
     priority: P2
     summary: "Loop storage: the client id is blanked without analytics consent"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2383,7 +2383,7 @@ features:
     priority: P2
     summary: "Loop storage: a replayed event is stored once"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2401,7 +2401,7 @@ features:
     priority: P2
     summary: "Loop storage: a non-tracking envelope is still skipped"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2416,7 +2416,7 @@ features:
     priority: P2
     summary: "Loop storage: an undecodable payload is still a consumer error"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2431,7 +2431,7 @@ features:
     priority: P1
     summary: "A ReviewHidden envelope on engagement.events becomes a review_hidden fact beside the kept review_created row."
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2447,7 +2447,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: a ReviewHidden envelope maps to a review_hidden fact"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2462,7 +2462,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: hidden_at missing falls back to the envelope time"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2477,7 +2477,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: a corrupt payload is dead-lettered"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2492,7 +2492,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: existing engagement types are unchanged"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2507,7 +2507,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: a review_created row stores its review id"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2522,7 +2522,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: a legacy review_created row is not given a review id without a backfill"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2537,7 +2537,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: the review_created row is kept"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2552,7 +2552,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: a replayed event is stored once"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2567,7 +2567,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: opening an existing database adds review_id once"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2582,7 +2582,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: the Parquet export includes hidden rows"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2597,7 +2597,7 @@ features:
     priority: P2
     summary: "Analytics review hidden: the favorites and follows views ignore review_hidden"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2612,15 +2612,15 @@ features:
     priority: P2
     summary: "go.mod requires the SDK tag (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "WHEN `go.mod` of team-analytics is parsed"
+      - "WHEN `go.mod` of analytics is parsed"
       - "THEN it has exactly one require of the SDK module, at a version matching `^v\\d+\\.\\d+\\.\\d+$`, no `replace` directive and a `tool` directive for golangci-lint"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestGoModRequiresSDKTagWithoutReplace. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestGoModRequiresSDKTagWithoutReplace. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-vendored-sdk-copy-is-refused
     title: "A vendored SDK copy is refused"
@@ -2628,15 +2628,15 @@ features:
     priority: P2
     summary: "A vendored SDK copy is refused (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the team-analytics tree is inspected for `third_party/`, a service-local `.golangci.yml` and a copy of `go-service.mk`"
+      - "WHEN the analytics tree is inspected for `third_party/`, a service-local `.golangci.yml` and a copy of `go-service.mk`"
       - "THEN none exists"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestNoVendoredSDKOrLocalLintCopy. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNoVendoredSDKOrLocalLintCopy. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-makefile-references-the-shared-files
     title: "The Makefile references the shared files"
@@ -2644,15 +2644,15 @@ features:
     priority: P2
     summary: "The Makefile references the shared files (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the files of `team-analytics` are listed and the root `Makefile` is read"
-      - "THEN the service holds no `Makefile`, the root one sets `BIN_team-analytics := consumer`, and `cmd/` has `consumer`, `ga4-relay`, `ga4import` and `listing-replay`, otherwise the test fails and names what is missing"
+      - "WHEN the files of `analytics` are listed and the root `Makefile` is read"
+      - "THEN the service holds no `Makefile`, the root one sets `BIN_analytics := consumer`, and `cmd/` has `consumer`, `ga4-relay`, `ga4import` and `listing-replay`, otherwise the test fails and names what is missing"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestMakefileReferencesSharedFiles. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestMakefileReferencesSharedFiles. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-binary-that-imports-a-warehouse-query-events-or-franz-go-p
     title: "A binary that imports a warehouse, query, events or franz-go package is not accepted"
@@ -2660,7 +2660,7 @@ features:
     priority: P2
     summary: "A binary that imports a warehouse, query, events or franz-go package is not accepted (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2668,7 +2668,7 @@ features:
       - "THEN none imports `internal/warehouse`, `internal/query`, `internal/events` or franz-go"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestCmdMainsOnlyCallApp. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestCmdMainsOnlyCallApp. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-broker-address
     title: "A strict ENV requires the broker address"
@@ -2676,7 +2676,7 @@ features:
     priority: P2
     summary: "A strict ENV requires the broker address (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2684,7 +2684,7 @@ features:
       - "THEN it returns an error naming `KAFKA_BROKERS`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestStrictEnvRequiresKafkaBrokers. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresKafkaBrokers. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-key-fingerprint-secret
     title: "A strict ENV requires the key fingerprint secret"
@@ -2692,7 +2692,7 @@ features:
     priority: P2
     summary: "A strict ENV requires the key fingerprint secret (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2700,7 +2700,7 @@ features:
       - "THEN it returns an error naming `LOG_KEY_FP_SECRET`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestStrictEnvRequiresLogKeyFPSecret. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresLogKeyFPSecret. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-local-env-fills-the-defaults
     title: "A local ENV fills the defaults"
@@ -2708,7 +2708,7 @@ features:
     priority: P2
     summary: "A local ENV fills the defaults (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2716,7 +2716,7 @@ features:
       - "THEN `Kafka.Brokers` is `localhost:9092` and the secret is non-empty"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestLocalEnvFillsBrokerAndSecretDefaults. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestLocalEnvFillsBrokerAndSecretDefaults. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-shutdown-timing-is-a-go-duration
     title: "Shutdown timing is a Go duration"
@@ -2724,7 +2724,7 @@ features:
     priority: P2
     summary: "Shutdown timing is a Go duration (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2732,7 +2732,7 @@ features:
       - "THEN `ShutdownGrace` is 15 s, `DrainDelay` is 2 s and the stale key has no effect"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestShutdownTimingIsGoDuration. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestShutdownTimingIsGoDuration. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-non-positive-batch-size-is-rejected
     title: "A non-positive batch size is rejected"
@@ -2740,7 +2740,7 @@ features:
     priority: P2
     summary: "A non-positive batch size is rejected (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2748,7 +2748,7 @@ features:
       - "THEN it returns an error naming `BATCH_MAX_SIZE`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestValidateRejectsNonPositiveBatchSize. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestValidateRejectsNonPositiveBatchSize. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-missing-duckdb-path-is-rejected
     title: "A missing DuckDB path is rejected"
@@ -2756,7 +2756,7 @@ features:
     priority: P2
     summary: "A missing DuckDB path is rejected (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2764,7 +2764,7 @@ features:
       - "THEN it returns an error naming `DUCKDB_PATH`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestValidateRejectsEmptyDuckDBPath. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestValidateRejectsEmptyDuckDBPath. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-ga4-relay-credentials
     title: "A strict ENV requires the GA4 relay credentials"
@@ -2772,7 +2772,7 @@ features:
     priority: P2
     summary: "A strict ENV requires the GA4 relay credentials (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2780,7 +2780,7 @@ features:
       - "THEN it returns an error naming the unset key"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestStrictEnvRequiresGA4Credentials. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresGA4Credentials. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-ga4-export-dataset
     title: "A strict ENV requires the GA4 export dataset"
@@ -2788,7 +2788,7 @@ features:
     priority: P2
     summary: "A strict ENV requires the GA4 export dataset (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2796,7 +2796,7 @@ features:
       - "THEN it returns an error naming `GA4_EXPORT_DATASET`, while the same settings under `ENV=local` load without error"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestStrictEnvRequiresGA4ExportDataset. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresGA4ExportDataset. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-otel-service-name-is-an-accepted-key
     title: "OTEL_SERVICE_NAME is an accepted key"
@@ -2804,7 +2804,7 @@ features:
     priority: P2
     summary: "OTEL_SERVICE_NAME is an accepted key (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2812,7 +2812,7 @@ features:
       - "THEN `OTel.ServiceName` is `analytics-eu` and `.env.example` declares `OTEL_SERVICE_NAME`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestOTelServiceNameIsAcceptedKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestOTelServiceNameIsAcceptedKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-env-example-documents-exactly-the-declared-keys
     title: ".env.example documents exactly the declared keys"
@@ -2820,7 +2820,7 @@ features:
     priority: P2
     summary: ".env.example documents exactly the declared keys (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2828,7 +2828,7 @@ features:
       - "THEN it reports no missing and no stale key"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestEnvExampleInSync. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestEnvExampleInSync. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-only-the-allowed-enable-flags-are-declared
     title: "Only the allowed enable flags are declared"
@@ -2836,7 +2836,7 @@ features:
     priority: P2
     summary: "Only the allowed enable flags are declared (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2844,7 +2844,7 @@ features:
       - "THEN the keys ending in `_ENABLED` are exactly `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestNoDependencyEnableFlags. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestNoDependencyEnableFlags. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-removed-kafka-enabled-value-is-ignored
     title: "A removed KAFKA_ENABLED value is ignored"
@@ -2852,7 +2852,7 @@ features:
     priority: P2
     summary: "A removed KAFKA_ENABLED value is ignored (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2860,7 +2860,7 @@ features:
       - "THEN it succeeds and the settings expose no field that reads that value"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestRemovedKafkaEnabledIsIgnored. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestRemovedKafkaEnabledIsIgnored. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-binaries-link-no-in-memory-implementation
     title: "Binaries link no in-memory implementation"
@@ -2868,7 +2868,7 @@ features:
     priority: P2
     summary: "Binaries link no in-memory implementation (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2876,7 +2876,7 @@ features:
       - "THEN the scan finds none"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestBinariesLinkNoInMemoryImplementation. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBinariesLinkNoInMemoryImplementation. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-unopenable-warehouse-fails-boot-in-a-local-env
     title: "An unopenable warehouse fails boot in a local ENV"
@@ -2884,7 +2884,7 @@ features:
     priority: P2
     summary: "An unopenable warehouse fails boot in a local ENV (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2892,7 +2892,7 @@ features:
       - "THEN it returns an error that wraps `open warehouse` before any listener or consumer starts"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestBootFailsWhenWarehouseCannotOpen. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBootFailsWhenWarehouseCannotOpen. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-reflection-setting-defaults-to-off
     title: "Reflection setting defaults to off"
@@ -2900,7 +2900,7 @@ features:
     priority: P2
     summary: "Reflection setting defaults to off (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2908,7 +2908,7 @@ features:
       - "THEN `ReflectionEnabled` is false"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestReflectionDefaultsToOff. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestReflectionDefaultsToOff. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-server-built-from-default-settings-does-not-serve-reflecti
     title: "A server built from default settings does not serve reflection"
@@ -2916,7 +2916,7 @@ features:
     priority: P2
     summary: "A server built from default settings does not serve reflection (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2924,7 +2924,7 @@ features:
       - "THEN the call returns `Unimplemented`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/rpc TestReflectionOffByDefault. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestReflectionOffByDefault. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-refuses-reflection
     title: "A strict ENV refuses reflection"
@@ -2932,7 +2932,7 @@ features:
     priority: P2
     summary: "A strict ENV refuses reflection (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2940,7 +2940,7 @@ features:
       - "THEN it returns an error naming `GRPC_REFLECTION_ENABLED`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestStrictEnvRefusesReflection. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRefusesReflection. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-mock-data-runs-the-real-importer-on-fixtures
     title: "Mock data runs the real importer on fixtures"
@@ -2948,7 +2948,7 @@ features:
     priority: P2
     summary: "Mock data runs the real importer on fixtures (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2956,7 +2956,7 @@ features:
       - "THEN `ga4_sessions` holds 3 rows for that date and one import run is recorded through the real importer"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4import TestMockDataGA4ExportRunsRealImporterOnFixtures. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestMockDataGA4ExportRunsRealImporterOnFixtures. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-refuses-mock-data-before-other-validation
     title: "A strict ENV refuses mock data before other validation"
@@ -2964,7 +2964,7 @@ features:
     priority: P2
     summary: "A strict ENV refuses mock data before other validation (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2972,7 +2972,7 @@ features:
       - "THEN the returned error names `MOCK_DATA` and ends before the ratio error is reported"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestStrictEnvRefusesMockDataBeforeValidation. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRefusesMockDataBeforeValidation. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-unknown-mock-adapter-is-refused
     title: "An unknown mock adapter is refused"
@@ -2980,7 +2980,7 @@ features:
     priority: P2
     summary: "An unknown mock adapter is refused (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2988,7 +2988,7 @@ features:
       - "THEN it returns an error naming `bigquery` and listing `ga4export`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestUnknownMockAdapterRefused. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestUnknownMockAdapterRefused. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-mock-data-without-a-fixture-directory-fails-the-import
     title: "Mock data without a fixture directory fails the import"
@@ -2996,7 +2996,7 @@ features:
     priority: P2
     summary: "Mock data without a fixture directory fails the import (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3004,7 +3004,7 @@ features:
       - "THEN the response is a 5xx whose body names `GA4_EXPORT_FIXTURE_DIR`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4import TestMockDataWithoutFixtureDirFailsNamingTheSetting. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestMockDataWithoutFixtureDirFailsNamingTheSetting. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-fixture-directory-is-ignored-without-mock-data
     title: "A fixture directory is ignored without mock data"
@@ -3012,7 +3012,7 @@ features:
     priority: P2
     summary: "A fixture directory is ignored without mock data (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3020,7 +3020,7 @@ features:
       - "THEN the import returns 200 with 0 rows and `ga4_sessions` is unchanged"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4import TestFixtureDirIgnoredWithoutMockData. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestFixtureDirIgnoredWithoutMockData. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-removed-ga4-export-source-has-no-effect
     title: "The removed GA4_EXPORT_SOURCE has no effect"
@@ -3028,7 +3028,7 @@ features:
     priority: P2
     summary: "The removed GA4_EXPORT_SOURCE has no effect (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3036,7 +3036,7 @@ features:
       - "THEN the import source is BigQuery and the settings expose no field that reads that value"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/config TestRemovedGA4ExportSourceIsIgnored. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestRemovedGA4ExportSourceIsIgnored. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-poison-batch-is-dead-lettered-after-5-attempts-and-the-gro
     title: "A poison batch is dead-lettered within the retry budget and the group moves on"
@@ -3044,7 +3044,7 @@ features:
     priority: P2
     summary: "A poison batch is dead-lettered within the retry budget and the group moves on (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3052,7 +3052,7 @@ features:
       - "THEN both records appear on `analytics.events.dlq` within 30 s with the same keys, the writer was called at least 2 times within a 500 ms retry budget and the group offset is past them"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-decoded-batch-is-written-and-acknowledged
     title: "A decoded batch is written and acknowledged"
@@ -3060,7 +3060,7 @@ features:
     priority: P2
     summary: "A decoded batch is written and acknowledged (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3068,7 +3068,7 @@ features:
       - "THEN the writer holds 3 tracking rows and the order-fact rows of the 2 records and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-write-failure-is-returned-for-retry-not-skipped
     title: "A write failure is returned for retry, not skipped"
@@ -3076,7 +3076,7 @@ features:
     priority: P2
     summary: "A write failure is returned for retry, not skipped (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3084,7 +3084,7 @@ features:
       - "THEN the handler returns that error and it does not wrap `events.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestWriteFailureIsReturnedForRetry. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestWriteFailureIsReturnedForRetry. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-non-tracking-envelope-is-skipped-without-a-row
     title: "A non-tracking envelope is skipped without a row"
@@ -3092,7 +3092,7 @@ features:
     priority: P2
     summary: "A non-tracking envelope is skipped without a row (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3100,7 +3100,7 @@ features:
       - "THEN the writer holds 0 rows and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestNonTrackingEnvelopeIsSkipped. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestNonTrackingEnvelopeIsSkipped. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-undecodable-tracking-payload-is-counted-and-the-rest-of-t
     title: "An undecodable tracking payload is counted and the rest of the batch is written"
@@ -3108,7 +3108,7 @@ features:
     priority: P2
     summary: "An undecodable tracking payload is counted and the rest of the batch is written (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3116,7 +3116,7 @@ features:
       - "THEN the writer holds 2 rows, the decode-failure counter increases by 1 and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestUndecodableRecordIsCountedAndTheRestIsWritten. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUndecodableRecordIsCountedAndTheRestIsWritten. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-failing-decode-counter-does-not-block-the-batch
     title: "A failing decode counter does not block the batch"
@@ -3124,7 +3124,7 @@ features:
     priority: P2
     summary: "A failing decode counter does not block the batch (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3132,7 +3132,7 @@ features:
       - "THEN the error is logged with `key_fp`, the writer holds 2 rows and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestDecodeCounterFailureDoesNotFailTheBatch. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestDecodeCounterFailureDoesNotFailTheBatch. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-record-with-an-empty-key-does-not-fail-the-batch
     title: "A record with an empty key does not fail the batch"
@@ -3140,7 +3140,7 @@ features:
     priority: P2
     summary: "A record with an empty key does not fail the batch (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3148,7 +3148,7 @@ features:
       - "THEN the handler returns nil and the log line carries the `key_fp` of the empty key"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestEmptyKeyRecordIsHandled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEmptyKeyRecordIsHandled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-maximum-size-batch-is-handled-well-inside-the-rebalance-ti
     title: "A maximum-size batch is handled well inside the rebalance timeout"
@@ -3156,7 +3156,7 @@ features:
     priority: P2
     summary: "A maximum-size batch is handled well inside the rebalance timeout (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3164,7 +3164,7 @@ features:
       - "THEN one write completes in under 5 s and the options carry `MaxPollRecords` 500 and a `RetryBudget` of 25 s, so one poll takes at most the first write (5 s), the 25 s budget counted from the first failure and the last write (5 s), 35 s in all, under the 60 s group rebalance timeout"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestMaxSizeBatchWriteFitsRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMaxSizeBatchWriteFitsRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-batch-bounds-come-from-the-settings
     title: "The batch bounds come from the settings"
@@ -3172,7 +3172,7 @@ features:
     priority: P2
     summary: "The batch bounds come from the settings (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3180,7 +3180,7 @@ features:
       - "THEN `MaxPollRecords` is 500, `RetryBudget` is 25 s with no `MaxAttempts`, the fetch max wait is 2 s and the dead-letter topic is `analytics.events.dlq`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestMainConsumerOptionsFromSettings. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMainConsumerOptionsFromSettings. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-listing-consumer-starts-at-the-earliest-offset-in-its-ow
     title: "The listing consumer starts at the earliest offset in its own group"
@@ -3188,15 +3188,15 @@ features:
     priority: P2
     summary: "The listing consumer starts at the earliest offset in its own group (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
       - "WHEN the listing consumer spec is built from the default settings"
-      - "THEN it has group `team-analytics-listing-attrs`, topic `listing.events`, start-at-earliest true and dead-letter topic `listing.events.analytics.dlq`"
+      - "THEN it has group `analytics.listing-attrs`, topic `listing.events`, start-at-earliest true and dead-letter topic `listing.events.analytics.dlq`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestListingConsumerSpecFromSettings. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestListingConsumerSpecFromSettings. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-poison-listing-batch-is-dead-lettered-and-the-group-moves
     title: "A poison listing batch is dead-lettered and the group moves on"
@@ -3204,7 +3204,7 @@ features:
     priority: P2
     summary: "A poison listing batch is dead-lettered and the group moves on (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3212,7 +3212,7 @@ features:
       - "THEN both records appear on `listing.events.analytics.dlq` within 30 s with the same keys, the writer was called at least 2 times within a 500 ms retry budget and the group offset is past them"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonListingBatchIsDeadLettered. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonListingBatchIsDeadLettered. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-undecodable-listing-record-is-skipped-and-the-batch-is-up
     title: "An undecodable listing record is skipped and the batch is upserted"
@@ -3220,7 +3220,7 @@ features:
     priority: P2
     summary: "An undecodable listing record is skipped and the batch is upserted (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3228,7 +3228,7 @@ features:
       - "THEN the writer upserts 2 listing rows and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestListingBatchSkipsUndecodableRecord. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestListingBatchSkipsUndecodableRecord. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-engagement-polls-fit-the-rebalance-timeout
     title: "Engagement polls fit the rebalance timeout"
@@ -3236,7 +3236,7 @@ features:
     priority: P2
     summary: "Engagement polls fit the rebalance timeout (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3244,7 +3244,7 @@ features:
       - "THEN `MaxPollRecords` is 1 and `RetryBudget` is 25 s with no `MaxAttempts`, `1 x (25 s + 2 x 5 s)` is 35 s, under 60 s, and the erasure consumer options carry the same values"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestEngagementOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEngagementOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-malformed-engagement-record-is-permanent
     title: "A malformed engagement record is permanent"
@@ -3252,7 +3252,7 @@ features:
     priority: P2
     summary: "A malformed engagement record is permanent (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3260,7 +3260,7 @@ features:
       - "THEN it returns an error that wraps `events.ErrDeadLetter` (returned through `consume.Permanent`) and writes no row"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestMalformedEngagementRecordIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMalformedEngagementRecordIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-unknown-engagement-type-is-permanent
     title: "An unknown engagement type is permanent"
@@ -3268,7 +3268,7 @@ features:
     priority: P2
     summary: "An unknown engagement type is permanent (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3276,7 +3276,7 @@ features:
       - "THEN it returns an error that wraps both `ErrUnknownEngagementType` and `events.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestUnknownEngagementTypeIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUnknownEngagementTypeIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-valid-engagement-record-reaches-engagement-facts
     title: "A valid engagement record reaches engagement_facts"
@@ -3284,7 +3284,7 @@ features:
     priority: P2
     summary: "A valid engagement record reaches engagement_facts (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3292,7 +3292,7 @@ features:
       - "THEN the writer holds one `favorite_added` fact for that user and listing"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestValidEngagementRecordIsWritten. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestValidEngagementRecordIsWritten. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-failing-engagement-write-is-returned-for-retry
     title: "A failing engagement write is returned for retry"
@@ -3300,7 +3300,7 @@ features:
     priority: P2
     summary: "A failing engagement write is returned for retry (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3308,7 +3308,7 @@ features:
       - "THEN the handler returns that error and it does not wrap `events.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestEngagementWriteFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEngagementWriteFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-malformed-engagement-record-lands-on-the-dead-letter-topic
     title: "A malformed engagement record lands on the dead-letter topic and the group moves on"
@@ -3316,7 +3316,7 @@ features:
     priority: P2
     summary: "A malformed engagement record lands on the dead-letter topic and the group moves on (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3324,7 +3324,7 @@ features:
       - "THEN a record with the same key and the headers `dlq-source-topic` and `dlq-error` appears on `engagement.events.analytics.dlq` within 30 s and the favourite reaches `engagement_facts`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-dead-letter-copy-blanks-the-client-id-without-consent
     title: "A dead-letter copy blanks the client id without consent"
@@ -3332,7 +3332,7 @@ features:
     priority: P2
     summary: "A dead-letter copy blanks the client id without consent (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3340,7 +3340,7 @@ features:
       - "THEN the published record decodes to a `TrackingEvent` with `ga_client_id` empty and the same user id, listing id, key and headers"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestRedactingDLQBlanksGAClientIDWithoutConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQBlanksGAClientIDWithoutConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-dead-letter-copy-keeps-the-client-id-with-consent
     title: "A dead-letter copy keeps the client id with consent"
@@ -3348,7 +3348,7 @@ features:
     priority: P2
     summary: "A dead-letter copy keeps the client id with consent (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3356,7 +3356,7 @@ features:
       - "THEN the published record is byte-identical to the input value"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestRedactingDLQKeepsGAClientIDWithConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQKeepsGAClientIDWithConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-absent-or-version-0-consent-is-treated-as-denied
     title: "Absent or version-0 consent is treated as denied"
@@ -3364,7 +3364,7 @@ features:
     priority: P2
     summary: "Absent or version-0 consent is treated as denied (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3372,7 +3372,7 @@ features:
       - "THEN the published record has `ga_client_id` empty in both cases"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestRedactingDLQTreatsMissingOrVersionZeroConsentAsDenied. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQTreatsMissingOrVersionZeroConsentAsDenied. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-undecodable-or-non-tracking-record-is-published-unchanged
     title: "An undecodable or non-tracking record is published unchanged"
@@ -3380,7 +3380,7 @@ features:
     priority: P2
     summary: "An undecodable or non-tracking record is published unchanged (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3388,7 +3388,7 @@ features:
       - "THEN both are published with the original value, and the publish error of the wrapped producer is returned unchanged"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestRedactingDLQPassesOtherRecordsUnchanged. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQPassesOtherRecordsUnchanged. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-tracking-record-with-an-undecodable-payload-is-published-without-its-payload
     title: "A tracking record with an undecodable payload is published without its payload"
@@ -3396,7 +3396,7 @@ features:
     priority: P2
     summary: "A tracking record with an undecodable payload is published without its payload (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3404,7 +3404,7 @@ features:
       - "THEN the published record decodes to the same envelope with an empty payload, the same key and headers, and its value does not contain `123.456`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestRedactingDLQDropsUndecodableTrackingPayload. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQDropsUndecodableTrackingPayload. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-parked-tracking-batch-on-the-broker-carries-no-client-id-w
     title: "A parked tracking batch on the broker carries no client id without consent"
@@ -3412,7 +3412,7 @@ features:
     priority: P2
     summary: "A parked tracking batch on the broker carries no client id without consent (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3420,7 +3420,7 @@ features:
       - "THEN the record appears on `analytics.events.dlq` within 30 s with the same key and `ga_client_id` empty"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonBatchDLQCarriesNoGAClientIDWithoutConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchDLQCarriesNoGAClientIDWithoutConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-both-consumers-are-wired-to-the-redacting-producer
     title: "Both consumers are wired to the redacting producer"
@@ -3428,7 +3428,7 @@ features:
     priority: P2
     summary: "Both consumers are wired to the redacting producer (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3436,7 +3436,7 @@ features:
       - "THEN the dead-letter producer given to the main consumer and to the relay consumer is an `events.RedactingDLQ`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestDLQProducersAreRedacting. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestDLQProducersAreRedacting. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-decode-failure-logs-the-fingerprint-and-not-the-key
     title: "A decode failure logs the fingerprint and not the key"
@@ -3444,7 +3444,7 @@ features:
     priority: P2
     summary: "A decode failure logs the fingerprint and not the key (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3452,7 +3452,7 @@ features:
       - "THEN the captured log output has `key_fp` equal to `Fingerprinter(s1).Of(\"user-123\")` and contains no occurrence of `user-123`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestNoConsumerLogContainsRawKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestNoConsumerLogContainsRawKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-relay-logs-the-fingerprint-and-not-the-buyer-key
     title: "The relay logs the fingerprint and not the buyer key"
@@ -3460,7 +3460,7 @@ features:
     priority: P2
     summary: "The relay logs the fingerprint and not the buyer key (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3468,7 +3468,7 @@ features:
       - "THEN the captured log output has `key_fp` and contains no occurrence of `buyer-9`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestRelayLogsNeverContainRawKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayLogsNeverContainRawKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-empty-fingerprint-secret-is-refused-at-boot
     title: "An empty fingerprint secret is refused at boot"
@@ -3476,7 +3476,7 @@ features:
     priority: P2
     summary: "An empty fingerprint secret is refused at boot (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3484,7 +3484,7 @@ features:
       - "THEN construction returns an error and no consumer starts"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestEmptyLogKeyFPSecretRefusesBoot. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestEmptyLogKeyFPSecretRefusesBoot. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-warehouse-outage-flips-readiness-and-not-liveness
     title: "A warehouse outage flips readiness and not liveness"
@@ -3492,7 +3492,7 @@ features:
     priority: P2
     summary: "A warehouse outage flips readiness and not liveness (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3500,7 +3500,7 @@ features:
       - "THEN the overall health status becomes NOT_SERVING within one health interval plus 1 s (6 s with `healthx.DefaultInterval`; the test injects a 200 ms interval through the `app` test seam and asserts NOT_SERVING within 1.2 s) and `liveness` stays SERVING"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestWarehouseOutageFlipsReadinessNotLiveness. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestWarehouseOutageFlipsReadinessNotLiveness. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-kafka-outage-does-not-flip-readiness
     title: "A Kafka outage does not flip readiness"
@@ -3508,7 +3508,7 @@ features:
     priority: P2
     summary: "A Kafka outage does not flip readiness (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3516,7 +3516,7 @@ features:
       - "THEN the overall health status stays SERVING for 10 s (two health intervals) and the registered check names are exactly `duckdb`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestKafkaOutageDoesNotFlipReadiness. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestKafkaOutageDoesNotFlipReadiness. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-shutdown-drains-health-before-the-server-stops
     title: "Shutdown drains health before the server stops"
@@ -3524,7 +3524,7 @@ features:
     priority: P2
     summary: "Shutdown drains health before the server stops (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3532,7 +3532,7 @@ features:
       - "THEN the watch receives NOT_SERVING for the overall service before the server stops"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestShutdownDrainsHealthBeforeServerStops. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestShutdownDrainsHealthBeforeServerStops. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-workers-outlive-the-server-and-flush-on-the-way-out
     title: "Workers outlive the server and flush on the way out"
@@ -3540,7 +3540,7 @@ features:
     priority: P2
     summary: "Workers outlive the server and flush on the way out (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3548,7 +3548,7 @@ features:
       - "THEN the batch is written before the warehouse closer runs"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestWorkersStopAfterServerAndBeforeWarehouseClose. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestWorkersStopAfterServerAndBeforeWarehouseClose. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-bigquery-warehouse-serves-health-only
     title: "A BigQuery warehouse serves health only"
@@ -3556,7 +3556,7 @@ features:
     priority: P2
     summary: "A BigQuery warehouse serves health only (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3564,7 +3564,7 @@ features:
       - "THEN a call to `GetSellerFunnel` returns `Unimplemented` and the health service answers SERVING"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestNonDuckDBWarehouseServesHealthOnly. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNonDuckDBWarehouseServesHealthOnly. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-admin-reads-any-seller
     title: "An admin reads any seller"
@@ -3572,7 +3572,7 @@ features:
     priority: P2
     summary: "An admin reads any seller (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3580,7 +3580,7 @@ features:
       - "THEN the response is the funnel for `s9`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/rpc TestAdminReadsAnySeller. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestAdminReadsAnySeller. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-service-principal-without-admin-is-denied
     title: "A service principal without admin is denied"
@@ -3588,7 +3588,7 @@ features:
     priority: P2
     summary: "A service principal without admin is denied (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3596,7 +3596,7 @@ features:
       - "THEN the call returns `PermissionDenied`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/rpc TestServicePrincipalWithoutAdminIsDenied. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestServicePrincipalWithoutAdminIsDenied. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-admin-rpc-requires-the-exact-admin-scope
     title: "An admin RPC requires the exact admin scope"
@@ -3604,7 +3604,7 @@ features:
     priority: P2
     summary: "An admin RPC requires the exact admin scope (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3612,7 +3612,7 @@ features:
       - "THEN the call returns `PermissionDenied`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/rpc TestAdminRPCsRequireExactAdminScope. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestAdminRPCsRequireExactAdminScope. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-repository-error-does-not-leak-driver-text
     title: "A repository error does not leak driver text"
@@ -3620,7 +3620,7 @@ features:
     priority: P2
     summary: "A repository error does not leak driver text (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3628,7 +3628,7 @@ features:
       - "THEN the caller gets `Internal` with the message `internal error`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/rpc TestRepositoryErrorDoesNotLeak. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestRepositoryErrorDoesNotLeak. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-cancelled-caller-gets-canceled
     title: "A cancelled caller gets Canceled"
@@ -3636,7 +3636,7 @@ features:
     priority: P2
     summary: "A cancelled caller gets Canceled (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3644,7 +3644,7 @@ features:
       - "THEN the call returns `Canceled`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/rpc TestCancelledContextMapsToCanceled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestCancelledContextMapsToCanceled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-unsupported-capability-is-unavailable
     title: "An unsupported capability is unavailable"
@@ -3652,7 +3652,7 @@ features:
     priority: P2
     summary: "An unsupported capability is unavailable (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3660,7 +3660,7 @@ features:
       - "THEN the call returns `Unavailable` with the message `not available on this warehouse`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/rpc TestUnsupportedCapabilityIsUnavailable. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestUnsupportedCapabilityIsUnavailable. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-processed-order-returns-nil
     title: "A processed order returns nil"
@@ -3668,7 +3668,7 @@ features:
     priority: P2
     summary: "A processed order returns nil (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3676,7 +3676,7 @@ features:
       - "THEN it returns nil and the ledger contains `o1`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestHandleSentOrderReturnsNil. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleSentOrderReturnsNil. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-permanent-4xx-is-dead-lettered-by-the-sdk
     title: "A permanent 4xx is dead-lettered by the SDK"
@@ -3684,7 +3684,7 @@ features:
     priority: P2
     summary: "A permanent 4xx is dead-lettered by the SDK (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3692,7 +3692,7 @@ features:
       - "THEN it returns an error that wraps `ga4relay.ErrDeadLetter` (returned through `consume.Permanent`), `ga4_relay_failed_total{reason=\"4xx\"}` increases by 1 and the ledger does not contain `o2`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestHandle4xxIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandle4xxIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-exhausted-retries-are-permanent
     title: "Exhausted retries are permanent"
@@ -3700,7 +3700,7 @@ features:
     priority: P2
     summary: "Exhausted retries are permanent (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3708,7 +3708,7 @@ features:
       - "THEN it returns an error that wraps `ga4relay.ErrDeadLetter` and `ga4_relay_failed_total{reason=\"exhausted\"}` increases by 1"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestHandleExhaustedRetriesIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleExhaustedRetriesIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-an-invalid-envelope-is-permanent
     title: "An invalid envelope is permanent"
@@ -3716,7 +3716,7 @@ features:
     priority: P2
     summary: "An invalid envelope is permanent (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3724,7 +3724,7 @@ features:
       - "THEN it returns an error that wraps `ga4relay.ErrDeadLetter` and `ga4_relay_failed_total{reason=\"invalid\"}` increases by 1"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestHandleInvalidEnvelopeIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleInvalidEnvelopeIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-ledger-failure-is-transient
     title: "A ledger failure is transient"
@@ -3732,7 +3732,7 @@ features:
     priority: P2
     summary: "A ledger failure is transient (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3740,7 +3740,7 @@ features:
       - "THEN it returns that error, it does not wrap `ga4relay.ErrDeadLetter` and the GA4 stub receives 0 requests"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestHandleLedgerFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleLedgerFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-mapping-store-failure-is-transient
     title: "A mapping store failure is transient"
@@ -3748,7 +3748,7 @@ features:
     priority: P2
     summary: "A mapping store failure is transient (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3756,7 +3756,7 @@ features:
       - "THEN it returns that error and it does not wrap `ga4relay.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestMappingStoreFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestMappingStoreFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-rejected-paid-order-lands-on-the-relay-dead-letter-topic
     title: "A rejected paid order lands on the relay dead-letter topic"
@@ -3764,7 +3764,7 @@ features:
     priority: P2
     summary: "A rejected paid order lands on the relay dead-letter topic (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3772,7 +3772,7 @@ features:
       - "THEN the first record appears on `analytics.ga4-relay.dlq` within 30 s with header `dlq-source-topic=order.events` and the second order is sent once"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestRejectedOrderIsDeadLetteredAndNextOrderSent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRejectedOrderIsDeadLetteredAndNextOrderSent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-redelivered-order-is-sent-once
     title: "A redelivered order is sent once"
@@ -3780,7 +3780,7 @@ features:
     priority: P2
     summary: "A redelivered order is sent once (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3788,7 +3788,7 @@ features:
       - "THEN the GA4 stub receives exactly 1 request"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestHandleRedeliveryIsIdempotent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleRedeliveryIsIdempotent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-relay-polls-one-record-at-a-time
     title: "The relay polls one record at a time"
@@ -3796,7 +3796,7 @@ features:
     priority: P2
     summary: "The relay polls one record at a time (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3804,7 +3804,7 @@ features:
       - "THEN `MaxPollRecords` is 1, `RetryBudget` is 25 s with no `MaxAttempts`, one record handled at the worst case of 40 s fits the 60 s group rebalance timeout and a store outage on one record takes at most 35 s, under 60 s"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-relay-health-reflects-the-relay-duckdb-file-only-when-en
     title: "The relay health reflects the relay DuckDB file only when enabled"
@@ -3812,7 +3812,7 @@ features:
     priority: P2
     summary: "The relay health reflects the relay DuckDB file only when enabled (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3820,7 +3820,7 @@ features:
       - "THEN the overall health status becomes NOT_SERVING within one health interval plus 1 s (the test injects a 200 ms interval and asserts within 1.2 s) and `liveness` stays SERVING"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestRelayReadinessFollowsDuckDBWhenEnabled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayReadinessFollowsDuckDBWhenEnabled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-kafka-outage-does-not-flip-relay-readiness
     title: "A Kafka outage does not flip relay readiness"
@@ -3828,7 +3828,7 @@ features:
     priority: P2
     summary: "A Kafka outage does not flip relay readiness (capability analytics-service-runtime)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3836,7 +3836,7 @@ features:
       - "THEN the overall health status stays SERVING for 10 s and the registered check names are exactly `duckdb`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestRelayReadinessIgnoresKafka. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayReadinessIgnoresKafka. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-cli-reads-the-trigger-address-from-settings
     title: "The CLI reads the trigger address from settings"
@@ -3844,7 +3844,7 @@ features:
     priority: P2
     summary: "The CLI reads the trigger address from settings (capability ga4-export-import)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3852,7 +3852,7 @@ features:
       - "THEN the stub receives one POST and the CLI exits 0"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4import TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-the-deployed-manifest-does-not-set-mock-data
     title: "The deployed manifest does not set mock data"
@@ -3860,11 +3860,11 @@ features:
     priority: P2
     summary: "The deployed manifest does not set mock data (capability ga4-export-import)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "WHEN `platform-gitops/platform/team-analytics/consumer.yaml` is parsed"
+      - "WHEN `platform-gitops/platform/analytics/consumer.yaml` is parsed"
       - "THEN no container env entry is named `MOCK_DATA` or `GA4_EXPORT_SOURCE`"
     tags: [analytics, unit]
     status: not-testable
@@ -3876,7 +3876,7 @@ features:
     priority: P2
     summary: "Plain HTTP is not served (capability ga4-purchase-relay)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3884,7 +3884,7 @@ features:
       - "THEN the connection yields no HTTP 200 response"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestRelayDoesNotServeHTTPProbes. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayDoesNotServeHTTPProbes. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-no-inbound-endpoint-beyond-probes
     title: "No inbound endpoint beyond probes"
@@ -3892,7 +3892,7 @@ features:
     priority: P2
     summary: "No inbound endpoint beyond probes (capability ga4-purchase-relay)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3900,7 +3900,7 @@ features:
       - "THEN the call returns `Unimplemented` and 0 requests reach the GA4 mock"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestRelayServesOnlyHealth. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayServesOnlyHealth. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-ga4-outage-does-not-exceed-the-rebalance-timeout
     title: "A GA4 outage does not exceed the rebalance timeout"
@@ -3908,7 +3908,7 @@ features:
     priority: P2
     summary: "A GA4 outage does not exceed the rebalance timeout (capability ga4-purchase-relay)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3916,7 +3916,7 @@ features:
       - "THEN `MaxPollRecords` is 1, `MaxPollRecords x (5 x RequestTimeout + 1 s + 2 s + 4 s + 8 s)` is 40 s, strictly under the 60 s group rebalance timeout, and a store outage on one record, `MaxPollRecords x (RetryBudget + 2 x 5 s)` with `RetryBudget` 25 s, is 35 s, under the same timeout"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-store-outage-beyond-the-delivery-attempts-is-dead-lettered
     title: "A store outage beyond the retry budget is dead-lettered and counted"
@@ -3924,7 +3924,7 @@ features:
     priority: P2
     summary: "A store outage beyond the retry budget is dead-lettered and counted (capability ga4-purchase-relay)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3932,7 +3932,7 @@ features:
       - "THEN the record appears on `analytics.ga4-relay.dlq` within 30 s with its original key and the SDK `dlq-*` headers, `ga4_relay_failed_total{reason=\"store\"}` increases by at least 2 within a 500 ms retry budget, the GA4 stub receives 0 requests, and after the ledger recovers replaying that dead-letter record sends exactly 1 request for `o4`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-burst-of-events-is-written-as-batches
     title: "A burst of events is written as batches"
@@ -3940,7 +3940,7 @@ features:
     priority: P2
     summary: "A burst of events is written as batches (capability tracking)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3948,7 +3948,7 @@ features:
       - "THEN the batch handler returns nil only after the writer holds the tracking rows of the batch, and returns the writer's error unchanged when a write fails, so the SDK does not commit a batch that was neither written nor parked (the broker-side commit is proven by \"A batch that cannot be written is parked, not dropped\" and \"A 1000-event burst is written at 100 events/s or faster\")"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-batch-that-cannot-be-written-is-parked-not-dropped
     title: "A batch that cannot be written is parked, not dropped"
@@ -3956,7 +3956,7 @@ features:
     priority: P2
     summary: "A batch that cannot be written is parked, not dropped (capability tracking)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3964,7 +3964,7 @@ features:
       - "THEN every record of the batch is on `KAFKA_DLQ_TOPIC` with its original key and value (`ga_client_id` blanked when the record has no analytics consent) before its offset is committed, and the next batch is processed"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-1000-event-burst-is-written-at-100-events-s-or-faster
     title: "A 1000-event burst is written at 100 events/s or faster"
@@ -3972,7 +3972,7 @@ features:
     priority: P2
     summary: "A 1000-event burst is written at 100 events/s or faster (capability tracking)"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -3980,7 +3980,7 @@ features:
       - "THEN the warehouse holds 1000 tracking rows within 10 s of the first produce (at least 100 events/s) and the group offset on `analytics.events` equals the produced end offset"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestBurstOf1000EventsIsWrittenAtOrAbove100PerSecond. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBurstOf1000EventsIsWrittenAtOrAbove100PerSecond. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.sa-ctr-per-model-version
     title: "CTR per model version"
@@ -3988,7 +3988,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: CTR per model version"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "Given 10 item impressions and 2 clicks with `impression_id` A, placement `search_results`, `model_version` `hybrid@v1`, and 10 item impressions and 1 click with `impression_id` B, `model_version` `lexical@v1`"
       - "When an admin calls the search performance RPC over a window that contains them"
@@ -4004,7 +4004,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Only search results are counted"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "Given impressions under placement `similar_items` with a `model_version` of `als-v3`"
       - "When an admin calls the search performance RPC"
@@ -4022,7 +4022,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A click on a listing the search did not show is not credited"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When a click carries an `impression_id` of a search impression but a `listing_id` that the impression did not show"
       - "Then the click adds to no row"
@@ -4039,13 +4039,13 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A click before its impression is not credited"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When a click event has `occurred_at` earlier than the matching impression"
       - "Then the click adds to no row"
     tags: [search, unit]
     status: not-testable
-    notes: "VERIFIED BY team-analytics `internal/query` DuckDB repository tests (task 1.11); beacon occurred_at is set by the server. Not producible end to end."
+    notes: "VERIFIED BY analytics `internal/query` DuckDB repository tests (task 1.11); beacon occurred_at is set by the server. Not producible end to end."
 
   - id: analytics.sa-a-reused-impression-id-under-another-model-is-separate
     title: "A reused impression id under another model is separate"
@@ -4053,7 +4053,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A reused impression id under another model is separate"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When the same `impression_id` appears with two different `model_version` values"
       - "Then the response has two rows, one per model version"
@@ -4070,7 +4070,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Purchases come from server order facts"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When a purchase beacon claims a search click but no PAID order line of that user and listing exists in the attribution window"
       - "Then the row's `purchases` stays 0"
@@ -4087,14 +4087,14 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Row fields and attribution window"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "Given 10 item impressions and 4 clicks of `hybrid@v1` whose attribution window has closed, and 2 PAID order lines of those clickers on the clicked listings"
       - "When an admin calls `GetSearchPerformance`"
       - "Then the `hybrid@v1` row has `placement_id` `search_results`, `clicks` 4, `purchases` 2, `ctr` 0.4, `conversion_rate` 0.5, and the response `attribution_window_hours` equals the value `GetRecommendationPerformance` returns"
     tags: [search, unit]
     status: not-testable
-    notes: "VERIFIED BY team-analytics `internal/query` DuckDB repository tests and `internal/rpc` tests (tasks 1.10, 1.11); needs a closed attribution window and PAID order facts of controlled age. Not producible end to end."
+    notes: "VERIFIED BY analytics `internal/query` DuckDB repository tests and `internal/rpc` tests (tasks 1.10, 1.11); needs a closed attribution window and PAID order facts of controlled age. Not producible end to end."
 
   - id: analytics.sa-a-zero-window-resolves-to-24-hours
     title: "A zero window resolves to 24 hours"
@@ -4102,7 +4102,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A zero window resolves to 24 hours"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When an admin calls `GetSearchPerformance` with `window_hours` 0"
       - "Then the response `window_hours` equals 24"
@@ -4119,25 +4119,25 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: An admin through the gateway receives search_results rows"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When an admin calls `GetSearchPerformance` through the gateway after search impressions exist"
       - "Then every returned row has `placement_id` equal to `search_results`"
     tags: [search]
     status: automated
     covered_by: search/search_attribution.feature::An admin through the gateway receives search_results rows
-    notes: "search-attribution: search/search_attribution.feature. Also VERIFIED BY team-analytics `internal/rpc` TestGetSearchPerformanceRowsArePlacementSearchResults"
+    notes: "search-attribution: search/search_attribution.feature. Also VERIFIED BY analytics `internal/rpc` TestGetSearchPerformanceRowsArePlacementSearchResults"
 
-  - id: analytics.sa-window-hours-169-is-rejected-by-team-analytics
-    title: "window_hours 169 is rejected by team-analytics"
+  - id: analytics.sa-window-hours-169-is-rejected-by-analytics
+    title: "window_hours 169 is rejected by analytics"
     persona: admin
     priority: P2
-    summary: "Scenario of change search-attribution: window_hours 169 is rejected by team-analytics"
+    summary: "Scenario of change search-attribution: window_hours 169 is rejected by analytics"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When an admin calls `GetSearchPerformance` with `window_hours` 169"
-      - "Then team-analytics fails the call with `INVALID_ARGUMENT`"
+      - "Then analytics fails the call with `INVALID_ARGUMENT`"
     tags: [search]
     status: not-testable
     tests:
@@ -4151,13 +4151,13 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: An empty window returns no rows"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When an admin calls the RPC over a window with no search impressions"
       - "Then the response has zero rows and no error"
     tags: [search, unit]
     status: not-testable
-    notes: "VERIFIED BY team-analytics `internal/query` DuckDB repository tests (task 1.11); the shared warehouse always holds other tests' rows. Not producible end to end."
+    notes: "VERIFIED BY analytics `internal/query` DuckDB repository tests (task 1.11); the shared warehouse always holds other tests' rows. Not producible end to end."
 
   - id: analytics.sa-window-hours-out-of-range-is-rejected
     title: "window_hours out of range is rejected"
@@ -4165,7 +4165,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: window_hours out of range is rejected"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When an admin calls the RPC with `window_hours` greater than 168"
       - "Then the call fails with `INVALID_ARGUMENT`"
@@ -4182,13 +4182,13 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: The window boundary is inclusive"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When an admin calls the RPC with `window_hours` 168 and an impression occurred exactly 168 hours earlier"
       - "Then that impression counts"
     tags: [search, unit]
     status: not-testable
-    notes: "VERIFIED BY team-analytics `internal/query` DuckDB repository tests (task 1.11); needs an impression exactly 168 hours old. Not producible end to end."
+    notes: "VERIFIED BY analytics `internal/query` DuckDB repository tests (task 1.11); needs an impression exactly 168 hours old. Not producible end to end."
 
   - id: analytics.sa-a-non-admin-is-denied
     title: "A non-admin is denied"
@@ -4196,7 +4196,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A non-admin is denied"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When a seller or buyer principal calls the search performance RPC"
       - "Then the call fails with `PERMISSION_DENIED`"
@@ -4214,7 +4214,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: An unauthenticated caller is denied"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/GetSearchPerformance
-    services: [team-gateway, team-analytics]
+    services: [gateway, analytics]
     acceptance:
       - "When a caller with no principal calls the search performance RPC"
       - "Then the call fails with `UNAUTHENTICATED`"
@@ -4232,7 +4232,7 @@ features:
     priority: P1
     summary: "Published status reaches the export"
     entry_route: "/"
-    services: [team-analytics, listing]
+    services: [analytics, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4251,7 +4251,7 @@ features:
     priority: P1
     summary: "Every non-published status is exported by name"
     entry_route: "/"
-    services: [team-analytics, listing]
+    services: [analytics, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4270,7 +4270,7 @@ features:
     priority: P1
     summary: "After replay every listing with a status event has its status in the export"
     entry_route: "/"
-    services: [team-analytics, listing]
+    services: [analytics, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4287,7 +4287,7 @@ features:
     priority: P2
     summary: "A newer status replaces the older one"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4303,7 +4303,7 @@ features:
     priority: P2
     summary: "An older event does not regress the status"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4319,7 +4319,7 @@ features:
     priority: P2
     summary: "Equal timestamps let the later-consumed event win"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4335,7 +4335,7 @@ features:
     priority: P2
     summary: "Unspecified status is exported as null"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4351,7 +4351,7 @@ features:
     priority: P2
     summary: "An unknown enum number is never written as a name or a number"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4367,11 +4367,11 @@ features:
     priority: P2
     summary: "Existing rows get a null status after migration"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
-      - "WHEN team-analytics starts against a warehouse whose listing_sellers table has no status column and holds 3 rows"
+      - "WHEN analytics starts against a warehouse whose listing_sellers table has no status column and holds 3 rows"
       - "THEN the column exists, the 3 rows are kept with status null, and a second start changes nothing"
     tags: [analytics, unit]
     status: not-testable
@@ -4383,7 +4383,7 @@ features:
     priority: P2
     summary: "Replaying the latest event backfills an existing row"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4399,7 +4399,7 @@ features:
     priority: P2
     summary: "The export file has the status column last"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4415,7 +4415,7 @@ features:
     priority: P2
     summary: "Enum names come from the shared proto"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4431,7 +4431,7 @@ features:
     priority: P2
     summary: "A malformed event writes nothing"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4447,7 +4447,7 @@ features:
     priority: P2
     summary: "Replay does not touch the live consumer group"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4463,7 +4463,7 @@ features:
     priority: P2
     summary: "Replay twice is idempotent"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4479,7 +4479,7 @@ features:
     priority: P2
     summary: "Replay does not regress a newer live status"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4495,7 +4495,7 @@ features:
     priority: P2
     summary: "Replay fails when the broker is unreachable"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4511,7 +4511,7 @@ features:
     priority: P2
     summary: "Replay skips a malformed record and continues"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4527,7 +4527,7 @@ features:
     priority: P1
     summary: "A deleted listing is exported as DELETED"
     entry_route: "/"
-    services: [team-analytics, listing]
+    services: [analytics, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4546,7 +4546,7 @@ features:
     priority: P1
     summary: "Replay re-derives DELETED for a listing deleted earlier"
     entry_route: "/"
-    services: [team-analytics, listing]
+    services: [analytics, listing]
     preconditions:
       login: seller
     acceptance:
@@ -4565,7 +4565,7 @@ features:
     priority: P2
     summary: "DELETED wins over every carried status"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4581,7 +4581,7 @@ features:
     priority: P2
     summary: "A change type other than DELETED never produces DELETED"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4597,7 +4597,7 @@ features:
     priority: P2
     summary: "Equal timestamp: a non-DELETED event consumed after DELETED does not undo it"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4613,7 +4613,7 @@ features:
     priority: P2
     summary: "A newer non-DELETED event does not undo DELETED"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4629,7 +4629,7 @@ features:
     priority: P2
     summary: "An older event does not undo DELETED"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4645,7 +4645,7 @@ features:
     priority: P2
     summary: "Replay of a listing whose delete event is no longer on the topic leaves it unchanged"
     entry_route: "/"
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
     acceptance:
@@ -4661,10 +4661,10 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-1 A UserErased event purges the user"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When a `UserErased` for user U is produced to `identity.events` while U has rows in `tracking_events`, `order_facts` and `engagement_facts`"
-      - "Then within 60 s no row in any team-analytics table contains U's id in any column and the consumer group offset has advanced past the record"
+      - "Then within 60 s no row in any analytics table contains U's id in any column and the consumer group offset has advanced past the record"
     tags: [user-erasure, analytics]
     status: automated
     covered_by: "analytics/user_erasure.feature::AUE-1 A UserErased event purges the user"
@@ -4676,7 +4676,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-2 Another identity event type is skipped"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When a `UserStatusChanged` envelope is produced to `identity.events`"
       - "Then no table changes, the DLQ topic receives no record and the offset advances"
@@ -4693,7 +4693,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-3 Poison record goes to the DLQ"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When a record with bytes that are not a valid `EventEnvelope`, and a `UserErased` with an empty `user_id`, are produced"
       - "Then each is published to `identity.events.analytics.dlq` with an `error` header, no table changes, and the offset advances past both"
@@ -4710,7 +4710,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-4 A failed purge is retried and commits nothing"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When the DuckDB transaction fails while purging user U"
       - "Then the offset is not committed, the transaction leaves no partial change (all U rows keep their original id), and the redelivery succeeds once the database accepts writes"
@@ -4724,7 +4724,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-5 Redelivery is a no-op"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When the same `UserErased` for U is delivered a second time after a successful purge"
       - "Then no row changes, the tombstone count for U stays 1, no DLQ record is written and the offset advances"
@@ -4741,7 +4741,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-6 Re-key keeps aggregates and removes identifiers"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When U (50 rows, two anonymous ids A1 and A2, each also used by 10 pre-login anonymous rows) is erased"
       - "Then `tracking_events` still has the same total row count, zero rows contain U's id, A1 or A2 in any column, all 70 rows carry the same single `erased:` pseudonym, and `GetSellerFunnel` counts for the affected listings are unchanged"
@@ -4758,7 +4758,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-7 Rows of other users are untouched"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When user U is erased and user V has 20 tracking rows"
       - "Then V's 20 rows are byte-identical before and after, including `principal_id`"
@@ -4775,7 +4775,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-8 Boundary of a user with no rows"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When a `UserErased` arrives for a user with zero rows in every table"
       - "Then the consumer commits the offset, writes one tombstone, changes no other row and writes no DLQ record"
@@ -4792,7 +4792,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-9 Orders are kept with a pseudonymous buyer"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When buyer U with 3 PAID `order_facts` lines is erased"
       - "Then the 3 lines remain with identical `order_id`, `quantity`, `unit_price` and `occurred_at`, `buyer_id` is the pseudonym, and `GetPlatformOrderSummary` GMV over the same window is unchanged"
@@ -4809,7 +4809,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-10 Favourites and follows are deleted"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When U with 4 favourite facts and 2 follow facts is erased"
       - "Then `engagement_facts` has no row with `user_id` = U for those facts, `favorites_current` and `follows_current` have no row for U, and V's facts are unchanged"
@@ -4826,7 +4826,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-11 An erased seller is re-keyed everywhere"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When seller U whose `roles` include `seller`, and whose listings are recorded in `listing_sellers` just before the erasure, is erased"
       - "Then no row in `order_facts`, `engagement_facts` or `listing_sellers` has `seller_id` = U, each recorded listing has the same `listing_id` and the same `status` after the erasure as before it (a listing that is `LISTING_STATUS_DELETED` before stays `LISTING_STATUS_DELETED`), and `GetSellerFunnel` for U returns zero counts"
@@ -4843,7 +4843,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-12 A buffered event flushed after the purge is re-keyed"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When a tracking event for U is in the writer's in-memory batch when U's purge commits, and the batch flushes afterwards"
       - "Then the stored row carries U's pseudonym, and no table contains U's id"
@@ -4860,7 +4860,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-13 The tombstone holds no clear id"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When an operator reads every column of `erased_users` after U's erasure"
       - "Then none equals U's id and `user_hmac` is 64 hex characters that differ when `ERASURE_TOMBSTONE_SECRET` differs"
@@ -4877,7 +4877,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-14 Exported files are clean after one cycle"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When one export cycle completes after U's purge"
       - "Then a scan of the seven Parquet files for U's id, A1 and A2 finds zero matches"
@@ -4892,7 +4892,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-15 Logs carry no raw id"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When U's erasure is processed with `LOG_LEVEL=debug`"
       - "Then the captured log output contains zero occurrences of U's id and includes the fingerprint and per-table counts"
@@ -4906,7 +4906,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-16 Empty erasure setting refuses boot"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When the worker boots and `ERASURE_CONSUMER_GROUP` is empty"
       - "Then config loading fails with an error naming `ERASURE_CONSUMER_GROUP` and the process exits non-zero"
@@ -4920,7 +4920,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-17 Strict env needs the tombstone secret"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When the worker boots with ENV `prod` and `ERASURE_TOMBSTONE_SECRET` unset"
       - "Then config loading fails naming `ERASURE_TOMBSTONE_SECRET`"
@@ -4934,7 +4934,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-18 Env example stays in sync"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When `make check-env` runs after the four keys are added to config and `.env.example`"
       - "Then `TestEnvExampleInSync` passes"
@@ -4948,7 +4948,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-35 A failed order or engagement re-key rolls back as a whole"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When the re-key of `engagement_facts` fails after `order_facts` was re-keyed within U's purge"
       - "Then the transaction is rolled back, U's `order_facts` rows keep the original `buyer_id`, no tombstone exists and the record is retried without a DLQ record"
@@ -4962,7 +4962,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-36 A forged event for another user does not touch unrelated rows"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When a `UserErased` names a user id that is a strict prefix or suffix of V's id"
       - "Then no row of V changes, because matching is by exact equality on the whole column value"
@@ -4977,7 +4977,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-37 A late event for a non-erased user is stored as is"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When a tracking event for V, whose HMAC is not in `erased_users`, is written"
       - "Then the row keeps V's id and the tombstone table is unchanged"
@@ -4994,7 +4994,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-38 Tombstone lookup failure rejects the batch"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When the tombstone lookup fails inside the insert transaction"
       - "Then the batch is rolled back with no rows written, offsets are not committed and the batch is retried"
@@ -5008,7 +5008,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-39 A failed export keeps the previous clean file and never exposes a partial one"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When an export of one file fails after U's purge"
       - "Then the other files are still rewritten without U's id, the failed file is reported in logs and the next successful cycle replaces it without U's id"
@@ -5022,7 +5022,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (analytics-warehouse-erasure): AUE-40 A service principal row with the same id is not re-keyed"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     acceptance:
       - "When U is erased and a `tracking_events` row has `principal_type = 'service'` with `principal_id` equal to U's id"
       - "Then that row is not changed, because only rows of type `user` are re-keyed, and the purge still commits"
@@ -5034,12 +5034,12 @@ features:
     title: A UserErased event purges the user from the warehouse
     persona: guest
     priority: P1
-    summary: team-analytics consumes identity.events UserErased and re-keys or deletes the user's rows; no UI.
+    summary: analytics consumes identity.events UserErased and re-keys or deletes the user's rows; no UI.
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: guest
-      data: Requires Redpanda (identity.events and identity.events.analytics.dlq) and the team-analytics worker with WAREHOUSE_DRIVER=duckdb.
+      data: Requires Redpanda (identity.events and identity.events.analytics.dlq) and the analytics worker with WAREHOUSE_DRIVER=duckdb.
     acceptance:
       - Given a user with rows in the warehouse tables
       - When a UserErased event for that user is produced to identity.events
@@ -5054,7 +5054,7 @@ features:
     priority: P1
     summary: "The returned points are the first min(horizon, stored) stored points."
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
       data: A key fc:v1:seller:<seller_id>:<listing_id> seeded in Redis DB 3 by the steps.
@@ -5074,7 +5074,7 @@ features:
     priority: P1
     summary: "A listing without a key is a cold start with no numbers even when order_facts has history."
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
       data: A key fc:v1:seller:<seller_id>:<listing_id> seeded in Redis DB 3 by the steps.
@@ -5095,7 +5095,7 @@ features:
     priority: P1
     summary: "A stored payload that fails validation yields UNAVAILABLE and no numbers."
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
       data: A key fc:v1:seller:<seller_id>:<listing_id> seeded in Redis DB 3 by the steps.
@@ -5116,7 +5116,7 @@ features:
     priority: P1
     summary: "Ownership is enforced: other seller denied, anonymous unauthenticated, admin served."
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
       data: A key fc:v1:seller:<seller_id>:<listing_id> seeded in Redis DB 3 by the steps.
@@ -5136,7 +5136,7 @@ features:
     priority: P1
     summary: "A stored-key read is fast on the local stack."
     entry_route: /seller/analytics
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: seller
       data: A key fc:v1:seller:<seller_id>:<listing_id> seeded in Redis DB 3 by the steps.
@@ -5154,7 +5154,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-forecast-serving: Reorder point and safety stock are derived from the stored points"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5170,7 +5170,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-forecast-serving: An invalid listing or seller id is rejected"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5186,7 +5186,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-forecast-serving: A key marked cold start carries no invented numbers"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5202,7 +5202,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-forecast-serving: The DuckDB baseline is gone"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5218,7 +5218,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-forecast-serving: Redis unreachable returns UNAVAILABLE"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5234,11 +5234,11 @@ features:
     priority: P1
     summary: "Scenario of change analytics-forecast-serving: An unset store address returns UNAVAILABLE"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: seller
     acceptance:
-      - "When team-analytics starts with FORECAST_REDIS_URL empty and a seller calls GetDemandForecast"
+      - "When analytics starts with FORECAST_REDIS_URL empty and a seller calls GetDemandForecast"
       - "Then the RPC returns UNAVAILABLE and the other query RPCs keep answering"
     tags: [analytics, forecast, unit]
     status: not-testable
@@ -5250,7 +5250,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Cohort is anchored on the first sign_up week"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5269,7 +5269,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Day-N retention counts the exact UTC day"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5285,7 +5285,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Weekly activity lists elapsed weeks only"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5301,7 +5301,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Repeat purchase uses the 30-day window"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5317,7 +5317,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: A cohort too young to measure a metric reports zero"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5333,7 +5333,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Users without a sign_up event are excluded"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5349,7 +5349,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: An empty warehouse returns an empty list"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5368,7 +5368,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Default and maximum weeks"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5384,7 +5384,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Weeks above 26 is rejected"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5400,7 +5400,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Non-admin cannot read retention"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5416,7 +5416,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Warehouse without the capability is unavailable"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5432,7 +5432,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: A visitor is counted once in the first variant"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5451,7 +5451,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Conversion within seven days of first exposure"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5471,7 +5471,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: A paid order before the exposure does not convert"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5487,7 +5487,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Wilson interval for a known sample"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5503,7 +5503,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Wilson interval boundaries"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5519,7 +5519,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Unassigned and other flags are excluded"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5535,7 +5535,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Anonymous visitors count as exposed only"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5551,7 +5551,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Unknown flag returns no variants"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5570,7 +5570,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Missing or oversized flag is rejected"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5586,7 +5586,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Inverted or oversized window is rejected"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5602,7 +5602,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Window of exactly 366 days is accepted"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5618,7 +5618,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Non-admin cannot read a readout"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5634,7 +5634,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Counts per surface and model version"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5653,7 +5653,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Events outside the window are not counted"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5669,7 +5669,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: An event without model_version forms its own row"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5685,7 +5685,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Unknown action is ignored"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5701,7 +5701,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Empty window returns no rows"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5720,7 +5720,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Inverted window is rejected"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5736,7 +5736,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Non-admin cannot read the AI report"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5752,7 +5752,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Responses carry no identifiers"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
@@ -5768,11 +5768,11 @@ features:
     priority: P1
     summary: "Scenario of change analytics-experiment-reports: Consumer names the new event type"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
-      - "When team-analytics maps a `TrackingEvent` of type `EVENT_TYPE_EXPERIMENT_EXPOSURE`"
+      - "When analytics maps a `TrackingEvent` of type `EVENT_TYPE_EXPERIMENT_EXPOSURE`"
       - "Then the stored record has `EventType` `experiment_exposure` and keeps the `flag` and `variant` properties"
     tags: [analytics, experiment-reports, unit]
     status: not-testable
@@ -5784,7 +5784,7 @@ features:
     priority: P1
     summary: "AUE-41 UserErased deletes the relay mapping (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -5793,7 +5793,7 @@ features:
     tags: [analytics, user-erasure, e2e]
     status: automated
     covered_by: "analytics/ga4_relay_claim.feature::AUE-41 UserErased deletes the relay mapping"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: team-analytics `internal/events` `TestRelayErasureDeletesClientMapRow`; team-analytics `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`"
+    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: analytics `internal/events` `TestRelayErasureDeletesClientMapRow`; analytics `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`"
 
   - id: analytics.user-erasure.aue-42-a-replayed-usererased-changes-nothing
     title: "AUE-42 A replayed UserErased changes nothing"
@@ -5801,14 +5801,14 @@ features:
     priority: P1
     summary: "AUE-42 A replayed UserErased changes nothing (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "AUE-42 A replayed UserErased changes nothing (unit-verified)"
     tags: [analytics, user-erasure, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureReplayIsNoOp`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/events` `TestRelayErasureReplayIsNoOp`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.user-erasure.aue-43-poison-records-go-to-the-relay-erasure-dlq
     title: "AUE-43 Poison records go to the relay erasure DLQ"
@@ -5816,14 +5816,14 @@ features:
     priority: P1
     summary: "AUE-43 Poison records go to the relay erasure DLQ (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "AUE-43 Poison records go to the relay erasure DLQ (unit-verified)"
     tags: [analytics, user-erasure, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureParksMalformed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/events` `TestRelayErasureParksMalformed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.user-erasure.aue-44-a-failed-delete-is-retried-and-commits-nothing
     title: "AUE-44 A failed delete is retried and commits nothing"
@@ -5831,14 +5831,14 @@ features:
     priority: P1
     summary: "AUE-44 A failed delete is retried and commits nothing (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "AUE-44 A failed delete is retried and commits nothing (unit-verified)"
     tags: [analytics, user-erasure, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureFailureRetriesWithoutCommit`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/events` `TestRelayErasureFailureRetriesWithoutCommit`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.user-erasure.aue-45-another-event-type-is-skipped
     title: "AUE-45 Another event type is skipped"
@@ -5846,14 +5846,14 @@ features:
     priority: P1
     summary: "AUE-45 Another event type is skipped (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "AUE-45 Another event type is skipped (unit-verified)"
     tags: [analytics, user-erasure, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureSkipsOtherTypes`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/events` `TestRelayErasureSkipsOtherTypes`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.user-erasure.aue-46-the-erased-id-is-not-logged
     title: "AUE-46 The erased id is not logged"
@@ -5861,14 +5861,14 @@ features:
     priority: P1
     summary: "AUE-46 The erased id is not logged (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "AUE-46 The erased id is not logged (unit-verified)"
     tags: [analytics, user-erasure, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/events` `TestRelayErasureLogsNoRawUserID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/events` `TestRelayErasureLogsNoRawUserID`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.user-erasure.aue-47-an-empty-relay-erasure-setting-refuses-start
     title: "AUE-47 An empty relay erasure setting refuses start"
@@ -5876,14 +5876,14 @@ features:
     priority: P1
     summary: "AUE-47 An empty relay erasure setting refuses start (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "AUE-47 An empty relay erasure setting refuses start (unit-verified)"
     tags: [analytics, user-erasure, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/config` `TestLoadRejectsEmptyRelayErasureSettings`; team-analytics `internal/config` `TestEnvExampleListsRelayErasureKeys`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/config` `TestLoadRejectsEmptyRelayErasureSettings`; analytics `internal/config` `TestEnvExampleListsRelayErasureKeys`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.ga4-relay.the-claim-is-written-before-the-send
     title: "The claim is written before the send"
@@ -5891,14 +5891,14 @@ features:
     priority: P1
     summary: "The claim is written before the send (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "The claim is written before the send (unit-verified)"
     tags: [analytics, ga4-relay, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestRelayClaimsBeforeSending`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/ga4relay` `TestRelayClaimsBeforeSending`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.ga4-relay.a-ledger-failure-after-the-2xx-does-not-send-twice
     title: "A ledger failure after the 2xx does not send twice"
@@ -5906,14 +5906,14 @@ features:
     priority: P1
     summary: "A ledger failure after the 2xx does not send twice (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "A ledger failure after the 2xx does not send twice (unit-verified)"
     tags: [analytics, ga4-relay, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestRelayMarkSentFailureNeverResends`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/ga4relay` `TestRelayMarkSentFailureNeverResends`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.ga4-relay.an-order-already-in-the-ledger-is-never-sent
     title: "An order already in the ledger is never sent"
@@ -5921,7 +5921,7 @@ features:
     priority: P1
     summary: "An order already in the ledger is never sent (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -5941,14 +5941,14 @@ features:
     priority: P1
     summary: "A claim failure sends nothing (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "A claim failure sends nothing (unit-verified)"
     tags: [analytics, ga4-relay, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestRelayClaimFailureSendsNothing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/ga4relay` `TestRelayClaimFailureSendsNothing`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.ga4-relay.a-dead-letter-replay-sends-after-a-definite-failure
     title: "A dead-letter replay sends after a definite failure"
@@ -5956,7 +5956,7 @@ features:
     priority: P1
     summary: "A dead-letter replay sends after a definite failure (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics, team-gateway]
+    services: [analytics, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -5976,14 +5976,14 @@ features:
     priority: P1
     summary: "A stuck claim raises the gauge and logs a count (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "A stuck claim raises the gauge and logs a count (unit-verified)"
     tags: [analytics, ga4-relay, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestPurgeTickCountsStuckClaims`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/ga4relay` `TestPurgeTickCountsStuckClaims`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.ga4-relay.a-fresh-claim-is-not-stuck
     title: "A fresh claim is not stuck"
@@ -5991,14 +5991,14 @@ features:
     priority: P1
     summary: "A fresh claim is not stuck (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "A fresh claim is not stuck (unit-verified)"
     tags: [analytics, ga4-relay, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestPurgeTickIgnoresFreshClaims`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/ga4relay` `TestPurgeTickIgnoresFreshClaims`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: analytics.ga4-relay.the-gauge-falls-when-a-claim-is-resolved
     title: "The gauge falls when a claim is resolved"
@@ -6006,11 +6006,11 @@ features:
     priority: P1
     summary: "The gauge falls when a claim is resolved (change engagement-side-integrity)"
     entry_route: /
-    services: [team-analytics]
+    services: [analytics]
     preconditions:
       login: admin
     acceptance:
       - "The gauge falls when a claim is resolved (unit-verified)"
     tags: [analytics, ga4-relay, unit]
     status: not-testable
-    notes: "engagement-side-integrity: VERIFIED BY team-analytics `internal/ga4relay` `TestStuckClaimGaugeFallsAfterPurge`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+    notes: "engagement-side-integrity: VERIFIED BY analytics `internal/ga4relay` `TestStuckClaimGaugeFallsAfterPurge`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."

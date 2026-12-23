@@ -90,7 +90,7 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 		return store.OrderReturn{}, err
 	}
 
-	// Only an order paid through team-payment can have its return refunded in the
+	// Only an order paid through the payment service can have its return refunded in the
 	// system (design D5). paid_at is written only by the Pending -> Paid CAS and
 	// never cleared, so checking it outside the transition cannot be raced.
 	if newStatus == store.ReturnStatusRefunded {

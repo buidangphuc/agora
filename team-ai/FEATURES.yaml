@@ -53,7 +53,7 @@ features:
     priority: P2
     summary: The chat copilot drafts seller replies to buyer messages.
     entry_route: "/chat/{thread_id}"
-    services: [team-ai, team-chat, team-frontend]
+    services: [team-ai, chat, team-frontend]
     preconditions:
       login: seller
     api:
@@ -76,7 +76,7 @@ features:
     priority: P1
     summary: AI classifies SPU and granular SKU variants, discovering candidate tags and promoting them to canonical search filter facets.
     entry_route: /seller/new
-    services: [team-ai, team-search, team-frontend]
+    services: [team-ai, search, team-frontend]
     api:
       exercised: [ai.v1.TagClassifier]
     acceptance:
@@ -228,7 +228,7 @@ features:
     priority: P1
     summary: MagicListing needs listing.write; a buyer token is refused at the gateway.
     entry_route: /seller/new
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
     api:
@@ -250,7 +250,7 @@ features:
     priority: P1
     summary: ChatCopilot refuses a seller_id other than the caller's own.
     entry_route: /seller/chat
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: seller
     api:
@@ -272,7 +272,7 @@ features:
     priority: P1
     summary: Recommend serves a signed-in user as themselves whatever user_id the request carries (distinguished by per-user precomputed lists seeded in Redis).
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
     api:
@@ -291,7 +291,7 @@ features:
     priority: P1
     summary: "A healthy primary serves the reply"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -311,7 +311,7 @@ features:
     priority: P1
     summary: "A primary 429 before the first token falls back"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -331,7 +331,7 @@ features:
     priority: P1
     summary: "The whole chain is tried in order"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -353,7 +353,7 @@ features:
     priority: P1
     summary: "A failure after the first chunk does not switch models"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -375,7 +375,7 @@ features:
     priority: P1
     summary: "An exhausted chain fails cleanly"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -398,7 +398,7 @@ features:
     priority: P1
     summary: "A hung primary times out and falls back"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -420,7 +420,7 @@ features:
     priority: P1
     summary: "Attempts are bounded"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -442,7 +442,7 @@ features:
     priority: P1
     summary: "Repeated 5xx opens the primary's breaker"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -464,7 +464,7 @@ features:
     priority: P1
     summary: "A request-caused 400 does not open the breaker"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -486,7 +486,7 @@ features:
     priority: P1
     summary: "A successful probe closes the breaker"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -508,7 +508,7 @@ features:
     priority: P1
     summary: "Usage is recorded for a completed reply"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -530,7 +530,7 @@ features:
     priority: P1
     summary: "An exhausted quota refuses the call"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -550,7 +550,7 @@ features:
     priority: P1
     summary: "A failed call does not consume quota"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -572,7 +572,7 @@ features:
     priority: P1
     summary: "One buyer over the limit does not affect another"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -610,7 +610,7 @@ features:
     priority: P1
     summary: "The system prompt is always first"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -632,7 +632,7 @@ features:
     priority: P1
     summary: "A follow-up carries the session history"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -655,7 +655,7 @@ features:
     priority: P1
     summary: "History is bounded"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -677,7 +677,7 @@ features:
     priority: P1
     summary: "A failed reply is not kept as history"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -699,7 +699,7 @@ features:
     priority: P1
     summary: "Phone and citizen ID are masked before the model"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -719,7 +719,7 @@ features:
     priority: P1
     summary: "Prices and order numbers are not masked"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -741,7 +741,7 @@ features:
     priority: P1
     summary: "Assistant logs carry redacted text"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -761,7 +761,7 @@ features:
     priority: P1
     summary: "A chat trace carries the request id"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
       data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
@@ -1311,7 +1311,7 @@ features:
     priority: P2
     summary: "Similar items come back as listing ids"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
     acceptance:
@@ -1330,7 +1330,7 @@ features:
     priority: P2
     summary: "Home page shows trained recommendations"
     entry_route: /
-    services: [team-ai, team-gateway, team-frontend]
+    services: [team-ai, gateway, team-frontend]
     preconditions:
       login: buyer
     acceptance:
@@ -1347,7 +1347,7 @@ features:
     priority: P2
     summary: "Home feed surfaces personalized recommendations with popularity fallback"
     entry_route: /
-    services: [team-ai, team-gateway, platform-recsys]
+    services: [team-ai, gateway, platform-recsys]
     preconditions:
       login: buyer
       data: "The real recsys job image on a governed dataset fixture that includes the buyer; destructive lane (rewrites the shared serving pointer)."
@@ -1367,7 +1367,7 @@ features:
     priority: P2
     summary: "Similar items placement retrieves item similarities"
     entry_route: /
-    services: [team-ai, team-gateway]
+    services: [team-ai, gateway]
     preconditions:
       login: buyer
     acceptance:
@@ -2015,7 +2015,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Similar listings for cart lines"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2032,7 +2032,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Empty context ends at global popular"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2065,7 +2065,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Exactly 50 context ids are served"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2084,7 +2084,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Unknown context listing is skipped"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2117,7 +2117,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Seed category"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2151,7 +2151,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Cart categories"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2199,7 +2199,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Cart items and out-of-stock excluded"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2218,7 +2218,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: One listing per seller"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2251,7 +2251,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Seed excluded when enabled"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2396,7 +2396,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Existing placements still resolve"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2417,7 +2417,7 @@ features:
     priority: P1
     summary: "Scenario of change recs-in-stock-filter: Sold-out listing is dropped from an in_stock_only placement"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai, team-search]
+    services: [gateway, team-ai, search]
     preconditions:
       login: buyer
     acceptance:
@@ -2437,7 +2437,7 @@ features:
     priority: P1
     summary: "Scenario of change recs-in-stock-filter: Stock sold out after indexing is dropped without a batch run"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai, team-search]
+    services: [gateway, team-ai, search]
     preconditions:
       login: buyer
     acceptance:
@@ -2455,13 +2455,13 @@ features:
     priority: P1
     summary: "Scenario of change recs-in-stock-filter: Search unavailable empties the placement"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai, team-search]
+    services: [gateway, team-ai, search]
     preconditions:
       login: buyer
     acceptance:
       - "Given Qdrant and Redis hold in-stock candidates for `cart_cross_sell`"
-      - "When `Recommend` is called while team-search is stopped"
-      - "Then the response is OK with zero items, and after team-search is restarted a later call returns items again"
+      - "When `Recommend` is called while search is stopped"
+      - "Then the response is OK with zero items, and after search is restarted a later call returns items again"
     tags: [recsys, recommendations]
     status: not-testable
     tests:
@@ -2475,13 +2475,13 @@ features:
     priority: P1
     summary: "Scenario of change recs-in-stock-filter: Lookup without a valid principal fails closed"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [team-gateway, team-ai, team-search]
+    services: [gateway, team-ai, search]
     preconditions:
       login: buyer
     acceptance:
       - "Given a team-ai run whose service principal lacks `search:read`"
       - "When `Recommend` is called on `cart_cross_sell`"
-      - "Then team-search rejects the lookup and the response is OK with zero items"
+      - "Then search rejects the lookup and the response is OK with zero items"
     tags: [recsys, recommendations]
     status: not-testable
     tests:
@@ -2828,7 +2828,7 @@ features:
     title: "Published in-stock listing becomes a card"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
@@ -2843,7 +2843,7 @@ features:
     title: "Out-of-stock listing is never returned"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
@@ -2858,7 +2858,7 @@ features:
     title: "Unpublished listing is not returned"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
@@ -2876,7 +2876,7 @@ features:
     title: "Budget phrase narrows the cards"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
@@ -2894,7 +2894,7 @@ features:
     title: "Mock reply is deterministic over real cards"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
@@ -2911,7 +2911,7 @@ features:
     title: "No match gives a no-result reply without cards"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
@@ -2928,7 +2928,7 @@ features:
     title: "Provenance on a grounded answer"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
@@ -2946,11 +2946,11 @@ features:
     title: "Search is down"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
-      - "When team-search is stopped and a buyer asks the assistant a question"
+      - "When search is stopped and a buyer asks the assistant a question"
       - "Then the call succeeds with the retrieval-failed reply and no product cards, and no card carries rating or discount text"
     tags: [ai, grounding, destructive]
     status: automated
@@ -2961,12 +2961,12 @@ features:
     title: "No demo cards with RAG disabled"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
       - "When team-ai runs with RAG_ENABLED=false and a buyer asks for a t-shirt"
-      - "Then the response contains only cards whose listing ids exist in team-domain"
+      - "Then the response contains only cards whose listing ids exist in listing"
     tags: [ai, grounding, destructive]
     status: not-testable
     tests:
@@ -2978,11 +2978,11 @@ features:
     title: "No invented catalog remains"
     persona: buyer
     entry_route: /assistant
-    services: [team-ai, team-search, team-domain, team-gateway]
+    services: [team-ai, search, listing, gateway]
     api:
       exercised: [ai.v1.ShoppingAssistant]
     acceptance:
-      - "When the assistant answers with team-search unavailable"
+      - "When the assistant answers with search unavailable"
       - "Then no card carries any rating or discount text"
     tags: [ai, grounding, destructive]
     status: automated
@@ -3115,7 +3115,7 @@ features:
     entry_route: /assistant
     services: [team-ai]
     acceptance:
-      - "When team-search takes longer than 800 ms"
+      - "When search takes longer than 800 ms"
       - "Then the call returns the retrieval-failed reply within 1.5 s"
     tags: [ai, grounding]
     status: not-testable
@@ -3139,7 +3139,7 @@ features:
     entry_route: /assistant
     services: [team-ai]
     acceptance:
-      - "When team-search fails during a call"
+      - "When search fails during a call"
       - "Then model_version is exactly mock:assistant-v1 and request_id is still set"
     tags: [ai, grounding]
     status: not-testable
@@ -3357,7 +3357,7 @@ features:
     priority: P1
     summary: "A similar-items request reports the seed tier and similarity ranker"
     entry_route: /
-    services: [team-ai, team-search, gateway]
+    services: [team-ai, search, gateway]
     preconditions:
       login: buyer
       data: "Real published listings with vector neighbours in the serving collection."
@@ -3540,7 +3540,7 @@ features:
     title: "Out-of-stock listing"
     persona: seller
     entry_route: /chat
-    services: [team-ai, team-domain, team-gateway]
+    services: [team-ai, listing, gateway]
     api:
       exercised: [ai.v1.ChatCopilot]
     acceptance:
@@ -3561,7 +3561,7 @@ features:
       - "Then the response has 3 drafts and each confirms the item is in stock without stating a quantity above 12"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_in_stock_listing_confirms_stock in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_in_stock_listing_confirms_stock in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-unknown-listing
     title: "Copilot stock question for an unknown listing"
@@ -3569,11 +3569,11 @@ features:
     entry_route: /
     services: [team-ai]
     acceptance:
-      - "When a seller calls `ChatCopilot` with a stock question and a `listing_id` that team-domain answers with `NOT_FOUND`"
+      - "When a seller calls `ChatCopilot` with a stock question and a `listing_id` that listing answers with `NOT_FOUND`"
       - "Then no returned draft makes a stock claim and the call succeeds with 3 drafts"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_unknown_listing_makes_no_stock_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_unknown_listing_makes_no_stock_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-listing-lookup-fails
     title: "Listing lookup fails"
@@ -3585,7 +3585,7 @@ features:
       - "Then no returned draft makes a stock claim and the response arrives within 500 ms with status OK"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_lookup_timeout_degrades_without_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_lookup_timeout_degrades_without_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-no-listing-id-given
     title: "No listing id given"
@@ -3597,7 +3597,7 @@ features:
       - "Then no returned draft makes a stock claim and no `GetListing` call is made"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_empty_listing_id_skips_lookup in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_empty_listing_id_skips_lookup in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-unpublished-listing
     title: "Unpublished listing"
@@ -3609,13 +3609,13 @@ features:
       - "Then no returned draft makes a stock claim"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_unpublished_listing_makes_no_stock_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_unpublished_listing_makes_no_stock_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-other-seller
     title: "Listing owned by another seller"
     persona: seller
     entry_route: /chat
-    services: [team-ai, team-domain, team-gateway]
+    services: [team-ai, listing, gateway]
     api:
       exercised: [ai.v1.ChatCopilot]
     acceptance:
@@ -3638,13 +3638,13 @@ features:
       - "Then the drafts confirm the item is in stock and none says it is out of stock"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_stock_of_one_is_in_stock in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_stock_of_one_is_in_stock in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-delivery-time
     title: "Delivery-time question"
     persona: seller
     entry_route: /chat
-    services: [team-ai, team-domain, team-gateway]
+    services: [team-ai, listing, gateway]
     api:
       exercised: [ai.v1.ChatCopilot]
     acceptance:
@@ -3667,7 +3667,7 @@ features:
       - "Then no returned draft claims availability"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_default_drafts_have_no_availability_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_default_drafts_have_no_availability_claim in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-delivery-question-with-a-failing-lookup
     title: "Delivery question with a failing lookup"
@@ -3679,7 +3679,7 @@ features:
       - "Then the call succeeds and no returned draft states a delivery duration"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_delivery_question_without_lookup_has_no_duration in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_delivery_question_without_lookup_has_no_duration in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-mock-is-the-default-and-is-deterministic
     title: "Mock is the default and is deterministic"
@@ -3691,7 +3691,7 @@ features:
       - "Then both responses carry the same 3 drafts and no LLM call is recorded"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_mock_default_is_deterministic in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_mock_default_is_deterministic in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-unknown-backend-value-is-rejected-at-boot
     title: "Unknown backend value is rejected at boot"
@@ -3703,7 +3703,7 @@ features:
       - "Then settings validation fails and the process exits before serving"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_unknown_backend_rejected in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_unknown_backend_rejected in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-llm-output-that-contradicts-the-facts-is-replaced
     title: "LLM output that contradicts the facts is replaced"
@@ -3715,7 +3715,7 @@ features:
       - "Then the response carries the mock template drafts, none claims availability, and `model_version` is `rules-v1`"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_contradicting_llm_output_falls_back in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_contradicting_llm_output_falls_back in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-llm-timeout-falls-back
     title: "LLM timeout falls back"
@@ -3727,7 +3727,7 @@ features:
       - "Then the call returns OK with the mock template drafts within `COPILOT_TIMEOUT_SECONDS` plus 200 ms"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_llm_timeout_falls_back in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_llm_timeout_falls_back in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-prompt-carries-no-ids
     title: "Prompt carries no ids"
@@ -3739,7 +3739,7 @@ features:
       - "Then the prompt sent to the LLM contains neither the seller id nor the phone number"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_prompt_has_no_ids_or_pii in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_prompt_has_no_ids_or_pii in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-seller-impersonation-is-denied
     title: "Seller impersonation is denied"
@@ -3751,7 +3751,7 @@ features:
       - "Then the call fails with `PERMISSION_DENIED` and no `GetListing` call is made"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_other_seller_id_denied_before_lookup in team-ai/tests/unit/transport/test_ai_copilot_authz.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_other_seller_id_denied_before_lookup in team-ai/tests/unit/transport/test_ai_copilot_authz.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-caller-without-the-seller-scope-is-refused
     title: "Caller without the seller scope is refused"
@@ -3763,13 +3763,13 @@ features:
       - "Then the call fails with `PERMISSION_DENIED`"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_buyer_scope_denied in team-ai/tests/unit/transport/test_ai_copilot_authz.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_buyer_scope_denied in team-ai/tests/unit/transport/test_ai_copilot_authz.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-copilot-provenance
     title: "Copilot response carries provenance"
     persona: seller
     entry_route: /chat
-    services: [team-ai, team-domain, team-gateway]
+    services: [team-ai, listing, gateway]
     api:
       exercised: [ai.v1.ChatCopilot]
     acceptance:
@@ -3792,13 +3792,13 @@ features:
       - "Then `model_version` equals `llm_router:` followed by the copilot prompt version"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_llm_model_version_names_prompt_via_servicer in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_llm_model_version_names_prompt_via_servicer in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-magic-provenance
     title: "Magic Listing response carries provenance"
     persona: seller
     entry_route: /chat
-    services: [team-ai, team-domain, team-gateway]
+    services: [team-ai, listing, gateway]
     api:
       exercised: [ai.v1.MagicListing]
     acceptance:
@@ -3821,7 +3821,7 @@ features:
       - "Then the response has a 32-character hex `request_id` and `model_version` equal to `rules-v1`"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_summarize_reviews_has_provenance in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_summarize_reviews_has_provenance in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-copilot-request-ids-are-unique-per-call
     title: "Copilot request ids are unique per call"
@@ -3833,7 +3833,7 @@ features:
       - "Then the two responses carry different `request_id` values"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_request_id_unique_per_call in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_request_id_unique_per_call in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-failed-call-returns-no-provenance
     title: "Failed call returns no provenance"
@@ -3845,7 +3845,7 @@ features:
       - "Then the call returns the error status and no response body"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_error_has_no_response_body in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_error_has_no_response_body in team-ai/tests/unit/transport/test_ai_provenance.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-copilot-logs-are-redacted
     title: "Copilot logs are redacted"
@@ -3857,7 +3857,7 @@ features:
       - "Then the captured log output contains neither the seller id, the phone number nor the listing id"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_logs_carry_no_raw_ids in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_logs_carry_no_raw_ids in team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-eval-passes-on-the-grounded-copilot
     title: "Eval passes on the grounded copilot"
@@ -3869,7 +3869,7 @@ features:
       - "Then the score is 1.0 and the command exits 0"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_copilot_groundedness_set_passes in team-ai/tests/unit/test_run_eval_copilot.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_copilot_groundedness_set_passes in team-ai/tests/unit/test_run_eval_copilot.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   - id: ai.ccg-eval-fails-on-a-stock-contradicting-draft
     title: "Eval fails on a stock-contradicting draft"
@@ -3881,7 +3881,7 @@ features:
       - "Then the score is below 0.8 and the command exits non-zero"
     tags: [ai, grounding]
     status: not-testable
-    notes: "VERIFIED BY test_copilot_groundedness_set_fails_on_contradiction in team-ai/tests/unit/test_run_eval_copilot.py. Needs a stubbed team-domain, fault injection or unit-level access the gateway does not expose."
+    notes: "VERIFIED BY test_copilot_groundedness_set_fails_on_contradiction in team-ai/tests/unit/test_run_eval_copilot.py. Needs a stubbed listing, fault injection or unit-level access the gateway does not expose."
 
   # eval-inline-guard (llm-eval-platform): one entry per spec scenario; acceptance = the scenario id.
 
@@ -3890,7 +3890,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A price question is classified as price"
     tags: [ai, eval-inline-guard]
@@ -3906,7 +3906,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A cash on delivery keyword wins over price"
     tags: [ai, eval-inline-guard]
@@ -3921,7 +3921,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A cash on delivery reply carries a single feature tag"
     tags: [ai, eval-inline-guard]
@@ -3936,7 +3936,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::No grounding match is general"
     tags: [ai, eval-inline-guard]
@@ -3951,7 +3951,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Grounding failure never fails the reply"
     tags: [ai, eval-inline-guard]
@@ -3966,7 +3966,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Grounding failure is classified general"
     tags: [ai, eval-inline-guard]
@@ -3981,7 +3981,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::An invalid mode stops startup"
     tags: [ai, eval-inline-guard, unit]
@@ -3993,7 +3993,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A hold feature without a safe answer stops startup"
     tags: [ai, eval-inline-guard, unit]
@@ -4005,7 +4005,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Default safe answers are the pinned texts"
     tags: [ai, eval-inline-guard]
@@ -4020,7 +4020,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The stock default safe answer is pinned"
     tags: [ai, eval-inline-guard]
@@ -4035,7 +4035,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The returns default safe answer is pinned"
     tags: [ai, eval-inline-guard]
@@ -4050,7 +4050,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The cod default safe answer is pinned"
     tags: [ai, eval-inline-guard]
@@ -4065,7 +4065,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A partial override keeps the other defaults"
     tags: [ai, eval-inline-guard, unit]
@@ -4077,7 +4077,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Guard disabled bypasses the judge"
     tags: [ai, eval-inline-guard]
@@ -4092,7 +4092,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Guard disabled returns the unguarded reply"
     tags: [ai, eval-inline-guard]
@@ -4107,7 +4107,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A passing hold reply is returned unchanged"
     tags: [ai, eval-inline-guard]
@@ -4120,7 +4120,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A passing hold reply costs one judge call"
     tags: [ai, eval-inline-guard]
@@ -4133,7 +4133,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A passing hold reply is recorded as pass"
     tags: [ai, eval-inline-guard]
@@ -4146,7 +4146,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A failing reply is regenerated once with the critique"
     tags: [ai, eval-inline-guard]
@@ -4161,7 +4161,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The regeneration input carries the critique"
     tags: [ai, eval-inline-guard]
@@ -4176,7 +4176,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A regeneration calls the replier twice"
     tags: [ai, eval-inline-guard]
@@ -4191,7 +4191,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Two failures return the fixed safe answer"
     tags: [ai, eval-inline-guard]
@@ -4204,7 +4204,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Two failures stop at one regeneration"
     tags: [ai, eval-inline-guard]
@@ -4217,7 +4217,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Two failures tag the trace"
     tags: [ai, eval-inline-guard]
@@ -4230,7 +4230,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A judge timeout passes the reply"
     tags: [ai, eval-inline-guard]
@@ -4245,7 +4245,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A judge timeout returns the unguarded reply"
     tags: [ai, eval-inline-guard]
@@ -4260,7 +4260,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A judge timeout tags the trace"
     tags: [ai, eval-inline-guard]
@@ -4275,7 +4275,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A malformed judge answer passes the reply"
     tags: [ai, eval-inline-guard]
@@ -4290,7 +4290,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A malformed judge answer tags the trace"
     tags: [ai, eval-inline-guard]
@@ -4305,7 +4305,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The judge never sees a user identifier"
     tags: [ai, eval-inline-guard]
@@ -4320,7 +4320,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A flag reply does not wait for the judge"
     tags: [ai, eval-inline-guard]
@@ -4335,7 +4335,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A flag reply is the unguarded reply"
     tags: [ai, eval-inline-guard]
@@ -4350,7 +4350,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A flag failure only tags the trace"
     tags: [ai, eval-inline-guard]
@@ -4366,7 +4366,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A flag failure leaves the reply unchanged"
     tags: [ai, eval-inline-guard]
@@ -4381,7 +4381,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A flag failure does not regenerate"
     tags: [ai, eval-inline-guard]
@@ -4396,7 +4396,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Pending checks are bounded"
     tags: [ai, eval-inline-guard]
@@ -4411,7 +4411,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A skipped check is counted"
     tags: [ai, eval-inline-guard]
@@ -4426,7 +4426,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The eval service principal produces a synthetic trace"
     tags: [ai, eval-inline-guard]
@@ -4441,7 +4441,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A buyer cannot forge the tag"
     tags: [ai, eval-inline-guard]
@@ -4457,7 +4457,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A buyer principal is never synthetic"
     tags: [ai, eval-inline-guard]
@@ -4472,7 +4472,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A user principal named like the service is not synthetic"
     tags: [ai, eval-inline-guard]
@@ -4487,7 +4487,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A missing principal is never synthetic"
     tags: [ai, eval-inline-guard]
@@ -4502,7 +4502,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The reply key joins the trace"
     tags: [ai, eval-inline-guard]
@@ -4517,7 +4517,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Every reply carries the assistant tag"
     tags: [ai, eval-inline-guard]
@@ -4532,7 +4532,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The trace carries the arm tag"
     tags: [ai, eval-inline-guard]
@@ -4547,7 +4547,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::The trace carries feature metadata"
     tags: [ai, eval-inline-guard]
@@ -4562,7 +4562,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A guard failure is recorded in metadata"
     tags: [ai, eval-inline-guard]
@@ -4577,7 +4577,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A guard error is recorded in metadata"
     tags: [ai, eval-inline-guard]
@@ -4592,7 +4592,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A passing reply counts as pass"
     tags: [ai, eval-inline-guard]
@@ -4605,7 +4605,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A regenerated pass is counted"
     tags: [ai, eval-inline-guard]
@@ -4620,7 +4620,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A safe answer is counted"
     tags: [ai, eval-inline-guard]
@@ -4635,7 +4635,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A guard error is counted"
     tags: [ai, eval-inline-guard]
@@ -4650,7 +4650,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::A flag failure is counted"
     tags: [ai, eval-inline-guard]
@@ -4665,7 +4665,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Judge latency is observed"
     tags: [ai, eval-inline-guard]
@@ -4680,7 +4680,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Regeneration latency is observed"
     tags: [ai, eval-inline-guard]
@@ -4695,7 +4695,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Replies are counted per arm"
     tags: [ai, eval-inline-guard]
@@ -4710,7 +4710,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Metrics carry no user label"
     tags: [ai, eval-inline-guard]
@@ -4725,7 +4725,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-guard::Tracing failure does not fail the reply"
     tags: [ai, eval-inline-guard]
@@ -4740,7 +4740,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::The same buyer keeps the same arm"
     tags: [ai, eval-inline-guard]
@@ -4755,7 +4755,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::Traces never hold the raw principal id"
     tags: [ai, eval-inline-guard]
@@ -4770,7 +4770,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::Arms split across buyers"
     tags: [ai, eval-inline-guard]
@@ -4785,7 +4785,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::Flipt down runs control"
     tags: [ai, eval-inline-guard]
@@ -4798,7 +4798,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::Flipt down records control"
     tags: [ai, eval-inline-guard]
@@ -4811,7 +4811,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::Flipt down marks the arm unassigned"
     tags: [ai, eval-inline-guard]
@@ -4824,7 +4824,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A direct call without a principal is refused"
     tags: [ai, eval-inline-guard]
@@ -4839,7 +4839,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A direct call without a principal leaves no trace"
     tags: [ai, eval-inline-guard]
@@ -4854,7 +4854,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A client cannot choose the arm"
     tags: [ai, eval-inline-guard]
@@ -4869,7 +4869,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A model target override reaches the model"
     tags: [ai, eval-inline-guard]
@@ -4882,7 +4882,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A model target override is recorded"
     tags: [ai, eval-inline-guard]
@@ -4895,7 +4895,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A prompt version override selects that prompt"
     tags: [ai, eval-inline-guard]
@@ -4911,7 +4911,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A prompt version override is recorded"
     tags: [ai, eval-inline-guard]
@@ -4926,7 +4926,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A guard override changes the mode"
     tags: [ai, eval-inline-guard]
@@ -4941,7 +4941,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A retrieval override bounds the cards"
     tags: [ai, eval-inline-guard]
@@ -4956,7 +4956,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::An out-of-range attachment is ignored"
     tags: [ai, eval-inline-guard]
@@ -4971,7 +4971,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::An out-of-range attachment does not fail the RPC"
     tags: [ai, eval-inline-guard]
@@ -4986,7 +4986,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::An out-of-range attachment is marked unassigned"
     tags: [ai, eval-inline-guard]
@@ -5001,7 +5001,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A control arm sends no overrides"
     tags: [ai, eval-inline-guard]
@@ -5016,7 +5016,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, flipt, llm-fake]
+    services: [team-ai, gateway, search, listing, flipt, llm-fake]
     acceptance:
       - "ai-assistant-arms::A control arm uses control values"
     tags: [ai, eval-inline-guard]
@@ -5031,7 +5031,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    services: [team-ai, gateway, search, listing, langfuse, llm-fake]
     acceptance:
       - "ai-assistant-guard::The trace output carries the card facts"
     tags: [ai, eval-inline-guard]
@@ -5046,7 +5046,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    services: [team-ai, gateway, search, listing, langfuse, llm-fake]
     acceptance:
       - "ai-assistant-guard::The deferred flag export carries the card facts"
     tags: [ai, eval-inline-guard, unit]
@@ -5058,7 +5058,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    services: [team-ai, gateway, search, listing, langfuse, llm-fake]
     acceptance:
       - "ai-assistant-guard::Exported card facts hold listing data only"
     tags: [ai, eval-inline-guard, unit]
@@ -5070,7 +5070,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    services: [team-ai, gateway, search, listing, langfuse, llm-fake]
     acceptance:
       - "ai-assistant-guard::Card titles pass through the redaction policy"
     tags: [ai, eval-inline-guard, unit]
@@ -5082,7 +5082,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    services: [team-ai, gateway, search, listing, langfuse, llm-fake]
     acceptance:
       - "ai-assistant-guard::A reply without cards exports an empty card list"
     tags: [ai, eval-inline-guard, unit]
@@ -5094,7 +5094,7 @@ features:
     persona: buyer
     priority: P1
     entry_route: /assistant
-    services: [team-ai, team-gateway, team-search, team-domain, langfuse, llm-fake]
+    services: [team-ai, gateway, search, listing, langfuse, llm-fake]
     acceptance:
       - "ai-assistant-guard::The judge input names the card facts"
     tags: [ai, eval-inline-guard, unit]
@@ -5102,23 +5102,23 @@ features:
     notes: "VERIFIED BY team-ai/tests/unit/modules/ai_assistant/test_assistant_trace_card_facts.py test_inline_judge_input_holds_the_exported_card_facts. Code track only (unit test on the export and judge input shape); no black-box e2e distinguishes it."
 
   - id: ai.l1s-l1-run-recorded
-    title: "L1-POST-1 A run is recorded in team-eval"
+    title: "L1-POST-1 A run is recorded in eval"
     persona: admin
     priority: P1
     entry_route: /
-    services: [team-ai, team-eval-svc, postgres]
+    services: [team-ai, eval, postgres]
     acceptance:
       - "L1-POST-1"
     tags: [ai, eval-l1-synthetic]
     status: automated
-    covered_by: "ai/eval_l1.feature::L1-POST-1 a run is recorded in team-eval"
+    covered_by: "ai/eval_l1.feature::L1-POST-1 a run is recorded in eval"
 
   - id: ai.l1s-l1-non-eval-run-principal-rejected
     title: "L1-POST-6 A caller without scope eval.run cannot record a run"
     persona: admin
     priority: P1
     entry_route: /
-    services: [team-eval-svc, postgres]
+    services: [eval, postgres]
     acceptance:
       - "L1-POST-6"
     tags: [ai, eval-l1-synthetic]
@@ -5163,7 +5163,7 @@ features:
     persona: admin
     priority: P1
     entry_route: /
-    services: [team-ai, team-gateway, llm-fake, langfuse]
+    services: [team-ai, gateway, llm-fake, langfuse]
     acceptance:
       - "EXP-4"
     tags: [ai, eval-l1-synthetic]
@@ -5509,14 +5509,14 @@ features:
     status: not-testable
     notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_eval_l1.py::test_missing_feature_uses_default`"
 
-  - id: ai.l1s-unit-l1-post-2-an-unreachable-team-eval-does-not-fail-the-gate
-    title: "L1-POST-2 an unreachable team-eval does not fail the gate"
+  - id: ai.l1s-unit-l1-post-2-an-unreachable-eval-does-not-fail-the-gate
+    title: "L1-POST-2 an unreachable eval does not fail the gate"
     persona: admin
     priority: P2
     entry_route: "/"
     services: [team-ai, platform-langfuse]
     acceptance:
-      - "L1-POST-2 an unreachable team-eval does not fail the gate"
+      - "L1-POST-2 an unreachable eval does not fail the gate"
     tags: [ai, eval-l1-synthetic, unit]
     status: not-testable
     notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_unreachable_warns_and_keeps_exit_code`"
@@ -5557,14 +5557,14 @@ features:
     status: not-testable
     notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_run_id_is_stable_per_commit_and_suite`"
 
-  - id: ai.l1s-unit-l1-post-7-an-empty-team-eval-addr-skips-the-post
-    title: "L1-POST-7 an empty TEAM_EVAL_ADDR skips the post"
+  - id: ai.l1s-unit-l1-post-7-an-empty-eval-addr-skips-the-post
+    title: "L1-POST-7 an empty UPSTREAM_EVAL_ADDR skips the post"
     persona: admin
     priority: P2
     entry_route: "/"
     services: [team-ai, platform-langfuse]
     acceptance:
-      - "L1-POST-7 an empty TEAM_EVAL_ADDR skips the post"
+      - "L1-POST-7 an empty UPSTREAM_EVAL_ADDR skips the post"
     tags: [ai, eval-l1-synthetic, unit]
     status: not-testable
     notes: "eval-l1-synthetic: unit-verified, not producible end to end (offline generator, experiment runner and L1 gate internals with no user-visible surface). VERIFIED BY `team-ai/tests/unit/test_run_history.py::test_empty_addr_skips_post_with_warning`"

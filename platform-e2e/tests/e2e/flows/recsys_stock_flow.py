@@ -1,8 +1,8 @@
 """Search stock for recommendation scenarios (change recs-in-stock-filter).
 
-`in_stock_only` placements read live stock from team-search, and an id the read-model does not know
+`in_stock_only` placements read live stock from search, and an id the read-model does not know
 fails closed. Catalogues that write synthetic listing ids straight into Qdrant or Redis therefore
-also publish them to `listing.events` (the real search indexer path) with a stock, so team-search
+also publish them to `listing.events` (the real search indexer path) with a stock, so search
 projects it exactly as for a listing created through the gateway.
 
     QDRANT_URL                          serving Qdrant (default http://localhost:6333)

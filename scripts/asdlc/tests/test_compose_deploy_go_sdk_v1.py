@@ -44,9 +44,9 @@ def _image(service: str) -> str:
 
 
 GO_BLOCKS = [_name(s) for s in DB_SERVICES] + [
-    "team-search-indexer",
-    "team-gateway",
-    "team-analytics",
+    "search-indexer",
+    "gateway",
+    "analytics",
     "ga4-relay",
 ]
 REMOVED_KEYS = [
@@ -142,8 +142,8 @@ def test_go_services_depend_on_migrate_and_carry_no_removed_key():
     for s in DB_SERVICES:
         dep = _depends(services[_name(s)])
         assert dep.get(f"{_name(s)}-migrate") == "service_completed_successfully", s
-    indexer = services["team-search-indexer"]
-    assert _depends(indexer).get("team-search-migrate") == "service_completed_successfully"
+    indexer = services["search-indexer"]
+    assert _depends(indexer).get("search-migrate") == "service_completed_successfully"
     for name in GO_BLOCKS:
         env = _env(services[name])
         present = [k for k in REMOVED_KEYS if k in env]
@@ -154,10 +154,10 @@ def test_go_services_depend_on_migrate_and_carry_no_removed_key():
 
 def test_go_services_depend_on_migrate_and_carry_no_removed_key_overrides():
     services = _services()
-    assert _env(services["team-engagement"])["LOG_KEY_FP_SECRET"] == "local-e2e-log-key-fp-secret"
+    assert _env(services["engagement"])["LOG_KEY_FP_SECRET"] == "local-e2e-log-key-fp-secret"
     assert _env(services["order"])["LOG_KEY_FP_SECRET"] == "local-dev-key-fp-secret"
-    assert _env(services["team-payment"])["MOCK_DATA"] == "payment-provider"
-    domain_dep = _depends(services["team-domain"])
+    assert _env(services["payment"])["MOCK_DATA"] == "payment-provider"
+    domain_dep = _depends(services["listing"])
     assert domain_dep.get("redpanda") == "service_healthy"
     assert "redpanda-init" in domain_dep
 
@@ -166,13 +166,13 @@ def test_go_services_enable_reflection_locally():
     services = _services()
     for name in GO_BLOCKS:
         env = _env(services[name])
-        want = None if name == "team-gateway" else "true"
+        want = None if name == "gateway" else "true"
         assert env.get("GRPC_REFLECTION_ENABLED") == want, name
         assert env.get("ENV") == "local", name
 
 
 def test_gateway_uses_grpc_port():
-    gw = _services()["team-gateway"]
+    gw = _services()["gateway"]
     env = _env(gw)
     assert env["GRPC_PORT"] == "8080"
     assert env["ENV"] == "local"

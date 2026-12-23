@@ -1,6 +1,6 @@
 @auth @buyer @account_deletion @slow @deletion_sweep_override
 Feature: The sweeper erases an account after erase_after and publishes UserErased
-  Short-window stack: compose/account-deletion.override.yaml on team-identity
+  Short-window stack: compose/account-deletion.override.yaml on identity
   (ACCOUNT_DELETION_CANCEL_WINDOW=20s, ACCOUNT_ERASURE_SWEEP_INTERVAL=2s).
   Identity data is anonymised or deleted, proof rows stay, one UserErased reaches identity.events and
   the former credentials stop working (change identity-account-deletion).

@@ -1,7 +1,7 @@
 """Seller wallet access control (IDOR regression).
 
 Drives the wallet RPCs through the gateway Connect API and asserts the status
-team-payment produced: 200 owner (and admin reads), 403 anyone else. "a signed-in
+payment produced: 200 owner (and admin reads), 403 anyone else. "a signed-in
 seller" (registers a fresh seller, stores its token and id) comes from
 seller_analytics_access_steps; "an admin is logged in" from common_steps.
 """

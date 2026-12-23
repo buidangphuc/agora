@@ -158,7 +158,7 @@ func TestReadmeDocumentsPayoutObligationsAndErasure(t *testing.T) {
 			t.Errorf("README Contract section does not mention %q", want)
 		}
 	}
-	for _, want := range []string{"identity.events", "UserErased", "team-payment.erasure", "identity.events.payment.dlq", "PAYMENT_ERASURE_CONSUMER_GROUP", "PAYMENT_ERASURE_DLQ_TOPIC", "Đã xóa"} {
+	for _, want := range []string{"identity.events", "UserErased", "payment.erasure", "identity.events.payment.dlq", "PAYMENT_ERASURE_CONSUMER_GROUP", "PAYMENT_ERASURE_DLQ_TOPIC", "Đã xóa"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("README does not mention %q", want)
 		}

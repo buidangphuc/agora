@@ -1,4 +1,4 @@
-"""team-referral renders ENV per environment and a database-independent liveness probe.
+"""referral renders ENV per environment and a database-independent liveness probe.
 
 Scenarios: "Missing ENV or GRPC_PORT is refused" (ENV set by overlays);
 "Database loss flips health to NOT_SERVING" (liveness probe targets the liveness health service).
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = ROOT / "services/team-referral.yaml"
+BASE = ROOT / "services/referral.yaml"
 OVERLAYS = {"local": ROOT / "envs/local.yaml", "staging": ROOT / "envs/staging/values.yaml"}
 
 

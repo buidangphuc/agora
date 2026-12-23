@@ -34,7 +34,7 @@ func TestEvalProceduresAnonymousUnauthenticated(t *testing.T) {
 				t.Errorf("%s anonymous hdr=%v = %d %s, want 401", path, hdr, code, body)
 			}
 			if n := up.calls.Load(); n != 0 {
-				t.Errorf("%s anonymous: team-eval received %d calls, want 0", path, n)
+				t.Errorf("%s anonymous: eval received %d calls, want 0", path, n)
 			}
 		}
 	}
@@ -70,7 +70,7 @@ func TestEvalProceduresNeedScope(t *testing.T) {
 			t.Errorf("%s = %d %s, want 403", c.name, code, body)
 		}
 		if n := up.calls.Load(); n != 0 {
-			t.Errorf("%s: team-eval received %d calls, want 0", c.name, n)
+			t.Errorf("%s: eval received %d calls, want 0", c.name, n)
 		}
 	}
 }
@@ -89,7 +89,7 @@ func TestEvalProceduresIgnoreClientPrincipalHeaders(t *testing.T) {
 			t.Errorf("%s forged headers = %d %s, want 403", path, code, body)
 		}
 		if n := up.calls.Load(); n != 0 {
-			t.Errorf("%s forged headers: team-eval received %d calls, want 0", path, n)
+			t.Errorf("%s forged headers: eval received %d calls, want 0", path, n)
 		}
 	}
 }

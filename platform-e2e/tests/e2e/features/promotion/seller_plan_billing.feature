@@ -1,6 +1,6 @@
 @promo @fintech
 Feature: A seller pays for a plan from the wallet and the plan follows the paid term
-  Subscribe charges the seller wallet through team-payment, CancelSubscription stops renewal
+  Subscribe charges the seller wallet through payment, CancelSubscription stops renewal
   and the sweep lapses a cancelled plan, all through the public gateway. (promotion-plan-billing)
 
   Scenario: Seller upgrades to PRO and the wallet is debited

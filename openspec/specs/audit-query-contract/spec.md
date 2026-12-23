@@ -66,7 +66,7 @@ Proto contract and workspace rules for querying the audit log by target, action 
 
 ### Requirement: Audit action naming rule and catalogue are documented
 
-The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity>.<verb>`, state that every call by a caller holding `admin` (order: `order.admin`; team-promotion: `admin` and `promotion.admin`) to a catalogue RPC is audited even when that caller owns the resource, and list the catalogue: `review.hide`, `kyc.review`, `dispute.resolve`, `listing.admin_update`, `listing.admin_delete`, `order.force_fail`, `order.admin_status_update`, `return.admin_status_update`, `shipment.admin_create`, `payment.admin_refund`, `voucher.platform_create`, `flash_sale.admin_create`, `ad_campaign.admin_create`. The wire of `WriteAuditEventRequest`, `WriteAuditEventResponse` and `AuditEvent` SHALL NOT change.
+The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity>.<verb>`, state that every call by a caller holding `admin` (order: `order.admin`; promotion: `admin` and `promotion.admin`) to a catalogue RPC is audited even when that caller owns the resource, and list the catalogue: `review.hide`, `kyc.review`, `dispute.resolve`, `listing.admin_update`, `listing.admin_delete`, `order.force_fail`, `order.admin_status_update`, `return.admin_status_update`, `shipment.admin_create`, `payment.admin_refund`, `voucher.platform_create`, `flash_sale.admin_create`, `ad_campaign.admin_create`. The wire of `WriteAuditEventRequest`, `WriteAuditEventResponse` and `AuditEvent` SHALL NOT change.
 
 #### Scenario: Naming rule and catalogue are present
 - **WHEN** a reader opens the `WriteAuditEventRequest` comment
@@ -85,16 +85,16 @@ The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity
 
 #### Scenario: Uniform admin-path wording and non-admin exclusion
 - **WHEN** a reader opens the `WriteAuditEventRequest` comment
-- **THEN** it states that a caller holding the `admin` (order: `order.admin`; team-promotion: `admin` and `promotion.admin`) scope is audited even when they own the resource, and that a caller without that scope (permission denied for the admin path) is never audited
+- **THEN** it states that a caller holding the `admin` (order: `order.admin`; promotion: `admin` and `promotion.admin`) scope is audited even when they own the resource, and that a caller without that scope (permission denied for the admin path) is never audited
 - **VERIFIED BY**: comment-text assertion in `auditquery_roundtrip_test.go` (tasks 2.1)
 
 ### Requirement: Producers receive the audit address in compose
 
-The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:50066` in the environment of team-verification, team-domain, `order`, team-payment and team-promotion, and SHALL keep the existing value on team-engagement. No other service SHALL gain the variable.
+The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:50066` in the environment of `verification`, `listing`, `order`, `payment` and `promotion`, and SHALL keep the existing value on `engagement`. No other service SHALL gain the variable.
 
 #### Scenario: Six producers have the audit address
 - **WHEN** `docker compose config --format json` is rendered and each service environment is read
-- **THEN** `team-verification`, `team-domain`, `order`, `team-payment`, `team-promotion` and `team-engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `audit:50066`, and exactly those six services have it
+- **THEN** `verification`, `listing`, `order`, `payment`, `promotion` and `engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `audit:50066`, and exactly those six services have it
 - **VERIFIED BY**: rendered-config assertion script run in tasks 3.1 (reads only the root `docker-compose.services.yaml`)
 
 #### Scenario: Compose file stays valid
@@ -109,7 +109,7 @@ The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:500
 
 ### Requirement: Workspace rule that admin mutations audit first
 
-Root `AGENTS.md` SHALL gain a rule in section 3: an RPC called by a caller holding the `admin` (order: `order.admin`; team-promotion: `promotion.admin`) scope, including an admin who owns the resource, SHALL write an `audit` event (naming actor, `<entity>.<verb>` action and target) before applying the change, and SHALL return `Unavailable` with no change when the audit write cannot be made. `.claude/agents/auth-scope-reviewer.md` SHALL list the violation as a BLOCKING item and its CLEAN output SHALL name the admin-path RPCs it checked for an audit write.
+Root `AGENTS.md` SHALL gain a rule in section 3: an RPC called by a caller holding the `admin` (order: `order.admin`; promotion: `promotion.admin`) scope, including an admin who owns the resource, SHALL write an `audit` event (naming actor, `<entity>.<verb>` action and target) before applying the change, and SHALL return `Unavailable` with no change when the audit write cannot be made. `.claude/agents/auth-scope-reviewer.md` SHALL list the violation as a BLOCKING item and its CLEAN output SHALL name the admin-path RPCs it checked for an audit write.
 
 #### Scenario: AGENTS.md carries the rule
 - **WHEN** a reader opens section 3 of `AGENTS.md`

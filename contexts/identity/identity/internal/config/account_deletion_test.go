@@ -83,12 +83,12 @@ func TestComposeIdentityCarriesAccountDeletionKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`(?s)\n  team-identity:\n.*?\n  team-domain:`).Find(raw)
+	m := regexp.MustCompile(`(?s)\n  identity:\n.*?\n  listing:`).Find(raw)
 	if m == nil {
-		t.Fatal("team-identity service block not found")
+		t.Fatal("identity service block not found")
 	}
 	block := string(m)
-	for _, want := range []string{"UPSTREAM_ORDER_ADDR=order:50055", "UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056"} {
+	for _, want := range []string{"UPSTREAM_ORDER_ADDR=order:50055", "UPSTREAM_PAYMENT_ADDR=payment:50056"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("identity compose env missing %s", want)
 		}

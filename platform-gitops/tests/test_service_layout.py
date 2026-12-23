@@ -72,7 +72,7 @@ class Canary(unittest.TestCase):
             for env in rendered_envs(svc):
                 with self.subTest(svc=svc, env=env):
                     docs = helm(svc, env)
-                    want = "Rollout" if (svc, env) == ("team-gateway", "staging") else "Deployment"
+                    want = "Rollout" if (svc, env) == ("gateway", "staging") else "Deployment"
                     self.assertEqual(workload(docs)["kind"], want)
                     self.assertEqual(len(of_kind(docs, "AnalysisTemplate")), int(want == "Rollout"))
 

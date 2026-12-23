@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail if any manifest enables team-identity's admin seed or hardcodes its password.
+"""Fail if any manifest enables identity's admin seed or hardcodes its password.
 
 Rule (OpenSpec secure-seller-analytics-and-admin-seed, admin-bootstrap): deployment
 manifests SHALL NOT set SEED_ADMIN_ENABLED to a truthy value and SHALL NOT contain a

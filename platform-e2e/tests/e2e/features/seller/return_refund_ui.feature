@@ -3,7 +3,7 @@ Feature: The seller handles returns and sees the refund the payment applied
   The seller approves, rejects and refunds an order's returns from the order page and sees what the
   payment actually applied; the buyer follows the return without a refund control.
   (payment-refund-model / seller-return-refund-ui)
-  Written from the spec ahead of the code (red-first). The scenario that stops team-payment is
+  Written from the spec ahead of the code (red-first). The scenario that stops payment is
   tagged destructive (serial lane only).
 
   Scenario: The seller refunds an approved return and it reads refunded
@@ -23,7 +23,7 @@ Feature: The seller handles returns and sees the refund the payment applied
     Then the return "R1" reads "Đã hoàn tiền" on the buyer's page
     And the buyer's page has no "Hoàn tiền" button
 
-  # @destructive: stops team-payment. Serial lane only.
+  # @destructive: stops payment. Serial lane only.
   @destructive
   Scenario: A refunded return shows processing until the payment applies it
     Given a seller with a listing whose order pays 500000
@@ -31,12 +31,12 @@ Feature: The seller handles returns and sees the refund the payment applied
     And "b1" requests the return "R1" of 200000
     And the seller approves the return "R1"
     And the seller opens the returns tab of the order
-    When team-payment is stopped
+    When payment is stopped
     And the seller clicks "Hoàn tiền" on the return "R1" and confirms
     Then the return "R1" reads "Đã hoàn tiền" and offers the actions ""
     And the return "R1" shows the refund state "Đang xử lý hoàn tiền"
     And the payment summary says the payment could not be loaded
-    When team-payment is started again
+    When payment is started again
     And the page is reloaded until the return "R1" shows the refund state "Đã hoàn 200.000₫"
     Then the payment summary reads "200.000₫" refunded of "500.000₫"
 

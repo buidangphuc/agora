@@ -200,7 +200,7 @@ def two_columns(world: World) -> None:
 @given("a voucher has been seeded via the gateway")
 def voucher_seeded(world: World) -> None:
     sf = world.service_factory
-    # Platform vouchers need the `admin` scope; use the seeded admin (team-identity
+    # Platform vouchers need the `admin` scope; use the seeded admin (the identity service
     # EnsureAdmin). Token only — the scenario's own session/cookie is left untouched.
     admin = get_test_data_manager().get_user_by_role("admin")
     token = sf.auth.login(admin.username, admin.password)

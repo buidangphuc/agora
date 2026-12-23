@@ -1,14 +1,14 @@
 """Black-box access to the service-only flash-stock hold RPCs (change promotion-flash-stock-hold).
 
 `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` are not routed by the
-gateway and team-promotion publishes no host port, so they are driven with `grpcurl` from a
-throwaway container on the stack network against `team-promotion-svc:50061`, with the
+gateway and promotion publishes no host port, so they are driven with `grpcurl` from a
+throwaway container on the stack network against `promotion:50061`, with the
 `x-principal-*` headers the interceptor reads.
 
 Names come from the environment with the compose defaults (see `plp_stack`):
 
     STACK_NETWORK                   docker network of the stack (default agora_default)
-    FLASH_HOLD_PROMOTION_ADDR       gRPC address on that network (default team-promotion-svc:50061)
+    FLASH_HOLD_PROMOTION_ADDR       gRPC address on that network (default promotion:50061)
     FLASH_HOLD_GRPCURL_IMAGE        default fullstorydev/grpcurl:latest
     FLASH_HOLD_PROTO_DIR            proto root holding platform/promotion/v1/promotion.proto
                                     (default contracts of this checkout)
@@ -45,7 +45,7 @@ PRINCIPALS: dict[str, tuple[str, str, str]] = {
 
 
 def promotion_addr() -> str:
-    return os.getenv("FLASH_HOLD_PROMOTION_ADDR", "team-promotion-svc:50061")
+    return os.getenv("FLASH_HOLD_PROMOTION_ADDR", "promotion:50061")
 
 
 def grpcurl_image() -> str:

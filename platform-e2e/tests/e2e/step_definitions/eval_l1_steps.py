@@ -32,7 +32,7 @@ def history_empty(l1: L1State) -> None:
     assert st.count("eval_l1_runs") == 0
 
 
-@when("the L1 suite runs in team-ai with a fresh commit and suite name against team-eval")
+@when("the L1 suite runs in team-ai with a fresh commit and suite name against eval")
 def run_suite(l1: L1State) -> None:
     l1.commit = sp.unique("e2e-commit")
     l1.suite = sp.unique("e2e-l1")
@@ -45,7 +45,7 @@ def exit_code(l1: L1State) -> None:
     assert l1.run.returncode in (0, 1), f"run_eval exit {l1.run.returncode}: {l1.run.stderr[-600:]}"
 
 
-@then("team-eval stores exactly one run for that commit and suite")
+@then("eval stores exactly one run for that commit and suite")
 def one_run(l1: L1State) -> None:
     ids = st.wait_until(
         lambda: st.rows(

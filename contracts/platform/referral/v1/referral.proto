@@ -15,11 +15,11 @@ service ReferralService {
   rpc GetMyReferral(GetMyReferralRequest) returns (GetMyReferralResponse);
   // Redeem someone else's referral code (called by the invited user). Refused
   // with FAILED_PRECONDITION for an account older than
-  // REFERRAL_REDEEM_MAX_ACCOUNT_AGE (default 168h, configured in team-referral),
+  // REFERRAL_REDEEM_MAX_ACCOUNT_AGE (default 168h, configured in referral),
   // an account with a completed order, a second redeem or a self-referral; it
   // credits nothing immediately. Principal-only: there is no user id field.
   // "No completed order" is decided from the order.events/OrderCompleted facts
-  // team-referral consumes itself; it does not call HasCompletedOrder.
+  // referral consumes itself; it does not call HasCompletedOrder.
   rpc RedeemReferral(RedeemReferralRequest) returns (RedeemReferralResponse);
   rpc ListReferralRewards(ListReferralRewardsRequest) returns (ListReferralRewardsResponse);
 }

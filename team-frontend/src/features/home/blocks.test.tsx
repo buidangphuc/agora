@@ -175,7 +175,7 @@ describe("hidden blocks", () => {
 
   it("RecentlyViewedRow survives a listing-service outage (hides, never throws)", async () => {
     getRecentlyViewed.mockResolvedValue(["a", "b"]);
-    getListing.mockRejectedValue(new Error("team-domain down"));
+    getListing.mockRejectedValue(new Error("listing down"));
     expect(await RecentlyViewedRow({})).toBeNull();
   });
 

@@ -1,5 +1,5 @@
 /**
- * Server-only gateway module for team-notification (NotificationService),
+ * Server-only gateway module for notification (NotificationService),
  * reached — like every other domain — ONLY through the gateway (ARCHITECTURE
  * Rule 1). A per-request client is built from the caller's httpOnly `session`
  * cookie, mirroring promotion.ts. No business logic lives here: this module

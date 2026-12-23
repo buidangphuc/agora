@@ -68,7 +68,7 @@ def registered(egw, role, name):
     s.register(egw, name, role)
 
 
-@given("team-eval is stopped")
+@given("eval is stopped")
 def stop_eval(egw):
     eg.stop_container(egw, eg.eval_container())
 

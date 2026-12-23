@@ -8,7 +8,7 @@ arrive late, twice or out of order, returns it on search hits and lets a buyer r
 
 ### Requirement: Stock changes reach search results
 
-`team-search` SHALL apply every `ListingStockChanged` envelope on `listing.events` to the listing's document in its
+`search` SHALL apply every `ListingStockChanged` envelope on `listing.events` to the listing's document in its
 read-model, and SHALL take `Listing.stock` from every `ListingChanged` it applies. `SearchListings` (in every search
 mode) and `RunSavedSearch` SHALL return the listing's current read-model stock on each `SearchHit.stock`. When the
 read-model holds no stock for a listing (a document indexed before stock was projected and not yet replayed),
@@ -67,7 +67,7 @@ parked on the dead-letter topic (`listing.events.dlq`) at once without retries; 
 
 - **WHEN** a `ListingStockChanged` with an empty `listing_id` is published to `listing.events`
 - **THEN** within 10 seconds that record appears on `listing.events.dlq` and no document changes
-- **VERIFIED BY**: team-search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` (empty listing_id is permanent); team-search `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry` (a permanent error is parked on the DLQ without retry)
+- **VERIFIED BY**: `search` `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` (empty listing_id is permanent); `search` `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry` (a permanent error is parked on the DLQ without retry)
 
 ### Requirement: A listing update keeps newer stock
 
@@ -132,7 +132,7 @@ document for the id, holds a tombstone, or holds no projected stock; a stock of 
 with no ids, more than 10 ids or any empty id SHALL fail with `INVALID_ARGUMENT` before the index is read. The caller
 SHALL be a principal of type `service` (go-sdk `auth.PrincipalType`, carried in `x-principal-type`) holding scope
 `search:read`; scope alone is not enough because the gateway grants `search:read` to anonymous callers (anonymous callers
-get `UNAUTHENTICATED`, user principals `PERMISSION_DENIED`). The RPC SHALL NOT be routed by `team-gateway`. The index read
+get `UNAUTHENTICATED`, user principals `PERMISSION_DENIED`). The RPC SHALL NOT be routed by `gateway`. The index read
 SHALL have a server-side deadline of 200 ms; when the index cannot be read or the deadline passes the call SHALL fail
 with `UNAVAILABLE` and SHALL NOT return partial entries. The call SHALL NOT log listing ids, only their count. A 10-id
 call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the OpenSearch overlay).
@@ -199,7 +199,7 @@ call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the
 #### Scenario: The gateway does not expose the lookup
 
 - **WHEN** a client sends an HTTP request to the gateway for any path derived from `SearchService/GetListingStock`
-- **THEN** the gateway answers HTTP `404` or `501` (unimplemented) (observed at the gateway's HTTP response), and `team-search` records no `GetListingStock` call
+- **THEN** the gateway answers HTTP `404` or `501` (unimplemented) (observed at the gateway's HTTP response), and `search` records no `GetListingStock` call
 
 #### Scenario: An unreachable index fails the call
 
@@ -218,7 +218,7 @@ call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the
 #### Scenario: Requested ids are not logged
 
 - **WHEN** a service calls `GetListingStock` with ids `[A, B]`
-- **THEN** the captured `team-search` log lines for that call contain the id count 2 and neither id value
+- **THEN** the captured `search` log lines for that call contain the id count 2 and neither id value
 - **VERIFIED BY**: `contexts/catalog/search/internal/rpc/listing_stock_test.go` `TestGetListingStockLogsCountOnly`
 
 #### Scenario: A 10-id lookup is fast

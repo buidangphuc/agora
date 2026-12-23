@@ -60,7 +60,7 @@ The card SHALL show the text "Chưa đủ dữ liệu để dự báo" and no nu
 The card SHALL show the text "Dự báo tạm thời không khả dụng" and no numbers for a listing whose `GetDemandForecast` call failed, including code `Unavailable`, and a forecast failure SHALL NOT change the status or content of the funnel and revenue blocks.
 
 #### Scenario: Store unavailable
-- **WHEN** team-analytics cannot read the forecast store and `GetDemandForecast` returns `Unavailable` for every listing
+- **WHEN** `analytics` cannot read the forecast store and `GetDemandForecast` returns `Unavailable` for every listing
 - **THEN** every listing section reads "Dự báo tạm thời không khả dụng", no forecast number is shown, and the page responds 200
 - **VERIFIED BY**: `team-frontend-seller/src/features/seller/ForecastCard.test.tsx` `Store unavailable: a rejected call shows the error text and no numbers`
 

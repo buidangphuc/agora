@@ -1,4 +1,4 @@
-"""Fixture Parquet inputs written with pyarrow, in the warehouse schemas (team-analytics warehouse.go)."""
+"""Fixture Parquet inputs written with pyarrow, in the warehouse schemas (analytics warehouse.go)."""
 
 from __future__ import annotations
 

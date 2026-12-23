@@ -1,7 +1,7 @@
 # seller-fee-charge Specification
 
 ## Purpose
-Defines how team-payment debits a seller fee once per reference from the seller's withdrawable balance, rejects invalid requests before any write, and accepts fee charges only from a service principal.
+Defines how `payment` debits a seller fee once per reference from the seller's withdrawable balance, rejects invalid requests before any write, and accepts fee charges only from a service principal.
 
 ## Requirements
 
@@ -115,7 +115,7 @@ than 0, `reference_id` is empty or longer than 64 characters, or `kind` is `SELL
 ### Requirement: Only a service principal may charge a seller fee
 
 `ChargeSellerFee` SHALL be callable only by a principal of type `service`. A user principal (seller, buyer or admin) and
-an anonymous caller SHALL be refused, and `team-gateway` SHALL NOT route the RPC.
+an anonymous caller SHALL be refused, and `gateway` SHALL NOT route the RPC.
 
 #### Scenario: A seller cannot charge a fee
 
@@ -174,9 +174,9 @@ reference rules of every other ledger type. The reserved `AD_SPEND` type SHALL N
 
 ### Requirement: A charge above any balance tells whether a reference is booked
 
-`ChargeSellerFee` SHALL check the reference before the balance, under the per-seller ledger lock. A call with an amount no wallet can hold SHALL therefore return `ALREADY_EXISTS` when `reference_id` is booked with another amount and `FAILED_PRECONDITION` when it is free, and SHALL write nothing in either case. team-promotion relies on this to learn the outcome of its own earlier charge.
+`ChargeSellerFee` SHALL check the reference before the balance, under the per-seller ledger lock. A call with an amount no wallet can hold SHALL therefore return `ALREADY_EXISTS` when `reference_id` is booked with another amount and `FAILED_PRECONDITION` when it is free, and SHALL write nothing in either case. `promotion` relies on this to learn the outcome of its own earlier charge.
 
 #### Scenario: An unpayable amount is rejected and tells a booked reference from a free one
 - **WHEN** a service principal charges the largest 64-bit amount on a free `reference_id`, then books 199000 on it, then repeats the first call
 - **THEN** the first call is rejected with `FAILED_PRECONDITION`, the last with `ALREADY_EXISTS`, and the seller has exactly one `SUBSCRIPTION_FEE` entry of -199000
-- **VERIFIED BY**: team-payment `internal/rpc` `TestChargeSellerFeeUnpayableAmountTellsWhetherBooked`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestChargeSellerFeeUnpayableAmountTellsWhetherBooked`

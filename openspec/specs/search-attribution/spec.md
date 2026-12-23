@@ -7,7 +7,7 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 
 ### Requirement: Every search response carries a fresh request id
 
-`team-search` SHALL set `request_id` on every successful `SearchListingsResponse` and `RunSavedSearchResponse` to a newly generated UUID v4 rendered as 32 lowercase hex characters, one per call, independent of the query, the caller and the page.
+`search` SHALL set `request_id` on every successful `SearchListingsResponse` and `RunSavedSearchResponse` to a newly generated UUID v4 rendered as 32 lowercase hex characters, one per call, independent of the query, the caller and the page.
 
 #### Scenario: A search returns a request id
 - **WHEN** a client calls `SearchListings` with query "laptop"
@@ -31,7 +31,7 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 #### Scenario: A failed search returns no request id
 - **WHEN** the index is unavailable and `SearchListings` fails with an error status
 - **THEN** the call returns the error status and no response body
-- **VERIFIED BY**: team-search `internal/rpc` `TestSearchAttributionFailedSearchReturnsNoResponse`
+- **VERIFIED BY**: `search` `internal/rpc` `TestSearchAttributionFailedSearchReturnsNoResponse`
 
 #### Scenario: A saved search of another user is rejected
 - **WHEN** a user calls `RunSavedSearch` for a saved search owned by another user
@@ -44,7 +44,7 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 
 ### Requirement: model_version names the retrieval path that ran
 
-`team-search` SHALL set `model_version` on `SearchListingsResponse` and `RunSavedSearchResponse` to `<mode>[+rerank]@<SEARCH_RANKER_VERSION>`, where `<mode>` is `lexical`, `semantic` or `hybrid` and names the path that produced the returned hits, `+rerank` is present only when `<mode>` is `hybrid` and the cross-encoder reordered the hits (a page served by lexical, semantic or a fallback never carries `+rerank`), and `SEARCH_RANKER_VERSION` is read from the environment with default `v1`. `engine.Execute` SHALL report this mode to the handler instead of only a fallback flag.
+`search` SHALL set `model_version` on `SearchListingsResponse` and `RunSavedSearchResponse` to `<mode>[+rerank]@<SEARCH_RANKER_VERSION>`, where `<mode>` is `lexical`, `semantic` or `hybrid` and names the path that produced the returned hits, `+rerank` is present only when `<mode>` is `hybrid` and the cross-encoder reordered the hits (a page served by lexical, semantic or a fallback never carries `+rerank`), and `SEARCH_RANKER_VERSION` is read from the environment with default `v1`. `engine.Execute` SHALL report this mode to the handler instead of only a fallback flag.
 
 #### Scenario: A hybrid search reports hybrid
 - **WHEN** a client searches with `search_mode` hybrid, a non-empty query, sort relevance and page 1, and both legs succeed
@@ -102,12 +102,12 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 - **VERIFIED BY**: `contexts/catalog/search/internal/rpc/attribution_test.go` `TestSearchAttributionModelVersionPerPath`
 
 #### Scenario: The ranker version comes from the environment
-- **WHEN** team-search starts with `SEARCH_RANKER_VERSION=v2` and a client runs a lexical search
+- **WHEN** `search` starts with `SEARCH_RANKER_VERSION=v2` and a client runs a lexical search
 - **THEN** `model_version` equals `lexical@v2`
-- **VERIFIED BY**: team-search `internal/config` `TestSearchRankerVersionComesFromEnvironment`
+- **VERIFIED BY**: `search` `internal/config` `TestSearchRankerVersionComesFromEnvironment`
 
 #### Scenario: An unset ranker version defaults to v1
-- **WHEN** team-search starts without `SEARCH_RANKER_VERSION`
+- **WHEN** `search` starts without `SEARCH_RANKER_VERSION`
 - **THEN** `model_version` ends with `@v1`
 - **VERIFIED BY**: `contexts/catalog/search/internal/config/ranker_version_test.go` `TestSearchRankerVersionDefaultsToV1`
 
@@ -119,7 +119,7 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 #### Scenario: The engine is not configured
 - **WHEN** the handler has no retrieval engine and falls back to the plain index search
 - **THEN** `model_version` equals `lexical@v1`
-- **VERIFIED BY**: team-search `internal/rpc` `TestSearchAttributionModelVersionPerPath`
+- **VERIFIED BY**: `search` `internal/rpc` `TestSearchAttributionModelVersionPerPath`
 
 ### Requirement: team-ai search fills the same attribution fields
 
@@ -185,7 +185,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 
 ### Requirement: Analytics reports search performance per model version
 
-`team-analytics` SHALL provide a `SearchPerformance` repository query, mirroring `RecommendationPerformance`, that for placement `search_results` returns per `model_version` the distinct impression ids, item impressions, clicks, add-to-carts and purchases, using the same join on `impression_id` and `listing_id`, the same one-impression-per-click credit rule and the same attribution window. The admin-only RPC `GetSearchPerformance` SHALL return `window_hours` (0 in the request resolves to 24, maximum 168), `attribution_window_hours` equal to the value `GetRecommendationPerformance` reports, and one `RecommendationPerformanceRow` per `model_version` with `placement_id` equal to `search_results`, `model_version`, `impressions`, `item_impressions`, `clicks`, `add_to_carts`, `purchases`, `ctr` (clicks divided by item impressions) and `conversion_rate` (purchases divided by clicks whose attribution window has closed, as in RecommendationPerformance).
+`analytics` SHALL provide a `SearchPerformance` repository query, mirroring `RecommendationPerformance`, that for placement `search_results` returns per `model_version` the distinct impression ids, item impressions, clicks, add-to-carts and purchases, using the same join on `impression_id` and `listing_id`, the same one-impression-per-click credit rule and the same attribution window. The admin-only RPC `GetSearchPerformance` SHALL return `window_hours` (0 in the request resolves to 24, maximum 168), `attribution_window_hours` equal to the value `GetRecommendationPerformance` reports, and one `RecommendationPerformanceRow` per `model_version` with `placement_id` equal to `search_results`, `model_version`, `impressions`, `item_impressions`, `clicks`, `add_to_carts`, `purchases`, `ctr` (clicks divided by item impressions) and `conversion_rate` (purchases divided by clicks whose attribution window has closed, as in RecommendationPerformance).
 
 #### Scenario: CTR per model version
 - **GIVEN** 10 item impressions and 2 clicks with `impression_id` A, placement `search_results`, `model_version` `hybrid@v1`, and 10 item impressions and 1 click with `impression_id` B, `model_version` `lexical@v1`
@@ -206,7 +206,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: A click before its impression is not credited
 - **WHEN** a click event has `occurred_at` earlier than the matching impression
 - **THEN** the click adds to no row
-- **VERIFIED BY**: team-analytics `internal/query` `TestSearchPerformance_ClickBeforeImpressionIsNotCredited`
+- **VERIFIED BY**: `analytics` `internal/query` `TestSearchPerformance_ClickBeforeImpressionIsNotCredited`
 
 #### Scenario: A reused impression id under another model is separate
 - **WHEN** the same `impression_id` appears with two different `model_version` values
@@ -222,7 +222,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 - **GIVEN** 10 item impressions and 4 clicks of `hybrid@v1` whose attribution window has closed, and 2 PAID order lines of those clickers on the clicked listings
 - **WHEN** an admin calls `GetSearchPerformance`
 - **THEN** the `hybrid@v1` row has `placement_id` `search_results`, `clicks` 4, `purchases` 2, `ctr` 0.4, `conversion_rate` 0.5, and the response `attribution_window_hours` equals the value `GetRecommendationPerformance` returns
-- **VERIFIED BY**: team-analytics `internal/query` `TestSearchPerformance_RowFieldsAndAttributionWindow`
+- **VERIFIED BY**: `analytics` `internal/query` `TestSearchPerformance_RowFieldsAndAttributionWindow`
 
 #### Scenario: A zero window resolves to 24 hours
 - **WHEN** an admin calls `GetSearchPerformance` with `window_hours` 0
@@ -232,17 +232,17 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: An admin through the gateway receives search_results rows
 - **WHEN** an admin calls `GetSearchPerformance` through the gateway after search impressions exist
 - **THEN** every returned row has `placement_id` equal to `search_results`
-- **VERIFIED BY**: team-analytics `internal/rpc` `TestGetSearchPerformanceRowsArePlacementSearchResults`; e2e `search/search_attribution.feature`
+- **VERIFIED BY**: `analytics` `internal/rpc` `TestGetSearchPerformanceRowsArePlacementSearchResults`; e2e `search/search_attribution.feature`
 
-#### Scenario: window_hours 169 is rejected by team-analytics
+#### Scenario: window_hours 169 is rejected by analytics
 - **WHEN** an admin calls `GetSearchPerformance` with `window_hours` 169
-- **THEN** team-analytics fails the call with `INVALID_ARGUMENT`
-- **VERIFIED BY**: team-analytics `internal/rpc` `TestGetSearchPerformanceRejectsWindowOver168`; e2e `search/search_attribution.feature`
+- **THEN** `analytics` fails the call with `INVALID_ARGUMENT`
+- **VERIFIED BY**: `analytics` `internal/rpc` `TestGetSearchPerformanceRejectsWindowOver168`; e2e `search/search_attribution.feature`
 
 #### Scenario: An empty window returns no rows
 - **WHEN** an admin calls the RPC over a window with no search impressions
 - **THEN** the response has zero rows and no error
-- **VERIFIED BY**: team-analytics `internal/query` `TestSearchPerformance_EmptyWindowReturnsNoRows`
+- **VERIFIED BY**: `analytics` `internal/query` `TestSearchPerformance_EmptyWindowReturnsNoRows`
 
 #### Scenario: window_hours out of range is rejected
 - **WHEN** an admin calls the RPC with `window_hours` greater than 168
@@ -252,7 +252,7 @@ The `/search` page SHALL pass `SearchListingsResponse.request_id` of the respons
 #### Scenario: The window boundary is inclusive
 - **WHEN** an admin calls the RPC with `window_hours` 168 and an impression occurred exactly 168 hours earlier
 - **THEN** that impression counts
-- **VERIFIED BY**: team-analytics `internal/query` `TestSearchPerformance_WindowBoundaryIsInclusive`
+- **VERIFIED BY**: `analytics` `internal/query` `TestSearchPerformance_WindowBoundaryIsInclusive`
 
 #### Scenario: A non-admin is denied
 - **WHEN** a seller or buyer principal calls the search performance RPC

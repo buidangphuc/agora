@@ -24,22 +24,22 @@ seen.
 
 | Context | Units (subdomain kind) | Data owned |
 |---|---|---|
-| Identity & Trust | `team-identity` (generic), `team-verification` (supporting) | `identity_db`: users, sessions, consents, addresses, login history, handoff codes. `verification_db`: KYC submissions, documents and upload grants, plus the encrypted KYC bucket |
-| Catalog & Discovery | `team-domain`, `team-search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
+| Identity & Trust | `identity` (generic), `verification` (supporting) | `identity_db`: users, sessions, consents, addresses, login history, handoff codes. `verification_db`: KYC submissions, documents and upload grants, plus the encrypted KYC bucket |
+| Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
 | Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
-| Payment | `team-payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
-| Promotion & Growth | `team-promotion`, `team-referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
-| Community | `team-engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
-| Messaging | `team-chat`, `team-notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
-| AI | `team-ai`, `team-eval`, `platform-modelserve`, `platform-langfuse`, `platform-finetune`, `platform-recsys`, `platform-featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
-| Analytics | `team-analytics`, `platform-forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
+| Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
+| Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
+| Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
+| Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
+| AI | `team-ai`, `eval`, `platform-modelserve`, `platform-langfuse`, `platform-finetune`, `platform-recsys`, `platform-featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
+| Analytics | `analytics`, `platform-forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
 | Audit | `audit` (generic) | `audit_db`: audit events |
 
-Outside the contexts: `team-gateway` (edge), the three `team-frontend*` apps (delivery), and `platform-core`,
+Outside the contexts: `gateway` (edge), the three `team-frontend*` apps (delivery), and `platform-core`,
 `platform-gitops`, `platform-e2e`, `fe-platform` (shared contract and tooling).
 
 No service call or event connects Engagement with Messaging, or Analytics with AI, so they are separate contexts. Analytics
-and AI are still linked by a batch file export: `platform-featurestore` reads the Parquet files that `team-analytics` writes to the
+and AI are still linked by a batch file export: `platform-featurestore` reads the Parquet files that `analytics` writes to the
 shared `analytics_data` volume and builds the datasets `platform-recsys` trains on.
 
 ## Synchronous calls
@@ -114,8 +114,8 @@ One side is missing for these event types:
 
 ## Known weak spots
 
-- `team-engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
-- `team-promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
-- `team-verification` has no direct call to or from `team-identity`; the grouping is by language.
-- Share links live in `team-referral` ([ADR-0022](ADR/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.
+- `engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
+- `promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
+- `verification` has no direct call to or from `identity`; the grouping is by language.
+- Share links live in `referral` ([ADR-0022](ADR/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.
 - `chat.proto` carries both buyer-seller chat and AI token streaming, which the gateway routes to `team-ai`.

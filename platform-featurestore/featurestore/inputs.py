@@ -49,13 +49,13 @@ def _require_buyer_column(path: Path) -> None:
     """order_facts must carry buyer_id (order-facts-buyer); fail loudly instead of computing zeros."""
     if "buyer_id" not in pq.read_schema(path).names:
         raise ConfigError(
-            f"{path.name} has no buyer_id column (written by an older team-analytics); "
-            "wait for the next export cycle after team-analytics is upgraded"
+            f"{path.name} has no buyer_id column (written by an older analytics); "
+            "wait for the next export cycle after analytics is upgraded"
         )
 
 
 def listings_file(input_dir: Path) -> Path | None:
-    """The listing export, or None when team-analytics has not written one (an older exporter)."""
+    """The listing export, or None when analytics has not written one (an older exporter)."""
     p = input_dir / LISTINGS_FILE
     return p if p.exists() else None
 
@@ -66,8 +66,8 @@ def _require_listing_columns(path: Path) -> None:
     for col in ("category_id", "price"):
         if col not in names:
             raise ConfigError(
-                f"{path.name} has no {col} column (written by an older team-analytics); "
-                "wait for the next export cycle after team-analytics is upgraded"
+                f"{path.name} has no {col} column (written by an older analytics); "
+                "wait for the next export cycle after analytics is upgraded"
             )
 
 

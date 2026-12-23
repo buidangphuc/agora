@@ -87,11 +87,11 @@ func collectCites(t *testing.T, root string) []cite {
 			rel = filepath.ToSlash(rel)
 			for _, line := range strings.Split(string(b), "\n") {
 				for {
-					i := strings.Index(line, "team-promotion")
+					i := strings.Index(line, "promotion")
 					if i < 0 {
 						break
 					}
-					seg := line[i+len("team-promotion"):]
+					seg := line[i+len("promotion"):]
 					if j := strings.Index(seg, "team-"); j >= 0 {
 						seg = seg[:j]
 					}
@@ -101,7 +101,7 @@ func collectCites(t *testing.T, root string) []cite {
 					for _, m := range pairRe.FindAllStringSubmatch(seg, -1) {
 						out = append(out, cite{pkg: m[1], name: m[2], source: rel})
 					}
-					line = line[i+len("team-promotion"):]
+					line = line[i+len("promotion"):]
 				}
 			}
 			return nil
@@ -157,7 +157,7 @@ func TestSpecCitedTestsExist(t *testing.T) {
 	defs := definedTests(t)
 	cites := collectCites(t, root)
 	if len(cites) == 0 {
-		t.Fatal("no team-promotion citations found under openspec: the scan is broken")
+		t.Fatal("no promotion citations found under openspec: the scan is broken")
 	}
 	var missing []string
 	for _, c := range cites {

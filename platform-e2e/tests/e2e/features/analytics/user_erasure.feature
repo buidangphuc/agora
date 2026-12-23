@@ -1,13 +1,13 @@
 @analytics @integration
 Feature: A UserErased event purges the user from the analytics warehouse
-  team-analytics consumes `identity.events` in its own consumer group and, for a
+  analytics consumes `identity.events` in its own consumer group and, for a
   `platform.identity.v1.UserErased`, re-keys the user's rows in tracking_events, order_facts,
   engagement_facts and listing_sellers to a random `erased:<32 hex>` pseudonym, deletes favourite and
   follow facts, and keeps a keyed tombstone so late events are re-keyed on ingest. Poison records go to
   `identity.events.analytics.dlq`. Users are real registered accounts; rows are seeded through the
   gateway and observed in read-only copies of the DuckDB warehouse, the broker and the gateway's
   GetSellerFunnel RPC (GetPlatformOrderSummary is not routed by the gateway, so GMV is computed from order_facts). The consumer group defaults to
-  team-analytics.erasure (ANALYTICS_ERASURE_GROUP overrides it).
+  analytics.erasure (ANALYTICS_ERASURE_GROUP overrides it).
   (analytics-user-erasure / analytics-warehouse-erasure)
 
   Scenario: AUE-1 A UserErased event purges the user

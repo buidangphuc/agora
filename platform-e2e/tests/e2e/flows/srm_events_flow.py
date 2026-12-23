@@ -7,12 +7,12 @@ What the search scenarios need from Kafka and OpenSearch, with no vendored stubs
   listing id, and a raw re-publish of a record already on the topic (a redelivery);
 * a reader of the records on `listing.events` for one listing (type, `occurred_at`, change type,
   partition/offset) so a scenario can derive times from the REAL domain events;
-* `wait_consumed`: the committed offset of the `team-search-indexer` group passing a record;
+* `wait_consumed`: the committed offset of the `search.indexer` group passing a record;
 * a reader of `search-indexer.listing.events.dlq`;
 * a reader of one OpenSearch `_doc` (the tombstone / "no document" observations).
 
 Names come from the environment with the local compose defaults: `KAFKA_BROKERS`
-(localhost:19092), `SRM_INDEXER_GROUP` (team-search-indexer), `SRM_OPENSEARCH_URL`
+(localhost:19092), `SRM_INDEXER_GROUP` (search.indexer), `SRM_OPENSEARCH_URL`
 (http://localhost:9200), `SRM_OPENSEARCH_INDEX` (listings). confluent-kafka is imported lazily.
 """
 
@@ -47,7 +47,7 @@ def brokers() -> str:
 
 
 def indexer_group() -> str:
-    return os.getenv("SRM_INDEXER_GROUP", "team-search-indexer")
+    return os.getenv("SRM_INDEXER_GROUP", "search.indexer")
 
 
 def opensearch_url() -> str:

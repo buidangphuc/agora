@@ -39,7 +39,7 @@ empty or non-current version SHALL fail `INVALID_ARGUMENT` and create no user, s
 
 ### Requirement: Legal versions are configured and validated at boot
 
-team-identity SHALL read `LEGAL_TERMS_VERSIONS` and `PRIVACY_POLICY_VERSIONS` as comma lists (first = current), and
+`identity` SHALL read `LEGAL_TERMS_VERSIONS` and `PRIVACY_POLICY_VERSIONS` as comma lists (first = current), and
 SHALL refuse to boot when either has no non-empty entry.
 
 #### Scenario: Boot fails without a configured version
@@ -123,8 +123,8 @@ insertion order, newest first), paged by `PageRequest` with default size 20 and 
 
 ### Requirement: The consent ledger is append-only and reachable at the edge
 
-No RPC SHALL update or delete a consent row. team-gateway SHALL forward `PrivacyService.RecordConsent` and
-`ListMyConsents` to team-identity for signed-in users and SHALL reject anonymous calls to either RPC with `UNAUTHENTICATED`.
+No RPC SHALL update or delete a consent row. `gateway` SHALL forward `PrivacyService.RecordConsent` and
+`ListMyConsents` to `identity` for signed-in users and SHALL reject anonymous calls to either RPC with `UNAUTHENTICATED`.
 
 #### Scenario: Consent is reachable through the gateway
 - **WHEN** a signed-in user calls `PrivacyService/RecordConsent` then `ListMyConsents` through the gateway
@@ -133,5 +133,5 @@ No RPC SHALL update or delete a consent row. team-gateway SHALL forward `Privacy
 
 #### Scenario: Anonymous edge call is refused
 - **WHEN** a caller without a bearer token calls `PrivacyService/RecordConsent` through the gateway
-- **THEN** the response is `UNAUTHENTICATED` and team-identity receives 0 calls
+- **THEN** the response is `UNAUTHENTICATED` and `identity` receives 0 calls
 - **VERIFIED BY**: `edge/gateway/internal/edge/privacy_test.go` `TestPrivacyForwarderAnonymousRecordConsentRefused`

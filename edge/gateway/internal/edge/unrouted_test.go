@@ -290,7 +290,7 @@ func TestConsentLookupIsNotRoutedForSpoofedServicePrincipals(t *testing.T) {
 			t.Fatal(err)
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("x-principal-id", "service-team-eval")
+		req.Header.Set("x-principal-id", "service-eval")
 		req.Header.Set("x-principal-type", "service")
 		req.Header.Set("x-principal-scopes", "identity.read")
 		if auth != "" {

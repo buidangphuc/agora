@@ -25,7 +25,7 @@ const (
 	reasonListingCap = "PLAN_LISTING_LIMIT"
 	msgFeaturedCap   = "featured listings limit of the current plan exceeded"
 	reasonFeatured   = "PLAN_FEATURED_LIMIT"
-	errorDomain      = "team-domain"
+	errorDomain      = "listing"
 	msgReusedID      = "reservation_id already used for a different listing, variant or quantity"
 )
 

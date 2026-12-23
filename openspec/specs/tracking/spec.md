@@ -100,17 +100,17 @@ and SHALL bound each publish by `TRACK_PUBLISH_TIMEOUT` (default 2 seconds).
 
 - **WHEN** the buyer performs a tracked action (view, click, or add-to-cart) while the broker is unavailable
 - **THEN** the browsing action completes normally and no user-visible error is shown
-- **VERIFIED BY**: team-gateway `internal/edge` `TestTrackAcceptsBeaconWhenPublishFails`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestTrackAcceptsBeaconWhenPublishFails`
 
 #### Scenario: A stuck broker does not hold the browser request
 
 - **WHEN** the broker accepts the connection but never acknowledges a record
 - **THEN** the beacon is answered 202 within `TRACK_PUBLISH_TIMEOUT` plus 1 s
-- **VERIFIED BY**: team-gateway `internal/edge` `TestTrackPublishIsBoundedByTimeout`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestTrackPublishIsBoundedByTimeout`
 
 ### Requirement: A consumer sinks tracking events from analytics.events into the warehouse
 
-The system SHALL provide a `team-analytics` worker that consumes the Kafka topic `analytics.events`
+The system SHALL provide a `analytics` worker that consumes the Kafka topic `analytics.events`
 with a consumer group, unmarshals each `platform.events.v1.EventEnvelope` whose
 `type = "platform.analytics.v1.TrackingEvent"` into a `TrackingEvent`, and appends it to the
 analytics warehouse. Envelopes of any other `type` SHALL be skipped without error, and the worker
@@ -151,19 +151,19 @@ committed only after a successful write or after the batch is parked on `KAFKA_D
 
 - **WHEN** a burst of tracking events arrives on `analytics.events`
 - **THEN** the batch handler returns nil only after the writer holds the tracking rows of the batch, and returns the writer's error unchanged when a write fails, so the SDK does not commit a batch that was neither written nor parked (the broker-side commit is proven by "A batch that cannot be written is parked, not dropped" and "A 1000-event burst is written at 100 events/s or faster")
-- **VERIFIED BY**: team-analytics `internal/events` `TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges`
+- **VERIFIED BY**: `analytics` `internal/events` `TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges`
 
 #### Scenario: A batch that cannot be written is parked, not dropped
 
 - **WHEN** the warehouse write of a batch keeps failing until its retry budget is spent
 - **THEN** every record of the batch is on `KAFKA_DLQ_TOPIC` with its original key and value (`ga_client_id` blanked when the record has no analytics consent) before its offset is committed, and the next batch is processed
-- **VERIFIED BY**: team-analytics `internal/app` `TestPoisonBatchIsDeadLetteredWithinTheRetryBudget`
+- **VERIFIED BY**: `analytics` `internal/app` `TestPoisonBatchIsDeadLetteredWithinTheRetryBudget`
 
 #### Scenario: A 1000-event burst is written at 100 events/s or faster
 
 - **WHEN** 1000 tracking events are produced to `analytics.events` on a Redpanda broker in one burst and the consumer runs on a DuckDB file in a temporary directory with the default `BATCH_MAX_SIZE` (500) and `BATCH_FLUSH_INTERVAL_SECONDS` (2)
 - **THEN** the warehouse holds 1000 tracking rows within 10 s of the first produce (at least 100 events/s) and the group offset on `analytics.events` equals the produced end offset
-- **VERIFIED BY**: team-analytics `internal/app` `TestBurstOf1000EventsIsWrittenAtOrAbove100PerSecond`
+- **VERIFIED BY**: `analytics` `internal/app` `TestBurstOf1000EventsIsWrittenAtOrAbove100PerSecond`
 
 ### Requirement: Client data layer
 The frontend SHALL push GA4 ecommerce events to `window.dataLayer`, SHALL push `{ ecommerce: null }` before every ecommerce push, and SHALL NOT throw into UI components or during SSR.

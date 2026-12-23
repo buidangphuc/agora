@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	consumerService = "team-analytics"
-	relayService    = "team-analytics-ga4-relay"
+	consumerService = "analytics"
+	relayService    = "analytics-ga4-relay"
 	closeGrace      = 2 * time.Second
 	purgeInterval   = time.Hour
 )

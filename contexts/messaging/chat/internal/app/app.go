@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	serviceName          = "team-chat"
+	serviceName          = "chat"
 	publishedRetention   = 7 * 24 * time.Hour
 	defaultPurgeInterval = time.Hour
 	closeGrace           = 2 * time.Second
@@ -145,7 +145,7 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		s.Events.IdentityTopic = "identity.events"
 	}
 	if s.Events.ErasureConsumerGroup == "" {
-		s.Events.ErasureConsumerGroup = "team-chat-erasure"
+		s.Events.ErasureConsumerGroup = "chat.erasure"
 	}
 	identityClient, err := events.NewIdentityClient(s.Kafka, s.Events.ErasureConsumerGroup, s.Events.IdentityTopic)
 	if err != nil {

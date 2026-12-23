@@ -20,9 +20,9 @@ PRODUCTION_BASE = {
     "KAFKA_BROKERS": "redpanda:9092",
     "LOG_KEY_FP_SECRET": "boot-guard-log-key-fp-secret",
     "UPSTREAM_AUDIT_ADDR": "audit:50055",
-    "UPSTREAM_DOMAIN_ADDR": "team-domain:50051",
-    "UPSTREAM_IDENTITY_ADDR": "team-identity:50053",
-    "UPSTREAM_PROMOTION_ADDR": "team-promotion:50061",
+    "UPSTREAM_LISTING_ADDR": "listing:50051",
+    "UPSTREAM_IDENTITY_ADDR": "identity:50053",
+    "UPSTREAM_PROMOTION_ADDR": "promotion:50061",
 }
 
 

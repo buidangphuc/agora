@@ -11,7 +11,7 @@ import { useState, useTransition } from "react";
 
 /**
  * "Notify me" toggles on the listing page: price-drop and back-in-stock.
- * Each is an independent subscribe/unsubscribe against team-notification
+ * Each is an independent subscribe/unsubscribe against notification
  * (gateway-only, via server actions). Rendered by the listing slot.
  */
 export interface AlertState {

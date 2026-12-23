@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	Domain = "team-payment"
+	Domain = "payment"
 
 	ReasonVerificationRequired = "SELLER_VERIFICATION_REQUIRED"
 	ReasonFundsOnHold          = "FUNDS_ON_HOLD"

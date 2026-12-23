@@ -478,7 +478,7 @@ func (r *expiryRig) status2(t *testing.T) store.Order {
 // Scenario: Order expiry: A failed release leaves the order cancelled and parked
 func TestExpiryReleaseFailureParksForSweep(t *testing.T) {
 	r := newExpiryRig(t, "")
-	r.domain.ReleaseErr = func(string) error { return status.Error(codes.Unavailable, "team-domain stopped") }
+	r.domain.ReleaseErr = func(string) error { return status.Error(codes.Unavailable, "listing stopped") }
 	r.svc.SweepLifecycle(context.Background(), r.due().Add(time.Second))
 	if got := r.status2(t); got.Status != store.OrderStatusCancelled ||
 		got.CancelReason != int32(orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED) {

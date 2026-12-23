@@ -17,8 +17,8 @@ data:
   S3_BUCKET: postgres-backups
   RETENTION_DAYS: "7"
   # Fallback list (used only if SERVICES is empty). Matches postgres-init SERVICES:
-  # team-identity team-domain team-search team-engagement order team-payment team-chat team-notification
-  DATABASES: "team_identity_db team_domain_db team_search_db team_engagement_db order_db team_payment_db team_chat_db team_notification_db"
+  # identity listing search engagement order payment chat notification
+  DATABASES: "identity_db listing_db search_db engagement_db order_db payment_db chat_db notification_db"
   backup.sh: |
     #!/bin/sh
     # pg_dump every service DB on the shared Postgres → gzip → MinIO, then prune.

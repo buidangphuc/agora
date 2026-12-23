@@ -45,7 +45,7 @@ func localEnv(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgresql://x/y")
 	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
 	t.Setenv("UPSTREAM_AI_ADDR", "team-ai:50051")
-	t.Setenv("UPSTREAM_PROMOTION_ADDR", "team-promotion:50061")
+	t.Setenv("UPSTREAM_PROMOTION_ADDR", "promotion:50061")
 }
 
 func strictEnv(t *testing.T, env string) {
@@ -148,7 +148,7 @@ func TestLoadDefaultsFilledLocally(t *testing.T) {
 	if got := valueByEnv(t, s, "KAFKA_IDENTITY_TOPIC"); got != "identity.events" {
 		t.Errorf("KAFKA_IDENTITY_TOPIC = %v", got)
 	}
-	if got := valueByEnv(t, s, "KAFKA_IDENTITY_GROUP"); got != "team-domain-identity" {
+	if got := valueByEnv(t, s, "KAFKA_IDENTITY_GROUP"); got != "listing.identity" {
 		t.Errorf("KAFKA_IDENTITY_GROUP = %v", got)
 	}
 	if got := valueByEnv(t, s, "UPSTREAM_AI_TIMEOUT_SECONDS"); got != float64(2) {
@@ -486,8 +486,8 @@ func TestErasureGroupDefaultsToOwnGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := valueByEnv(t, s, "KAFKA_ERASURE_GROUP")
-	if got != "team-domain-erasure" {
-		t.Errorf("KAFKA_ERASURE_GROUP = %v, want team-domain-erasure", got)
+	if got != "listing.erasure" {
+		t.Errorf("KAFKA_ERASURE_GROUP = %v, want listing.erasure", got)
 	}
 	if got == valueByEnv(t, s, "KAFKA_IDENTITY_GROUP") {
 		t.Error("erasure group must differ from the identity group")
@@ -523,13 +523,13 @@ func TestPromotionAddrRequired(t *testing.T) {
 
 func TestPromotionAddrLoaded(t *testing.T) {
 	localEnv(t)
-	t.Setenv("UPSTREAM_PROMOTION_ADDR", "team-promotion:50061")
+	t.Setenv("UPSTREAM_PROMOTION_ADDR", "promotion:50061")
 	s, err := config.Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if got := valueByEnv(t, s, "UPSTREAM_PROMOTION_ADDR"); got != "team-promotion:50061" {
-		t.Errorf("UPSTREAM_PROMOTION_ADDR = %v, want team-promotion:50061", got)
+	if got := valueByEnv(t, s, "UPSTREAM_PROMOTION_ADDR"); got != "promotion:50061" {
+		t.Errorf("UPSTREAM_PROMOTION_ADDR = %v, want promotion:50061", got)
 	}
 	if !contains(sdkconfig.DeclaredEnvKeys(config.Settings{}), "UPSTREAM_PROMOTION_ADDR") {
 		t.Error("Settings does not declare UPSTREAM_PROMOTION_ADDR")

@@ -5,7 +5,7 @@ The `ReturnRefunded` facts and dead letters are read off Kafka (`order.events`, 
 DLQ); the reference of a ledger row (not on the wire) is read with psql. Absence assertions are
 tail scans or follow a sentinel order of the same seller, whose credit proves the single ordered
 settlement consumer has applied (or parked) everything produced before it. Scenarios that stop
-team-payment, replay or hand-produce Kafka records are tagged @destructive in the feature.
+payment, replay or hand-produce Kafka records are tagged @destructive in the feature.
 """
 
 from __future__ import annotations
@@ -47,9 +47,9 @@ def prm():
     w = OicWorld()
     w.data.update(returns={}, reasons={}, sentinels=0)
     yield w
-    if w.data.get("payment_stopped"):  # never leave team-payment stopped
+    if w.data.get("payment_stopped"):  # never leave the payment service stopped
         stack.start_payment()
-        stack.wait_settled("team-payment")  # the next scenario must not hit a stale IP
+        stack.wait_settled("payment")  # the next scenario must not hit a stale IP
         w.data.pop("payment_stopped", None)
 
 
@@ -175,7 +175,7 @@ def sentinel(prm):
     p.settle_sentinel(prm, _seller(prm))
 
 
-# ── what team-payment applied ────────────────────────────────────────────
+# ── what the payment service applied ────────────────────────────────────────────
 @then(
     parsers.re(
         _W
@@ -257,14 +257,14 @@ def _count(got: int, want: int) -> None:
     assert got == want, f"{got} ORDER_SETTLEMENT row(s), want {want}"
 
 
-# ── team-payment lifecycle (destructive lane) ────────────────────────────
-@any_step("team-payment is stopped")
+# ── the payment service lifecycle (destructive lane) ────────────────────────────
+@any_step("payment is stopped")
 def stop_payment(prm):
     stack.stop_payment()
     prm.data["payment_stopped"] = True
 
 
-@any_step("team-payment is started again")
+@any_step("payment is started again")
 def start_payment(prm):
     stack.start_payment()
     prm.data.pop("payment_stopped", None)

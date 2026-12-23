@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	serverServiceName  = "team-search"
-	indexerServiceName = "team-search-indexer"
+	serverServiceName  = "search"
+	indexerServiceName = "search-indexer"
 )
 
 type OpenSearch struct {
@@ -51,13 +51,13 @@ func (t Taxonomy) Validate() error {
 }
 
 type Events struct {
-	ConsumerGroup   string `env:"KAFKA_CONSUMER_GROUP" default:"team-search-indexer"`
+	ConsumerGroup   string `env:"KAFKA_CONSUMER_GROUP" default:"search.indexer"`
 	ListingTopic    string `env:"KAFKA_LISTING_TOPIC" default:"listing.events"`
 	OrderTopic      string `env:"KAFKA_ORDER_TOPIC" default:"order.events"`
 	EngagementTopic string `env:"KAFKA_ENGAGEMENT_TOPIC" default:"engagement.events"`
 
 	IdentityTopic        string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events"`
-	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"team-search-erasure"`
+	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"search.erasure"`
 }
 
 type Tombstone struct {

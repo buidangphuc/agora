@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	serviceName = "team-notification"
+	serviceName = "notification"
 	closeGrace  = 2 * time.Second
 )
 
@@ -116,7 +116,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		identityTopic = "identity.events"
 	}
 	if erasureGroup == "" {
-		erasureGroup = "team-notification-erasure"
+		erasureGroup = "notification.erasure"
 	}
 	specs := []struct {
 		topic, dlq, group string

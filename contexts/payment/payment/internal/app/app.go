@@ -31,11 +31,11 @@ import (
 )
 
 const (
-	serviceName   = "team-payment"
+	serviceName   = "payment"
 	purgeInterval = time.Hour
 
 	identityEventsTopic = "identity.events"
-	defaultErasureGroup = "team-payment.erasure"
+	defaultErasureGroup = "payment.erasure"
 	defaultErasureDLQ   = "identity.events.payment.dlq"
 	closeGrace          = 2 * time.Second
 

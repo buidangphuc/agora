@@ -130,7 +130,7 @@ def has_requested(world: World, name: str) -> None:
 def default_window(world: World) -> None:
     window = ad.configured_window_s()
     assert window in (None, ad.DEFAULT_WINDOW_S), (
-        f"team-identity runs with ACCOUNT_DELETION_CANCEL_WINDOW={window}s; "
+        f"identity runs with ACCOUNT_DELETION_CANCEL_WINDOW={window}s; "
         "use the default stack for this scenario"
     )
 
@@ -139,7 +139,7 @@ def default_window(world: World) -> None:
 def short_window(world: World) -> None:
     window, sweep = ad.configured_window_s(), ad.configured_sweep_s()
     assert window == ad.OVERRIDE_WINDOW_S and sweep == ad.OVERRIDE_SWEEP_S, (
-        f"team-identity runs with window={window} sweep={sweep}; start it with "
+        f"identity runs with window={window} sweep={sweep}; start it with "
         "platform-e2e/compose/account-deletion.override.yaml"
     )
     tap = ad.ErasedTap()

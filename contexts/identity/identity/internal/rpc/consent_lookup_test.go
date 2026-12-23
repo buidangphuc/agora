@@ -50,7 +50,7 @@ func principalCtxMD(id, typ, scopes string) (context.Context, context.CancelFunc
 }
 
 func evalCtx() (context.Context, context.CancelFunc) {
-	return principalCtxMD("service-team-eval", "service", "consent.read")
+	return principalCtxMD("service-eval", "service", "consent.read")
 }
 
 func TestGetUserConsentRPC_GrantedReported(t *testing.T) { // scenario: granted
@@ -141,7 +141,7 @@ func TestGetUserConsentRPC_UserPrincipalsDenied(t *testing.T) { // scenario: A u
 
 func TestGetUserConsentRPC_ServiceWithoutScopeDenied(t *testing.T) { // scenario: A service without the scope is denied
 	for id, scopes := range map[string]string{
-		"service-team-notification": "identity.read",
+		"service-notification": "identity.read",
 		"service-team-ai":           "features.read,eval.run",
 	} {
 		t.Run(id, func(t *testing.T) {
@@ -172,7 +172,7 @@ func TestGetUserConsentRPC_AnonymousUnauthenticated(t *testing.T) { // scenario:
 }
 
 func TestGetUserConsentRPC_OtherServiceWithScopeDenied(t *testing.T) { // scenario: A service without the scope is denied
-	for _, id := range []string{"service-team-notification", "service-team-ai", "service-order"} {
+	for _, id := range []string{"service-notification", "service-team-ai", "service-order"} {
 		t.Run(id, func(t *testing.T) {
 			fake := &fakeConsentStore{granted: map[string]bool{"u1|ANALYTICS": true}}
 			c := startConsentServer(t, fake)
@@ -183,7 +183,7 @@ func TestGetUserConsentRPC_OtherServiceWithScopeDenied(t *testing.T) { // scenar
 				t.Fatalf("code = %v (%v), want PermissionDenied", status.Code(err), err)
 			}
 			if resp.GetGranted() {
-				t.Fatal("granted leaked to a service other than service-team-eval")
+				t.Fatal("granted leaked to a service other than service-eval")
 			}
 			if len(fake.calls) != 0 {
 				t.Fatal("store read for a denied caller")

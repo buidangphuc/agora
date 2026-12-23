@@ -3,13 +3,13 @@
 Container and image names come from the environment with the local compose defaults
 (project `agora`: containers `agora-team-<svc>-svc` or `agora-<unit>-1`, images `agora-team-<svc>:local` or `agora-<unit>:local`):
 
-    OIC_INV_<SVC>_CONTAINER / OIC_INV_<SVC>_IMAGE   e.g. OIC_INV_TEAM_DOMAIN_CONTAINER
+    OIC_INV_<SVC>_CONTAINER / OIC_INV_<SVC>_IMAGE   e.g. OIC_INV_LISTING_CONTAINER
     OIC_INV_POSTGRES_CONTAINER                      default agora-postgres-1
     OIC_INV_MAX_WAIT_S                              longest sweep wait a scenario may sit through
 
 Reservation TTL scenarios need the short-TTL overlay
 (`platform-e2e/compose/standing.yaml`: RESERVATION_TTL=20s,
-RESERVATION_SWEEP_INTERVAL=2s on team-domain and order). The effective cadence is read
+RESERVATION_SWEEP_INTERVAL=2s on listing and order). The effective cadence is read
 from the running container's environment, so a stack without the overlay fails the wait
 guard with a message naming the overlay instead of sleeping for 17 minutes.
 """
@@ -33,7 +33,7 @@ def _key(service: str) -> str:
 
 
 def container_name(service: str) -> str:
-    """Compose container of `team-domain` etc. (default `agora-team-domain-svc`)."""
+    """Compose container of `listing` etc. (default `agora-listing-1`)."""
     return os.getenv(f"OIC_INV_{_key(service)}_CONTAINER", f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1")
 
 
@@ -111,7 +111,7 @@ def effective_cadence_s(service: str) -> tuple[float, float]:
 def sweep_wait_s(margin_s: float = 3.0) -> float:
     """More than the TTL plus two sweep intervals, of BOTH services (the larger one)."""
     waits = []
-    for service in ("team-domain", "order"):
+    for service in ("listing", "order"):
         ttl, sweep = effective_cadence_s(service)
         waits.append(ttl + 2 * sweep)
     return max(waits) + margin_s
@@ -135,4 +135,4 @@ def container_logs(service: str) -> str:
     return proc.stdout + proc.stderr
 
 
-# ── Throwaway team-domain boot (config fallback scenario) ────────────────
+# ── Throwaway the listing service boot (config fallback scenario) ────────────────

@@ -408,10 +408,10 @@ def _stop(world: World, w: s.OicWorld, env: str, service: str) -> None:
     world.add_cleanup(back)
 
 
-@given("team-domain is stopped")
-@when("team-domain is stopped")
+@given("listing is stopped")
+@when("listing is stopped")
 def domain_down(world: World, ssp: s.OicWorld) -> None:
-    _stop(world, ssp, "DOMAIN_CONTAINER", "team-domain")
+    _stop(world, ssp, "DOMAIN_CONTAINER", "listing")
 
 
 # ── pickers ──────────────────────────────────────────────────────────────

@@ -3,14 +3,14 @@ syntax = "proto3";
 // Online recommendation serving contract. This file is the single source of
 // truth for the recommendation RPC (Rule 4); it defines only the contract.
 // The online serving side (implementing this RPC) lands in
-// `serve-recommendations-teamai` (team-ai serving, team-gateway routing,
+// `serve-recommendations-teamai` (team-ai serving, gateway routing,
 // team-frontend surfacing). The ranked artifacts this RPC reads (Qdrant +
 // Redis) are produced offline by `build-als-training-job` from the behavioral
 // warehouse fed by platform.analytics.v1.TrackingEvent.
 //
 // The response carries listing ids + scores only (never hydrated cards): the
 // recommendation side never owns listing content, so the serving layer
-// hydrates cards from the owning services (team-search/team-domain) — DB per
+// hydrates cards from the owning services (search/listing) — DB per
 // service (Rule 3).
 package platform.recommendation.v1;
 

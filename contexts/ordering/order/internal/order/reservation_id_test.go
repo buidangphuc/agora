@@ -29,7 +29,7 @@ func TestReservationID_ScopedToTheAttempt(t *testing.T) {
 }
 
 // An unkeyed checkout that is compensated (second item out of stock) and then
-// retried after a restock reserves under NEW ids: team-domain refuses to re-reserve
+// retried after a restock reserves under NEW ids: the listing service refuses to re-reserve
 // a released id, so a buyer-scoped id would fail the retry forever. Stock of the
 // first listing ends reduced exactly once.
 func TestUnkeyedRetryAfterCompensationReservesAgainAndDecrementsOnce(t *testing.T) {

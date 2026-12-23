@@ -37,7 +37,7 @@ neutral "order cancelled". Access stays buyer-or-admin.
 
 #### Scenario: A cancelled order awaiting a stock release shows compensation pending
 
-- **WHEN** the buyer reads the saga view of an order cancelled while `team-domain` was stopped, before it is started again
+- **WHEN** the buyer reads the saga view of an order cancelled while `listing` was stopped, before it is started again
 - **THEN** the compensation step is `PENDING` and `is_compensated` is false
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledWithParkedRelease`
 
@@ -66,7 +66,7 @@ view SHALL be the persisted one. An order that cannot be cancelled SHALL fail wi
 
 #### Scenario: A force-fail with a parked release reports failure
 
-- **WHEN** the admin calls `ForceFailSaga` on a buyer's `Pending` order while `team-domain` is stopped
+- **WHEN** the admin calls `ForceFailSaga` on a buyer's `Pending` order while `listing` is stopped
 - **THEN** `success` is false, the message says the stock release is pending retry, and the order is `Cancelled`
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ParkedReleaseReportsFailure`
 

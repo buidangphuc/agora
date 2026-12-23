@@ -105,7 +105,7 @@ def test_readme_env_var_that_no_code_reads_fails_the_doctor(tmp_path):
     readme.write_text("\n".join(lines) + "\n", encoding="utf-8")
     run = doctor(tmp_path)
     assert run.returncode != 0, run.stdout
-    assert [line for line in run.stdout.splitlines() if "team-referral" in line and GHOST in line]
+    assert [line for line in run.stdout.splitlines() if "referral" in line and GHOST in line]
 
 
 @pytest.mark.parametrize(("dependencies", "clean"), [({"@fe-platform/net": "*"}, True), ({}, False)])
@@ -177,9 +177,9 @@ def test_missing_context_map_fails_the_doctor(workspace):
 @pytest.mark.parametrize(
     ("container", "entry", "caller", "callee"),
     [
-        ("team-chat-svc", "UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056", "team-chat", "team-payment"),
-        ("team-chat-svc", "UPSTREAM_PAYMENT_ADDR=${PAY:-team-payment:50056}", "team-chat", "team-payment"),
-        ("team-search-indexer-svc", "UPSTREAM_ORDER_ADDR=order:50055", "team-search", "order"),
+        ("chat", "UPSTREAM_PAYMENT_ADDR=payment:50056", "chat", "payment"),
+        ("chat", "UPSTREAM_PAYMENT_ADDR=${PAY:-payment:50056}", "chat", "payment"),
+        ("search-indexer", "UPSTREAM_ORDER_ADDR=order:50055", "search", "order"),
     ],
 )
 def test_undeclared_compose_upstream_fails_the_doctor(workspace, container, entry, caller, callee):
@@ -190,10 +190,10 @@ def test_undeclared_compose_upstream_fails_the_doctor(workspace, container, entr
 
 
 def test_upstream_that_names_no_unit_fails_the_doctor(workspace):
-    add_env(workspace, "team-chat-svc", "UPSTREAM_GHOST_ADDR=team-ghost-svc:50099")
+    add_env(workspace, "chat", "UPSTREAM_GHOST_ADDR=team-ghost-svc:50099")
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "team-chat", "UPSTREAM_GHOST_ADDR")
+    assert lines_with(run, "❌", "chat", "UPSTREAM_GHOST_ADDR")
 
 
 def test_undeclared_team_ai_compose_upstream_fails_the_doctor(workspace):
@@ -222,7 +222,7 @@ def test_undeclared_team_ai_code_upstream_fails_the_doctor(workspace, line, name
 
 @pytest.mark.parametrize(
     "line",
-    ['METRICS_ADDR: str = ":9464"', 'DOCS_URL: str = "https://example.com"', 'RECS_SEARCH_ADDR: str = "team-search-svc:50052"'],
+    ['METRICS_ADDR: str = ":9464"', 'DOCS_URL: str = "https://example.com"', 'RECS_SEARCH_ADDR: str = "search:50052"'],
 )
 def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspace, line):
     add_ai_setting(workspace, line)
@@ -231,16 +231,16 @@ def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspa
 
 
 def test_declared_call_nobody_uses_is_reported(workspace):
-    edit_map(workspace, lambda m: m["units"]["team-referral"].update(calls={"audit": ["UPSTREAM_AUDIT_ADDR"]}))
+    edit_map(workspace, lambda m: m["units"]["referral"].update(calls={"audit": ["UPSTREAM_AUDIT_ADDR"]}))
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
-    assert lines_with(run, "⚠️", "team-referral", "audit", "UPSTREAM_AUDIT_ADDR")
+    assert lines_with(run, "⚠️", "referral", "audit", "UPSTREAM_AUDIT_ADDR")
 
 
 @pytest.mark.parametrize(
     "change",
     [
-        lambda m: m["units"]["team-referral"].update(calls={"team-ghost": ["UPSTREAM_GHOST_ADDR"]}),
+        lambda m: m["units"]["referral"].update(calls={"team-ghost": ["UPSTREAM_GHOST_ADDR"]}),
         lambda m: m["inputs"].update({"team-ghost": ["package.json"]}),
         lambda m: m["inputs"]["go"].append("{team-ghost}/"),
     ],

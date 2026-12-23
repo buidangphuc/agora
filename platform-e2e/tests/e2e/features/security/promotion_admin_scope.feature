@@ -1,11 +1,11 @@
 @promo
 Feature: Promotion admin operations need the promotion.admin scope
-  team-identity issues promotion.admin to the admin role only. The gateway gates the five promotion
-  admin procedures on promotion.admin; team-promotion requires admin and promotion.admin on its
+  identity issues promotion.admin to the admin role only. The gateway gates the five promotion
+  admin procedures on promotion.admin; promotion requires admin and promotion.admin on its
   admin-only RPCs and takes the admin branch of mixed RPCs only with promotion.admin. Tokens without
   it are signed with the local dev identity key. Change: promotion-admin-scope (auth,
-  edge-route-policy, promotion-access-control). Needs the rebuilt team-identity, team-promotion and
-  team-gateway images.
+  edge-route-policy, promotion-access-control). Needs the rebuilt identity, promotion and
+  gateway images.
 
   Scenario: Promotion admin scope: the admin deactivates a platform voucher
     Given the seeded admin for the promotion-scope checks

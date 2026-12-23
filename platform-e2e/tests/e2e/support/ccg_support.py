@@ -2,7 +2,7 @@
 
 Black box through the gateway (Connect JSON): the seller creates listings with ListingService and
 calls AIService.ChatCopilot with the seller's bearer token. Needs team-ai with COPILOT_BACKEND=mock
-(the default), team-domain and team-gateway.
+(the default), listing and gateway.
 """
 
 from __future__ import annotations

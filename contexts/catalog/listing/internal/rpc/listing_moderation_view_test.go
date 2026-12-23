@@ -93,7 +93,7 @@ func TestGetListingAdminSeesFlags(t *testing.T) {
 	f := newModFixture(modListing("L-pend", "pending_review"))
 	for name, ctx := range map[string]context.Context{
 		"admin":   typedCtx("admin-1", "user", "listing.read", "admin"),
-		"service": typedCtx("service-team-promotion", "service", "listing.read"),
+		"service": typedCtx("service-promotion", "service", "listing.read"),
 	} {
 		l := f.get(ctx, t, "L-pend")
 		if got := l.GetModeration().GetScreenFlags(); !reflect.DeepEqual(got, []string{"keyword:replica"}) {

@@ -33,7 +33,7 @@ class ListingDetailPage(BasePage):
         # and role queries ignore the hidden one.
         return self.page.get_by_role("button", name=re.compile(r"Thêm vào giỏ", re.IGNORECASE))
 
-    # ── Flash-sale slot (team-promotion live-stock meter on the PDP) ──────
+    # ── Flash-sale slot (the promotion service live-stock meter on the PDP) ──────
     @property
     def flash_sale_meter(self) -> Locator:
         return self.page.get_by_test_id("flash-sale-stock")
@@ -104,7 +104,7 @@ class ListingDetailPage(BasePage):
     def toast(self, text: str) -> Locator:
         return self.page.get_by_text(text, exact=False)
 
-    # ── Wishlist collections slot (team-engagement) ──────────────────────
+    # ── Wishlist collections slot (the engagement service) ──────────────────────
     @property
     def add_to_collection_button(self) -> Locator:
         """The "Thêm vào bộ sưu tập" control that opens the collection popover."""
@@ -119,7 +119,7 @@ class ListingDetailPage(BasePage):
         """A collection row inside the add-to-collection popover, matched by label."""
         return self.page.get_by_role("button", name=name, exact=False)
 
-    # ── Price-drop / back-in-stock alert toggles (team-notification) ─────
+    # ── Price-drop / back-in-stock alert toggles (the notification service) ─────
     def alert_toggle(self, alert_type: str) -> Locator:
         """A "Báo tôi khi …" toggle by data-type ("price_drop" | "back_in_stock")."""
         return self.page.locator(f'[data-testid="alert-toggle"][data-type="{alert_type}"]')
@@ -127,7 +127,7 @@ class ListingDetailPage(BasePage):
     def alert_toggle_active(self, alert_type: str) -> bool:
         return self.alert_toggle(alert_type).get_attribute("data-active") == "true"
 
-    # ── Rich reviews slot (team-engagement) ─────────────────────────────
+    # ── Rich reviews slot (the engagement service) ─────────────────────────────
     @property
     def review_items(self) -> Locator:
         return self.page.get_by_test_id("review-item")

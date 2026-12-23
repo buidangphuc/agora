@@ -3,10 +3,9 @@ contexts: {identity: Identity & Trust, catalog: Catalog & Discovery, ordering: O
   audit: Audit}
 outside: [apps, contracts, e2e, edge, infra, packages]
 units:
-  team-identity:
+  identity:
     path: contexts/identity/identity
-    target_id: identity
-    name: team-identity
+    name: identity
     kind: go
     subdomain: generic
     port: 50053
@@ -15,10 +14,9 @@ units:
     risk: [auth, pii]
     calls: {}
     specs: []
-  team-verification:
+  verification:
     path: contexts/identity/verification
-    target_id: verification
-    name: team-verification
+    name: verification
     kind: go
     subdomain: supporting
     port: 50064
@@ -27,10 +25,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-domain:
+  listing:
     path: contexts/catalog/listing
-    target_id: listing
-    name: team-domain
+    name: listing
     kind: go
     subdomain: core
     port: 50051
@@ -39,10 +36,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-search:
+  search:
     path: contexts/catalog/search
-    target_id: search
-    name: team-search
+    name: search
     kind: go
     subdomain: core
     port: 50052
@@ -62,10 +58,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-payment:
+  payment:
     path: contexts/payment/payment
-    target_id: payment
-    name: team-payment
+    name: payment
     kind: go
     subdomain: supporting
     port: 50056
@@ -74,10 +69,9 @@ units:
     risk: [payment]
     calls: {}
     specs: []
-  team-promotion:
+  promotion:
     path: contexts/growth/promotion
-    target_id: promotion
-    name: team-promotion
+    name: promotion
     kind: go
     subdomain: core
     port: 50061
@@ -86,10 +80,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-referral:
+  referral:
     path: contexts/growth/referral
-    target_id: referral
-    name: team-referral
+    name: referral
     kind: go
     subdomain: core
     port: 50062
@@ -101,7 +94,6 @@ units:
   team-sharing:
     path: team-sharing
     target_path: contexts/growth/referral
-    target_id: referral
     merge: true
     name: team-sharing
     kind: go
@@ -112,10 +104,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-engagement:
+  engagement:
     path: contexts/community/engagement
-    target_id: engagement
-    name: team-engagement
+    name: engagement
     kind: go
     subdomain: supporting
     port: 50054
@@ -124,10 +115,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-chat:
+  chat:
     path: contexts/messaging/chat
-    target_id: chat
-    name: team-chat
+    name: chat
     kind: go
     subdomain: supporting
     port: 50057
@@ -136,10 +126,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-notification:
+  notification:
     path: contexts/messaging/notification
-    target_id: notification
-    name: team-notification
+    name: notification
     kind: go
     subdomain: supporting
     port: 50058
@@ -160,10 +149,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-eval:
+  eval:
     path: contexts/ai/eval
-    target_id: eval
-    name: team-eval
+    name: eval
     kind: go
     subdomain: core
     port: 50067
@@ -231,10 +219,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-analytics:
+  analytics:
     path: contexts/analytics/analytics
-    target_id: analytics
-    name: team-analytics
+    name: analytics
     kind: go
     subdomain: supporting
     port: 50059
@@ -265,10 +252,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-gateway:
+  gateway:
     path: edge/gateway
-    target_id: gateway
-    name: team-gateway
+    name: gateway
     kind: go
     port: 8080
     cluster: chart

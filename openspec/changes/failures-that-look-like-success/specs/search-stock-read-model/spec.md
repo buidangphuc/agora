@@ -33,4 +33,4 @@ never acknowledged silently.
 
 - **WHEN** a `ListingStockChanged` with an empty `listing_id` is published to `listing.events`
 - **THEN** within 10 seconds that record appears on `search-indexer.listing.events.dlq` and no document changes
-- **VERIFIED BY**: team-search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` (empty listing_id is permanent); team-search `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry` (a permanent error is parked on the DLQ without retry)
+- **VERIFIED BY**: `search` `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` (empty listing_id is permanent); `search` `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry` (a permanent error is parked on the DLQ without retry)

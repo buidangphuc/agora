@@ -78,11 +78,11 @@ returns and their actions. In that case each `REFUNDED` return SHALL read `Đang
 
 #### Scenario: A refunded return shows processing until the payment applies it
 
-- **WHEN** `team-payment` is stopped and the seller refunds an approved return of 200000 on a credited paid order of
+- **WHEN** `payment` is stopped and the seller refunds an approved return of 200000 on a credited paid order of
   500000 from the returns tab
 - **THEN** the return reads `Đã hoàn tiền` and `Đang xử lý hoàn tiền`, and the payment summary says the payment could
   not be loaded
-- **AND** after `team-payment` is started again and the page is reloaded within the settle window, the return reads
+- **AND** after `payment` is started again and the page is reloaded within the settle window, the return reads
   `Đã hoàn 200.000₫` and the payment summary reads 200.000₫ refunded of 500.000₫
 
 #### Scenario: A return refunded only in part says how much was refunded

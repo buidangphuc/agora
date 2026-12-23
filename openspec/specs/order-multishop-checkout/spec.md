@@ -353,17 +353,17 @@ After a cancel claim, on every cancel path (buyer `CancelOrder` and the system c
 
 ### Requirement: The gateway forwards PreviewCheckout for a signed-in buyer
 
-`team-gateway` SHALL expose `OrderService.PreviewCheckout` through `OrderForwarder`, forwarding the request with the caller's principal and mapping upstream errors with `toConnectErr`, like `CalculateShippingFee`.
+`gateway` SHALL expose `OrderService.PreviewCheckout` through `OrderForwarder`, forwarding the request with the caller's principal and mapping upstream errors with `toConnectErr`, like `CalculateShippingFee`.
 
 #### Scenario: Multishop checkout: The gateway forwards PreviewCheckout with the caller's identity
 - **WHEN** a request reaches `OrderForwarder.PreviewCheckout`
 - **THEN** the upstream client receives the same request message and the response is returned unchanged
-- **VERIFIED BY**: team-gateway `internal/edge` `TestOrderForwarderPreviewCheckout`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestOrderForwarderPreviewCheckout`
 
 #### Scenario: Multishop checkout: The gateway maps an upstream failure
 - **WHEN** the upstream PreviewCheckout returns FAILED_PRECONDITION "cart is empty"
 - **THEN** the gateway returns the equivalent Connect failed-precondition error with the same message
-- **VERIFIED BY**: team-gateway `internal/edge` `TestOrderForwarderPreviewCheckoutMapsError`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestOrderForwarderPreviewCheckoutMapsError`
 
 ### Requirement: Voucher holds are bound to their order before placement
 

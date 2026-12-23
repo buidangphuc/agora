@@ -23,7 +23,7 @@ const (
 	MessageReleased   = "ReferralRewardReleased"
 )
 
-var idNamespace = uuid.NewSHA1(uuid.NameSpaceOID, []byte("team-referral.events"))
+var idNamespace = uuid.NewSHA1(uuid.NameSpaceOID, []byte("referral.events"))
 
 func StableEventID(message, key string) string {
 	return uuid.NewSHA1(idNamespace, []byte(message+"\x00"+key)).String()

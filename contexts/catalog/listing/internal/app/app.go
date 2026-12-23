@@ -35,15 +35,15 @@ import (
 )
 
 const (
-	serviceName        = "team-domain"
-	servicePrincipal   = "service-team-domain"
+	serviceName        = "listing"
+	servicePrincipal   = "service-listing"
 	auditScope         = "audit.write"
 	promotionScope     = "promotion.read"
 	outboxTable        = "outbox_events"
 	publishedRetention = 7 * 24 * time.Hour
 	closeGrace         = 2 * time.Second
 
-	defaultErasureGroup = "team-domain-erasure"
+	defaultErasureGroup = "listing.erasure"
 
 	consumerRetryBudget = 25 * time.Second
 )
@@ -129,7 +129,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 
 	promoConn, err := upstream.NewClient(s.Upstream.PromotionAddr, upstream.AsService(servicePrincipal, promotionScope))
 	if err != nil {
-		return fmt.Errorf("dial team-promotion at %s: %w", s.Upstream.PromotionAddr, err)
+		return fmt.Errorf("dial promotion at %s: %w", s.Upstream.PromotionAddr, err)
 	}
 	stack.Push(func(context.Context) error { return promoConn.Close() })
 	entitlements := listing.NewGRPCEntitlements(promotionv1.NewSubscriptionServiceClient(promoConn))
@@ -191,7 +191,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
 	erasure := events.NewErasureConsumer(store.NewPgTxWriter(pool, outStore), logger)
-	erasureConsumer, err := consume.NewConsumer(erasureClient, erasure.Handle, wrapDLQ(pub), consumerOptions(s.Events.IdentityTopic+".team-domain.dlq", fp, logger))
+	erasureConsumer, err := consume.NewConsumer(erasureClient, erasure.Handle, wrapDLQ(pub), consumerOptions(s.Events.IdentityTopic+".listing.dlq", fp, logger))
 	if err != nil {
 		return err
 	}

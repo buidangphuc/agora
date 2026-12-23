@@ -134,7 +134,7 @@ func TestResolve_BuyerGetsUserDisplayName(t *testing.T) {
 		t.Fatalf("name = %q", got)
 	}
 	if n, _, _ := lf.snapshot(); n != 0 {
-		t.Fatal("a non-seller sender must not hit team-domain")
+		t.Fatal("a non-seller sender must not hit listing")
 	}
 }
 
@@ -193,9 +193,9 @@ func TestResolverSendsReadOnlyServicePrincipal(t *testing.T) {
 
 	_, lmd, _ := lf.snapshot()
 	_, pmd := pf.snapshot()
-	for label, md := range map[string]metadata.MD{"team-domain": lmd, "team-identity": pmd} {
+	for label, md := range map[string]metadata.MD{"listing": lmd, "identity": pmd} {
 		for key, want := range map[string]string{
-			"x-principal-id":     "service-team-notification",
+			"x-principal-id":     "service-notification",
 			"x-principal-type":   "service",
 			"x-principal-scopes": "listing.read,identity.read",
 		} {

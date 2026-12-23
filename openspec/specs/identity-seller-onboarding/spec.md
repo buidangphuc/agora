@@ -124,7 +124,7 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 
 ### Requirement: The gateway exposes BecomeSeller to signed-in users
 
-team-gateway SHALL route `platform.identity.v1.AuthService/BecomeSeller` for authenticated user principals only, forwarding the caller's session id, and SHALL NOT list it as public.
+`gateway` SHALL route `platform.identity.v1.AuthService/BecomeSeller` for authenticated user principals only, forwarding the caller's session id, and SHALL NOT list it as public.
 
 #### Scenario: Seller onboarding: a signed-in buyer becomes a seller through the gateway
 - **WHEN** a registered buyer signs in on the seller app, calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with its bearer token and the current terms version

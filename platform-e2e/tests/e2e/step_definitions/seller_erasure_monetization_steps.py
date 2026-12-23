@@ -1,6 +1,6 @@
 """Steps for promotion/seller_erasure_monetization.feature (change promotion-seller-erasure-monetization).
 
-A `UserErased` envelope is produced to the real `identity.events` topic and the team-promotion erasure
+A `UserErased` envelope is produced to the real `identity.events` topic and the promotion erasure
 group is awaited; the plan is observed through GetMySubscription, GetEntitlements and the wallet ledger,
 the campaign through ListSponsoredSlots, RecordAdClick and ListMyAdCampaigns. The only database write
 moves the old period end into the past so the stack's own renewal sweep sees the row as due.

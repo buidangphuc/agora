@@ -1,6 +1,6 @@
 @fintech
 Feature: Settlement books a commission against the seller and refunds return it
-  team-payment books one COMMISSION entry per settled order (5% of items subtotal minus shop
+  payment books one COMMISSION entry per settled order (5% of items subtotal minus shop
   voucher, rounded half up, shipping and platform voucher outside the base), credits the platform
   voucher to the seller on top of the paid amount, returns the commission in proportion to each
   refund, holds a sale net of its commission, and reports gross, commission and net through

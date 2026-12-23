@@ -1,7 +1,7 @@
 # identity-session-rotation-client Specification
 
 ## Purpose
-On refresh-token rotation, team-identity updates the session's ip, device and last_seen from the forwarded client context.
+On refresh-token rotation, `identity` updates the session's ip, device and last_seen from the forwarded client context.
 
 ## Requirements
 

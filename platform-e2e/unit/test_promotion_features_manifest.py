@@ -38,7 +38,7 @@ def test_runtime_hardening_entry_scenario_concurrent_reserves_are_capped(by_id):
     assert f["persona"] == "admin"
     assert f["priority"] == "P1"
     assert f["kind"] == "async_event"
-    assert f["services"] == ["team-promotion"]
+    assert f["services"] == ["promotion"]
     assert f["api"]["exercised"] == [
         "promotion.v1.CreateVoucher",
         "promotion.v1.ReserveFlashSaleStock",
@@ -90,7 +90,7 @@ def _cited_in(note: str) -> list[tuple[str, str]]:
     cited, where = [], ""
     for m in CITATION.finditer(note):
         if m["path"]:
-            where = f"{m['unit'] or 'team-promotion'}/{m['path']}"
+            where = f"{m['unit'] or 'promotion'}/{m['path']}"
         else:
             cited.append((where, m["test"]))
     return cited
@@ -100,7 +100,7 @@ def _cited_in(note: str) -> list[tuple[str, str]]:
     ("note", "expected"),
     [
         ("`internal/store` `TestA`", [("contexts/growth/promotion/internal/store", "TestA")]),
-        ("team-gateway `internal/edge` TestA.", [("edge/gateway/internal/edge", "TestA")]),
+        ("gateway `internal/edge` TestA.", [("edge/gateway/internal/edge", "TestA")]),
         ("edge/gateway/internal/edge TestA.", [("edge/gateway/internal/edge", "TestA")]),
         (
             "`edge/gateway/internal/edge/a_test.go` `TestA`, `TestB` and `TestC`; "

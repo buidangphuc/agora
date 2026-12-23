@@ -1,7 +1,7 @@
 @promo
 Feature: The order service holds flash-sale stock without overselling
   ReserveFlashSaleStock, CommitFlashSaleStock and ReleaseFlashSaleStock are service-only
-  RPCs of team-promotion (change promotion-flash-stock-hold). A hold takes units out of the
+  RPCs of promotion (change promotion-flash-stock-hold). A hold takes units out of the
   live stock meter (GetFlashSaleStock), commit keeps them sold, release returns them (also
   after commit), a hold expires 15 minutes after reserve, and a user principal is refused.
   Campaigns are seeded through CreateCampaign, one listing per scenario so no two cases share stock.

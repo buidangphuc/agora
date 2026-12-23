@@ -60,7 +60,7 @@ func startAudit(t *testing.T, svc *recordingAudit) string {
 
 func dialWriter(t *testing.T, addr string) auditx.Writer {
 	t.Helper()
-	conn, err := auditx.Dial(config.Audit{Addr: addr}, "service-team-promotion", "audit.write")
+	conn, err := auditx.Dial(config.Audit{Addr: addr}, "service-promotion", "audit.write")
 	if err != nil || conn == nil {
 		t.Fatalf("auditx.Dial: %v, %v", conn, err)
 	}
@@ -103,7 +103,7 @@ func TestAuditClientUsesServicePrincipal(t *testing.T) {
 	}
 	md := rec.mds[0]
 	for k, v := range map[string]string{
-		"x-principal-id":     "service-team-promotion",
+		"x-principal-id":     "service-promotion",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "audit.write",
 	} {

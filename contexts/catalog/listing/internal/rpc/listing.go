@@ -198,7 +198,7 @@ func (h *ListingHandler) ListMyListings(
 }
 
 // CreateListing stores a new listing (seller "đăng bán") and emits a
-// ListingChanged(CREATED) event so read-models (team-search) can index it.
+// ListingChanged(CREATED) event so read-models (the search service) can index it.
 func (h *ListingHandler) CreateListing(
 	ctx context.Context,
 	req *listingv1.CreateListingRequest,

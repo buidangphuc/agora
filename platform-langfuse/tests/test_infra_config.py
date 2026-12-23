@@ -57,7 +57,7 @@ def test_minio_init_creates_langfuse_events_bucket():
     assert env["LANGFUSE_S3_EVENT_UPLOAD_BUCKET"] == "langfuse-events"
 
 
-def test_compose_langfuse_writes_legacy_trace_tables_for_team_eval():
+def test_compose_langfuse_writes_legacy_trace_tables_for_eval():
     services = _services()
     for name in ("langfuse-web", "langfuse-worker"):
         assert services[name]["environment"]["LANGFUSE_MIGRATION_V4_WRITE_MODE"] == "dual", name

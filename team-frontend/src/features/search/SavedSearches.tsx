@@ -13,7 +13,7 @@ import { deleteSavedSearchAction, saveSearchAction } from "./actions";
 
 /**
  * "Tìm kiếm đã lưu" panel: save the current query and re-run / delete saved
- * ones, through team-search via server actions. Saving shows a pending state
+ * ones, through search via server actions. Saving shows a pending state
  * (button `isLoading`, width kept), is disabled while pending or without a
  * keyword, and ends in a success or error toast.
  */

@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	serviceName   = "team-verification"
+	serviceName   = "verification"
 	kycRetention  = 90 * 24 * time.Hour
 	sweepInterval = time.Hour
 

@@ -6,7 +6,7 @@ TBD - created by archiving change add-ga4-purchase-relay. Update Purpose after a
 ## Requirements
 
 ### Requirement: Client id mapping
-The relay SHALL keep, per `buyer_id`, the `ga_client_id` of the most recent `analytics.events` TrackingEvent whose `ga_client_id` is non-empty and whose `consent.analytics` is true, and SHALL NOT record events with empty `ga_client_id`, denied analytics consent or empty `buyer_id`. WHEN an event for a buyer has `consent.analytics=false`, THE SYSTEM SHALL delete that buyer's mapping. Mappings expire after a TTL of 30 days and are stored in a relay-owned table via the team-analytics warehouse adapter.
+The relay SHALL keep, per `buyer_id`, the `ga_client_id` of the most recent `analytics.events` TrackingEvent whose `ga_client_id` is non-empty and whose `consent.analytics` is true, and SHALL NOT record events with empty `ga_client_id`, denied analytics consent or empty `buyer_id`. WHEN an event for a buyer has `consent.analytics=false`, THE SYSTEM SHALL delete that buyer's mapping. Mappings expire after a TTL of 30 days and are stored in a relay-owned table via the `analytics` warehouse adapter.
 
 #### Scenario: Latest consented client id wins
 - **WHEN** buyer `b1` emits events with `ga_client_id` `111.1` then `222.2`, both with `consent.analytics=true`
@@ -80,47 +80,47 @@ The relay SHALL claim each `order_id` in the durable ledger before it sends, SHA
 #### Scenario: Kafka redelivery
 - **WHEN** the same `OrderPaidEvent` for `o1` is delivered 3 times
 - **THEN** the GA4 mock receives exactly 1 request for `o1`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestHandleRedeliveryIsIdempotent`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestHandleRedeliveryIsIdempotent`
 
 #### Scenario: Restart after send
 - **WHEN** the relay restarts after sending `o1` but before the offset commit, and `o1` is redelivered
 - **THEN** no second request for `o1` is sent
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelay_RestartAfterSend`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelay_RestartAfterSend`
 
 #### Scenario: Concurrent duplicates
 - **WHEN** two `OrderPaidEvent` records for `o1` are processed concurrently
 - **THEN** the GA4 mock receives exactly 1 request for `o1`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelay_ConcurrentDuplicates`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelay_ConcurrentDuplicates`
 
 #### Scenario: Failed send is not recorded as sent
 - **WHEN** the send for `o3` fails permanently and `o3` is redelivered after the GA4 mock recovers
 - **THEN** the ledger holds no row for `o3` after the failure, and the redelivery sends exactly 1 request for `o3`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelay_FailedSendNotRecordedAsSent`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelay_FailedSendNotRecordedAsSent`
 
 #### Scenario: The claim is written before the send
 - **WHEN** an `OrderPaidEvent` for `o5` is handled and the GA4 mock inspects the ledger while it handles the request
 - **THEN** the ledger already holds a `claimed` row for `o5` during the request and a `sent` row after the 2xx
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelayClaimsBeforeSending`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelayClaimsBeforeSending`
 
 #### Scenario: A ledger failure after the 2xx does not send twice
 - **WHEN** the GA4 mock answers 204 for `o6`, marking `o6` as `sent` fails, and `o6` is redelivered 3 times
 - **THEN** the GA4 mock receives exactly 1 request for `o6`, and the ledger row of `o6` is still `claimed`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelayMarkSentFailureNeverResends`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelayMarkSentFailureNeverResends`
 
 #### Scenario: An order already in the ledger is never sent
 - **WHEN** an `OrderPaidEvent` for `o7` arrives and the ledger already holds a `claimed` row for `o7`, then again with a `sent` row
 - **THEN** the GA4 mock receives 0 requests both times, the offset is committed and `ga4_relay_skipped_total{reason="claimed"}` increases by 1 for the first only
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelaySkipsOrderAlreadyInLedger`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelaySkipsOrderAlreadyInLedger`
 
 #### Scenario: A claim failure sends nothing
 - **WHEN** the ledger claim for `o8` fails
 - **THEN** the GA4 mock receives 0 requests for `o8`, the record is retried within the store retry budget, and a later successful claim sends exactly 1 request
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelayClaimFailureSendsNothing`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelayClaimFailureSendsNothing`
 
 #### Scenario: A dead-letter replay sends after a definite failure
 - **WHEN** the GA4 mock returns 400 for `o9`, the record is dead-lettered, the mock recovers and the dead-letter record is replayed
 - **THEN** the claim of the first attempt was deleted before the record was committed and the replay sends exactly 1 request for `o9`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelayDeadLetterReplaySendsAfterDefiniteFailure`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelayDeadLetterReplaySendsAfterDefiniteFailure`
 
 ### Requirement: No consented client id, no send
 IF the buyer has no mapping, THEN THE SYSTEM SHALL send nothing for that order and SHALL count it in `ga4_relay_skipped_total{reason="no_client_id"}`.
@@ -146,12 +146,12 @@ The relay SHALL expose no inbound endpoint other than the gRPC health service `g
 #### Scenario: No inbound endpoint beyond probes
 - **WHEN** an unauthenticated gRPC client calls any method other than `grpc.health.v1.Health/Check` and `Watch` on the relay's listening port
 - **THEN** the call returns `Unimplemented` and 0 requests reach the GA4 mock
-- **VERIFIED BY**: team-analytics `internal/app` `TestRelayServesOnlyHealth`
+- **VERIFIED BY**: `analytics` `internal/app` `TestRelayServesOnlyHealth`
 
 #### Scenario: Plain HTTP is not served
 - **WHEN** an HTTP/1.1 `GET /healthz` is sent to the relay's listening port
 - **THEN** the connection yields no HTTP 200 response
-- **VERIFIED BY**: team-analytics `internal/app` `TestRelayDoesNotServeHTTPProbes`
+- **VERIFIED BY**: `analytics` `internal/app` `TestRelayDoesNotServeHTTPProbes`
 
 #### Scenario: Forged OrderPaidEvent from another principal is rejected
 - **WHEN** a principal other than the order service's producer credentials tries to produce an `OrderPaidEvent` to `order.events`
@@ -164,12 +164,12 @@ WHILE `ENV` is `local` or `test` and `GA4_API_SECRET` or `GA4_MEASUREMENT_ID` is
 #### Scenario: Secret unset
 - **WHEN** the relay starts with `ENV=local` and `GA4_API_SECRET` empty
 - **THEN** it logs `ga4 relay disabled`, reports SERVING on the overall health service, joins no consumer group and makes 0 outbound requests
-- **VERIFIED BY**: team-analytics `internal/app` `TestRelaySecretUnsetIsDisabledAndServing`
+- **VERIFIED BY**: `analytics` `internal/app` `TestRelaySecretUnsetIsDisabledAndServing`
 
 #### Scenario: Secret never logged
 - **WHEN** a send fails with a network error while the secret is set
 - **THEN** no log line contains the secret value
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestClient_SecretNeverLogged`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestClient_SecretNeverLogged`
 
 #### Scenario: No Google traffic in e2e
 - **WHEN** the e2e stack runs with the relay pointed at the GA4 mock endpoint
@@ -202,44 +202,44 @@ The relay SHALL make at most 5 attempts in total (1 initial + 4 retries) for net
 #### Scenario: Transient failure then success
 - **WHEN** the GA4 mock returns 503 twice then 204 for `o1`
 - **THEN** exactly 3 requests are made and `Client.Send` returns nil
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestClient_TransientFailureThenSuccess`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestClient_TransientFailureThenSuccess`
 
 #### Scenario: Permanent client error is not retried
 - **WHEN** the GA4 mock returns 400 (or any 4xx other than 429, e.g. 403) for `o1`
 - **THEN** exactly 1 request is made, `ga4_relay_failed_total{reason="4xx"}` increments by 1, the record goes to the relay DLQ `analytics.ga4-relay.dlq`, the claim of `o1` is deleted and the offset is committed with no ledger row for `o1`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestClient_PermanentClientErrorNotRetried`
-- **VERIFIED BY**: team-analytics `internal/app` `TestRejectedOrderIsDeadLetteredAndNextOrderSent`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestClient_PermanentClientErrorNotRetried`
+- **VERIFIED BY**: `analytics` `internal/app` `TestRejectedOrderIsDeadLetteredAndNextOrderSent`
 
 #### Scenario: Rate limited is retried
 - **WHEN** the GA4 mock returns 429 once then 204 for `o1`
 - **THEN** exactly 2 requests are made, the second after at least 1 s, and the ledger contains `o1` as `sent`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestClient_RateLimitedIsRetried`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestClient_RateLimitedIsRetried`
 
 #### Scenario: Server error backoff schedule
 - **WHEN** the GA4 mock returns 500 for every attempt for `o1`
 - **THEN** exactly 5 requests are made with gaps of at least 1 s, 2 s, 4 s and 8 s, and none exceeds 30 s
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestClient_ServerErrorBackoffSchedule`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestClient_ServerErrorBackoffSchedule`
 
 #### Scenario: Retries exhausted
 - **WHEN** the GA4 mock returns 503 for all 5 attempts (1 initial + 4 retries) for `o1`
 - **THEN** `ga4_relay_failed_total{reason="exhausted"}` increments by 1, the claim of `o1` is deleted, the record goes to the relay DLQ topic and consumption continues with the next record
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestClient_RetriesExhausted`
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestHandleExhaustedRetriesIsPermanent`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestClient_RetriesExhausted`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestHandleExhaustedRetriesIsPermanent`
 
 #### Scenario: Request timeout boundary
 - **WHEN** the GA4 mock does not answer within 5 seconds
 - **THEN** the attempt is counted as a network error and retried
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestClient_TimeoutCountedAsNetworkErrorAndRetried_RequestTimeoutBoundary`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestClient_TimeoutCountedAsNetworkErrorAndRetried_RequestTimeoutBoundary`
 
 #### Scenario: A GA4 outage does not exceed the rebalance timeout
 - **WHEN** the relay consumer options are built from the default settings
 - **THEN** `MaxPollRecords` is 1, `MaxPollRecords x (5 x RequestTimeout + 1 s + 2 s + 4 s + 8 s)` is 40 s, strictly under the 60 s group rebalance timeout, and a store outage on one record, `MaxPollRecords x (RetryBudget + 2 x 5 s)` with `RetryBudget` 25 s, is 35 s, under the same timeout
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestRelayConsumerOptionsFitRebalanceBudget`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestRelayConsumerOptionsFitRebalanceBudget`
 
 #### Scenario: A store outage beyond the retry budget is dead-lettered and counted
 - **WHEN** an `OrderPaidEvent` for `o4` is produced to `order.events` on a Redpanda broker while every ledger claim fails
 - **THEN** the record appears on `analytics.ga4-relay.dlq` within 30 s with its original key and the SDK `dlq-*` headers, `ga4_relay_failed_total{reason="store"}` increases by at least 2 within a 500 ms retry budget, the GA4 stub receives 0 requests, and after the ledger recovers replaying that dead-letter record sends exactly 1 request for `o4`
-- **VERIFIED BY**: team-analytics `internal/app` `TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends`
+- **VERIFIED BY**: `analytics` `internal/app` `TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends`
 
 ### Requirement: A stuck claim is counted and logged
 
@@ -248,14 +248,14 @@ A ledger row in state `claimed` older than 5 minutes SHALL be a stuck claim (one
 #### Scenario: A stuck claim raises the gauge and logs a count
 - **WHEN** the ledger holds a `claimed` row for `o10` written 6 minutes ago and the purge tick runs
 - **THEN** `ga4_relay_stuck_claims` is 1, one WARN record with count 1 is logged, the record contains no order id, and a redelivery of `o10` sends 0 requests
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestPurgeTickCountsStuckClaims`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestPurgeTickCountsStuckClaims`
 
 #### Scenario: A fresh claim is not stuck
 - **WHEN** the ledger holds a `claimed` row written 4 minutes 59 seconds ago and the purge tick runs
 - **THEN** `ga4_relay_stuck_claims` is 0 and no WARN record is logged
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestPurgeTickIgnoresFreshClaims`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestPurgeTickIgnoresFreshClaims`
 
 #### Scenario: The gauge falls when a claim is resolved
 - **WHEN** a stuck claim exists, then its row expires and the purge removes it, and the purge tick runs again
 - **THEN** `ga4_relay_stuck_claims` is 0
-- **VERIFIED BY**: team-analytics `internal/ga4relay` `TestStuckClaimGaugeFallsAfterPurge`
+- **VERIFIED BY**: `analytics` `internal/ga4relay` `TestStuckClaimGaugeFallsAfterPurge`

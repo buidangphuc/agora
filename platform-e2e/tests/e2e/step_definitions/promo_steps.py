@@ -43,7 +43,7 @@ def _vnd(text: str) -> int:
 
 
 def _promotion_api(world: World, token: str | None = None) -> BaseService:
-    """A gateway client for team-promotion RPCs (no wrapper service exists yet).
+    """A gateway client for promotion RPCs (no wrapper service exists yet).
 
     The gateway rejects unauthenticated FlashSaleService/CreateCampaign with 401, so
     callers pass the seeding seller's token."""

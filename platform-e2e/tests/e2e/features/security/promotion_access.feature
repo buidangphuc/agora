@@ -1,6 +1,6 @@
 @promo @seller @buyer
 Feature: Voucher saga, plan subscription and sponsored ads are gated by caller rights
-  team-promotion trusts the voucher saga RPCs only from a SERVICE principal. A user may
+  promotion trusts the voucher saga RPCs only from a SERVICE principal. A user may
   only preview a voucher under their own namespace, and plan subscription, sponsored
   ads and entitlements are seller rights. Asserted through the gateway.
 

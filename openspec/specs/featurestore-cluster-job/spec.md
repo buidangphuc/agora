@@ -31,7 +31,7 @@ than the recsys CronJob, SHALL forbid concurrent runs, and SHALL be synced by an
 
 The featurestore CronJob SHALL write its offline output to a persistent volume claim, and the recsys CronJob SHALL mount
 that same claim read-only at the parent of its `DATASET_DIR`, instead of an `emptyDir`. The featurestore SHALL read the
-team-analytics Parquet exports from a volume it mounts read-only, which team-analytics writes via `PARQUET_EXPORT_PATH`.
+`analytics` Parquet exports from a volume it mounts read-only, which `analytics` writes via `PARQUET_EXPORT_PATH`.
 
 #### Scenario: The dataset volume is shared
 
@@ -43,7 +43,7 @@ team-analytics Parquet exports from a volume it mounts read-only, which team-ana
 #### Scenario: The analytics export reaches the featurestore
 
 - **WHEN** the manifests are rendered
-- **THEN** team-analytics sets `PARQUET_EXPORT_PATH` under its `/data` mount, which is claim `analytics-data`, and the
+- **THEN** `analytics` sets `PARQUET_EXPORT_PATH` under its `/data` mount, which is claim `analytics-data`, and the
   featurestore mounts `analytics-data` read-only at `FEATURESTORE_INPUT_DIR`
 - **VERIFIED BY**: `platform-gitops/tests/test_featurestore_manifests.py` `test_analytics_export_claim_is_the_featurestore_read_only_input`
 

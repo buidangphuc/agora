@@ -13,11 +13,11 @@ COMPOSE = ROOT / "docker-compose.services.yaml"
 ENV_EXAMPLE = ROOT / "edge/gateway" / ".env.example"
 README = ROOT / "edge/gateway" / "README.md"
 VAULT = ROOT / "platform-gitops" / "platform" / "vault-config" / "vault-config.yaml"
-ENV_VALUES = ROOT / "platform-gitops" / "services" / "team-gateway.yaml"
+ENV_VALUES = ROOT / "platform-gitops" / "services" / "gateway.yaml"
 
 
 def _compose_gateway_env() -> dict:
-    env = yaml.safe_load(COMPOSE.read_text())["services"]["team-gateway"]["environment"]
+    env = yaml.safe_load(COMPOSE.read_text())["services"]["gateway"]["environment"]
     if isinstance(env, dict):
         return {k: "" if v is None else str(v) for k, v in env.items()}
     out = {}
@@ -53,7 +53,7 @@ def test_GW_FP_12b_readme_env_table_has_key_row():
 def test_GW_FP_12c_vault_seeds_key_into_gateway_bag():
     text = VAULT.read_text()
     m = re.search(r'SERVICES:\s*"([^"]*)"', text)
-    assert m and "team-gateway" in m.group(1).split()
+    assert m and "gateway" in m.group(1).split()
     assert f'-field={KEY} "svc/${{svc}}/config"' in text
     assert re.search(rf'{KEY}="\$log_key"', text)
 

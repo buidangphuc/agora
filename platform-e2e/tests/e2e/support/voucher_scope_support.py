@@ -1,6 +1,6 @@
 """Black-box access to VoucherService.ValidateAndReserve (change promotion-voucher-scope).
 
-ValidateAndReserve is not routed by the gateway and team-promotion publishes no host port, so it is
+ValidateAndReserve is not routed by the gateway and promotion publishes no host port, so it is
 driven with `grpcurl` from a throwaway container on the stack network, with the `x-principal-*`
 headers the interceptor reads (same pattern as `flash_hold_support`). Vouchers are seeded through the
 gateway `VoucherService/CreateVoucher`: shop vouchers as a seller, platform vouchers as admin.

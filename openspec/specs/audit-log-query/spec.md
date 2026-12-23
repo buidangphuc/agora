@@ -112,12 +112,12 @@ When both `created_after` and `created_before` are set and `created_before` is e
 #### Scenario: Gateway forwards the new fields unchanged
 - **WHEN** an admin request carrying target_id, action, created_after and created_before reaches the gateway forwarder
 - **THEN** the upstream client receives a request with the same four values
-- **VERIFIED BY**: team-gateway `internal/edge` `TestQueryAuditLogForwardsFilters`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestQueryAuditLogForwardsFilters`
 
 #### Scenario: The admin procedure set is unchanged
 - **WHEN** the gateway policy tests run after regeneration
 - **THEN** `QueryAuditLog` is in `adminProcedures` and `WriteAuditEvent` is unrouted
-- **VERIFIED BY**: team-gateway `internal/edge` `TestAdminProceduresPinned`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestAdminProceduresPinned`
 
 ### Requirement: Action index serves action-only queries
 

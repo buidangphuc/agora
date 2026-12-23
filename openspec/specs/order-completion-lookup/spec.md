@@ -87,11 +87,11 @@ Unlike `canViewOrder`, the `order.admin` scope does not grant access here.
 - **WHEN** the call carries no principal
 - **THEN** the system SHALL fail with `UNAUTHENTICATED`
 
-### Requirement: HasCompletedOrder is not routed at team-gateway
+### Requirement: HasCompletedOrder is not routed at gateway
 
-team-gateway SHALL NOT forward `OrderService.HasCompletedOrder` to `order`.
+`gateway` SHALL NOT forward `OrderService.HasCompletedOrder` to `order`.
 
 #### Scenario: Not routed at the gateway
 
-- **WHEN** any caller, an admin included, POSTs `/platform.order.v1.OrderService/HasCompletedOrder` to team-gateway
+- **WHEN** any caller, an admin included, POSTs `/platform.order.v1.OrderService/HasCompletedOrder` to `gateway`
 - **THEN** the gateway SHALL answer 501 unimplemented with `order` receiving 0 calls

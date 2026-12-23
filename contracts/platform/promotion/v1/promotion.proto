@@ -1,9 +1,9 @@
 syntax = "proto3";
 
-// team-promotion (Go) owns this: shop/platform vouchers and time-boxed flash-sale
+// promotion (Go) owns this: shop/platform vouchers and time-boxed flash-sale
 // campaigns. Discounts are pure CALCULATION — this service never moves money
 // (payments/wallet stay mock, see AGENTS.md §7). Redemption at checkout mirrors
-// team-domain's ReserveStock (ADR-0008): ValidateAndReserve is idempotent on the
+// listing's ReserveStock (ADR-0008): ValidateAndReserve is idempotent on the
 // caller's reservation_id, then Commit/Release close the hold. State-change
 // events are emitted on `promotion.events` (ADR-0002).
 package platform.promotion.v1;
@@ -31,7 +31,7 @@ enum VoucherScope {
   VOUCHER_SCOPE_PLATFORM = 2; // applies platform-wide
 }
 
-// Owned by team-promotion (DB-per-service). Checkout redemption is synchronous
+// Owned by promotion (DB-per-service). Checkout redemption is synchronous
 // gRPC from the order saga — never fire-and-forget.
 service VoucherService {
   // admin-only (scopes `admin` and `promotion.admin`): audited, audit action voucher.create.
@@ -150,7 +150,7 @@ service FlashSaleService {
   // PERMISSION_DENIED, no principal gets UNAUTHENTICATED; not exposed by the gateway.
   //
   // Converts a hold into sold stock. Called in checkout Phase B, next to the
-  // team-domain CommitReservation. Idempotent: committing an already committed
+  // listing CommitReservation. Idempotent: committing an already committed
   // hold returns committed=true. A hold that was released or expired, or an
   // unknown reservation_id, returns committed=false and changes nothing.
   rpc CommitFlashSaleStock(CommitFlashSaleStockRequest) returns (CommitFlashSaleStockResponse);

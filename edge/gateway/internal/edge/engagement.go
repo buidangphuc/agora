@@ -9,7 +9,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/engagement/v1/engagementv1connect"
 )
 
-// EngagementForwarder forwards favorites + view/stats + review calls to team-engagement.
+// EngagementForwarder forwards favorites + view/stats + review calls to the engagement service.
 type EngagementForwarder struct {
 	engagementv1connect.UnimplementedEngagementServiceHandler
 	client engagementv1.EngagementServiceClient

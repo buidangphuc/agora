@@ -89,7 +89,7 @@ def wait_payment_status(
     while time.monotonic() < deadline:
         try:
             tx = payment_of(w, b, order_id)
-        except (AssertionError, httpx.HTTPError):  # team-payment restarting
+        except (AssertionError, httpx.HTTPError):  # the payment service restarting
             tx = {}
         if tx.get("status") == expected:
             return tx
@@ -133,7 +133,7 @@ def wait_rows(
     while time.monotonic() < deadline:
         try:
             got = rows(w, seller, type_, amount)
-        except (AssertionError, httpx.HTTPError):  # team-payment restarting
+        except (AssertionError, httpx.HTTPError):  # the payment service restarting
             got = []
         if len(got) >= count:
             return got
@@ -318,7 +318,7 @@ RESTART_SETTLE_S = 35.0
 
 
 def wait_payment_up(w: OicWorld, seller: Actor, timeout: float = 120.0) -> None:
-    """Block until team-payment is stably reachable through the gateway after a restart.
+    """Block until payment is stably reachable through the gateway after a restart.
 
     Waits until its container has been up for RESTART_SETTLE_S and three consecutive
     wallet reads succeed (deadline loop, no fixed sleep).
@@ -331,7 +331,7 @@ def wait_payment_up(w: OicWorld, seller: Actor, timeout: float = 120.0) -> None:
         except httpx.HTTPError:
             ok_now = False
         streak = streak + 1 if ok_now else 0
-        if streak >= 3 and stack.container_age_s("team-payment") >= RESTART_SETTLE_S:
+        if streak >= 3 and stack.container_age_s("payment") >= RESTART_SETTLE_S:
             return
         time.sleep(1)
-    raise TimeoutError("team-payment did not come back stably")
+    raise TimeoutError("payment did not come back stably")

@@ -28,14 +28,14 @@ const (
 
 // chatMessageNamespace seeds deterministic event ids so a message maps onto exactly
 // one outbox row (ON CONFLICT DO NOTHING) and one consumer-side dedupe key.
-var chatMessageNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-chat/chat.events/ChatMessage"))
+var chatMessageNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/chat/chat.events/ChatMessage"))
 
 // ChatMessageEventID is the stable EventEnvelope.event_id for a message's event.
 func ChatMessageEventID(messageID string) string {
 	return uuid.NewSHA1(chatMessageNamespace, []byte(messageID)).String()
 }
 
-// BuildMessageOutboxRow is the repository.MessageOutboxBuilder for team-chat: it
+// BuildMessageOutboxRow is the repository.MessageOutboxBuilder for chat: it
 // wraps the message (with recipient_id) in an EventEnvelope keyed by thread id,
 // ready to commit in the same transaction as the message. The caller's principal
 // and request id are read from ctx.

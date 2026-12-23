@@ -14,7 +14,7 @@ Feature: Buyer AI surfaces show the grounded unary assistant answer and report p
     And the assistant bubble text equals the reply text of that response
 
   @needsBuyer
-  Scenario: The vote reaches team-eval and is stored as a covert label
+  Scenario: The vote reaches eval and is stored as a covert label
     Given a buyer is logged in
     And the browser records assistant replies
     When the buyer opens the assistant page and asks "tai nghe dưới 500k"

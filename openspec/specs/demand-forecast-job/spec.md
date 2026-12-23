@@ -1,7 +1,7 @@
 # demand-forecast-job Specification
 
 ## Purpose
-Defines the nightly platform-forecast job that reads the warehouse export, computes a 14-day per-listing demand forecast and publishes it to Redis `fc:v1:seller:*` for team-analytics to serve.
+Defines the nightly platform-forecast job that reads the warehouse export, computes a 14-day per-listing demand forecast and publishes it to Redis `fc:v1:seller:*` for `analytics` to serve.
 
 ## Requirements
 

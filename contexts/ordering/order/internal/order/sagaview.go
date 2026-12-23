@@ -85,7 +85,7 @@ func (s *OrderService) SagaView(ctx context.Context, order store.Order) (SagaVie
 			}
 		}
 		reserved.At = &first
-		reserved.Detail = "Đã giữ tồn kho ở team-domain"
+		reserved.Detail = "Đã giữ tồn kho ở listing"
 	}
 	view.Steps = append(view.Steps, reserved)
 

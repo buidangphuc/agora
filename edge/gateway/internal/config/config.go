@@ -14,7 +14,7 @@ import (
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 )
 
-const serviceName = "team-gateway"
+const serviceName = "gateway"
 
 // Settings is the whole configuration surface, grouped by capability.
 type Settings struct {
@@ -45,17 +45,17 @@ type Upstream struct {
 	PromotionAddr    string `env:"UPSTREAM_PROMOTION_ADDR" default:"localhost:50061" keepempty:"true"`
 	NotificationAddr string `env:"UPSTREAM_NOTIFICATION_ADDR" default:"localhost:50058" keepempty:"true"`
 	// AnalyticsAddr backs the AnalyticsQueryService (seller-dashboard read-model).
-	AnalyticsAddr string `env:"UPSTREAM_ANALYTICS_ADDR" default:"team-analytics-svc:50059" keepempty:"true"`
+	AnalyticsAddr string `env:"UPSTREAM_ANALYTICS_ADDR" default:"analytics:50059" keepempty:"true"`
 	// ReferralAddr also serves SharingService (ADR-0022).
-	ReferralAddr     string  `env:"UPSTREAM_REFERRAL_ADDR" default:"team-referral-svc:50062" keepempty:"true"`
-	VerificationAddr string  `env:"UPSTREAM_VERIFICATION_ADDR" default:"team-verification-svc:50064" keepempty:"true"`
+	ReferralAddr     string  `env:"UPSTREAM_REFERRAL_ADDR" default:"referral:50062" keepempty:"true"`
+	VerificationAddr string  `env:"UPSTREAM_VERIFICATION_ADDR" default:"verification:50064" keepempty:"true"`
 	AuditAddr        string  `env:"UPSTREAM_AUDIT_ADDR" default:"audit:50066" keepempty:"true"`
 	EvalAddr         string  `env:"UPSTREAM_EVAL_ADDR" keepempty:"true"`
 	DialTimeout      float64 `env:"DIAL_TIMEOUT_SECONDS" default:"2"`
 }
 
 // Auth is the edge verification config (ADR-0006). The gateway holds no signing
-// secret: it verifies the RS256 JWT team-identity signs against the public keys
+// secret: it verifies the RS256 JWT the identity service signs against the public keys
 // it fetches from identity's JWKS (JWKSURL) and caches for JWKSCacheTTLSeconds.
 // Anonymous callers get PublicScopes.
 type Auth struct {
@@ -90,7 +90,7 @@ type Edge struct {
 	// Empty/unreachable → the handler degrades to zeroed values (never random).
 	PrometheusURL string `env:"PROMETHEUS_URL" default:"http://prometheus:9090" keepempty:"true"`
 	// JaegerQueryURL is the Jaeger query API the cockpit asks for recent
-	// team-gateway traces (fixed query, 2 s timeout). Server-side only. Empty or
+	// the gateway service traces (fixed query, 2 s timeout). Server-side only. Empty or
 	// unreachable → recent_traces is empty.
 	JaegerQueryURL string `env:"JAEGER_QUERY_URL" default:"http://jaeger:16686" keepempty:"true"`
 	// JaegerUIURL is the browser-facing Jaeger UI base used to build trace links.
@@ -195,7 +195,7 @@ func (u Upstream) Validate() error {
 func (a Auth) Validate() error {
 	var errs []error
 	if strings.TrimSpace(a.JWKSURL) == "" {
-		errs = append(errs, errors.New("JWKS_URL is required (team-identity's /.well-known/jwks.json)"))
+		errs = append(errs, errors.New("JWKS_URL is required (identity's /.well-known/jwks.json)"))
 	}
 	if a.JWKSCacheTTLSeconds <= 0 {
 		errs = append(errs, fmt.Errorf("JWKS_CACHE_TTL must be > 0: %d", a.JWKSCacheTTLSeconds))

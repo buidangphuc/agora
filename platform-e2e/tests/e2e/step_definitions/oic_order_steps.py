@@ -29,7 +29,7 @@ _STATUS = {
 def oic():
     w = s.OicWorld()
     yield w
-    # destructive lane safety net: never leave team-domain stopped
+    # destructive lane safety net: never leave the listing service stopped
     if w.data.get("domain_stopped"):
         s.start_domain(w)
 
@@ -115,13 +115,13 @@ def given_voucher_order(oic, buyer, qty, listing):
     return order_id
 
 
-@given("team-domain is stopped")
-@when("team-domain is stopped")
+@given("listing is stopped")
+@when("listing is stopped")
 def stop_domain(oic):
     s.stop_domain(oic)
 
 
-@when("team-domain is started again")
+@when("listing is started again")
 def start_domain(oic):
     s.start_domain(oic)
 

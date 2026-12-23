@@ -1,6 +1,6 @@
 @seller @admin
-Feature: team-domain deletes an erased seller's listings and shop data on UserErased
-  A UserErased event on identity.events makes team-domain delete every listing of that seller in any
+Feature: listing deletes an erased seller's listings and shop data on UserErased
+  A UserErased event on identity.events makes listing delete every listing of that seller in any
   status with its variants, the storefront, the bundles and the hold marker, and emit one
   ListingChanged(DELETED) per listing on listing.events. The event is produced to the real topic;
   everything is read back through gateway RPCs, the broker and, where no RPC reaches it, listing_db.

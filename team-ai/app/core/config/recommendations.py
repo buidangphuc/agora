@@ -53,7 +53,7 @@ class RecommendationSettingsMixin(BaseModel):
     RECS_FLIPT_TIMEOUT_MS: int = Field(default=50, gt=0)
     RECS_EXPERIMENT_SALT: str = ""
 
-    # team-search's gRPC address and the service principal team-ai sends on stock lookups
+    # the search service's gRPC address and the service principal team-ai sends on stock lookups
     # (``in_stock_only`` placements); the scopes are comma-separated.
     RECS_SEARCH_ADDR: str = "localhost:50052"
     RECS_SEARCH_PRINCIPAL_ID: str = "team-ai"

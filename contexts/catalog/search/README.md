@@ -1,4 +1,4 @@
-# team-search
+# search
 
 Search and discovery read-model for the Agora marketplace (Go). It owns the OpenSearch index
 `listings`, a projection built by consuming `listing.events` (CQRS, ADR-0005), and the
@@ -10,11 +10,11 @@ Two binaries ship in one image (`Dockerfile`):
 
 | Binary | Entry | Role | Compose service |
 |---|---|---|---|
-| `/server` (default) | `cmd/server` | gRPC query API on `:50052` | `team-search` (container `team-search-svc`) |
-| `/indexer` | `cmd/indexer` | Kafka consumer that writes the index | `team-search-indexer` |
+| `/server` (default) | `cmd/server` | gRPC query API on `:50052` | `search` (container `search`) |
+| `/indexer` | `cmd/indexer` | Kafka consumer that writes the index | `search-indexer` |
 
-The gateway reaches it through `UPSTREAM_SEARCH_ADDR=team-search-svc:50052`; team-ai calls
-`GetListingStock` directly at `RECS_SEARCH_ADDR=team-search-svc:50052`.
+The gateway reaches it through `UPSTREAM_SEARCH_ADDR=search:50052`; team-ai calls
+`GetListingStock` directly at `RECS_SEARCH_ADDR=search:50052`.
 
 ## Contract
 
@@ -89,16 +89,16 @@ Behaviour of `SearchListings`:
 
 Consumes: modelserve over HTTP (`MODEL_SERVER_URL`: `/embed`, and `/rerank` when enabled), and, in
 the indexer, team-ai's gRPC `AIService.ClassifyTags` (`UPSTREAM_AI_ADDR`, e.g. `team-ai-svc:50060`; service
-principal `service-team-search`, scope `ai.classify`, 2 s deadline; empty = no classification). No upstream gRPC calls.
+principal `service-search`, scope `ai.classify`, 2 s deadline; empty = no classification). No upstream gRPC calls.
 
 ## Events
 
 | Direction | Topic | Type | Key |
 |---|---|---|---|
-| Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `team-search-indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStockChanged`, `ListingStatusChanged`; other types are ignored | not used by the handler |
+| Consumes | `listing.events` (`KAFKA_LISTING_TOPIC`), group `search.indexer` | `platform.events.v1.EventEnvelope` wrapping `ListingChanged`, `ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStockChanged`, `ListingStatusChanged`; other types are ignored | not used by the handler |
 | Consumes | `order.events` (`KAFKA_ORDER_TOPIC`), same group | `EventEnvelope` wrapping `platform.order.v1.ListingSalesChanged` (absolute `sold_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
 | Consumes | `engagement.events` (`KAFKA_ENGAGEMENT_TOPIC`), same group | `EventEnvelope` wrapping `platform.engagement.v1.ListingRatingChanged` (absolute `average_rating` 0..5 and `review_count`, version = `changed_at` in ns); a malformed event is parked on the DLQ at once | not used by the handler |
-| Consumes | `identity.events` (`IDENTITY_EVENTS_TOPIC`), group `team-search-erasure` (`KAFKA_ERASURE_CONSUMER_GROUP`) | `EventEnvelope` wrapping `platform.identity.v1.UserErased`; deletes every `saved_searches` row of the user in one statement (a replay deletes nothing more); other types are ignored; an undecodable envelope or an empty `user_id` is parked at once; the user id is logged only as a keyed fingerprint | not used by the handler |
+| Consumes | `identity.events` (`IDENTITY_EVENTS_TOPIC`), group `search.erasure` (`KAFKA_ERASURE_CONSUMER_GROUP`) | `EventEnvelope` wrapping `platform.identity.v1.UserErased`; deletes every `saved_searches` row of the user in one statement (a replay deletes nothing more); other types are ignored; an undecodable envelope or an empty `user_id` is parked at once; the user id is logged only as a keyed fingerprint | not used by the handler |
 | Produces | `identity.events.search.dlq` | the original erasure record, parked at once (malformed) or after the 25 s retry budget (store failure) | original key |
 | Produces | `search-indexer.order.events.dlq`, `search-indexer.engagement.events.dlq` | the original record, parked at once (malformed) or after the 25 s retry budget (index failure) | original key |
 | Produces | `search-indexer.listing.events.dlq` (`search-indexer.` + topic + `.dlq`) | the original record, parked at once (malformed) or after the 25 s retry budget (index failure) | original key |
@@ -148,8 +148,8 @@ Handling (`internal/events/listing.go`):
   (including the 384-dimension `knn_vector`, lucene HNSW, cosine) is in `internal/index/mapping.go`.
 - Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
   `created_at`; index on `(user_id, created_at DESC)`), from `internal/store/migrations/0001_init.{up,down}.sql`.
-- Migrations are not applied by the service. In root compose, the `team-search-migrate`
-  one-shot (golang-migrate) runs them and `team-search` depends on it. Standalone, run
+- Migrations are not applied by the service. In root compose, the `search-migrate`
+  one-shot (golang-migrate) runs them and `search` depends on it. Standalone, run
   golang-migrate against `DATABASE_URL`.
 - The server always uses the Postgres store (the DB is pinged at startup and the server fails
   to start if it is unreachable). There is no in-memory fallback.
@@ -181,12 +181,12 @@ if `.env.example` and the config structs drift in either direction.
 | `HYBRID_SEMANTIC_MIN_SCORE` | `0.65` | minimum cosine similarity (-1..1) of a semantic candidate; <= -1 disables the floor |
 | `SEARCH_RANKER_VERSION` | `v1` | suffix of the `model_version` on search responses; an empty value keeps `v1` |
 | `KAFKA_BROKERS` | `localhost:9092` | comma-separated |
-| `KAFKA_CONSUMER_GROUP` | `team-search-indexer` | |
+| `KAFKA_CONSUMER_GROUP` | `search.indexer` | |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | |
 | `KAFKA_ORDER_TOPIC` | `order.events` | indexer only; sales events; one consumer client per topic on `KAFKA_CONSUMER_GROUP`; a missing topic does not stop startup because the clients use `AllowAutoTopicCreation`, which only works when the broker allows auto-create |
 | `KAFKA_ENGAGEMENT_TOPIC` | `engagement.events` | indexer only; rating events; same as above |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | indexer only; erasure consumer topic |
-| `KAFKA_ERASURE_CONSUMER_GROUP` | `team-search-erasure` | indexer only; erasure consumer group |
+| `KAFKA_ERASURE_CONSUMER_GROUP` | `search.erasure` | indexer only; erasure consumer group |
 | `UPSTREAM_AI_ADDR` | `""` | required by the indexer; team-ai gRPC address for tag classification (`team-ai-svc:50060` in compose) |
 | `TOMBSTONE_TTL` | `336h` | indexer only; tombstone retention from when the indexer applied the delete; must be a positive duration; invalid values fail startup |
 | `TOMBSTONE_PURGE_INTERVAL` | `1h` | indexer only; how often expired tombstones are purged; must be a positive duration; invalid values fail startup |
@@ -194,14 +194,14 @@ if `.env.example` and the config structs drift in either direction.
 | `LOG_KEY_FP_SECRET` | `""` | secret for log key fingerprints; `.env.example` supplies a local value |
 | `OTEL_ENABLED` | `false` | |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `""` | `.env.example` sets `http://localhost:4317`; the code default is empty |
-| `OTEL_SERVICE_NAME` | `team-search` | |
+| `OTEL_SERVICE_NAME` | `search` | |
 
 ## Run locally
 
-Whole stack (root of the repo): `docker compose up -d --build`. This starts `team-search-migrate`,
-`team-search` and `team-search-indexer` OpenSearch and Redpanda.
+Whole stack (root of the repo): `docker compose up -d --build`. This starts `search-migrate`,
+`search` and `search-indexer` OpenSearch and Redpanda.
 The root compose runs a `modelserve-router` (port 8100), but `MODEL_SERVER_URL` is not set
-for team-search there, so embeds fail and hybrid search degrades to lexical (new documents are
+for `search` there, so embeds fail and hybrid search degrades to lexical (new documents are
 indexed with `vector_pending=true`). To get semantic results, point
 `MODEL_SERVER_URL` at it (`platform-e2e/compose/standing.yaml` does).
 No `--profile jobs` is needed for this service.
@@ -257,7 +257,7 @@ Docker build uses `golang:1.26`.
   index (idempotent put-mapping); documents indexed before that have no stock (`SearchHit.stock`
   absent, excluded by `in_stock`) and no creation time (sorted last by newest).
 - Backfill by replaying the topic after deploying server and indexer:
-  `rpk group seek team-search-indexer --to start` (stop the indexer first). The write guard makes
+  `rpk group seek search.indexer --to start` (stop the indexer first). The write guard makes
   the replay idempotent.
 - Retention trade-off: an event older than a tombstone that is delivered after the tombstone was
   purged (`TOMBSTONE_TTL`, default 14 days) can resurrect the listing. A replay from the start
@@ -268,9 +268,9 @@ Docker build uses `golang:1.26`.
 - `generated/` is gitignored; run `make proto UNIT=contexts/catalog/search` before building or testing, or the packages do not compile.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
-- The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `team-search-indexer` service must receive `DATABASE_URL`.
+- The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `search-indexer` service must receive `DATABASE_URL`.
 - The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
-- Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in team-ai later), replay the topic: stop the indexer, move the consumer group `team-search-indexer` back to the earliest offset (for example `rpk group seek team-search-indexer --to start`), start it. The version guard makes the replay idempotent. `team-search-migrate` is golang-migrate for the saved-search Postgres only and plays no part.
+- Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in team-ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` is golang-migrate for the saved-search Postgres only and plays no part.
 - A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once team-ai is back.
 - Hybrid search fails open quietly (plain `log.Printf`); a missing modelserve shows up as lexical-only results, not errors.
 
@@ -278,7 +278,7 @@ Docker build uses `golang:1.26`.
 
 - `EMBEDDING_DIM` is inert (the mapping and `.env.example` agree on 384 only by convention).
 - `RunSavedSearch` ignores `search_mode`, the engine and the reranker: it calls the lexical index search directly.
-- Root compose runs a `modelserve-router` but does not set `MODEL_SERVER_URL` for team-search (see Run locally).
+- Root compose runs a `modelserve-router` but does not set `MODEL_SERVER_URL` for `search` (see Run locally).
 - In hybrid mode `Total` is the larger of the lexical total and the fused count (an estimate; `internal/retrieval/hybrid.go:177`).
 - `platform-gitops/platform/infra/redpanda.yaml:108` does not create `search-indexer.listing.events.dlq`, `search-indexer.order.events.dlq` or `search-indexer.engagement.events.dlq`; only compose `redpanda-init` does (`docker-compose.services.yaml:26`).
 

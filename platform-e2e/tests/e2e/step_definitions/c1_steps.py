@@ -1,7 +1,7 @@
 """c1 e2e track: gaps of notification-delivery-hardening, notify-chat-and-shipment and
 ops-cockpit-real-data.
 
-Scenarios that need a REAL fault (Kafka, team-domain, team-notification, team-analytics
+Scenarios that need a REAL fault (Kafka, listing, notification, analytics
 or Jaeger stopped) are tagged `@destructive` in the feature files: they run only in the
 serial lane, and every teardown restores what it stopped.
 """
@@ -23,8 +23,8 @@ from tests.e2e.step_definitions.journey_steps import (
 from tests.e2e.support import c1_support as c1
 from tests.e2e.support.world import World
 
-CHAT_GROUP = "team-notification.chat"
-ANALYTICS_GROUP = "team-analytics"
+CHAT_GROUP = "notification.chat"
+ANALYTICS_GROUP = "analytics"
 ORDER_TOPIC = "order.events"
 _DELIVERY_WINDOW_S = 90
 _SETTLE_S = 8

@@ -8,7 +8,7 @@ features:
     priority: P2
     summary: Admin inspects throughput and latency golden signals on the cockpit HUD.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: admin
     ui:
@@ -35,7 +35,7 @@ features:
       hardcoded PromQL set server-side and shapes it into the frozen
       CockpitMetricsResponse — raw Prometheus is never exposed to the browser.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, prometheus, team-search]
+    services: [team-frontend-admin, gateway, prometheus, search]
     preconditions:
       login: admin
     ui:
@@ -60,7 +60,7 @@ features:
       shows non-zero, Prometheus-sourced RPS and latency for that service —
       reflecting real activity, not the old math/rand baseline.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, prometheus, team-search]
+    services: [team-frontend-admin, gateway, prometheus, search]
     preconditions:
       login: admin
     ui:
@@ -85,7 +85,7 @@ features:
       trends toward zero as Prometheus reports, rather than the previous
       "~124 + rand()" stub baseline.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, prometheus]
+    services: [team-frontend-admin, gateway, prometheus]
     preconditions:
       login: admin
     acceptance:
@@ -107,7 +107,7 @@ features:
       the shaped CockpitMetricsResponse JSON and no endpoint forwards arbitrary
       PromQL or raw Prometheus responses to the browser (architecture Rule 2).
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, prometheus]
+    services: [team-frontend-admin, gateway, prometheus]
     preconditions:
       login: admin
     acceptance:
@@ -130,7 +130,7 @@ features:
       CockpitMetricsResponse shape with cleared/zeroed metric values, never
       re-introducing random data.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: admin
     acceptance:
@@ -148,12 +148,12 @@ features:
     persona: admin
     priority: P2
     summary: >-
-      total_orders_24h and total_revenue_24h come from team-analytics order facts
+      total_orders_24h and total_revenue_24h come from analytics order facts
       and recent_traces from Jaeger; each is null/empty when its source is
       unavailable, and the HUD shows an honest "Chưa có dữ liệu" state instead of
       placeholder figures (never the old 1,420 orders / 384,500,000 ₫).
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -172,9 +172,9 @@ features:
     priority: P1
     summary: >-
       GET /api/admin/metrics without a token answers 401 before any upstream
-      (Prometheus, team-analytics, Jaeger) is queried.
+      (Prometheus, analytics, Jaeger) is queried.
     entry_route: /admin/cockpit
-    services: [team-gateway]
+    services: [gateway]
     preconditions:
       login: guest
     api:
@@ -197,7 +197,7 @@ features:
       A signed-in buyer (no admin scope) gets 403 from GET /api/admin/metrics, and
       /admin/cockpit renders the admin-required 403 result instead of the HUD.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: buyer
     api:
@@ -227,11 +227,11 @@ features:
       least 300,000 (other orders may be paid concurrently) and the order is in
       recent_orders with a total of 300,000 (within 30 s).
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, order, team-payment, team-identity]
+    services: [team-frontend-admin, gateway, analytics, order, payment, identity]
     preconditions:
       login: admin
       seed_tag: needsListing
-      data: Requires Redpanda, the order outbox relayer and the team-analytics consumer running.
+      data: Requires Redpanda, the order outbox relayer and the analytics consumer running.
     api:
       exercised: [analytics.v1.GetPlatformOrderSummary, analytics.v1.ListRecentOrders]
     acceptance:
@@ -253,7 +253,7 @@ features:
     summary: >-
       A signed-in admin opens /admin/cockpit and the page renders the figures the gateway returns for that admin.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: admin
     api:
@@ -272,7 +272,7 @@ features:
     summary: >-
       After requests pass through the gateway, recent_traces holds a trace whose id resolves in Jaeger.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: admin
     api:
@@ -291,7 +291,7 @@ features:
     summary: >-
       When every figure is null the HUD shows a dash or Chưa có dữ liệu and no placeholder number, row or trace id.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: admin
     api:
@@ -311,15 +311,15 @@ features:
     persona: admin
     priority: P1
     summary: >-
-      With team-analytics unreachable, total_orders_24h/total_revenue_24h are null and recent_orders is empty while the rest of the response is returned.
+      With analytics unreachable, total_orders_24h/total_revenue_24h are null and recent_orders is empty while the rest of the response is returned.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: admin
     api:
       exercised: [admin.metrics]
     acceptance:
-      - Given team-analytics is unreachable
+      - Given analytics is unreachable
       - When the admin calls GET /api/admin/metrics
       - Then total_orders_24h and total_revenue_24h are null, recent_orders is empty and the response keeps its shape
     tags: [admin, observability, destructive]
@@ -336,7 +336,7 @@ features:
     summary: >-
       With Jaeger stopped, recent_traces is empty and the HUD shows Chưa có dữ liệu for traces.
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway]
+    services: [team-frontend-admin, gateway]
     preconditions:
       login: admin
     api:
@@ -358,7 +358,7 @@ features:
     priority: P1
     summary: "The admin sees the tracking quality panel"
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     preconditions:
       login: admin
     acceptance:
@@ -375,11 +375,11 @@ features:
     priority: P1
     summary: "The panel says unavailable when analytics is down"
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     preconditions:
       login: admin
     acceptance:
-      - "When team-analytics is stopped and the admin opens `/admin/cockpit`"
+      - "When analytics is stopped and the admin opens `/admin/cockpit`"
       - "Then the \"Tracking data quality\" panel says the data is unavailable and shows no counts"
     tags: [admin, tracking, destructive]
     status: not-testable
@@ -420,7 +420,7 @@ features:
     summary: "Anonymous browser visit"
     entry_route: /admin/audit
     related_routes: [/login]
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: guest
     acceptance:
@@ -475,7 +475,7 @@ features:
     priority: P2
     summary: "A buyer opening the page in the browser is refused"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: buyer
     acceptance:
@@ -576,7 +576,7 @@ features:
     priority: P2
     summary: "Seeded events paginate end to end"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -689,7 +689,7 @@ features:
     priority: P2
     summary: "Filtering by target narrows the list"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -708,7 +708,7 @@ features:
     priority: P2
     summary: "Filtering by action and actor"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -727,7 +727,7 @@ features:
     priority: P2
     summary: "Day edge in Vietnam time"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -746,7 +746,7 @@ features:
     priority: P2
     summary: "Date range excludes events outside it"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -789,7 +789,7 @@ features:
     priority: P2
     summary: "End date before start date in the browser"
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -845,7 +845,7 @@ features:
     summary: "Following the cockpit link"
     entry_route: /admin/cockpit
     related_routes: [/admin/audit]
-    services: [team-frontend-admin, team-gateway, audit]
+    services: [team-frontend-admin, gateway, audit]
     preconditions:
       login: admin
     acceptance:
@@ -876,7 +876,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When a request with no session cookie opens `/admin/users?query=an`"
       - "Then the page calls `redirectGuestToLogin` with path `/admin/users` and search params `query=an`, and `ListUsers` is called zero times"
@@ -890,7 +890,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When a visitor with no session opens `/admin/users` in the browser"
       - "Then the browser lands on `/login` with a `returnUrl` for `/admin/users`"
@@ -907,7 +907,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When a signed-in buyer without the `admin` scope opens `/admin/users`"
       - "Then the page renders status 403 with the title \"Cần tài khoản Quản trị\" and a \"Quay lại trang chủ\" link, and `ListUsers` is called zero times"
@@ -921,7 +921,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When a signed-in buyer opens `/admin/users` in the browser"
       - "Then the page shows \"Cần tài khoản Quản trị\" and no user table"
@@ -938,7 +938,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the principal carries the `admin` scope but the gateway answers `PermissionDenied`"
       - "Then the page renders the 403 result with the sub-text \"Gateway từ chối quyền admin cho phiên đăng nhập này.\" and no table"
@@ -952,7 +952,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the gateway answers `Unauthenticated` for an admin principal"
       - "Then the page calls `redirectGuestToLogin(\"/admin/users\", ...)`"
@@ -966,7 +966,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the Q1 guard test scans `src/app` after this change"
       - "Then it reports zero bare `redirect(\"/login...\")` calls"
@@ -980,7 +980,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the page module's `metadata` is read"
       - "Then `metadata.referrer` equals `no-referrer`"
@@ -994,7 +994,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the gateway returns one user \"an01\" with roles seller and buyer, status SUSPENDED, reason `fraud`, until 2026-10-20T10:00:00Z"
       - "Then the page renders one row with \"an01\", the id, \"seller, buyer\", \"Tạm khóa\", \"fraud\" and \"2026-10-20 17:00\""
@@ -1008,7 +1008,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin opens `/admin/users?query=an01&status=suspended&cursor=c2`"
       - "Then `ListUsers` receives `query = \"an01\"`, `status = USER_STATUS_SUSPENDED`, `page.cursor = \"c2\"` and `page.pageSize = 20`"
@@ -1022,7 +1022,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the URL carries, in turn, a 300-character ASCII `query`, a `query` of 40 \"ư\" (2 bytes each in UTF-8), an array-valued `query`, and `status=banana`"
       - "Then the ASCII query is cut to 64 characters, the \"ư\" query is cut to 32 characters (64 bytes, no split character), the first array value is used, and the status filter is not sent"
@@ -1036,7 +1036,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the response has `next_cursor` \"c3\" and the URL has `query=an`"
       - "Then the \"Trang sau\" link href contains `cursor=c3` and `query=an`"
@@ -1050,7 +1050,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the response `next_cursor` is empty"
       - "Then the page renders no \"Trang sau\" link"
@@ -1064,7 +1064,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When a returned username is `<img src=x onerror=alert(1)>`"
       - "Then the cell contains that literal text and the rendered tree contains zero `img` elements"
@@ -1078,7 +1078,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When `ListUsers` returns zero users"
       - "Then the page shows \"Không tìm thấy người dùng nào\" and no table rows"
@@ -1092,7 +1092,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the cookie still carries the `admin` scope but the gateway answers `PermissionDenied` to a `ListUsers` search"
       - "Then the page renders the 403 result and zero user rows"
@@ -1106,7 +1106,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When `ListUsers` fails with `Unavailable` or times out after 5 s"
       - "Then the page shows \"Không tải được danh sách người dùng. Vui lòng thử lại sau.\" and keeps the search form usable"
@@ -1120,7 +1120,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin searches `/admin/users` for the username of a freshly registered buyer"
       - "Then the table shows that buyer with status \"Hoạt động\""
@@ -1134,7 +1134,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin submits SUSPENDED, reason `fraud`, note \"bán hàng giả\", end time 2026-10-20 17:00 for a buyer"
       - "Then `SetUserStatus` is called once with `status = USER_STATUS_SUSPENDED`, `reason_code = \"fraud\"`, `until = 2026-10-20T10:00:00Z`, and `revalidatePath(\"/admin/users\")` is called once"
@@ -1148,7 +1148,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin submits BANNED, then RESTRICTED, each with a reason and a leftover end-time value in the form"
       - "Then both `SetUserStatus` calls carry no `until`"
@@ -1162,7 +1162,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When `SetUserStatus` answers `sessions_revoked = 2`"
       - "Then the page shows \"Đã cập nhật trạng thái; đã đăng xuất 2 phiên.\""
@@ -1176,7 +1176,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin sets a banned user to ACTIVE with a reason and `SetUserStatus` answers `sessions_revoked = 0`"
       - "Then the action result message is \"Đã cập nhật trạng thái; đã đăng xuất 0 phiên.\" and no `until` is sent"
@@ -1190,7 +1190,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When `SetUserStatus` answers `InvalidArgument` with the raw message \"reason_code too long\", then `NotFound`"
       - "Then the action returns the error \"Dữ liệu không hợp lệ; trạng thái không thay đổi.\", then \"Không tìm thấy người dùng này; trạng thái không thay đổi.\", neither contains the raw message, and neither returns the success message"
@@ -1204,7 +1204,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin submits a status change with no reason code"
       - "Then the form shows \"Vui lòng chọn mã lý do.\" and `SetUserStatus` is called zero times"
@@ -1218,7 +1218,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin submits SUSPENDED with no end time, then with an end time one minute in the past"
       - "Then both attempts show \"Chọn thời điểm kết thúc tạm khóa trong tương lai.\" and `SetUserStatus` is called zero times"
@@ -1232,7 +1232,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin submits a note of 501 characters"
       - "Then the form shows \"Ghi chú tối đa 500 ký tự.\" and `SetUserStatus` is called zero times; a note of exactly 500 characters is sent"
@@ -1246,7 +1246,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the server action runs with a session whose scopes lack `admin`, or with no session"
       - "Then it returns an error result (no session: a login redirect) and `SetUserStatus` is called zero times"
@@ -1260,7 +1260,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the list contains the signed-in admin and another user with the `admin` role"
       - "Then neither row renders a status form, and other rows do"
@@ -1274,7 +1274,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When `SetUserStatus` answers `FAILED_PRECONDITION`"
       - "Then the page shows \"Không thể thay đổi trạng thái của chính bạn hoặc của một quản trị viên khác.\" and the row is unchanged"
@@ -1288,7 +1288,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When `SetUserStatus` answers `Unavailable` because audit is down"
       - "Then the page shows \"Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau.\" and never shows the success message"
@@ -1302,7 +1302,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When `SetUserStatus` answers `Unauthenticated`"
       - "Then the action calls `redirectGuestToLogin(\"/admin/users\")`"
@@ -1316,7 +1316,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin finds a fresh buyer and submits SUSPENDED with reason `fraud` and an end time one hour ahead"
       - "Then the page shows the success message and the buyer's row reads \"Tạm khóa\" with that end time"
@@ -1330,7 +1330,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin bans a fresh buyer with reason `abuse`, then sets the same buyer to \"Hoạt động\" with a reason"
       - "Then the row reads \"Cấm\" after the first change and \"Hoạt động\" after the second"
@@ -1344,7 +1344,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When the admin searches for their own username"
       - "Then the row has no status form"
@@ -1361,7 +1361,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When audit is stopped and an admin suspends a fresh buyer"
       - "Then the page shows \"Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau.\" and the buyer can still log in"
@@ -1378,7 +1378,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When an admin opens `/admin/cockpit`"
       - "Then the page contains one link \"Quản lý người dùng\" with href `/admin/users`"
@@ -1392,7 +1392,7 @@ features:
     priority: P1
     summary: "Change frontend-user-enforcement, capability admin-user-enforcement-ui."
     entry_route: /admin/users
-    services: [team-frontend-admin, team-identity, team-gateway]
+    services: [team-frontend-admin, identity, gateway]
     acceptance:
       - "When a signed-in buyer opens `/admin/cockpit`"
       - "Then the page does not contain a \"Quản lý người dùng\" link and the 403 result is shown"
@@ -1425,9 +1425,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a visitor with no session opens `/admin/listings` in the browser
     - Then the browser lands on `/login`
@@ -1465,9 +1465,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a signed-in buyer opens `/admin/listings` in the browser
     - Then the page shows "Cần tài khoản Quản trị" and no queue table
@@ -1621,9 +1621,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a seller publishes a listing whose title contains the mock marker term and an admin opens `/admin/listings`
     - Then the queue lists that listing with a screen flag, and a clean listing published at the same time is not listed
@@ -1811,9 +1811,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When an admin clicks "Duyệt" on a flagged listing in `/admin/listings`
     - Then the row disappears and the listing opens on its product page for an anonymous visitor
@@ -1831,9 +1831,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When an admin rejects a flagged listing with reason `counterfeit` and a note
     - Then the row disappears, the listing is NOT_FOUND for an anonymous visitor, and the seller center shows the status "Bị từ chối" with the reason label and the note
@@ -1851,9 +1851,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When audit is stopped and an admin approves a flagged listing in the browser
     - Then the dialog or banner shows the audit message and, after audit restarts, the listing is still in the queue
@@ -2129,9 +2129,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a buyer reports a published listing, an admin opens `/admin/cases`, uses "Xử lý tin đăng" with decision "Khóa" and then closes the report as "Đã xử lý" with a note
     - Then the listing is NOT_FOUND for an anonymous visitor and the report is listed under "Đã xử lý" and no longer under "Đang mở"
@@ -2149,9 +2149,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When an admin closes an open report as "Bác bỏ" with a note
     - Then the report moves from "Đang mở" to "Đã bác bỏ" and the listing stays visible to an anonymous visitor
@@ -2173,9 +2173,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When audit is stopped and an admin closes a report in the browser
     - Then the dialog shows the audit message and the report is still OPEN after audit restarts
@@ -2193,9 +2193,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When an admin opens `/admin/cockpit` and clicks "Hộp thư vụ việc"
     - Then the browser lands on `/admin/cases` and the "Báo cáo" tab is selected
@@ -2233,9 +2233,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a signed-in buyer follows the footer link "Hộp thư vụ việc" to `/admin/cases`
     - Then the page shows "Cần tài khoản Quản trị" and no report row, and `ListReports` is called zero times
@@ -2290,9 +2290,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a guest clicks "Báo cáo tin đăng" on a product page
     - Then the browser goes to `/login` with the return URL `/listing/<id>`, and after login lands on the product page
@@ -2484,9 +2484,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a buyer reports a published listing with reason `scam` and a note in the browser, and an admin opens `/admin/cases`
     - Then the report is listed under "Đang mở" for that listing with the buyer as reporter
@@ -2504,9 +2504,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a buyer has reported a listing and its seller opens the seller center and the listing edit page
     - Then neither page contains the reporter's id or username or the report note
@@ -2541,9 +2541,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a seller publishes a listing whose title contains the mock marker term
     - Then the seller list shows the tag "Chờ duyệt" and the edit page shows "Tin đăng đang chờ kiểm duyệt."
@@ -2561,9 +2561,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a seller publishes a clean listing
     - Then the seller list shows the tag "Đang bán" and the listing opens for an anonymous visitor
@@ -2581,9 +2581,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When an admin has rejected a listing and its seller saves an edit
     - Then the seller list shows "Chờ duyệt" and the listing is still NOT_FOUND for an anonymous visitor
@@ -2601,9 +2601,9 @@ features:
     entry_route: /admin/moderation
     services:
     - team-frontend
-    - team-gateway
-    - team-domain
-    - team-engagement
+    - gateway
+    - listing
+    - engagement
     acceptance:
     - When a seller opens the edit page of a flagged pending listing in the browser
     - Then the page text does not contain "keyword:" or "ai:"
@@ -2744,7 +2744,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, order, team-gateway]
+    services: [team-frontend-admin, engagement, order, gateway]
     acceptance:
       - "Buyer escalates a rejected return in the browser"
     tags: [buyer, order, engagement]
@@ -2757,7 +2757,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, order, team-gateway]
+    services: [team-frontend-admin, engagement, order, gateway]
     acceptance:
       - "Admin investigates and rules for the buyer in the browser"
     tags: [admin, order, engagement]
@@ -2770,7 +2770,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, order, team-gateway]
+    services: [team-frontend-admin, engagement, order, gateway]
     acceptance:
       - "Seller-favour ruling moves no return in the browser"
     tags: [admin, order, engagement]
@@ -2786,7 +2786,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, order, team-gateway]
+    services: [team-frontend-admin, engagement, order, gateway]
     acceptance:
       - "Admin cannot skip investigation in the browser"
     tags: [admin, order, engagement]
@@ -2802,7 +2802,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, order, team-gateway]
+    services: [team-frontend-admin, engagement, order, gateway]
     acceptance:
       - "A buyer opening the tab in the browser is refused"
     tags: [buyer, order, engagement]
@@ -3369,7 +3369,7 @@ features:
     priority: P2
     summary: "Scenario SEO-39 of change frontend-seo."
     entry_route: /admin/audit
-    services: [team-frontend-admin, team-gateway, team-identity]
+    services: [team-frontend-admin, gateway, identity]
     acceptance:
       - "When an admin with scope `admin` fetches `/admin/audit` on `team-frontend-admin`"
       - "Then `<title>` is `Nhật ký kiểm toán | Agora` (source title `Nhật ký kiểm toán`, `team-frontend-admin/src/app/admin/audit/page.tsx:15`), the robots meta is `noindex, nofollow`, and the referrer meta is `no-referrer`"
@@ -3387,7 +3387,7 @@ features:
     priority: P2
     summary: "Scenario SEO-40 of change frontend-seo."
     entry_route: /login
-    services: [team-frontend-admin, team-gateway, team-identity]
+    services: [team-frontend-admin, gateway, identity]
     acceptance:
       - "When an anonymous crawler fetches `/login` and `/forbidden` on `team-frontend-admin`"
       - "Then each response contains the robots meta `noindex, nofollow` and the referrer meta `no-referrer`"
@@ -3405,7 +3405,7 @@ features:
     priority: P2
     summary: "Scenario SEO-42 of change frontend-seo."
     entry_route: /
-    services: [team-frontend-admin, team-gateway, team-identity]
+    services: [team-frontend-admin, gateway, identity]
     acceptance:
       - "When `team-frontend-admin/src/app/referrerMetadata.test.ts` scans the root layout after the title template is added"
       - "Then the root `metadata` block still declares `referrer: \"no-referrer\"` and `robots` with `index: false`"
@@ -3419,7 +3419,7 @@ features:
     priority: P2
     summary: "Scenario SEO-43 of change frontend-seo."
     entry_route: /
-    services: [team-frontend-admin, team-gateway, team-identity]
+    services: [team-frontend-admin, gateway, identity]
     acceptance:
       - "When `team-frontend-admin/src/app/titleSuffix.test.ts` scans the `metadata` titles of every page under `team-frontend-admin/src/app` and one contains `| Sàn Thương Mại Điện Tử` or `| Marketplace`"
       - "Then the test fails, naming the file"
@@ -3433,7 +3433,7 @@ features:
     priority: P1
     summary: "Anonymous visitor is redirected to login"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3454,7 +3454,7 @@ features:
     priority: P1
     summary: "Non-admin sees the 403 result"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3507,7 +3507,7 @@ features:
     priority: P1
     summary: "Tab appears next to the existing tabs"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3525,7 +3525,7 @@ features:
     priority: P1
     summary: "Pending submissions are listed oldest first"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3543,7 +3543,7 @@ features:
     priority: P1
     summary: "Page boundary at 20 rows"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3580,7 +3580,7 @@ features:
     priority: P1
     summary: "Empty queue"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3601,7 +3601,7 @@ features:
     priority: P1
     summary: "Decided submissions are reachable through the filter"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3639,7 +3639,7 @@ features:
     priority: P1
     summary: "Viewing a document reveals a 5-minute link and writes the audit entry"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3657,7 +3657,7 @@ features:
     priority: P1
     summary: "Each view is a separate audited call"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3675,7 +3675,7 @@ features:
     priority: P1
     summary: "No document URL is present before the click"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3696,7 +3696,7 @@ features:
     priority: P1
     summary: "Audit store down fails closed"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3718,7 +3718,7 @@ features:
     priority: P1
     summary: "Document button count matches the document count"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3773,7 +3773,7 @@ features:
     priority: P1
     summary: "Approve removes the row and verifies the seller"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3791,7 +3791,7 @@ features:
     priority: P1
     summary: "Reject with a reason code"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3809,7 +3809,7 @@ features:
     priority: P1
     summary: "Reject without a reason is blocked"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3846,7 +3846,7 @@ features:
     priority: P1
     summary: "Reviewing your own submission is refused"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3884,7 +3884,7 @@ features:
     priority: P1
     summary: "Second decision on the same submission fails"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3906,7 +3906,7 @@ features:
     priority: P1
     summary: "Review failure leaves the row unchanged"
     entry_route: /admin/cases?tab=kyc
-    services: [team-frontend-admin, team-gateway, team-verification, audit]
+    services: [team-frontend-admin, gateway, verification, audit]
     preconditions:
       login: admin
     api:
@@ -3927,7 +3927,7 @@ features:
     priority: P2
     summary: "Scenario Recommendation rows per model version of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, team-identity]
+    services: [team-frontend-admin, gateway, analytics, identity]
     preconditions:
       login: admin
     acceptance:
@@ -3944,7 +3944,7 @@ features:
     priority: P2
     summary: "Scenario Search rows are shown in their own table of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the same window contains search impressions with a `request_id`-stamped `model_version`"
       - "Then a second table inside `insights_placements` lists the `GetSearchPerformance` rows and the recommendation table does not include them"
@@ -3958,7 +3958,7 @@ features:
     priority: P2
     summary: "Scenario Fallback share is shown per placement of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When `GetRecommendationPerformance` returns a fallback share of 0.25 for `home_feed`"
       - "Then the panel shows \"25.0%\" next to `home_feed` as fallback share"
@@ -3972,7 +3972,7 @@ features:
     priority: P2
     summary: "Scenario Window selection is sent as hours of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?window=168`"
       - "Then both RPCs are called with `window_hours=168` and the panel states \"7 ngày\""
@@ -3986,7 +3986,7 @@ features:
     priority: P2
     summary: "Scenario Window outside the allowlist falls back to the default of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?window=9999`"
       - "Then both RPCs are called with `window_hours=24` and no request carries a value above 168"
@@ -4000,7 +4000,7 @@ features:
     priority: P2
     summary: "Scenario No impressions in the window of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When both RPCs return zero rows"
       - "Then the panel shows \"Chưa có dữ liệu trong khoảng này\" and renders no table rows and no zero metrics"
@@ -4014,9 +4014,9 @@ features:
     priority: P2
     summary: "Scenario Report service unavailable of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
-      - "When team-analytics returns `UNAVAILABLE` or the call times out after 5 s"
+      - "When analytics returns `UNAVAILABLE` or the call times out after 5 s"
       - "Then the panel shows \"Tạm thời không có số liệu\", renders no numbers, and the rest of the cockpit still renders"
     tags: [admin, analytics, unit]
     status: not-testable
@@ -4028,7 +4028,7 @@ features:
     priority: P2
     summary: "Scenario Placement report denied without admin scope of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the gateway answers `GetRecommendationPerformance` with `PERMISSION_DENIED` because the session lacks the `admin` scope"
       - "Then the page shows the 403 result and renders no placement numbers"
@@ -4042,7 +4042,7 @@ features:
     priority: P2
     summary: "Scenario Cohort rows of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, team-identity]
+    services: [team-frontend-admin, gateway, analytics, identity]
     preconditions:
       login: admin
     acceptance:
@@ -4059,7 +4059,7 @@ features:
     priority: P2
     summary: "Scenario Weekly-active series is shown in order of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When a cohort carries `weekly_active` of [1, 0.6, 0.4]"
       - "Then the row lists \"100.0%\", \"60.0%\", \"40.0%\" for weeks 0, 1 and 2 in that order"
@@ -4073,7 +4073,7 @@ features:
     priority: P2
     summary: "Scenario Span selection is sent as weeks of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?weeks=26`"
       - "Then `GetRetentionCohorts` is called with `weeks=26`"
@@ -4087,7 +4087,7 @@ features:
     priority: P2
     summary: "Scenario Weeks above the upper bound is not sent of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?weeks=27`"
       - "Then `GetRetentionCohorts` is called with `weeks=12`"
@@ -4101,7 +4101,7 @@ features:
     priority: P2
     summary: "Scenario No cohorts yet of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When `GetRetentionCohorts` returns an empty list"
       - "Then the panel shows \"Chưa có nhóm đăng ký nào\" and no zero percentages"
@@ -4115,7 +4115,7 @@ features:
     priority: P2
     summary: "Scenario Retention report unavailable of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When `GetRetentionCohorts` returns `UNAVAILABLE`"
       - "Then the panel shows \"Tạm thời không có số liệu\" with no numbers while the other three panels still render"
@@ -4129,7 +4129,7 @@ features:
     priority: P2
     summary: "Scenario Variant rows with interval of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, team-identity]
+    services: [team-frontend-admin, gateway, analytics, identity]
     preconditions:
       login: admin
     acceptance:
@@ -4150,7 +4150,7 @@ features:
     priority: P2
     summary: "Scenario Conversion window is stated of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the response has `window_days=7`"
       - "Then the panel states \"Cửa sổ chuyển đổi: 7 ngày\""
@@ -4164,7 +4164,7 @@ features:
     priority: P2
     summary: "Scenario Interval is not recomputed of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the response rate is 0.1 and ci_low and ci_high are 0.05 and 0.2"
       - "Then the panel shows \"5.0% – 20.0%\", the values received, not a value derived from exposed and converted"
@@ -4178,7 +4178,7 @@ features:
     priority: P2
     summary: "Scenario No flag entered of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit` without a `flag` parameter"
       - "Then the panel shows \"Nhập flag key để xem kết quả\" and `GetExperimentReadout` is not called"
@@ -4192,7 +4192,7 @@ features:
     priority: P2
     summary: "Scenario Malformed flag key is rejected of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?flag=` followed by 65 characters or a value containing a space or markup"
       - "Then the panel shows \"Flag key không hợp lệ\", `GetExperimentReadout` is not called and the value is rendered as escaped text"
@@ -4206,7 +4206,7 @@ features:
     priority: P2
     summary: "Scenario Flag key at the length boundary of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the flag key is exactly 64 characters matching the pattern"
       - "Then `GetExperimentReadout` is called with that key"
@@ -4220,7 +4220,7 @@ features:
     priority: P2
     summary: "Scenario Flag with no exposures of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the readout returns no variants for a valid flag"
       - "Then the panel shows \"Chưa có lượt hiển thị cho flag này\" and no zero rows"
@@ -4234,7 +4234,7 @@ features:
     priority: P2
     summary: "Scenario Upstream rejects the request of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When `GetExperimentReadout` returns `INVALID_ARGUMENT`"
       - "Then the panel shows \"Tham số không hợp lệ\" with no upstream message text and the other panels still render"
@@ -4248,7 +4248,7 @@ features:
     priority: P2
     summary: "Scenario Experiment readout denied without admin scope of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the gateway answers `GetExperimentReadout` with `PERMISSION_DENIED` because the session lacks the `admin` scope"
       - "Then the page shows the 403 result and renders no variant rows"
@@ -4262,7 +4262,7 @@ features:
     priority: P2
     summary: "Scenario Surface rows with shares of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, team-identity]
+    services: [team-frontend-admin, gateway, analytics, identity]
     preconditions:
       login: admin
     acceptance:
@@ -4281,7 +4281,7 @@ features:
     priority: P2
     summary: "Scenario Zero shown has no share of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When a row has shown 0 and dismissed 3"
       - "Then the accepted and dismissed share cells show a dash"
@@ -4295,7 +4295,7 @@ features:
     priority: P2
     summary: "Scenario Range is sent as a time window of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?range=30` at server time T"
       - "Then `GetAiSurfaceReport` and `GetExperimentReadout` are called with `to=T` and `from=T-30d`"
@@ -4309,7 +4309,7 @@ features:
     priority: P2
     summary: "Scenario Range outside the allowlist falls back of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the admin opens `/admin/cockpit?range=365`"
       - "Then the range used is 7 days"
@@ -4323,7 +4323,7 @@ features:
     priority: P2
     summary: "Scenario No AI interactions in range of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the report returns no rows"
       - "Then the panel shows \"Chưa có tương tác AI trong khoảng này\" and no table rows"
@@ -4337,7 +4337,7 @@ features:
     priority: P2
     summary: "Scenario AI report unavailable of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When `GetAiSurfaceReport` fails or times out after 5 s"
       - "Then the panel shows \"Tạm thời không có số liệu\" with no numbers"
@@ -4351,7 +4351,7 @@ features:
     priority: P2
     summary: "Scenario Admin sees all four panels of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, team-identity]
+    services: [team-frontend-admin, gateway, analytics, identity]
     preconditions:
       login: admin
     acceptance:
@@ -4368,7 +4368,7 @@ features:
     priority: P2
     summary: "Scenario Non-admin gets no report calls of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When a logged-in user without the `admin` scope opens `/admin/cockpit`"
       - "Then the existing 403 result is shown, none of the four panels is rendered and no report RPC is called"
@@ -4382,7 +4382,7 @@ features:
     priority: P2
     summary: "Scenario Gateway denies a report call of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the gateway answers a report RPC with `PERMISSION_DENIED` for a session that decoded as admin"
       - "Then the page shows the 403 result and no report numbers"
@@ -4396,7 +4396,7 @@ features:
     priority: P2
     summary: "Scenario Anonymous visitor is redirected from the cockpit of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When a visitor with no session opens `/admin/cockpit`"
       - "Then the response redirects to the login page and no report RPC is called"
@@ -4410,7 +4410,7 @@ features:
     priority: P2
     summary: "Scenario Expired session is redirected of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When a report RPC answers `UNAUTHENTICATED`"
       - "Then the page redirects to the login page instead of rendering an empty panel"
@@ -4424,7 +4424,7 @@ features:
     priority: P2
     summary: "Scenario Bearer and upstream text never reach the browser of change admin-insights-panels."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics]
+    services: [team-frontend-admin, gateway, analytics]
     acceptance:
       - "When the cockpit page HTML is rendered while a report RPC fails with a message containing an internal address"
       - "Then the HTML contains neither the bearer token nor that message"
@@ -4438,7 +4438,7 @@ features:
     priority: P2
     summary: "A buyer session opening the cockpit sees the 403 result and no insight panel."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-identity]
+    services: [team-frontend-admin, gateway, identity]
     preconditions:
       login: buyer
     acceptance:
@@ -4457,7 +4457,7 @@ features:
     priority: P2
     summary: "Scenario Flag with no exposures of change admin-insights-panels, produced end to end with a never-exposed flag."
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, team-identity]
+    services: [team-frontend-admin, gateway, analytics, identity]
     preconditions:
       login: admin
     acceptance:
@@ -4476,7 +4476,7 @@ features:
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
     entry_route: /label
-    services: [team-frontend-admin, team-gateway, team-identity, team-eval-svc]
+    services: [team-frontend-admin, gateway, identity, eval]
     preconditions:
       login: labeler
     acceptance:
@@ -4492,7 +4492,7 @@ features:
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
     entry_route: /label
-    services: [team-frontend-admin, team-gateway, team-identity]
+    services: [team-frontend-admin, gateway, identity]
     preconditions:
       login: labeler
     acceptance:
@@ -4511,7 +4511,7 @@ features:
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
     entry_route: /admin/eval/labelers
-    services: [team-frontend-admin, team-gateway, team-identity, audit]
+    services: [team-frontend-admin, gateway, identity, audit]
     preconditions:
       login: admin
     acceptance:
@@ -4527,7 +4527,7 @@ features:
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-eval-labeling-ui.
     entry_route: /admin/eval/labelers
-    services: [team-frontend-admin, team-gateway, team-identity, audit]
+    services: [team-frontend-admin, gateway, identity, audit]
     preconditions:
       login: admin
     acceptance:
@@ -4543,7 +4543,7 @@ features:
     priority: P2
     summary: Change eval-admin-labeling-ui, capability admin-moderation-ui.
     entry_route: /admin/listings
-    services: [team-frontend-admin, team-gateway, team-eval-svc, team-domain]
+    services: [team-frontend-admin, gateway, eval, listing]
     preconditions:
       login: admin
     acceptance:

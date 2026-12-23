@@ -29,7 +29,7 @@ Feature: Order status changes follow one transition table and are compare-and-se
     And the order read by "b1" is Cancelled
     And the stock of "L" is back to 10
 
-  # @destructive: stops team-domain (docker stop) and relies on the short-TTL overlay
+  # @destructive: stops listing (docker stop) and relies on the short-TTL overlay
   # platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)
   # so the sweep returns the parked release within TTL + 2 sweep intervals. Serial lane only.
   @destructive
@@ -37,9 +37,9 @@ Feature: Order status changes follow one transition table and are compare-and-se
     Given a seller "sa" who owns a listing "L" with stock 10
     And a buyer "b1"
     And "b1" has a Pending order for 2 of "L"
-    And team-domain is stopped
+    And listing is stopped
     When "b1" cancels the order
-    And team-domain is started again
+    And listing is started again
     Then the call succeeds
     And the order read by "b1" is Cancelled
     And the stock of "L" is back to 10 within the reservation TTL and two sweep intervals

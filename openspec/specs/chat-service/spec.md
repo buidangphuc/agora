@@ -238,7 +238,7 @@ This requirement refines `buyer-notifications` "Chat message events are written 
 
 ### Requirement: Postgres, Kafka and the relayer are always on and there is no runtime fallback
 
-team-chat SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED` or any other variable that switches a dependency off. `app.Run` SHALL fail with an error naming the dependency when the database is unreachable or the Kafka client cannot be built, in every `ENV`, and SHALL NOT start the gRPC server in that case. No non-test source file SHALL define or construct an in-memory repository, an in-memory outbox or a no-op publisher.
+`chat` SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED` or any other variable that switches a dependency off. `app.Run` SHALL fail with an error naming the dependency when the database is unreachable or the Kafka client cannot be built, in every `ENV`, and SHALL NOT start the gRPC server in that case. No non-test source file SHALL define or construct an in-memory repository, an in-memory outbox or a no-op publisher.
 
 #### Scenario: An unreachable database fails boot in a local ENV
 - **WHEN** `app.Run` starts with `ENV=local` and a `DATABASE_URL` that refuses connections
@@ -256,13 +256,13 @@ team-chat SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED` o
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestRemovedEnableFlagsAreIgnored`
 
 #### Scenario: No source reads an enable flag or builds a fallback
-- **WHEN** the string literals and identifiers of every non-test `.go` file under `team-chat` are scanned
+- **WHEN** the string literals and identifiers of every non-test `.go` file under `chat` are scanned
 - **THEN** the only name ending in `_ENABLED` is `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`, and no `NewInMemory`, `Noop` or `RequireDurableStorage` identifier exists
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestNoEnableFlagOrFallbackInSource`
 
 ### Requirement: Configuration uses the SDK variables and refuses unsafe values
 
-team-chat settings SHALL load with `sdkconfig.Load` into the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `Outbox` plus `KAFKA_CHAT_TOPIC` (default `chat.events`). `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` SHALL stay the OTel group variables, and `Load` SHALL set the service name to `team-chat` when `OTEL_SERVICE_NAME` is empty (the SDK group has no default). In a local ENV with `KAFKA_BROKERS` unset, `Load` SHALL use the SDK default `localhost:9092`; no setting boots the service without a Kafka client. `UPSTREAM_DOMAIN_ADDR` (the team-domain gRPC address, no default) is read into a `Domain` group. `ENV`, `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_DOMAIN_ADDR` SHALL be required. In a strict `ENV` (staging, prod and their spellings) `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` before any group validation and SHALL require `KAFKA_BROKERS`. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`. `.env.example` SHALL list exactly the `env` tags of `Settings`.
+`chat` settings SHALL load with `sdkconfig.Load` into the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `Outbox` plus `KAFKA_CHAT_TOPIC` (default `chat.events`). `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` SHALL stay the OTel group variables, and `Load` SHALL set the service name to `chat` when `OTEL_SERVICE_NAME` is empty (the SDK group has no default). In a local ENV with `KAFKA_BROKERS` unset, `Load` SHALL use the SDK default `localhost:9092`; no setting boots the service without a Kafka client. `UPSTREAM_LISTING_ADDR` (the `listing` gRPC address, no default) is read into a `Domain` group. `ENV`, `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` SHALL be required. In a strict `ENV` (staging, prod and their spellings) `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` before any group validation and SHALL require `KAFKA_BROKERS`. gRPC reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`. `.env.example` SHALL list exactly the `env` tags of `Settings`.
 
 #### Scenario: Required variables are enforced
 - **WHEN** settings load with `ENV=local` and no `GRPC_PORT`, and again with no `ENV`
@@ -270,12 +270,12 @@ team-chat settings SHALL load with `sdkconfig.Load` into the groups `Runtime`, `
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestRequiredVariables`
 
 #### Scenario: A missing domain address is refused
-- **WHEN** settings load with `ENV=local`, `GRPC_PORT` and `DATABASE_URL` set and `UPSTREAM_DOMAIN_ADDR` unset
-- **THEN** `Load` returns an error naming `UPSTREAM_DOMAIN_ADDR`
+- **WHEN** settings load with `ENV=local`, `GRPC_PORT` and `DATABASE_URL` set and `UPSTREAM_LISTING_ADDR` unset
+- **THEN** `Load` returns an error naming `UPSTREAM_LISTING_ADDR`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestRequiresUpstreamDomainAddr`
 
 #### Scenario: Defaults match the documented values
-- **WHEN** settings load with only `ENV=local`, `GRPC_PORT=50057`, `DATABASE_URL` and `UPSTREAM_DOMAIN_ADDR` set
+- **WHEN** settings load with only `ENV=local`, `GRPC_PORT=50057`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` set
 - **THEN** the chat topic is `chat.events`, outbox poll interval 1s, batch size 100, claim lock 60s, reflection is false, `DB_MAX_CONNS` is 10, shutdown grace is 10s, `LOG_JSON` is true and OTel is disabled even when `OTEL_EXPORTER_OTLP_ENDPOINT` is set
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestDefaults`
 
@@ -285,18 +285,18 @@ team-chat settings SHALL load with `sdkconfig.Load` into the groups `Runtime`, `
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRefusesReflectionFirst`
 
 #### Scenario: Strict ENV requires Kafka brokers
-- **WHEN** settings load with `ENV=staging`, `UPSTREAM_DOMAIN_ADDR` set and `KAFKA_BROKERS` unset
+- **WHEN** settings load with `ENV=staging`, `UPSTREAM_LISTING_ADDR` set and `KAFKA_BROKERS` unset
 - **THEN** `Load` returns an error naming `KAFKA_BROKERS`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`
 
 #### Scenario: A local ENV without brokers uses the SDK default broker
-- **WHEN** settings load with `ENV=local`, `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_DOMAIN_ADDR` set and `KAFKA_BROKERS` unset
+- **WHEN** settings load with `ENV=local`, `GRPC_PORT`, `DATABASE_URL` and `UPSTREAM_LISTING_ADDR` set and `KAFKA_BROKERS` unset
 - **THEN** `Load` succeeds with `KAFKA_BROKERS` resolved to `localhost:9092` by the SDK, and there is no switch that boots without a Kafka client
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestLocalEnvDefaultsKafkaBrokers`
 
 #### Scenario: OTel names keep their variables and the service name default
 - **WHEN** settings load with `OTEL_SERVICE_NAME` unset, and again with it set to `chat-x`, and `OTEL_EXPORTER_OTLP_ENDPOINT` set to `http://otel:4317` in both
-- **THEN** the OTel service name is `team-chat` and then `chat-x`, the endpoint is `http://otel:4317`, and OTel stays disabled because `OTEL_ENABLED` is unset
+- **THEN** the OTel service name is `chat` and then `chat-x`, the endpoint is `http://otel:4317`, and OTel stays disabled because `OTEL_ENABLED` is unset
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestOTelNamesAndServiceNameDefault`
 
 #### Scenario: Reflection is not served by default
@@ -359,14 +359,14 @@ An error that is not a gRPC status or a known domain error SHALL be logged serve
 
 ### Requirement: Message content never reaches logs
 
-team-chat SHALL NOT write message `content`, `payload` or `sender_name`, or the Kafka record key, to any log record, including error logs.
+`chat` SHALL NOT write message `content`, `payload` or `sender_name`, or the Kafka record key, to any log record, including error logs.
 
 #### Scenario: A sent message leaves no content in the logs
 - **WHEN** a message with content `s3cret-needle` and sender name `Ana Nguyen` is sent, relayed, and one repository call fails
 - **THEN** the captured log output contains neither `s3cret-needle` nor `Ana Nguyen`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestLogsNeverContainMessageContent` (Postgres)
 
-### Requirement: team-chat requires a tagged SDK and shares make and lint files by reference
+### Requirement: chat requires a tagged SDK and shares make and lint files by reference
 
 `contexts/messaging/chat/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL NOT contain a `replace` directive and SHALL pin `golangci-lint` as a `tool`. The repository SHALL NOT contain `contexts/messaging/chat/third_party`, `contexts/messaging/chat/.golangci.yml` or `contexts/messaging/chat/make/`. The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/chat` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`, or `internal/app.Migrate` for the arguments `migrate up`.
 
@@ -376,7 +376,7 @@ team-chat SHALL NOT write message `content`, `payload` or `sender_name`, or the 
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestGoModRequiresTagWithoutReplace`
 
 #### Scenario: Make and lint files are referenced, not copied
-- **WHEN** the files of `team-chat` are listed
+- **WHEN** the files of `chat` are listed
 - **THEN** no `Makefile`, `make/`, `go-service.mk`, `third_party` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestSharedMakeAndLintAreReferenced`
 
@@ -401,7 +401,7 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 
 ### Requirement: A thread's seller is the owner of its listing
 
-`GetOrCreateThread` SHALL require a non-empty `listing_id`, SHALL read the listing from team-domain with `ListingService.GetListing` (address `UPSTREAM_DOMAIN_ADDR`, forwarding the caller's principal, the SDK's fixed 2 s upstream timeout), and SHALL accept `seller_id` only when it equals `listing.seller_id`. A `seller_id` that is not the owner SHALL return `InvalidArgument`; a listing the domain reports as not found (unknown, or not visible to the buyer such as a draft) SHALL return `NotFound`; an unreachable or timed-out domain SHALL return `Unavailable`. No thread and no outbox row SHALL be written on any refusal. The domain client SHALL be created lazily and SHALL NOT be a readiness check. Threads stored before this requirement, including those with an empty `listing_id`, SHALL stay readable and writable by their participants; only `GetOrCreateThread` is stricter. The listing owner check SHALL run after the caller-equals-seller check and before any store access.
+`GetOrCreateThread` SHALL require a non-empty `listing_id`, SHALL read the listing from `listing` with `ListingService.GetListing` (address `UPSTREAM_LISTING_ADDR`, forwarding the caller's principal, the SDK's fixed 2 s upstream timeout), and SHALL accept `seller_id` only when it equals `listing.seller_id`. A `seller_id` that is not the owner SHALL return `InvalidArgument`; a listing the domain reports as not found (unknown, or not visible to the buyer such as a draft) SHALL return `NotFound`; an unreachable or timed-out domain SHALL return `Unavailable`. No thread and no outbox row SHALL be written on any refusal. The domain client SHALL be created lazily and SHALL NOT be a readiness check. Threads stored before this requirement, including those with an empty `listing_id`, SHALL stay readable and writable by their participants; only `GetOrCreateThread` is stricter. The listing owner check SHALL run after the caller-equals-seller check and before any store access.
 
 #### Scenario: The owner of the listing is accepted as seller
 - **WHEN** the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S1`, twice

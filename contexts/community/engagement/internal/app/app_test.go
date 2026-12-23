@@ -90,7 +90,7 @@ func engSettings(port int, url, brokers string) config.Settings {
 		LogKeyFP: sdkconfig.LogKeyFP{Secret: "test-log-key-fp-secret"},
 		Events: config.Events{
 			ListingTopic:  "listing.events",
-			ConsumerGroup: "team-engagement-feed",
+			ConsumerGroup: "engagement.feed",
 			EventsTopic:   "engagement.events",
 		},
 		Upstream: config.Upstream{OrderAddr: "127.0.0.1:1", AuditAddr: "127.0.0.1:1"},
@@ -555,10 +555,10 @@ func TestListingConsumerFingerprintsKeysWithTheConfiguredSecret(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 	s := engSettings(testkit.FreePort(t), url, brokers)
 	s.LogLevel = "info"
-	s.Events.ConsumerGroup = "team-engagement-redact-test"
+	s.Events.ConsumerGroup = "engagement.redact-test"
 	s.Events.ListingTopic = "listing.events.redact"
 	s.Events.IdentityTopic = "identity.events.redact"
-	s.Events.ErasureConsumerGroup = "team-engagement-redact-erasure"
+	s.Events.ErasureConsumerGroup = "engagement.redact-erasure"
 	testkit.Produce(t, brokers, s.Events.ListingTopic, "seller-123", listingPublished(t))
 
 	logFile, err := os.CreateTemp(t.TempDir(), "log")
@@ -637,10 +637,10 @@ func TestErasureIsReachableOnlyThroughTheIdentityTopic(t *testing.T) {
 	}
 	brokers := testkit.Redpanda(t)
 	s := engSettings(testkit.FreePort(t), url, brokers)
-	s.Events.ConsumerGroup = "team-engagement-topic-test"
+	s.Events.ConsumerGroup = "engagement.topic-test"
 	s.Events.ListingTopic = "listing.events.topic"
 	s.Events.IdentityTopic = "identity.events.topic"
-	s.Events.ErasureConsumerGroup = "team-engagement-topic-erasure"
+	s.Events.ErasureConsumerGroup = "engagement.topic-erasure"
 	testkit.Produce(t, brokers, s.Events.ListingTopic, "user-target", userErased(t, "user-target"))
 	testkit.Produce(t, brokers, s.Events.ListingTopic, "listing-park", listingPublished(t))
 	testkit.Produce(t, brokers, s.Events.IdentityTopic, "user-control", userErased(t, "user-control"))
@@ -772,7 +772,7 @@ func TestConsumerFailureStopsService(t *testing.T) {
 	}
 	brokers := testkit.Redpanda(t)
 	s := engSettings(testkit.FreePort(t), url, brokers)
-	s.Events.ConsumerGroup = "team-engagement-park-test"
+	s.Events.ConsumerGroup = "engagement.park-test"
 	s.Events.ListingTopic = "listing.events.park"
 	testkit.Produce(t, brokers, s.Events.ListingTopic, "listing-park", listingPublished(t))
 

@@ -6,7 +6,7 @@ Feature: Multi-strategy Hybrid Retrieval Platform
 
   Scenarios here are named after the `#### Scenario:` titles of change add-hybrid-retrieval-platform
   (spec search-retrieval). Those tagged @needsModelserveOverlay need
-  platform-e2e/compose/standing.yaml (team-search -> modelserve router -> TEI fake).
+  platform-e2e/compose/standing.yaml (search -> modelserve router -> TEI fake).
   The RRF arithmetic, k and the weights are not observable through the gateway; those scenarios are
   exempt with a VERIFIED BY line in the delta spec (see design.md, "E2E verification").
 

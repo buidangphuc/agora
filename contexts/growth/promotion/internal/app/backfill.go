@@ -21,7 +21,7 @@ import (
 
 const (
 	backfillBatchSize        = 100
-	backfillServicePrincipal = "service-team-promotion"
+	backfillServicePrincipal = "service-promotion"
 	backfillListingScope     = "listing.read"
 )
 
@@ -86,9 +86,9 @@ func runBackfillCampaignSellers(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	addr := os.Getenv("UPSTREAM_DOMAIN_ADDR")
+	addr := os.Getenv("UPSTREAM_LISTING_ADDR")
 	if addr == "" {
-		return fmt.Errorf("UPSTREAM_DOMAIN_ADDR is required")
+		return fmt.Errorf("UPSTREAM_LISTING_ADDR is required")
 	}
 	pool, err := postgres.Open(ctx, ms.Postgres)
 	if err != nil {

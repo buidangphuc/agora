@@ -128,7 +128,7 @@ func TestCancel_ShippedOrderIsRefusedAndReleasesNothing(t *testing.T) {
 
 func TestCancel_FailingReleaseIsParkedAndSwept(t *testing.T) {
 	r, o := newCancelRig(t, "")
-	r.domain.ReleaseErr = func(string) error { return status.Error(codes.Unavailable, "team-domain stopped") }
+	r.domain.ReleaseErr = func(string) error { return status.Error(codes.Unavailable, "listing stopped") }
 	res, err := r.svc.CancelOrder(context.Background(), o.ID)
 	if err != nil || res.Status != store.OrderStatusCancelled || !res.ReleasePending {
 		t.Fatalf("the cancel must succeed with the release parked: %v %+v", err, res)
@@ -137,7 +137,7 @@ func TestCancel_FailingReleaseIsParkedAndSwept(t *testing.T) {
 	if len(held) != 1 || held[0].Status != store.ReservationStatusReleaseFailed {
 		t.Fatalf("release must be parked RELEASE_FAILED: %+v", held)
 	}
-	r.domain.ReleaseErr = nil // team-domain is back
+	r.domain.ReleaseErr = nil // the listing service is back
 	if n, err := r.svc.SweepExpiredReservations(context.Background(), time.Now().Add(2*time.Second)); err != nil || n != 1 {
 		t.Fatalf("sweep: %d %v", n, err)
 	}
@@ -169,7 +169,7 @@ func TestCancel_ReleasesTheVoucherOnceAndToleratesItsFailure(t *testing.T) {
 	}
 }
 
-// A stopped team-domain must not hold a buyer's cancel past the gateway's
+// A stopped listing service must not hold a buyer's cancel past the gateway's
 // per-call deadline: the release gets the short inline budget, is parked, and
 // the cancel still succeeds.
 func TestCancel_HangingReleaseIsBoundedAndParked(t *testing.T) {

@@ -1,6 +1,6 @@
 """Bundle integrity (domain-bundle-integrity): CreateBundle / GetBundle / ListBundlesBySeller
 through the gateway. Listings are seeded through the real API; the legacy bundle (B12) is
-inserted straight into team-domain's `bundles` table because the API now refuses it."""
+inserted straight into listing's `bundles` table because the API now refuses it."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 @buyer @destructive
 Feature: Product detail failure paths with a real service outage (ui-phase-product-detail)
   Each scenario genuinely stops or pauses an agora container (team-ai for the AI summary and the
-  recommendations, team-domain for the listing read) and restores it in teardown. Destructive:
+  recommendations, listing for the listing read) and restores it in teardown. Destructive:
   serial lane only.
 
   Scenario: The summary does not block the page

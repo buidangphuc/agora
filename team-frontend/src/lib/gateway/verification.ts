@@ -1,10 +1,10 @@
 /**
- * Server-only gateway module for team-verification (VerificationService), reached
+ * Server-only gateway module for verification (VerificationService), reached
  * — like every other domain — ONLY through the gateway (ARCHITECTURE Rule 1). A
  * per-request client is built from the caller's httpOnly `session` cookie,
  * mirroring sessions.ts / promotion.ts (VerificationService is not part of the
  * shared makeClients bundle, so it stays a self-contained gateway module). No
- * business logic here: team-verification owns KYC review; this module forwards
+ * business logic here: verification owns KYC review; this module forwards
  * and maps proto → plain view types.
  */
 import "server-only";

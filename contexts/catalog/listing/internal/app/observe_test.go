@@ -69,9 +69,9 @@ func startCollector(t *testing.T) (*fakeCollector, string) {
 }
 
 func TestOtelServiceNameDefaultsToTeamDomain(t *testing.T) {
-	// scenario: Domain SDK: The telemetry service name is team-domain
+	// scenario: Domain SDK: The telemetry service name is listing
 	for _, tc := range []struct{ name, configured, want string }{
-		{"unset", "", "team-domain"},
+		{"unset", "", "listing"},
 		{"custom", "custom", "custom"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 )
 
 // AnalyticsQueryForwarder forwards seller-dashboard read-model queries to
-// team-analytics' AnalyticsQueryService. Every RPC is read-only.
+// the analytics service's AnalyticsQueryService. Every RPC is read-only.
 type AnalyticsQueryForwarder struct {
 	analyticsv1connect.UnimplementedAnalyticsQueryServiceHandler
 	client analyticsv1.AnalyticsQueryServiceClient

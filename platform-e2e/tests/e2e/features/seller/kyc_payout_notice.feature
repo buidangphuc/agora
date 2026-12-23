@@ -2,7 +2,7 @@
 Feature: Seller wallet explains the verification requirement for payouts
   The wallet page shows a notice while the seller is not VERIFIED and maps the gateway's payout
   refusals to Vietnamese messages. Verification state and balance come from the real KYC and payment
-  RPCs; the outage case stops team-verification for real.
+  RPCs; the outage case stops verification for real.
   (seller-kyc-ui)
 
   @needsSeller @needsOrder

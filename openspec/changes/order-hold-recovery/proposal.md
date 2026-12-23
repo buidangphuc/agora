@@ -1,6 +1,6 @@
 ## Why
 
-`order` commits flash-sale holds in team-promotion before any order exists, but no row names them. A crash after
+`order` commits flash-sale holds in `promotion` before any order exists, but no row names them. A crash after
 the commit, or one failed release, leaves `stock_sold` raised for the rest of the campaign, and buyers see the sale
 end early. The cancel path has the same single attempt, and there the saga is already COMPLETED, so no sweep looks at
 it. Separately, `voucher_code` is specified as the platform voucher slot, but `CreateOrder` redeemed it on the first
@@ -46,11 +46,11 @@ Releasing flash holds of orders cancelled before `orders.flash_release_owed` exi
 
 ## Non-functional requirements
 
-- Release is at least once. team-promotion releases a hold once per id, so a repeat changes nothing.
+- Release is at least once. `promotion` releases a hold once per id, so a repeat changes nothing.
 - The sweep leaves a cancel alone until one release timeout after its claim.
 - A keyed checkout that owes a recorded voucher or flash release frees its key at once. It keeps the key when the
   placement outcome is unknown or the owed hold could not be recorded.
-- An owed flash release pass makes at most one failing call per tick while team-promotion is down.
+- An owed flash release pass makes at most one failing call per tick while `promotion` is down.
 
 ## Data classification
 

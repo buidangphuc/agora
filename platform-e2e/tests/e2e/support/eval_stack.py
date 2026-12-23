@@ -30,7 +30,7 @@ COLS = {
 
 
 def eval_container() -> str:
-    return os.getenv("EVAL_CONTAINER", "agora-team-eval-svc")
+    return os.getenv("EVAL_CONTAINER", "agora-eval-1")
 
 
 def sql_lit(value: str) -> str:
@@ -145,7 +145,7 @@ def metric(name: str, **labels: str) -> float | None:
 
 
 def identity_container() -> str:
-    return stack.container_name("team-identity")
+    return stack.container_name("identity")
 
 
 def write_export(rows_: list[dict], name: str | None = None) -> Path:

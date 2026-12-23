@@ -1,4 +1,4 @@
-// Package index is team-search's read-model store: an OpenSearch index of
+// Package index is the search service's read-model store: an OpenSearch index of
 // listings, kept up to date by the Kafka indexer and queried by the gRPC search
 // API. The engine is behind the Index interface so it can grow to hybrid/vector
 // later (ADR-0005) and so handlers/consumers can be tested with a fake.

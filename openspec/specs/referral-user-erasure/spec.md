@@ -5,9 +5,9 @@ TBD - created by archiving change commerce-user-erasure. Update Purpose after ar
 
 ## Requirements
 
-### Requirement: team-referral deletes a user's referral identity on UserErased
+### Requirement: referral deletes a user's referral identity on UserErased
 
-On `identity.events/UserErased` team-referral SHALL, in one transaction and keyed only by the event's `user_id`,
+On `identity.events/UserErased` `referral` SHALL, in one transaction and keyed only by the event's `user_id`,
 delete the user's rows in `referral_codes`, `referral_accounts` and `referral_buyer_orders`. It SHALL keep
 `referrals` rows (referrer id, referee id, code, status) and the `referral_rewards` ledger with ids and amounts, except that, in the same transaction and before the code row is deleted, it SHALL set every `PENDING` reward of the user as referrer to `VOID` (the existing terminal status; the reward's referral keeps its status), so no `PENDING` reward ever exists without its referrer's code row. `RELEASED` and `VOID` rewards are unchanged. It
 SHALL consume with its own consumer group (separate from the existing identity and order consumers) and DLQ

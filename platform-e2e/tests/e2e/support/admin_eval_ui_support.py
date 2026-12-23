@@ -2,7 +2,7 @@
 
 Black box through the gateway (Connect JSON): accounts, batches and assistant review items are
 created with the public APIs only, never with direct database access. Every observation of
-asynchronous state (team-eval snapshot of assistant traces) is a bounded poll.
+asynchronous state (eval snapshot of assistant traces) is a bounded poll.
 """
 
 from __future__ import annotations
@@ -146,7 +146,7 @@ def wait_for_tasks(token: str, timeout_s: float = SEED_TIMEOUT_S) -> dict[str, A
 
 
 def seed_review_items(world: World, count: int) -> list[str]:
-    """Pending review items stored as the team-eval selector stores them, observed through ListReviewItems."""
+    """Pending review items stored as the eval selector stores them, observed through ListReviewItems."""
     tok = admin_token(world)
     markers: list[str] = []
     for _ in range(count):

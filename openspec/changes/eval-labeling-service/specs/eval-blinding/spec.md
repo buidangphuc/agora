@@ -34,7 +34,7 @@ log line reachable by the labeller.
 For a principal holding scope `eval.label` and lacking scope `eval.admin`, the service SHALL build queues, serve tasks and
 accept labels only for items tagged `synthetic`, whatever the batch audience, with the filter applied in the store
 query. The tag SHALL be taken as set by team-ai (which sets it only when the forwarded principal has type `service` and id
-`service-eval-synth`); team-eval SHALL NOT derive it from client input or trace metadata.
+`service-eval-synth`); `eval` SHALL NOT derive it from client input or trace metadata.
 
 #### Scenario: EL-04 A labeler queue never holds a real trace
 - **WHEN** a batch of size 100 with audience both over a pool of 50 synthetic traces (one feature, one scenario) and 50 real traces of that feature, all three ratios 0, is built and a labeler drains its queue

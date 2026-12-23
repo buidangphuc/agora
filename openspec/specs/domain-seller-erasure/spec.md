@@ -7,7 +7,7 @@ TBD - created by archiving change domain-seller-erasure. Update Purpose after ar
 
 ### Requirement: An erased seller's listings are deleted
 
-WHEN team-domain consumes `platform.identity.v1.UserErased` from `identity.events`, THE SYSTEM SHALL, in one transaction, delete every listing whose `seller_id` equals the event `user_id` in any status together with its variants, and write one `ListingChanged` outbox row with `change_type` DELETED per deleted listing, attributed to principal `service-team-domain`. THE SYSTEM SHALL NOT keep the listings as archived, held or banned.
+WHEN `listing` consumes `platform.identity.v1.UserErased` from `identity.events`, THE SYSTEM SHALL, in one transaction, delete every listing whose `seller_id` equals the event `user_id` in any status together with its variants, and write one `ListingChanged` outbox row with `change_type` DELETED per deleted listing, attributed to principal `service-listing`. THE SYSTEM SHALL NOT keep the listings as archived, held or banned.
 
 #### Scenario: Erased seller's listings in every status are deleted
 - **WHEN** a seller owning 2 `published`, 1 `pending_review`, 1 `draft`, 1 `held` and 1 `banned` listing (one with 2 variants) is the subject of `UserErased`
@@ -21,7 +21,7 @@ WHEN team-domain consumes `platform.identity.v1.UserErased` from `identity.event
 
 #### Scenario: Delete events match the existing delete path
 - **WHEN** a listing is deleted by the erasure
-- **THEN** its `ListingChanged` envelope has `change_type` DELETED, carries the listing id and its pre-delete snapshot, and principal `service-team-domain`
+- **THEN** its `ListingChanged` envelope has `change_type` DELETED, carries the listing id and its pre-delete snapshot, and principal `service-listing`
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/seller_erasure_test.go` `TestEraseSellerListingsDeleteEventsMatchDeletePath`
 
 #### Scenario: Other sellers' listings are not touched
@@ -30,7 +30,7 @@ WHEN team-domain consumes `platform.identity.v1.UserErased` from `identity.event
 - **VERIFIED BY**: `contexts/catalog/listing/internal/store/seller_erasure_test.go` `TestEraseSellerListingsOnlyTargetsUser`
 
 #### Scenario: Erasure has no RPC entry point and owner checks stay
-- **WHEN** seller B calls `DeleteListing` on a listing owned by seller A, or an anonymous caller calls any team-domain RPC naming seller A
+- **WHEN** seller B calls `DeleteListing` on a listing owned by seller A, or an anonymous caller calls any `listing` RPC naming seller A
 - **THEN** the call is denied (`PermissionDenied` or `Unauthenticated`) and seller A's listing still exists
 - **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestNoErasureRPCIsExposed`
 
@@ -56,7 +56,7 @@ WHEN the erasure of a seller is applied, THE SYSTEM SHALL in the same transactio
 #### Scenario: Failed shop-data delete rolls back the listings too
 - **WHEN** deleting the bundles fails after the listings were deleted in the transaction
 - **THEN** the transaction is rolled back, all listings and the storefront still exist, and the handler returns an error that is not permanent
-- **VERIFIED BY**: team-domain `internal/store` `TestEraseSellerListingsShopDataFailureRollsBackListings`
+- **VERIFIED BY**: `listing` `internal/store` `TestEraseSellerListingsShopDataFailureRollsBackListings`
 
 #### Scenario: Another seller's storefront and bundles survive
 - **WHEN** seller A is erased while seller B has a storefront and 3 bundles
@@ -80,7 +80,7 @@ THE SYSTEM SHALL record the event id in `processed_events` in the erasure transa
 #### Scenario: Store failure rolls back and retries
 - **WHEN** the outbox write fails after 3 of 6 listings were deleted in the transaction
 - **THEN** all 6 listings still exist after the rollback, the handler returns an error that is not permanent, and the next delivery deletes all 6
-- **VERIFIED BY**: team-domain `internal/store` `TestEraseSellerListingsOutboxFailureRollsBackAndRetries`
+- **VERIFIED BY**: `listing` `internal/store` `TestEraseSellerListingsOutboxFailureRollsBackAndRetries`
 
 #### Scenario: Erasure of a user with no listings
 - **WHEN** `UserErased` is consumed for a user who owns 0 listings
@@ -89,11 +89,11 @@ THE SYSTEM SHALL record the event id in `processed_events` in the erasure transa
 
 ### Requirement: The erasure consumer is isolated and fails safe
 
-THE SYSTEM SHALL consume `UserErased` with consumer group `team-domain-erasure` and DLQ topic `identity.events.team-domain.dlq`, SHALL ignore envelopes of any other type, and SHALL route a malformed envelope, a payload that cannot be unmarshalled, an empty `user_id` or a missing `erased_at` to the DLQ as a permanent error without deleting anything. THE SYSTEM SHALL NOT log the raw user id or listing ids.
+THE SYSTEM SHALL consume `UserErased` with consumer group `listing.erasure` and DLQ topic `identity.events.listing.dlq`, SHALL ignore envelopes of any other type, and SHALL route a malformed envelope, a payload that cannot be unmarshalled, an empty `user_id` or a missing `erased_at` to the DLQ as a permanent error without deleting anything. THE SYSTEM SHALL NOT log the raw user id or listing ids.
 
 #### Scenario: Malformed event goes to the DLQ
 - **WHEN** a record on `identity.events` has an undecodable envelope, an empty `user_id` or no `erased_at`
-- **THEN** the handler returns a permanent error, the record appears on `identity.events.team-domain.dlq`, and 0 listings are deleted
+- **THEN** the handler returns a permanent error, the record appears on `identity.events.listing.dlq`, and 0 listings are deleted
 - **VERIFIED BY**: `contexts/catalog/listing/internal/app/erasure_wiring_test.go` `TestErasureMalformedEventGoesToTeamDomainDLQ`, `contexts/catalog/listing/internal/events/erasure_test.go` `TestErasureEmptyUserIDIsPermanent`
 
 #### Scenario: Other event types are ignored

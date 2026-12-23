@@ -4,9 +4,9 @@
 
 The deploy-runtime capability governs how the shared Helm chart `platform-gitops/charts/service`
 renders health probes and resources so services are safe to run beyond a local kind cluster. It
-covers both service shapes on the platform — HTTP edge services (team-gateway, team-frontend,
-team-ai HTTP) and gRPC services (team-domain, team-identity, team-engagement, `order`,
-team-payment, team-chat, team-notification) — ensuring each is health-probed, restartable, and
+covers both service shapes on the platform — HTTP edge services (`gateway`, team-frontend,
+team-ai HTTP) and gRPC services (`listing`, `identity`, `engagement`, `order`,
+`payment`, `chat`, `notification`) — ensuring each is health-probed, restartable, and
 autoscalable. Environments (staging/prod overlays) and progressive delivery (canary) are separate
 capabilities/changes.
 
@@ -14,11 +14,11 @@ capabilities/changes.
 
 ### Requirement: gRPC services are health-probed
 
-The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (team-chat, team-verification, team-search, `audit`, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-gateway, `order`, team-identity, team-referral, and the team-analytics consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; team-gateway is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (team-frontend) use `healthPath`.
+The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (`chat`, `verification`, `search`, `audit`, `notification`, `promotion`, `payment`, `engagement`, `listing`, `gateway`, `order`, `identity`, `referral`, and the `analytics` consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; `gateway` is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (team-frontend) use `healthPath`.
 
 #### Scenario: gRPC service renders all three probes
 
-- **WHEN** `helm template` renders `charts/service` for a service with `grpcPort` set (team-domain, port 50051) against its baseline values
+- **WHEN** `helm template` renders `charts/service` for a service with `grpcPort` set (`listing`, port 50051) against its baseline values
 - **THEN** the Deployment container has a `readinessProbe`, a `livenessProbe` and a `startupProbe`, each a `grpc:` probe on port 50051, and only the `livenessProbe` has `service: liveness`
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
 
@@ -36,14 +36,14 @@ The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, r
 
 #### Scenario: The gateway renders no HTTP probe
 
-- **WHEN** `helm template` renders `charts/service` for team-gateway against its baseline values
+- **WHEN** `helm template` renders `charts/service` for `gateway` against its baseline values
 - **THEN** the container has `grpc:` probes on port 8080 and the output contains no `httpGet` probe and no `healthPath`
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_scenario_the_gateway_renders_no_http_probe`
 
 #### Scenario: Disabling migrate renders the with-liveness golden
 
-- **WHEN** `helm template team-verification platform-gitops/charts/service --namespace marketplace -f platform-gitops/envs/local.yaml -f platform-gitops/services/team-verification.yaml` runs with `migrate.enabled=false`, `networkPolicy.enabled=true` and the image tag `local`
-- **THEN** the output is byte-identical to the golden render `platform-gitops/tests/golden/team-verification.with-liveness.yaml`
+- **WHEN** `helm template verification platform-gitops/charts/service --namespace marketplace -f platform-gitops/envs/local.yaml -f platform-gitops/services/verification.yaml` runs with `migrate.enabled=false`, `networkPolicy.enabled=true` and the image tag `local`
+- **THEN** the output is byte-identical to the golden render `platform-gitops/tests/golden/verification.with-liveness.yaml`
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_chart_render.py` `test_default_render_matches_the_with_liveness_golden`
 
 ### Requirement: Services declare resource requests so autoscaling works
@@ -117,16 +117,16 @@ the `Deployment`, and the `Rollout` SHALL omit a static `replicas` so the HPA ow
 ### Requirement: team-ai accepts traffic only from its gRPC callers and Prometheus
 
 The team-ai deployment SHALL ship an ingress NetworkPolicy that admits only these pods:
-- `app: team-gateway`, the edge caller;
-- `app: team-search-indexer`, the caller of the internal `AIService.ClassifyTags` (scope `ai.classify`);
-- `app: team-domain`, the caller of the internal `AIService.ScreenListing` (listing screening before publish);
+- `app: gateway`, the edge caller;
+- `app: search-indexer`, the caller of the internal `AIService.ClassifyTags` (scope `ai.classify`);
+- `app: listing`, the caller of the internal `AIService.ScreenListing` (listing screening before publish);
 - `app: prometheus`, the KEDA scaling metric source.
 
 #### Scenario: team-ai renders an ingress allow-list
 
 - **WHEN** `charts/service` is rendered for team-ai with its service values
-- **THEN** a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: team-gateway`,
-  `app: team-search-indexer`, `app: team-domain` and `app: prometheus`
+- **THEN** a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: gateway`,
+  `app: search-indexer`, `app: listing` and `app: prometheus`
 - **VERIFIED BY**: `platform-gitops/tests/test_audit_wiring_manifests.py` `test_team_ai_renders_exactly_its_ingress_allow_list`
 
 ### Requirement: Local compose gives team-ai no database credentials
@@ -144,7 +144,7 @@ replaced through `TEAM_AI_AUTH_API_KEYS`, documented in the root `.env.example`.
 
 ### Requirement: Every database service migrates through a PreSync Job running the service image
 
-For each Go service that owns a Postgres database (team-chat, team-verification, team-search, `audit`, team-notification, team-promotion, team-payment, team-engagement, team-domain, `order`, team-identity, team-referral), `charts/service` SHALL render, when `migrate.enabled` is true, one `batch/v1` Job named `<name>-migrate` with the Argo CD annotations `argocd.argoproj.io/hook: PreSync` and `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, the same image as the Deployment, `args: ["migrate","up"]`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never`, no `sync-wave` annotation (default wave 0, later than the `-1` wave of the secret resources), `ENV` and the other keys of `global.env` from the environment file and `DATABASE_URL` from the service's Vault-synced Secret (`envFrom` `<name>-env`) when `secrets.enabled` is true, or from `env.DATABASE_URL` of the values (no `envFrom`) when it is false, and no volume. The Deployment container `args` SHALL never contain `migrate`. When the Job fails (a pod fails more than `backoffLimit` times or runs past `activeDeadlineSeconds`), the sync SHALL fail; for every rollout other than the first rollout of an outbox service the old pods SHALL keep running, and the first rollout of an outbox service follows the failure rule of the rollout requirement below. `migrate.enabled` SHALL default to false, so a chart render without it is byte-identical to the previous one. Services without a database (team-gateway, team-analytics, team-search indexer) SHALL render no migrate Job. The file `platform-gitops/services/<name>.yaml` of every database service SHALL set `migrate.enabled: true`.
+For each Go service that owns a Postgres database (`chat`, `verification`, `search`, `audit`, `notification`, `promotion`, `payment`, `engagement`, `listing`, `order`, `identity`, `referral`), `charts/service` SHALL render, when `migrate.enabled` is true, one `batch/v1` Job named `<name>-migrate` with the Argo CD annotations `argocd.argoproj.io/hook: PreSync` and `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, the same image as the Deployment, `args: ["migrate","up"]`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never`, no `sync-wave` annotation (default wave 0, later than the `-1` wave of the secret resources), `ENV` and the other keys of `global.env` from the environment file and `DATABASE_URL` from the service's Vault-synced Secret (`envFrom` `<name>-env`) when `secrets.enabled` is true, or from `env.DATABASE_URL` of the values (no `envFrom`) when it is false, and no volume. The Deployment container `args` SHALL never contain `migrate`. When the Job fails (a pod fails more than `backoffLimit` times or runs past `activeDeadlineSeconds`), the sync SHALL fail; for every rollout other than the first rollout of an outbox service the old pods SHALL keep running, and the first rollout of an outbox service follows the failure rule of the rollout requirement below. `migrate.enabled` SHALL default to false, so a chart render without it is byte-identical to the previous one. Services without a database (`gateway`, `analytics`, `search` indexer) SHALL render no migrate Job. The file `platform-gitops/services/<name>.yaml` of every database service SHALL set `migrate.enabled: true`.
 
 #### Scenario: A database service renders one PreSync migrate Job
 
@@ -155,12 +155,12 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 #### Scenario: Every database service renders a migrate Job and no other service does
 
 - **WHEN** `charts/service` is rendered for each of the thirteen chart-based Go services and team-frontend against its baseline values
-- **THEN** the twelve database services listed in the requirement (including team-referral) render one migrate Job each, and team-gateway and team-frontend render none
+- **THEN** the twelve database services listed in the requirement (including `referral`) render one migrate Job each, and `gateway` and team-frontend render none
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`
 
 #### Scenario: The migrate Job is absent when disabled
 
-- **WHEN** `charts/service` is rendered for team-verification with `migrate.enabled=false`
+- **WHEN** `charts/service` is rendered for `verification` with `migrate.enabled=false`
 - **THEN** no `Job` is rendered
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_absent_when_disabled`
 
@@ -196,18 +196,18 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 
 ### Requirement: Compose runs migrations with the service image and carries no removed flag
 
-In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service (team-chat, team-verification, team-search, `audit`, team-notification, team-promotion, team-payment, team-engagement, team-domain, `order`, team-identity, team-referral; every binary has `migrate up`) SHALL build and run that service's image with `command: ["migrate","up"]`, `ENV=local`, the service `DATABASE_URL` and `restart: "no"`, and SHALL NOT use the `migrate/migrate` image or mount `./<svc>/migrations`; the service SHALL `depends_on` it with `condition: service_completed_successfully`. Every Go service block, including the team-analytics ga4-relay, SHALL set `ENV=local`, and every one except team-gateway SHALL set `GRPC_REFLECTION_ENABLED=true` (team-gateway serves the public edge, where reflection stays off), and the ga4-relay block SHALL also set `GRPC_PORT=50059`. No Go service block SHALL contain any of the removed keys `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `FEATURE_FLAGS_ENABLED`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS`, `IDENTITY_CONSUMER_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `MOCK_PAYMENTS`, `EDGE_REFLECTION_ENABLED`, `GA4_EXPORT_SOURCE`, `GA4_RELAY_PROBE_PORT`, `UPSTREAM_CALL_TIMEOUT_SECONDS` or `HTTP_PORT` (team-gateway), and the file SHALL parse with `docker compose config -q`.
+In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service (`chat`, `verification`, `search`, `audit`, `notification`, `promotion`, `payment`, `engagement`, `listing`, `order`, `identity`, `referral`; every binary has `migrate up`) SHALL build and run that service's image with `command: ["migrate","up"]`, `ENV=local`, the service `DATABASE_URL` and `restart: "no"`, and SHALL NOT use the `migrate/migrate` image or mount `./<svc>/migrations`; the service SHALL `depends_on` it with `condition: service_completed_successfully`. Every Go service block, including the `analytics` ga4-relay, SHALL set `ENV=local`, and every one except `gateway` SHALL set `GRPC_REFLECTION_ENABLED=true` (`gateway` serves the public edge, where reflection stays off), and the ga4-relay block SHALL also set `GRPC_PORT=50059`. No Go service block SHALL contain any of the removed keys `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `FEATURE_FLAGS_ENABLED`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS`, `IDENTITY_CONSUMER_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `MOCK_PAYMENTS`, `EDGE_REFLECTION_ENABLED`, `GA4_EXPORT_SOURCE`, `GA4_RELAY_PROBE_PORT`, `UPSTREAM_CALL_TIMEOUT_SECONDS` or `HTTP_PORT` (`gateway`), and the file SHALL parse with `docker compose config -q`.
 
 #### Scenario: A migrate service runs the service image
 
 - **WHEN** `docker-compose.services.yaml` is parsed and the `order-migrate` block is read
-- **THEN** its image is `agora-order:local`, its command is `migrate` and `up`, its environment is `ENV=local` and the `order` `DATABASE_URL`, and it has no volume; the same holds for `team-referral-migrate` (image `team-referral:local`), and no `<svc>-migrate` block uses the `migrate/migrate` image
+- **THEN** its image is `agora-order:local`, its command is `migrate` and `up`, its environment is `ENV=local` and the `order` `DATABASE_URL`, and it has no volume; the same holds for `referral-migrate` (image `agora-referral:local`), and no `<svc>-migrate` block uses the `migrate/migrate` image
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`
 
 #### Scenario: A Go service waits for its migration and no removed key remains
 
 - **WHEN** every Go service block of the parsed compose file is inspected
-- **THEN** each database service has `depends_on` its migrate service with `service_completed_successfully`, each block has `ENV=local`, each block except team-gateway has `GRPC_REFLECTION_ENABLED=true` and team-gateway has no `GRPC_REFLECTION_ENABLED`, and none has a removed key
+- **THEN** each database service has `depends_on` its migrate service with `service_completed_successfully`, each block has `ENV=local`, each block except `gateway` has `GRPC_REFLECTION_ENABLED=true` and `gateway` has no `GRPC_REFLECTION_ENABLED`, and none has a removed key
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_go_services_depend_on_migrate_and_carry_no_removed_key`, `test_go_services_enable_reflection_locally`
 
 #### Scenario: The relay block sets its gRPC port and environment
@@ -218,7 +218,7 @@ In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service
 
 #### Scenario: The gateway listens on GRPC_PORT
 
-- **WHEN** the `team-gateway` block is parsed
+- **WHEN** the `gateway` block is parsed
 - **THEN** it sets `GRPC_PORT=8080` and `ENV=local`, publishes `8080:8080` and sets neither `HTTP_PORT` nor `EDGE_REFLECTION_ENABLED`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_gateway_uses_grpc_port`
 
@@ -236,29 +236,29 @@ In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service
 
 ### Requirement: New secrets come from Vault, never from git
 
-`LOG_KEY_FP_SECRET` SHALL reach every Kafka-consuming or event-relaying Go service from its Vault bag `svc/<name>/config` through the existing `<name>-env` Secret (`envFrom`), the team-analytics consumer SHALL read it through a new ExternalSecret of its own, and `platform/vault-config` SHALL seed a random local value when absent. No values file and no raw manifest SHALL contain a value of `LOG_KEY_FP_SECRET`, `GA4_API_SECRET`, `DATABASE_URL`, `REFRESH_TOKEN_HMAC_SECRET`, `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY`; the object storage keys of team-verification come from its Vault bag.
+`LOG_KEY_FP_SECRET` SHALL reach every Kafka-consuming or event-relaying Go service from its Vault bag `svc/<name>/config` through the existing `<name>-env` Secret (`envFrom`), the `analytics` consumer SHALL read it through a new ExternalSecret of its own, and `platform/vault-config` SHALL seed a random local value when absent. No values file and no raw manifest SHALL contain a value of `LOG_KEY_FP_SECRET`, `GA4_API_SECRET`, `DATABASE_URL`, `REFRESH_TOKEN_HMAC_SECRET`, `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY`; the object storage keys of `verification` come from its Vault bag.
 
 #### Scenario: The analytics consumer reads its secret through an ExternalSecret
 
-- **WHEN** `platform/team-analytics` is built with kustomize
-- **THEN** an `ExternalSecret` `team-analytics` reading `contexts/analytics/analytics/config` into Secret `team-analytics-env` is present and the consumer container takes `LOG_KEY_FP_SECRET` from it
+- **WHEN** `platform/analytics` is built with kustomize
+- **THEN** an `ExternalSecret` `analytics` reading `contexts/analytics/analytics/config` into Secret `analytics-env` is present and the consumer container takes `LOG_KEY_FP_SECRET` from it
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_analytics_consumer_has_external_secret`
 
 #### Scenario: No literal secret is committed for a deployed environment
 
-- **WHEN** the chart values, `services/`, `envs/` and the raw manifests of team-analytics and search-indexer are scanned for a non-empty literal value of those keys
+- **WHEN** the chart values, `services/`, `envs/` and the raw manifests of `analytics` and search-indexer are scanned for a non-empty literal value of those keys
 - **THEN** none is found
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_literal_secret_in_committed_values`
 
 #### Scenario: The Vault seed covers the new key and the analytics service
 
 - **WHEN** `platform/vault-config/vault-config.yaml` is read
-- **THEN** `SERVICES` contains `team-analytics` and the generic seed writes a `LOG_KEY_FP_SECRET` only when none exists
+- **THEN** `SERVICES` contains `analytics` and the generic seed writes a `LOG_KEY_FP_SECRET` only when none exists
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_vault_seed_has_log_key_secret`
 
 ### Requirement: The first rollout of an outbox service never runs two relayers
 
-The chart SHALL accept an opt-in `strategy` value that renders the Deployment `spec.strategy` verbatim and renders nothing when the value is empty. The rollout runbook `platform-gitops/docs/runbooks/outbox-first-rollout.md` SHALL order the first rollout of team-chat, team-payment, team-engagement, team-domain, `order` and team-identity as: (1) disable Argo CD auto-sync and `selfHeal` for the Application (`argocd app set <app> --sync-policy none`) so that it cannot revert the scale-down (the ApplicationSet ignores differences in `syncPolicy`); (2) scale the old Deployment to 0 with `kubectl scale` and wait until no pod of it runs; (3) commit the image bump together with the one-line edit in `services/<svc>.yaml` `strategy: {type: Recreate}` and sync once, which runs the PreSync migrate Job (it requeues rows parked as `failed`) and then starts the new pods; (4) re-enable auto-sync and `selfHeal` and remove the `strategy` line in a follow-up commit. Published outbox rows SHALL be purged after 7 days by the service, with no deploy step.
+The chart SHALL accept an opt-in `strategy` value that renders the Deployment `spec.strategy` verbatim and renders nothing when the value is empty. The rollout runbook `platform-gitops/docs/runbooks/outbox-first-rollout.md` SHALL order the first rollout of `chat`, `payment`, `engagement`, `listing`, `order` and `identity` as: (1) disable Argo CD auto-sync and `selfHeal` for the Application (`argocd app set <app> --sync-policy none`) so that it cannot revert the scale-down (the ApplicationSet ignores differences in `syncPolicy`); (2) scale the old Deployment to 0 with `kubectl scale` and wait until no pod of it runs; (3) commit the image bump together with the one-line edit in `services/<svc>.yaml` `strategy: {type: Recreate}` and sync once, which runs the PreSync migrate Job (it requeues rows parked as `failed`) and then starts the new pods; (4) re-enable auto-sync and `selfHeal` and remove the `strategy` line in a follow-up commit. Published outbox rows SHALL be purged after 7 days by the service, with no deploy step.
 
 In this first rollout the old pods are already at 0 when the Job runs, so a failed Job leaves the service down. The runbook SHALL state that outcome and its bound: the on-call operator restores service within 30 minutes of the failed sync, by fixing the cause and re-syncing, or by scaling the old Deployment back up on the old image (allowed only while the new outbox table holds no rows, because the old relayer ignores `seq`); the runbook SHALL name the check for that (`SELECT count(*)` of the outbox table is 0). The 30 minute bound is an operator action; it is verified by the document content only. Every other rollout keeps the old pods running when the Job fails.
 
@@ -289,24 +289,24 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 ### Requirement: Services refuse unsafe configuration in staging and production and an unrecognised ENV
 
 When `ENV` is `staging`, `stage`, `prod` or `production` (any case; a strict environment), every Go service SHALL refuse to start with `GRPC_REFLECTION_ENABLED=true` and SHALL report the offending setting by name. An `ENV` outside `local`, `test` and the strict set SHALL fail the load with an error naming `ENV`. Per service, in a strict environment:
-- team-payment, team-verification, team-gateway and the team-analytics consumer and ga4-relay SHALL refuse a non-empty `MOCK_DATA` before any other validation; local and test environments SHALL accept it.
-- team-identity SHALL refuse the committed development signing key (by public-key fingerprint, whatever the `JWT_KID`), `JWT_KID=dev-2026` and `PASSWORD_RESET_EXPOSE_TOKEN=true`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`, reporting every refusal of one start together.
-- team-chat, team-notification, team-promotion, team-payment, team-engagement, team-domain and `order` SHALL refuse an empty `KAFKA_BROKERS`; team-chat, team-notification, team-payment, team-engagement, team-domain, `order`, team-search (indexer) and the team-analytics consumer and ga4-relay SHALL refuse an empty `LOG_KEY_FP_SECRET`. team-promotion has no `LOG_KEY_FP_SECRET` requirement.
-- team-domain SHALL refuse `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY` equal to `minioadmin`.
-- team-analytics SHALL refuse an empty `GA4_API_SECRET`, `GA4_MEASUREMENT_ID` or `GA4_EXPORT_DATASET`.
+- `payment`, `verification`, `gateway` and the `analytics` consumer and ga4-relay SHALL refuse a non-empty `MOCK_DATA` before any other validation; local and test environments SHALL accept it.
+- `identity` SHALL refuse the committed development signing key (by public-key fingerprint, whatever the `JWT_KID`), `JWT_KID=dev-2026` and `PASSWORD_RESET_EXPOSE_TOKEN=true`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`, reporting every refusal of one start together.
+- `chat`, `notification`, `promotion`, `payment`, `engagement`, `listing` and `order` SHALL refuse an empty `KAFKA_BROKERS`; `chat`, `notification`, `payment`, `engagement`, `listing`, `order`, `search` (indexer) and the `analytics` consumer and ga4-relay SHALL refuse an empty `LOG_KEY_FP_SECRET`. `promotion` has no `LOG_KEY_FP_SECRET` requirement.
+- `listing` SHALL refuse `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY` equal to `minioadmin`.
+- `analytics` SHALL refuse an empty `GA4_API_SECRET`, `GA4_MEASUREMENT_ID` or `GA4_EXPORT_DATASET`.
 
 In every `ENV`, including `local`, every Go service that uses Postgres SHALL refuse an empty `DATABASE_URL` or an unreachable database (no durable-storage switch and no in-memory mode). Every Go service SHALL refuse an empty address for each upstream it calls, per this table (a service not listed for an address does not read it):
 
 | Address | Required by |
 |---|---|
-| `UPSTREAM_AUDIT_ADDR` | team-verification, team-promotion, team-payment, team-engagement, team-domain, `order`, team-identity |
-| `UPSTREAM_ORDER_ADDR` | team-payment, team-engagement |
-| `UPSTREAM_DOMAIN_ADDR` | `order`, team-promotion, team-notification |
+| `UPSTREAM_AUDIT_ADDR` | `verification`, `promotion`, `payment`, `engagement`, `listing`, `order`, `identity` |
+| `UPSTREAM_ORDER_ADDR` | `payment`, `engagement` |
+| `UPSTREAM_LISTING_ADDR` | `order`, `promotion`, `notification` |
 | `UPSTREAM_PROMOTION_ADDR` | `order` |
-| `UPSTREAM_IDENTITY_ADDR` | `order`, team-notification |
-| `UPSTREAM_AI_ADDR` | team-domain, team-search indexer |
+| `UPSTREAM_IDENTITY_ADDR` | `order`, `notification` |
+| `UPSTREAM_AI_ADDR` | `listing`, `search` indexer |
 
-The team-identity session store is team-identity's own Postgres tables, reached through `DATABASE_URL`; it is not a separate deploy setting and has no address key. `ENV` and `GRPC_PORT` SHALL have no default: an unset or empty value is refused in every `ENV`. Each refusal SHALL exit non-zero with a message naming the setting. In `local` and `test` the strict-only refusals SHALL not apply.
+The `identity` session store is `identity`'s own Postgres tables, reached through `DATABASE_URL`; it is not a separate deploy setting and has no address key. `ENV` and `GRPC_PORT` SHALL have no default: an unset or empty value is refused in every `ENV`. Each refusal SHALL exit non-zero with a message naming the setting. In `local` and `test` the strict-only refusals SHALL not apply.
 
 Deployed configuration SHALL never enable the refused settings: no values file, no raw manifest and no chart default SHALL set `GRPC_REFLECTION_ENABLED` or `MOCK_DATA`.
 
@@ -318,73 +318,73 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 #### Scenario: An unrecognised environment fails at load
 
-- **WHEN** team-gateway and team-engagement load with `ENV=dev`, once with `GRPC_REFLECTION_ENABLED=true` and once with `GRPC_REFLECTION_ENABLED=false`
+- **WHEN** `gateway` and `engagement` load with `ENV=dev`, once with `GRPC_REFLECTION_ENABLED=true` and once with `GRPC_REFLECTION_ENABLED=false`
 - **THEN** every load is refused with an error naming `ENV`
 - **VERIFIED BY**: `edge/gateway/internal/config` `TestEnvOutsideBothSetsFailsAtLoad`; `contexts/community/engagement/internal/config` `TestUnrecognisedEnvFailsAtLoad`
 
 #### Scenario: Local and test environments allow reflection
 
-- **WHEN** team-engagement loads with `ENV=local` and again with `ENV=test`, each with `GRPC_REFLECTION_ENABLED=true`
+- **WHEN** `engagement` loads with `ENV=local` and again with `ENV=test`, each with `GRPC_REFLECTION_ENABLED=true`
 - **THEN** both loads succeed and reflection is enabled
 - **VERIFIED BY**: `contexts/community/engagement/internal/config` `TestLocalAndTestAllowReflection`; `contexts/catalog/listing/internal/config` `TestLocalEnvAcceptsDefaultsAndReflection`
 
-#### Scenario: team-payment refuses mock payments in production
+#### Scenario: payment refuses mock payments in production
 
-- **WHEN** the team-payment image is started with `ENV=production` and `MOCK_DATA=payment-provider`
+- **WHEN** the `payment` image is started with `ENV=production` and `MOCK_DATA=payment-provider`
 - **THEN** the process exits non-zero and its log names `MOCK_DATA`
-- **VERIFIED BY**: `contexts/payment/payment/internal/config` `TestMockDataRefusedBeforeValidation`; `platform-e2e` `features/ops/boot_guard_payment.feature` "team-payment refuses mock payments in production"
+- **VERIFIED BY**: `contexts/payment/payment/internal/config` `TestMockDataRefusedBeforeValidation`; `platform-e2e` `features/ops/boot_guard_payment.feature` "`payment` refuses mock payments in production"
 
-#### Scenario: team-gateway refuses mock data in staging
+#### Scenario: gateway refuses mock data in staging
 
-- **WHEN** team-gateway loads with `ENV=staging` and a non-empty `MOCK_DATA`
+- **WHEN** `gateway` loads with `ENV=staging` and a non-empty `MOCK_DATA`
 - **THEN** the load is refused naming `MOCK_DATA` before any other validation
 - **VERIFIED BY**: `edge/gateway/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/identity/verification/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/analytics/analytics/internal/config` `TestStrictEnvRefusesMockDataBeforeValidation`
 
-#### Scenario: team-identity refuses the development signing key in production
+#### Scenario: identity refuses the development signing key in production
 
-- **WHEN** the team-identity image is started with `ENV=production` and the development signing key from the local compose file
+- **WHEN** the `identity` image is started with `ENV=production` and the development signing key from the local compose file
 - **THEN** the process exits non-zero and its log names the signing key
-- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestStrictEnvRefusesDevSigningKey`; `contexts/identity/identity/internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`; `platform-e2e` `features/ops/boot_guard_identity.feature` "team-identity refuses the development signing key in production"
+- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestStrictEnvRefusesDevSigningKey`; `contexts/identity/identity/internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`; `platform-e2e` `features/ops/boot_guard_identity.feature` "`identity` refuses the development signing key in production"
 
-#### Scenario: team-identity refuses an exposed reset token in staging
+#### Scenario: identity refuses an exposed reset token in staging
 
-- **WHEN** the team-identity image is started with `ENV=staging`, its own non-development signing key and `PASSWORD_RESET_EXPOSE_TOKEN=true`
+- **WHEN** the `identity` image is started with `ENV=staging`, its own non-development signing key and `PASSWORD_RESET_EXPOSE_TOKEN=true`
 - **THEN** the process exits non-zero and its log names `PASSWORD_RESET_EXPOSE_TOKEN`
 - **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`; `platform-e2e` `contexts/identity/identity/internal/config/config_test.go` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`
 
 #### Scenario: Strict environments refuse missing brokers and log key secret
 
-- **WHEN** team-chat, team-notification, team-payment, team-engagement, team-domain and `order` each load with a strict `ENV` and once with an empty `KAFKA_BROKERS` and once with an empty `LOG_KEY_FP_SECRET`
+- **WHEN** `chat`, `notification`, `payment`, `engagement`, `listing` and `order` each load with a strict `ENV` and once with an empty `KAFKA_BROKERS` and once with an empty `LOG_KEY_FP_SECRET`
 - **THEN** each of the twelve loads is refused naming the empty variable
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/messaging/notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `contexts/payment/payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `contexts/community/engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`
 
-#### Scenario: team-promotion and team-identity refuse an empty broker list in a strict environment
+#### Scenario: promotion and identity refuse an empty broker list in a strict environment
 
-- **WHEN** team-promotion loads with a strict `ENV` and an empty `KAFKA_BROKERS`, and team-identity loads with a strict `ENV`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`
-- **THEN** the team-promotion load is refused naming `KAFKA_BROKERS` and does not mention `LOG_KEY_FP_SECRET`, and the team-identity load is refused naming both variables in one error
+- **WHEN** `promotion` loads with a strict `ENV` and an empty `KAFKA_BROKERS`, and `identity` loads with a strict `ENV`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`
+- **THEN** the `promotion` load is refused naming `KAFKA_BROKERS` and does not mention `LOG_KEY_FP_SECRET`, and the `identity` load is refused naming both variables in one error
 - **VERIFIED BY**: `contexts/growth/promotion/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/identity/identity/internal/config` `TestStrictEnvReportsAllRefusals`
 
-#### Scenario: team-domain refuses default storage keys in a strict environment
+#### Scenario: listing refuses default storage keys in a strict environment
 
-- **WHEN** team-domain loads with a strict `ENV` and `STORAGE_ACCESS_KEY=minioadmin`, and again with `STORAGE_SECRET_KEY=minioadmin`
+- **WHEN** `listing` loads with a strict `ENV` and `STORAGE_ACCESS_KEY=minioadmin`, and again with `STORAGE_SECRET_KEY=minioadmin`
 - **THEN** each load is refused naming the offending key, and the same values load with `ENV=local`
 - **VERIFIED BY**: `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`, `TestLocalEnvAcceptsDefaultsAndReflection`
 
 #### Scenario: Strict environment spellings match in any case
 
-- **WHEN** team-domain loads with `ENV` set to `STAGING`, `Prod` and ` Production ` (surrounding spaces) in turn, each with `GRPC_REFLECTION_ENABLED=true`, and once more with `ENV=Local` and the same flag
+- **WHEN** `listing` loads with `ENV` set to `STAGING`, `Prod` and ` Production ` (surrounding spaces) in turn, each with `GRPC_REFLECTION_ENABLED=true`, and once more with `ENV=Local` and the same flag
 - **THEN** the three strict loads are refused naming `GRPC_REFLECTION_ENABLED`, and the `Local` load is accepted
 - **VERIFIED BY**: `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/community/engagement/internal/config` `TestLocalAndTestAllowReflection`
 
 #### Scenario: ENV and GRPC_PORT have no default
 
-- **WHEN** team-gateway loads with `ENV` unset and `audit` loads with `GRPC_PORT` unset, every other variable valid
+- **WHEN** `gateway` loads with `ENV` unset and `audit` loads with `GRPC_PORT` unset, every other variable valid
 - **THEN** the first load is refused naming `ENV` and the second naming `GRPC_PORT`, in `ENV=local` as well as in a strict `ENV` for the second
 - **VERIFIED BY**: `edge/gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`
 
-#### Scenario: team-analytics refuses missing GA4 credentials in a strict environment
+#### Scenario: analytics refuses missing GA4 credentials in a strict environment
 
-- **WHEN** the team-analytics consumer loads with a strict `ENV` and an empty `GA4_API_SECRET`, then an empty `GA4_MEASUREMENT_ID`, then an empty `GA4_EXPORT_DATASET`
+- **WHEN** the `analytics` consumer loads with a strict `ENV` and an empty `GA4_API_SECRET`, then an empty `GA4_MEASUREMENT_ID`, then an empty `GA4_EXPORT_DATASET`
 - **THEN** each load is refused naming the empty variable
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/config` `TestStrictEnvRequiresGA4Credentials`, `TestStrictEnvRequiresGA4ExportDataset`, `TestStrictEnvRequiresLogKeyFPSecret`, `TestStrictEnvRequiresKafkaBrokers`
 
@@ -394,56 +394,56 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`
 - **VERIFIED BY**: `contexts/ordering/order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `platform-e2e` `features/ops/boot_guard_order.feature` "`order` refuses to start without a database in production"
 
-#### Scenario: team-search refuses in-memory storage in production
+#### Scenario: search refuses in-memory storage in production
 
-- **WHEN** the team-search image is started with `ENV=production` and `DATABASE_URL` empty
-- **THEN** the process exits non-zero and its log names `DATABASE_URL`, because team-search has no durable-storage switch and no in-memory mode
+- **WHEN** the `search` image is started with `ENV=production` and `DATABASE_URL` empty
+- **THEN** the process exits non-zero and its log names `DATABASE_URL`, because `search` has no durable-storage switch and no in-memory mode
 - **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestServerLoadRequiresDatabaseURL`; `platform-e2e` `contexts/catalog/search/internal/config/config_test.go` `TestServerLoadRequiresDatabaseURL`
 
-#### Scenario: team-search refuses to boot without a reachable database
+#### Scenario: search refuses to boot without a reachable database
 
-- **WHEN** the team-search image is started with `ENV=production` and an unreachable `DATABASE_URL`
+- **WHEN** the `search` image is started with `ENV=production` and an unreachable `DATABASE_URL`
 - **THEN** the process exits non-zero within the 5 s database open bound and its log names the database setting
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `platform-e2e` `features/ops/boot_guard_search.feature` "team-search refuses to boot without a reachable database in production"
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `platform-e2e` `features/ops/boot_guard_search.feature` "`search` refuses to boot without a reachable database in production"
 
 #### Scenario: A required upstream address is refused when empty in every environment
 
-- **WHEN** team-engagement loads with `ENV=local`, and again with `ENV=production`, each with `UPSTREAM_ORDER_ADDR` empty and then with `UPSTREAM_AUDIT_ADDR` empty
-- **THEN** all four loads are refused naming the empty address; team-identity and team-verification are covered for `UPSTREAM_AUDIT_ADDR` only
+- **WHEN** `engagement` loads with `ENV=local`, and again with `ENV=production`, each with `UPSTREAM_ORDER_ADDR` empty and then with `UPSTREAM_AUDIT_ADDR` empty
+- **THEN** all four loads are refused naming the empty address; `identity` and `verification` are covered for `UPSTREAM_AUDIT_ADDR` only
 - **VERIFIED BY**: `contexts/community/engagement/internal/config` `TestLoadRefusesEmptyOrderAddr`, `TestLoadRefusesEmptyAuditAddr`; `contexts/identity/verification/internal/app` `TestRunRefusesEmptyAuditAddr`; `contexts/identity/identity/internal/config` `TestStrictEnvRequiresDependencyAddresses`
 
 #### Scenario: Deployed manifests never enable reflection or mock data
 
-- **WHEN** `services/`, `envs/`, the chart defaults and the raw manifests of team-analytics and search-indexer are scanned for `GRPC_REFLECTION_ENABLED` and `MOCK_DATA`
+- **WHEN** `services/`, `envs/`, the chart defaults and the raw manifests of `analytics` and search-indexer are scanned for `GRPC_REFLECTION_ENABLED` and `MOCK_DATA`
 - **THEN** no file sets either key
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`; `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`
 
-### Requirement: team-referral migrates through a migrate up subcommand
+### Requirement: referral migrates through a migrate up subcommand
 
-The `team-referral` binary SHALL accept the subcommand `migrate up`, which applies the migrations embedded in the binary (SDK `pkg/migrate`) to the database named by `DATABASE_URL`, then exits 0 without starting a server, and exits non-zero with a message naming `DATABASE_URL` or the failing migration when the database is unreachable or a migration fails. Running the server SHALL NOT apply migrations at boot. Its compose `team-referral-migrate` service and its PreSync Job SHALL use the same shape as every other database service (see the two requirements above), so no Go service keeps a golang-migrate image job or a mounted `migrations/` directory.
+The `referral` binary SHALL accept the subcommand `migrate up`, which applies the migrations embedded in the binary (SDK `pkg/migrate`) to the database named by `DATABASE_URL`, then exits 0 without starting a server, and exits non-zero with a message naming `DATABASE_URL` or the failing migration when the database is unreachable or a migration fails. Running the server SHALL NOT apply migrations at boot. Its compose `referral-migrate` service and its PreSync Job SHALL use the same shape as every other database service (see the two requirements above), so no Go service keeps a golang-migrate image job or a mounted `migrations/` directory.
 
-#### Scenario: team-referral migrate up applies the embedded migrations
+#### Scenario: referral migrate up applies the embedded migrations
 
-- **WHEN** `team-referral migrate up` runs against an empty Postgres database
+- **WHEN** `referral migrate up` runs against an empty Postgres database
 - **THEN** the process exits 0, the referral tables and `share_links` exist, and a second run exits 0 and changes nothing
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`
 
 #### Scenario: migrate up fails on an unreachable database or an empty DATABASE_URL
 
-- **WHEN** `team-referral migrate up` runs with an empty `DATABASE_URL`, and again with a `DATABASE_URL` naming a database that does not accept a connection within 5 s
+- **WHEN** `referral migrate up` runs with an empty `DATABASE_URL`, and again with a `DATABASE_URL` naming a database that does not accept a connection within 5 s
 - **THEN** both runs exit non-zero within 10 s and name `DATABASE_URL` in the message
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`
 
 #### Scenario: Server boot never migrates
 
-- **WHEN** the team-referral server starts against an empty Postgres database with no prior `migrate up`
+- **WHEN** the `referral` server starts against an empty Postgres database with no prior `migrate up`
 - **THEN** it creates no table, so the database schema stays empty until `migrate up` runs
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestBootBinaryNeverMigrates`
 
 #### Scenario: The migrate Job and compose job run the service image
 
-- **WHEN** `charts/service` is rendered for team-referral against its baseline, and `docker-compose.services.yaml` is parsed
-- **THEN** it renders one PreSync Job with `args` `migrate` and `up`, `migrate.enabled` is `true` in its settings file, and `team-referral-migrate` uses the service image with `command: ["migrate","up"]` and no volume
+- **WHEN** `charts/service` is rendered for `referral` against its baseline, and `docker-compose.services.yaml` is parsed
+- **THEN** it renders one PreSync Job with `args` `migrate` and `up`, `migrate.enabled` is `true` in its settings file, and `referral-migrate` uses the service image with `command: ["migrate","up"]` and no volume
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`
 
 ### Requirement: One settings file per service
@@ -465,12 +465,12 @@ The settings of a service deployed by `charts/service` SHALL live in `platform-g
 #### Scenario: Every Go unit is deployed or named as left out
 
 - **WHEN** the `team-*` directories with a `go.mod` are compared with `services/`
-- **THEN** each one has a file and is served by the ApplicationSet, except team-analytics (raw manifests) and team-eval (not in the cluster)
+- **THEN** each one has a file and is served by the ApplicationSet, except `analytics` (raw manifests) and `eval` (not in the cluster)
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_unit_is_deployed_or_named_as_left_out`
 
 ### Requirement: The environment file carries what differs per environment
 
-`envs/local.yaml`, `envs/e2e.yaml` and `envs/staging/values.yaml` SHALL carry the registry, the image tags, the policy switches and `global.env` (`ENV` and `KAFKA_BROKERS`). The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/<name>:<images.<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`. Staging SHALL consist of team-gateway and team-frontend on the local kind cluster only; there is no prod overlay.
+`envs/local.yaml`, `envs/e2e.yaml` and `envs/staging/values.yaml` SHALL carry the registry, the image tags, the policy switches and `global.env` (`ENV` and `KAFKA_BROKERS`). The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/<name>:<images.<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`. Staging SHALL consist of `gateway` and team-frontend on the local kind cluster only; there is no prod overlay.
 
 #### Scenario: Registry, tag and environment come from the environment file
 
@@ -486,7 +486,7 @@ The settings of a service deployed by `charts/service` SHALL live in `platform-g
 
 #### Scenario: Every Go service renders its environment
 
-- **WHEN** `charts/service` is rendered for each Go service locally, and for team-gateway with the staging value files
+- **WHEN** `charts/service` is rendered for each Go service locally, and for `gateway` with the staging value files
 - **THEN** the container and the migrate Job have `ENV` "local" and "staging" respectively
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_renders_the_env_of_its_environment`
 
@@ -554,12 +554,12 @@ The `networkPolicy.allowFrom` of each service SHALL contain every caller that `c
 
 ### Requirement: Progressive delivery runs in the staging overlay
 
-Canary delivery SHALL be enabled for team-gateway in `envs/staging/team-gateway.yaml` only; every other render SHALL be a plain `Deployment` without an `AnalysisTemplate`. The Argo Rollouts controller SHALL be an ArgoCD `Application` with its CRDs installed, at an earlier sync wave than the two ApplicationSets in `argocd/apps`, which SHALL carry their wave in their own metadata.
+Canary delivery SHALL be enabled for `gateway` in `envs/staging/gateway.yaml` only; every other render SHALL be a plain `Deployment` without an `AnalysisTemplate`. The Argo Rollouts controller SHALL be an ArgoCD `Application` with its CRDs installed, at an earlier sync wave than the two ApplicationSets in `argocd/apps`, which SHALL carry their wave in their own metadata.
 
 #### Scenario: Only the staging gateway is a Rollout
 
-- **WHEN** every deployed service is rendered locally, and team-gateway and team-frontend with the staging value files
-- **THEN** team-gateway in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check
+- **WHEN** every deployed service is rendered locally, and `gateway` and team-frontend with the staging value files
+- **THEN** `gateway` in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check
 - **VERIFIED BY**: `platform-gitops/tests/test_service_layout.py` `test_only_the_staging_gateway_is_a_rollout`
 
 #### Scenario: The Rollouts controller is declared before the services
@@ -570,11 +570,11 @@ Canary delivery SHALL be enabled for team-gateway in `envs/staging/team-gateway.
 
 ### Requirement: Raw manifests set ENV and gRPC probes
 
-`platform/team-analytics/consumer.yaml`, `platform/team-analytics/ga4-relay.yaml` and `platform/search-indexer/indexer.yaml` SHALL set `ENV` to `local`, because `ENV` has no default. The team-analytics consumer and relay SHALL set `GRPC_PORT` to `50059` and SHALL use `grpc` readiness and `grpc` liveness on it, liveness with service `liveness`; the relay SHALL expose no port 8085 and no `httpGet` probe. No raw manifest SHALL set `MOCK_DATA`, `GRPC_REFLECTION_ENABLED`, `KAFKA_ENABLED` or `GA4_EXPORT_SOURCE`.
+`platform/analytics/consumer.yaml`, `platform/analytics/ga4-relay.yaml` and `platform/search-indexer/indexer.yaml` SHALL set `ENV` to `local`, because `ENV` has no default. The `analytics` consumer and relay SHALL set `GRPC_PORT` to `50059` and SHALL use `grpc` readiness and `grpc` liveness on it, liveness with service `liveness`; the relay SHALL expose no port 8085 and no `httpGet` probe. No raw manifest SHALL set `MOCK_DATA`, `GRPC_REFLECTION_ENABLED`, `KAFKA_ENABLED` or `GA4_EXPORT_SOURCE`.
 
 #### Scenario: The raw manifest bases boot locally with ENV and GRPC_PORT
 
-- **WHEN** `kustomize build` renders the base of `platform/team-analytics` and of `platform/search-indexer`
+- **WHEN** `kustomize build` renders the base of `platform/analytics` and of `platform/search-indexer`
 - **THEN** the analytics consumer and the ga4-relay have `ENV` "local" and `GRPC_PORT` "50059", and the indexer has `ENV` "local"; a missing value fails the check
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_raw_manifest_bases_set_local_env_and_grpc_port`
 
@@ -586,18 +586,18 @@ Canary delivery SHALL be enabled for team-gateway in `envs/staging/team-gateway.
 
 ### Requirement: Service files carry no removed flag and set probes and ports
 
-Each `services/<svc>.yaml` of a Go service SHALL carry none of the removed keys listed for compose, SHALL set `probes.livenessService: liveness`, and SHALL make `GRPC_PORT` available to the container (from the image, or from `env.GRPC_PORT` where the image does not set it: team-chat, team-domain, team-gateway). team-promotion SHALL set `FLIPT_ADDR` and its upstream addresses and SHALL NOT set `FEATURE_FLAGS_ENABLED`. A service that overrides an outbox duration SHALL use the unit-suffix-free key (`OUTBOX_CLAIM_LOCK`, `OUTBOX_POLL_INTERVAL`). `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL appear nowhere.
+Each `services/<svc>.yaml` of a Go service SHALL carry none of the removed keys listed for compose, SHALL set `probes.livenessService: liveness`, and SHALL make `GRPC_PORT` available to the container (from the image, or from `env.GRPC_PORT` where the image does not set it: `chat`, `listing`, `gateway`). `promotion` SHALL set `FLIPT_ADDR` and its upstream addresses and SHALL NOT set `FEATURE_FLAGS_ENABLED`. A service that overrides an outbox duration SHALL use the unit-suffix-free key (`OUTBOX_CLAIM_LOCK`, `OUTBOX_POLL_INTERVAL`). `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL appear nowhere.
 
 #### Scenario: No values file carries a removed key
 
-- **WHEN** every file of `services/` and `envs/` and the raw manifests of team-analytics and search-indexer are scanned for the removed keys
+- **WHEN** every file of `services/` and `envs/` and the raw manifests of `analytics` and search-indexer are scanned for the removed keys
 - **THEN** no file contains one of them, and the check fails naming the file and the key otherwise
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_removed_key_in_gitops`
 
 #### Scenario: The promotion kill-switch is live in every cluster
 
-- **WHEN** `charts/service` is rendered for team-promotion with its value files
-- **THEN** the render has no `FEATURE_FLAGS_ENABLED` and has `FLIPT_ADDR`, `KAFKA_BROKERS`, `UPSTREAM_DOMAIN_ADDR` and `UPSTREAM_AUDIT_ADDR`
+- **WHEN** `charts/service` is rendered for `promotion` with its value files
+- **THEN** the render has no `FEATURE_FLAGS_ENABLED` and has `FLIPT_ADDR`, `KAFKA_BROKERS`, `UPSTREAM_LISTING_ADDR` and `UPSTREAM_AUDIT_ADDR`
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_promotion_kill_switch_live_and_upstreams_set`
 
 #### Scenario: A required upstream address is set in every rendered environment
@@ -608,7 +608,7 @@ Each `services/<svc>.yaml` of a Go service SHALL carry none of the removed keys 
 
 #### Scenario: The domain service gets its container port
 
-- **WHEN** `charts/service` is rendered for team-domain and team-gateway against their baselines
+- **WHEN** `charts/service` is rendered for `listing` and `gateway` against their baselines
 - **THEN** the container env has `GRPC_PORT` "50051" and "8080" respectively
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_grpc_port_in_container_env`
 

@@ -9,7 +9,7 @@ import (
 )
 
 // EnqueueDeleted builds the ListingChanged(DELETED) outbox row for a listing
-// deleted by seller erasure, attributed to the team-domain service principal.
+// deleted by seller erasure, attributed to the listing service principal.
 func EnqueueDeleted() store.EnqueueFn {
 	principal := &commonv1.Principal{Id: servicePrincipalID, Type: commonv1.PrincipalType_PRINCIPAL_TYPE_SERVICE}
 	return func(l store.Listing) (store.OutboxRow, error) {

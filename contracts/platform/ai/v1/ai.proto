@@ -12,11 +12,11 @@ service AIService {
   // Summarize Reviews: condenses many buyer reviews into pros/cons + sentiment.
   rpc SummarizeReviews(SummarizeReviewsRequest) returns (SummarizeReviewsResponse);
   // Classify Tags: canonical SPU tags and per-variant (SKU) attributes of a listing, from team-ai's
-  // tag taxonomy. Internal: called by team-search's indexer as a service principal (scope
+  // tag taxonomy. Internal: called by search's indexer as a service principal (scope
   // "ai.classify"); the gateway does not route it.
   rpc ClassifyTags(ClassifyTagsRequest) returns (ClassifyTagsResponse);
   // ScreenListing screens a listing's text for prohibited content. Internal:
-  // called by team-domain as a service principal with scope ai.classify; the
+  // called by listing as a service principal with scope ai.classify; the
   // gateway does not route it. A caller without it gets PERMISSION_DENIED and
   // an unauthenticated one UNAUTHENTICATED. The backend is chosen by
   // llm_router; the mock backend returns ALLOW for every listing and REVIEW only

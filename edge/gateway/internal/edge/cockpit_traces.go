@@ -12,7 +12,7 @@ import (
 
 // Fixed Jaeger query: the browser supplies none of it (Rule 2, thin proxy).
 const (
-	jaegerService  = "team-gateway"
+	jaegerService  = "gateway"
 	jaegerLookback = "1h"
 	jaegerLimit    = "5"
 )

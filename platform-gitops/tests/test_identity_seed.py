@@ -19,11 +19,11 @@ class IdentitySeed(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stdout)
         with tempfile.TemporaryDirectory() as tmp:
             for env in ("local", "e2e"):
-                cmd = ["helm", "template", "team-identity", str(ROOT / "charts/service")]
-                for f in layers("team-identity", env):
+                cmd = ["helm", "template", "identity", str(ROOT / "charts/service")]
+                for f in layers("identity", env):
                     cmd += ["-f", str(f)]
                 out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-                self.assertIn("name: team-identity", out)
+                self.assertIn("name: identity", out)
                 (Path(tmp) / f"{env}.yaml").write_text(out)
             res = check(tmp)
             self.assertEqual(res.returncode, 0, res.stdout)

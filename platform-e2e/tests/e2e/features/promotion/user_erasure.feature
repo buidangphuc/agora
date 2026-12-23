@@ -1,5 +1,5 @@
 @promo
-Feature: team-promotion releases a user's vouchers on UserErased
+Feature: promotion releases a user's vouchers on UserErased
   A UserErased event on identity.events deactivates the vouchers the user owns. The user's welcome
   voucher is read through ListMyVouchers and tried at checkout.
   (change commerce-user-erasure)

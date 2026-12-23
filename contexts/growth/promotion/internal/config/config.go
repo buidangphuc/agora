@@ -9,7 +9,7 @@ import (
 )
 
 type Upstream struct {
-	DomainAddr   string        `env:"UPSTREAM_DOMAIN_ADDR"`
+	DomainAddr   string        `env:"UPSTREAM_LISTING_ADDR"`
 	OrderAddr    string        `env:"UPSTREAM_ORDER_ADDR"`
 	OrderTimeout time.Duration `env:"UPSTREAM_ORDER_TIMEOUT" default:"500ms"`
 
@@ -20,7 +20,7 @@ type Upstream struct {
 func (u Upstream) Validate() error {
 	var errs []error
 	if strings.TrimSpace(u.DomainAddr) == "" {
-		errs = append(errs, errors.New("UPSTREAM_DOMAIN_ADDR is required"))
+		errs = append(errs, errors.New("UPSTREAM_LISTING_ADDR is required"))
 	}
 	if u.OrderTimeout <= 0 {
 		errs = append(errs, errors.New("UPSTREAM_ORDER_TIMEOUT must be > 0"))

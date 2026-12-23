@@ -10,7 +10,7 @@ import (
 )
 
 // AccountAdminForwarder forwards admin user-listing and enforcement calls to
-// team-identity. SetUserStatus is a write and is never retried.
+// the identity service. SetUserStatus is a write and is never retried.
 type AccountAdminForwarder struct {
 	identityv1connect.UnimplementedAccountAdminServiceHandler
 	client identityv1.AccountAdminServiceClient

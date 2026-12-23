@@ -4,7 +4,7 @@ import { type VoucherPreview, previewVoucher } from "@/lib/gateway/promotion";
 
 /**
  * Server Action: preview a voucher's discount at checkout through the gateway
- * (team-promotion ValidateAndReserve). Never throws to the client — an invalid
+ * (promotion ValidateAndReserve). Never throws to the client — an invalid
  * or unknown code comes back as { valid:false, reason }.
  */
 export async function previewVoucherAction(

@@ -1,6 +1,6 @@
-# Feature manifest for team-chat (buyer<->seller real-time messaging).
+# Feature manifest for chat (buyer<->seller real-time messaging).
 # Schema: platform-e2e/schemas/features.schema.json
-repo: team-chat
+repo: chat
 owner: chat-team
 
 features:
@@ -11,7 +11,7 @@ features:
     summary: A buyer opens a chat with a seller and exchanges messages.
     entry_route: "/chat/{thread_id}"
     related_routes: [/chat]
-    services: [team-chat, team-frontend]
+    services: [chat, team-frontend]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -31,7 +31,7 @@ features:
     priority: P2
     summary: A user sees their conversations and unread markers.
     entry_route: /chat
-    services: [team-chat, team-frontend]
+    services: [chat, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -53,7 +53,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "migrate up applies all migrations and is idempotent"
     tags:
@@ -70,7 +70,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "migrate up fails loudly on an unreachable database"
     tags:
@@ -87,7 +87,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Service boot never migrates"
     tags:
@@ -104,7 +104,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A participant sends and reads a message"
     tags:
@@ -121,7 +121,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A non-participant cannot read, send or mark read"
     tags:
@@ -138,7 +138,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Search is limited to the caller's threads"
     tags:
@@ -155,7 +155,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A blank search returns nothing"
     tags:
@@ -172,7 +172,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A thread with oneself or without a seller is rejected"
     tags:
@@ -189,7 +189,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "An empty message is rejected"
     tags:
@@ -206,7 +206,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Page size defaults apply"
     tags:
@@ -223,7 +223,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A page size that exceeds the maximum is rejected in favour of the default"
     tags:
@@ -240,7 +240,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Next cursor uses the effective page size"
     tags:
@@ -257,7 +257,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The page size boundaries are 1 and 100"
     tags:
@@ -274,7 +274,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "ListThreads paginates with its own default"
     tags:
@@ -291,7 +291,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "SearchMessages paginates with its own default"
     tags:
@@ -308,7 +308,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The cursor is the next page number"
     tags:
@@ -325,7 +325,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Bad cursor and negative page size fall back"
     tags:
@@ -342,7 +342,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Quick replies default to the caller and to seeded defaults"
     tags:
@@ -359,7 +359,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Listing card and quick reply messages round-trip"
     tags:
@@ -376,7 +376,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A plain text message keeps working"
     tags:
@@ -393,7 +393,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Marking read clears the unread count"
     tags:
@@ -410,7 +410,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Thread list reports last message and unread"
     tags:
@@ -427,7 +427,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The same thread is returned for the same triple"
     tags:
@@ -444,7 +444,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "An unknown thread is NotFound for send and mark read"
     tags:
@@ -461,7 +461,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The sender name is derived from the id"
     tags:
@@ -478,7 +478,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A short id gets the fallback sender name"
     tags:
@@ -495,7 +495,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A non-participant cannot change another pair's unread count"
     tags:
@@ -512,7 +512,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A message and its event commit together"
     tags:
@@ -529,7 +529,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A failed outbox insert stores nothing"
     tags:
@@ -546,7 +546,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A message sent while Kafka is down is delivered after recovery"
     tags:
@@ -563,7 +563,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A permanent record error parks the row only"
     tags:
@@ -580,7 +580,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Messages of one thread publish in send order"
     tags:
@@ -597,7 +597,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A denied sender writes no event"
     tags:
@@ -614,7 +614,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The event id is stable per message"
     tags:
@@ -631,7 +631,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The event carries the caller and request id"
     tags:
@@ -648,7 +648,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The outbox table matches the SDK schema"
     tags:
@@ -665,7 +665,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Every up migration has a down migration"
     tags:
@@ -682,7 +682,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Published rows older than 7 days are purged on a schedule"
     tags:
@@ -699,7 +699,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A purge failure does not stop the service"
     tags:
@@ -716,7 +716,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "An unreachable database fails boot in a local ENV"
     tags:
@@ -733,7 +733,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A Kafka client that cannot be built fails boot"
     tags:
@@ -750,7 +750,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Removed enable flags are ignored"
     tags:
@@ -767,7 +767,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "No source reads an enable flag or builds a fallback"
     tags:
@@ -784,7 +784,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Required variables are enforced"
     tags:
@@ -801,7 +801,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Defaults match the documented values"
     tags:
@@ -818,7 +818,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Strict ENV refuses reflection before other validation"
     tags:
@@ -835,7 +835,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Strict ENV requires Kafka brokers"
     tags:
@@ -852,7 +852,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A local ENV without brokers uses the SDK default broker"
     tags:
@@ -869,7 +869,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "OTel names keep their variables and the service name default"
     tags:
@@ -886,7 +886,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - ".env.example is in sync"
     tags:
@@ -903,7 +903,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A Kafka outage keeps the service ready"
     tags:
@@ -920,7 +920,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A Postgres outage flips readiness but not liveness"
     tags:
@@ -937,7 +937,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Shutdown drains health before stopping gRPC"
     tags:
@@ -954,7 +954,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A database error is masked"
     tags:
@@ -971,7 +971,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Cancellation and deadline are not Internal"
     tags:
@@ -988,7 +988,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A unique violation is AlreadyExists"
     tags:
@@ -1005,7 +1005,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A non-participant gets PermissionDenied without thread detail"
     tags:
@@ -1022,7 +1022,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "An unknown thread is NotFound"
     tags:
@@ -1039,7 +1039,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A sent message leaves no content in the logs"
     tags:
@@ -1056,7 +1056,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "go.mod requires the tag without replace"
     tags:
@@ -1073,7 +1073,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "Make and lint files are referenced, not copied"
     tags:
@@ -1090,7 +1090,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "main stays a thin entry point"
     tags:
@@ -1107,7 +1107,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "The event envelope carries no more than today"
     tags:
@@ -1124,7 +1124,7 @@ features:
     summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
     services:
-    - team-chat
+    - chat
     acceptance:
     - "A non-participant cannot obtain message content"
     tags:
@@ -1140,7 +1140,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): The user's messages are replaced and the thread is kept"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When a `UserErased` event is consumed for a buyer who sent 3 messages in a thread where the seller sent 2"
       - "Then the buyer's 3 messages read \"Tin nhắn đã bị xóa\" with sender name \"Người dùng đã xóa\", the seller's 2 messages are unchanged and the thread still lists for the seller"
@@ -1155,7 +1155,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): A rich message payload is emptied"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When a `UserErased` event is consumed for a user who sent an image message with a non-empty payload"
       - "Then that message's payload is empty and its text is \"Tin nhắn đã bị xóa\""
@@ -1172,7 +1172,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): The thread preview no longer shows erased text"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When a `UserErased` event is consumed for the sender of the last message of a thread"
       - "Then the thread's `last_message_text` is \"Tin nhắn đã bị xóa\" and, where the counterparty sent the last message, `last_message_text` is unchanged"
@@ -1189,7 +1189,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): Other users' messages are untouched"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When a `UserErased` event for user A is consumed and user B sent messages in other threads"
       - "Then every message and thread of user B is unchanged"
@@ -1204,9 +1204,9 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): Erasure is reachable only through the identity topic"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
-      - "When a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-chat RPC naming another user"
+      - "When a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any chat RPC naming another user"
       - "Then no message of the named user is replaced or changed"
     tags: [user-erasure, chat]
     status: not-testable
@@ -1221,7 +1221,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): A replayed event changes nothing"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When the same `UserErased` event is delivered twice"
       - "Then the second delivery returns no error and the messages equal the state after the first delivery"
@@ -1238,7 +1238,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): A malformed event goes to the DLQ"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When a record on `identity.events` is not a valid `EventEnvelope`, or a `UserErased` payload has an empty `user_id`"
       - "Then the record is published to `identity.events.chat.dlq` without retry and no message changes"
@@ -1255,7 +1255,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): A store failure rolls back and is retried"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When the erase transaction fails half-way because Postgres is unavailable"
       - "Then no message or thread keeps a partial change, the record is retried up to 5 times, and the erasure completes after the database returns with the DLQ empty"
@@ -1269,7 +1269,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): Other identity events are ignored"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When a `UserStatusChanged` event for a user is consumed"
       - "Then no message of that user changes and nothing is published to the DLQ"
@@ -1283,7 +1283,7 @@ features:
     priority: P1
     summary: "Scenario of change content-user-erasure (chat-user-erasure): Message text and the erased id are not logged"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "When the consumer handles a `UserErased` event"
       - "Then the service log holds a count and a hashed id and no line contains the raw user id or any message text"
@@ -1297,7 +1297,7 @@ features:
     priority: P1
     summary: "A thread without a listing is rejected (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat, team-gateway]
+    services: [chat, gateway]
     acceptance:
       - "When `GetOrCreateThread` is called with a valid seller id and an empty listing id"
       - "Then the call returns `InvalidArgument`, the domain client receives no call, and no thread is stored"
@@ -1314,7 +1314,7 @@ features:
     priority: P1
     summary: "A missing domain address is refused (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "A missing domain address is refused (unit-verified)"
     tags: [chat, thread, unit]
@@ -1327,7 +1327,7 @@ features:
     priority: P1
     summary: "The owner of the listing is accepted as seller (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat, team-gateway]
+    services: [chat, gateway]
     acceptance:
       - "When the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S1`, twice"
       - "Then both calls return the same thread whose `seller_id` is `S1`, and the domain received `GetListing` for `L1` with the buyer's principal"
@@ -1344,7 +1344,7 @@ features:
     priority: P1
     summary: "Another user cannot be named as seller (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat, team-gateway]
+    services: [chat, gateway]
     acceptance:
       - "When the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S2`"
       - "Then the call returns `InvalidArgument`, no thread row and no outbox row exist, and the message does not contain `S1`"
@@ -1359,7 +1359,7 @@ features:
     priority: P1
     summary: "An unknown or unpublished listing is NotFound (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "An unknown or unpublished listing is NotFound (unit-verified)"
     tags: [chat, thread, unit]
@@ -1372,7 +1372,7 @@ features:
     priority: P1
     summary: "A domain outage fails only thread creation (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "A domain outage fails only thread creation (unit-verified)"
     tags: [chat, thread, unit]
@@ -1385,7 +1385,7 @@ features:
     priority: P1
     summary: "An existing thread without a listing stays usable (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "An existing thread without a listing stays usable (unit-verified)"
     tags: [chat, thread, unit]
@@ -1398,7 +1398,7 @@ features:
     priority: P1
     summary: "Content above the cap is refused (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat, team-gateway]
+    services: [chat, gateway]
     acceptance:
       - "When a participant calls `SendMessage` with 4001 runes of content"
       - "Then the call returns `InvalidArgument` `content too long`, and no message row and no outbox row exist"
@@ -1415,7 +1415,7 @@ features:
     priority: P1
     summary: "Content at the cap is accepted (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "Content at the cap is accepted (unit-verified)"
     tags: [chat, thread, unit]
@@ -1428,7 +1428,7 @@ features:
     priority: P1
     summary: "The cap counts after the participant check (change engagement-side-integrity)"
     entry_route: /
-    services: [team-chat]
+    services: [chat]
     acceptance:
       - "The cap counts after the participant check (unit-verified)"
     tags: [chat, thread, unit]

@@ -1,6 +1,6 @@
 @promo
 Feature: Every new account receives exactly one new-user voucher
-  team-promotion consumes UserRegistered and the referral verdicts and issues a welcome or an
+  promotion consumes UserRegistered and the referral verdicts and issues a welcome or an
   invited voucher to the registered user, polled through ListMyVouchers every 500 ms.
 
   Scenario: Registration without a referral code issues the welcome voucher
@@ -25,10 +25,10 @@ Feature: Every new account receives exactly one new-user voucher
     Given the stack uses a 2 second verdict timeout and a 1 second sweep
     And the referral events topic is being observed for new-user vouchers
     And an inviter "inviter" with a referral code for new-user vouchers
-    And team-referral is stopped
+    And referral is stopped
     When "alice" registers through the gateway with the code of "inviter"
     Then "alice" owns no voucher yet
     And "alice" owns exactly one new-user voucher with discount 20000 within the verdict timeout plus two sweeps
-    When team-referral is started again
+    When referral is started again
     Then ReferralAttributed for "alice" is observed after the restart
     And "alice" still owns exactly one new-user voucher with discount 20000

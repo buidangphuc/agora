@@ -696,7 +696,7 @@ The recommendation service in `team-ai` SHALL route requests by `placement_id` (
 
 ### Requirement: Tracking events are exported for offline training
 
-team-analytics SHALL keep its DuckDB warehouse on persistent storage and, when
+`analytics` SHALL keep its DuckDB warehouse on persistent storage and, when
 `PARQUET_EXPORT_PATH` and a positive `PARQUET_EXPORT_INTERVAL_SECONDS` are set, SHALL
 periodically export the `tracking_events` table to that path as Parquet. It SHALL
 replace the file atomically, so a reader never sees a partial export. An export
@@ -952,7 +952,7 @@ the context variant qualified, not that it was published (Clarifications R3 Q6).
 
 ### Requirement: Exported tracking Parquet carries consent and context columns
 
-The tracking Parquet export (team-analytics `internal/export/export.go`) SHALL add `consent_personalization`, `consent_version`,
+The tracking Parquet export (`analytics` `internal/export/export.go`) SHALL add `consent_personalization`, `consent_version`,
 `item_list_id`, `position`, `session_source`, `session_medium` and `session_campaign`. This slice owns the join of `ga4_sessions`
 (built by `add-ga4-export-import`) on `ga_client_id` that fills the session columns; they SHALL be empty when no session matches.
 The export SHALL remain atomic, and a failed export SHALL keep the previous file.

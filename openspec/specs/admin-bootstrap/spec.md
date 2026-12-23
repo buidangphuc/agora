@@ -1,13 +1,13 @@
 # admin-bootstrap Specification
 
 ## Purpose
-Defines how the first admin account is created in `team-identity`.
+Defines how the first admin account is created in `identity`.
 
 ## Requirements
 
 ### Requirement: The admin account is seeded only when explicitly enabled with a supplied password
 
-`team-identity` SHALL NOT create any account with a built-in password. It SHALL seed an
+`identity` SHALL NOT create any account with a built-in password. It SHALL seed an
 admin only when `SEED_ADMIN_ENABLED=true`, using `SEED_ADMIN_USERNAME` (default `admin`)
 and `SEED_ADMIN_PASSWORD`, which has no default. If seeding is enabled and the password is
 empty or shorter than 12 characters, the service SHALL fail to start with a clear error.
@@ -17,13 +17,13 @@ admin out of band, or enables it once with a secret).
 
 #### Scenario: Default configuration creates no admin
 
-- **WHEN** team-identity starts with no `SEED_ADMIN_*` variables against an empty database
+- **WHEN** `identity` starts with no `SEED_ADMIN_*` variables against an empty database
 - **THEN** no admin user exists and a login as `admin` / `admin123` fails
 - **VERIFIED BY**: `contexts/identity/identity/internal/app/run_test.go` `TestRunSeedsNoAdminByDefault`, `contexts/identity/identity/internal/config/config_test.go` `TestSeedAdminDefaultsOff`
 
 #### Scenario: Enabled seeding without a password refuses to start
 
-- **WHEN** team-identity starts with `SEED_ADMIN_ENABLED=true` and no `SEED_ADMIN_PASSWORD`
+- **WHEN** `identity` starts with `SEED_ADMIN_ENABLED=true` and no `SEED_ADMIN_PASSWORD`
 - **THEN** the process exits non-zero with an error naming `SEED_ADMIN_PASSWORD`
 - **VERIFIED BY**: `contexts/identity/identity/internal/config/config_test.go` `TestSeedAdminLoadFailsFast`
 
@@ -35,6 +35,6 @@ admin out of band, or enables it once with a secret).
 
 #### Scenario: Deployment manifests never enable seeding
 
-- **WHEN** the platform-gitops manifests for team-identity are rendered
+- **WHEN** the platform-gitops manifests for `identity` are rendered
 - **THEN** they contain no `SEED_ADMIN_ENABLED=true` and no admin password literal
 - **VERIFIED BY**: `platform-gitops/tests/test_identity_seed.py` `test_no_manifest_or_render_enables_the_admin_seed`

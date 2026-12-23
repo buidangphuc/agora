@@ -9,7 +9,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 )
 
-// AddressForwarder implements Connect AddressServiceHandler by forwarding to team-identity.
+// AddressForwarder implements Connect AddressServiceHandler by forwarding to the identity service.
 type AddressForwarder struct {
 	identityv1connect.UnimplementedAddressServiceHandler
 	client identityv1.AddressServiceClient

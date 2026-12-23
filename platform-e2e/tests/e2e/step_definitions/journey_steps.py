@@ -411,7 +411,7 @@ def verify_conversion_funnel_counts(world: World) -> None:
     camel = {"begin_checkouts": "beginCheckouts"}
     funnel = {k: int(raw.get(camel.get(k, k), raw.get(k, 0))) for k in _FUNNEL_STAGES}
     assert all(v >= 0 for v in funnel.values()), f"negative funnel count: {funnel}"
-    world.logger.info(f"Seller funnel from team-analytics: {funnel}")
+    world.logger.info(f"Seller funnel from analytics: {funnel}")
 
 
 @when("the seller queries probabilistic demand forecast for the listing")
@@ -462,10 +462,10 @@ def verify_probabilistic_forecast_quantiles(world: World) -> None:
 #   * a return may be opened on any non-PENDING, non-CANCELLED order, so a
 #     SHIPPED one qualifies (service/order.go CreateReturnRequest);
 #   * UpdateReturnStatus only changes the return's own status - it does not
-#     call team-payment, so approval starts no refund;
-#   * team-chat publishes each message to chat.events (with the other participant
+#     call the payment service, so approval starts no refund;
+#   * the chat service publishes each message to chat.events (with the other participant
 #     as recipient_id) and CreateShipment writes OrderShipped to order.events;
-#     team-notification consumes both and creates the CHAT / ORDER notification
+#     the notification service consumes both and creates the CHAT / ORDER notification
 #     for that one user, unless they switched that type off.
 # ============================================================================
 

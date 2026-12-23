@@ -8,7 +8,7 @@ nothing reaches Google. The relay under test must be deployed with
     GA4_ENDPOINT=http://host.docker.internal:<GA4_MOCK_PORT>/mp/collect
     GA4_API_SECRET / GA4_MEASUREMENT_ID set
 
-Knobs (env): GA4_MOCK_PORT (18110), GA4_RELAY_CONTAINER (agora-ga4-relay-svc),
+Knobs (env): GA4_MOCK_PORT (18110), GA4_RELAY_CONTAINER (agora-ga4-relay-1),
 GA4_RELAY_GRPC_ADDR (localhost:50059, the relay's only listener: gRPC health, reflection on locally),
 GA4_RELAY_DLQ_TOPIC (analytics.ga4-relay.dlq),
 GA4_MAPPING_SETTLE_S (3, pipeline settle after producing mapping events),
@@ -39,7 +39,7 @@ API_SECRET_MARK = "api_secret"
 
 
 def relay_container() -> str:
-    return os.getenv("GA4_RELAY_CONTAINER", "agora-ga4-relay-svc")
+    return os.getenv("GA4_RELAY_CONTAINER", "agora-ga4-relay-1")
 
 
 def relay_grpc_addr() -> str:
@@ -350,7 +350,7 @@ def wait_mapping_caught_up(timeout_s: float = 60.0) -> None:
 
     Falls back to the fixed settle delay if the group cannot be inspected.
     """
-    group = os.getenv("GA4_RELAY_GROUP", "team-analytics.ga4-relay")
+    group = os.getenv("GA4_RELAY_GROUP", "analytics.ga4-relay")
     topic = get_settings().kafka_analytics_topic
     deadline = time.monotonic() + timeout_s
     time.sleep(1.0)  # let the fetch/commit cycle see the new records

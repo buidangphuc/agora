@@ -1,5 +1,5 @@
 Feature: A stream ends when its token expires or its session is revoked
-  team-gateway authenticates a StreamChat when it opens and then watches the stream: it ends it
+  gateway authenticates a StreamChat when it opens and then watches the stream: it ends it
   with the Connect error code unauthenticated when the token's exp passes, or shortly after the
   token's session is revoked. The model provider is the e2e LLM fake told to hold every call
   open, so the stream is still open when the credential stops being valid. The revocation

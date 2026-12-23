@@ -12,7 +12,7 @@ import (
 
 // AuthForwarder exposes the identity AuthService at the edge (Register/Login/RefreshSession).
 // These are public — no Principal is required — so it forwards straight to
-// team-identity. Not retried (they are writes / credential-sensitive).
+// the identity service. Not retried (they are writes / credential-sensitive).
 type AuthForwarder struct {
 	identityv1connect.UnimplementedAuthServiceHandler
 	client identityv1.AuthServiceClient

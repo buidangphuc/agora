@@ -27,7 +27,7 @@ Incident: <alert/symptom> | <service> | <env> | <window>
 Hypothesis (confidence high/med/low): <one sentence>
 Evidence: <3-6 bullets, each with the exact command or query and the line/number that supports it>
 Ruled out: <bullets>
-Proposed step (NOT executed): <one command or runbook section, e.g. scripts/rollback.sh team-gateway --env staging --abort> 
+Proposed step (NOT executed): <one command or runbook section, e.g. scripts/rollback.sh gateway --env staging --abort> 
 Needs human decision: <yes/no, why>
 Learn: <if a repeatable cause, one-line proposed AGENTS.md/ADR/runbook diff, for phase 10>
 ```

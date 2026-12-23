@@ -19,20 +19,20 @@ func holds(principal, scope string) bool {
 }
 
 func TestEvalRunHeldOnlyByServiceTeamAI(t *testing.T) { // scenario: eval.run is held only by service-team-ai
-	principals := []string{"service-team-ai", "service-team-eval", "service-team-notification"}
+	principals := []string{"service-team-ai", "service-eval", "service-notification"}
 	for _, p := range principals {
 		if got, want := holds(p, "eval.run"), p == "service-team-ai"; got != want {
 			t.Errorf("%s holds eval.run = %v, want %v", p, got, want)
 		}
-		if got, want := holds(p, "consent.read"), p == "service-team-eval"; got != want {
+		if got, want := holds(p, "consent.read"), p == "service-eval"; got != want {
 			t.Errorf("%s holds consent.read = %v, want %v", p, got, want)
 		}
 	}
 }
 
 func TestServicePrincipalTableKeepsExistingGrants(t *testing.T) { // scenario: eval.run is held only by service-team-ai
-	if !holds("service-team-notification", "identity.read") {
-		t.Error("service-team-notification must keep identity.read")
+	if !holds("service-notification", "identity.read") {
+		t.Error("service-notification must keep identity.read")
 	}
 }
 
@@ -45,13 +45,13 @@ func TestUnknownServicePrincipalHoldsNothing(t *testing.T) { // scenario: eval.r
 }
 
 func TestServicePrincipalRecognisedFromMetadataWithoutToken(t *testing.T) { // scenario: A service principal is recognised from metadata without a token
-	md := metadata.Pairs("x-principal-id", "service-team-eval", "x-principal-type", "service")
+	md := metadata.Pairs("x-principal-id", "service-eval", "x-principal-type", "service")
 	id, scopes, ok := authz.ResolveServicePrincipal(md)
-	if !ok || id != "service-team-eval" {
-		t.Fatalf("expected service-team-eval to resolve, got id=%q ok=%v", id, ok)
+	if !ok || id != "service-eval" {
+		t.Fatalf("expected service-eval to resolve, got id=%q ok=%v", id, ok)
 	}
-	if !reflect.DeepEqual(scopes, authz.ServiceScopes("service-team-eval")) {
-		t.Fatalf("scopes %v must equal the configured scopes %v", scopes, authz.ServiceScopes("service-team-eval"))
+	if !reflect.DeepEqual(scopes, authz.ServiceScopes("service-eval")) {
+		t.Fatalf("scopes %v must equal the configured scopes %v", scopes, authz.ServiceScopes("service-eval"))
 	}
 	if len(md.Get("authorization")) != 0 {
 		t.Fatal("no token may be involved")
@@ -59,7 +59,7 @@ func TestServicePrincipalRecognisedFromMetadataWithoutToken(t *testing.T) { // s
 }
 
 func TestServicePrincipalResolutionIgnoresClientClaimedScopes(t *testing.T) { // scenario: A service principal is recognised from metadata without a token
-	md := metadata.Pairs("x-principal-id", "service-team-notification", "x-principal-type", "service", "x-principal-scopes", "admin,eval.run")
+	md := metadata.Pairs("x-principal-id", "service-notification", "x-principal-type", "service", "x-principal-scopes", "admin,eval.run")
 	_, scopes, ok := authz.ResolveServicePrincipal(md)
 	if !ok {
 		t.Fatal("expected resolution")
@@ -73,7 +73,7 @@ func TestServicePrincipalResolutionIgnoresClientClaimedScopes(t *testing.T) { //
 
 func TestNonServiceOrUnknownMetadataDoesNotResolve(t *testing.T) { // scenario: A service principal is recognised from metadata without a token
 	cases := map[string]metadata.MD{
-		"user type claiming a service id": metadata.Pairs("x-principal-id", "service-team-eval", "x-principal-type", "user"),
+		"user type claiming a service id": metadata.Pairs("x-principal-id", "service-eval", "x-principal-type", "user"),
 		"unknown service id":              metadata.Pairs("x-principal-id", "service-nope", "x-principal-type", "service"),
 		"no principal metadata":           {},
 	}

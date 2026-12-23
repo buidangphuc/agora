@@ -39,7 +39,7 @@ shapes: a bare list, `{"embeddings": ...}`, or OpenAI `{"data": [{"embedding": .
 | Consumer | Setting | Notes |
 |---|---|---|
 | team-ai | `RAG_ENABLED=true` with `RAG_EMBED_SERVER_URL=http://modelserve-router:8100`, `RAG_EMBED_DIM` | Required when RAG is on; the URL has no default. Calls `POST /embed` with `{"texts": [...]}`. Dim default 384 must match the TEI model (the local compose uses bge-small, 384). |
-| team-search | `MODEL_SERVER_URL` (default `http://localhost:8100`), `ENABLE_RERANKER` (default `false`) | Calls `/embed` and, if enabled, `/rerank`, with 2 s timeouts. Embed errors fall back to lexical search. |
+| `search` | `MODEL_SERVER_URL` (default `http://localhost:8100`), `ENABLE_RERANKER` (default `false`) | Calls `/embed` and, if enabled, `/rerank`, with 2 s timeouts. Embed errors fall back to lexical search. |
 
 `platform-recsys` has no reference to modelserve.
 
@@ -125,7 +125,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 
 - `FEATURES.yaml` is in this repo: one entry per scenario of `add-platform-modelserve` (8), all `automated`. The e2e
   runs use the router and a deterministic TEI fake from the root `docker-compose.services.yaml` (Redis DB 4); the
-  overlay `platform-e2e/compose/standing.yaml` publishes host ports for the tests and points team-search at the router (how to bring it up:
+  overlay `platform-e2e/compose/standing.yaml` publishes host ports for the tests and points `search` at the router (how to bring it up:
   `platform-e2e/compose/README.md`). The e2e features are `platform-e2e/tests/e2e/features/modelserve/`.
   The unit, contract and router tests above remain the fast check.
 - Gates: `make -C platform-e2e features-check` and `make -C platform-e2e spec-check CHANGE=<id>`.
@@ -137,7 +137,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 - Cache and Redis are fail-open: errors are logged, not returned. The Redis client is created lazily,
   so a wrong `REDIS_URL` does not fail startup.
 - Vector dimension is not validated. Changing the TEI model without bumping `MODEL_VERSION` serves
-  stale vectors from the cache, and consumers' dims (`RAG_EMBED_DIM`, team-search `EMBEDDING_DIM`)
+  stale vectors from the cache, and consumers' dims (`RAG_EMBED_DIM`, `search` `EMBEDDING_DIM`)
   must match the model.
 - `/rerank` and `/generate` return 503 until you point `TEI_RERANK_URL` / `VLLM_URL` at real servers.
 - `/healthz` is liveness only; it does not report upstream or Redis health.
@@ -148,7 +148,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 ## 9. Known gaps
 
 - No authn/authz on any endpoint; it relies on network isolation.
-- In the root compose only against `tei-fake`; wired into team-ai (RAG embeddings) there, not into team-search.
+- In the root compose only against `tei-fake`; wired into team-ai (RAG embeddings) there, not into `search`.
 - `/rerank` and `/generate` have no runtime anywhere in the repo.
 - No streaming for `/generate` or chat completions.
 - The vLLM proxy is e2e-tested against the TEI fake's stand-in, not a real vLLM; the rerank and chat paths have no real runtime.

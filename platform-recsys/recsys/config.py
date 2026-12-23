@@ -1,6 +1,6 @@
 """Env-driven configuration with an `.env.example` drift gate.
 
-Mirrors the reflection-style config used across the platform (team-analytics'
+Mirrors the reflection-style config used across the platform (analytics'
 `internal/config` struct tags, team-ai's pydantic Settings): every setting
 declares its env var name and default in ONE place — the ``_FIELDS`` table —
 which is the single source of truth for BOTH loading the environment AND the

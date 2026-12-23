@@ -1,4 +1,4 @@
-# team-verification
+# verification
 
 Seller/user KYC verification service (Go, gRPC), built on `packages/go` at a tagged release, currently `v1.2.0` (ADR-0016). Bounded context: **verification**. It
 owns the `verification_db` database (database-per-service) and the
@@ -16,7 +16,7 @@ Layout: `cmd/server` (config load, `migrate up` subcommand) -> `internal/app` (w
 Served: `platform.verification.v1.VerificationService` (contract in `contracts/platform/verification/v1/`).
 Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-type`,
 `x-principal-scopes`, ADR-0003); the service does no JWT handling. The caller is
-`team-gateway` (`UPSTREAM_VERIFICATION_ADDR`, default `team-verification-svc:50064`).
+`gateway` (`UPSTREAM_VERIFICATION_ADDR`, default `verification:50064`).
 
 | RPC | Request -> response | Authorization | Errors |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Behavior notes:
 - Status is that of the user's latest submission (by `created_at`).
 - gRPC health (`grpc.health.v1`) is always enabled: the overall status is readiness (follows the database), the `liveness` service does not depend on the database. Server reflection is off unless `GRPC_REFLECTION_ENABLED=true` in a local or test `ENV`.
 
-Consumes: `audit` (`WriteAuditEvent`, service principal `service-team-verification` with scope
+Consumes: `audit` (`WriteAuditEvent`, service principal `service-verification` with scope
 `audit.write`, single attempt bounded to 2 s by `auditx.Gate`).
 
 `ReviewKyc` writes a `kyc.review` audit event (target `kyc_submission`, metadata `decision` and
@@ -49,10 +49,10 @@ Submit and status do not depend on `audit`.
 
 ## Events
 
-Consumes `identity.events` (group `team-verification-identity`): `UserErased` deletes the user's
+Consumes `identity.events` (group `verification.identity`): `UserErased` deletes the user's
 KYC objects first, then their submissions, documents and upload grants in one transaction. A
 storage outage returns a retryable error; a malformed event is permanent. Dead letters go to
-`identity.events.team-verification.dlq`. Other event types are ignored. Publishes nothing.
+`identity.events.verification.dlq`. Other event types are ignored. Publishes nothing.
 
 A retention sweeper runs hourly: documents of a `REJECTED` submission 90 days after review, and of
 a superseded submission 90 days after `superseded_at`, are deleted from storage first and then marked
@@ -67,7 +67,7 @@ Database `verification_db` (role `verification_svc`), table `kyc_submissions`:
 `idx_kyc_submissions_user_id (user_id, created_at DESC)` serves the latest-submission lookup.
 
 One initial migration: `internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate). In compose
-it runs via the one-shot `team-verification-migrate` job, which the service depends on.
+it runs via the one-shot `verification-migrate` job, which the service depends on.
 The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and exits. `app.Run` never migrates.
 
 ## Configuration
@@ -93,21 +93,21 @@ The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and 
 | `STORAGE_PUBLIC_ENDPOINT` | empty (= `STORAGE_ENDPOINT`) | Host the presigned upload and download URLs are signed for, reachable from the browser |
 | `KAFKA_BROKERS` | none | Kafka brokers (go-sdk `Kafka` group) |
 | `KAFKA_IDENTITY_TOPIC` | `identity.events` | UserErased source topic |
-| `KAFKA_IDENTITY_DLQ_TOPIC` | `identity.events.team-verification.dlq` | Dead-letter topic |
-| `KAFKA_IDENTITY_GROUP` | `team-verification-identity` | Consumer group |
+| `KAFKA_IDENTITY_DLQ_TOPIC` | `identity.events.verification.dlq` | Dead-letter topic |
+| `KAFKA_IDENTITY_GROUP` | `verification.identity` | Consumer group |
 | `OTEL_ENABLED` | `false` | Enable OpenTelemetry export |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | OTLP endpoint |
-| `OTEL_SERVICE_NAME` | `team-verification` | OTel service name |
+| `OTEL_SERVICE_NAME` | `verification` | OTel service name |
 
 ## Run locally
 
 Root compose (from the repo root):
 
 ```bash
-docker compose up team-verification
+docker compose up verification
 ```
 
-This starts Postgres, runs `team-verification-migrate`, then `team-verification-svc` on
+This starts Postgres, runs `verification-migrate`, then `verification` on
 `:50064`. It is not a `jobs`-profile service.
 
 Standalone (needs a migrated Postgres, e.g. the compose one):
@@ -153,7 +153,7 @@ Lint config comes from the go-sdk `.golangci.yml`.
 - Principal metadata is trusted as-is, so the service must only be reachable from the gateway
   (network-level zero trust, ADR-0010).
 - No `.github` CI in this repo.
-- `docker-compose.services.yaml` sets `IDENTITY_EVENTS_TOPIC` for team-verification, but the
+- `docker-compose.services.yaml` sets `IDENTITY_EVENTS_TOPIC` for `verification`, but the
   service reads `KAFKA_IDENTITY_TOPIC` (`internal/config/config.go`); it works only because the
   default is `identity.events`.
 

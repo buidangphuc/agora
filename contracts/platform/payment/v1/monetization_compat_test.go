@@ -357,7 +357,7 @@ func TestMonetization_ChargeSellerFeeSemanticsDocumented(t *testing.T) {
 func TestMonetization_ChargeSellerFeeInternalOnlyDocumented(t *testing.T) {
 	fd, _ := monFile(t)
 	rpc := monComment(fd, monMethod(t, fd, "ChargeSellerFee"))
-	monHas(t, "ChargeSellerFee rpc", rpc, "service-to-service only", "not exposed by team-gateway")
+	monHas(t, "ChargeSellerFee rpc", rpc, "service-to-service only", "not exposed by gateway")
 	v := fd.Enums().ByName("SellerFeeKind").Values().ByName("SELLER_FEE_KIND_AD_SPEND")
 	if v == nil {
 		t.Fatal("SELLER_FEE_KIND_AD_SPEND missing")

@@ -24,7 +24,7 @@ function formatVnd(n: number): string {
 
 /**
  * A price-range facet key: "min-max" (closed) or "min+" / "min-" (open-ended, which is what
- * team-search emits for the top bucket, e.g. "1000000+").
+ * search emits for the top bucket, e.g. "1000000+").
  */
 function parsePriceKey(key: string): { min: number; max: number | undefined } {
   const match = /^(\d+)(?:-(\d*)|\+)?$/.exec(key);

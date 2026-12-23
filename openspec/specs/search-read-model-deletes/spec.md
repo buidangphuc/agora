@@ -8,7 +8,7 @@ partial update or stock event can undo, that no read path returns, and that is p
 
 ### Requirement: A deleted listing cannot be resurrected by an older event
 
-When `team-search` applies a delete (`ListingChanged` with change type DELETED, `ListingBaseInfoChanged` with change
+When `search` applies a delete (`ListingChanged` with change type DELETED, `ListingBaseInfoChanged` with change
 type DELETED, or `ListingStatusChanged` with status REJECTED), it SHALL keep a tombstone for that listing that records
 the delete event's `occurred_at`. A `ListingChanged` whose `occurred_at` is at or before the tombstone's, or that has no
 `occurred_at`, SHALL be ignored while the tombstone exists. A `ListingChanged` newer than the tombstone (which only the

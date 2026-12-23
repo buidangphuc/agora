@@ -7,7 +7,7 @@ TBD - created by archiving change content-user-erasure. Update Purpose after arc
 
 ### Requirement: An erased user's notifications, alerts and preferences are deleted
 
-On `identity.events/UserErased` team-notification SHALL delete every notification, alert subscription and notification
+On `identity.events/UserErased` `notification` SHALL delete every notification, alert subscription and notification
 preference row of the user and no row of another user.
 
 #### Scenario: The user's notification data is deleted
@@ -30,13 +30,13 @@ preference row of the user and no row of another user.
 
 #### Scenario: Erasure is reachable only through the identity topic
 
-- **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-notification RPC naming another user
+- **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any `notification` RPC naming another user
 - **THEN** no notification of the named user is deleted
 - **VERIFIED BY**: `contexts/messaging/notification/internal/app/run_test.go` `TestUserErasedIsAppliedOnlyFromTheIdentityTopicAndBadOnesAreDeadLettered`
 
 ### Requirement: The notification erasure consumer is idempotent and fail-visible
 
-The team-notification consumer SHALL use its own consumer group and the DLQ `identity.events.notification.dlq`, SHALL
+The `notification` consumer SHALL use its own consumer group and the DLQ `identity.events.notification.dlq`, SHALL
 apply each event in one transaction, SHALL skip event types other than `UserErased`, and SHALL produce the same end
 state on replay.
 

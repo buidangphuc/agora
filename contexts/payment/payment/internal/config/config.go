@@ -36,9 +36,9 @@ func (u Upstream) ResolveFor(sdkconfig.Runtime) error {
 type Events struct {
 	PaymentTopic  string `env:"PAYMENT_EVENTS_TOPIC" default:"payment.events"`
 	OrderTopic    string `env:"ORDER_EVENTS_TOPIC" default:"order.events"`
-	ConsumerGroup string `env:"PAYMENT_SETTLEMENT_CONSUMER_GROUP" default:"team-payment.settlement"`
+	ConsumerGroup string `env:"PAYMENT_SETTLEMENT_CONSUMER_GROUP" default:"payment.settlement"`
 	DLQTopic      string `env:"PAYMENT_SETTLEMENT_DLQ_TOPIC" default:"order.events.payment-settlement.dlq"`
-	ErasureGroup  string `env:"PAYMENT_ERASURE_CONSUMER_GROUP" default:"team-payment.erasure"`
+	ErasureGroup  string `env:"PAYMENT_ERASURE_CONSUMER_GROUP" default:"payment.erasure"`
 	ErasureDLQ    string `env:"PAYMENT_ERASURE_DLQ_TOPIC" default:"identity.events.payment.dlq"`
 }
 

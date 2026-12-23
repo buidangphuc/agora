@@ -14,7 +14,7 @@ import (
 
 const (
 	scopeConsentRead     = "consent.read"
-	consentReaderID      = "service-team-eval"
+	consentReaderID      = "service-eval"
 	consentPurposePrefix = "CONSENT_PURPOSE_"
 )
 
@@ -39,7 +39,7 @@ func (h *ConsentLookupHandler) GetUserConsent(ctx context.Context, req *identity
 		return nil, err
 	}
 	if p.ID != consentReaderID {
-		return nil, status.Error(codes.PermissionDenied, "consent.read is held only by service-team-eval")
+		return nil, status.Error(codes.PermissionDenied, "consent.read is held only by service-eval")
 	}
 	if req.GetPurpose() == identityv1.ConsentPurpose_CONSENT_PURPOSE_UNSPECIFIED {
 		return nil, status.Error(codes.InvalidArgument, "purpose is required")

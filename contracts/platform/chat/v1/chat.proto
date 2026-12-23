@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// team-chat (Go) owns this: Buyer↔Seller 1:1 messaging & threads (Phase 6).
+// chat (Go) owns this: Buyer↔Seller 1:1 messaging & threads (Phase 6).
 package platform.chat.v1;
 
 import "google/protobuf/timestamp.proto";
@@ -56,12 +56,12 @@ message ChatMessage {
   string listing_id = 8;          // set for LISTING_CARD messages
   string payload = 9;             // JSON blob for rich payloads (card/quick-reply data)
   // The thread participant who did NOT send this message. Populated only on the
-  // chat.events payload so consumers (team-notification) need no call back to
-  // team-chat; empty on RPC responses.
+  // chat.events payload so consumers (notification) need no call back to
+  // chat; empty on RPC responses.
   string recipient_id = 10;
   // The seller of the thread this message belongs to. Populated only on the
   // chat.events payload so consumers can tell whether the sender is the shop
-  // (and name it) without a call back to team-chat; empty on RPC responses.
+  // (and name it) without a call back to chat; empty on RPC responses.
   string seller_id = 11;
 }
 

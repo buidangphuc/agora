@@ -1,7 +1,7 @@
 """Seller analytics access control (secure-seller-analytics-and-admin-seed).
 
 Drives GetSellerFunnel / GetRevenueBreakdown / GetDemandForecast through the
-gateway Connect API and asserts the status the data owner (team-analytics)
+gateway Connect API and asserts the status the data owner (analytics)
 produced: 200 owner/admin, 403 other seller, 401 anonymous. The seller id is the
 JWT subject (the principal id the service compares against).
 Login steps ("an admin is logged in", "no one is logged in") live in common_steps.

@@ -7,7 +7,7 @@ TBD - created by archiving change identity-sso-handoff. Update Purpose after arc
 
 ### Requirement: Minting a hand-off code
 
-team-identity SHALL, on `AuthService.CreateHandoffCode`, return a 32-byte random code (base64url, 43 chars) and
+`identity` SHALL, on `AuthService.CreateHandoffCode`, return a 32-byte random code (base64url, 43 chars) and
 `expires_at = now + 60 s`, store only the SHA-256 of the code with `target_app`, the caller's user id and source `sid`,
 and write the audit entry `auth.handoff_mint` inside the same transaction as the atomic cap check and insert, committing only after the audit write succeeds. A mint refused by the cap SHALL write no audit entry.
 
@@ -28,7 +28,7 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 #### Scenario: Service principal cannot mint
 - **WHEN** a service principal calls `CreateHandoffCode`
 - **THEN** the call fails `PERMISSION_DENIED` and no row is written
-- **VERIFIED BY**: team-identity `internal/identity` `TestMintServicePrincipalDenied`
+- **VERIFIED BY**: `identity` `internal/identity` `TestMintServicePrincipalDenied`
 
 #### Scenario: Anonymous caller cannot mint
 - **WHEN** an anonymous caller calls `CreateHandoffCode`
@@ -62,7 +62,7 @@ and write the audit entry `auth.handoff_mint` inside the same transaction as the
 
 ### Requirement: Peeking at a hand-off code
 
-team-identity SHALL, on public `AuthService.PeekHandoffCode`, return the username of the code's user and `expires_at`
+`identity` SHALL, on public `AuthService.PeekHandoffCode`, return the username of the code's user and `expires_at`
 for a valid code of the given `target_app` whose user is ACTIVE, WITHOUT consuming it, writing audit entries or changing any row. The length check SHALL run before any lookup. Every
 invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUTHENTICATED` message as redeem.
 
@@ -84,7 +84,7 @@ invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUT
 #### Scenario: Peek of a malformed code does no lookup
 - **WHEN** a code of the wrong length is peeked
 - **THEN** the fixed `UNAUTHENTICATED` is returned and the store receives no query
-- **VERIFIED BY**: team-identity `internal/identity` `TestPeekMalformedNoLookup`
+- **VERIFIED BY**: `identity` `internal/identity` `TestPeekMalformedNoLookup`
 
 #### Scenario: Peek needs no token
 - **WHEN** an anonymous caller peeks a valid code
@@ -93,7 +93,7 @@ invalid code (including a non-ACTIVE account) SHALL return the same fixed `UNAUT
 
 ### Requirement: Redeeming a hand-off code
 
-team-identity SHALL, on `AuthService.RedeemHandoffCode`, accept the code and `target_app` from an unauthenticated
+`identity` SHALL, on `AuthService.RedeemHandoffCode`, accept the code and `target_app` from an unauthenticated
 caller, atomically mark the code redeemed (single use), verify the source session is live and the account ACTIVE,
 write audit entry `auth.handoff_redeem`, and return an `AuthResult` for a NEW session (own sid, own refresh token)
 for `target_app` whose roles are those of the user at redeem time. The new session SHALL be independent of the source
@@ -106,12 +106,12 @@ session after redeem. Every failure SHALL return `UNAUTHENTICATED` with one fixe
 #### Scenario: Redeem at the TTL boundary
 - **WHEN** a code is redeemed exactly at `expires_at`
 - **THEN** the call succeeds, and a redeem at `expires_at + 1 ms` fails `UNAUTHENTICATED`
-- **VERIFIED BY**: team-identity `internal/identity` `TestRedeemAtExpiryInstant`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRedeemAtExpiryInstant`
 
 #### Scenario: Derived session carries the roles at redeem time
 - **WHEN** a user is granted role seller after minting a seller-target code and the code is redeemed
 - **THEN** the new access token's scopes include seller
-- **VERIFIED BY**: team-identity `internal/identity` `TestRedeemRolesAtRedeemTime`
+- **VERIFIED BY**: `identity` `internal/identity` `TestRedeemRolesAtRedeemTime`
 
 #### Scenario: Derived session survives source logout
 - **WHEN** a code is redeemed successfully and the source session is then logged out
@@ -162,7 +162,7 @@ session after redeem. Every failure SHALL return `UNAUTHENTICATED` with one fixe
 
 ### Requirement: Hand-off code secrecy
 
-team-identity and team-gateway SHALL NOT log, trace, audit or error-message the plaintext code or its hash.
+`identity` and `gateway` SHALL NOT log, trace, audit or error-message the plaintext code or its hash.
 
 #### Scenario: Code absent from logs even on failure
 - **WHEN** a code is minted, redeemed successfully, and redeemed again unsuccessfully with log capture on for identity and gateway
@@ -171,51 +171,51 @@ team-identity and team-gateway SHALL NOT log, trace, audit or error-message the 
 
 ### Requirement: TTL override only in the test environment
 
-team-identity SHALL honour a hand-off TTL override setting `HANDOFF_TTL_OVERRIDE` only when `ENV=test` and SHALL fail startup when it is set
+`identity` SHALL honour a hand-off TTL override setting `HANDOFF_TTL_OVERRIDE` only when `ENV=test` and SHALL fail startup when it is set
 under any other `ENV`. When the override is set (non-zero, non-negative, `ENV=test`), the service built in `internal/app/app.go` SHALL use it as the TTL of every minted code (wired through `WithHandoffTTL`); when it is unset the TTL SHALL stay the 60 s default. A negative override SHALL still fail startup.
 
 #### Scenario: Override accepted in test
 - **WHEN** identity starts with `ENV=test` and a 5 s override
 - **THEN** a minted code has `expires_at` 5 s after the server clock
-- **VERIFIED BY**: team-identity `internal/config` `TestTTLOverrideOnlyInTestAccepted`
+- **VERIFIED BY**: `identity` `internal/config` `TestTTLOverrideOnlyInTestAccepted`
 
 #### Scenario: Override is the TTL of minted codes in the running app
 - **WHEN** the app is built with `ENV=test` and `HANDOFF_TTL_OVERRIDE=5s` and a user calls `CreateHandoffCode`
 - **THEN** the response `expires_at` is 5 s after the server clock and the code is refused once 5 s have passed
-- **VERIFIED BY**: team-identity `internal/app` `TestAppWiresHandoffTTLOverride`
+- **VERIFIED BY**: `identity` `internal/app` `TestAppWiresHandoffTTLOverride`
 
 #### Scenario: Unset override keeps 60 s in the running app
 - **WHEN** the app is built with `ENV=test` and no `HANDOFF_TTL_OVERRIDE`
 - **THEN** the response `expires_at` of `CreateHandoffCode` is exactly 60 s after the server clock
-- **VERIFIED BY**: team-identity `internal/app` `TestAppDefaultHandoffTTLWithoutOverride`
+- **VERIFIED BY**: `identity` `internal/app` `TestAppDefaultHandoffTTLWithoutOverride`
 
 #### Scenario: Negative override fails startup
 - **WHEN** identity starts with `ENV=test` and `HANDOFF_TTL_OVERRIDE=-1s`
 - **THEN** startup fails with a config error
-- **VERIFIED BY**: team-identity `internal/config` `TestTTLOverrideNegativeRefused`
+- **VERIFIED BY**: `identity` `internal/config` `TestTTLOverrideNegativeRefused`
 
 #### Scenario: Override refused outside test
 - **WHEN** identity starts with `ENV=staging` (or local, prod) and the override set
 - **THEN** startup fails with a config error and no listener opens
-- **VERIFIED BY**: team-identity `internal/config` `TestTTLOverrideOnlyInTestRefusedElsewhere`
+- **VERIFIED BY**: `identity` `internal/config` `TestTTLOverrideOnlyInTestRefusedElsewhere`
 
 #### Scenario: Default TTL without override
 - **WHEN** identity starts with `ENV=prod` and no override
 - **THEN** a minted code has `expires_at` exactly 60 s after the server clock
-- **VERIFIED BY**: team-identity `internal/identity` `TestMintReturnsCodeAndTTL`
+- **VERIFIED BY**: `identity` `internal/identity` `TestMintReturnsCodeAndTTL`
 
 ### Requirement: Hand-off code purge
 
-team-identity SHALL delete `handoff_codes` rows whose `expires_at` is more than 24 h in the past, redeemed or not.
+`identity` SHALL delete `handoff_codes` rows whose `expires_at` is more than 24 h in the past, redeemed or not.
 
 #### Scenario: Old rows are purged, recent ones kept
 - **WHEN** the sweeper runs with rows expired 25 h ago and 23 h ago
 - **THEN** only the 25 h row is deleted
-- **VERIFIED BY**: team-identity `internal/store` `TestHandoffPurge`
+- **VERIFIED BY**: `identity` `internal/store` `TestHandoffPurge`
 
 ### Requirement: Gateway exposure
 
-team-gateway SHALL expose `CreateHandoffCode` to authenticated user callers and `PeekHandoffCode` and
+`gateway` SHALL expose `CreateHandoffCode` to authenticated user callers and `PeekHandoffCode` and
 `RedeemHandoffCode` as public RPCs the same way as `RefreshSession`, and SHALL NOT retry `RedeemHandoffCode` upstream.
 
 #### Scenario: Redeem needs no token
@@ -235,28 +235,28 @@ team-gateway SHALL expose `CreateHandoffCode` to authenticated user callers and 
 #### Scenario: Redeem is never retried
 - **WHEN** identity answers `UNAVAILABLE` to a redeem forwarded by the gateway
 - **THEN** identity received exactly one `RedeemHandoffCode` call and the caller gets `UNAVAILABLE`
-- **VERIFIED BY**: team-gateway `internal/edge` `TestAuthForwarderRedeemNotRetriedHandoff`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestAuthForwarderRedeemNotRetriedHandoff`
 
 ### Requirement: The gateway forwards the session id only where it is needed
 
-team-gateway SHALL set the `x-principal-sid` metadata on an upstream call only for the `platform.identity.v1.AuthService` procedures `BecomeSeller`, `CreateHandoffCode`, `PeekHandoffCode` and `RedeemHandoffCode` and the `platform.identity.v1.PrivacyService` procedure `RequestAccountDeletion`, and only when the verified token carries a `sid`. It SHALL NOT forward `x-principal-sid` on any other procedure or upstream service (`Register`, `Login`, `RefreshSession`, `CancelAccountDeletion`, `GetAccountDeletionStatus` and every non-identity service included).
+`gateway` SHALL set the `x-principal-sid` metadata on an upstream call only for the `platform.identity.v1.AuthService` procedures `BecomeSeller`, `CreateHandoffCode`, `PeekHandoffCode` and `RedeemHandoffCode` and the `platform.identity.v1.PrivacyService` procedure `RequestAccountDeletion`, and only when the verified token carries a `sid`. It SHALL NOT forward `x-principal-sid` on any other procedure or upstream service (`Register`, `Login`, `RefreshSession`, `CancelAccountDeletion`, `GetAccountDeletionStatus` and every non-identity service included).
 
 #### Scenario: Session id is forwarded to BecomeSeller and CreateHandoffCode
 - **WHEN** a user principal whose token has `sid=S` calls `BecomeSeller` and `CreateHandoffCode` through the edge
 - **THEN** the outgoing metadata of each call contains `x-principal-sid=S`
-- **VERIFIED BY**: team-gateway `internal/edge` `TestOutgoingForwardsSidOnlyToAllowlist`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestOutgoingForwardsSidOnlyToAllowlist`
 
 #### Scenario: Session id is forwarded to RequestAccountDeletion
 - **WHEN** a user principal whose token has `sid=S` calls `RequestAccountDeletion`, `CancelAccountDeletion` and `GetAccountDeletionStatus` through the edge
 - **THEN** the outgoing metadata of `RequestAccountDeletion` contains `x-principal-sid=S`, and the outgoing metadata of `CancelAccountDeletion` and `GetAccountDeletionStatus` has no `x-principal-sid` key
-- **VERIFIED BY**: team-gateway `internal/edge` `TestIdentityAccountDeletionRequestForwardsSessionID`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestIdentityAccountDeletionRequestForwardsSessionID`
 
 #### Scenario: Session id is never forwarded elsewhere
 - **WHEN** the same principal calls `Login`, `RefreshSession`, `PeekHandoffCode` anonymously, or any procedure of another service (for example listing or order)
 - **THEN** the outgoing metadata of each call has no `x-principal-sid` key and `x-principal-id`, `x-principal-type` and scopes are unchanged
-- **VERIFIED BY**: team-gateway `internal/edge` `TestOutgoingOmitsSidOutsideAllowlist`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestOutgoingOmitsSidOutsideAllowlist`
 
 #### Scenario: A client-supplied sid header is dropped
 - **WHEN** an anonymous caller sends its own `x-principal-sid` header on `RedeemHandoffCode` or on a non-allow-listed procedure, or a signed-in caller whose token has no `sid` sends it on `RequestAccountDeletion`
 - **THEN** the upstream receives no `x-principal-sid`, because the value comes only from the verified token
-- **VERIFIED BY**: team-gateway `internal/edge` `TestOutgoingOmitsSidOutsideAllowlist`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestOutgoingOmitsSidOutsideAllowlist`

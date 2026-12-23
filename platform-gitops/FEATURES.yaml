@@ -17,7 +17,7 @@ features:
       data: "None: static `helm template` render of platform-gitops/charts/service."
     acceptance:
       - "When `charts/service` is rendered for team-ai with its service values"
-      - "Then a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: team-gateway`, `app: team-search-indexer`, `app: team-domain` and `app: prometheus`"
+      - "Then a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: gateway`, `app: search-indexer`, `app: listing` and `app: prometheus`"
     tags: [ops]
     status: not-testable
     tests:
@@ -36,7 +36,7 @@ features:
       data: "None: runs scripts/repo_doctor.py on a temp copy of the workspace (repo-coherence)."
     acceptance:
       - "When `repo_doctor` runs on a copy of the workspace whose `contexts/growth/referral/README.md` env table gains the row `E2E_GHOST_SETTING`"
-      - "Then it exits non-zero and names `team-referral` and `E2E_GHOST_SETTING`"
+      - "Then it exits non-zero and names `referral` and `E2E_GHOST_SETTING`"
     tags: [ops]
     status: not-testable
     tests:
@@ -247,7 +247,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `order`"
+      - "When `chat` gains `UPSTREAM_PAYMENT_ADDR=payment:50056`, or the `search` indexer gains an address of `order`"
       - "Then `repo_doctor` exits non-zero and names the caller, the callee and the setting"
     tags: [ops]
     status: not-testable
@@ -266,8 +266,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-chat` gains `UPSTREAM_GHOST_ADDR=team-ghost-svc:50099`"
-      - "Then `repo_doctor` exits non-zero and names `team-chat` and `UPSTREAM_GHOST_ADDR`"
+      - "When `chat` gains `UPSTREAM_GHOST_ADDR=team-ghost-svc:50099`"
+      - "Then `repo_doctor` exits non-zero and names `chat` and `UPSTREAM_GHOST_ADDR`"
     tags: [ops]
     status: not-testable
     tests:
@@ -324,7 +324,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` declares a call from `team-referral` to `audit` that neither compose nor `team-referral` code uses"
+      - "When `units.yaml` declares a call from `referral` to `audit` that neither compose nor `referral` code uses"
       - "Then `repo_doctor` prints a warning naming both units and the setting, and exits zero"
     tags: [ops]
     status: not-testable
@@ -401,7 +401,7 @@ features:
       data: "None: static parse of platform-gitops raw manifests."
     acceptance:
       - "When the analytics export manifests are rendered"
-      - "Then team-analytics exports to claim analytics-data and the featurestore mounts it read-only at its input dir"
+      - "Then analytics exports to claim analytics-data and the featurestore mounts it read-only at its input dir"
     tags: [ops]
     status: not-testable
     tests:
@@ -572,7 +572,7 @@ features:
       data: "None: static parse of platform-gitops raw manifests and helm template of charts/service."
     acceptance:
       - "When charts/service is rendered for team-ai with its recs service values"
-      - "Then its NetworkPolicy ingress sources are exactly team-gateway, team-search-indexer, team-domain and prometheus"
+      - "Then its NetworkPolicy ingress sources are exactly gateway, search-indexer, listing and prometheus"
     tags: [ops]
     status: not-testable
     tests:
@@ -894,7 +894,7 @@ features:
       login: admin
       data: "None: static `helm template` render of platform-gitops/charts/service."
     acceptance:
-      - "When `charts/service` is rendered for team-verification (`grpcPort` 50064) with `--set probes.livenessService=liveness`"
+      - "When `charts/service` is rendered for verification (`grpcPort` 50064) with `--set probes.livenessService=liveness`"
       - "Then the container `livenessProbe` is a `grpc:` probe with `service: liveness`, and the `readinessProbe` and `startupProbe` have no `service` key"
     tags: [ops, go-sdk]
     status: not-testable
@@ -913,8 +913,8 @@ features:
       login: admin
       data: "None: static `helm template` render of platform-gitops/charts/service."
     acceptance:
-      - "When `charts/service` is rendered for team-verification with its service values"
-      - "Then the output is byte-identical to the golden render `platform-gitops/tests/golden/team-verification.with-liveness.yaml` and the liveness probe alone carries service liveness"
+      - "When `charts/service` is rendered for verification with its service values"
+      - "Then the output is byte-identical to the golden render `platform-gitops/tests/golden/verification.with-liveness.yaml` and the liveness probe alone carries service liveness"
     tags: [ops, go-sdk]
     status: not-testable
     tests:
@@ -932,7 +932,7 @@ features:
       login: admin
       data: "None: static `helm template` render of platform-gitops/charts/service."
     acceptance:
-      - "When `charts/service` is rendered for team-gateway (`healthPath=/healthz`, no `grpcPort`) with `--set probes.livenessService=liveness`"
+      - "When `charts/service` is rendered for gateway (`healthPath=/healthz`, no `grpcPort`) with `--set probes.livenessService=liveness`"
       - "Then the container probes are `httpGet` probes and the rendered output contains no `service: liveness`"
     tags: [ops, go-sdk]
     status: not-testable
@@ -951,7 +951,7 @@ features:
       login: admin
       data: "None: static `helm template` render of platform-gitops/charts/service."
     acceptance:
-      - "When `charts/service` is rendered for team-verification with `--set rollout.enabled=true --set probes.livenessService=liveness`"
+      - "When `charts/service` is rendered for verification with `--set rollout.enabled=true --set probes.livenessService=liveness`"
       - "Then the Rollout container `livenessProbe` carries `service: liveness`"
     tags: [ops, go-sdk]
     status: not-testable
@@ -1088,17 +1088,17 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `contexts/community/engagement/internal/config` `TestLocalAndTestAllowReflection`; `contexts/catalog/listing/internal/config` `TestLocalEnvAcceptsDefaultsAndReflection`. Not producible end to end."
 
-  - id: gitops.dgsv1-team-gateway-refuses-mock-data-in-staging
-    title: "team-gateway refuses mock data in staging"
+  - id: gitops.dgsv1-gateway-refuses-mock-data-in-staging
+    title: "gateway refuses mock data in staging"
     persona: admin
     priority: P2
-    summary: "team-gateway refuses mock data in staging"
+    summary: "gateway refuses mock data in staging"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
     acceptance:
-      - "team-gateway refuses mock data in staging (unit-verified)"
+      - "gateway refuses mock data in staging (unit-verified)"
     tags: [ops, unit]
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `edge/gateway/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/identity/verification/internal/config` `TestStrictEnvRefusesMockDataFirst`; `contexts/analytics/analytics/internal/config` `TestStrictEnvRefusesMockDataBeforeValidation`. Not producible end to end."
@@ -1118,32 +1118,32 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `contexts/messaging/chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/messaging/notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `contexts/payment/payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `contexts/community/engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`. Not producible end to end."
 
-  - id: gitops.dgsv1-team-promotion-and-team-identity-refuse-an-empty-broker-list-in-a-stri
-    title: "team-promotion and team-identity refuse an empty broker list in a strict environment"
+  - id: gitops.dgsv1-promotion-and-identity-refuse-an-empty-broker-list-in-a-stri
+    title: "promotion and identity refuse an empty broker list in a strict environment"
     persona: admin
     priority: P2
-    summary: "team-promotion and team-identity refuse an empty broker list in a strict environment"
+    summary: "promotion and identity refuse an empty broker list in a strict environment"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
     acceptance:
-      - "team-promotion and team-identity refuse an empty broker list in a strict environment (unit-verified)"
+      - "promotion and identity refuse an empty broker list in a strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/promotion/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `contexts/identity/identity/internal/config` `TestStrictEnvReportsAllRefusals`. Not producible end to end."
 
-  - id: gitops.dgsv1-team-domain-refuses-default-storage-keys-in-a-strict-environment
-    title: "team-domain refuses default storage keys in a strict environment"
+  - id: gitops.dgsv1-listing-refuses-default-storage-keys-in-a-strict-environment
+    title: "listing refuses default storage keys in a strict environment"
     persona: admin
     priority: P2
-    summary: "team-domain refuses default storage keys in a strict environment"
+    summary: "listing refuses default storage keys in a strict environment"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
     acceptance:
-      - "team-domain refuses default storage keys in a strict environment (unit-verified)"
+      - "listing refuses default storage keys in a strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `contexts/catalog/listing/internal/config` `TestStrictEnvRefusesUnsafeSettings`, `TestLocalEnvAcceptsDefaultsAndReflection`. Not producible end to end."
@@ -1178,17 +1178,17 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `edge/gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`. Not producible end to end."
 
-  - id: gitops.dgsv1-team-analytics-refuses-missing-ga4-credentials-in-a-strict-environment
-    title: "team-analytics refuses missing GA4 credentials in a strict environment"
+  - id: gitops.dgsv1-analytics-refuses-missing-ga4-credentials-in-a-strict-environment
+    title: "analytics refuses missing GA4 credentials in a strict environment"
     persona: admin
     priority: P2
-    summary: "team-analytics refuses missing GA4 credentials in a strict environment"
+    summary: "analytics refuses missing GA4 credentials in a strict environment"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
     acceptance:
-      - "team-analytics refuses missing GA4 credentials in a strict environment (unit-verified)"
+      - "analytics refuses missing GA4 credentials in a strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `contexts/analytics/analytics/internal/config` `TestStrictEnvRequiresGA4Credentials`, `TestStrictEnvRequiresGA4ExportDataset`, `TestStrictEnvRequiresLogKeyFPSecret`, `TestStrictEnvRequiresKafkaBrokers`. Not producible end to end."
@@ -1642,17 +1642,17 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`. Not producible end to end."
 
-  - id: gitops.dgsv1-team-referral-migrate-up-applies-the-embedded-migrations
-    title: "team-referral migrate up applies the embedded migrations"
+  - id: gitops.dgsv1-referral-migrate-up-applies-the-embedded-migrations
+    title: "referral migrate up applies the embedded migrations"
     persona: admin
     priority: P2
-    summary: "team-referral migrate up applies the embedded migrations"
+    summary: "referral migrate up applies the embedded migrations"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
     acceptance:
-      - "team-referral migrate up applies the embedded migrations (unit-verified)"
+      - "referral migrate up applies the embedded migrations (unit-verified)"
     tags: [ops, unit]
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `contexts/growth/referral/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`. Not producible end to end."
@@ -1754,7 +1754,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the `team-*` directories with a `go.mod` are compared with `services/`"
-      - "Then each one has a file and is served by the ApplicationSet, except team-analytics (raw manifests) and team-eval (not in the cluster)"
+      - "Then each one has a file and is served by the ApplicationSet, except analytics (raw manifests) and eval (not in the cluster)"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -1813,7 +1813,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `charts/service` is rendered for each Go service locally, and for team-gateway with the staging value files"
+      - "When `charts/service` is rendered for each Go service locally, and for gateway with the staging value files"
       - "Then the container and the migrate Job have `ENV` \"local\" and \"staging\" respectively"
     tags: [ops, unit]
     status: not-testable
@@ -2014,8 +2014,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When every deployed service is rendered locally, and team-gateway and team-frontend with the staging value files"
-      - "Then team-gateway in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check"
+      - "When every deployed service is rendered locally, and gateway and team-frontend with the staging value files"
+      - "Then gateway in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2054,7 +2054,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When every file of `services/` and `envs/` and the raw manifests of team-analytics and search-indexer are scanned for the removed keys"
+      - "When every file of `services/` and `envs/` and the raw manifests of analytics and search-indexer are scanned for the removed keys"
       - "Then no file contains one of them, and the check fails naming the file and the key otherwise"
     tags: [ops, unit]
     status: not-testable

@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// SEED contract — proves codegen + breaking-check wiring. team-domain (Go) owns
+// SEED contract — proves codegen + breaking-check wiring. listing (Go) owns
 // this: the catalog write-model (source of truth in listing_db) and the events
 // it emits when a listing changes.
 package platform.listing.v1;
@@ -8,7 +8,7 @@ package platform.listing.v1;
 import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
 
-// Owned by team-domain. DB-per-service: only this service touches listing_db.
+// Owned by listing. DB-per-service: only this service touches listing_db.
 // Reads (GetListing/ListListings) + writes (CreateListing/UpdateListing); every
 // write emits a ListingChanged event on Kafka (ADR-0002).
 service ListingService {
@@ -348,7 +348,7 @@ enum ListingStatus {
   LISTING_STATUS_PENDING_REVIEW = 4;
   LISTING_STATUS_BANNED = 5;
   LISTING_STATUS_HELD = 6;
-  // Set by read models for a hard-deleted listing; team-domain never returns it.
+  // Set by read models for a hard-deleted listing; listing never returns it.
   LISTING_STATUS_DELETED = 7;
 }
 
@@ -444,7 +444,7 @@ message DeleteListingRequest {
 message DeleteListingResponse {}
 
 // ── Events (Kafka; ADR-0002) ────────────────────────────────────────────────
-// How a listing changed. Consumers (e.g. team-search) upsert/delete their
+// How a listing changed. Consumers (e.g. search) upsert/delete their
 // read-model on this.
 enum ChangeType {
   CHANGE_TYPE_UNSPECIFIED = 0;

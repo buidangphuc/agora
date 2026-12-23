@@ -96,7 +96,7 @@ func TestScenarioAdminOnlyRPCsRefuseNonAdminsAtTheEdge(t *testing.T) {
 					t.Fatalf("%s %s = %d %s, want %d", c.name, rpc, code, body, c.want)
 				}
 				if n := up.list.Load() + up.docURL.Load(); n != 0 {
-					t.Fatalf("team-verification received %d calls, want 0", n)
+					t.Fatalf("verification received %d calls, want 0", n)
 				}
 			})
 		}
@@ -124,7 +124,7 @@ func TestScenarioUnauthenticatedUploadURLRequestIsRefusedAtTheEdge(t *testing.T)
 		t.Fatalf("anonymous CreateKycUploadUrl = %d %s, want 401", code, body)
 	}
 	if up.upload.Load() != 0 {
-		t.Fatalf("team-verification received %d calls, want 0", up.upload.Load())
+		t.Fatalf("verification received %d calls, want 0", up.upload.Load())
 	}
 }
 

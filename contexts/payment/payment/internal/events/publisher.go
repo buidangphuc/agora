@@ -1,4 +1,4 @@
-// Package events builds and relays team-payment domain events through the
+// Package events builds and relays the payment service domain events through the
 // transactional outbox (ADR-0002 / ADR-0009). Payment settlement emits a
 // platform.payment.v1.PaymentSettled wrapped in a platform.events.v1.EventEnvelope
 // on the "payment.events" topic, keyed by order_id for per-order ordering.

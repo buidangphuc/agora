@@ -39,7 +39,7 @@ def base_url() -> str:
 
 
 def experiment_gateway_url() -> str:
-    return os.getenv("LANGFUSE_EXPERIMENT_GATEWAY_URL", "http://team-gateway:8080")
+    return os.getenv("LANGFUSE_EXPERIMENT_GATEWAY_URL", "http://gateway:8080")
 
 
 def auth() -> tuple[str, str]:

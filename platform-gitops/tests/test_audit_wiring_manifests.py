@@ -13,7 +13,7 @@ from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, baseline, 
 AUDIT_ADDR = "audit:50066"
 AUDIT_READ = re.compile(r'env:"UPSTREAM_AUDIT_ADDR"|Getenv\("UPSTREAM_AUDIT_ADDR"\)|config\.Audit\b')
 COMPOSE_ONLY = {"platform-langfuse"}
-POD_LABEL = {("team-search", "team-ai"): "team-search-indexer"}
+POD_LABEL = {("search", "team-ai"): "search-indexer"}
 
 
 def audit_callers() -> set:
@@ -84,7 +84,7 @@ class SyncGrpcPeers(unittest.TestCase):
         for peer in peers:
             self.assertEqual(list(peer), ["podSelector"])
         self.assertEqual({p["podSelector"]["matchLabels"]["app"] for p in peers},
-                         {"team-gateway", "team-search-indexer", "team-domain", "prometheus"})
+                         {"gateway", "search-indexer", "listing", "prometheus"})
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ TBD - created by archiving change content-user-erasure. Update Purpose after arc
 
 ### Requirement: Reviews and Q&A keep their content and lose their author
 
-On `identity.events/UserErased` team-engagement SHALL keep the rating and text of the user's reviews, questions and
+On `identity.events/UserErased` `engagement` SHALL keep the rating and text of the user's reviews, questions and
 answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_reason` on the user's reviews, and SHALL clear
 `hidden_by` where it equals the user.
 
@@ -49,13 +49,13 @@ answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_
 
 #### Scenario: Erasure is reachable only through the identity topic
 
-- **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any team-engagement RPC naming another user
+- **WHEN** a `UserErased` record is produced to a topic other than `identity.events`, or a user principal calls any `engagement` RPC naming another user
 - **THEN** no data of the named user is erased or changed
 - **VERIFIED BY**: `contexts/community/engagement/internal/app/app_test.go` `TestErasureIsReachableOnlyThroughTheIdentityTopic`
 
 ### Requirement: Personal activity data is deleted
 
-On `identity.events/UserErased` team-engagement SHALL delete the user's favourites, follows (as follower and as
+On `identity.events/UserErased` `engagement` SHALL delete the user's favourites, follows (as follower and as
 followed seller), reports filed by the user, helpful votes, wishlist collections and items, view history, check-ins
 and loyalty account.
 
@@ -91,7 +91,7 @@ and loyalty account.
 
 ### Requirement: The engagement erasure consumer is idempotent and fail-visible
 
-The team-engagement consumer SHALL use its own consumer group and the DLQ `identity.events.engagement.dlq`, SHALL apply
+The `engagement` consumer SHALL use its own consumer group and the DLQ `identity.events.engagement.dlq`, SHALL apply
 each event in one transaction, SHALL skip event types other than `UserErased`, and SHALL produce the same end state
 on replay.
 
@@ -133,34 +133,34 @@ on replay.
 
 ### Requirement: Disputes lose the erased user's id and the free text the user wrote
 
-On `identity.events/UserErased` team-engagement SHALL, in the same transaction as the other erasure steps, replace the user's id in `disputes.claimant_id` and `disputes.defendant_id` with the anonymous value `erased`, and for every dispute the user filed as claimant SHALL set `reason` to the empty string and `evidence_urls` to an empty list. It SHALL keep the dispute row, its status, `order_id`, `return_id`, `resolution` and `ruling` in every status, SHALL NOT change disputes of other users, and SHALL NOT change `DisputeResolved` facts already written. The step SHALL be idempotent: a replay changes nothing.
+On `identity.events/UserErased` `engagement` SHALL, in the same transaction as the other erasure steps, replace the user's id in `disputes.claimant_id` and `disputes.defendant_id` with the anonymous value `erased`, and for every dispute the user filed as claimant SHALL set `reason` to the empty string and `evidence_urls` to an empty list. It SHALL keep the dispute row, its status, `order_id`, `return_id`, `resolution` and `ruling` in every status, SHALL NOT change disputes of other users, and SHALL NOT change `DisputeResolved` facts already written. The step SHALL be idempotent: a replay changes nothing.
 
 #### Scenario: A claimant's dispute is anonymised and its free text blanked
 - **WHEN** a `UserErased` event is consumed for a buyer who filed one RESOLVED dispute with reason "Hàng giả" and two evidence URLs, ruling BUYER_FAVOUR
 - **THEN** the dispute row still exists with status RESOLVED and ruling BUYER_FAVOUR, `claimant_id` is `erased`, `reason` is empty, `evidence_urls` is empty, and `defendant_id` is unchanged
-- **VERIFIED BY**: team-engagement `internal/store` `TestEraseAnonymisesClaimantDisputeAndBlanksFreeText`
+- **VERIFIED BY**: `engagement` `internal/store` `TestEraseAnonymisesClaimantDisputeAndBlanksFreeText`
 
 #### Scenario: A defendant's id is anonymised and the claimant's text stays
 - **WHEN** a `UserErased` event is consumed for a seller who is the defendant of an OPEN dispute whose claimant wrote a reason and one evidence URL
 - **THEN** `defendant_id` is `erased`, the claimant's `reason`, `evidence_urls` and `claimant_id` are unchanged, and the status is still OPEN
-- **VERIFIED BY**: team-engagement `internal/store` `TestEraseAnonymisesDefendantOnly`
+- **VERIFIED BY**: `engagement` `internal/store` `TestEraseAnonymisesDefendantOnly`
 
 #### Scenario: An open dispute of the erased user is kept open
 - **WHEN** a `UserErased` event is consumed for the claimant of an INVESTIGATING dispute
 - **THEN** the dispute is still INVESTIGATING, an admin can still resolve it, and the resolution publishes one `DisputeResolved` fact for the order
-- **VERIFIED BY**: team-engagement `internal/store` `TestEraseKeepsOpenDisputeResolvable`
+- **VERIFIED BY**: `engagement` `internal/store` `TestEraseKeepsOpenDisputeResolvable`
 
 #### Scenario: Other users' disputes are untouched
 - **WHEN** a `UserErased` event for user A is consumed and user B is the claimant of another dispute
 - **THEN** every column of B's dispute is unchanged
-- **VERIFIED BY**: team-engagement `internal/store` `TestEraseOtherUsersContentUntouched`
+- **VERIFIED BY**: `engagement` `internal/store` `TestEraseOtherUsersContentUntouched`
 
 #### Scenario: A replay of the dispute step changes nothing
 - **WHEN** the same `UserErased` event is applied twice
 - **THEN** the second application reports no change in `disputes` and the table equals its state after the first
-- **VERIFIED BY**: team-engagement `internal/store` `TestEraseReplayChangesNothing`
+- **VERIFIED BY**: `engagement` `internal/store` `TestEraseReplayChangesNothing`
 
 #### Scenario: A failure after the dispute step rolls the dispute step back
 - **WHEN** a later erasure step fails after the disputes step ran
 - **THEN** the transaction rolls back and the dispute still carries the original ids and text
-- **VERIFIED BY**: team-engagement `internal/store` `TestEraseRollsBackOnFailure`
+- **VERIFIED BY**: `engagement` `internal/store` `TestEraseRollsBackOnFailure`

@@ -12,7 +12,7 @@ import (
 // reachable), the consumer lag in records, and the denylist size. Alert on
 // `gateway_revocation_consumer_up == 0` — it means revocations are not enforced.
 func RegisterMetrics(c *Consumer) error {
-	m := otel.Meter("team-gateway")
+	m := otel.Meter("gateway")
 	up, err := m.Int64ObservableGauge("gateway_revocation_consumer_up",
 		metric.WithDescription("1 when the identity.events consumer can reach Kafka, else 0 (revocations not enforced)"))
 	if err != nil {

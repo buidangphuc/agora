@@ -2,7 +2,7 @@
 
 ## Purpose
 The L1 regression suite of the Shopping Assistant: cases by feature and scenario, generic assertions, tolerated-failure
-thresholds and the run summary posted to team-eval.
+thresholds and the run summary posted to `eval`.
 
 ## Requirements
 
@@ -100,30 +100,30 @@ and 0 otherwise.
 - **THEN** a single failed assertion in `returns` SHALL breach the gate
 - **VERIFIED BY**: `team-ai/tests/unit/test_run_eval_l1.py::test_missing_feature_uses_default_L1_THR_4`
 
-### Requirement: Each run's summary is posted to team-eval
+### Requirement: Each run's summary is posted to eval
 
 WHEN a run finishes with a valid configuration, THE SYSTEM SHALL call `EvalAdminService.RecordEvalRun` once with the
 suite name, commit sha, run id, and per feature the counters and tolerated-failure rate and nothing else (no case ids), over internal gRPC
-(`TEAM_EVAL_ADDR`) as principal `service-team-ai` with scope `eval.run` in the request metadata, and the request SHALL
+(`UPSTREAM_EVAL_ADDR`) as principal `service-team-ai` with scope `eval.run` in the request metadata, and the request SHALL
 have the pinned `RecordEvalRunRequest` shape (`run_id`, `commit_sha`, `suite`, repeated `FeatureResult` with `feature`,
 `passed`, `total`, `tolerated_failure_rate`). The total post time, including at most one retry on UNAVAILABLE or DEADLINE_EXCEEDED, SHALL NOT exceed 3 s. `suite` SHALL be the `--suite` value, default the cases file stem
-(`assistant_l1`); `commit_sha` SHALL be env `COMMIT_SHA`, else `git rev-parse HEAD`, else `unknown`. WHEN `TEAM_EVAL_ADDR` is empty, the call is unreachable, exceeds 3 s, or is
+(`assistant_l1`); `commit_sha` SHALL be env `COMMIT_SHA`, else `git rev-parse HEAD`, else `unknown`. WHEN `UPSTREAM_EVAL_ADDR` is empty, the call is unreachable, exceeds 3 s, or is
 rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the exit code decided by the thresholds.
 
-#### Scenario: L1-POST-1 a run is recorded in team-eval
-- **WHEN** the suite runs against a reachable team-eval as `service-team-ai`
+#### Scenario: L1-POST-1 a run is recorded in eval
+- **WHEN** the suite runs against a reachable `eval` as `service-team-ai`
 - **THEN** `RecordEvalRun` SHALL be called once
 - **AND** the stored run SHALL carry the per-feature pass rates printed by the run
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `L1-POST-1 a run is recorded in team-eval`
+- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `L1-POST-1 a run is recorded in eval`
 
-#### Scenario: L1-POST-2 an unreachable team-eval does not fail the gate
-- **WHEN** `TEAM_EVAL_ADDR` points at a closed port and every threshold holds
+#### Scenario: L1-POST-2 an unreachable eval does not fail the gate
+- **WHEN** `UPSTREAM_EVAL_ADDR` points at a closed port and every threshold holds
 - **THEN** the run SHALL exit 0 within 3 s of the suite finishing, retry included, with at most 2 connection attempts
-- **AND** stderr SHALL contain a warning with the text `team-eval unreachable`
+- **AND** stderr SHALL contain a warning with the text `eval unreachable`
 - **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_unreachable_warns_and_keeps_exit_code_L1_POST_2`
 
 #### Scenario: L1-POST-3 a rejected principal does not bypass the gate
-- **WHEN** team-eval answers `PERMISSION_DENIED` or `UNAUTHENTICATED`
+- **WHEN** `eval` answers `PERMISSION_DENIED` or `UNAUTHENTICATED`
 - **THEN** the run SHALL log a warning with the status code
 - **AND** the run SHALL keep exit 1 when a threshold is breached
 - **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_rejected_principal_warns_and_keeps_breach_exit_L1_POST_3`
@@ -142,14 +142,14 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 
 #### Scenario: L1-POST-6 a caller without scope eval.run cannot record a run
 - **WHEN** a user principal (buyer or admin) calls `RecordEvalRun`, or a service principal other than `service-team-ai` does
-- **THEN** team-eval SHALL answer `PERMISSION_DENIED`
+- **THEN** `eval` SHALL answer `PERMISSION_DENIED`
 - **AND** the stored history SHALL stay unchanged
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04` and
   `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_L1Reject` (another service principal)
 
-#### Scenario: L1-POST-7 an empty TEAM_EVAL_ADDR skips the post
-- **WHEN** `TEAM_EVAL_ADDR` is empty or unset and every threshold holds
+#### Scenario: L1-POST-7 an empty UPSTREAM_EVAL_ADDR skips the post
+- **WHEN** `UPSTREAM_EVAL_ADDR` is empty or unset and every threshold holds
 - **THEN** no connection SHALL be attempted
 - **AND** the run SHALL exit 0
-- **AND** stderr SHALL contain a warning with the text `TEAM_EVAL_ADDR empty`
+- **AND** stderr SHALL contain a warning with the text `UPSTREAM_EVAL_ADDR empty`
 - **VERIFIED BY**: `team-ai/tests/unit/test_run_history.py::test_empty_addr_skips_post_with_warning_L1_POST_7`

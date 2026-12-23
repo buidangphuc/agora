@@ -86,7 +86,7 @@ func TestScreenListingUsesServicePrincipal(t *testing.T) {
 	}
 	md := f.mds[0]
 	want := map[string]string{
-		"x-principal-id":     "service-team-domain",
+		"x-principal-id":     "service-listing",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "ai.classify",
 	}

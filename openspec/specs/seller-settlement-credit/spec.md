@@ -8,7 +8,7 @@ with ledger rows the store itself keeps unique and sign-consistent.
 
 ### Requirement: A paid order credits its seller exactly once
 
-When an order becomes `Paid`, `team-payment` SHALL append exactly one `ORDER_SETTLEMENT` ledger entry with status
+When an order becomes `Paid`, `payment` SHALL append exactly one `ORDER_SETTLEMENT` ledger entry with status
 `COMPLETED` for the order's seller, referencing the order's payment transaction. Its amount SHALL be the amount of
 that payment transaction plus the `platform_discount_amount` carried by the `OrderPaidEvent` (the platform funds the
 platform voucher), and SHALL be the payment transaction amount alone when the event carries no price breakdown. The
@@ -56,7 +56,7 @@ more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT wr
 ### Requirement: Only an order that became paid credits its seller
 
 A payment for an order `order` did not move to `Paid` SHALL NOT credit the seller. A payment attempted after the
-order was cancelled is refused by team-payment (see `unpaid-order-payment`) and reads `CANCELLED`.
+order was cancelled is refused by `payment` (see `unpaid-order-payment`) and reads `CANCELLED`.
 
 #### Scenario: A late payment for a cancelled order does not credit the seller
 
@@ -85,8 +85,8 @@ consumer SHALL ignore every event type on `order.events` other than `OrderPaidEv
 
 #### Scenario: Re-consuming order events after a restart does not credit again
 
-- **WHEN** a seller has been credited for two paid orders, `team-payment` is stopped, its consumer group is moved
-  back to before those orders' events, and `team-payment` is started again
+- **WHEN** a seller has been credited for two paid orders, `payment` is stopped, its consumer group is moved
+  back to before those orders' events, and `payment` is started again
 - **THEN** once the group has caught up, the seller's ledger entries and balance are unchanged
 - **AND** an order the seller is paid for after the restart is credited once
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestCommissionSettlement_RedeliveredEventBooksNoSecondCommission`
@@ -107,7 +107,7 @@ consumer SHALL ignore every event type on `order.events` other than `OrderPaidEv
 
 ### Requirement: The ledger store keeps settlement and refund rows unique and sign-consistent
 
-The `team-payment` ledger store SHALL refuse a second entry of the same type with the same reference, an
+The `payment` ledger store SHALL refuse a second entry of the same type with the same reference, an
 `ORDER_SETTLEMENT` entry that is not positive, a `REFUND_DEDUCTION` entry that is not negative, a `PAYOUT` entry that
 is not negative unless it is a `REJECTED` reversal, and any new `ORDER_SETTLEMENT` or `REFUND_DEDUCTION` entry without
 a reference. Entries written before this rule (without a reference) SHALL remain readable and count in the balance.
@@ -115,18 +115,18 @@ a reference. Entries written before this rule (without a reference) SHALL remain
 #### Scenario: The ledger store refuses a second settlement credit for one payment
 
 - **WHEN** a second `ORDER_SETTLEMENT` row with the reference of an already credited payment is inserted directly
-  into `team-payment`'s database
+  into `payment`'s database
 - **THEN** the insert fails with a unique violation and the seller's balance through the gateway is unchanged
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestLedgerStoreRejectsInvalidRows_Postgres`
 
 #### Scenario: The ledger store refuses a settlement credit that is not positive
 
-- **WHEN** an `ORDER_SETTLEMENT` row of -1 with a fresh reference is inserted directly into `team-payment`'s database
+- **WHEN** an `ORDER_SETTLEMENT` row of -1 with a fresh reference is inserted directly into `payment`'s database
 - **THEN** the insert fails with a check violation
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestLedgerStoreRejectsInvalidRows_Postgres`
 
 #### Scenario: The ledger store refuses a refund deduction without a reference
 
-- **WHEN** a `REFUND_DEDUCTION` row of -1 without a reference is inserted directly into `team-payment`'s database
+- **WHEN** a `REFUND_DEDUCTION` row of -1 without a reference is inserted directly into `payment`'s database
 - **THEN** the insert fails with a check violation
 - **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestLedgerStoreRejectsInvalidRows_Postgres`

@@ -73,10 +73,10 @@ def check_gateway_not_exposed(world: World) -> None:
         assert status in (404, 501), f"{path}: expected HTTP 404 or 501, got {status}: {text}"
 
 
-@then("team-search records no GetListingStock call")
+@then("search records no GetListingStock call")
 def check_no_call_recorded(world: World) -> None:
     time.sleep(1.0)
     calls = lsl.search_calls_after(_state(world)["gw_started"])
     assert (
         not calls
-    ), f"team-search logged a {lsl.METHOD} call after the gateway request: {calls[-3:]}"
+    ), f"search logged a {lsl.METHOD} call after the gateway request: {calls[-3:]}"

@@ -1,6 +1,6 @@
 @analytics
 Feature: The warehouse stores engagement facts and their current state
-  team-analytics consumes engagement.events into engagement_facts (one row per event_id) and
+  analytics consumes engagement.events into engagement_facts (one row per event_id) and
   derives favorites_current and follows_current. Undecodable records go to the DLQ.
   (engagement-fact-events / engagement-facts)
 

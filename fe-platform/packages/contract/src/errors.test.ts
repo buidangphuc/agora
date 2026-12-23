@@ -57,7 +57,7 @@ describe("error reasons", () => {
 
   it("reads the first reason, or the first one of a domain", () => {
     const err = refused(
-      { reason: "UPSTREAM", domain: "team-payment" },
+      { reason: "UPSTREAM", domain: "payment" },
       { reason: "OUT_OF_STOCK", domain: "order" },
     );
     expect(errorReason(err)).toBe("UPSTREAM");

@@ -1,6 +1,6 @@
-# Feature manifest for team-search (OpenSearch read-model — capability owner).
+# Feature manifest for search (OpenSearch read-model — capability owner).
 # Schema: platform-e2e/schemas/features.schema.json
-repo: team-search
+repo: search
 owner: search-team
 
 features:
@@ -11,7 +11,7 @@ features:
     summary: A query returns matching published listings with filter/sort support.
     entry_route: /search
     related_routes: [/]
-    services: [team-search, team-frontend]
+    services: [search, team-frontend]
     preconditions:
       login: guest
       data: Uses the pre-seeded catalog (CQRS index populated).
@@ -42,7 +42,7 @@ features:
     priority: P2
     summary: Typing in the search box shows an auto-suggest dropdown.
     entry_route: /
-    services: [team-search, team-frontend]
+    services: [search, team-frontend]
     preconditions:
       login: guest
     api:
@@ -67,7 +67,7 @@ features:
     priority: P1
     summary: Buyer sorts search results by price and criteria.
     entry_route: /search
-    services: [team-search, team-frontend]
+    services: [search, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -97,12 +97,12 @@ features:
       sellers; no ratings while none is indexed) with per-bucket counts, and selecting a facet narrows the
       result set, reflects the filter in the URL, and recomputes the facet counts.
     entry_route: /search
-    services: [team-search, team-frontend]
+    services: [search, team-frontend]
     preconditions:
       login: buyer
       data: >
         Seeded published listings across categories and price ranges, indexed into
-        the OpenSearch read-model (team-search consumes listing.events).
+        the OpenSearch read-model (search consumes listing.events).
     api:
       exercised: [search.v1.SearchListings]
     ui:
@@ -129,7 +129,7 @@ features:
       Search queries retrieve products via concurrent lexical (BM25) and semantic
       (k-NN dense vector) strategies, fused via in-process RRF with fail-open resiliency.
     entry_route: /search
-    services: [team-search, platform-modelserve]
+    services: [search, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -149,7 +149,7 @@ features:
     summary: >-
       SearchListings returns only published listings by default; the draft is proven indexed (owner view) so its absence is the filter.
     entry_route: /search
-    services: [team-search, team-domain, team-gateway]
+    services: [search, listing, gateway]
     preconditions:
       login: guest
     api:
@@ -168,7 +168,7 @@ features:
     summary: >-
       A draft search is allowed only when seller_id is the caller's own id.
     entry_route: /search
-    services: [team-search, team-gateway]
+    services: [search, gateway]
     preconditions:
       login: buyer
     api:
@@ -190,7 +190,7 @@ features:
     summary: >-
       Saved-search RPCs need an authenticated user.
     entry_route: /search
-    services: [team-search, team-gateway]
+    services: [search, gateway]
     preconditions:
       login: guest
     api:
@@ -206,24 +206,24 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ops.search-boot-guard-prod-storage
-    title: team-search refuses to boot without a reachable database in production
+    title: search refuses to boot without a reachable database in production
     persona: admin
     priority: P0
     summary: >-
-      Boot guard: team-search exits non-zero without a reachable database in every ENV; there is no in-memory fallback.
+      Boot guard: search exits non-zero without a reachable database in every ENV; there is no in-memory fallback.
     entry_route: /
-    services: [team-search]
+    services: [search]
     preconditions:
       login: guest
     api:
       exercised: [search.v1.SaveSearch]
     acceptance:
-      - WHEN the team-search image is started with ENV=production and no DATABASE_URL, or with an unreachable one
+      - WHEN the search image is started with ENV=production and no DATABASE_URL, or with an unreachable one
       - THEN the process exits non-zero and its log names the database setting
       - AND with ENV=local and an unreachable database it also exits non-zero
     tags: [ops, security]
     status: automated
-    covered_by: "ops/boot_guard_search.feature::team-search refuses to boot without a reachable database in production"
+    covered_by: "ops/boot_guard_search.feature::search refuses to boot without a reachable database in production"
 
   - id: search.srm-a-checkout-lowers-the-stock-shown-in-search
     title: "A checkout lowers the stock shown in search"
@@ -231,7 +231,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, order]
+    services: [search, gateway, listing, order]
     preconditions:
       login: buyer
     api:
@@ -253,7 +253,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, order]
+    services: [search, gateway, listing, order]
     preconditions:
       login: buyer
     api:
@@ -275,7 +275,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, order]
+    services: [search, gateway, listing, order]
     preconditions:
       login: buyer
     api:
@@ -297,7 +297,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -319,7 +319,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -340,7 +340,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -362,7 +362,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -385,7 +385,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -407,7 +407,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, order]
+    services: [search, gateway, listing, order]
     preconditions:
       login: buyer
     api:
@@ -429,7 +429,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -453,7 +453,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -475,7 +475,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -496,7 +496,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -518,7 +518,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -540,7 +540,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -562,7 +562,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -584,7 +584,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -606,7 +606,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -630,7 +630,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -652,7 +652,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-query-correctness."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -675,7 +675,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-query-correctness."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -699,7 +699,7 @@ features:
     priority: P1
     summary: "Change port-search-read-model-correctness, capability search-query-correctness."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain]
+    services: [search, gateway, listing]
     preconditions:
       login: buyer
     api:
@@ -722,7 +722,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-query-correctness."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -746,7 +746,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-query-correctness."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -768,7 +768,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, team-ai, team-frontend]
+    services: [search, gateway, listing, team-ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -787,7 +787,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, team-ai, team-frontend]
+    services: [search, gateway, listing, team-ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -808,7 +808,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, team-ai, team-frontend]
+    services: [search, gateway, listing, team-ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -830,7 +830,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, team-ai, team-frontend]
+    services: [search, gateway, listing, team-ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -851,7 +851,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, team-ai, team-frontend]
+    services: [search, gateway, listing, team-ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -872,7 +872,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, team-ai, team-frontend]
+    services: [search, gateway, listing, team-ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -892,7 +892,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-gateway, team-ai]
+    services: [gateway, team-ai]
     preconditions:
       login: buyer
     api:
@@ -911,7 +911,7 @@ features:
     priority: P2
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [team-search, team-ai]
+    services: [search, team-ai]
     preconditions:
       login: buyer
     api:
@@ -935,7 +935,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: SEARCH_MODE_LEXICAL returns the keyword match with a positive BM25 score."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -954,7 +954,7 @@ features:
     priority: P1
     summary: "SEARCH_MODE_SEMANTIC finds a listing by a word that is only a semantic alias of its title."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -975,7 +975,7 @@ features:
     priority: P1
     summary: "Both legs overlap in time."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -993,7 +993,7 @@ features:
     priority: P1
     summary: "RRF boost for an item in both lists."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1011,7 +1011,7 @@ features:
     priority: P1
     summary: "k=60 flattens the rank curve."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1029,7 +1029,7 @@ features:
     priority: P1
     summary: "Strategy weights are deployment configuration."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1047,7 +1047,7 @@ features:
     priority: P1
     summary: "A slow embedding (4 s) must not hold the search: lexical hits come back in under 3.5 s."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1070,7 +1070,7 @@ features:
     priority: P1
     summary: "With the modelserve router stopped, a hybrid search still answers from lexical."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1091,7 +1091,7 @@ features:
     priority: P1
     summary: "A degraded hybrid search returns the same facets as the lexical search (categories, price ranges, sellers; no rating is indexed)."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1114,7 +1114,7 @@ features:
     priority: P1
     summary: "No search_mode behaves as hybrid: a semantic-only alias still finds the listing and the embedding was requested."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1137,7 +1137,7 @@ features:
     priority: P1
     summary: "SEARCH_MODE_LEXICAL never calls the model server (observed on the fake's request log, with a hybrid positive control)."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1161,7 +1161,7 @@ features:
     priority: P1
     summary: "SEARCH_MODE_SEMANTIC ranks the nearest listing first and requests the query embedding."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1184,7 +1184,7 @@ features:
     priority: P1
     summary: "With ENABLE_RERANKER the top fused candidates go to /rerank and the reranker order is applied."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1197,7 +1197,7 @@ features:
     tags: [buyer, search, hybrid]
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Search within fusion window executes multi-strategy fusion"
-    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). Expected RED until fixed: team-search HTTPRerankClient parses {\"results\":[...]} but TEI /rerank (and the router, which passes it through) answers a bare list, so the reranker order is never applied; see the e2e report."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). Expected RED until fixed: search HTTPRerankClient parses {\"results\":[...]} but TEI /rerank (and the router, which passes it through) answers a bare list, so the reranker order is never applied; see the e2e report."
 
   - id: search.hrp-reranker-failure-falls-back-to-rrf-order
     title: "Reranker failure falls back to RRF order"
@@ -1205,7 +1205,7 @@ features:
     priority: P1
     summary: "A failing /rerank leaves the RRF order untouched."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1228,7 +1228,7 @@ features:
     priority: P1
     summary: "The indexer vectorizes a published listing through the model server."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: seller
     api:
@@ -1248,7 +1248,7 @@ features:
     priority: P1
     summary: "A failing embedding indexes the listing with vector_pending and parks nothing on the DLQ."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: seller
     api:
@@ -1270,7 +1270,7 @@ features:
     priority: P1
     summary: "A ListingPricingChanged updates the price and leaves the vector alone."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: seller
     api:
@@ -1294,7 +1294,7 @@ features:
     priority: P1
     summary: "A second indexer with a new group replays listing.events onto a new index."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: seller
     api:
@@ -1306,7 +1306,7 @@ features:
     tags: [seller, search, hybrid, destructive, slow]
     status: automated
     covered_by: "search/hybrid_indexing.feature::Replaying listing events generates dense embeddings"
-    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). @destructive @slow: runs a short-lived indexer container reading the whole topic (image TS_IMAGE, default agora-team-search:local); serial lane only."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). @destructive @slow: runs a short-lived indexer container reading the whole topic (image TS_IMAGE, default agora-search:local); serial lane only."
 
   - id: search.hrp-version-guard-prevents-stale-events-during-re-indexing
     title: "Version guard prevents stale events during re-indexing"
@@ -1314,7 +1314,7 @@ features:
     priority: P1
     summary: "A stale ListingChanged is rejected by the external version guard."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: seller
     api:
@@ -1336,7 +1336,7 @@ features:
     priority: P1
     summary: "Inside the window both legs contribute: a lexical-only and a semantic-only listing are in one hybrid page."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1357,7 +1357,7 @@ features:
     priority: P1
     summary: "Cursor 250 (past the 200 window) is served by the lexical offset query: no embedding is requested."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1381,7 +1381,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: in_stock=true constrains the k-NN leg, so a sold-out semantic twin is not returned."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1403,7 +1403,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: a price range constrains the k-NN leg."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1427,7 +1427,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: total and facets are computed over the fused candidates, not the lexical leg or the k-NN k."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1451,7 +1451,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: a nonexistent term yields no k-NN neighbours above the similarity floor, so zero hits and total 0."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1474,7 +1474,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: a semantic alias still finds its listing (cosine 1) while an unrelated one is dropped."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1496,7 +1496,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: the total is the three keyword matches and there is no next page."
     entry_route: /search
-    services: [team-search, team-gateway, team-domain, platform-modelserve]
+    services: [search, gateway, listing, platform-modelserve]
     preconditions:
       login: buyer
     api:
@@ -1519,11 +1519,11 @@ features:
     priority: P2
     summary: "The default floor is calibrated"
     entry_route: /search
-    services: [team-search]
+    services: [search]
     preconditions:
       login: guest
     acceptance:
-      - "When team-search starts without HYBRID_SEMANTIC_MIN_SCORE, then the semantic floor is a cosine of 0.65"
+      - "When search starts without HYBRID_SEMANTIC_MIN_SCORE, then the semantic floor is a cosine of 0.65"
     tags: [search]
     status: not-testable
     notes: "semantic-floor-calibration: verified by contexts/catalog/search/internal/config/config_test.go › TestSemanticMinScoreDefault. The e2e overlay sets its own floor for the fake TEI, so the default is not observable end to end."
@@ -1534,7 +1534,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An unset ENV refuses to load"
     tags: [go-sdk, unit]
@@ -1547,7 +1547,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A missing gRPC port refuses to load the server"
     tags: [go-sdk, unit]
@@ -1560,7 +1560,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Retired enable flags are not declared"
     tags: [go-sdk, unit]
@@ -1573,7 +1573,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The server requires a database URL in every environment"
     tags: [go-sdk, unit]
@@ -1586,7 +1586,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The indexer loads without a database"
     tags: [go-sdk, unit]
@@ -1599,7 +1599,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An empty OPENSEARCH_URL refuses to load"
     tags: [go-sdk, unit]
@@ -1612,7 +1612,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An unset SHUTDOWN_GRACE defaults to 10s for the indexer"
     tags: [go-sdk, unit]
@@ -1625,7 +1625,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The OpenTelemetry service name defaults per binary"
     tags: [go-sdk, unit]
@@ -1638,7 +1638,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "migrate up applies the embedded migrations"
     tags: [go-sdk, unit]
@@ -1651,7 +1651,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "migrate up with an unreachable database fails"
     tags: [go-sdk, unit]
@@ -1664,7 +1664,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "migrate up needs only ENV and DATABASE_URL"
     tags: [go-sdk, unit]
@@ -1677,7 +1677,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The server does not migrate at boot"
     tags: [go-sdk, unit]
@@ -1690,7 +1690,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An unreachable database fails boot in a local environment"
     tags: [go-sdk, unit]
@@ -1703,7 +1703,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An unreachable database fails boot in production"
     tags: [go-sdk, unit]
@@ -1716,7 +1716,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An unreachable OpenSearch fails boot"
     tags: [go-sdk, unit]
@@ -1729,7 +1729,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "No runtime in-memory fallback exists"
     tags: [go-sdk, unit]
@@ -1742,7 +1742,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A failing dependency turns readiness off"
     tags: [go-sdk, unit]
@@ -1755,7 +1755,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Readiness registers no Kafka checker"
     tags: [go-sdk, unit]
@@ -1768,7 +1768,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Shutdown drains health, then stops serving"
     tags: [go-sdk, unit]
@@ -1781,7 +1781,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A saved search survives a restart"
     tags: [go-sdk, unit]
@@ -1794,7 +1794,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Saved searches list newest first with a total"
     tags: [go-sdk, unit]
@@ -1807,7 +1807,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A page size above the maximum is clamped"
     tags: [go-sdk, unit]
@@ -1820,7 +1820,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Another user's saved search is not found"
     tags: [go-sdk, unit]
@@ -1833,7 +1833,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An anonymous caller is unauthenticated whatever its scopes"
     tags: [go-sdk, unit]
@@ -1846,7 +1846,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A service principal is denied"
     tags: [go-sdk, unit]
@@ -1859,7 +1859,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A user without the scope is denied"
     tags: [go-sdk, unit]
@@ -1872,7 +1872,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A signed-in user with both scopes succeeds"
     tags: [go-sdk, unit]
@@ -1885,7 +1885,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An empty save is rejected"
     tags: [go-sdk, unit]
@@ -1898,7 +1898,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A store failure returns a generic internal error"
     tags: [go-sdk, unit]
@@ -1911,7 +1911,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Anonymous browsing is not blocked by the SDK gate"
     tags: [go-sdk, unit]
@@ -1924,7 +1924,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A request id is logged and a trace is continued"
     tags: [go-sdk, unit]
@@ -1937,7 +1937,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A malformed traceparent does not fail the call"
     tags: [go-sdk, unit]
@@ -1950,7 +1950,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A search backend failure returns a generic internal error"
     tags: [go-sdk, unit]
@@ -1963,7 +1963,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A draft filter by a stranger keeps its visibility error"
     tags: [go-sdk, unit]
@@ -1976,7 +1976,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "SearchListings called with no principal metadata"
     tags: [go-sdk, unit]
@@ -1989,7 +1989,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An anonymous principal holding search:read can search and get suggestions"
     tags: [go-sdk, unit]
@@ -2002,7 +2002,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An anonymous principal asking for status=draft keeps its visibility error"
     tags: [go-sdk, unit]
@@ -2015,7 +2015,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A search without the search scope is denied"
     tags: [go-sdk, unit]
@@ -2028,7 +2028,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A malformed stock event is parked without retry"
     tags: [go-sdk, unit]
@@ -2041,7 +2041,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A listing event updates the read-model"
     tags: [go-sdk, unit]
@@ -2054,7 +2054,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A failing DLQ publish does not advance the offset"
     tags: [go-sdk, unit]
@@ -2067,7 +2067,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A recoverable handler error does not park the record"
     tags: [go-sdk, unit]
@@ -2080,7 +2080,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Retry and park logs carry the fingerprint"
     tags: [go-sdk, unit]
@@ -2093,7 +2093,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An empty key is still fingerprinted"
     tags: [go-sdk, unit]
@@ -2106,7 +2106,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A strict environment refuses a missing fingerprint secret"
     tags: [go-sdk, unit]
@@ -2119,7 +2119,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A missing team-ai address refuses boot"
     tags: [go-sdk, unit]
@@ -2132,7 +2132,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Strict environments need broker addresses"
     tags: [go-sdk, unit]
@@ -2145,7 +2145,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The classifier call carries the service principal"
     tags: [go-sdk, unit]
@@ -2158,7 +2158,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The classifier call never carries an end-user principal"
     tags: [go-sdk, unit]
@@ -2171,7 +2171,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A classifier outage does not fail ingestion"
     tags: [go-sdk, unit]
@@ -2184,7 +2184,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The indexer stops when cancelled"
     tags: [go-sdk, unit]
@@ -2197,7 +2197,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A failed purge does not stop the indexer"
     tags: [go-sdk, unit]
@@ -2210,7 +2210,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "go.mod requires the tag without a replace"
     tags: [go-sdk, unit]
@@ -2223,7 +2223,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "A vendored SDK copy is rejected"
     tags: [go-sdk, unit]
@@ -2236,7 +2236,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "The image builds both binaries"
     tags: [go-sdk, unit]
@@ -2249,7 +2249,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-read-model-deletes)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "An invalid tombstone duration refuses boot"
     tags: [go-sdk, unit]
@@ -2262,7 +2262,7 @@ features:
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-read-model-deletes)."
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Unset tombstone durations take the defaults"
     tags: [go-sdk, unit]
@@ -2270,16 +2270,16 @@ features:
     notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestTombstoneDefaults` Not producible end to end through the gateway (unit level)."
 
   - id: ops.search-boot-guard-in-memory-storage
-    title: "team-search refuses in-memory storage in production"
+    title: "search refuses in-memory storage in production"
     persona: admin
     priority: P0
-    summary: "Boot guard: team-search exits non-zero with an empty DATABASE_URL in a strict ENV; it has no in-memory mode."
+    summary: "Boot guard: search exits non-zero with an empty DATABASE_URL in a strict ENV; it has no in-memory mode."
     entry_route: /
-    services: [team-search]
+    services: [search]
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the team-search image is started with ENV=production and DATABASE_URL empty"
+      - "WHEN the search image is started with ENV=production and DATABASE_URL empty"
       - "THEN the process exits non-zero and its log names the database setting"
     tags: [ops, security]
     status: not-testable
@@ -2294,7 +2294,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A search returns a request id"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client calls `SearchListings` with query \"laptop\""
       - "Then the response `request_id` matches `^[0-9a-f]{32}$`"
@@ -2309,7 +2309,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Paging gets a new request id"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client calls `SearchListings` twice with the same query, once for page 1 and once with the `next_cursor` of page 1"
       - "Then the two responses carry different `request_id` values"
@@ -2326,7 +2326,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Repeating one search gets a new request id"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client calls `SearchListings` 1000 times with identical parameters"
       - "Then the responses carry 1000 distinct `request_id` values"
@@ -2343,7 +2343,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A saved search run returns a request id"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When the owner of a saved search calls `RunSavedSearch`"
       - "Then the response `request_id` matches `^[0-9a-f]{32}$` and differs from the `request_id` of the previous run of the same saved search"
@@ -2360,13 +2360,13 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A failed search returns no request id"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When the index is unavailable and `SearchListings` fails with an error status"
       - "Then the call returns the error status and no response body"
     tags: [search, unit]
     status: not-testable
-    notes: "VERIFIED BY team-search `internal/rpc` handler spec tests (task 1.5): index failure returns the error status and no response body. Not producible end to end."
+    notes: "VERIFIED BY search `internal/rpc` handler spec tests (task 1.5): index failure returns the error status and no response body. Not producible end to end."
 
   - id: search.sa-a-saved-search-of-another-user-is-rejected
     title: "A saved search of another user is rejected"
@@ -2374,7 +2374,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A saved search of another user is rejected"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a user calls `RunSavedSearch` for a saved search owned by another user"
       - "Then the call fails with `NOT_FOUND` and no `request_id` is returned"
@@ -2393,7 +2393,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: An anonymous caller can still search"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a caller with no principal calls `SearchListings`"
       - "Then the response carries a valid `request_id` and `model_version`"
@@ -2408,7 +2408,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A hybrid search reports hybrid"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client searches with `search_mode` hybrid, a non-empty query, sort relevance and page 1, and both legs succeed"
       - "Then `model_version` equals `hybrid@v1`"
@@ -2425,7 +2425,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: The reranker is reported"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When `ENABLE_RERANKER` is true and the reranker reorders the fused hits of a hybrid search"
       - "Then `model_version` equals `hybrid+rerank@v1`"
@@ -2442,7 +2442,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A reranker failure is not reported as rerank"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When the reranker call fails and the fused order is kept"
       - "Then `model_version` equals `hybrid@v1`"
@@ -2459,7 +2459,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A fallback page never carries rerank"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When `ENABLE_RERANKER` is true and a hybrid search is served by the lexical leg because the semantic leg failed"
       - "Then `model_version` equals `lexical@v1` and does not contain `+rerank`"
@@ -2476,7 +2476,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A lexical request reports lexical"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client searches with `search_mode` lexical"
       - "Then `model_version` equals `lexical@v1`"
@@ -2493,7 +2493,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Semantic fallback reports lexical"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When the embedding call fails during a semantic search and `Execute` falls back to the lexical index"
       - "Then `model_version` equals `lexical@v1`, not `semantic@v1`"
@@ -2510,7 +2510,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Hybrid with a failed semantic leg reports lexical"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When the semantic leg of a hybrid search fails and the lexical results are returned"
       - "Then `model_version` equals `lexical@v1`"
@@ -2527,7 +2527,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A key sort in hybrid mode reports lexical"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client requests `search_mode` hybrid with `sort_by` price ascending"
       - "Then `model_version` equals `lexical@v1`, because the lexical leg served the page"
@@ -2544,7 +2544,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: Deep paging beyond the fusion window reports lexical"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client requests hybrid mode with an offset of at least `HYBRID_FUSION_WINDOW`"
       - "Then `model_version` equals `lexical@v1`"
@@ -2561,7 +2561,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: An empty query reports lexical"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client searches with an empty query and `search_mode` hybrid"
       - "Then `model_version` equals `lexical@v1`"
@@ -2578,7 +2578,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: The unspecified mode resolves to the mode that ran"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When a client searches with `search_mode` unspecified, a non-empty query, hybrid enabled and the embedding client configured"
       - "Then `model_version` equals `hybrid@v1`"
@@ -2595,13 +2595,13 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: The ranker version comes from the environment"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
-      - "When team-search starts with `SEARCH_RANKER_VERSION=v2` and a client runs a lexical search"
+      - "When search starts with `SEARCH_RANKER_VERSION=v2` and a client runs a lexical search"
       - "Then `model_version` equals `lexical@v2`"
     tags: [search, unit]
     status: not-testable
-    notes: "VERIFIED BY team-search `internal/config` and `internal/rpc` tests (tasks 1.1, 1.5): SEARCH_RANKER_VERSION=v2 gives lexical@v2; the ranker version is read at process start, so no e2e can change it on the shared stack. Not producible end to end."
+    notes: "VERIFIED BY search `internal/config` and `internal/rpc` tests (tasks 1.1, 1.5): SEARCH_RANKER_VERSION=v2 gives lexical@v2; the ranker version is read at process start, so no e2e can change it on the shared stack. Not producible end to end."
 
   - id: search.sa-an-unset-ranker-version-defaults-to-v1
     title: "An unset ranker version defaults to v1"
@@ -2609,9 +2609,9 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: An unset ranker version defaults to v1"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
-      - "When team-search starts without `SEARCH_RANKER_VERSION`"
+      - "When search starts without `SEARCH_RANKER_VERSION`"
       - "Then `model_version` ends with `@v1`"
     tags: [search]
     status: not-testable
@@ -2626,7 +2626,7 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: A saved search run reports lexical"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When the owner calls `RunSavedSearch`"
       - "Then `model_version` equals `lexical@v1`, because the run uses the lexical index search"
@@ -2643,13 +2643,13 @@ features:
     priority: P2
     summary: "Scenario of change search-attribution: The engine is not configured"
     entry_route: /platform.search.v1.SearchService/SearchListings
-    services: [team-gateway, team-search]
+    services: [gateway, search]
     acceptance:
       - "When the handler has no retrieval engine and falls back to the plain index search"
       - "Then `model_version` equals `lexical@v1`"
     tags: [search, unit]
     status: not-testable
-    notes: "VERIFIED BY team-search `internal/rpc` handler spec tests (task 1.5): a handler built without a retrieval engine reports lexical@v1; the stack always configures the engine. Not producible end to end."
+    notes: "VERIFIED BY search `internal/rpc` handler spec tests (task 1.5): a handler built without a retrieval engine reports lexical@v1; the stack always configures the engine. Not producible end to end."
 
   # change search-bestseller-rating (specs search-bestseller-rating, search-query-correctness, search-read-model-deletes)
 
@@ -2659,7 +2659,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2679,7 +2679,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2699,7 +2699,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2722,7 +2722,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2745,7 +2745,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2769,7 +2769,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2792,7 +2792,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2816,7 +2816,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2838,7 +2838,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2860,7 +2860,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2880,7 +2880,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2902,7 +2902,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2926,7 +2926,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2949,7 +2949,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2969,7 +2969,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -2991,7 +2991,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3013,7 +3013,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3037,7 +3037,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3058,7 +3058,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3080,7 +3080,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3104,7 +3104,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3128,7 +3128,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3152,7 +3152,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3171,7 +3171,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3190,7 +3190,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-bestseller-rating."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3209,7 +3209,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3228,7 +3228,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3247,7 +3247,7 @@ features:
     priority: P1
     summary: "Change search-bestseller-rating, capability search-read-model-deletes."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-engagement, team-domain]
+    services: [search, gateway, order, engagement, listing]
     preconditions:
       login: buyer
     api:
@@ -3268,7 +3268,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3290,7 +3290,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3310,7 +3310,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3332,7 +3332,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3351,7 +3351,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3373,7 +3373,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3392,7 +3392,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3413,7 +3413,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3434,7 +3434,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3455,14 +3455,14 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
       exercised: [search.v1.GetListingStock]
     acceptance:
       - "When a client sends an HTTP request to the gateway for any path derived from SearchService/GetListingStock"
-      - "Then the gateway answers HTTP 404 or 501 unimplemented, and team-search records no GetListingStock call"
+      - "Then the gateway answers HTTP 404 or 501 unimplemented, and search records no GetListingStock call"
     tags: [buyer, search]
     status: automated
     covered_by: "search/listing_stock_lookup.feature::The gateway does not expose the lookup"
@@ -3474,7 +3474,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3496,7 +3496,7 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
@@ -3518,14 +3518,14 @@ features:
     priority: P1
     summary: "Change search-listing-stock-lookup, capability search-stock-read-model."
     entry_route: /search
-    services: [team-search, team-gateway, order, team-domain]
+    services: [search, gateway, order, listing]
     preconditions:
       login: buyer
     api:
       exercised: [search.v1.GetListingStock]
     acceptance:
       - "When a service calls GetListingStock with ids [A, B]"
-      - "Then the captured team-search log lines for that call contain the id count 2 and neither id value"
+      - "Then the captured search log lines for that call contain the id count 2 and neither id value"
     tags: [buyer, search]
     status: not-testable
     tests:
@@ -3539,13 +3539,13 @@ features:
     priority: P1
     summary: "A page inside the window is served (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a client searches with cursor `9950` and page size 50"
       - "Then the call succeeds"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestSearchPageAtWindowEdgeIsServed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY search `internal/rpc` `TestSearchPageAtWindowEdgeIsServed`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.page-bound.a-page-beyond-the-window-is-invalid
     title: "A page beyond the window is invalid"
@@ -3553,13 +3553,13 @@ features:
     priority: P1
     summary: "A page beyond the window is invalid (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a client searches with cursor `9951` and page size 50, and another with cursor `1000000`"
       - "Then both fail `InvalidArgument` with `page out of range` and no OpenSearch request is made"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestSearchPageBeyondWindowInvalidArgument`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY search `internal/rpc` `TestSearchPageBeyondWindowInvalidArgument`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.page-bound.a-saved-search-listing-is-bounded-the-same-way
     title: "A saved-search listing is bounded the same way"
@@ -3567,13 +3567,13 @@ features:
     priority: P1
     summary: "A saved-search listing is bounded the same way (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a user calls `ListSavedSearches` with cursor `20000`"
       - "Then the call fails `InvalidArgument`"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestListSavedSearchesBeyondWindowInvalidArgument`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY search `internal/rpc` `TestListSavedSearchesBeyondWindowInvalidArgument`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.page-bound.a-malformed-cursor-still-means-offset-zero
     title: "A malformed cursor still means offset zero"
@@ -3581,13 +3581,13 @@ features:
     priority: P1
     summary: "A malformed cursor still means offset zero (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a client searches with cursor `abc` or `-5`"
       - "Then the call succeeds and returns the first page"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestSearchMalformedCursorIsOffsetZero`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY search `internal/rpc` `TestSearchMalformedCursorIsOffsetZero`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.page-bound.deep-paging-inside-the-window-in-hybrid-mode-reports-lexical
     title: "Deep paging inside the window in hybrid mode reports lexical"
@@ -3595,13 +3595,13 @@ features:
     priority: P1
     summary: "Deep paging inside the window in hybrid mode reports lexical (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a client requests hybrid mode with an offset of `HYBRID_FUSION_WINDOW` (200) and page size 10"
       - "Then the call succeeds and `model_version` equals `lexical@v1`"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY team-search `internal/rpc` `TestHybridDeepPagingStillReportsLexical`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-service-runtime): VERIFIED BY search `internal/rpc` `TestHybridDeepPagingStillReportsLexical`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.runtime-integrity.an-undecodable-record-is-parked-without-retry
     title: "An undecodable record is parked without retry"
@@ -3609,7 +3609,7 @@ features:
     priority: P1
     summary: "An undecodable record is parked without retry (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When the indexer consumes a record whose value is not an `EventEnvelope`, and a `ListingStockChanged` with an empty `listing_id`"
       - "Then the handler runs exactly once for each and `search-indexer.listing.events.dlq` receives both records unchanged"
@@ -3623,13 +3623,13 @@ features:
     priority: P1
     summary: "The user's saved searches are deleted (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a `UserErased` event is consumed for a user with 3 saved searches"
       - "Then zero `saved_searches` rows of that user remain and `ListSavedSearches` for a new session of that id returns none"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/store` `TestDeleteByUserRemovesAllRows_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY search `internal/store` `TestDeleteByUserRemovesAllRows_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.saved-search-erasure.other-users-saved-searches-are-untouched
     title: "Other users' saved searches are untouched"
@@ -3637,13 +3637,13 @@ features:
     priority: P1
     summary: "Other users' saved searches are untouched (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a `UserErased` event for user A is consumed and user B has 2 saved searches"
       - "Then both rows of B remain"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/store` `TestDeleteByUserKeepsOtherUsers_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY search `internal/store` `TestDeleteByUserKeepsOtherUsers_Postgres`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.saved-search-erasure.a-user-with-no-saved-searches-is-a-no-op
     title: "A user with no saved searches is a no-op"
@@ -3651,13 +3651,13 @@ features:
     priority: P1
     summary: "A user with no saved searches is a no-op (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a `UserErased` event is consumed for a user with no rows"
       - "Then the handler returns no error and nothing is published to the DLQ"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/events` `TestErasureUnknownUserIsNoOp`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY search `internal/events` `TestErasureUnknownUserIsNoOp`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.saved-search-erasure.other-identity-events-and-other-topics-are-ignored
     title: "Other identity events and other topics are ignored"
@@ -3665,13 +3665,13 @@ features:
     priority: P1
     summary: "Other identity events and other topics are ignored (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a `UserStatusChanged` event is consumed, or a `UserErased` record is produced to a topic other than `identity.events`"
       - "Then no saved search is deleted and nothing is published to the DLQ"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/events` `TestErasureIgnoresOtherEventTypes`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY search `internal/events` `TestErasureIgnoresOtherEventTypes`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.saved-search-erasure.a-user-cannot-erase-another-user-s-saved-searches
     title: "A user cannot erase another user's saved searches"
@@ -3679,13 +3679,13 @@ features:
     priority: P1
     summary: "A user cannot erase another user's saved searches (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a signed-in user calls `DeleteSavedSearch` with the id of another user's saved search"
       - "Then the call fails `NotFound` and the row remains"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY team-search `internal/rpc` `TestSavedSearchOwnerIsolation`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
+    notes: "listing-stock-and-tracking-integrity (search-user-erasure): VERIFIED BY search `internal/rpc` `TestSavedSearchOwnerIsolation`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture, a service-only RPC or a direct database assertion."
 
   - id: search.saved-search-erasure.saved-searches-are-gone-end-to-end
     title: "Saved searches are gone end to end"
@@ -3693,10 +3693,10 @@ features:
     priority: P1
     summary: "Saved searches are gone end to end (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "Given a user with a saved search and an erasure completed by identity"
-      - "When the `UserErased` event reaches team-search"
+      - "When the `UserErased` event reaches search"
       - "Then within 60 seconds the user's `saved_searches` rows are gone"
     tags: [buyer, search]
     status: automated
@@ -3709,13 +3709,13 @@ features:
     priority: P1
     summary: "A stock event with no listing id is parked at once (change listing-stock-and-tracking-integrity)"
     entry_route: /
-    services: [team-search]
+    services: [search]
     acceptance:
       - "When a `ListingStockChanged` with an empty `listing_id` is published to `listing.events`"
       - "Then within 10 seconds that record appears on the indexer DLQ and no document changes"
     tags: [buyer, search, unit]
     status: not-testable
-    notes: "listing-stock-and-tracking-integrity (search-stock-read-model): VERIFIED BY team-search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` and `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`. Not producible end to end through the gateway: needs a raw Kafka publish of a malformed event."
+    notes: "listing-stock-and-tracking-integrity (search-stock-read-model): VERIFIED BY search `internal/events` `TestListingEventHandler_MalformedStockEventReturnsError` and `internal/app` `TestIndexerParksUndecodableRecordWithoutRetry`. Not producible end to end through the gateway: needs a raw Kafka publish of a malformed event."
 
   - id: search.erasure-malformed-event-is-permanent
     title: "A malformed event goes to the DLQ without retry"

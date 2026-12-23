@@ -24,7 +24,7 @@ const (
 
 func erasureSettings(port int, url, brokers string) config.Settings {
 	s := paySettings(port, url, brokers)
-	s.Events.ErasureGroup = "team-payment.erasure"
+	s.Events.ErasureGroup = "payment.erasure"
 	s.Events.ErasureDLQ = erasureDLQ
 	return s
 }

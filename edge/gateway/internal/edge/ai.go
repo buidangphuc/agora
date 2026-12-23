@@ -24,7 +24,7 @@ func NewAIForwarder(client aiv1.AIServiceClient, edge *Edge) *AIForwarder {
 }
 
 // ClassifyTags is intentionally NOT forwarded: it is an internal service-to-service
-// RPC (team-search's indexer, service principal with scope ai.classify), never called by a
+// RPC (the search service's indexer, service principal with scope ai.classify), never called by a
 // browser. The embedded UnimplementedAIServiceHandler answers `unimplemented` (HTTP 501)
 // for every caller at the edge.
 

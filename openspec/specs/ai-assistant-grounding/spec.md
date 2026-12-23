@@ -6,7 +6,7 @@ Defines how the shopping assistant retrieves and hydrates live catalog listings,
 ## Requirements
 
 ### Requirement: Assistant cards come from live catalog search
-The system SHALL build the `ShoppingAssistant` product cards from team-search `SearchListings` (hybrid mode, `filters.in_stock=true`, at most 5 hits) hydrated with team-domain `ListingService.GetListing`, and SHALL NOT return any card for a listing that is not `PUBLISHED`.
+The system SHALL build the `ShoppingAssistant` product cards from `search` `SearchListings` (hybrid mode, `filters.in_stock=true`, at most 5 hits) hydrated with `listing` `ListingService.GetListing`, and SHALL NOT return any card for a listing that is not `PUBLISHED`.
 
 #### Scenario: Published in-stock listing becomes a card
 - **WHEN** a buyer asks the assistant for the unique title of a published listing with stock 5
@@ -98,15 +98,15 @@ The system SHALL fill `rating_text` only from the search hit's `rating_avg` and 
 - **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_no_rating_when_no_reviews`
 
 #### Scenario: No invented catalog remains
-- **WHEN** the assistant answers with team-search unavailable
+- **WHEN** the assistant answers with `search` unavailable
 - **THEN** no card carries any rating or discount text
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
 
 ### Requirement: Retrieval failure degrades without an RPC error
-The system SHALL answer with the existing "chưa tra cứu được" reply and no cards when team-search fails or times out, and SHALL NOT fail the RPC because of a search or domain outage.
+The system SHALL answer with the existing "chưa tra cứu được" reply and no cards when `search` fails or times out, and SHALL NOT fail the RPC because of a search or domain outage.
 
 #### Scenario: Search is down
-- **WHEN** team-search is stopped and a buyer asks the assistant a question
+- **WHEN** `search` is stopped and a buyer asks the assistant a question
 - **THEN** the call succeeds with the retrieval-failed reply and no product cards
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
 
@@ -116,7 +116,7 @@ The system SHALL answer with the existing "chưa tra cứu được" reply and n
 - **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_all_hydration_failures_degrade`
 
 #### Scenario: Search exceeds its deadline
-- **WHEN** team-search takes longer than 800 ms
+- **WHEN** `search` takes longer than 800 ms
 - **THEN** the call returns the retrieval-failed reply within 1.5 s
 - **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_search_timeout_degrades_within_budget`
 
@@ -134,12 +134,12 @@ The system SHALL set `request_id` (a UUID hex minted per call) and `model_versio
 - **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_request_id_unique_per_call`
 
 #### Scenario: Provenance when search failed
-- **WHEN** team-search fails during a call
+- **WHEN** `search` fails during a call
 - **THEN** `model_version` is exactly `mock:assistant-v1` and `request_id` is still set
 - **VERIFIED BY**: `team-ai/tests/unit/test_assistant_grounding.py` `test_model_version_without_search_part`
 
 ### Requirement: Assistant keeps buyer data out of logs, prompts and downstream calls
-The system SHALL NOT write the raw `user_id` to any log line, and SHALL NOT send it to team-search, team-domain or the LLM; the logged and prompted message SHALL be the redacted text.
+The system SHALL NOT write the raw `user_id` to any log line, and SHALL NOT send it to `search`, `listing` or the LLM; the logged and prompted message SHALL be the redacted text.
 
 #### Scenario: No raw buyer id in logs
 - **WHEN** a buyer with a known user id asks the assistant a question
@@ -166,7 +166,7 @@ The system SHALL NOT serve any built-in demo catalog card, and the assistant SHA
 
 #### Scenario: No demo cards with RAG disabled
 - **WHEN** team-ai runs with `RAG_ENABLED=false` and a buyer asks for a t-shirt
-- **THEN** the response contains only cards whose listing ids exist in team-domain
+- **THEN** the response contains only cards whose listing ids exist in `listing`
 - **VERIFIED BY**: `team-ai/tests/unit/transport/test_ai_servicer.py` `test_no_demo_cards_when_nothing_is_grounded`
 
 #### Scenario: Invalid backend value is rejected at boot

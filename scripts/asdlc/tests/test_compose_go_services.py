@@ -1,6 +1,6 @@
 """Compose environment of the Go services.
 
-team-referral serves SharingService too (ADR-0022): one compose service, one database, one erasure dead-letter topic.
+referral serves SharingService too (ADR-0022): one compose service, one database, one erasure dead-letter topic.
 """
 
 from __future__ import annotations
@@ -15,65 +15,65 @@ TOPICS = ROOT / "platform-core/infra/topics.txt"
 
 
 def _referral_env() -> dict:
-    svc = yaml.safe_load(COMPOSE.read_text())["services"]["team-referral"]
+    svc = yaml.safe_load(COMPOSE.read_text())["services"]["referral"]
     env = svc["environment"]
     if isinstance(env, dict):
         return {k: str(v) for k, v in env.items()}
     return dict(item.split("=", 1) for item in env)
 
 
-def test_removed_enable_flag_is_ignored_team_referral_does_not_set_database_enabled():
+def test_removed_enable_flag_is_ignored_referral_does_not_set_database_enabled():
     assert "DATABASE_ENABLED" not in _referral_env()
 
 
-def test_removed_enable_flag_is_ignored_team_referral_keeps_other_environment():
+def test_removed_enable_flag_is_ignored_referral_keeps_other_environment():
     env = _referral_env()
     assert env["DATABASE_URL"].startswith("postgres://referral_svc:")
     assert env["GRPC_PORT"] == "50062"
     assert env["ENV"] == "local"
 
 
-def test_sharing_runs_inside_team_referral():
+def test_sharing_runs_inside_referral():
     topics = TOPICS.read_text().split()
     services = yaml.safe_load(COMPOSE.read_text())["services"]
     assert not [name for name in services if "sharing" in name]
-    assert "UPSTREAM_SHARING_ADDR" not in _env_of(services["team-gateway"])
+    assert "UPSTREAM_SHARING_ADDR" not in _env_of(services["gateway"])
     assert "identity.events.sharing.dlq" not in topics
     assert "identity.events.referral.dlq" in topics
 
 
 REQUIRED_UPSTREAMS = {
-    "team-domain": ["UPSTREAM_AUDIT_ADDR", "UPSTREAM_AI_ADDR"],
-    "team-engagement": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR"],
-    "team-identity": ["UPSTREAM_AUDIT_ADDR"],
-    "team-notification": ["UPSTREAM_DOMAIN_ADDR", "UPSTREAM_IDENTITY_ADDR"],
+    "listing": ["UPSTREAM_AUDIT_ADDR", "UPSTREAM_AI_ADDR"],
+    "engagement": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR"],
+    "identity": ["UPSTREAM_AUDIT_ADDR"],
+    "notification": ["UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR"],
     "order": [
-        "UPSTREAM_DOMAIN_ADDR",
+        "UPSTREAM_LISTING_ADDR",
         "UPSTREAM_IDENTITY_ADDR",
         "UPSTREAM_PROMOTION_ADDR",
         "UPSTREAM_AUDIT_ADDR",
     ],
-    "team-payment": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR"],
-    "team-promotion": ["UPSTREAM_DOMAIN_ADDR", "UPSTREAM_AUDIT_ADDR"],
-    "team-verification": ["UPSTREAM_AUDIT_ADDR"],
-    "team-search-indexer": ["UPSTREAM_AI_ADDR"],
+    "payment": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR"],
+    "promotion": ["UPSTREAM_LISTING_ADDR", "UPSTREAM_AUDIT_ADDR"],
+    "verification": ["UPSTREAM_AUDIT_ADDR"],
+    "search-indexer": ["UPSTREAM_AI_ADDR"],
 }
 GO_SERVICES = [
-    "team-chat",
-    "team-verification",
-    "team-search",
-    "team-search-indexer",
+    "chat",
+    "verification",
+    "search",
+    "search-indexer",
     "audit",
-    "team-notification",
-    "team-promotion",
-    "team-payment",
-    "team-engagement",
-    "team-domain",
+    "notification",
+    "promotion",
+    "payment",
+    "engagement",
+    "listing",
     "order",
-    "team-identity",
-    "team-referral",
-    "team-gateway",
-    "team-analytics",
+    "identity",
+    "referral",
+    "gateway",
+    "analytics",
     "ga4-relay",
 ]
 
@@ -119,15 +119,15 @@ def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_enable_
 
 
 def test_a_migrate_service_runs_the_service_image_chat_uses_explicit_server_entrypoint_command():
-    mig = _all()["team-chat-migrate"]
-    assert mig["image"] == "team-chat:local"
+    mig = _all()["chat-migrate"]
+    assert mig["image"] == "agora-chat:local"
     assert mig["command"] == ["/server", "migrate", "up"]
 
 
 def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_local_timing_overrides():
     services = _all()
-    assert _env_of(services["team-engagement"])["OUTBOX_POLL_INTERVAL"] == "500ms"
-    for name in ("team-chat", "team-engagement", "order"):
+    assert _env_of(services["engagement"])["OUTBOX_POLL_INTERVAL"] == "500ms"
+    for name in ("chat", "engagement", "order"):
         assert "OUTBOX_CLAIM_LOCK_SECONDS" not in _env_of(services[name]), name
 
 

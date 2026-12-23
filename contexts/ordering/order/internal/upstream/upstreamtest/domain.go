@@ -13,7 +13,7 @@ import (
 	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
-// Reservation states, mirroring team-domain's reservations.status.
+// Reservation states, mirroring the listing service's reservations.status.
 const (
 	StateActive    = "active"
 	StateCommitted = "committed"
@@ -26,12 +26,12 @@ type reservation struct {
 	state string
 }
 
-// Domain is an in-memory model of team-domain's stock RPCs with the reservation
+// Domain is an in-memory model of the listing service's stock RPCs with the reservation
 // lifecycle of change port-order-inventory-correctness:
 //
 //   - ReserveStock: empty id -> INVALID_ARGUMENT; an existing active/committed id is
 //     a successful no-op; a released id -> FAILED_PRECONDITION (stock unchanged);
-//     short stock -> Success=false with no error (what team-domain answers).
+//     short stock -> Success=false with no error (what the listing service answers).
 //   - CommitReservation: active -> committed; committed -> OK; released ->
 //     FAILED_PRECONDITION; unknown -> NOT_FOUND; empty -> INVALID_ARGUMENT.
 //   - ReleaseStock: keyed on reservation_id only; restores the STORED quantity once
@@ -51,7 +51,7 @@ type Domain struct {
 	CommitErr  func(id string) error
 	ReleaseErr func(id string) error
 	// ReleaseHang makes ReleaseStock block until its context is done, like a
-	// gRPC call to a stopped team-domain, then fail with DeadlineExceeded.
+	// gRPC call to a stopped listing service, then fail with DeadlineExceeded.
 	ReleaseHang bool
 
 	Calls struct {
@@ -108,7 +108,7 @@ func (d *Domain) Reservations() int {
 	return len(d.reservations)
 }
 
-// Sweep is team-domain's TTL sweep: every active reservation is released and its
+// Sweep is the listing service's TTL sweep: every active reservation is released and its
 // stock restored. It returns how many were released.
 func (d *Domain) Sweep() int {
 	d.mu.Lock()

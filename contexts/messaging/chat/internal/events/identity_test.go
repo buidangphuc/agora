@@ -253,7 +253,7 @@ func TestIdentityTransientStoreFailureIsDeadLetteredWithinTheRetryBudget(t *test
 	}
 	st := &fakeEraser{err: errors.New("store unavailable")}
 	dlq := testkit.NewRecorder()
-	client, err := events.NewIdentityClient(config.Kafka{Brokers: brokers}, "team-chat-erasure-budget-test", topic)
+	client, err := events.NewIdentityClient(config.Kafka{Brokers: brokers}, "chat.erasure-budget-test", topic)
 	if err != nil {
 		t.Fatalf("consumer client: %v", err)
 	}

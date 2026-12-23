@@ -7,14 +7,14 @@ bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
 ```
 Web + WAP (browser) ─▶ team-frontend (Next.js SSR) ─┐
-                                                     ├─▶ team-gateway (Go) ─gRPC─▶ services
+                                                     ├─▶ gateway (Go) ─gRPC─▶ services
 Native App ──────────────────────────────────────── ┘        (edge)               (Python/JVM)
 ```
 
 ## The 3 rules (do not break)
 
 **Rule 1 — Frontend/BFF only talks to the Gateway.**
-The Next.js/BFF layer calls **only** `team-gateway`, never a service directly.
+The Next.js/BFF layer calls **only** `gateway`, never a service directly.
 It holds no business logic — shaping for the UI, nothing more.
 
 **Rule 2 — Gateway routes and orchestrates; it holds no business logic.**
@@ -53,8 +53,8 @@ Not everything is a synchronous gRPC call. Kafka is the only broker (ADR-0002):
 
 This enables **CQRS read-models** (ADR-0005): a service owns the write-model
 (source of truth in its DB) and emits events; a *different* service consumes them
-to maintain a derived, rebuildable read-model. First instance: `team-domain` writes
-listings → `team-search` indexes them into OpenSearch for buyer search. A read-model
+to maintain a derived, rebuildable read-model. First instance: `listing` writes
+listings → `search` indexes them into OpenSearch for buyer search. A read-model
 is rebuilt by replaying its topic, so it holds nothing the events don't carry.
 
 ## Consistency hardening at the purchase seam
@@ -69,13 +69,13 @@ order/domain/payment seam (SA review criticals):
   caller-supplied `reservation_id` (retries never double-decrement), and reservations
   carry a TTL swept back to available stock if a checkout crashes.
 - **Payment↔order event integration** (`ADR/0009`): settle is event-carried —
-  team-payment emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
+  `payment` emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
   transactional outbox; `order` consumes it idempotently to reach PAID (no
   fire-and-forget RPC dual-write). Consumers commit offsets only after the handler
   succeeds, retrying then routing poison records to `<topic>.dlq`; read-model docs
   carry a monotonic `version` guard.
 - **Service zero-trust** (`ADR/0010`): an interim gitops NetworkPolicy restricts each
-  service's gRPC port to team-gateway (+ required intra-namespace peers), closing the
+  service's gRPC port to `gateway` (+ required intra-namespace peers), closing the
   forge-a-principal path at the network layer while mTLS is scheduled.
 
 ## Contract is the source of truth

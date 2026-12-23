@@ -12,10 +12,10 @@ resources:
     memory: 256Mi
 env:
   GRPC_PORT: "50055"
-  UPSTREAM_PROMOTION_ADDR: "team-promotion:50061"
+  UPSTREAM_PROMOTION_ADDR: "promotion:50061"
   FLIPT_ADDR: "flipt:9000"
-  UPSTREAM_DOMAIN_ADDR: "team-domain:50051"
-  UPSTREAM_IDENTITY_ADDR: "team-identity:50053"
+  UPSTREAM_LISTING_ADDR: "listing:50051"
+  UPSTREAM_IDENTITY_ADDR: "identity:50053"
   # audit sink: audited admin mutations fail closed (Unavailable) when unset.
   UPSTREAM_AUDIT_ADDR: "audit:50066"
 probes:
@@ -25,4 +25,4 @@ migrate:
 secrets:
   enabled: true
 networkPolicy:
-  allowFrom: [team-gateway, team-payment, team-engagement, team-promotion, team-identity]
+  allowFrom: [gateway, payment, engagement, promotion, identity]

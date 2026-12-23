@@ -28,7 +28,7 @@ func TestSharedMakeAndLintAreReferenced(t *testing.T) {
 				return filepath.SkipDir
 			}
 			if !info.IsDir() && info.Name() == name {
-				t.Errorf("%s must not exist under team-chat", p)
+				t.Errorf("%s must not exist under chat", p)
 			}
 			return nil
 		})

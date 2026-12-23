@@ -21,9 +21,9 @@ PROTO_FILE = "platform/identity/v1/identity.proto"
 Principal = tuple[str, str, str]
 
 SERVICE_PRINCIPALS: dict[str, Principal] = {
-    "service-team-eval": ("service-team-eval", "service", "consent.read"),
+    "service-eval": ("service-eval", "service", "consent.read"),
     "service-team-ai": ("service-team-ai", "service", "eval.run"),
-    "service-team-notification": ("service-team-notification", "service", "notification.send"),
+    "service-notification": ("service-notification", "service", "notification.send"),
 }
 
 
@@ -35,7 +35,7 @@ def proto_dir() -> Path:
 
 
 def identity_addr() -> str:
-    return os.getenv("IDENTITY_ADDR", "team-identity-svc:50053")
+    return os.getenv("IDENTITY_ADDR", "identity:50053")
 
 
 def _snake(grpc_code: str) -> str:

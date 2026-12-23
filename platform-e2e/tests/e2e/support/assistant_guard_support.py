@@ -122,7 +122,7 @@ _listing_word: dict[str, str] = {}
 def publish_screened(world: World, label: str, title: str, timeout_s: float = 150) -> None:
     """Publish until the content screen lets the listing through.
 
-    team-domain sends a listing to review while team-ai is unreachable, and its gRPC channel keeps
+    listing sends a listing to review while team-ai is unreachable, and its gRPC channel keeps
     failing for a while after the restart these scenarios trigger.
     """
     deadline = time.monotonic() + timeout_s

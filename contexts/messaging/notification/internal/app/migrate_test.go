@@ -190,7 +190,7 @@ func TestBootBinaryDoesNotMigrate(t *testing.T) {
 	cmd.Env = append(os.Environ(),
 		"ENV=local", "DATABASE_URL="+url, "KAFKA_BROKERS="+deadBroker,
 		"GRPC_HOST=127.0.0.1", "GRPC_PORT="+strconv.Itoa(port), "LOG_LEVEL=error", "OTEL_ENABLED=false",
-		"UPSTREAM_DOMAIN_ADDR=127.0.0.1:1", "UPSTREAM_IDENTITY_ADDR=127.0.0.1:1",
+		"UPSTREAM_LISTING_ADDR=127.0.0.1:1", "UPSTREAM_IDENTITY_ADDR=127.0.0.1:1",
 	)
 	if err := cmd.Start(); err != nil {
 		cancel()

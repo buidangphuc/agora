@@ -14,7 +14,7 @@ export default async function VouchersPage(props: {
   searchParams: Promise<{ type?: string | string[] }>;
 }) {
   const searchParams = await props.searchParams;
-  // Real vouchers from team-promotion via the gateway (server-only). Empty on
+  // Real vouchers from the promotion service via the gateway (server-only). Empty on
   // any outage so the page still renders.
   const [vouchers, mine] = await Promise.all([
     listVouchers(),

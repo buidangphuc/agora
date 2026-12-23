@@ -1,7 +1,7 @@
 /**
  * Server-side engagement calls (favorites + views/stats + wishlist collections)
  * through the gateway (ARCHITECTURE Rule 1). No business logic here — this module
- * only forwards to team-engagement and maps proto → plain view types.
+ * only forwards to engagement and maps proto → plain view types.
  */
 import "server-only";
 
@@ -262,7 +262,7 @@ export async function listFollowedSellers(): Promise<FollowedSeller[]> {
 }
 
 // ── Loyalty / daily check-in ────────────────────────────────────────────────
-// team-engagement owns the streak/coin ledger; this module just forwards.
+// the engagement service owns the streak/coin ledger; this module just forwards.
 
 export interface ViewLoyalty {
   streak: number;

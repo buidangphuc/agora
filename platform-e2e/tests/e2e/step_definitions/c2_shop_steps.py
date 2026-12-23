@@ -84,7 +84,7 @@ def pdp_shop_header(world: World, name: str) -> None:
 
 
 # ── Lookup failure (destructive) ─────────────────────────────────────────
-@when("team-domain is stopped so the batch lookup fails")
+@when("listing is stopped so the batch lookup fails")
 def stop_domain(world: World) -> None:
     name = oic.domain_container()
     restore = stop_container(name)

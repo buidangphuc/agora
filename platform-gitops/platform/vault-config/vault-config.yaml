@@ -27,7 +27,7 @@ metadata:
   name: vault-config-script
   namespace: vault
 data:
-  SERVICES: "team-gateway team-identity team-domain team-search team-engagement order team-payment team-chat team-notification team-promotion team-ai audit team-referral team-verification team-analytics ga4-relay mlflow platform-finetune"
+  SERVICES: "gateway identity listing search engagement order payment chat notification promotion team-ai audit referral verification analytics ga4-relay mlflow platform-finetune"
   config.sh: |
     #!/bin/sh
     set -e
@@ -36,7 +36,7 @@ data:
     vault auth enable kubernetes 2>/dev/null || true
     vault write auth/kubernetes/config kubernetes_host="https://kubernetes.default.svc" >/dev/null
     vault secrets enable -path=svc kv-v2 2>/dev/null || true
-    # RS256 issuer key (ADR-0006): only team-identity signs, so only it reads this.
+    # RS256 issuer key (ADR-0006): only identity signs, so only it reads this.
     # The PRIVATE key + kid live here; the gateway needs NO secret (it fetches the
     # public key from identity's JWKS). Dev keypair — regenerate for real envs.
     cat > /tmp/jwt_private_key.pem <<'PEM'
@@ -109,11 +109,11 @@ data:
           log_key="$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n')"
         fi
         storage_user=""
-        if [ "$svc" = "team-verification" ]; then
+        if [ "$svc" = "verification" ]; then
           storage_user="minioadmin"
         fi
         refresh_key=""
-        if [ "$svc" = "team-identity" ]; then
+        if [ "$svc" = "identity" ]; then
           refresh_key="$(vault kv get -field=REFRESH_TOKEN_HMAC_SECRET "svc/${svc}/config" 2>/dev/null || true)"
           if [ -z "$refresh_key" ]; then
             refresh_key="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
@@ -130,10 +130,10 @@ data:
           KAFKA_BROKERS="redpanda.marketplace.svc:9092" KAFKA_BROKER="redpanda.marketplace.svc:9092" >/dev/null
       fi
       # policy: read ONLY its own path. The RS256 signing key at shared/jwt is
-      # readable by team-identity ALONE (ADR-0006) — the edge/gateway and every
+      # readable by identity ALONE (ADR-0006) — the edge/gateway and every
       # other service no longer hold any JWT secret.
       printf 'path "svc/data/%s/*" { capabilities = ["read"] }\n' "$svc" > /tmp/p.hcl
-      if [ "$svc" = "team-identity" ]; then
+      if [ "$svc" = "identity" ]; then
         printf 'path "svc/data/shared/jwt" { capabilities = ["read"] }\n' >> /tmp/p.hcl
       fi
       if [ "$svc" = "platform-finetune" ]; then

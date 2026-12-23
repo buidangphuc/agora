@@ -1,5 +1,5 @@
 @order
-Feature: team-referral deletes a user's referral identity on UserErased
+Feature: referral deletes a user's referral identity on UserErased
   A UserErased event on identity.events deletes the inviter's code, account and first-order rows
   and keeps the reward ledger. A deleted code no longer attributes a new registration.
   (change commerce-user-erasure)

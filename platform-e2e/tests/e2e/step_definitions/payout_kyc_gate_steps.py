@@ -3,7 +3,7 @@
 Built on the payment-ledger steps (`plp_steps`: actors, aged credits, payout calls, generic call
 assertions) and the payout-scope steps. Verification state is driven only through the real KYC
 RPCs (`flows.kyc_flow`); the scenario owns it, so automatic verification of the shared payout
-helpers is switched off (`manual_kyc`). team-verification is stopped and started with docker.
+helpers is switched off (`manual_kyc`). verification is stopped and started with docker.
 """
 
 from __future__ import annotations
@@ -32,8 +32,8 @@ def _manual(plp) -> None:
 def kyc_gate_cleanup(plp):
     yield
     if plp.data.pop("verification_stopped", None):
-        stack.docker("start", stack.container_name("team-verification"), check=False)
-        stack.wait_settled("team-verification")
+        stack.docker("start", stack.container_name("verification"), check=False)
+        stack.wait_settled("verification")
 
 
 # ── verification state of the scenario's seller ──────────────────────────
@@ -49,10 +49,10 @@ def seller_never_submitted(plp):
     assert k.status_of(_seller(plp).token) == k.NOT_SUBMITTED
 
 
-# ── team-verification outage ─────────────────────────────────────────────
-@any_step("team-verification is stopped")
+# ── the verification service outage ─────────────────────────────────────────────
+@any_step("verification is stopped")
 def verification_stopped(plp, kyc_gate_cleanup):
-    stack.docker("stop", stack.container_name("team-verification"))
+    stack.docker("stop", stack.container_name("verification"))
     plp.data["verification_stopped"] = True
 
 
@@ -76,7 +76,7 @@ def seller_status_is(plp, status):
 
 
 # ── configuration ────────────────────────────────────────────────────────
-@when("team-payment is started with UPSTREAM_VERIFICATION_ADDR unset and then blank")
+@when("payment is started with UPSTREAM_VERIFICATION_ADDR unset and then blank")
 def start_without_address(plp):
     plp.data["startups"] = [
         (mode, *stack.run_payment_with_env(env))

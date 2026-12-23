@@ -3,7 +3,7 @@
 Everything goes through the public edge (Connect JSON) with real, distinct users: one seller per
 scenario, distinct buyers for A-vs-B. The facts the order service emits are read off `order.events`
 with a Kafka consumer that scans to the end of the topic (bytes kept verbatim); what
-team-payment applied is read from `GetPayment` and the seller's ledger (the reference of a row
+payment applied is read from `GetPayment` and the seller's ledger (the reference of a row
 is not on the wire, so it is read with psql). Absence assertions follow a tail scan, never a
 bare sleep. It reuses the plp_* helpers (one-seller listings, payment waits, ledger reads).
 """
@@ -158,7 +158,7 @@ def wait_refunded(
     while time.monotonic() < deadline:
         try:
             tx = p.payment_of(w, actor, order_id)
-        except (AssertionError, httpx.HTTPError):  # team-payment restarting
+        except (AssertionError, httpx.HTTPError):  # the payment service restarting
             tx = {}
         if tx.get("status") == status and refunded_of(tx) == amount:
             return tx

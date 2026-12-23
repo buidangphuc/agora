@@ -7,7 +7,7 @@ from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, local_services, of_
 
 WORKSPACE = ROOT.parent
 REG = "localhost:5001"
-RAW_APPS = ("recsys", "featurestore", "team-analytics", "search-indexer", "modelserve")
+RAW_APPS = ("recsys", "featurestore", "analytics", "search-indexer", "modelserve")
 KNOWN_UNPUSHED = {"platform-forecast"}
 COMPOSE_FILES = ("docker-compose.services.yaml", "docker-compose.yaml", "platform-core/infra/docker-compose.yaml")
 

@@ -81,8 +81,8 @@ func (s Storage) ResolveFor(rt sdkconfig.Runtime) error {
 
 type Events struct {
 	IdentityTopic    string `env:"KAFKA_IDENTITY_TOPIC" default:"identity.events"`
-	IdentityDLQTopic string `env:"KAFKA_IDENTITY_DLQ_TOPIC" default:"identity.events.team-verification.dlq"`
-	IdentityGroup    string `env:"KAFKA_IDENTITY_GROUP" default:"team-verification-identity"`
+	IdentityDLQTopic string `env:"KAFKA_IDENTITY_DLQ_TOPIC" default:"identity.events.verification.dlq"`
+	IdentityGroup    string `env:"KAFKA_IDENTITY_GROUP" default:"verification.identity"`
 }
 
 type Settings struct {

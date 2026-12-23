@@ -47,7 +47,7 @@ func TestFollowups_DeletedStatusDocumented(t *testing.T) {
 		t.Fatal("LISTING_STATUS_DELETED missing")
 	}
 	tcCheck(t, "LISTING_STATUS_DELETED", tcComment(fd, v),
-		"read models", "hard-deleted listing", "team-domain never returns it")
+		"read models", "hard-deleted listing", "listing never returns it")
 }
 
 func TestFollowups_OldSchemaParsesDeleted(t *testing.T) {

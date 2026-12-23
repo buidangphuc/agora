@@ -1,4 +1,4 @@
-# team-chat
+# chat
 
 Go gRPC service for the **Chat** bounded context: 1:1 buyer-to-seller conversation threads tied
 to a listing, messages (text, listing card, quick reply), per-party unread counters,
@@ -18,7 +18,7 @@ interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are
 
 | RPC | Authorization rule |
 |---|---|
-| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner team-domain reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable domain is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. The thread title is the hard-coded string "Sản phẩm" with an empty image. |
+| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner `listing` reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable domain is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. The thread title is the hard-coded string "Sản phẩm" with an empty image. |
 | `ListThreads` | Any authenticated user; returns only threads where the caller is buyer or seller. |
 | `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). |
 | `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); `payload` is not capped here (the edge bounds the request). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
@@ -30,7 +30,7 @@ interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are
 Paging: the service clamps `page_size` to 1..100 (default 20 for `ListThreads`, 50 for messages
 and search); `next_cursor` is the next page number as a string.
 
-Consumes: `platform.listing.v1.ListingService/GetListing` from team-domain (`UPSTREAM_DOMAIN_ADDR`),
+Consumes: `platform.listing.v1.ListingService/GetListing` from `listing` (`UPSTREAM_LISTING_ADDR`),
 only in `GetOrCreateThread`, forwarding the caller's principal with the SDK's fixed 2 s timeout.
 The client connects lazily and is not a readiness check: a domain outage fails only thread
 creation. Threads stored before the owner check (some with an empty `listing_id`) stay readable
@@ -41,7 +41,7 @@ and writable by their participants.
 | Direction | Topic | Type | Key | Notes |
 |---|---|---|---|---|
 | Produces | `KAFKA_CHAT_TOPIC` (default `chat.events`) | `platform.chat.v1.ChatMessage` inside `platform.events.v1.EventEnvelope` | `thread_id` | One per stored message. The payload also carries `recipient_id` (the other participant) and `seller_id`, populated only on events. |
-| Consumes | `IDENTITY_EVENTS_TOPIC` (default `identity.events`), group `KAFKA_ERASURE_CONSUMER_GROUP` (default `team-chat-erasure`) | `platform.identity.v1.UserErased` | user id | Other types are skipped. Replaces the user's sent message text and sender name with fixed placeholders, clears `payload` and the thread preview where the user sent the last message, in one transaction; idempotent. A malformed record goes to `<topic>.chat.dlq`, and so does a record that keeps failing for 25 s (one record per poll) (`internal/events/identity.go`, `internal/store/erase_pg.go`). |
+| Consumes | `IDENTITY_EVENTS_TOPIC` (default `identity.events`), group `KAFKA_ERASURE_CONSUMER_GROUP` (default `chat.erasure`) | `platform.identity.v1.UserErased` | user id | Other types are skipped. Replaces the user's sent message text and sender name with fixed placeholders, clears `payload` and the thread preview where the user sent the last message, in one transaction; idempotent. A malformed record goes to `<topic>.chat.dlq`, and so does a record that keeps failing for 25 s (one record per poll) (`internal/events/identity.go`, `internal/store/erase_pg.go`). |
 
 How it is published (ADR-0002, outbox pattern as in ADR-0009):
 
@@ -61,7 +61,7 @@ is `thread_id` and claimed rows come back oldest-first.
 
 The relayer is the go-sdk outbox relayer and always runs with the server; rows are written by `Store.EnqueueTx` in the message transaction.
 
-Known consumer: `team-notification` (group `team-notification.chat`, dead-letter topic
+Known consumer: `notification` (group `notification.chat`, dead-letter topic
 `chat.events.dlq`), which creates a CHAT notification for the recipient.
 
 ## 3. Data
@@ -80,7 +80,7 @@ one initial migration, `internal/store/migrations/0001_init.up.sql` (with a `.do
 
 The binary embeds the migrations: `server migrate up` (reads `DATABASE_URL`) applies them and
 exits non-zero on failure or a dirty state. Deploy order: run `server migrate up` (compose
-`team-chat-migrate`) first, then start the new `server`. `app.Run` never migrates and fails
+`chat-migrate`) first, then start the new `server`. `app.Run` never migrates and fails
 boot when Postgres is unreachable.
 
 ## 4. Configuration
@@ -94,11 +94,11 @@ Loaded by the go-sdk config (`internal/config/config.go`); `.env.example` mirror
 | `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY` | Graceful shutdown timings |
 | `ENV`, `LOG_LEVEL`, `LOG_JSON` | Runtime and logging |
 | `DATABASE_URL`, `DB_MAX_CONNS` | Postgres (`chat_db`) |
-| `UPSTREAM_DOMAIN_ADDR` | team-domain gRPC address (required, no default) |
+| `UPSTREAM_LISTING_ADDR` | `listing` gRPC address (required, no default) |
 | `KAFKA_BROKERS` | Comma-separated seeds |
 | `KAFKA_CHAT_TOPIC` | Event topic, default `chat.events` |
 | `IDENTITY_EVENTS_TOPIC` | Erasure source topic, default `identity.events` |
-| `KAFKA_ERASURE_CONSUMER_GROUP` | Erasure consumer group, default `team-chat-erasure` |
+| `KAFKA_ERASURE_CONSUMER_GROUP` | Erasure consumer group, default `chat.erasure` |
 | `LOG_KEY_FP_SECRET` | HMAC secret for `key_fp` log fields of the erasure consumer |
 | `OUTBOX_POLL_INTERVAL`, `OUTBOX_BATCH_SIZE`, `OUTBOX_CLAIM_LOCK` | Relayer tuning |
 | `OTEL_ENABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | Tracing |
@@ -107,15 +107,15 @@ Startup fails if Postgres is unreachable.
 
 ## 5. Run locally
 
-Root compose, from the repo root. `team-chat` depends on `team-chat-migrate` and
+Root compose, from the repo root. `chat` depends on `chat-migrate` and
 `redpanda-init` (which creates `chat.events` and `chat.events.dlq`), so the shared `postgres`
 and `redpanda` services must be available from the compose files:
 
 ```bash
-docker compose up -d --build team-chat
+docker compose up -d --build chat
 ```
 
-Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `UPSTREAM_DOMAIN_ADDR` and `ENV`.
+Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `UPSTREAM_LISTING_ADDR` and `ENV`.
 
 Standalone: run `server migrate up` against a reachable `chat_db`, copy `.env.example` to `.env` and
 export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go and buf are
@@ -168,9 +168,9 @@ lint command is defined here.
 - `ListQuickReplies` lets any authenticated user read any seller's templates (intended so
   buyers can fetch them). `SendMessage` does not validate `payload` or `listing_id` for rich
   message types.
-- Live chat push is not wired end to end. `team-gateway` has an SSE broker with a
+- Live chat push is not wired end to end. `gateway` has an SSE broker with a
   `chat:{thread}` room, but it does not consume `chat.events` and nothing publishes into that
-  room; only `team-notification` consumes the topic.
+  room; only `notification` consumes the topic.
 - Parked (`failed`) outbox rows have no tooling or alert; recovery is manual SQL.
 - `StreamChat` is an unimplemented seed RPC in this service.
 

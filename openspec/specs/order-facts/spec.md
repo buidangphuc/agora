@@ -1,7 +1,7 @@
 # order-facts Specification
 
 ## Purpose
-Defines how paid orders reach analytics: `order` publishes settlement events through an outbox, team-analytics ingests them into order_facts (with the buyer), and revenue figures are aggregated from those facts.
+Defines how paid orders reach analytics: `order` publishes settlement events through an outbox, `analytics` ingests them into order_facts (with the buyer), and revenue figures are aggregated from those facts.
 
 ## Requirements
 
@@ -25,11 +25,11 @@ A background relayer in `order` MUST read pending outbox events, produce them to
 - **VERIFIED BY**: `contexts/ordering/order/internal/events/relayer_test.go` `TestRelayerPublishesWithinPollInterval`
 
 ### Requirement: Analytics Ingestion into order_facts
-`team-analytics` MUST consume `order.events`, unpack line items, and append them into the columnar `order_facts` warehouse table with deduplication support.
+`analytics` MUST consume `order.events`, unpack line items, and append them into the columnar `order_facts` warehouse table with deduplication support.
 
 #### Scenario: Consuming an order paid event appends rows to order_facts
 - Given an `OrderPaidEvent` on Kafka topic `order.events` with multiple line items
-- When `team-analytics` processes the message
+- When `analytics` processes the message
 - Then one row per line item is inserted into `order_facts` with matching `seller_id`, `listing_id`, `quantity`, and `unit_price`
 
 ### Requirement: Real Revenue Aggregation from order_facts

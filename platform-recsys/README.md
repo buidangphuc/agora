@@ -222,7 +222,7 @@ stays for the nearline and two-tower helpers.
 **Primary (root compose)**, from the workspace root:
 
 ```bash
-docker compose up -d --build        # stack incl. qdrant, redis, team-analytics
+docker compose up -d --build        # stack incl. qdrant, redis, analytics
 # build the dataset first (platform-featurestore `dataset` command), then:
 docker compose --profile jobs run --rm platform-recsys
 ```

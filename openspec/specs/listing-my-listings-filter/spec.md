@@ -10,7 +10,7 @@ Defines how `ListingService.ListMyListings` filters a seller's listings by statu
 `ListingService.ListMyListings` SHALL return only the caller's own listings whose status is one of
 `ListMyListingsRequest.statuses` when that list is non-empty, and every own listing when it is empty. The owner SHALL
 come from the principal and the caller SHALL hold the `listing.write` scope. `LISTING_STATUS_UNSPECIFIED` in the list
-SHALL be rejected with INVALID_ARGUMENT. `LISTING_STATUS_DELETED` SHALL match no row because team-domain never
+SHALL be rejected with INVALID_ARGUMENT. `LISTING_STATUS_DELETED` SHALL match no row because `listing` never
 stores it.
 
 #### Scenario: A single status returns only that status
@@ -100,7 +100,7 @@ The `query` value SHALL NOT appear in any log line.
 #### Scenario: The query text is not logged
 
 - **WHEN** a seller calls `ListMyListings` with `query = "secret-needle-title"`
-- **THEN** no log line of `team-domain-svc` for that call contains "secret-needle-title"
+- **THEN** no log line of `listing` for that call contains "secret-needle-title"
 - **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/listing_filter_test.go` `TestListMyListingsFilterQueryNotLogged`
 
 ### Requirement: Filtered pages are cursor-paged and counted

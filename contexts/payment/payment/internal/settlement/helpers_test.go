@@ -96,7 +96,7 @@ type loop struct {
 
 func newTopic() (topic, group string) {
 	n := seq.Add(1)
-	return fmt.Sprintf("order.events.t%d", n), fmt.Sprintf("team-payment.settlement.t%d", n)
+	return fmt.Sprintf("order.events.t%d", n), fmt.Sprintf("payment.settlement.t%d", n)
 }
 
 func produce(t *testing.T, brokers, topic string, recs ...rec) {

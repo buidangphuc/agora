@@ -59,7 +59,7 @@ func TestOrderClientUsesServicePrincipal(t *testing.T) {
 		t.Fatalf("want 1 call, got %d", len(rec.mds))
 	}
 	want := map[string]string{
-		"x-principal-id":     "service-team-payment",
+		"x-principal-id":     "service-payment",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "order.read",
 	}

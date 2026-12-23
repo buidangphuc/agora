@@ -11,5 +11,5 @@ probes:
   periodSeconds: 10
   failureThreshold: 3
 images:
-  team-gateway: 01a53993082a
+  gateway: 01a53993082a
   team-frontend: 01a53993082a

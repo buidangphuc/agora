@@ -15,7 +15,7 @@ import (
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
-// fakePromotion models team-promotion's VoucherService. ValidateAndReserve is
+// fakePromotion models the promotion service's VoucherService. ValidateAndReserve is
 // idempotent on reservation_id (mirrors the contract): each unique id is one quota
 // decrement. It records the ids it committed/released so a test can assert the
 // hold was resolved exactly once.

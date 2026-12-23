@@ -2,7 +2,7 @@
 (change add-tag-classifier-filter-enrichment, search read-model side).
 
 Black box through the gateway (Connect JSON) and the storefront. Listings are created by a real
-seller with variants; team-search's indexer classifies them through team-ai (tag classifier) and
+seller with variants; search's indexer classifies them through team-ai (tag classifier) and
 the answers are observed only through `SearchListings` filters/facets and the /search page.
 Classification is part of the async indexing path, so every observation is a bounded poll and an
 absence is asserted only after a positive control proved the listing is indexed with its tags.

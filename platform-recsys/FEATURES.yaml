@@ -1114,7 +1114,7 @@ features:
     priority: P1
     summary: "Denied buyer is served popular recommendations"
     entry_route: "/"
-    services: [platform-recsys, team-ai, team-gateway]
+    services: [platform-recsys, team-ai, gateway]
     preconditions:
       login: buyer
     acceptance:
@@ -1170,7 +1170,7 @@ features:
     priority: P1
     summary: "Exported file has consent and context columns"
     entry_route: "/"
-    services: [platform-recsys, team-analytics, team-gateway]
+    services: [platform-recsys, analytics, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -1396,7 +1396,7 @@ features:
     priority: P2
     summary: "Unmatched event has empty session context"
     entry_route: "/"
-    services: [platform-recsys, team-analytics]
+    services: [platform-recsys, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1411,7 +1411,7 @@ features:
     priority: P2
     summary: "Failed export keeps the previous file"
     entry_route: "/"
-    services: [platform-recsys, team-analytics]
+    services: [platform-recsys, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -1426,7 +1426,7 @@ features:
     priority: P2
     summary: "Export never reads GA4 as an interaction source"
     entry_route: "/"
-    services: [platform-recsys, team-analytics]
+    services: [platform-recsys, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -2767,7 +2767,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: Contract is visible end to end"
     entry_route: /
-    services: [platform-recsys, team-gateway, team-ai]
+    services: [platform-recsys, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2784,7 +2784,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: Payload without visible is not eligible"
     entry_route: /
-    services: [platform-recsys, team-gateway, team-ai]
+    services: [platform-recsys, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2805,7 +2805,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-publish-requires-attributes: A refused run keeps serving the previous generation"
     entry_route: /
-    services: [platform-recsys, team-gateway, team-ai]
+    services: [platform-recsys, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:
@@ -2999,7 +2999,7 @@ features:
     priority: P1
     summary: "A deleted listing is not recommended end to end"
     entry_route: "/"
-    services: [platform-recsys, team-gateway, team-ai]
+    services: [platform-recsys, gateway, team-ai]
     preconditions:
       login: buyer
     acceptance:

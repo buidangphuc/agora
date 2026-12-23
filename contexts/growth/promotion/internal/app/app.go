@@ -34,7 +34,7 @@ import (
 )
 
 const (
-	serviceName        = "team-promotion"
+	serviceName        = "promotion"
 	outboxTable        = "promotion_outbox"
 	publishedRetention = 7 * 24 * time.Hour
 	purgeInterval      = time.Hour
@@ -45,9 +45,9 @@ const (
 	consumeRetryBudget = 25 * time.Second
 	identityTopic      = "identity.events"
 	referralTopic      = "referral.events"
-	identityGroup      = "team-promotion-identity"
-	erasureGroup       = "team-promotion.erasure"
-	referralGroup      = "team-promotion-referral"
+	identityGroup      = "promotion.identity"
+	erasureGroup       = "promotion.erasure"
+	referralGroup      = "promotion.referral"
 	identityDLQTopic   = "identity.events.promotion.dlq"
 	referralDLQTopic   = "referral.events.promotion.dlq"
 	closeGrace         = 2 * time.Second

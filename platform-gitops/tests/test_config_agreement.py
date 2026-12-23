@@ -123,14 +123,14 @@ def cluster_keys(svc):
 
 class Settings(unittest.TestCase):
     def test_the_scan_finds_the_known_required_keys(self):
-        self.assertLessEqual({"UPSTREAM_EVAL_ADDR", "JWKS_URL", "GRPC_PORT", "ENV"}, required_keys("team-gateway"))
+        self.assertLessEqual({"UPSTREAM_EVAL_ADDR", "JWKS_URL", "GRPC_PORT", "ENV"}, required_keys("gateway"))
         self.assertLessEqual({"SELLER_TERMS_VERSIONS", "LEGAL_TERMS_VERSIONS", "PRIVACY_POLICY_VERSIONS",
-                              "REFRESH_TOKEN_HMAC_SECRET", "UPSTREAM_PAYMENT_ADDR"}, required_keys("team-identity"))
+                              "REFRESH_TOKEN_HMAC_SECRET", "UPSTREAM_PAYMENT_ADDR"}, required_keys("identity"))
         self.assertLessEqual({"STORAGE_ENDPOINT", "STORAGE_ACCESS_KEY", "DATABASE_URL"},
-                             required_keys("team-verification"))
-        self.assertIn("UPSTREAM_VERIFICATION_ADDR", required_keys("team-payment"))
-        self.assertIn("STORAGE_SECRET_KEY", vault_keys("team-verification"))
-        self.assertNotIn("STORAGE_SECRET_KEY", vault_keys("team-payment"))
+                             required_keys("verification"))
+        self.assertIn("UPSTREAM_VERIFICATION_ADDR", required_keys("payment"))
+        self.assertIn("STORAGE_SECRET_KEY", vault_keys("verification"))
+        self.assertNotIn("STORAGE_SECRET_KEY", vault_keys("payment"))
 
     def test_every_required_and_compose_key_reaches_the_cluster_or_is_local_only(self):
         excused = local_only()

@@ -29,7 +29,7 @@ func TestErasureReadmeDocumentsConsumer(t *testing.T) {
 	// PRO-1, PRO-3, PRO-5, PRO-9: Events section documents the UserErased consumer
 	ev := readmeSection(t, "Events")
 	for _, want := range []string{
-		"identity.events", "platform.identity.v1.UserErased", "team-promotion.erasure",
+		"identity.events", "platform.identity.v1.UserErased", "promotion.erasure",
 		"identity.events.promotion.dlq", "deactivated_at", "new_user_voucher_state", "owner_user_id",
 	} {
 		if !strings.Contains(ev, want) {

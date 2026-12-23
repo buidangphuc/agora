@@ -51,18 +51,18 @@ def main():
         if not deps:
             deps.append("- none declared beyond the cluster itself")
         alerts = []
-        if name == "team-gateway":
+        if name == "gateway":
             alerts += ["- `HighErrorRate` (edge gRPC error rate > 5% for 2m): find the failing upstream by `rpc_service`/status labels in Prometheus, then use that service's runbook.",
                        "- `HighLatencyP95` (edge p95 > 500ms for 5m): same, per upstream."]
         if name == "team-ai":
             alerts.append("- `ServiceDown` (`up{job=\"team-ai\"} == 0` for 1m): pod not ready or `/metrics` unreachable on 8000.")
         if not alerts:
             alerts.append("- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (team-ai, otel-collector).")
-        if name == "team-gateway":
-            rollback = ("Canary service (Rollout + AnalysisTemplate `team-gateway-canary`).\n"
-                        "- Stop a bad canary: `scripts/rollback.sh team-gateway --env staging --abort`\n"
-                        "- Previous revision now: `scripts/rollback.sh team-gateway --env staging`\n"
-                        "- Durable (survives ArgoCD selfHeal): `scripts/rollback.sh team-gateway --env staging --to <good-tag> && make -C deploy gitops-push`\n"
+        if name == "gateway":
+            rollback = ("Canary service (Rollout + AnalysisTemplate `gateway-canary`).\n"
+                        "- Stop a bad canary: `scripts/rollback.sh gateway --env staging --abort`\n"
+                        "- Previous revision now: `scripts/rollback.sh gateway --env staging`\n"
+                        "- Durable (survives ArgoCD selfHeal): `scripts/rollback.sh gateway --env staging --to <good-tag> && make -C deploy gitops-push`\n"
                         "Details and drill: `docs/runbooks/rollback.md`.")
         else:
             staging_hint = "; with `--env staging` for the staging overlay" if name in staging_kind else ""

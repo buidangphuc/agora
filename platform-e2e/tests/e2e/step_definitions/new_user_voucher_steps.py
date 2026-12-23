@@ -51,13 +51,13 @@ def given_inviter(oic, name: str) -> None:  # noqa: F811
     oic.data.setdefault("nuv_codes", {})[name] = body["code"]
 
 
-@given("team-referral is stopped")
+@given("referral is stopped")
 def given_referral_stopped(oic) -> None:  # noqa: F811
     stack.docker("stop", stack.container_name(nu.REFERRAL_SERVICE))
     oic.data["nuv_referral_stopped"] = True
 
 
-@when("team-referral is started again")
+@when("referral is started again")
 def when_referral_started(oic) -> None:  # noqa: F811
     stack.docker("start", stack.container_name(nu.REFERRAL_SERVICE))
     oic.data["nuv_referral_stopped"] = False

@@ -1,5 +1,5 @@
 @engagement
-Feature: team-engagement anonymises reviews and Q&A and deletes activity data on UserErased
+Feature: engagement anonymises reviews and Q&A and deletes activity data on UserErased
   A UserErased event on identity.events anonymises the author of reviews, questions and answers, keeps
   their text and ratings, clears moderation fields that name the user and deletes personal activity
   data. The event is produced to the real topic; everything is read back through gateway RPCs, the

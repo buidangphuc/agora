@@ -7,7 +7,7 @@ Feature: Post-Purchase Chat, Notification, and RMA Return Journey
   # result back (chat thread RPCs, GetOrder, GetShipmentTracking, GetReturnRequest).
   # The backend today: a COD order stays PENDING; the seller can ship it from any
   # status (it becomes SHIPPED); a SHIPPED order can be returned; approving a return
-  # only moves the return to APPROVED (order does not call team-payment).
+  # only moves the return to APPROVED (order does not call payment).
 
   @needsBuyer @needsSeller @needsListing @needsAddress @needsOrder
   Scenario: Post-purchase buyer seller chat, order tracking, and RMA return flow
@@ -24,8 +24,8 @@ Feature: Post-Purchase Chat, Notification, and RMA Return Journey
     When the seller approves the RMA return request
     Then the RMA return request is approved
 
-  # team-chat publishes the message to chat.events with the other participant as
-  # recipient_id; team-notification turns it into a CHAT notification for that user only.
+  # chat publishes the message to chat.events with the other participant as
+  # recipient_id; notification turns it into a CHAT notification for that user only.
   @needsBuyer @needsSeller @needsListing @needsAddress @needsOrder
   Scenario: Seller reply notifies the buyer
     Given the buyer who placed the order is logged in
@@ -35,7 +35,7 @@ Feature: Post-Purchase Chat, Notification, and RMA Return Journey
     Then the buyer has a chat notification for the seller's reply
     And the seller has no chat notification for their own reply
 
-  # order writes OrderShipped to its outbox with the shipment; team-notification
+  # order writes OrderShipped to its outbox with the shipment; notification
   # turns it into an ORDER notification for the buyer.
   @needsBuyer @needsSeller @needsListing @needsAddress @needsOrder
   Scenario: Shipping the order notifies the buyer

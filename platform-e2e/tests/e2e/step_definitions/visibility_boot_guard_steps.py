@@ -1,6 +1,6 @@
-"""team-search boot guard: a deployed ENV needs a reachable database (migrate-team-search-to-go-sdk).
+"""search boot guard: a deployed ENV needs a reachable database (migrate-search-to-go-sdk).
 
-Runs the real team-search image built by the stack (agora-team-search:local) as a black box with `docker run --rm`; the
+Runs the real search image built by the stack (agora-search:local) as a black box with `docker run --rm`; the
 assertions are the exit code and the log, nothing in-process.
 """
 
@@ -14,7 +14,7 @@ from pytest_bdd import given, then, when
 from tests.e2e.support.world import World
 
 # the image the agora stack builds (compose project "agora"); override for other stacks
-IMAGE = os.environ.get("SEARCH_BOOT_IMAGE", "agora-team-search:local")
+IMAGE = os.environ.get("SEARCH_BOOT_IMAGE", "agora-search:local")
 # go-sdk v1 requires brokers for a strict ENV; set so the database check is what fails.
 BROKERS = "redpanda:9092"
 UNREACHABLE_DB = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
@@ -29,8 +29,8 @@ def _run(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(args, capture_output=True, text=True, timeout=120, check=False)
 
 
-@given("the team-search image")
-def team_search_image(world: World) -> None:
+@given("the search image")
+def search_image(world: World) -> None:
     probe = subprocess.run(
         ["docker", "image", "inspect", IMAGE], capture_output=True, text=True, check=False
     )

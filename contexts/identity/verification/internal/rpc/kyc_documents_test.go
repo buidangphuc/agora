@@ -465,7 +465,7 @@ func TestGetVerificationStatusServiceWithScopeReadsAnyUser(t *testing.T) {
 	if err := e.review(admin("adm"), id, "reject", "document_unreadable"); err != nil {
 		t.Fatalf("review: %v", err)
 	}
-	r := e.status(ctxAs("team-payment", "service", "verification.read"), "seller_1")
+	r := e.status(ctxAs("payment", "service", "verification.read"), "seller_1")
 	if r.GetStatus() != stRejected || r.GetRejectReasonCode() != "" {
 		t.Fatalf("response = %v", r)
 	}
@@ -475,7 +475,7 @@ func TestGetVerificationStatusServiceWithScopeReadsAnyUser(t *testing.T) {
 func TestGetVerificationStatusServiceWithoutScopeDenied(t *testing.T) {
 	e := newKyc(t)
 	e.submit(buyer("seller_1"), 1)
-	_, err := e.h.GetVerificationStatus(ctxAs("team-payment", "service", "listing.read"),
+	_, err := e.h.GetVerificationStatus(ctxAs("payment", "service", "listing.read"),
 		&verificationv1.GetVerificationStatusRequest{UserId: "seller_1"})
 	wantCode(t, err, codes.PermissionDenied)
 }

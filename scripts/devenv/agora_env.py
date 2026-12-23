@@ -50,7 +50,7 @@ RECSYS_E2E = ("*rgp*", "*recsys*", "*recommend*")
 E2E_CONTAINERS = {
     "GATEWAY": "gateway", "IDENTITY": "identity", "DOMAIN": "listing", "PAYMENT": "payment", "FRONTEND": "buyer", "AUDIT": "audit",
     "AI": "ai", "NOTIFICATION": "notification", "SEARCH": "search", "ORDER": "order", "VERIFICATION": "verification",
-    "TEAM_ANALYTICS": "analytics", "SELLER": "seller",
+    "ANALYTICS": "analytics", "SELLER": "seller",
 }
 E2E_IMAGES = {
     "IDENTITY": "identity", "IDENTITY_BOOT": "identity", "GATEWAY_BOOT": "gateway", "PAYMENT_BOOT": "payment", "SEARCH_BOOT": "search",

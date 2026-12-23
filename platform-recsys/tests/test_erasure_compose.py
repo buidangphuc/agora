@@ -46,13 +46,13 @@ def test_aue33_topic_init_creates_the_three_dlq_topics():
     ("key", "value"),
     [
         ("IDENTITY_EVENTS_TOPIC", "identity.events"),
-        ("ERASURE_CONSUMER_GROUP", "team-analytics.user-erasure"),
+        ("ERASURE_CONSUMER_GROUP", "analytics.user-erasure"),
         ("ERASURE_DLQ_TOPIC", "identity.events.analytics.dlq"),
     ],
 )
 def test_aue33_analytics_consumer_env(services, key, value):
     default = re.search(rf'`env:"{key}"\s+default:"([^"]*)"', ANALYTICS_CONFIG.read_text())[1]
-    assert _env(services["team-analytics"]).get(key, default) == value
+    assert _env(services["analytics"]).get(key, default) == value
 
 
 def test_aue33_team_ai_consumer_env(services):
@@ -86,5 +86,5 @@ def test_aue34_recsys_erasure_waits_for_topic_init_and_is_non_root(services):
 
 
 def test_aue34_consumers_wait_for_topic_init(services):
-    for name in ("team-analytics", "team-ai"):
+    for name in ("analytics", "team-ai"):
         assert "redpanda-init" in _depends(services[name]), name

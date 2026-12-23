@@ -7,7 +7,7 @@ the gateway (GetListing, search, GetStorefront, ListBundlesBySeller), the `listi
 RPC reaches it, listing_db:
 
     POSTGRES_CONTAINER   default agora-postgres-1
-    DOMAIN_CONTAINER     default agora-team-domain-svc
+    DOMAIN_CONTAINER     default agora-listing-1
 
 listing_db is written only to seed states no public RPC can produce (held, banned, pending_review,
 draft listings; 500 filler listings cloned from a real one).
@@ -32,8 +32,8 @@ LISTING = "/platform.listing.v1.ListingService/"
 LISTING_EVENTS = "listing.events"
 LISTING_CHANGED = "platform.listing.v1.ListingChanged"
 CHANGE_DELETED = 3
-ERASURE_GROUP = "team-domain-erasure"
-DOMAIN_PRINCIPAL = b"service-team-domain"
+ERASURE_GROUP = "listing.erasure"
+DOMAIN_PRINCIPAL = b"service-listing"
 APPLY_S = 60.0
 
 

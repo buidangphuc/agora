@@ -22,11 +22,11 @@ var (
 	// re-priced; nothing is held and no order exists. -> FAILED_PRECONDITION.
 	ErrPriceChanged = errors.New("price changed")
 	// ErrPromotionUnavailable: a flash-priced line could not be confirmed or held
-	// because team-promotion failed. Nothing is placed. -> UNAVAILABLE.
+	// because the promotion service failed. Nothing is placed. -> UNAVAILABLE.
 	ErrPromotionUnavailable = errors.New("promotion service unavailable")
 )
 
-// OrderFlashClient is the part of team-promotion's FlashSaleService checkout
+// OrderFlashClient is the part of the promotion service's FlashSaleService checkout
 // needs: the price lookup and the three stock-hold RPCs.
 type OrderFlashClient interface {
 	GetActiveFlashSale(ctx context.Context, in *promotionv1.GetActiveFlashSaleRequest, opts ...grpc.CallOption) (*promotionv1.GetActiveFlashSaleResponse, error)
@@ -50,7 +50,7 @@ func WithOrderFlashSaleClient(c OrderFlashClient) OrderServiceOption {
 	}
 }
 
-// FlashReservationID is the team-promotion hold id of one order line.
+// FlashReservationID is the promotion service hold id of one order line.
 func FlashReservationID(orderID, listingID, variantID string) string {
 	return orderID + ":" + listingID + ":" + variantID
 }
@@ -305,7 +305,7 @@ func (s *OrderService) releaseFlashHold(ctx context.Context, id string) error {
 
 // releaseOrderFlashHolds releases the flash hold of every item of a cancelled
 // order (a failure is logged and never fails the cancel; releasing a hold that
-// never existed is a no-op in team-promotion). The claim marked the order as owing
+// never existed is a no-op in the promotion service). The claim marked the order as owing
 // the release; the mark is cleared only when every release succeeded, otherwise
 // SweepOwedFlashReleases repeats it.
 func (s *OrderService) releaseOrderFlashHolds(ctx context.Context, order store.Order) {

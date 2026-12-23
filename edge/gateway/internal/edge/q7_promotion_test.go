@@ -79,7 +79,7 @@ func TestListMyVouchersAnonymous(t *testing.T) {
 		t.Fatalf("anonymous ListMyVouchers = %d %s, want 401 unauthenticated", code, body)
 	}
 	if n := up.calls.Load(); n != 0 {
-		t.Fatalf("team-promotion received %d calls for an anonymous caller, want 0", n)
+		t.Fatalf("promotion received %d calls for an anonymous caller, want 0", n)
 	}
 }
 

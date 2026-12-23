@@ -1,5 +1,5 @@
 services:
-  team-eval:
+  eval:
     ports:
       - "127.0.0.1:${EVAL_HOST_PORT:-50067}:50067"
       - "127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}:9467"

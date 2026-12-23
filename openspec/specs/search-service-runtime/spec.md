@@ -5,9 +5,9 @@ TBD - created by archiving change search-go-sdk-v1. Update Purpose after archive
 
 ## Requirements
 
-### Requirement: team-search loads its settings through the SDK and declares no dependency enable flag
+### Requirement: search loads its settings through the SDK and declares no dependency enable flag
 
-team-search SHALL load the settings of the query server (`config.Load`) and of the indexer (`config.LoadIndexer`) with the SDK `config.Load`. `ENV` SHALL be required and `GRPC_PORT` SHALL be required for the server. Neither settings struct SHALL declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `SHUTDOWN_GRACE_SECONDS` or any key ending in `_ENABLED` other than `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. `GRPC_REFLECTION_ENABLED` SHALL default to false and `Load` SHALL refuse true unless `ENV` is `local` or `test`, before any group is validated. The server SHALL require `DATABASE_URL` in every `ENV`; the indexer SHALL NOT require it. `OPENSEARCH_URL` SHALL be required by both settings structs. The indexer SHALL declare `SHUTDOWN_GRACE` (Go duration, default `10s`, checked positive) because it has no gRPC group. The OpenTelemetry service name SHALL default to `team-search` for the server and `team-search-indexer` for the indexer when `OTEL_SERVICE_NAME` is unset. `.env.example` at the service root SHALL list exactly the keys the two settings structs declare.
+`search` SHALL load the settings of the query server (`config.Load`) and of the indexer (`config.LoadIndexer`) with the SDK `config.Load`. `ENV` SHALL be required and `GRPC_PORT` SHALL be required for the server. Neither settings struct SHALL declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `SHUTDOWN_GRACE_SECONDS` or any key ending in `_ENABLED` other than `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. `GRPC_REFLECTION_ENABLED` SHALL default to false and `Load` SHALL refuse true unless `ENV` is `local` or `test`, before any group is validated. The server SHALL require `DATABASE_URL` in every `ENV`; the indexer SHALL NOT require it. `OPENSEARCH_URL` SHALL be required by both settings structs. The indexer SHALL declare `SHUTDOWN_GRACE` (Go duration, default `10s`, checked positive) because it has no gRPC group. The OpenTelemetry service name SHALL default to `search` for the server and `search-indexer` for the indexer when `OTEL_SERVICE_NAME` is unset. `.env.example` at the service root SHALL list exactly the keys the two settings structs declare.
 
 #### Scenario: An unset ENV refuses to load
 
@@ -72,7 +72,7 @@ team-search SHALL load the settings of the query server (`config.Load`) and of t
 #### Scenario: The OpenTelemetry service name defaults per binary
 
 - **WHEN** `config.Load` and `config.LoadIndexer` run with `ENV=local`, their required keys set and no `OTEL_SERVICE_NAME`
-- **THEN** the server settings carry service name `team-search` and the indexer settings carry `team-search-indexer`
+- **THEN** the server settings carry service name `search` and the indexer settings carry `search-indexer`
 - **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestOTelServiceNameDefaultsPerBinary`
 
 ### Requirement: The server binary migrates through a migrate up subcommand and never at boot
@@ -103,7 +103,7 @@ team-search SHALL load the settings of the query server (`config.Load`) and of t
 
 ### Requirement: The query server boots only with Postgres and OpenSearch reachable
 
-`app.Run` SHALL open Postgres with `postgres.Open` and ensure the OpenSearch index before it listens. When either is unreachable, `Run` SHALL return an error and the process SHALL exit non-zero, in every `ENV`. The non-test sources of team-search SHALL contain no in-memory saved-search store, no `RequireDurableStorage` and no `DATABASE_ENABLED`.
+`app.Run` SHALL open Postgres with `postgres.Open` and ensure the OpenSearch index before it listens. When either is unreachable, `Run` SHALL return an error and the process SHALL exit non-zero, in every `ENV`. The non-test sources of `search` SHALL contain no in-memory saved-search store, no `RequireDurableStorage` and no `DATABASE_ENABLED`.
 
 #### Scenario: An unreachable database fails boot in a local environment
 
@@ -115,7 +115,7 @@ team-search SHALL load the settings of the query server (`config.Load`) and of t
 
 - **WHEN** `app.Run` starts with `ENV=production` and a `DATABASE_URL` that points at a closed port
 - **THEN** it returns an error that wraps the postgres open failure within 10 seconds
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `platform-e2e` `ops/boot_guard_search.feature` "team-search refuses to boot without a reachable database in production"
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `platform-e2e` `ops/boot_guard_search.feature` "`search` refuses to boot without a reachable database in production"
 
 #### Scenario: An unreachable OpenSearch fails boot
 
@@ -125,7 +125,7 @@ team-search SHALL load the settings of the query server (`config.Load`) and of t
 
 #### Scenario: No runtime in-memory fallback exists
 
-- **WHEN** the non-test Go sources of team-search are scanned for the identifiers `InMemorySavedSearchRepository`, `RequireDurableStorage` and the string `DATABASE_ENABLED`
+- **WHEN** the non-test Go sources of `search` are scanned for the identifiers `InMemorySavedSearchRepository`, `RequireDurableStorage` and the string `DATABASE_ENABLED`
 - **THEN** the scan finds none
 - **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestNoRuntimeInMemoryFallback`
 
@@ -320,7 +320,7 @@ Handlers of the query server SHALL return domain errors through `grpcx.Status` w
 
 ### Requirement: The indexer consumes listing events through the SDK consumer
 
-The indexer SHALL consume `KAFKA_LISTING_TOPIC` (default `listing.events`) in group `KAFKA_CONSUMER_GROUP` (default `team-search-indexer`) with `consume.NewConsumer`. A handler error SHALL be retried with exponential backoff (100 ms doubling to 30 s) for at most 25 s from the first failure (go-sdk `RetryBudget`, no attempt limit), after which the record SHALL be published unchanged in key and value to `<topic>.dlq`. A record whose payload cannot be decoded, or a listing, stock, sales or rating event with an empty listing id, SHALL be returned as `consume.Permanent` and published to the dead-letter topic at once without retries. The consumer SHALL poll one record at a time (`MaxPollRecords` 1). When the DLQ publish fails the indexer SHALL NOT commit the offset past the record and SHALL return an error. Offsets SHALL commit once per fetch, and a fetch holds one record. A `ListingStockChanged` with a negative `stock` or no `occurred_at` SHALL be retried and parked, never acknowledged silently.
+The indexer SHALL consume `KAFKA_LISTING_TOPIC` (default `listing.events`) in group `KAFKA_CONSUMER_GROUP` (default `search.indexer`) with `consume.NewConsumer`. A handler error SHALL be retried with exponential backoff (100 ms doubling to 30 s) for at most 25 s from the first failure (go-sdk `RetryBudget`, no attempt limit), after which the record SHALL be published unchanged in key and value to `<topic>.dlq`. A record whose payload cannot be decoded, or a listing, stock, sales or rating event with an empty listing id, SHALL be returned as `consume.Permanent` and published to the dead-letter topic at once without retries. The consumer SHALL poll one record at a time (`MaxPollRecords` 1). When the DLQ publish fails the indexer SHALL NOT commit the offset past the record and SHALL return an error. Offsets SHALL commit once per fetch, and a fetch holds one record. A `ListingStockChanged` with a negative `stock` or no `occurred_at` SHALL be retried and parked, never acknowledged silently.
 
 #### Scenario: A malformed stock event is retried and parked
 - **WHEN** the indexer consumes a `ListingStockChanged` with a negative `stock` keyed `listing-1`
@@ -372,7 +372,7 @@ The indexer SHALL log `key_fp`, the first 12 lowercase hex characters of HMAC-SH
 
 ### Requirement: The indexer needs Kafka and team-ai and classifies as a service principal
 
-`LoadIndexer` SHALL require `UPSTREAM_AI_ADDR` in every `ENV` and `KAFKA_BROKERS` when `ENV` is strict. The classifier SHALL call `AIService.ClassifyTags` through `upstream.NewClient` as service principal `service-team-search` with the single scope `ai.classify` and a 2 second timeout. A classifier error SHALL NOT fail ingestion: the document is written with `tags_pending` and keeps the tags it already had.
+`LoadIndexer` SHALL require `UPSTREAM_AI_ADDR` in every `ENV` and `KAFKA_BROKERS` when `ENV` is strict. The classifier SHALL call `AIService.ClassifyTags` through `upstream.NewClient` as service principal `service-search` with the single scope `ai.classify` and a 2 second timeout. A classifier error SHALL NOT fail ingestion: the document is written with `tags_pending` and keeps the tags it already had.
 
 #### Scenario: A missing team-ai address refuses boot
 
@@ -389,7 +389,7 @@ The indexer SHALL log `key_fp`, the first 12 lowercase hex characters of HMAC-SH
 #### Scenario: The classifier call carries the service principal
 
 - **WHEN** the classifier classifies a listing against a test team-ai server
-- **THEN** the server sees `x-principal-id` `service-team-search`, `x-principal-type` `service` and `x-principal-scopes` `ai.classify`
+- **THEN** the server sees `x-principal-id` `service-search`, `x-principal-type` `service` and `x-principal-scopes` `ai.classify`
 - **VERIFIED BY**: `contexts/catalog/search/internal/taxonomy` `TestClassifierCallCarriesServicePrincipal`
 
 #### Scenario: The classifier call never carries an end-user principal
@@ -420,7 +420,7 @@ On context cancel `app.RunIndexer` SHALL stop the consumer and the tombstone tic
 - **THEN** the second tick runs and no error reaches `RunIndexer`
 - **VERIFIED BY**: `contexts/catalog/search/internal/tombstone` `TestPurge_FailureIsLoggedNotFatal`
 
-### Requirement: team-search is built from the tagged SDK and ships both binaries
+### Requirement: search is built from the tagged SDK and ships both binaries
 
 `contexts/catalog/search/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint with a `tool` directive. The repository SHALL contain no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/catalog/search` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The image SHALL contain `/server` and `/indexer`, with entrypoint `/server`.
 
@@ -432,13 +432,13 @@ On context cancel `app.RunIndexer` SHALL stop the consumer and the tombstone tic
 
 #### Scenario: A vendored SDK copy is rejected
 
-- **WHEN** the file tree of `team-search` is scanned
+- **WHEN** the file tree of `search` is scanned
 - **THEN** no `third_party` directory, no `Makefile` and no local `.golangci.yml` exists
 - **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestNoVendoredSDKOrLintCopy`
 
 #### Scenario: The image builds both binaries
 
-- **WHEN** `docker build` runs in `team-search`
+- **WHEN** `docker build` runs in `search`
 - **THEN** the image holds `/server` and `/indexer` and its entrypoint is `/server`
 - **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestDockerfileBuildsBothBinaries` (reads the Dockerfile) and the `docker build` command of the last code task
 
@@ -449,24 +449,24 @@ On context cancel `app.RunIndexer` SHALL stop the consumer and the tombstone tic
 #### Scenario: A page inside the window is served
 - **WHEN** a client searches with cursor `9950` and page size 50
 - **THEN** the call succeeds
-- **VERIFIED BY**: team-search `internal/rpc` `TestSearchPageAtWindowEdgeIsServed`
+- **VERIFIED BY**: `search` `internal/rpc` `TestSearchPageAtWindowEdgeIsServed`
 
 #### Scenario: A page beyond the window is invalid
 - **WHEN** a client searches with cursor `9951` and page size 50, and another with cursor `1000000`
 - **THEN** both fail `InvalidArgument` with `page out of range` and no OpenSearch request is made
-- **VERIFIED BY**: team-search `internal/rpc` `TestSearchPageBeyondWindowInvalidArgument`
+- **VERIFIED BY**: `search` `internal/rpc` `TestSearchPageBeyondWindowInvalidArgument`
 
 #### Scenario: A saved-search listing is bounded the same way
 - **WHEN** a user calls `ListSavedSearches` with cursor `20000`
 - **THEN** the call fails `InvalidArgument`
-- **VERIFIED BY**: team-search `internal/rpc` `TestListSavedSearchesBeyondWindowInvalidArgument`
+- **VERIFIED BY**: `search` `internal/rpc` `TestListSavedSearchesBeyondWindowInvalidArgument`
 
 #### Scenario: A malformed cursor still means offset zero
 - **WHEN** a client searches with cursor `abc` or `-5`
 - **THEN** the call succeeds and returns the first page
-- **VERIFIED BY**: team-search `internal/rpc` `TestSearchMalformedCursorIsOffsetZero`
+- **VERIFIED BY**: `search` `internal/rpc` `TestSearchMalformedCursorIsOffsetZero`
 
 #### Scenario: Deep paging inside the window in hybrid mode reports lexical
 - **WHEN** a client requests hybrid mode with an offset of `HYBRID_FUSION_WINDOW` (200) and page size 10
 - **THEN** the call succeeds and `model_version` equals `lexical@v1`
-- **VERIFIED BY**: team-search `internal/rpc` `TestHybridDeepPagingStillReportsLexical`
+- **VERIFIED BY**: `search` `internal/rpc` `TestHybridDeepPagingStillReportsLexical`

@@ -1,4 +1,4 @@
-repo: team-eval
+repo: eval
 owner: platform-team
 features:
 - id: eval.eb-01-a-batch-draws-the-requested-strata
@@ -8,7 +8,7 @@ features:
   summary: 'eval-batches: A batch draws the requested strata'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-01
@@ -28,7 +28,7 @@ features:
   summary: 'eval-batches: A size remainder goes to randomly chosen strata'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-27
@@ -47,7 +47,7 @@ features:
   summary: 'eval-batches: Both-audience quota spans synthetic and real strata'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-28
@@ -67,7 +67,7 @@ features:
   summary: 'eval-batches: Same request twice draws different samples'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-02
@@ -88,7 +88,7 @@ features:
   summary: 'eval-batches: A stratum smaller than its quota is reported short'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-03
@@ -109,7 +109,7 @@ features:
   summary: 'eval-batches: Invalid batch parameters are rejected'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-04
@@ -131,7 +131,7 @@ features:
   summary: 'eval-batches: Boundary batch parameters are accepted'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-17
@@ -152,7 +152,7 @@ features:
   summary: 'eval-batches: Only an admin can create a batch or set control ratios'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-05
@@ -174,7 +174,7 @@ features:
   summary: 'eval-batches: Langfuse unavailable fails the build'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-06
@@ -195,7 +195,7 @@ features:
   summary: 'eval-batches: A trace not yet snapshotted is not eligible'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-23
@@ -214,7 +214,7 @@ features:
   summary: 'eval-batches: A 500-item batch builds within the limit'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-24
@@ -232,7 +232,7 @@ features:
   summary: 'eval-batches: GetBatchReport needs eval.admin and a known batch'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-21
@@ -253,7 +253,7 @@ features:
   summary: 'eval-batches: Two labellers see different orders'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-07
@@ -274,7 +274,7 @@ features:
   summary: 'eval-batches: NextTask returns the same task until it is answered'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-08
@@ -295,7 +295,7 @@ features:
   summary: 'eval-batches: An exhausted queue returns no task'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-09
@@ -316,7 +316,7 @@ features:
   summary: 'eval-batches: Remaining counts down'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-18
@@ -337,7 +337,7 @@ features:
   summary: 'eval-batches: NextTask without scope is denied'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-10
@@ -358,7 +358,7 @@ features:
   summary: 'eval-batches: The oldest batch drains first'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-25
@@ -382,7 +382,7 @@ features:
   summary: 'eval-batches: An empty user id is not found'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-26
@@ -400,7 +400,7 @@ features:
   summary: 'eval-batches: NextTask latency'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-11
@@ -418,7 +418,7 @@ features:
   summary: 'eval-batches: Submit counts the label'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-12
@@ -437,7 +437,7 @@ features:
   summary: 'eval-batches: The stored label holds the submitted fields'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-20
@@ -456,7 +456,7 @@ features:
   summary: 'eval-batches: Unspecified verdict or oversize text is rejected'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-13
@@ -478,7 +478,7 @@ features:
   summary: 'eval-batches: Boundary text sizes are accepted in code points'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-14
@@ -500,7 +500,7 @@ features:
   summary: 'eval-batches: A second submit for the same task is rejected'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-15
@@ -521,7 +521,7 @@ features:
   summary: 'eval-batches: Another labeller''s task is not found'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-16
@@ -542,7 +542,7 @@ features:
   summary: 'eval-batches: SubmitLabel needs eval.label'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-19
@@ -563,7 +563,7 @@ features:
   summary: 'eval-batches: SubmitLabel latency'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EB-22
@@ -581,7 +581,7 @@ features:
   summary: 'eval-blinding: The response carries only the blind fields'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-01
@@ -605,7 +605,7 @@ features:
   summary: 'eval-blinding: Controls look like ordinary tasks'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-02
@@ -627,7 +627,7 @@ features:
   summary: 'eval-blinding: An unauthenticated call is denied'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-09
@@ -648,7 +648,7 @@ features:
   summary: 'eval-blinding: Error responses leak no source'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-03
@@ -669,7 +669,7 @@ features:
   summary: 'eval-blinding: A labeler queue never holds a real trace'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-04
@@ -692,7 +692,7 @@ features:
   summary: 'eval-blinding: A real task id is not found for a labeler'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-05
@@ -713,7 +713,7 @@ features:
   summary: 'eval-blinding: A real-only batch is empty for a labeler'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-06
@@ -734,7 +734,7 @@ features:
   summary: 'eval-blinding: Admins receive real and synthetic items'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-07
@@ -755,7 +755,7 @@ features:
   summary: 'eval-blinding: An audience-both batch is synthetic-only for a labeler'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-10
@@ -779,7 +779,7 @@ features:
   summary: 'eval-blinding: A trace without metadata context is labelled from its cards'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-11
@@ -799,7 +799,7 @@ features:
   summary: 'eval-blinding: A trace is synthetic only when tagged by team-ai'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EL-08
@@ -817,7 +817,7 @@ features:
   summary: 'eval-controls: Ratios are honoured'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-01
@@ -841,7 +841,7 @@ features:
   summary: 'eval-controls: Control counts are rounded half up'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-24
@@ -859,7 +859,7 @@ features:
   summary: 'eval-controls: Positions are random'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-02
@@ -877,7 +877,7 @@ features:
   summary: 'eval-controls: A repeat never follows its original closely'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-03
@@ -895,7 +895,7 @@ features:
   summary: 'eval-controls: A repeat that cannot be placed 10 positions later is dropped'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-18
@@ -913,7 +913,7 @@ features:
   summary: 'eval-controls: A missing gold pool shrinks controls and is reported'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-04
@@ -936,7 +936,7 @@ features:
   summary: 'eval-controls: A real trace is never a gold item'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-17
@@ -954,7 +954,7 @@ features:
   summary: 'eval-controls: Consensus makes an item gold'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-20
@@ -973,7 +973,7 @@ features:
   summary: 'eval-controls: A double item reaches two different labellers'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-05
@@ -994,7 +994,7 @@ features:
   summary: 'eval-controls: A real-only batch has no doubles'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-25
@@ -1012,7 +1012,7 @@ features:
   summary: 'eval-controls: Shortfall gold is 0 before any queue is built'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-26
@@ -1031,7 +1031,7 @@ features:
   summary: 'eval-controls: A hand-written verdict applies to the batch criterion'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-27
@@ -1050,7 +1050,7 @@ features:
   summary: 'eval-controls: Double items are fixed at batch creation'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-22
@@ -1068,7 +1068,7 @@ features:
   summary: 'eval-controls: A single labeller reports the double shortfall'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-19
@@ -1089,7 +1089,7 @@ features:
   summary: 'eval-controls: Gold accuracy is computed'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-07
@@ -1110,7 +1110,7 @@ features:
   summary: 'eval-controls: Self-consistency is computed'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-08
@@ -1132,7 +1132,7 @@ features:
   summary: 'eval-controls: Cohen''s kappa matches the formula'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-09
@@ -1151,7 +1151,7 @@ features:
   summary: 'eval-controls: Undefined kappa is unset, not an error'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-10
@@ -1169,7 +1169,7 @@ features:
   summary: 'eval-controls: A labeler cannot read reliability'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-11
@@ -1190,7 +1190,7 @@ features:
   summary: 'eval-controls: Stats page and expose only the pinned fields'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-23
@@ -1213,7 +1213,7 @@ features:
   summary: 'eval-controls: A weak labeller keeps receiving tasks'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-12
@@ -1234,7 +1234,7 @@ features:
   summary: 'eval-controls: Weight 0 labels do not count in aggregates'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-13
@@ -1252,7 +1252,7 @@ features:
   summary: 'eval-controls: Threshold boundary'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-14
@@ -1270,7 +1270,7 @@ features:
   summary: 'eval-controls: Few control answers stay provisional'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-15
@@ -1288,7 +1288,7 @@ features:
   summary: 'eval-controls: A recovered labeller regains weight'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EC-16
@@ -1306,9 +1306,9 @@ features:
   summary: 'eval-covert: A guard_fail trace becomes a review item'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-01
   - When a trace tagged assistant and guard_fail appears in Langfuse
@@ -1325,9 +1325,9 @@ features:
   summary: 'eval-covert: Polling twice does not duplicate'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-02
   - When the same guard_fail trace is seen by three consecutive polls
@@ -1344,9 +1344,9 @@ features:
   summary: 'eval-covert: Approve and reject map to pass and fail'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-03
   - When an admin resolves one item with VERDICT_PASS and another with VERDICT_FAIL and reason "wrong price"
@@ -1366,9 +1366,9 @@ features:
   summary: 'eval-covert: A review item exposes no guard information'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-23
   - When an admin lists pending items for a guard_fail trace of feature stock and arm B
@@ -1390,9 +1390,9 @@ features:
   summary: 'eval-covert: A FAIL resolution needs a bounded reason'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-24
   - When an admin resolves with VERDICT_FAIL and an empty reason, a reason of 2001 code points, or VERDICT_UNSPECIFIED
@@ -1412,9 +1412,9 @@ features:
   summary: 'eval-covert: Review listing pages'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-25
   - When 150 items are pending and an admin lists with page_size 100, then follows next_page_token, and also requests
@@ -1436,9 +1436,9 @@ features:
   summary: 'eval-covert: A resolved item cannot be resolved again'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-04
   - When an admin resolves an item that is already resolved
@@ -1458,9 +1458,9 @@ features:
   summary: 'eval-covert: Unknown item is not found'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-05
   - When an admin resolves an unknown item id
@@ -1480,9 +1480,9 @@ features:
   summary: 'eval-covert: Review items need eval.admin'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-06
   - When a principal without scope `eval.admin` (a labeler or a buyer) calls ListReviewItems or ResolveReviewItem
@@ -1502,9 +1502,9 @@ features:
   summary: 'eval-covert: The sample rate is honoured'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-07
   - When 1000 untagged assistant traces are polled at sample rate 0.05 with the random source seeded
@@ -1521,9 +1521,9 @@ features:
   summary: 'eval-covert: A Langfuse poll failure is counted and survived'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-08
   - When a poll cycle gets an error from Langfuse
@@ -1540,9 +1540,9 @@ features:
   summary: 'eval-covert: A consenting buyer''s thumb is stored'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-09
   - When a buyer with analytics consent sends helpful=false for its own snapshotted reply
@@ -1559,9 +1559,9 @@ features:
   summary: 'eval-covert: Without consent nothing is stored'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-10
   - When a buyer without analytics consent sends a thumb for its own snapshotted reply
@@ -1578,9 +1578,9 @@ features:
   summary: 'eval-covert: Identity unavailable fails closed'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-11
   - When `GetUserConsent` is unavailable
@@ -1601,9 +1601,9 @@ features:
   summary: 'eval-covert: A buyer cannot rate another buyer''s reply'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-12
   - When a buyer sends a thumb for a request_id whose snapshot belongs to another buyer
@@ -1623,9 +1623,9 @@ features:
   summary: 'eval-covert: An early vote is stored and attached when the reply is snapshotted'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-34
   - When a consenting buyer sends a thumb for its own reply before any poll has snapshotted the trace, and the next
@@ -1648,9 +1648,9 @@ features:
   summary: 'eval-covert: Ownership is checked before consent'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-35
   - When a buyer without analytics consent sends a thumb for another buyer's request_id
@@ -1667,9 +1667,9 @@ features:
   summary: 'eval-covert: A caller with an empty user id is not found'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-38
   - When a caller holding `ai:use` with an empty user id calls RecordAssistantFeedback for any request_id
@@ -1687,9 +1687,9 @@ features:
   summary: 'eval-covert: A repeat thumb replaces the earlier one'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-13
   - When a buyer sends helpful=true and then helpful=false for the same request_id
@@ -1709,9 +1709,9 @@ features:
   summary: 'eval-covert: Unauthenticated or unscoped calls are denied'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-14
   - When a call has no principal or lacks scope `ai:use`
@@ -1731,9 +1731,9 @@ features:
   summary: 'eval-covert: Request id length is bounded'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-15
   - When request_id is empty, 129 characters long, or exactly 128 characters long and owned by the caller
@@ -1753,10 +1753,10 @@ features:
   summary: 'eval-covert: A withdrawn consent deletes the user''s covert labels'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
-  - team-analytics
+  - identity
+  - analytics
   acceptance:
   - ER-27
   - When a buyer with one thumb and two behaviour labels withdraws analytics consent and the sweep runs
@@ -1773,9 +1773,9 @@ features:
   summary: 'eval-covert: Moderator labels survive the sweep'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-28
   - When consent is withdrawn by a buyer whose trace has a moderator_review label and the sweep runs
@@ -1792,9 +1792,9 @@ features:
   summary: 'eval-covert: An identity outage deletes nothing and is counted'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-29
   - When `GetUserConsent` is unavailable during a sweep
@@ -1811,10 +1811,10 @@ features:
   summary: 'eval-covert: Behaviour yields weak labels'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
-  - team-analytics
+  - identity
+  - analytics
   acceptance:
   - ER-16
   - When the export holds a card click, an add-to-cart and a repeated question for three consenting impressions
@@ -1831,9 +1831,9 @@ features:
   summary: 'eval-covert: The repeat window is 30 minutes'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-31
   - When a user's snapshotted trace has the same `question_hash` as their earlier trace exactly 30 minutes later,
@@ -1851,9 +1851,9 @@ features:
   summary: 'eval-covert: A different question or another user is not a repeat'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-32
   - When a user's trace is followed by a trace with a different `question_hash` from the same user, and by a trace
@@ -1871,9 +1871,9 @@ features:
   summary: 'eval-covert: A click wins over a repeat'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-33
   - When a reply is clicked and its question is asked again within 30 minutes
@@ -1890,10 +1890,10 @@ features:
   summary: 'eval-covert: Rows without consent are dropped'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
-  - team-analytics
+  - identity
+  - analytics
   acceptance:
   - ER-17
   - When the export holds a click for a user without analytics consent
@@ -1915,9 +1915,9 @@ features:
   summary: 'eval-covert: A pull run twice stores the same rows'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-18
   - When the same export is pulled twice
@@ -1934,10 +1934,10 @@ features:
   summary: 'eval-covert: Arm aggregates are computed'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
-  - team-analytics
+  - identity
+  - analytics
   acceptance:
   - ER-19
   - When arm A has 100 consented impressions with 20 card clicks and 10 add-to-carts and arm B has 100 with 30 and
@@ -1959,9 +1959,9 @@ features:
   summary: 'eval-covert: Aggregates ignore unconsented events'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-30
   - When arm A has 100 impressions with 20 clicks from consenting users and 50 further impressions with 50 clicks
@@ -1979,9 +1979,9 @@ features:
   summary: 'eval-covert: Arm guardrails are computed'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-26
   - When arm A has 100 real traces for a day, 5 tagged guard_error, latencies 1..100 ms and a token cost of 0.002
@@ -1999,9 +1999,9 @@ features:
   summary: 'eval-covert: The aggregate day is the trace timestamp in UTC'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-37
   - When arm A has one trace at 2026-11-29T23:59:59Z and one at 2026-11-30T00:00:00Z
@@ -2018,9 +2018,9 @@ features:
   summary: 'eval-covert: An absent or malformed export is survived'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-20
   - When the export directory is missing or a file is corrupt
@@ -2038,9 +2038,9 @@ features:
   summary: 'eval-covert: An impression without a trace is skipped'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-21
   - When an export row has an impressionId that matches no snapshotted trace
@@ -2057,9 +2057,9 @@ features:
   summary: 'eval-covert: A late snapshot is labelled by a later pull'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-36
   - When an export click matches a trace snapshotted only after the first pull, and a second pull runs
@@ -2076,7 +2076,7 @@ features:
   summary: 'eval-judge-agreement: Precision and recall are computed'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-01
@@ -2098,7 +2098,7 @@ features:
   summary: 'eval-judge-agreement: Weight 0 humans do not move the numbers'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-02
@@ -2116,7 +2116,7 @@ features:
   summary: 'eval-judge-agreement: Only batch and moderator labels form the consensus'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-13
@@ -2135,7 +2135,7 @@ features:
   summary: 'eval-judge-agreement: No human labels gives an unset row'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-03
@@ -2154,7 +2154,7 @@ features:
   summary: 'eval-judge-agreement: Judges are reported separately'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-04
@@ -2176,7 +2176,7 @@ features:
   summary: 'eval-judge-agreement: An inverted range or unknown judge is rejected'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-05
@@ -2197,7 +2197,7 @@ features:
   summary: 'eval-judge-agreement: A labeler cannot read agreement'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-06
@@ -2218,7 +2218,7 @@ features:
   summary: 'eval-judge-agreement: The day bucket is the trace timestamp in UTC'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-11
@@ -2237,7 +2237,7 @@ features:
   summary: 'eval-judge-agreement: The score appears on the trace'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-07
@@ -2256,7 +2256,7 @@ features:
   summary: 'eval-judge-agreement: A Langfuse outage does not fail the submit'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-08
@@ -2278,7 +2278,7 @@ features:
   summary: 'eval-judge-agreement: A real trace score carries no text'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-09
@@ -2300,7 +2300,7 @@ features:
   summary: 'eval-judge-agreement: Pseudonyms are stable and not reversible by clients'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-10
@@ -2319,7 +2319,7 @@ features:
   summary: 'eval-judge-agreement: Covert labels are not written to Langfuse'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EJ-12
@@ -2337,7 +2337,7 @@ features:
   summary: 'eval-service-ops: A run summary is stored'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-01
@@ -2360,7 +2360,7 @@ features:
   summary: 'eval-service-ops: A repeated run id does not duplicate'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-02
@@ -2381,7 +2381,7 @@ features:
   summary: 'eval-service-ops: Impossible counts are rejected'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-03
@@ -2403,7 +2403,7 @@ features:
   summary: 'eval-service-ops: Only service-team-ai records runs'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-04
@@ -2425,7 +2425,7 @@ features:
   summary: 'eval-service-ops: A run with zero total is stored without a rate'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-18
@@ -2443,7 +2443,7 @@ features:
   summary: 'eval-service-ops: Metrics reflect activity'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-05
@@ -2465,7 +2465,7 @@ features:
   summary: 'eval-service-ops: Metrics hold no personal data'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-06
@@ -2486,7 +2486,7 @@ features:
   summary: 'eval-service-ops: A rejected run does not change metrics'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-25
@@ -2509,7 +2509,7 @@ features:
   summary: 'eval-service-ops: The read-only role cannot read base tables'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-07
@@ -2531,7 +2531,7 @@ features:
   summary: 'eval-service-ops: The read-only role cannot write'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-19
@@ -2553,11 +2553,11 @@ features:
   summary: 'eval-service-ops: The migrations create the contract'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-20
-  - When `team-eval-migrate` runs on an empty `eval_db`
+  - When `eval-migrate` runs on an empty `eval_db`
   - Then schema `eval_dash` holds exactly the five named views, role `eval_ro` exists, and re-running the migration
     succeeds without change
   tags:
@@ -2575,9 +2575,9 @@ features:
   summary: 'eval-service-ops: The reliability view exposes the pseudonym only'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - EO-21
   - When role eval_ro selects from `eval_dash.labeler_reliability` after a labeller with a known identity user id
@@ -2601,7 +2601,7 @@ features:
   summary: 'eval-service-ops: The read-only role logs in with the configured password'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-23
@@ -2623,9 +2623,9 @@ features:
   summary: 'eval-service-ops: The arm view carries exactly the pinned columns'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-analytics
+  - analytics
   acceptance:
   - EO-24
   - When arm A has 100 replies, card click rate 0.2, add-to-cart rate 0.1, error rate 0.05, p95 latency 95 ms and
@@ -2648,7 +2648,7 @@ features:
   summary: 'eval-service-ops: The other views carry exactly the pinned columns'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-26
@@ -2671,9 +2671,9 @@ features:
   summary: 'eval-service-ops: The views reflect stored data'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-analytics
+  - analytics
   acceptance:
   - EO-22
   - When run r1 records price 18 of 20, the next snapshot poll has completed, and arm A has 100 impressions with
@@ -2696,7 +2696,7 @@ features:
   summary: 'eval-service-ops: An expired real label is deleted'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-08
@@ -2719,7 +2719,7 @@ features:
   summary: 'eval-service-ops: A trace at the boundary is kept'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-09
@@ -2737,7 +2737,7 @@ features:
   summary: 'eval-service-ops: Synthetic labels are never swept'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-10
@@ -2755,7 +2755,7 @@ features:
   summary: 'eval-service-ops: A failed Langfuse delete is retried, not forgotten'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-11
@@ -2773,10 +2773,10 @@ features:
   summary: 'eval-service-ops: A buyer''s data is deleted'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
-  - team-analytics
+  - identity
+  - analytics
   acceptance:
   - EO-12
   - When UserErased arrives for a buyer who has a thumb, a behaviour label and a review item on their traces
@@ -2794,7 +2794,7 @@ features:
   summary: 'eval-service-ops: A replayed event changes nothing'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-13
@@ -2812,12 +2812,12 @@ features:
   summary: 'eval-service-ops: A malformed event is rejected without blocking'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-14
   - When an event cannot be decoded, or a `UserErased` has an empty user_id or event id
-  - Then it is parked on `identity.events.team-eval.dlq` without retry, counter `eval_erasure_malformed_total` increases
+  - Then it is parked on `identity.events.eval.dlq` without retry, counter `eval_erasure_malformed_total` increases
     by 1 and the next event is processed
   tags:
   - eval
@@ -2836,9 +2836,9 @@ features:
   summary: 'eval-service-ops: An erased labeller loses attribution'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - EO-15
   - When UserErased arrives for a labeller with labels on synthetic traces
@@ -2859,11 +2859,11 @@ features:
   summary: 'eval-service-ops: The service starts after migration'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-16
-  - When the compose stack starts team-eval-migrate then team-eval-svc
+  - When the compose stack starts eval-migrate then eval
   - Then the health endpoint reports serving and `eval_db` holds the migrated tables
   tags:
   - eval
@@ -2880,7 +2880,7 @@ features:
   summary: 'eval-service-ops: A missing database fails startup'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-17
@@ -2898,7 +2898,7 @@ features:
   summary: 'eval-snapshot: Every assistant trace gets a snapshot row'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ES-01
@@ -2919,7 +2919,7 @@ features:
   summary: 'eval-snapshot: Polling again does not duplicate'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ES-02
@@ -2937,7 +2937,7 @@ features:
   summary: 'eval-snapshot: Text is copied only for selected traces'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ES-03
@@ -2956,7 +2956,7 @@ features:
   summary: 'eval-snapshot: A trace without optional fields is stored with unset values'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ES-04
@@ -2974,7 +2974,7 @@ features:
   summary: 'eval-snapshot: A changed judge score replaces the earlier one'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ES-05
@@ -2992,7 +2992,7 @@ features:
   summary: 'eval-snapshot: A trace without request_id is skipped'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ES-06
@@ -3011,7 +3011,7 @@ features:
   summary: 'eval-snapshot: A poll failure leaves the snapshot intact'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ES-07
@@ -3029,7 +3029,7 @@ features:
   summary: 'eval-service-ops: The agreement view ignores a weight-0 label like the API'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-27
@@ -3052,7 +3052,7 @@ features:
   summary: 'eval-service-ops: The agreement view tallies one consensus per trace'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-28
@@ -3070,7 +3070,7 @@ features:
   summary: 'eval-service-ops: An erased labeller''s weight loses attribution'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-29
@@ -3088,9 +3088,9 @@ features:
   summary: 'eval-covert: An early vote for another buyer''s reply is dropped'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-39
   - When a consenting buyer votes on a request_id with no snapshot and the snapshot that arrives belongs to another buyer
@@ -3107,9 +3107,9 @@ features:
   summary: 'eval-covert: An expired pending vote is swept'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-40
   - When a pending vote is older than EVAL_PENDING_FEEDBACK_TTL when pending votes are resolved, and its snapshot arrives afterwards
@@ -3126,9 +3126,9 @@ features:
   summary: 'eval-covert: An early vote needs consent'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-41
   - When a buyer without analytics consent votes on a request_id with no snapshot, or identity is unavailable
@@ -3145,9 +3145,9 @@ features:
   summary: 'eval-covert: Erasure and consent withdrawal remove pending votes'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - ER-42
   - When UserErased arrives for a buyer with a pending vote, or the consent sweep finds that buyer's consent withdrawn
@@ -3164,7 +3164,7 @@ features:
   summary: 'eval-covert: A snapshot arriving during resolution does not lose the vote'
   entry_route: /
   services:
-  - team-eval
+  - eval
   acceptance:
   - ER-43
   - When a pending vote is being resolved and the reply's snapshot commits mid-resolution
@@ -3183,7 +3183,7 @@ features:
   summary: 'eval-covert: An older pending vote never overwrites a newer vote'
   entry_route: /
   services:
-  - team-eval
+  - eval
   acceptance:
   - ER-44
   - When a buyer's thumbs-up is stored pending, the snapshot arrives, the buyer then sends thumbs-down and pending votes
@@ -3203,7 +3203,7 @@ features:
   summary: 'eval-covert: A trace past retention is not copied for review'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - ER-45
@@ -3222,7 +3222,7 @@ features:
   summary: 'eval-service-ops: An orphan review item past retention is deleted'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
   acceptance:
   - EO-30
@@ -3240,9 +3240,9 @@ features:
   summary: 'eval-service-ops: An erased buyer''s traces are not ingested again'
   entry_route: /
   services:
-  - team-eval
+  - eval
   - platform-langfuse
-  - team-identity
+  - identity
   acceptance:
   - EO-31
   - When UserErased arrives for a buyer whose traces stay in Langfuse and the snapshot poller and review selector run
@@ -3261,7 +3261,7 @@ features:
   summary: 'eval-service-ops: An ingest in flight cannot recreate erased data'
   entry_route: /
   services:
-  - team-eval
+  - eval
   acceptance:
   - EO-32
   - When the snapshot poller or the review selector is inserting a trace of a buyer while UserErased for that buyer is
@@ -3280,7 +3280,7 @@ features:
   priority: P1
   summary: "ai-safety-integrity (eval-batches): CreateBatch takes the ingest lock per user and skips erased users' items."
   entry_route: "/"
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "Given real traces of a user who is erased after the snapshot"
     - "When an admin creates a batch"
@@ -3299,13 +3299,13 @@ features:
   priority: P1
   summary: "An erasure waits for an insert in flight and then deletes its rows (change ai-safety-integrity)"
   entry_route: /
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "When a `CreateBatch` insert transaction holding U's ingest lock is running and an erasure of U starts"
     - "Then the erasure blocks until the insert commits, then deletes the inserted items of U's traces"
   tags: [ai, unit]
   status: not-testable
-  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/store TestCreateBatchLockOrdersWithErasure_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/store TestCreateBatchLockOrdersWithErasure_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
 - id: ai.eval-batches.a-batch-of-users-who-are-not-erased-is-unchanged
   title: "A batch of users who are not erased is unchanged"
@@ -3313,13 +3313,13 @@ features:
   priority: P1
   summary: "A batch of users who are not erased is unchanged (change ai-safety-integrity)"
   entry_route: /
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "When no drawn trace belongs to an erased user"
     - "Then the batch holds the requested size and every drawn trace is stored"
   tags: [ai, unit]
   status: not-testable
-  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchWithoutErasedUsersStoresAll. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchWithoutErasedUsersStoresAll. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
 - id: ai.eval-batches.synthetic-and-gold-items-take-no-lock-and-are-kept
   title: "Synthetic and gold items take no lock and are kept"
@@ -3327,13 +3327,13 @@ features:
   priority: P1
   summary: "Synthetic and gold items take no lock and are kept (change ai-safety-integrity)"
   entry_route: /
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "When a batch holds synthetic traces, hand gold items and consensus gold items and another user is erased"
     - "Then all of them are stored and no per-user lock is taken for them"
   tags: [ai, unit]
   status: not-testable
-  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchKeepsSyntheticAndGold. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchKeepsSyntheticAndGold. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
 - id: ai.eval-batches.several-items-of-one-user-take-one-lock
   title: "Several items of one user take one lock"
@@ -3341,13 +3341,13 @@ features:
   priority: P1
   summary: "Several items of one user take one lock (change ai-safety-integrity)"
   entry_route: /
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "When 5 drawn traces belong to the same `user_hmac`"
     - "Then the lock is taken once and the order of locks over several users is sorted by `user_hmac`"
   tags: [ai, unit]
   status: not-testable
-  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/store TestCreateBatchLocksDistinctUsersInSortedOrder. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/store TestCreateBatchLocksDistinctUsersInSortedOrder. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
 - id: ai.eval-batches.a-double-of-a-skipped-item-is-skipped
   title: "A double of a skipped item is skipped"
@@ -3355,13 +3355,13 @@ features:
   priority: P1
   summary: "A double of a skipped item is skipped (change ai-safety-integrity)"
   entry_route: /
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "When a double of an item whose user is erased was drawn"
     - "Then neither the item nor its double is stored"
   tags: [ai, unit]
   status: not-testable
-  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchSkipsDoublesOfErasedUsers. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchSkipsDoublesOfErasedUsers. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
 - id: ai.eval-batches.a-non-admin-cannot-create-a-batch
   title: "A non-admin cannot create a batch"
@@ -3369,13 +3369,13 @@ features:
   priority: P1
   summary: "A non-admin cannot create a batch (change ai-safety-integrity)"
   entry_route: /
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "When a labeller with only `eval.label` calls `CreateBatch`"
     - "Then the call fails PERMISSION_DENIED, no lock is taken and no batch row exists"
   tags: [ai, unit]
   status: not-testable
-  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/rpc TestCreateBatchRequiresAdminBeforeAnyLock. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchRequiresAdminBeforeAnyLock. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
 - id: ai.eval-batches.a-store-failure-while-locking-stores-nothing
   title: "A store failure while locking stores nothing"
@@ -3383,13 +3383,13 @@ features:
   priority: P1
   summary: "A store failure while locking stores nothing (change ai-safety-integrity)"
   entry_route: /
-  services: [team-eval]
+  services: [eval]
   acceptance:
     - "When taking a user's lock fails inside the insert transaction"
     - "Then the call fails INTERNAL and neither a batch row nor an item row exists"
   tags: [ai, unit]
   status: not-testable
-  notes: "ai-safety-integrity (eval-batches): VERIFIED BY team-eval internal/store TestCreateBatchLockFailureRollsBack_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/store TestCreateBatchLockFailureRollsBack_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
 
 - id: eval.batch-erasure-during-the-fetch-leaves-no-item
   title: "An erasure committed during the fetch leaves no item"

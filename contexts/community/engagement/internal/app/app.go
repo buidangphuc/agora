@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	serviceName        = "team-engagement"
+	serviceName        = "engagement"
 	outboxTable        = "engagement_outbox_events"
 	publishedRetention = 7 * 24 * time.Hour
 	purgeInterval      = time.Hour
@@ -200,7 +200,7 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 		s.Events.IdentityTopic = "identity.events"
 	}
 	if s.Events.ErasureConsumerGroup == "" {
-		s.Events.ErasureConsumerGroup = "team-engagement-erasure"
+		s.Events.ErasureConsumerGroup = "engagement.erasure"
 	}
 	identityClient, err := events.NewIdentityClient(s.Kafka, s.Events.ErasureConsumerGroup, s.Events.IdentityTopic)
 	if err != nil {

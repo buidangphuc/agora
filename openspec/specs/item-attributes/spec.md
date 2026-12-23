@@ -64,7 +64,7 @@ unaffected); the run then fails parity when the previous manifest has rows for t
 
 ### Requirement: A one-off replay command backfills listing status
 
-team-analytics SHALL provide the command `listing-replay` (`cmd/listing-replay`) that reads `KAFKA_LISTING_TOPIC` from the
+`analytics` SHALL provide the command `listing-replay` (`cmd/listing-replay`) that reads `KAFKA_LISTING_TOPIC` from the
 earliest offset to the end offsets captured at start, on its own consumer group `KAFKA_LISTING_REPLAY_GROUP` that is
 different from `KAFKA_LISTING_CONSUMER_GROUP`, upserts every decodable `ListingChanged` through the normal decoder and
 upsert, and exits 0 when done. A listing whose newest event is `CHANGE_TYPE_DELETED` SHALL end with status `LISTING_STATUS_DELETED`, including a listing deleted before this change. It SHALL NOT be started by the service and SHALL NOT be an enable flag. It SHALL NOT move
@@ -108,7 +108,7 @@ the offsets of the live group. It SHALL be safe to run more than once.
 
 #### Scenario: Replay re-derives DELETED for a listing deleted earlier
 
-- **WHEN** a warehouse holds a row for `L1` with null `status` (seeded by a test fixture that upserts through the warehouse writer, or in e2e by running the pre-change team-analytics decoder, see task 4.1; written as the previous decoder wrote it from a `CHANGE_TYPE_DELETED` event at T2), `listing.events` holds `L1`'s `CREATED` event at T1 and `DELETED` event at T2, `listing-replay` runs to completion and the next export cycle completes
+- **WHEN** a warehouse holds a row for `L1` with null `status` (seeded by a test fixture that upserts through the warehouse writer, or in e2e by running the pre-change `analytics` decoder, see task 4.1; written as the previous decoder wrote it from a `CHANGE_TYPE_DELETED` event at T2), `listing.events` holds `L1`'s `CREATED` event at T1 and `DELETED` event at T2, `listing-replay` runs to completion and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row for `L1` with `status = LISTING_STATUS_DELETED` and `updated_at = T2`
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`, `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_RederivesDeletedStatus`
 
@@ -184,7 +184,7 @@ the column. `LISTING_STATUS_DELETED` is a known status and SHALL pass through un
 
 ### Requirement: The warehouse exports listing attributes and marks deleted listings
 
-team-analytics SHALL keep the `category_id`, `price` (minor units) and `status` of every listing it has seen on
+`analytics` SHALL keep the `category_id`, `price` (minor units) and `status` of every listing it has seen on
 `listing.events` next to its seller, the newest event winning.
 The Parquet export SHALL write `listing_sellers.parquet` beside the other feature inputs on every export cycle (columns `listing_id`, `seller_id`,
 `updated_at`, `category_id`, `price`, `status`), replaced atomically.
@@ -289,7 +289,7 @@ A change of `status` SHALL be visible in the parquet within 2 x `PARQUET_EXPORT_
 
 #### Scenario: Existing rows get a null status after migration
 
-- **WHEN** team-analytics starts against a warehouse whose `listing_sellers` table has no `status` column and holds 3 rows
+- **WHEN** `analytics` starts against a warehouse whose `listing_sellers` table has no `status` column and holds 3 rows
 - **THEN** the column exists, the 3 rows are kept with `status` null, and a second start exits without error and changes nothing
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestEnsureSchema_AddsListingStatusColumnIdempotently`
 

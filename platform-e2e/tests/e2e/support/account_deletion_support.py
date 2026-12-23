@@ -3,10 +3,10 @@
 Black box through the gateway (Connect JSON). Two things go around the edge, both test-environment
 access that has no RPC: a read-only SELECT on identity_db (rows really gone, proof rows kept) and
 the `identity.events` topic read for `UserErased`. The service-principal call is a grpcurl call to
-team-identity on the stack network.
+identity on the stack network.
 
 Env: POSTGRES_CONTAINER (default agora-postgres-1), KAFKA_BROKERS (default localhost:19092),
-IDENTITY_CONTAINER (default team-identity-svc), IDENTITY_ADDR (default team-identity-svc:50053),
+IDENTITY_CONTAINER (default identity), IDENTITY_ADDR (default identity:50053),
 STACK_NETWORK.
 """
 
@@ -46,7 +46,7 @@ CATEGORY_WORDS = {
 
 
 def identity_container() -> str:
-    return os.getenv("IDENTITY_CONTAINER", "team-identity-svc")
+    return os.getenv("IDENTITY_CONTAINER", "identity")
 
 
 def identity_env() -> dict[str, str]:
@@ -135,7 +135,7 @@ def refresh_with(refresh_token: str) -> httpx.Response:
     return ue.call(REFRESH, {"refreshToken": refresh_token})
 
 
-# ── service principal, direct on team-identity ───────────────────────────────
+# ── service principal, direct on the identity service ───────────────────────────────
 
 
 # ── identity_db (read-only) ──────────────────────────────────────────────────

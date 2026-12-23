@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RELAY = ROOT / "platform/team-analytics/ga4-relay.yaml"
+RELAY = ROOT / "platform/analytics/ga4-relay.yaml"
 REDPANDA = ROOT / "platform/infra/redpanda.yaml"
-KUSTOMIZATION = ROOT / "platform/team-analytics/kustomization.yaml"
+KUSTOMIZATION = ROOT / "platform/analytics/kustomization.yaml"
 GRPC_PORT = 50059
 SECRET_KEYS = {"GA4_API_SECRET", "GA4_MEASUREMENT_ID"}
 
@@ -128,12 +128,12 @@ class RedpandaPolicy(unittest.TestCase):
     def test_scenario_retries_exhausted_dlq_topic_created_by_init_job(self):
         self.assertRegex(self.text, r"(?m)^[^#\n]*analytics\.ga4-relay\.dlq")
 
-    def test_scenario_retries_exhausted_dlq_owner_documented_team_analytics(self):
+    def test_scenario_retries_exhausted_dlq_owner_documented_analytics(self):
         lines = [l for l in self.text.splitlines()
                  if l.lstrip().startswith("#") and "analytics.ga4-relay.dlq" in l
                  and not re.search(r"(?i)PRODUCE|CONSUME", l)]
-        self.assertTrue(any(re.search(r"owner:\s*team-analytics", l) for l in lines),
-                        "topic declaration line must read `owner: team-analytics`")
+        self.assertTrue(any(re.search(r"owner:\s*analytics", l) for l in lines),
+                        "topic declaration line must read `owner: analytics`")
 
     def test_scenario_retries_exhausted_dlq_topic_has_explicit_retention_ms(self):
         self.assertRegex(
@@ -145,7 +145,7 @@ class RedpandaPolicy(unittest.TestCase):
         m = re.search(r"analytics\.ga4-relay\.dlq\s+[—-]\s+PRODUCE/CONSUME:(.*?)(?=\n\s*•|\n[^\s]|\Z)",
                       comments, re.S)
         self.assertIsNotNone(m, "ACL entry `analytics.ga4-relay.dlq — PRODUCE/CONSUME: ...` missing")
-        self.assertRegex(m.group(1), r"ONLY\s+(?:principal\s+)?(?:ga4-relay|team-analytics)")
+        self.assertRegex(m.group(1), r"ONLY\s+(?:principal\s+)?(?:ga4-relay|analytics)")
 
     def test_scenario_forged_orderpaidevent_acl_order_events_produce_only_order(self):
         # ACLs are documented as comment blocks until broker auth is on (see file header).

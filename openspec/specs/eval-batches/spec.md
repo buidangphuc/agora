@@ -13,39 +13,39 @@ TBD - created by archiving change ai-safety-integrity. Update Purpose after arch
 - **GIVEN** a snapshot of 5 real traces of buyer U among 20 drawn and an erasure of U that commits after the draw and before the insert
 - **WHEN** `CreateBatch` inserts the batch
 - **THEN** no `eval_items` row for U's traces exists and GetBatchReport shows size 15
-- **VERIFIED BY**: team-eval internal/rpc TestCreateBatchSkipsUserErasedAfterDraw
+- **VERIFIED BY**: `eval` internal/rpc TestCreateBatchSkipsUserErasedAfterDraw
 
 #### Scenario: An erasure waits for an insert in flight and then deletes its rows
 - **WHEN** a `CreateBatch` insert transaction holding U's ingest lock is running and an erasure of U starts
 - **THEN** the erasure blocks until the insert commits, then deletes the inserted items of U's traces
-- **VERIFIED BY**: team-eval internal/store TestCreateBatchLockOrdersWithErasure_Postgres
+- **VERIFIED BY**: `eval` internal/store TestCreateBatchLockOrdersWithErasure_Postgres
 
 #### Scenario: A batch of users who are not erased is unchanged
 - **WHEN** no drawn trace belongs to an erased user
 - **THEN** the batch holds the requested size and every drawn trace is stored
-- **VERIFIED BY**: team-eval internal/rpc TestCreateBatchWithoutErasedUsersStoresAll
+- **VERIFIED BY**: `eval` internal/rpc TestCreateBatchWithoutErasedUsersStoresAll
 
 #### Scenario: Synthetic and gold items take no lock and are kept
 - **WHEN** a batch holds synthetic traces, hand gold items and consensus gold items and another user is erased
 - **THEN** all of them are stored and no per-user lock is taken for them
-- **VERIFIED BY**: team-eval internal/rpc TestCreateBatchKeepsSyntheticAndGold
+- **VERIFIED BY**: `eval` internal/rpc TestCreateBatchKeepsSyntheticAndGold
 
 #### Scenario: Several items of one user take one lock
 - **WHEN** 5 drawn traces belong to the same `user_hmac`
 - **THEN** the lock is taken once and the order of locks over several users is sorted by `user_hmac`
-- **VERIFIED BY**: team-eval internal/store TestCreateBatchLocksDistinctUsersInSortedOrder
+- **VERIFIED BY**: `eval` internal/store TestCreateBatchLocksDistinctUsersInSortedOrder
 
 #### Scenario: A double of a skipped item is skipped
 - **WHEN** a double of an item whose user is erased was drawn
 - **THEN** neither the item nor its double is stored
-- **VERIFIED BY**: team-eval internal/rpc TestCreateBatchSkipsDoublesOfErasedUsers
+- **VERIFIED BY**: `eval` internal/rpc TestCreateBatchSkipsDoublesOfErasedUsers
 
 #### Scenario: A non-admin cannot create a batch
 - **WHEN** a labeller with only `eval.label` calls `CreateBatch`
 - **THEN** the call fails PERMISSION_DENIED, no lock is taken and no batch row exists
-- **VERIFIED BY**: team-eval internal/rpc TestCreateBatchRequiresAdminBeforeAnyLock
+- **VERIFIED BY**: `eval` internal/rpc TestCreateBatchRequiresAdminBeforeAnyLock
 
 #### Scenario: A store failure while locking stores nothing
 - **WHEN** taking a user's lock fails inside the insert transaction
 - **THEN** the call fails INTERNAL and neither a batch row nor an item row exists
-- **VERIFIED BY**: team-eval internal/store TestCreateBatchLockFailureRollsBack_Postgres
+- **VERIFIED BY**: `eval` internal/store TestCreateBatchLockFailureRollsBack_Postgres

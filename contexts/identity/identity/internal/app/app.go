@@ -36,7 +36,7 @@ import (
 )
 
 const (
-	serviceName  = "team-identity"
+	serviceName  = "identity"
 	auditScope   = "audit.write"
 	orderScope   = "order.internal.read"
 	paymentScope = "payment.internal.read"

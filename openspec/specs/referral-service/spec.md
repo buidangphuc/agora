@@ -7,7 +7,7 @@ TBD - created by archiving change referral-go-sdk-v1. Update Purpose after archi
 
 ### Requirement: Settings come from SDK groups and the service has no dependency enable flags
 
-team-referral SHALL load its settings with `config.Load` over the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `Outbox`, plus a `Referral` group. `ENV`, `GRPC_PORT` and `DATABASE_URL` SHALL be required and have no default; `Load` SHALL return one error naming every one of them that is unset. The `Referral` group SHALL read `REFERRAL_REWARD_XU` (default 10000), `REFERRAL_DAILY_CAP` (default 5), `REFERRAL_LIFETIME_CAP` (default 50), `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` (default 168h), `REFERRAL_RELEASE_SWEEP_INTERVAL` (default 1m), `REFERRAL_CAP_TIMEZONE` (default `Asia/Ho_Chi_Minh`), `IDENTITY_EVENTS_TOPIC` (default `identity.events`), `ORDER_EVENTS_TOPIC` (default `order.events`), `REFERRAL_EVENTS_TOPIC` (default `referral.events`), the consumer groups `REFERRAL_IDENTITY_CONSUMER_GROUP` and `REFERRAL_ORDER_CONSUMER_GROUP`, and the dead-letter topics `REFERRAL_IDENTITY_DLQ_TOPIC` and `REFERRAL_ORDER_DLQ_TOPIC`. `Load` SHALL return an error naming each of `REFERRAL_REWARD_XU`, `REFERRAL_DAILY_CAP`, `REFERRAL_LIFETIME_CAP`, `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and `REFERRAL_RELEASE_SWEEP_INTERVAL` that is zero or negative or unparsable, and `REFERRAL_CAP_TIMEZONE` that is not a known IANA zone. The service SHALL NOT declare or read `DATABASE_ENABLED`, or any other `*_ENABLED` variable except `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`; reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`. `contexts/growth/referral/.env.example` SHALL contain exactly the keys declared by `Settings`.
+`referral` SHALL load its settings with `config.Load` over the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `Outbox`, plus a `Referral` group. `ENV`, `GRPC_PORT` and `DATABASE_URL` SHALL be required and have no default; `Load` SHALL return one error naming every one of them that is unset. The `Referral` group SHALL read `REFERRAL_REWARD_XU` (default 10000), `REFERRAL_DAILY_CAP` (default 5), `REFERRAL_LIFETIME_CAP` (default 50), `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` (default 168h), `REFERRAL_RELEASE_SWEEP_INTERVAL` (default 1m), `REFERRAL_CAP_TIMEZONE` (default `Asia/Ho_Chi_Minh`), `IDENTITY_EVENTS_TOPIC` (default `identity.events`), `ORDER_EVENTS_TOPIC` (default `order.events`), `REFERRAL_EVENTS_TOPIC` (default `referral.events`), the consumer groups `REFERRAL_IDENTITY_CONSUMER_GROUP` and `REFERRAL_ORDER_CONSUMER_GROUP`, and the dead-letter topics `REFERRAL_IDENTITY_DLQ_TOPIC` and `REFERRAL_ORDER_DLQ_TOPIC`. `Load` SHALL return an error naming each of `REFERRAL_REWARD_XU`, `REFERRAL_DAILY_CAP`, `REFERRAL_LIFETIME_CAP`, `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and `REFERRAL_RELEASE_SWEEP_INTERVAL` that is zero or negative or unparsable, and `REFERRAL_CAP_TIMEZONE` that is not a known IANA zone. The service SHALL NOT declare or read `DATABASE_ENABLED`, or any other `*_ENABLED` variable except `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`; reflection SHALL be off unless `GRPC_REFLECTION_ENABLED=true`. `contexts/growth/referral/.env.example` SHALL contain exactly the keys declared by `Settings`.
 
 #### Scenario: Missing database URL fails the load
 - **WHEN** settings load with `ENV=local`, `GRPC_PORT=50062` and no `DATABASE_URL`
@@ -51,7 +51,7 @@ team-referral SHALL load its settings with `config.Load` over the SDK groups `Ru
 
 ### Requirement: The service always uses Postgres and never serves from memory
 
-team-referral SHALL open Postgres with `postgres.Open` during boot, in every `ENV` including `local` and `test`, and SHALL return an error from `app.Run` before opening the gRPC listener when the database cannot be reached. The production binary (`cmd/server` and `internal/app`) SHALL NOT import an in-memory store; the in-memory repository SHALL live under `internal/store/fake` and be imported by tests only. The readiness health service (empty name) SHALL report `NOT_SERVING` within 10 seconds (2 x `healthx.DefaultInterval` of 5 s) after the database stops answering and `SERVING` while it answers; the `liveness` health service SHALL stay `SERVING` regardless of the database. Migrations SHALL stay owned by the deploy migrate job: the service SHALL NOT apply them at boot.
+`referral` SHALL open Postgres with `postgres.Open` during boot, in every `ENV` including `local` and `test`, and SHALL return an error from `app.Run` before opening the gRPC listener when the database cannot be reached. The production binary (`cmd/server` and `internal/app`) SHALL NOT import an in-memory store; the in-memory repository SHALL live under `internal/store/fake` and be imported by tests only. The readiness health service (empty name) SHALL report `NOT_SERVING` within 10 seconds (2 x `healthx.DefaultInterval` of 5 s) after the database stops answering and `SERVING` while it answers; the `liveness` health service SHALL stay `SERVING` regardless of the database. Migrations SHALL stay owned by the deploy migrate job: the service SHALL NOT apply them at boot.
 
 #### Scenario: Unreachable database refuses to boot in the local environment
 - **WHEN** `app.Run` starts with `ENV=local` and `DATABASE_URL` pointing at a closed port
@@ -69,7 +69,7 @@ team-referral SHALL open Postgres with `postgres.Open` during boot, in every `EN
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestServesFromPostgresAcrossRestart`
 
 #### Scenario: Health turns NOT_SERVING when the database is lost
-- **WHEN** the database of a running team-referral stops accepting connections
+- **WHEN** the database of a running `referral` stops accepting connections
 - **THEN** within 10 seconds `grpc.health.v1.Health/Check` for the empty service name returns `NOT_SERVING` while the service name `liveness` still returns `SERVING`
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestHealthReportsDatabaseDown`
 
@@ -79,7 +79,7 @@ team-referral SHALL open Postgres with `postgres.Open` during boot, in every `EN
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestProductionCodeDoesNotImportFake`
 
 #### Scenario: Compose and gitops carry no removed flag
-- **WHEN** the `team-referral` service in `docker-compose.services.yaml` and every `platform-gitops` values file for team-referral are read
+- **WHEN** the `referral` service in `docker-compose.services.yaml` and every `platform-gitops` values file for `referral` are read
 - **THEN** none contains `DATABASE_ENABLED`, and each sets `ENV` and `GRPC_PORT`, and the baseline values set `probes.livenessService` to `liveness`
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestDeployFilesCarryNoRemovedFlag`
 
@@ -162,7 +162,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 ### Requirement: The service follows the ADR-0016 layout and the shared build files
 
-team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory, and SHALL pin golangci-lint as a `tool` directive. `cmd/server/main.go` SHALL only load settings and call `app.Run(ctx, settings)`. `internal/app.Run` SHALL build, in order, the logger (`logx`), telemetry (`otelx`), health (`healthx`), the Postgres pool with its health check, the gRPC server (`grpcx.NewServer` with the SDK interceptor chain) and the lifecycle (`lifecycle.Run`), and SHALL close what it opened in reverse order on shutdown and on an early failure. The root `Makefile` SHALL run its gate with `UNIT=contexts/growth/referral` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
+`referral` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory, and SHALL pin golangci-lint as a `tool` directive. `cmd/server/main.go` SHALL only load settings and call `app.Run(ctx, settings)`. `internal/app.Run` SHALL build, in order, the logger (`logx`), telemetry (`otelx`), health (`healthx`), the Postgres pool with its health check, the gRPC server (`grpcx.NewServer` with the SDK interceptor chain) and the lifecycle (`lifecycle.Run`), and SHALL close what it opened in reverse order on shutdown and on an early failure. The root `Makefile` SHALL run its gate with `UNIT=contexts/growth/referral` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
 
 #### Scenario: The module requires the tag without a replace
 - **WHEN** `contexts/growth/referral/go.mod` is read
@@ -170,7 +170,7 @@ team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestModuleRequiresSDKTagWithoutReplace`
 
 #### Scenario: The Makefile uses the shared files
-- **WHEN** the files of `team-referral` are listed
+- **WHEN** the files of `referral` are listed
 - **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`
 
@@ -260,7 +260,7 @@ team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages
 
 ### Requirement: Signup attributes a referral from identity.events asynchronously
 
-team-referral SHALL consume `identity.events` (envelope type `platform.identity.v1.UserRegistered`) with a durable consumer group and ignore every other envelope type. For each event it SHALL, in one transaction, record the processed event id, upsert the user's registration time (`registered_at`) and, when `referral_code` is non-empty, resolve the code. A code owned by another user whose owner is under the lifetime cap SHALL create one `referrals` row with status `ATTRIBUTED` and one outbox row `ReferralAttributed{referee_id, referrer_id, attributed_at}`. Otherwise it SHALL write one outbox row `ReferralRejected{referee_id, reason}` with `UNKNOWN_CODE`, `SELF_REFERRAL` or `REFERRER_CAPPED`. An event with an empty `referral_code` SHALL emit nothing. When the referee already has a referral row, the event SHALL change nothing except the processed event id and registration time, and SHALL emit no event. The consumers expose no RPC and the only identity they use is the event's `user_id`; no caller-supplied identity is trusted. Outbox rows SHALL be published to `referral.events` keyed by referee id with envelope type `platform.referral.v1.<Message>` and a stable event id derived from the message name and the referee id. A malformed event SHALL go to the dead-letter topic and SHALL NOT block later events.
+`referral` SHALL consume `identity.events` (envelope type `platform.identity.v1.UserRegistered`) with a durable consumer group and ignore every other envelope type. For each event it SHALL, in one transaction, record the processed event id, upsert the user's registration time (`registered_at`) and, when `referral_code` is non-empty, resolve the code. A code owned by another user whose owner is under the lifetime cap SHALL create one `referrals` row with status `ATTRIBUTED` and one outbox row `ReferralAttributed{referee_id, referrer_id, attributed_at}`. Otherwise it SHALL write one outbox row `ReferralRejected{referee_id, reason}` with `UNKNOWN_CODE`, `SELF_REFERRAL` or `REFERRER_CAPPED`. An event with an empty `referral_code` SHALL emit nothing. When the referee already has a referral row, the event SHALL change nothing except the processed event id and registration time, and SHALL emit no event. The consumers expose no RPC and the only identity they use is the event's `user_id`; no caller-supplied identity is trusted. Outbox rows SHALL be published to `referral.events` keyed by referee id with envelope type `platform.referral.v1.<Message>` and a stable event id derived from the message name and the referee id. A malformed event SHALL go to the dead-letter topic and SHALL NOT block later events.
 
 #### Scenario: A valid code creates an attributed referral
 - **WHEN** `UserRegistered{user_id: bob, referral_code: <alice's code>}` is consumed
@@ -309,7 +309,7 @@ team-referral SHALL consume `identity.events` (envelope type `platform.identity.
 
 ### Requirement: The first completed order of an invitee creates a pending reward
 
-team-referral SHALL consume `order.events` `platform.order.v1.OrderCompleted`. For every event it SHALL record in one transaction the processed event id and the buyer's first completed-order time. When the buyer's referral is `ATTRIBUTED` and the inviter has fewer than `REFERRAL_LIFETIME_CAP` rewards in status `PENDING` or `RELEASED`, it SHALL create one reward with status `PENDING`, amount `REFERRAL_REWARD_XU`, reason `invitee_first_order`, the order id, and `release_at` equal to `return_window_ends_at`, and set the referral to `QUALIFIED` in that transaction. When the inviter is at the lifetime cap it SHALL create no reward and set the referral to `CAPPED`. An `OrderCompleted` for a buyer with no referral, or whose referral is not `ATTRIBUTED`, SHALL change nothing but the recorded completed-order fact. The order id SHALL be unique across rewards. The check and the insert SHALL run while the inviter's code row is locked `FOR UPDATE`.
+`referral` SHALL consume `order.events` `platform.order.v1.OrderCompleted`. For every event it SHALL record in one transaction the processed event id and the buyer's first completed-order time. When the buyer's referral is `ATTRIBUTED` and the inviter has fewer than `REFERRAL_LIFETIME_CAP` rewards in status `PENDING` or `RELEASED`, it SHALL create one reward with status `PENDING`, amount `REFERRAL_REWARD_XU`, reason `invitee_first_order`, the order id, and `release_at` equal to `return_window_ends_at`, and set the referral to `QUALIFIED` in that transaction. When the inviter is at the lifetime cap it SHALL create no reward and set the referral to `CAPPED`. An `OrderCompleted` for a buyer with no referral, or whose referral is not `ATTRIBUTED`, SHALL change nothing but the recorded completed-order fact. The order id SHALL be unique across rewards. The check and the insert SHALL run while the inviter's code row is locked `FOR UPDATE`.
 
 #### Scenario: The first order creates a pending reward
 - **WHEN** `OrderCompleted{buyer: bob, order: o1, return_window_ends_at: T}` is consumed for an `ATTRIBUTED` referral of `alice`
@@ -343,7 +343,7 @@ team-referral SHALL consume `order.events` `platform.order.v1.OrderCompleted`. F
 
 ### Requirement: A return before release voids the reward
 
-team-referral SHALL consume `order.events` `platform.order.v1.ReturnRequested`. When a reward linked to the event's order id is `PENDING`, it SHALL set it to `VOID` and set its referral back to `ATTRIBUTED` in one transaction, so a later `OrderCompleted` of the same invitee can qualify again. A `ReturnRequested` for an order with no reward, or whose reward is already `RELEASED` or `VOID`, SHALL change nothing. A void and a release of the same reward SHALL never both succeed: both transitions SHALL be conditional on the current status `PENDING`.
+`referral` SHALL consume `order.events` `platform.order.v1.ReturnRequested`. When a reward linked to the event's order id is `PENDING`, it SHALL set it to `VOID` and set its referral back to `ATTRIBUTED` in one transaction, so a later `OrderCompleted` of the same invitee can qualify again. A `ReturnRequested` for an order with no reward, or whose reward is already `RELEASED` or `VOID`, SHALL change nothing. A void and a release of the same reward SHALL never both succeed: both transitions SHALL be conditional on the current status `PENDING`.
 
 #### Scenario: A return voids a pending reward
 - **WHEN** `ReturnRequested` for order `o1` is consumed while its reward is `PENDING`
@@ -372,7 +372,7 @@ team-referral SHALL consume `order.events` `platform.order.v1.ReturnRequested`. 
 
 ### Requirement: A sweeper releases due rewards under daily and lifetime caps
 
-Every `REFERRAL_RELEASE_SWEEP_INTERVAL` team-referral SHALL select `PENDING` rewards with `release_at <= now`, oldest `release_at` first, and for each one in a transaction that locks the inviter's code row it SHALL release the reward when the inviter has fewer than `REFERRAL_DAILY_CAP` rewards whose `released_at` falls on the current calendar day in `REFERRAL_CAP_TIMEZONE`, and, as defence in depth (it matters only when `REFERRAL_LIFETIME_CAP` is lowered by configuration after rewards were created, since qualify time already enforces the cap), fewer than `REFERRAL_LIFETIME_CAP` `RELEASED` rewards. Releasing SHALL set the reward to `RELEASED` with `released_at = now`, the referral to `REWARDED`, and write an outbox row `ReferralRewardReleased{reward_id, referrer_id, referee_id, amount_xu, released_at}`. A due reward whose inviter is at the daily cap SHALL stay `PENDING` and be retried on the next sweep until the day changes. The reward amount SHALL be released in xu as stored and never converted. Several sweeper instances SHALL be safe: a reward is released at most once.
+Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` rewards with `release_at <= now`, oldest `release_at` first, and for each one in a transaction that locks the inviter's code row it SHALL release the reward when the inviter has fewer than `REFERRAL_DAILY_CAP` rewards whose `released_at` falls on the current calendar day in `REFERRAL_CAP_TIMEZONE`, and, as defence in depth (it matters only when `REFERRAL_LIFETIME_CAP` is lowered by configuration after rewards were created, since qualify time already enforces the cap), fewer than `REFERRAL_LIFETIME_CAP` `RELEASED` rewards. Releasing SHALL set the reward to `RELEASED` with `released_at = now`, the referral to `REWARDED`, and write an outbox row `ReferralRewardReleased{reward_id, referrer_id, referee_id, amount_xu, released_at}`. A due reward whose inviter is at the daily cap SHALL stay `PENDING` and be retried on the next sweep until the day changes. The reward amount SHALL be released in xu as stored and never converted. Several sweeper instances SHALL be safe: a reward is released at most once.
 
 #### Scenario: A due reward is released and announced
 - **WHEN** a `PENDING` reward of 10000 has `release_at` 10 seconds ago and a sweep runs
@@ -439,7 +439,7 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` team-referral SHALL select `PENDING` rew
 - **VERIFIED BY**: `contexts/growth/referral/internal/consumer` `TestLogsContainNoRawIdentifiers`
 
 #### Scenario: The deploy files carry the Kafka and referral settings
-- **WHEN** the `team-referral` service in `docker-compose.services.yaml` and `platform-gitops/services/team-referral.yaml` are read
+- **WHEN** the `referral` service in `docker-compose.services.yaml` and `platform-gitops/services/referral.yaml` are read
 - **THEN** compose sets `KAFKA_BROKERS`, any topic either file sets equals the code default, compose lists `redpanda-init` in `depends_on` and creates `referral.events` and both referral DLQ topics, and no file contains a removed `*_ENABLED` flag
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestDeployFilesCarryKafkaSettings`
 
@@ -450,7 +450,7 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` team-referral SHALL select `PENDING` rew
 
 ### Requirement: A referrer without a code row never blocks reward processing
 
-team-referral SHALL treat a referrer whose `referral_codes` row does not exist as an erased referrer. For `OrderCompleted` it SHALL record the processed event id and the buyer's first completed-order time, SHALL create no reward and SHALL leave the referral row unchanged, and SHALL return success. For `ReturnRequested` it SHALL change nothing and return success. The sweeper SHALL, for a due or not due `PENDING` reward whose referrer has no code row, set that reward to `VOID` in a transaction and SHALL NOT log a sweep failure for it, so rewards left `PENDING` by an erasure that ran before this change are cleaned up. None of these paths SHALL return `ErrCodeNotFound` to the consumer or the sweeper loop. A reward of a referrer that still has a code row SHALL be processed as before.
+`referral` SHALL treat a referrer whose `referral_codes` row does not exist as an erased referrer. For `OrderCompleted` it SHALL record the processed event id and the buyer's first completed-order time, SHALL create no reward and SHALL leave the referral row unchanged, and SHALL return success. For `ReturnRequested` it SHALL change nothing and return success. The sweeper SHALL, for a due or not due `PENDING` reward whose referrer has no code row, set that reward to `VOID` in a transaction and SHALL NOT log a sweep failure for it, so rewards left `PENDING` by an erasure that ran before this change are cleaned up. None of these paths SHALL return `ErrCodeNotFound` to the consumer or the sweeper loop. A reward of a referrer that still has a code row SHALL be processed as before.
 
 #### Scenario: An order of an erased referrer's referee creates no reward and no retry
 - **GIVEN** the referrer of an `ATTRIBUTED` referral was erased (no code row)
@@ -484,7 +484,7 @@ team-referral SHALL treat a referrer whose `referral_codes` row does not exist a
 
 ### Requirement: The schema is one initial migration that also holds the share links
 
-team-referral SHALL embed exactly one migration, `internal/store/migrations/0001_init`, which creates the referral tables, `referral_outbox_events` and `share_links` in `referral_db` with their defaults, checks and indexes. The schema, its privileges and its rows SHALL equal those of the former team-referral and team-sharing migrations applied to one database. A database migrated by an older version SHALL be recreated; no upgrade path exists, because nothing runs in production.
+`referral` SHALL embed exactly one migration, `internal/store/migrations/0001_init`, which creates the referral tables, `referral_outbox_events` and `share_links` in `referral_db` with their defaults, checks and indexes. The schema, its privileges and its rows SHALL equal those of the former `referral` and team-sharing migrations applied to one database. A database migrated by an older version SHALL be recreated; no upgrade path exists, because nothing runs in production.
 
 #### Scenario: The initial migration sets defaults, checks and indexes
 - **WHEN** the migration runs on an empty database, a referral and a reward are inserted without a status, and each status is then set to an unknown value

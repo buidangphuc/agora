@@ -2,7 +2,7 @@
 
 Everything goes through the gateway as real users. Each scenario registers its own
 buyer and seller (private follow graph, parallel-safe). The feed is filled
-asynchronously (team-domain outbox -> listing.events -> team-engagement consumer),
+asynchronously (listing outbox -> listing.events -> engagement consumer),
 so reads poll with a timeout instead of asserting immediately.
 """
 
@@ -107,6 +107,6 @@ def listing_appears_in_feed(world: World) -> None:
     ids = _poll_feed(world, lambda got: listing_id in got)
     assert listing_id in ids, (
         f"listing {listing_id} not in the follow feed within {_FEED_POLL_SECONDS}s (got {ids}) — "
-        "check team-engagement runs the listing.events consumer and that "
-        "team-domain relayed the ListingChanged event"
+        "check engagement runs the listing.events consumer and that "
+        "listing relayed the ListingChanged event"
     )

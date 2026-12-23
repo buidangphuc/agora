@@ -1,4 +1,4 @@
-// Package upstream holds team-identity's clients for other services' gRPC APIs.
+// Package upstream holds the identity service's clients for other services' gRPC APIs.
 package upstream
 
 import (

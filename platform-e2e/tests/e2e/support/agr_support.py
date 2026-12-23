@@ -1,8 +1,8 @@
 """Helpers for the ai-assistant-grounding scenarios (area agr).
 
 Black box through the gateway (Connect JSON) like `srm_support`/`hrp_support`, which it builds on.
-`ShoppingAssistant` reads team-search (hydrated from team-domain), so it is eventually consistent with a
-publish (listing event -> Kafka -> team-search indexer -> OpenSearch). Every positive observation is a
+`ShoppingAssistant` reads search (hydrated from listing), so it is eventually consistent with a
+publish (listing event -> Kafka -> search indexer -> OpenSearch). Every positive observation is a
 bounded poll; readiness is the real search signal, not the assistant's rate-limited answers.
 """
 

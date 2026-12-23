@@ -2,7 +2,7 @@
 (change: port-security-hardening; capabilities ai-access-control, auth, deploy-runtime).
 
 Everything goes through the public gateway (Connect JSON) except the boot-guard scenario,
-which runs the real team-identity image as a black box with `docker run --rm`.
+which runs the real identity image as a black box with `docker run --rm`.
 """
 
 from __future__ import annotations
@@ -190,20 +190,20 @@ def history_failure_then_success(world: World) -> None:
 
 # ── deploy-runtime: identity boot guard ────────────────────────────────────
 def _identity_image() -> str:
-    """The image agora builds for team-identity (`team-identity:local` is a stale image from the
+    """The image agora builds for identity (`agora-identity:local` is a stale image from the
     retired full_team_repo and proves nothing); override with IDENTITY_IMAGE."""
-    return os.getenv("IDENTITY_IMAGE", "agora-team-identity:local")
+    return os.getenv("IDENTITY_IMAGE", "agora-identity:local")
 
 
 @when(
-    "the team-identity image is started with ENV=production and the development signing key "
+    "the identity image is started with ENV=production and the development signing key "
     "from the local compose file"
 )
 def start_identity_in_production(world: World) -> None:
     compose = yaml.safe_load((REPO_ROOT / "docker-compose.services.yaml").read_text())
     env = dict(
         re.sub(r"\$\{\w+:-([^}]*)\}", r"\1", e).split("=", 1)
-        for e in compose["services"]["team-identity"]["environment"]
+        for e in compose["services"]["identity"]["environment"]
         if isinstance(e, str) and not e.startswith("#")
     )
     assert "JWT_PRIVATE_KEY" in env and env.get("JWT_KID"), "compose has no dev signing key env"

@@ -1,7 +1,7 @@
 # voucher-reservation-integrity Specification
 
 ## Purpose
-Defines how team-promotion holds, binds, commits and releases voucher reservations so that quota is never exceeded and a preview writes nothing.
+Defines how `promotion` holds, binds, commits and releases voucher reservations so that quota is never exceeded and a preview writes nothing.
 
 ## Requirements
 
@@ -100,7 +100,7 @@ Defines how team-promotion holds, binds, commits and releases voucher reservatio
 #### Scenario: A non-service caller cannot bind
 - **WHEN** a user principal calls `BindReservation`
 - **THEN** the call returns `PermissionDenied`
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestBindReservationRequiresServicePrincipal`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestBindReservationRequiresServicePrincipal`
 
 ### Requirement: Order-bound holds do not expire by time
 
@@ -128,7 +128,7 @@ An order-bound hold SHALL NOT expire by time and SHALL count toward the quota an
 #### Scenario: A buyer preview leaves no trace
 - **WHEN** user `buyer-1` calls `ValidateAndReserve` with `preview:buyer-1:SALE10` on a valid quota 1 voucher 5 times
 - **THEN** every call returns `valid=true` with the same discount, no row exists in `voucher_reservations`, and a later service reserve on the voucher is valid
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; `contexts/growth/promotion/internal/rpc/voucher_bind_test.go` `TestValidateAndReservePreviewWritesNothing`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; `contexts/growth/promotion/internal/rpc/voucher_bind_test.go` `TestValidateAndReservePreviewWritesNothing`
 
 #### Scenario: A preview of an exhausted voucher is refused
 - **WHEN** user `buyer-1` previews a voucher whose `used` plus live holds equals quota
@@ -138,18 +138,18 @@ An order-bound hold SHALL NOT expire by time and SHALL count toward the quota an
 #### Scenario: A service preview leaves no trace
 - **WHEN** a service principal with `promotion.reserve` calls `ValidateAndReserve` 6 times with `preview:b1:x` on a quota 5 voucher, then releases that id
 - **THEN** every call returns `valid=true` with the same discount, no row exists in `voucher_reservations`, and the release returns `released=false`
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReserveServicePreviewWritesNothing`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestValidateAndReserveServicePreviewWritesNothing`
 
 #### Scenario: A buyer cannot preview in another namespace
 - **WHEN** user `buyer-1` calls with `preview:buyer-2:x`
 - **THEN** the call returns `PermissionDenied`
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestValidateAndReservePreviewNamespaceDenied`
 
 ### Requirement: Old released and expired holds are purged
 
-team-promotion SHALL delete once a day, and at start, every `voucher_reservations` row that was released more than 30 days ago, and every `reserved` row that is not order-bound and whose `expires_at` is more than 30 days ago. Committed and order-bound holds SHALL be kept.
+`promotion` SHALL delete once a day, and at start, every `voucher_reservations` row that was released more than 30 days ago, and every `reserved` row that is not order-bound and whose `expires_at` is more than 30 days ago. Committed and order-bound holds SHALL be kept.
 
 #### Scenario: Old released and expired unbound holds are purged
 - **WHEN** the service starts with holds released 31 and 29 days ago, unbound holds expired 31 and 29 days ago, and an order-bound and a committed hold of 31 days
 - **THEN** only the hold released 31 days ago and the unbound hold expired 31 days ago are deleted
-- **VERIFIED BY**: team-promotion `internal/app` `TestVoucherReservationPurgeRemovesOldReleasedAndExpired`
+- **VERIFIED BY**: `promotion` `internal/app` `TestVoucherReservationPurgeRemovesOldReleasedAndExpired`

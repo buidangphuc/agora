@@ -10,7 +10,7 @@ import (
 )
 
 // ListingForwarder implements the Connect ListingServiceHandler by forwarding to
-// the upstream team-domain gRPC service.
+// the upstream the listing service gRPC service.
 type ListingForwarder struct {
 	listingv1connect.UnimplementedListingServiceHandler
 	client listingv1.ListingServiceClient
@@ -206,7 +206,7 @@ func (f *ListingForwarder) GetStorefront(
 }
 
 // BatchGetStorefronts forwards the shop-name batch read unchanged (public read,
-// same posture as GetStorefront; team-domain enforces the scope and the 100-id cap).
+// same posture as GetStorefront; the listing service enforces the scope and the 100-id cap).
 func (f *ListingForwarder) BatchGetStorefronts(
 	ctx context.Context,
 	req *connect.Request[listingv1.BatchGetStorefrontsRequest],

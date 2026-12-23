@@ -11,7 +11,7 @@ import (
 
 func TestConfigLoad(t *testing.T) {
 	baseEnv(t, "local")
-	t.Setenv("OTEL_SERVICE_NAME", "team-referral")
+	t.Setenv("OTEL_SERVICE_NAME", "referral")
 
 	s, err := config.Load()
 	if err != nil {
@@ -29,7 +29,7 @@ func TestConfigLoad(t *testing.T) {
 	if s.Postgres.MaxConns != 10 {
 		t.Errorf("Postgres.MaxConns = %d, want default 10", s.Postgres.MaxConns)
 	}
-	if s.OTel.ServiceName != "team-referral" {
+	if s.OTel.ServiceName != "referral" {
 		t.Errorf("OTel.ServiceName = %q", s.OTel.ServiceName)
 	}
 	if s.ShutdownGrace != 10*time.Second {

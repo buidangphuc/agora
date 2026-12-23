@@ -133,7 +133,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 - **VERIFIED BY**: `order` `internal/order` `TestSweepReleasesAFlashHoldWhenCheckoutCrashesOnTheFirstCommit`
 
 #### Scenario: Advertised price: A failed flash release keeps the attempt pending
-- **WHEN** a checkout with two flash holds fails and the release of one of them fails until team-promotion is back
+- **WHEN** a checkout with two flash holds fails and the release of one of them fails until `promotion` is back
 - **THEN** the saga stays PENDING, each sweep retries only the owed hold, and the saga is COMPENSATED after that release succeeds
 - **VERIFIED BY**: `order` `internal/order` `TestFailedFlashReleaseKeepsTheSagaPendingUntilTheSweepReleasesIt`
 
@@ -164,7 +164,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 
 #### Scenario: Advertised price: Owed flash releases stop when promotion does not answer
 - **WHEN** three cancelled orders owe a flash release and `ReleaseFlashSaleStock` answers `UNAVAILABLE` or `DEADLINE_EXCEEDED`
-- **THEN** the tick makes one call, and later ticks settle every order once team-promotion answers
+- **THEN** the tick makes one call, and later ticks settle every order once `promotion` answers
 - **VERIFIED BY**: `order` `internal/order` `TestOwedFlashSweepStopsAtTheFirstTransportFailure`
 
 #### Scenario: Advertised price: Refused releases do not starve newer orders
@@ -173,7 +173,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 - **VERIFIED BY**: `order` `internal/order` `TestOwedFlashSweepIsNotStarvedByRefusedReleases`
 
 #### Scenario: Advertised price: A hanging promotion does not delay the stock sweep
-- **WHEN** a tick of the flash release sweep hangs on team-promotion
+- **WHEN** a tick of the flash release sweep hangs on `promotion`
 - **THEN** the reservation sweep keeps ticking
 - **VERIFIED BY**: `order` `internal/app` `TestHangingFlashReleasePassDoesNotHoldUpTheStockSweep`
 

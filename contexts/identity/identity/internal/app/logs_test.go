@@ -60,7 +60,7 @@ func TestCallLogsCarryRequestAndPrincipalID(t *testing.T) {
 
 	testkit.Eventually(t, 10*time.Second, func() bool {
 		for _, l := range logs.Lines() {
-			if l["request_id"] == "abc" && hasFingerprintOnly(l, userID) && l["service"] == "team-identity" {
+			if l["request_id"] == "abc" && hasFingerprintOnly(l, userID) && l["service"] == "identity" {
 				return true
 			}
 		}

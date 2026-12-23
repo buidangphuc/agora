@@ -47,7 +47,7 @@ THE SYSTEM SHALL provision a PostgreSQL datasource named `EvalDB` (uid `eval-db`
 query only views of schema `eval_dash`. The role SHALL have no write privilege and no access to base tables.
 
 #### Scenario: The datasource passes its health check
-- **WHEN** `GET /api/datasources/uid/eval-db/health` is called on a stack where team-eval has migrated `eval_db`
+- **WHEN** `GET /api/datasources/uid/eval-db/health` is called on a stack where `eval` has migrated `eval_db`
 - **THEN** Grafana SHALL answer 200 with status OK
 
 #### Scenario: A write through the datasource is rejected

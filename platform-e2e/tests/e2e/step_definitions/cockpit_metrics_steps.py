@@ -109,7 +109,7 @@ def note_24h_figures(world: World) -> None:
     before = _read_cockpit(world)
     assert (
         before.get("total_orders_24h") is not None
-    ), "team-analytics must be reachable: total_orders_24h is null"
+    ), "analytics must be reachable: total_orders_24h is null"
     world.state.extra["orders_before"] = before["total_orders_24h"]
     world.state.extra["revenue_before"] = before["total_revenue_24h"]
 

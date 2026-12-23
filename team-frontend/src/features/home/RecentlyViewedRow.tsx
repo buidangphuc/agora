@@ -5,13 +5,13 @@ import { SectionHeading } from "./SectionHeading";
 
 /**
  * "Vừa xem" — recently-viewed listings for the signed-in user, sourced from
- * team-engagement (GetRecentlyViewed) via the gateway (Rule 1). The RPC returns
+ * engagement (GetRecentlyViewed) via the gateway (Rule 1). The RPC returns
  * listing ids only (engagement never owns listing content, Rule 3), so each id
  * is hydrated into a card through the existing listing client — the same path
  * search/recommendations use.
  *
  * Renders nothing when there is no history (anonymous user or service
- * unavailable). A failed id lookup (e.g. team-domain down) is treated like a
+ * unavailable). A failed id lookup (e.g. listing down) is treated like a
  * missing listing, never thrown: the block degrades locally and the rest of
  * the home page still renders.
  */

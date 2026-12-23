@@ -601,7 +601,7 @@ func TestErasureEnvExampleListsTheFourKeys(t *testing.T) {
 	}
 	for _, want := range []string{
 		"IDENTITY_EVENTS_TOPIC=identity.events",
-		"ERASURE_CONSUMER_GROUP=team-analytics.user-erasure",
+		"ERASURE_CONSUMER_GROUP=analytics.user-erasure",
 		"ERASURE_DLQ_TOPIC=identity.events.analytics.dlq",
 		"ERASURE_TOMBSTONE_SECRET=",
 	} {

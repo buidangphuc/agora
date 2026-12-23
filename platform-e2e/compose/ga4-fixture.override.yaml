@@ -1,5 +1,5 @@
 services:
-  team-analytics:
+  analytics:
     environment:
       - MOCK_DATA=ga4export
       - GA4_EXPORT_DATASET=fixture

@@ -1,9 +1,9 @@
 @ai @buyer @needsModelserveOverlay
 Feature: Shopping assistant grounded in live catalog search
-  The assistant builds its product cards from team-search hits hydrated with team-domain listings, so a
+  The assistant builds its product cards from search hits hydrated with listing listings, so a
   card exists only for a published in-stock listing and carries the domain's title and price. Everything
-  goes through the gateway (Connect JSON). Needs team-ai with ASSISTANT_BACKEND=mock, team-search and
-  team-domain (change ai-assistant-grounding). The destructive scenario stops team-search and restores it.
+  goes through the gateway (Connect JSON). Needs team-ai with ASSISTANT_BACKEND=mock, search and
+  listing (change ai-assistant-grounding). The destructive scenario stops search and restores it.
 
   Scenario: A published in-stock listing becomes a card
     When a seller publishes a listing with stock 5 and a buyer asks the assistant for its unique title
@@ -16,7 +16,7 @@ Feature: Shopping assistant grounded in live catalog search
   @destructive
   Scenario: Search is down and no invented catalog remains
     Given the assistant returns a published in-stock control listing
-    And team-search is stopped
+    And search is stopped
     When a buyer asks the assistant for that title word
     Then the call succeeds with the retrieval-failed reply, no product cards and the model version "mock:assistant-v1"
-    And the control card comes back once team-search is restored
+    And the control card comes back once search is restored

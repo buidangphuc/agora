@@ -1,5 +1,5 @@
 // Package token verifies the platform's RS256 JWTs at the edge (ADR-0006).
-// team-identity is the issuer; the gateway holds no signing material and instead
+// the identity service is the issuer; the gateway holds no signing material and instead
 // verifies each token against the RSA public key it fetches from identity's JWKS,
 // selected by the token's `kid`. A token that does not verify is rejected by the
 // edge as Unauthenticated (RFC 6750 §3.1); only the *absence* of a token resolves
@@ -27,7 +27,7 @@ type Claims struct {
 }
 
 // Verifier verifies RS256 tokens against a cached JWKS keyset fetched from
-// team-identity. It never holds a private key.
+// the identity service. It never holds a private key.
 type Verifier struct {
 	keys *keySet
 }

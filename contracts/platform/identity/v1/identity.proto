@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// team-identity (Go) owns this: user accounts + credential verification. It
+// identity (Go) owns this: user accounts + credential verification. It
 // issues signed tokens (RS256 JWT) whose claims the Gateway verifies at
 // the edge and turns into a platform.common.v1.Principal (ADR-0003). Downstream
 // services never see credentials — only the resolved Principal.
@@ -345,7 +345,7 @@ message ListLoginHistoryResponse {
 
 // PublicProfileService resolves public display names for other users. It is an
 // internal, service-to-service surface: callers MUST be service principals
-// carrying the identity.read scope (e.g. team-notification naming a chat sender).
+// carrying the identity.read scope (e.g. notification naming a chat sender).
 // User principals are rejected with PERMISSION_DENIED.
 service PublicProfileService {
   // GetPublicProfiles returns the public profile of each known user id. Unknown
@@ -424,7 +424,7 @@ message CreateLabelerResponse {
 // ConsentLookupService is a service-to-service lookup of stored consent.
 service ConsentLookupService {
   // GetUserConsent requires scope consent.read, granted only to the service
-  // principal service-team-eval and to no role; any other caller gets
+  // principal service-eval and to no role; any other caller gets
   // PERMISSION_DENIED. purpose CONSENT_PURPOSE_UNSPECIFIED is INVALID_ARGUMENT.
   // granted is false when no record exists; the latest record wins, ties
   // broken by the highest record id.
@@ -501,7 +501,7 @@ message UserRoleGranted {
 // platform.events.v1.EventEnvelope with type "platform.identity.v1.UserRegistered")
 // through the identity outbox in the same transaction as the user row, once per
 // registration. referral_code is empty when none was supplied. Consumers
-// (team-referral, team-promotion) must be idempotent on the event id.
+// (referral, promotion) must be idempotent on the event id.
 message UserRegistered {
   string user_id = 1;
   string referral_code = 2;

@@ -1,4 +1,4 @@
-// Package config loads team-analytics settings from the environment through
+// Package config loads the analytics service settings from the environment through
 // the go-sdk config groups; the env/default struct tags are the single source
 // of truth for loading and for the .env.example drift gate.
 package config
@@ -12,7 +12,7 @@ import (
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 )
 
-const serviceName = "team-analytics"
+const serviceName = "analytics"
 
 // Warehouse driver identifiers selected by WAREHOUSE_DRIVER.
 const (
@@ -47,14 +47,14 @@ type Metrics struct {
 // Kafka configures the analytics-events, order and listing consumers.
 type Kafka struct {
 	Kafka                sdkconfig.Kafka
-	ConsumerGroup        string `env:"KAFKA_CONSUMER_GROUP" default:"team-analytics"`
+	ConsumerGroup        string `env:"KAFKA_CONSUMER_GROUP" default:"analytics"`
 	AnalyticsTopic       string `env:"KAFKA_ANALYTICS_TOPIC" default:"analytics.events"`
 	OrderTopic           string `env:"KAFKA_ORDER_TOPIC" default:"order.events"`
 	DLQTopic             string `env:"KAFKA_DLQ_TOPIC" default:"analytics.events.dlq"`
 	ListingTopic         string `env:"KAFKA_LISTING_TOPIC" default:"listing.events"`
-	ListingConsumerGroup string `env:"KAFKA_LISTING_CONSUMER_GROUP" default:"team-analytics-listing-attrs"`
+	ListingConsumerGroup string `env:"KAFKA_LISTING_CONSUMER_GROUP" default:"analytics.listing-attrs"`
 	ListingDLQTopic      string `env:"KAFKA_LISTING_DLQ_TOPIC" default:"listing.events.analytics.dlq"`
-	ListingReplayGroup   string `env:"KAFKA_LISTING_REPLAY_GROUP" default:"team-analytics-listing-replay"`
+	ListingReplayGroup   string `env:"KAFKA_LISTING_REPLAY_GROUP" default:"analytics.listing-replay"`
 }
 
 // Engagement configures the engagement.events consumer; undecodable or unknown
@@ -62,13 +62,13 @@ type Kafka struct {
 type Engagement struct {
 	EventsTopic   string `env:"ENGAGEMENT_EVENTS_TOPIC" default:"engagement.events"`
 	DLQTopic      string `env:"ENGAGEMENT_DLQ_TOPIC" default:"engagement.events.analytics.dlq"`
-	ConsumerGroup string `env:"ENGAGEMENT_CONSUMER_GROUP" default:"team-analytics.engagement"`
+	ConsumerGroup string `env:"ENGAGEMENT_CONSUMER_GROUP" default:"analytics.engagement"`
 }
 
 // Erasure configures the identity.events consumer that purges erased users.
 type Erasure struct {
 	EventsTopic     string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events" keepempty:"true"`
-	ConsumerGroup   string `env:"ERASURE_CONSUMER_GROUP" default:"team-analytics.user-erasure" keepempty:"true"`
+	ConsumerGroup   string `env:"ERASURE_CONSUMER_GROUP" default:"analytics.user-erasure" keepempty:"true"`
 	DLQTopic        string `env:"ERASURE_DLQ_TOPIC" default:"identity.events.analytics.dlq" keepempty:"true"`
 	TombstoneSecret string `env:"ERASURE_TOMBSTONE_SECRET"`
 }
@@ -132,10 +132,10 @@ type GA4 struct {
 	APISecret          string `env:"GA4_API_SECRET" default:""`
 	MeasurementID      string `env:"GA4_MEASUREMENT_ID" default:""`
 	Endpoint           string `env:"GA4_ENDPOINT" default:"https://www.google-analytics.com/mp/collect"`
-	RelayConsumerGroup string `env:"GA4_RELAY_CONSUMER_GROUP" default:"team-analytics.ga4-relay"`
+	RelayConsumerGroup string `env:"GA4_RELAY_CONSUMER_GROUP" default:"analytics.ga4-relay"`
 	RelayDLQTopic      string `env:"GA4_RELAY_DLQ_TOPIC" default:"analytics.ga4-relay.dlq"`
 
-	RelayErasureConsumerGroup string `env:"GA4_RELAY_ERASURE_CONSUMER_GROUP" default:"team-analytics.ga4-relay-erasure" keepempty:"true"`
+	RelayErasureConsumerGroup string `env:"GA4_RELAY_ERASURE_CONSUMER_GROUP" default:"analytics.ga4-relay-erasure" keepempty:"true"`
 	RelayErasureDLQTopic      string `env:"GA4_RELAY_ERASURE_DLQ_TOPIC" default:"identity.events.analytics-relay.dlq" keepempty:"true"`
 }
 

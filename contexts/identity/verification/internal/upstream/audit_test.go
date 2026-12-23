@@ -56,7 +56,7 @@ func startAudit(t *testing.T, svc *recordingAudit) string {
 
 func dialWriter(t *testing.T, addr string) auditx.Writer {
 	t.Helper()
-	conn, err := auditx.Dial(config.Audit{Addr: addr}, "service-team-verification", "audit.write")
+	conn, err := auditx.Dial(config.Audit{Addr: addr}, "service-verification", "audit.write")
 	if err != nil || conn == nil {
 		t.Fatalf("auditx.Dial: %v, %v", conn, err)
 	}
@@ -93,7 +93,7 @@ func TestAuditClientUsesServicePrincipal(t *testing.T) {
 		t.Errorf("metadata = %v, want decision+user_id only", m)
 	}
 	want := map[string]string{
-		"x-principal-id":     "service-team-verification",
+		"x-principal-id":     "service-verification",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "audit.write",
 	}

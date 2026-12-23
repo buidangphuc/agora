@@ -165,8 +165,8 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
 
 #### Scenario: A cancel whose stock release fails is retried until the stock returns
 
-- **WHEN** a buyer cancels a `Pending` order for quantity 2 of a listing with stock 8 while `team-domain` is stopped, and
-  `team-domain` is then started again
+- **WHEN** a buyer cancels a `Pending` order for quantity 2 of a listing with stock 8 while `listing` is stopped, and
+  `listing` is then started again
 - **THEN** the cancel succeeds with the order `Cancelled`, and within the configured reservation TTL plus two sweep
   intervals the listing's stock is 10, and stays 10
 - **VERIFIED BY**: platform-e2e `features/order/oic_lifecycle_guards.feature` "A cancel whose stock release fails is retried until the stock returns"
@@ -188,7 +188,7 @@ records `paid_at`. A settled event for an order in any other status SHALL be ack
 logged with the order id and its current status; this includes an order already `Shipped` as cash-on-delivery. The
 consumer SHALL commit the order's voucher hold only for an order that reached `Paid` (`paid_at` set), so a cancelled
 or shipped order's voucher is never redeemed by a late payment. Redelivery SHALL remain a no-op. A payment attempted after
-the order is `Cancelled` SHALL be refused by team-payment (see `unpaid-order-payment`), so it never reaches this consumer.
+the order is `Cancelled` SHALL be refused by `payment` (see `unpaid-order-payment`), so it never reaches this consumer.
 
 #### Scenario: A late payment after cancel is ignored
 

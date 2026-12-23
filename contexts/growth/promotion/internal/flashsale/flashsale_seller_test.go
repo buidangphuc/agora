@@ -208,7 +208,7 @@ func TestCampaignSellerCreateStoresListingOwner_NewCampaignRecordsListingOwner(t
 		}
 	})
 	for name, ls := range map[string]*fakeListings{
-		"admin without key, listing lookup fails":   {err: status.Error(codes.Unavailable, "team-domain down")},
+		"admin without key, listing lookup fails":   {err: status.Error(codes.Unavailable, "listing down")},
 		"admin without key, listing does not exist": {owners: map[string]string{}},
 	} {
 		t.Run(name+" leaves owner empty and still creates", func(t *testing.T) {

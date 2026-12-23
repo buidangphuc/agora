@@ -46,14 +46,14 @@ func TestNoVendoredSDKOrLocalLintCopy(t *testing.T) {
 func TestMakefileReferencesSharedFiles(t *testing.T) {
 	root := serviceRoot(t)
 	if _, err := os.Stat(filepath.Join(root, "Makefile")); !os.IsNotExist(err) {
-		t.Errorf("team-analytics must not hold its own Makefile (stat err: %v)", err)
+		t.Errorf("analytics must not hold its own Makefile (stat err: %v)", err)
 	}
 	raw, err := os.ReadFile(filepath.Join(root, "..", "..", "..", "Makefile"))
 	if err != nil {
 		t.Fatalf("read root Makefile: %v", err)
 	}
-	if !regexp.MustCompile(`(?m)^BIN_team-analytics\s*:=\s*consumer\s*$`).Match(raw) {
-		t.Errorf("root Makefile must run the consumer by default for team-analytics")
+	if !regexp.MustCompile(`(?m)^BIN_analytics\s*:=\s*consumer\s*$`).Match(raw) {
+		t.Errorf("root Makefile must run the consumer by default for analytics")
 	}
 	for _, bin := range []string{"consumer", "ga4-relay", "ga4import", "listing-replay"} {
 		if _, err := os.Stat(filepath.Join(root, "cmd", bin, "main.go")); err != nil {

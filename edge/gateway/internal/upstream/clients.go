@@ -45,7 +45,7 @@ type Clients struct {
 	Listing  listingv1.ListingServiceClient
 	Identity identityv1.AuthServiceClient
 	Address  identityv1.AddressServiceClient
-	// Session is team-identity's SessionService (active sessions + login history),
+	// Session is the identity service's SessionService (active sessions + login history),
 	// reached at the same gRPC endpoint as AuthService/AddressService.
 	Session      identityv1.SessionServiceClient
 	AccountAdmin identityv1.AccountAdminServiceClient
@@ -57,28 +57,28 @@ type Clients struct {
 	Chat         chatv1.ChatServiceClient
 	AI           aiv1.AIServiceClient
 	// AIChat is team-ai's ChatService (StreamChat token streaming), distinct from
-	// Chat (team-chat's buyer↔seller messaging on the same contract).
+	// Chat (the chat service's buyer↔seller messaging on the same contract).
 	AIChat chatv1.ChatServiceClient
 	// Recommendation is team-ai's RecommendationService (online serving of the
 	// offline-built ranking artifacts), reached at the same gRPC endpoint as AI.
 	Recommendation recommendationv1.RecommendationServiceClient
-	// Voucher and FlashSale are team-promotion's two services (shop/platform
+	// Voucher and FlashSale are the promotion service's two services (shop/platform
 	// vouchers + time-boxed flash-sale campaigns), reached at the same gRPC endpoint.
 	Voucher   promotionv1.VoucherServiceClient
 	FlashSale promotionv1.FlashSaleServiceClient
-	// Notification is team-notification's NotificationService (bell feed +
+	// Notification is the notification service's NotificationService (bell feed +
 	// price-drop/back-in-stock alert subscriptions).
 	Notification notificationv1.NotificationServiceClient
-	// Subscription is team-promotion's SubscriptionService (seller plans +
+	// Subscription is the promotion service's SubscriptionService (seller plans +
 	// entitlements), reached at the same gRPC endpoint as Voucher/FlashSale.
 	Subscription promotionv1.SubscriptionServiceClient
-	// Sponsored is team-promotion's SponsoredService (sponsored ad campaigns +
+	// Sponsored is the promotion service's SponsoredService (sponsored ad campaigns +
 	// sponsored slots), reached at the same gRPC endpoint as Voucher/FlashSale.
 	Sponsored promotionv1.SponsoredServiceClient
-	// AnalyticsQuery is team-analytics' AnalyticsQueryService (seller-dashboard
+	// AnalyticsQuery is the analytics service's AnalyticsQueryService (seller-dashboard
 	// read-model queries over the warehouse).
 	AnalyticsQuery analyticsv1.AnalyticsQueryServiceClient
-	// Referral and Sharing are team-referral's two services, reached at the same
+	// Referral and Sharing are the referral service's two services, reached at the same
 	// gRPC endpoint. Verification and Audit each have their own.
 	Referral     referralv1.ReferralServiceClient
 	Verification verificationv1.VerificationServiceClient

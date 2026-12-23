@@ -11,7 +11,7 @@ team-ai:
     - RAG_QDRANT_COLLECTION
     - RAG_EMBED_SERVER_URL
     - RAG_EMBED_DIM
-team-gateway:
+gateway:
   origins of the compose ports: [CORS_ORIGINS]
   raised for local e2e: [RATE_LIMIT_RPS, RATE_LIMIT_BURST, TRACK_RATE_LIMIT_RPS, TRACK_RATE_LIMIT_BURST]
   set by the staging overlay only:
@@ -19,11 +19,11 @@ team-gateway:
     - OTEL_EXPORTER_OTLP_ENDPOINT
     - OTEL_SERVICE_NAME
     - OTEL_METRIC_EXPORT_INTERVAL
-team-identity:
+identity:
   the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
-team-payment:
+payment:
   mock payment provider: [MOCK_DATA]
-team-verification:
+verification:
   read by no code, the setting is KAFKA_IDENTITY_TOPIC: [IDENTITY_EVENTS_TOPIC]
   MinIO has no ingress in the cluster: [STORAGE_PUBLIC_ENDPOINT]
 team-frontend:

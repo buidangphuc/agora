@@ -9,7 +9,7 @@ how single-writer volumes are rolled out.
 
 ### Requirement: Images reach the cluster through the pushed tag
 
-The raw-manifest apps `platform/recsys`, `platform/featurestore`, `platform/team-analytics` and `platform/search-indexer`
+The raw-manifest apps `platform/recsys`, `platform/featurestore`, `platform/analytics` and `platform/search-indexer`
 SHALL NOT hardcode a tag on a `localhost:5001` image; each directory SHALL hold a `kustomization.yaml` whose `images[]`
 entries name every such image, and its Application SHALL NOT force `directory` mode. The `newTag` of each entry SHALL equal
 `images.<key>` of `envs/local.yaml`.
@@ -39,7 +39,7 @@ entries name every such image, and its Application SHALL NOT force `directory` m
 
 ### Requirement: A single-writer volume is never mounted by two pods
 
-A Deployment in `platform-gitops` that mounts a `ReadWriteOnce` claim with one replica (team-analytics: DuckDB holds a
+A Deployment in `platform-gitops` that mounts a `ReadWriteOnce` claim with one replica (analytics: DuckDB holds a
 file lock on `analytics-data`) SHALL use the `Recreate` strategy, so a rolling update never starts a second pod that
 cannot open the volume.
 

@@ -1,6 +1,6 @@
 """Read `ListingStockChanged` envelopes from the `listing.events` topic.
 
-team-domain's outbox relayer publishes a binary-protobuf `platform.events.v1.EventEnvelope`
+listing's outbox relayer publishes a binary-protobuf `platform.events.v1.EventEnvelope`
 (`type = platform.listing.v1.ListingStockChanged`) keyed by listing id. Decoded here without
 vendored stubs (same approach as tracking_flow). confluent-kafka is imported lazily.
 """

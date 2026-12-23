@@ -2,7 +2,7 @@
 
 ## Purpose
 Defines how an approved RMA return actually refunds the buyer. `order` records the return's refund as a durable
-fact, and `team-payment` applies it once to the order's payment and the seller's ledger. A return can never take
+fact, and `payment` applies it once to the order's payment and the seller's ledger. A return can never take
 back more than the order and the payment still allow.
 
 ## Requirements
@@ -26,7 +26,7 @@ written. Approving and rejecting such a return stay allowed.
 
 A transition that is refused or lost to a concurrent transition SHALL write no fact. Concurrent refunds of one return SHALL leave exactly one winner, the others failing with
 `FAILED_PRECONDITION`. Only the order's seller or an admin SHALL be able to make the transition. `order` SHALL
-NOT call `team-payment` to refund.
+NOT call `payment` to refund.
 
 #### Scenario: Refunding an approved return emits one ReturnRefunded with the stored amount
 
@@ -69,14 +69,14 @@ NOT call `team-payment` to refund.
   written
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
-### Requirement: team-payment refunds a return exactly once from its fact
+### Requirement: payment refunds a return exactly once from its fact
 
-On `ReturnRefunded`, `team-payment` SHALL refund the order's payment by the return's `refund_amount`, as one refund
+On `ReturnRefunded`, `payment` SHALL refund the order's payment by the return's `refund_amount`, as one refund
 with id `return:<return_id>`, source `RETURN` and reason `return_refunded`. That refund SHALL write the deduction for
 the credited seller exactly as `seller-refund-deduction` requires. This SHALL hold:
 
 - whichever of the return's refund and the order's credit is applied first;
-- when `team-payment` was unavailable at the time of the refund;
+- when `payment` was unavailable at the time of the refund;
 - when the fact is redelivered or replayed (it then refunds and deducts nothing more);
 - when one order has several returns, which refund cumulatively.
 
@@ -89,10 +89,10 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 - **AND** it lists one refund with source `RETURN` whose source id is the return id
 - **AND** the seller has exactly one `REFUND_DEDUCTION` of -200000, referencing `return:<return_id>`
 
-#### Scenario: An RMA refund while team-payment is stopped is applied when it restarts
+#### Scenario: An RMA refund while payment is stopped is applied when it restarts
 
-- **WHEN** `team-payment` is stopped, the seller of a credited paid order of 500000 refunds an approved return of
-  200000 through the gateway, and `team-payment` is started again
+- **WHEN** `payment` is stopped, the seller of a credited paid order of 500000 refunds an approved return of
+  200000 through the gateway, and `payment` is started again
 - **THEN** the return reads `REFUNDED` as soon as the call returns
 - **AND** after the restart, within the settle window, the payment reads `PARTIALLY_REFUNDED` with a refunded amount
   of 200000, and the seller has exactly one `REFUND_DEDUCTION` of -200000 for the return
@@ -134,7 +134,7 @@ returnable remainder: the order total minus the refund amounts of the order's re
 - A rejected return SHALL free its amount for later returns.
 
 When a `ReturnRefunded` asks for more than the payment's refundable remainder at the time it is applied (because a
-seller or admin refund, or a cancellation, took part of it), `team-payment` SHALL refund only the remainder and record
+seller or admin refund, or a cancellation, took part of it), `payment` SHALL refund only the remainder and record
 the refund with the return's amount as requested and the remainder as applied. When nothing remains, the refund SHALL
 be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT be dead-lettered.
 

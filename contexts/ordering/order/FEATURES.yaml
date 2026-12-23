@@ -11,7 +11,7 @@ features:
     summary: A buyer finds a product, adds it to the cart and reaches checkout.
     entry_route: /search
     related_routes: ["/listing/{listing_id}", /cart, /checkout]
-    services: [order, team-search, team-domain]
+    services: [order, search, listing]
     preconditions:
       login: buyer
       data: Uses the pre-seeded catalog (seed-marketplace.sh).
@@ -36,7 +36,7 @@ features:
     priority: P1
     summary: A listing seeded via the API renders a working add-to-cart action.
     entry_route: /listing/{listing_id}
-    services: [order, team-domain]
+    services: [order, listing]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -62,7 +62,7 @@ features:
     summary: Placing an order runs the 4-step saga to a PAID order.
     entry_route: /checkout
     related_routes: [/account/orders, "/checkout/pay/{order_id}"]
-    services: [order, team-domain, team-payment]
+    services: [order, listing, payment]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -95,7 +95,7 @@ features:
       outage leaves checkout available.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, team-gateway, order, flipt]
+    services: [team-frontend, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -128,7 +128,7 @@ features:
     priority: P1
     summary: A forced payment failure releases stock and cancels the order.
     entry_route: /checkout
-    services: [order, team-domain, team-payment]
+    services: [order, listing, payment]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -178,7 +178,7 @@ features:
       applied; the buyer follows the return without a refund control. Owned by the payment-refund-model change; the
       journey is the frontend.seller-return-refund-ui feature (the stub-based acceptance is removed).
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend, team-gateway, order, team-payment]
+    services: [team-frontend, gateway, order, payment]
     preconditions:
       login: seller
       data: A paid order of the seller with a PENDING return requested by the buyer.
@@ -196,7 +196,7 @@ features:
     notes: >-
       Rewritten for change payment-refund-model (task 7.2). Feature: seller/return_refund_ui.feature (red-first, code not
       merged); the integrator flips it once the code is merged and the scenarios are green. The processing-state scenario
-      stops team-payment (@destructive, serial lane).
+      stops payment (@destructive, serial lane).
 
   - id: order.rrs-refunding-an-approved-return-emits-one-returnrefunded-with-t
     title: Refunding an approved return emits one ReturnRefunded with the stored amount
@@ -204,7 +204,7 @@ features:
     priority: P1
     summary: Refunding an approved return emits one ReturnRefunded with the stored amount
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -228,7 +228,7 @@ features:
     priority: P1
     summary: Refunding a pending return is refused and emits nothing
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -252,7 +252,7 @@ features:
     priority: P1
     summary: Concurrent refunds of one return emit one fact
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -276,7 +276,7 @@ features:
     priority: P1
     summary: Refunding a return on an order never paid online is refused
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -302,7 +302,7 @@ features:
     priority: P1
     summary: The buyer cannot refund their own return
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -327,7 +327,7 @@ features:
     priority: P1
     summary: An RMA refund refunds the buyer and deducts the seller
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -344,13 +344,13 @@ features:
     covered_by: order/return_refund_settlement.feature::An RMA refund refunds the buyer and deducts the seller
     notes: payment-refund-model; green against the stack on 2026-10-08.
 
-  - id: order.rrs-an-rma-refund-while-team-payment-is-stopped-is-applied-when
-    title: An RMA refund while team-payment is stopped is applied when it restarts
+  - id: order.rrs-an-rma-refund-while-payment-is-stopped-is-applied-when
+    title: An RMA refund while payment is stopped is applied when it restarts
     persona: seller
     priority: P1
-    summary: An RMA refund while team-payment is stopped is applied when it restarts
+    summary: An RMA refund while payment is stopped is applied when it restarts
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -358,15 +358,15 @@ features:
       - And "b1" has paid an order of the listing and the seller is credited
       - And "b1" requests the return "R1" of 200000
       - And the seller approves the return "R1"
-      - When team-payment is stopped
+      - When payment is stopped
       - And the seller moves the return "R1" to REFUNDED
       - Then the return "R1" reads REFUNDED
-      - When team-payment is started again
+      - When payment is started again
       - Then within the settle window the payment read by "b1" is PARTIALLY_REFUNDED with 200000 refunded
       - And within the settle window the seller has exactly 1 REFUND_DEDUCTION of -200000 referencing the return "R1"
     tags: [order, fintech]
     status: automated
-    covered_by: order/return_refund_settlement.feature::An RMA refund while team-payment is stopped is applied when it restarts
+    covered_by: order/return_refund_settlement.feature::An RMA refund while payment is stopped is applied when it restarts
     notes: payment-refund-model; green against the stack on 2026-10-08.
 
   - id: order.rrs-a-redelivered-returnrefunded-does-not-refund-again
@@ -375,7 +375,7 @@ features:
     priority: P1
     summary: A redelivered ReturnRefunded does not refund again
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -402,7 +402,7 @@ features:
     priority: P1
     summary: Two returns on one order refund cumulatively
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -433,7 +433,7 @@ features:
     priority: P1
     summary: A return refund and a seller refund of the same paid order refund the payment once in total
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -457,7 +457,7 @@ features:
     priority: P1
     summary: A return above the order's remaining returnable amount is refused
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -480,7 +480,7 @@ features:
     priority: P1
     summary: A rejected return frees its amount for a new return
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -503,7 +503,7 @@ features:
     priority: P1
     summary: Concurrent return requests cannot exceed the order total
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -525,7 +525,7 @@ features:
     priority: P1
     summary: An RMA refund larger than what remains refunds only the remainder
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -551,7 +551,7 @@ features:
     priority: P1
     summary: An RMA refund after the payment was fully refunded records nothing to refund
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -578,7 +578,7 @@ features:
     priority: P1
     summary: A ReturnRefunded for an order without a paid payment is dead-lettered
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -602,7 +602,7 @@ features:
     priority: P1
     summary: The seller lists the returns of their order
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -623,7 +623,7 @@ features:
     priority: P1
     summary: Another buyer cannot list the returns of an order
     entry_route: "/seller/orders/{order_id}"
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: seller
     acceptance:
@@ -759,7 +759,7 @@ features:
       CreateOrder request through the gateway is rejected as checkout-unavailable.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, team-gateway, order, flipt]
+    services: [team-frontend, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -793,7 +793,7 @@ features:
       entry is shown and a buyer can place an order through gateway → order.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, team-gateway, order, flipt]
+    services: [team-frontend, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -825,7 +825,7 @@ features:
       streamed in-memory snapshot, with no code change, image rebuild, ArgoCD sync or restart.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, team-gateway, order, flipt]
+    services: [team-frontend, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -901,7 +901,7 @@ features:
       (ADR-0013). Unlike the analytics/order_facts.feature scenarios, which simulate
       the pipeline in-process, this asserts the envelope on the real broker.
     entry_route: /
-    services: [order, team-payment, team-analytics]
+    services: [order, payment, analytics]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -930,7 +930,7 @@ features:
     summary: >-
       After checkout with a voucher and mock payment the listing stock drops by the quantity and the voucher is redeemed once.
     entry_route: /
-    services: [order, team-promotion, team-domain, team-payment, team-gateway]
+    services: [order, promotion, listing, payment, gateway]
     preconditions:
       login: buyer
     api:
@@ -953,7 +953,7 @@ features:
     summary: >-
       CreateOrder with the buyer as seller of an item is refused (failed_precondition, HTTP 400) before stock or voucher is reserved.
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: seller
     api:
@@ -977,7 +977,7 @@ features:
     priority: P1
     summary: "One seller out of stock fails the whole two-seller checkout"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -996,7 +996,7 @@ features:
     priority: P1
     summary: "A two-seller checkout places one order per seller"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1015,7 +1015,7 @@ features:
     priority: P1
     summary: "An unkeyed retry after a failed checkout succeeds"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1036,7 +1036,7 @@ features:
     priority: P1
     summary: "The same idempotency key returns the same orders"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1055,7 +1055,7 @@ features:
     priority: P1
     summary: "Concurrent checkouts with one key create one set of orders"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1078,7 +1078,7 @@ features:
     priority: P1
     summary: "A failed checkout frees its idempotency key"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1101,7 +1101,7 @@ features:
     priority: P1
     summary: "Idempotency keys are scoped to the buyer"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1127,7 +1127,7 @@ features:
     priority: P1
     summary: "A completed order cannot be reopened"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1148,7 +1148,7 @@ features:
     priority: P1
     summary: "A seller cannot mark an order paid"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1169,7 +1169,7 @@ features:
     priority: P1
     summary: "Skipping from paid straight to completed is refused"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1190,7 +1190,7 @@ features:
     priority: P1
     summary: "The seller ships a paid order"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1209,7 +1209,7 @@ features:
     priority: P1
     summary: "A stranger cannot change an order's status"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1230,7 +1230,7 @@ features:
     priority: P1
     summary: "Concurrent cancels restore stock once"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1249,7 +1249,7 @@ features:
     priority: P1
     summary: "A cancel racing a shipment applies exactly one of them"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1270,7 +1270,7 @@ features:
     priority: P1
     summary: "Cancelling a paid order restores its stock once"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1289,7 +1289,7 @@ features:
     priority: P1
     summary: "Cancelling a shipped order is refused and keeps its stock"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1310,26 +1310,26 @@ features:
     priority: P1
     summary: "A cancel whose stock release fails is retried until the stock returns"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
-      - "When a buyer cancels a `Pending` order for quantity 2 of a listing with stock 8 while `team-domain` is stopped, and `team-domain` is then started again"
+      - "When a buyer cancels a `Pending` order for quantity 2 of a listing with stock 8 while `listing` is stopped, and `listing` is then started again"
       - "Then the cancel succeeds with the order `Cancelled`, and within the configured reservation TTL plus two sweep intervals the listing's stock is 10, and stays 10"
     tags: [order, destructive]
     status: automated
     covered_by: "order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s) and stops team-domain."
+    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s) and stops listing."
   - id: order.oic-lifecycle-a-late-payment-after-cancel-is-ignored
     title: "A late payment after cancel is ignored"
     persona: buyer
     priority: P1
     summary: "A late payment after cancel is ignored"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1348,7 +1348,7 @@ features:
     priority: P1
     summary: "Payment racing cancel ends cancelled with stock restored once"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1367,7 +1367,7 @@ features:
     priority: P1
     summary: "A late payment of a cancelled voucher order leaves the voucher unused"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1390,7 +1390,7 @@ features:
     priority: P1
     summary: "Shipping a cancelled order is refused"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1414,7 +1414,7 @@ features:
     priority: P1
     summary: "A pending order's saga view shows payment pending"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1435,7 +1435,7 @@ features:
     priority: P1
     summary: "A paid order's saga view shows the payment time"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway, team-payment]
+    services: [order, listing, gateway, payment]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1454,7 +1454,7 @@ features:
     priority: P1
     summary: "A cancelled order with released stock shows completed compensation"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1475,14 +1475,14 @@ features:
     priority: P1
     summary: "A cancelled order awaiting a stock release shows compensation pending"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
-      - "When the buyer reads the saga view of an order cancelled while `team-domain` was stopped, before it is started again"
+      - "When the buyer reads the saga view of an order cancelled while `listing` was stopped, before it is started again"
       - "Then the compensation step is `PENDING` and `is_compensated` is false"
     tags: [order, destructive]
     status: not-testable
@@ -1496,7 +1496,7 @@ features:
     priority: P1
     summary: "An unknown fail_step is rejected"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: admin
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1517,7 +1517,7 @@ features:
     priority: P1
     summary: "A clean force-fail reports success"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: admin
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1536,14 +1536,14 @@ features:
     priority: P1
     summary: "A force-fail with a parked release reports failure"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: admin
       data: Registers its own seller, buyer(s) and listing through the gateway.
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder]
     acceptance:
-      - "When the admin calls `ForceFailSaga` on a buyer's `Pending` order while `team-domain` is stopped"
+      - "When the admin calls `ForceFailSaga` on a buyer's `Pending` order while `listing` is stopped"
       - "Then `success` is false, the message says the stock release is pending retry, and the order is `Cancelled`"
     tags: [order, destructive]
     status: not-testable
@@ -1557,7 +1557,7 @@ features:
     priority: P1
     summary: "Force-failing a shipped order is refused"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: admin
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1581,7 +1581,7 @@ features:
     priority: P1
     summary: "A buyer checkout commits stock as the order service"
     entry_route: /account/orders
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1603,7 +1603,7 @@ features:
     priority: P0
     summary: "A buyer cannot force-fail their own order"
     entry_route: /account/orders
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway.
@@ -1624,7 +1624,7 @@ features:
     priority: P0
     summary: "A service token cannot place an order"
     entry_route: /checkout
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: Registers its own seller, buyer(s) and listing through the gateway. The SERVICE token is signed with the local dev identity key.
@@ -1646,7 +1646,7 @@ features:
     priority: P0
     summary: "An admin token without order.admin cannot force-fail (authz-residuals-2)."
     entry_route: /
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller and buyers through the gateway; the admin-marker-only token is signed with the local dev identity key."
@@ -1668,7 +1668,7 @@ features:
     priority: P0
     summary: "An admin token without order.admin cannot read another user's saga (authz-residuals-2)."
     entry_route: /
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller and buyers through the gateway; the admin-marker-only token is signed with the local dev identity key."
@@ -1690,7 +1690,7 @@ features:
     priority: P0
     summary: "The admin can still read another user's saga (authz-residuals-2)."
     entry_route: /
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: admin
       data: "Registers its own seller and buyers through the gateway; the admin-marker-only token is signed with the local dev identity key."
@@ -1710,7 +1710,7 @@ features:
     priority: P0
     summary: "A buyer cannot force-fail another buyer's order (authz-residuals-2)."
     entry_route: /
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller and buyers through the gateway; the admin-marker-only token is signed with the local dev identity key."
@@ -2116,7 +2116,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, order, audit]
+    services: [gateway, order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2134,7 +2134,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, order, audit]
+    services: [gateway, order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2155,7 +2155,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, order, audit]
+    services: [gateway, order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2176,7 +2176,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, order, audit]
+    services: [gateway, order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2197,7 +2197,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, order, audit]
+    services: [gateway, order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2218,7 +2218,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, order, audit]
+    services: [gateway, order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2236,7 +2236,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-admin-audit (initiative q3-audit-log)."
     entry_route: /
-    services: [team-gateway, order, audit]
+    services: [gateway, order, audit]
     preconditions:
       login: admin
       data: "Registers its own seller and buyer through the gateway; the seeded admin acts on the order."
@@ -2348,7 +2348,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
-    services: [team-gateway, order, team-promotion, team-domain]
+    services: [gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) and an owner-seeded flash campaign through the gateway."
@@ -2471,7 +2471,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
-    services: [team-gateway, order, team-promotion, team-domain]
+    services: [gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) and an owner-seeded flash campaign through the gateway."
@@ -2633,7 +2633,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
-    services: [team-gateway, order, team-promotion, team-domain]
+    services: [gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) and an owner-seeded flash campaign through the gateway."
@@ -2747,7 +2747,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
-    services: [team-gateway, order, team-promotion, team-domain]
+    services: [gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) and an owner-seeded flash campaign through the gateway."
@@ -2857,7 +2857,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
-    services: [team-gateway, order, team-promotion, team-domain]
+    services: [gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) and an owner-seeded flash campaign through the gateway."
@@ -2915,7 +2915,7 @@ features:
     priority: P0
     summary: "End-to-end scenario of change order-advertised-price (initiative q5-advertised-price)."
     entry_route: /cart
-    services: [team-gateway, order, team-promotion, team-domain]
+    services: [gateway, order, promotion, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing, buyer(s) and an owner-seeded flash campaign through the gateway."
@@ -3027,7 +3027,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
@@ -3127,7 +3127,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
@@ -3146,7 +3146,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
@@ -3191,7 +3191,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
@@ -3316,7 +3316,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
@@ -3350,7 +3350,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-unpaid-expiry (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order, team-domain]
+    services: [gateway, order, listing]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
@@ -3450,7 +3450,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3469,7 +3469,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3490,7 +3490,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3537,7 +3537,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3558,7 +3558,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3579,7 +3579,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3611,7 +3611,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3725,7 +3725,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3744,7 +3744,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3778,7 +3778,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3799,7 +3799,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3833,7 +3833,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3852,7 +3852,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3873,7 +3873,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3907,7 +3907,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -3967,7 +3967,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4001,7 +4001,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4048,7 +4048,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4070,7 +4070,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4104,7 +4104,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4138,7 +4138,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4198,7 +4198,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4219,7 +4219,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4240,7 +4240,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4339,7 +4339,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-receipt-completion (initiative q10-order-lifecycle)."
     entry_route: /orders
-    services: [team-gateway, order]
+    services: [gateway, order]
     preconditions:
       login: buyer
       data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
@@ -4687,7 +4687,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -4714,7 +4714,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -4849,7 +4849,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -4879,7 +4879,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -4954,7 +4954,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -4969,7 +4969,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -5036,7 +5036,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -5063,7 +5063,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -5238,7 +5238,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -5325,7 +5325,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -5367,7 +5367,7 @@ features:
     priority: P1
     summary: "E2E scenario of change order-multishop-checkout."
     entry_route: /checkout
-    services: [order, team-promotion, team-gateway]
+    services: [order, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own sellers, buyer and listings, and seeds its own vouchers through the gateway.
@@ -5447,7 +5447,7 @@ features:
       - "Multishop checkout: The gateway forwards PreviewCheckout with the caller's identity"
     tags: [order, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY team-gateway `internal/edge` `TestOrderForwarderPreviewCheckout`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY gateway `internal/edge` `TestOrderForwarderPreviewCheckout`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-the-gateway-maps-an-upstream-failure
     title: "Multishop checkout: The gateway maps an upstream failure"
     persona: buyer
@@ -5459,7 +5459,7 @@ features:
       - "Multishop checkout: The gateway maps an upstream failure"
     tags: [order, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY team-gateway `internal/edge` `TestOrderForwarderPreviewCheckoutMapsError`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY gateway `internal/edge` `TestOrderForwarderPreviewCheckoutMapsError`. Not producible end to end through the gateway (unit level)."
 
   - id: order.dispute-refund-rejected-return-of-an-online-paid-order-is-refunded
     title: "Dispute refund: Rejected return of an online-paid order is refunded"
@@ -5532,7 +5532,7 @@ features:
     priority: P1
     summary: "Scenario of change order-dispute-refund."
     entry_route: /
-    services: [order, team-engagement, team-payment, audit]
+    services: [order, engagement, payment, audit]
     acceptance:
       - "Dispute refund: Ruling reaches the refund end to end"
     tags: [order, dispute, e2e]
@@ -5584,7 +5584,7 @@ features:
     priority: P1
     summary: "Scenario of change order-dispute-refund."
     entry_route: /
-    services: [order, team-engagement, team-payment, audit]
+    services: [order, engagement, payment, audit]
     acceptance:
       - "Dispute refund: Recovery after audit comes back"
     tags: [order, dispute, e2e]
@@ -5743,7 +5743,7 @@ features:
     priority: P1
     summary: "Scenario of change order-dispute-refund."
     entry_route: /
-    services: [order, team-engagement, team-payment, audit]
+    services: [order, engagement, payment, audit]
     acceptance:
       - "Dispute refund: Seller-favour ruling leaves the return untouched end to end"
     tags: [order, dispute, e2e]
@@ -6759,27 +6759,27 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "Obsolete: requirement removed by one-go-module; the one-off cmd/resync-commits is deleted."
-  - id: order.gosdk-a-row-released-in-team-domain-needs-attention
-    title: "A row released in team-domain needs attention"
+  - id: order.gosdk-a-row-released-in-listing-needs-attention
+    title: "A row released in listing needs attention"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
     entry_route: /
     services: [order]
     acceptance:
-      - "A row released in team-domain needs attention"
+      - "A row released in listing needs attention"
     tags: [go-sdk, unit]
     status: not-testable
     notes: "Obsolete: requirement removed by one-go-module; the one-off cmd/resync-commits is deleted."
-  - id: order.gosdk-an-unreachable-postgres-exits-1-without-calling-team-domain
-    title: "An unreachable Postgres exits 1 without calling team-domain"
+  - id: order.gosdk-an-unreachable-postgres-exits-1-without-calling-listing
+    title: "An unreachable Postgres exits 1 without calling listing"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
     entry_route: /
     services: [order]
     acceptance:
-      - "An unreachable Postgres exits 1 without calling team-domain"
+      - "An unreachable Postgres exits 1 without calling listing"
     tags: [go-sdk, unit]
     status: not-testable
     notes: "Obsolete: requirement removed by one-go-module; the one-off cmd/resync-commits is deleted."
@@ -6855,7 +6855,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Buyer with a completed order"
     tags: [order, q7]
@@ -6868,7 +6868,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Buyer with a completed and a cancelled order"
     tags: [order, q7]
@@ -6884,7 +6884,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Buyer with only non-completed orders"
     tags: [order, q7]
@@ -6900,7 +6900,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Buyer with no orders"
     tags: [order, q7]
@@ -6916,7 +6916,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Another buyer's completed order does not count"
     tags: [order, q7]
@@ -6932,7 +6932,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Completed by seller or system counts"
     tags: [order, q7]
@@ -6948,7 +6948,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Status change is visible on the next call"
     tags: [order, q7]
@@ -6966,7 +6966,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Empty buyer id"
     tags: [order, q7]
@@ -6982,7 +6982,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Buyer principal refused"
     tags: [order, q7]
@@ -6998,7 +6998,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Admin refused"
     tags: [order, q7]
@@ -7014,7 +7014,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Service without the scope refused"
     tags: [order, q7]
@@ -7030,7 +7030,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Unauthenticated call refused"
     tags: [order, q7]
@@ -7046,7 +7046,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Not routed at the gateway"
     tags: [order, q7]
@@ -7062,7 +7062,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Store failure is not reported as false"
     tags: [order, q7]
@@ -7075,7 +7075,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change order-has-completed-order (initiative q7-q37-referral-welcome)."
     entry_route: /
-    services: [order, team-gateway]
+    services: [order, gateway]
     acceptance:
       - "Logs carry no buyer id in any form"
     tags: [order, q7]
@@ -7088,7 +7088,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7103,7 +7103,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7121,7 +7121,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7136,7 +7136,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7156,7 +7156,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7174,7 +7174,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7192,7 +7192,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7212,7 +7212,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7230,7 +7230,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7248,7 +7248,7 @@ features:
     priority: P1
     summary: "Sold count published on order.events as ListingSalesChanged (change order-listing-sales, initiative discovery-seo)."
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.CancelOrder, order.v1.UpdateReturnStatus]
     acceptance:
@@ -7332,7 +7332,7 @@ features:
     priority: P1
     summary: "COD completion counted into the search sold count (change order-cod-sales-count, initiative discovery-followups)."
     entry_route: /
-    services: [order, team-search, team-gateway]
+    services: [order, search, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.ConfirmReceipt, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7347,7 +7347,7 @@ features:
     priority: P1
     summary: "COD completion counted into the search sold count (change order-cod-sales-count, initiative discovery-followups)."
     entry_route: /
-    services: [order, team-search, team-gateway]
+    services: [order, search, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.ConfirmReceipt, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7365,7 +7365,7 @@ features:
     priority: P1
     summary: "COD completion counted into the search sold count (change order-cod-sales-count, initiative discovery-followups)."
     entry_route: /
-    services: [order, team-search, team-gateway]
+    services: [order, search, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.ConfirmReceipt, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7383,7 +7383,7 @@ features:
     priority: P1
     summary: "COD completion counted into the search sold count (change order-cod-sales-count, initiative discovery-followups)."
     entry_route: /
-    services: [order, team-search, team-gateway]
+    services: [order, search, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.ConfirmReceipt, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7401,7 +7401,7 @@ features:
     priority: P1
     summary: "COD completion counted into the search sold count (change order-cod-sales-count, initiative discovery-followups)."
     entry_route: /
-    services: [order, team-search, team-gateway]
+    services: [order, search, gateway]
     api:
       exercised: [order.v1.CreateOrder, order.v1.ConfirmReceipt, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7640,7 +7640,7 @@ features:
     priority: P1
     summary: The OrderPaidEvent of an order paid with a shop and a platform voucher carries the price breakdown GetOrder reports.
     entry_route: /
-    services: [order, team-payment, team-promotion, team-gateway]
+    services: [order, payment, promotion, gateway]
     preconditions:
       login: buyer
       data: Registers its own shop, listing, vouchers and buyer through the gateway.
@@ -7661,7 +7661,7 @@ features:
     priority: P1
     summary: The OrderPaidEvent of an order paid without any voucher reports both discounts as present zeros.
     entry_route: /
-    services: [order, team-payment, team-gateway]
+    services: [order, payment, gateway]
     preconditions:
       login: buyer
       data: Registers its own shop, listing and buyer through the gateway.
@@ -7680,7 +7680,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7695,7 +7695,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7713,7 +7713,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7731,7 +7731,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7749,7 +7749,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7767,7 +7767,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7785,7 +7785,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7803,7 +7803,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7834,7 +7834,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7852,7 +7852,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7870,7 +7870,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7888,7 +7888,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7906,7 +7906,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7924,7 +7924,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7942,7 +7942,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7960,7 +7960,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7978,7 +7978,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -7996,7 +7996,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8014,7 +8014,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8032,7 +8032,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8050,7 +8050,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8068,7 +8068,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8086,7 +8086,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8104,7 +8104,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8122,7 +8122,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8140,7 +8140,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8158,7 +8158,7 @@ features:
     priority: P1
     summary: "ListSellerOrders keyset paging, status tabs, search and counts (change order-seller-list-paging, initiative seller-centre)."
     entry_route: /
-    services: [order, team-gateway, team-identity, team-domain, team-payment]
+    services: [order, gateway, identity, listing, payment]
     api:
       exercised: [order.v1.ListSellerOrders, order.v1.CreateOrder, order.v1.UpdateOrderStatus]
     acceptance:
@@ -8176,7 +8176,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8197,7 +8197,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8220,7 +8220,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8243,7 +8243,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8266,7 +8266,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8289,7 +8289,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8312,7 +8312,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8336,7 +8336,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8359,7 +8359,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8382,7 +8382,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8405,7 +8405,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8428,7 +8428,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8451,7 +8451,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8474,7 +8474,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8497,7 +8497,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8520,7 +8520,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8541,7 +8541,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8562,7 +8562,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8583,7 +8583,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8606,7 +8606,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8629,7 +8629,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8652,7 +8652,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -8676,7 +8676,7 @@ features:
     priority: P1
     summary: "Scenario of change order-bundle-checkout (initiative seller-centre), written red before the code."
     entry_route: /
-    services: [order, team-domain, team-gateway]
+    services: [order, listing, gateway]
     preconditions:
       login: buyer
       data: "Registers its own seller, listings, bundle and buyers through the gateway."
@@ -9072,7 +9072,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When compensation releases a `PENDING` reservation for which `team-domain` has no record"
+      - "When compensation releases a `PENDING` reservation for which `listing` has no record"
       - "Then the release succeeds, the reservation is marked released and no error is logged as a failure"
     tags: [order, unit]
     status: not-testable
@@ -9880,7 +9880,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a checkout with two flash holds fails and the release of one of them fails until team-promotion is back"
+      - "When a checkout with two flash holds fails and the release of one of them fails until promotion is back"
       - "Then the saga stays PENDING, each sweep retries only the owed hold, and the saga is COMPENSATED after that release succeeds"
     tags: [order, unit]
     status: not-testable
@@ -9965,7 +9965,7 @@ features:
     services: [order]
     acceptance:
       - "When three cancelled orders owe a flash release and `ReleaseFlashSaleStock` answers `UNAVAILABLE` or `DEADLINE_EXCEEDED`"
-      - "Then the tick makes one call, and later ticks settle every order once team-promotion answers"
+      - "Then the tick makes one call, and later ticks settle every order once promotion answers"
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestOwedFlashSweepStopsAtTheFirstTransportFailure`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
@@ -9992,7 +9992,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a tick of the flash release sweep hangs on team-promotion"
+      - "When a tick of the flash release sweep hangs on promotion"
       - "Then the reservation sweep keeps ticking"
     tags: [order, unit]
     status: not-testable

@@ -37,12 +37,12 @@
 #### Scenario: Order receipt: Anonymous caller cannot confirm receipt
 - **WHEN** a caller without a token calls `ConfirmReceipt` through the gateway
 - **THEN** the call fails with `UNAUTHENTICATED` and no order changes
-- **VERIFIED BY**: team-gateway `internal/edge` `TestConfirmReceiptRequiresToken`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestConfirmReceiptRequiresToken`
 
 #### Scenario: Order receipt: Confirm is forwarded by the gateway
 - **WHEN** a logged-in buyer calls `OrderService/ConfirmReceipt` through the gateway
 - **THEN** the gateway forwards it to `order` with the buyer's token and answers with the completed order instead of `unimplemented`
-- **VERIFIED BY**: team-gateway `internal/edge` `TestConfirmReceiptForwarded`
+- **VERIFIED BY**: `gateway` `internal/edge` `TestConfirmReceiptForwarded`
 
 #### Scenario: Order receipt: A buyer cannot complete through UpdateOrderStatus
 - **WHEN** the buyer calls `UpdateOrderStatus` to COMPLETED on their SHIPPED order

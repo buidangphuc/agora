@@ -2,7 +2,7 @@
 
 Black box: the browser drives /account/privacy; state is read back through the gateway
 (PrivacyService.ListMyConsents / GetAccountDeletionStatus) and "calls the gateway received" from the
-team-gateway log. Accounts and the open order are seeded through real RPCs.
+gateway log. Accounts and the open order are seeded through real RPCs.
 """
 
 from __future__ import annotations
@@ -115,7 +115,7 @@ def buyer_analytics_granted(world: World, value: str) -> None:
 def default_window(world: World) -> None:
     window = ad.configured_window_s()
     assert window in (None, ad.DEFAULT_WINDOW_S), (
-        f"team-identity runs with ACCOUNT_DELETION_CANCEL_WINDOW={window}s; "
+        f"identity runs with ACCOUNT_DELETION_CANCEL_WINDOW={window}s; "
         "use the default stack for this scenario"
     )
 

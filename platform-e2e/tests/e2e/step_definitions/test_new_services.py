@@ -1,6 +1,6 @@
 """API-level pytest-bdd tests for the four new thin/no-UI backend services.
 
-Exercised directly through the team-gateway Connect/JSON API (no browser). Each
+Exercised directly through the gateway Connect/JSON API (no browser). Each
 scenario is a happy-path round-trip: write via one RPC, read it back via another.
 
 Self-contained: local fixtures + step defs, no edits to conftest / service_factory /

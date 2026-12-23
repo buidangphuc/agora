@@ -6,7 +6,7 @@ The ledger is read through `ListLedgerEntries` / `GetWalletBalance`; the referen
 store-constraint scenarios and the Kafka replay/DLQ scenarios go to the real stores (`psql` on
 payment_db, confluent-kafka and `rpk` on the broker). "Absence" assertions never sleep blindly:
 they follow a sentinel order of the same seller, whose credit proves the single ordered consumer
-has applied (or parked) everything produced before it. Scenarios that stop team-payment, replay
+has applied (or parked) everything produced before it. Scenarios that stop payment, replay
 Kafka records or wait out the hold window (overlay
 `platform-e2e/compose/standing.yaml`) are tagged @destructive in the features.
 """
@@ -53,10 +53,10 @@ def plp():
     w = OicWorld()
     w.data.update(paid=[], credited=[], inserted=[])
     yield w
-    # never leave team-payment stopped; remove rows a missing constraint let through
+    # never leave the payment service stopped; remove rows a missing constraint let through
     if w.data.get("payment_stopped"):
         stack.start_payment()
-        stack.wait_settled("team-payment")  # the next scenario must not hit a stale IP
+        stack.wait_settled("payment")  # the next scenario must not hit a stale IP
         w.data.pop("payment_stopped", None)
     for row_id in w.data.get("inserted", []):
         stack.psql(f"DELETE FROM wallet_ledger WHERE id = {stack.sql_lit(row_id)}", check=False)
@@ -345,13 +345,13 @@ def _insert(w: OicWorld, type_: str, amount: int, reference: str | None) -> None
 # ── Kafka replay / dead letters / restarts (destructive lane) ────────────
 
 
-@any_step("team-payment is stopped")
+@any_step("payment is stopped")
 def stop_payment(plp):
     stack.stop_payment()
     plp.data["payment_stopped"] = True
 
 
-@any_step("team-payment is started again")
+@any_step("payment is started again")
 def start_payment(plp):
     stack.start_payment()
     plp.data.pop("payment_stopped", None)
@@ -360,7 +360,7 @@ def start_payment(plp):
 
 # ── startup validation ───────────────────────────────────────────────────
 @when(
-    "the team-payment image is started with PAYOUT_HOLD_DAYS=-1, with PAYOUT_HOLD_DAYS=abc "
+    "the payment image is started with PAYOUT_HOLD_DAYS=-1, with PAYOUT_HOLD_DAYS=abc "
     "and with PAYOUT_HOLD_WINDOW=soon"
 )
 def start_with_invalid_windows(plp):

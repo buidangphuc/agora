@@ -82,7 +82,7 @@ def test_compose_points_the_assistant_at_domain_with_the_mock_backend():
     env = _team_ai_service()["environment"]
     pairs = dict(item.split("=", 1) for item in env if isinstance(item, str))
 
-    assert pairs["ASSISTANT_LISTING_ADDR"] == "team-domain-svc:50051"
+    assert pairs["ASSISTANT_LISTING_ADDR"] == "listing:50051"
     assert pairs["ASSISTANT_BACKEND"] == "mock"
 
 
@@ -90,7 +90,7 @@ def test_compose_team_ai_waits_for_search_and_domain():
     """Scenario: Search is down (compose depends_on)."""
     depends = _team_ai_service()["depends_on"]
 
-    assert {"team-search", "team-domain"} <= set(depends)
+    assert {"search", "listing"} <= set(depends)
 
 
 COPILOT_KEYS = ("COPILOT_BACKEND", "COPILOT_TIMEOUT_SECONDS")

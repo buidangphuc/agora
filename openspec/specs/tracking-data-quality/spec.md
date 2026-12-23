@@ -1,14 +1,14 @@
 # tracking-data-quality Specification
 
 ## Purpose
-Defines how team-analytics measures the health of the tracking stream (ingest counters, an admin-only quality report
+Defines how `analytics` measures the health of the tracking stream (ingest counters, an admin-only quality report
 with thresholds and an OK/DEGRADED status) and how the admin cockpit shows it.
 
 ## Requirements
 
 ### Requirement: The tracking sink counts what it absorbs
 
-The team-analytics tracking sink SHALL record, per UTC hour, the number of messages it could not decode and the number of
+The `analytics` tracking sink SHALL record, per UTC hour, the number of messages it could not decode and the number of
 events it skipped because a row with the same `event_id` already existed, in `tracking_ingest_counters`
 (`hour`, `decode_failures`, `duplicates_skipped`). A counter write failure SHALL be logged and SHALL NOT block ingestion.
 
@@ -65,7 +65,7 @@ gate it at the edge.
 ### Requirement: The cockpit shows tracking data quality
 
 The cockpit snapshot (`GET /api/admin/metrics`) SHALL carry a `tracking_quality` section with the report for the last
-24 hours, or null when team-analytics cannot be reached. `/admin/cockpit` SHALL show a "Tracking data quality" panel with
+24 hours, or null when `analytics` cannot be reached. `/admin/cockpit` SHALL show a "Tracking data quality" panel with
 the status, any reasons, the latest ingest time and the per-type counts. When the section is null, the panel SHALL say
 the data is unavailable rather than show zeros.
 
@@ -76,7 +76,7 @@ the data is unavailable rather than show zeros.
 
 #### Scenario: The panel says unavailable when analytics is down
 
-- **WHEN** team-analytics is stopped and the admin opens `/admin/cockpit`
+- **WHEN** `analytics` is stopped and the admin opens `/admin/cockpit`
 - **THEN** the "Tracking data quality" panel says the data is unavailable and shows no counts
 - **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitTrackingQualityNull`, `team-frontend-admin/src/features/admin/TrackingQualityPanel.test.tsx` `says unavailable and shows no counts`
 

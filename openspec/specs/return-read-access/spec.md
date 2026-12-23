@@ -10,7 +10,7 @@ Service principals with order.read can read return requests.
 `OrderService.GetReturnRequest` SHALL return the return request, including `can_escalate`, to a principal of type service that holds scope `order.read`, in addition to the return's buyer, the return's seller and an admin. `UpdateReturnStatus` SHALL keep refusing every principal except the return's seller and an admin. No other caller SHALL read another user's return.
 
 #### Scenario: Return read: Service principal with order.read reads a return
-- **WHEN** `service-team-engagement` (type service, scope `order.read`) calls GetReturnRequest for a return of any buyer
+- **WHEN** `service-engagement` (type service, scope `order.read`) calls GetReturnRequest for a return of any buyer
 - **THEN** the call returns OK with the return and its can_escalate value
 - **VERIFIED BY**: `order` `internal/handler` `TestGetReturnRequestServicePrincipalOrderRead`
 
@@ -45,6 +45,6 @@ Service principals with order.read can read return requests.
 - **VERIFIED BY**: `order` `internal/handler` `TestGetReturnRequestServiceUnknownNotFound`
 
 #### Scenario: Return read: The service principal cannot change a return
-- **WHEN** `service-team-engagement` with scope `order.read` calls UpdateReturnStatus to APPROVED
+- **WHEN** `service-engagement` with scope `order.read` calls UpdateReturnStatus to APPROVED
 - **THEN** the call returns `PERMISSION_DENIED` and the return status is unchanged
 - **VERIFIED BY**: `order` `internal/handler` `TestUpdateReturnStatusServicePrincipalDenied`

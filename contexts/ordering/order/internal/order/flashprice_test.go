@@ -70,7 +70,7 @@ func (d *pricedDomain) GetListing(_ context.Context, req *listingv1.GetListingRe
 	return &listingv1.GetListingResponse{Listing: l}, nil
 }
 
-// holdFake models team-promotion's FlashSaleService for one checkout. Events go to
+// holdFake models the promotion service's FlashSaleService for one checkout. Events go to
 // a log shared with the domain fake so cross-service ordering is observable.
 type holdFake struct {
 	promotionv1.FlashSaleServiceClient
@@ -766,7 +766,7 @@ func TestCheckoutDomainCommitFailureReleasesCommittedFlashHold(t *testing.T) {
 	r := newFlashRig(t, true)
 	r.sale("lst_1", 350000)
 	r.addLine(t, "b1", "lst_1", 1, 350000)
-	r.hookDomainCommit(status.Error(codes.Unavailable, "team-domain down"))
+	r.hookDomainCommit(status.Error(codes.Unavailable, "listing down"))
 
 	if _, err := r.checkout("b1", ""); err == nil {
 		t.Fatal("checkout must fail when the domain commit fails")
@@ -846,7 +846,7 @@ func TestFailAndCompensateReleasesFlashHolds(t *testing.T) {
 	r := newFlashRig(t, true)
 	r.sale("lst_1", 350000)
 	r.addLine(t, "b1", "lst_1", 1, 350000)
-	r.hookDomainCommit(status.Error(codes.Unavailable, "team-domain down"))
+	r.hookDomainCommit(status.Error(codes.Unavailable, "listing down"))
 
 	if _, err := r.checkout("b1", ""); err == nil {
 		t.Fatal("checkout must fail")
@@ -863,7 +863,7 @@ func TestFailAndCompensateReleasesOnlyFlashLines(t *testing.T) {
 	r.sale("lst_1", 350000)
 	r.addLine(t, "b1", "lst_1", 1, 350000)
 	r.addLine(t, "b1", "lst_2", 1, 200000) // regular
-	r.hookDomainCommit(status.Error(codes.Unavailable, "team-domain down"))
+	r.hookDomainCommit(status.Error(codes.Unavailable, "listing down"))
 
 	if _, err := r.checkout("b1", ""); err == nil {
 		t.Fatal("checkout must fail")
@@ -997,7 +997,7 @@ func TestCheckoutNilListingFailsClosed(t *testing.T) {
 }
 
 // The flash release gets its own live context: when the stock release consumes the
-// shared inline deadline (a stopped team-domain), every item's flash release is
+// shared inline deadline (a stopped listing service), every item's flash release is
 // still made, on a context that has not expired. Takes about the 2s inline budget.
 func TestCancelOrderFlashReleaseHasOwnTimeout(t *testing.T) {
 	r, o := placeFlashOrder(t, true)

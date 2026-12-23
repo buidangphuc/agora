@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	servicePrincipalID = "service-team-domain"
+	servicePrincipalID = "service-listing"
 	aiScope            = "ai.classify"
 )
 

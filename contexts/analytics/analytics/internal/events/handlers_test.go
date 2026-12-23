@@ -293,7 +293,7 @@ func TestMainConsumerOptionsFromSettings(t *testing.T) {
 		assert.Equal(t, 2*time.Second, spec.FetchMaxWait)
 		assert.Equal(t, "analytics.events.dlq", spec.Options.DLQTopic)
 		assert.Equal(t, []string{"analytics.events", "order.events"}, spec.Topics)
-		assert.Equal(t, "team-analytics", spec.Group)
+		assert.Equal(t, "analytics", spec.Group)
 	})
 
 	t.Run("overridden", func(t *testing.T) {
@@ -313,7 +313,7 @@ func TestMainConsumerOptionsFromSettings(t *testing.T) {
 func TestListingConsumerSpecFromSettings(t *testing.T) {
 	spec := events.ListingSpec(hSettings(t, nil))
 
-	assert.Equal(t, "team-analytics-listing-attrs", spec.Group, "scenario: The listing consumer starts at the earliest offset in its own group")
+	assert.Equal(t, "analytics.listing-attrs", spec.Group, "scenario: The listing consumer starts at the earliest offset in its own group")
 	assert.Equal(t, []string{"listing.events"}, spec.Topics)
 	assert.True(t, spec.StartAtEarliest)
 	assert.Equal(t, "listing.events.analytics.dlq", spec.Options.DLQTopic)
@@ -364,7 +364,7 @@ func TestEngagementOptionsFitRebalanceBudget(t *testing.T) {
 	assert.Equal(t, 25*time.Second, spec.Options.RetryBudget)
 	assert.Zero(t, spec.Options.MaxAttempts)
 	assert.Equal(t, "engagement.events.analytics.dlq", spec.Options.DLQTopic)
-	assert.Equal(t, "team-analytics.engagement", spec.Group)
+	assert.Equal(t, "analytics.engagement", spec.Group)
 	assert.Equal(t, []string{"engagement.events"}, spec.Topics)
 
 	total := pollWorstCase(spec.Options.MaxPollRecords, spec.Options.RetryBudget, writeCallBound)

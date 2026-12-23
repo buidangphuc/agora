@@ -1,8 +1,8 @@
-# team-eval
+# eval
 
-Go gRPC service that owns the **LLM evaluation and labeling** bounded context of the assistant (OpenSpec change `eval-labeling-service`, initiative `llm-eval-platform`): Langfuse trace snapshots, labeling batches and blind queues with controls, labeler reliability, judge agreement and score write-back, review items, buyer feedback, behaviour labels and L1 run history. It is a deployed service (compose: `team-eval-svc`, gRPC `:50067`, Prometheus `/metrics` on HTTP `:9467` scraped by job `team-eval`, no host port published) with its own Postgres database `eval_db` (Rule 3, database per service).
+Go gRPC service that owns the **LLM evaluation and labeling** bounded context of the assistant (OpenSpec change `eval-labeling-service`, initiative `llm-eval-platform`): Langfuse trace snapshots, labeling batches and blind queues with controls, labeler reliability, judge agreement and score write-back, review items, buyer feedback, behaviour labels and L1 run history. It is a deployed service (compose: `eval`, gRPC `:50067`, Prometheus `/metrics` on HTTP `:9467` scraped by job `eval`, no host port published) with its own Postgres database `eval_db` (Rule 3, database per service).
 
-Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26` and runs distroless as `nonroot`), module `github.com/buidangphuc/team-eval`.
+Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26` and runs distroless as `nonroot`), module `github.com/buidangphuc/agora/contexts/ai/eval`.
 
 ## Contract
 
@@ -17,7 +17,7 @@ Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26` and runs distroless 
 
 Handlers live in `internal/rpc` and are registered on the gRPC server by `internal/app/app.go`. Every list RPC pages with `page_size` (≤ 100) and `page_token`. Tasks are blind: no verdict, source, arm, model or control marker reaches a labeler.
 
-Consumes: Langfuse public API (`internal/langfuse`: trace reads, score write and delete), identity `ConsentLookupService.GetUserConsent` as `service-team-eval` with `consent.read` and purpose `CONSENT_PURPOSE_ANALYTICS` (`internal/identity`, generated from `platform/identity/v1` and `platform/events/v1`), the `UserErased` event on `KAFKA_IDENTITY_TOPIC` (default `identity.events`, consumer group `KAFKA_ERASURE_GROUP`, default `team-eval-erasure`, dead letters to `identity.events.team-eval.dlq`: an undecodable event or a `UserErased` without a user or event id is counted in `eval_erasure_malformed_total` and parked at once, a store failure after the retry budget; `internal/erasure`) and the warehouse Parquet export in `EVAL_ANALYTICS_EXPORT_DIR` (`internal/analytics`).
+Consumes: Langfuse public API (`internal/langfuse`: trace reads, score write and delete), identity `ConsentLookupService.GetUserConsent` as `service-eval` with `consent.read` and purpose `CONSENT_PURPOSE_ANALYTICS` (`internal/identity`, generated from `platform/identity/v1` and `platform/events/v1`), the `UserErased` event on `KAFKA_IDENTITY_TOPIC` (default `identity.events`, consumer group `KAFKA_ERASURE_GROUP`, default `eval.erasure`, dead letters to `identity.events.eval.dlq`: an undecodable event or a `UserErased` without a user or event id is counted in `eval_erasure_malformed_total` and parked at once, a store failure after the retry budget; `internal/erasure`) and the warehouse Parquet export in `EVAL_ANALYTICS_EXPORT_DIR` (`internal/analytics`).
 
 Workers, started by `internal/app` and stopped after the gRPC server drains: snapshot poller (`internal/snapshot`), review selector (`internal/review`) and score write-back (`internal/writeback`) and pending buyer-vote resolution (attach to the snapshot, drop on owner mismatch, delete after `EVAL_PENDING_FEEDBACK_TTL`) every `EVAL_LANGFUSE_POLL_INTERVAL`, retention sweep (`internal/retention`, real traces older than `EVAL_REAL_LABEL_RETENTION_DAYS` by snapshot or, for review rows without a snapshot, by the review item's trace time; the review selector also never copies a trace older than that cutoff) every `EVAL_RETENTION_SWEEP_INTERVAL`, consent-withdrawal sweep (`internal/consent`, deletes the user's covert labels, pending votes, buyer feedback and behaviour rows) every `EVAL_CONSENT_SWEEP_INTERVAL`, behaviour-label pull (`internal/analytics`) every `EVAL_ANALYTICS_PULL_INTERVAL`, plus the `UserErased` consumer. `CreateBatch` with a gold ratio above 0 copies every gold-pool item not drawn (hand-written synthetic traces with metadata `gold_verdict`/`gold_criterion`, and consensus items) into `eval_items` as kind `gold` with `expected_verdict`. `CreateBatch` reads each drawn trace's `user_hmac` from the snapshot, then in the transaction that inserts the batch takes the shared ingest lock (`LockUserForIngest`, the lock `UserErased` takes exclusively) once per distinct non-empty `user_hmac`, in sorted order, and skips every item and double whose user has an erasure tombstone; gold and consensus items carry no buyer and are never skipped. A batch can therefore hold fewer ordinary items than the requested `size`: the shortfall is the requested size minus `GetBatchReport.size`, which counts stored ordinary items.
 
@@ -55,7 +55,7 @@ Loaded by the go-sdk config (`internal/config/config.go`); every key is listed i
 From the repo root (Postgres and the `platform-core_default` network come from the shared stack):
 
 ```bash
-docker compose up -d --build team-eval      # runs team-eval-migrate first
+docker compose up -d --build eval      # runs eval-migrate first
 ```
 
 A Postgres volume created before `eval_db` was added to `postgres-init` lacks the database: recreate it with `docker compose down -v`.
@@ -70,4 +70,4 @@ DATABASE_URL=postgres://... make run UNIT=contexts/ai/eval         # go run ./cm
 ## Known gaps
 
 - `CreateBatch` does not fix double items at creation (`queue.DrawDoubles`, `internal/queue/queue.go:122`, has no caller) and `GetBatchReport` returns `shortfall_gold` and `shortfall_double` as 0 (`internal/store/items.go:154`), so EC-01, EC-04, EC-05, EC-22 and EC-26 are not met end to end.
-- Gateway routes (`UPSTREAM_EVAL_ADDR`) come with the change `eval-gateway-routes`; until then callers reach `team-eval-svc:50067` directly with minted principals.
+- Gateway routes (`UPSTREAM_EVAL_ADDR`) come with the change `eval-gateway-routes`; until then callers reach `eval:50067` directly with minted principals.

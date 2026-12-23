@@ -13,8 +13,8 @@ func TestErasureConsumerDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if s.Events.ErasureGroup != "team-payment.erasure" {
-		t.Errorf("Events.ErasureGroup = %q, want team-payment.erasure", s.Events.ErasureGroup)
+	if s.Events.ErasureGroup != "payment.erasure" {
+		t.Errorf("Events.ErasureGroup = %q, want payment.erasure", s.Events.ErasureGroup)
 	}
 	if s.Events.ErasureDLQ != "identity.events.payment.dlq" {
 		t.Errorf("Events.ErasureDLQ = %q, want identity.events.payment.dlq", s.Events.ErasureDLQ)

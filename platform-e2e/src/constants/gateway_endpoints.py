@@ -1,4 +1,4 @@
-"""team-gateway Connect/JSON endpoint paths (:8080).
+"""gateway Connect/JSON endpoint paths (:8080).
 
 Every call is `POST /<package>.<Service>/<Method>` with `Content-Type:
 application/json` and (when authenticated) `Authorization: bearer <token>`.
@@ -87,7 +87,7 @@ ENGAGEMENT_DISPUTE_CREATE = "/platform.engagement.v1.EngagementService/CreateDis
 ENGAGEMENT_DISPUTE_GET = "/platform.engagement.v1.EngagementService/GetDispute"
 ENGAGEMENT_DISPUTE_RESOLVE = "/platform.engagement.v1.EngagementService/ResolveDispute"
 
-# platform.chat.v1 (buyer <-> seller 1:1 messaging, team-chat)
+# platform.chat.v1 (buyer <-> seller 1:1 messaging, the chat service)
 CHAT_GET_OR_CREATE_THREAD = "/platform.chat.v1.ChatService/GetOrCreateThread"
 CHAT_LIST_THREADS = "/platform.chat.v1.ChatService/ListThreads"
 CHAT_GET_THREAD_MESSAGES = "/platform.chat.v1.ChatService/GetThreadMessages"

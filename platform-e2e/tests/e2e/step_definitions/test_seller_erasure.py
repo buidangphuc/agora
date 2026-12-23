@@ -1,7 +1,7 @@
 """Binds domain/seller_erasure.feature (change domain-seller-erasure, initiative trust-legal).
 
 A UserErased envelope is produced to the real identity.events topic; every effect is read through the
-gateway, the broker (listing.events, identity.events.team-domain.dlq, consumer-group lag) and, where no
+gateway, the broker (listing.events, identity.events.listing.dlq, consumer-group lag) and, where no
 RPC reaches it, listing_db (counts, and seeding of states no RPC can produce).
 """
 

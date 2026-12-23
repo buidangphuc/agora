@@ -140,7 +140,7 @@ func TestResolverPrincipalDeniedOnPerUserRPCs(t *testing.T) {
 	e := newEnv(t)
 	seed(e.inbox, "u1", "n1")
 	c := dial(t, e.h)
-	ctx := wire("x-principal-id", "service-team-notification", "x-principal-type", "service", "x-principal-scopes", "listing.read,identity.read")
+	ctx := wire("x-principal-id", "service-notification", "x-principal-type", "service", "x-principal-scopes", "listing.read,identity.read")
 	base := e.inbox.calls
 	_, err := c.ListNotifications(ctx, &notificationv1.ListNotificationsRequest{})
 	wantCode(t, "List", err, codes.PermissionDenied)

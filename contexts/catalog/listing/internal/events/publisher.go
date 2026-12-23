@@ -1,4 +1,4 @@
-// Package events publishes domain events to Kafka (ADR-0002). team-domain emits
+// Package events publishes domain events to Kafka (ADR-0002). the listing service emits
 // domain events wrapped in a platform.events.v1.EventEnvelope, keyed by listing id for per-entity ordering.
 package events
 

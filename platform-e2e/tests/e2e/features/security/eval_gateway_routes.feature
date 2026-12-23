@@ -1,10 +1,10 @@
 @eval_gateway
 Feature: The gateway routes and gates the eval and CreateLabeler procedures
-  team-gateway forwards LabelingService, EvalAdminService, FeedbackService and
+  gateway forwards LabelingService, EvalAdminService, FeedbackService and
   AccountAdminService.CreateLabeler after a scope check (eval.label, eval.admin, ai:use, admin),
   never forwards a client-supplied principal, leaves RecordEvalRun unrouted and reports upstream
   outages without internal detail. Change: eval-gateway-routes (edge-route-policy,
-  gateway-service-runtime). Needs the rebuilt team-gateway and team-eval images. The labeler
+  gateway-service-runtime). Needs the rebuilt gateway and eval images. The labeler
   is a token carrying only eval.label, signed with the local dev identity key.
 
   Scenario: A labeler gets a task through the gateway
@@ -25,7 +25,7 @@ Feature: The gateway routes and gates the eval and CreateLabeler procedures
     Then the gateway answers HTTP 200
 
   @destructive
-  Scenario: Other routes keep working while team-eval is down
-    Given team-eval is stopped
+  Scenario: Other routes keep working while eval is down
+    Given eval is stopped
     When an anonymous client calls SearchListings through the gateway
     Then the gateway answers HTTP 200

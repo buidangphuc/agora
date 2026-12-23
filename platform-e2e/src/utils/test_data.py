@@ -63,7 +63,7 @@ class TestDataManager:
 def _to_user(raw: dict) -> User:
     username, password = raw["username"], raw["password"]
     if raw["role"] == "admin":
-        # The admin is seeded by team-identity from SEED_ADMIN_* (compose sets a dev
+        # The admin is seeded by the identity service from SEED_ADMIN_* (compose sets a dev
         # default); read the same env here so a non-default password still logs in.
         username = os.environ.get("SEED_ADMIN_USERNAME") or username
         password = os.environ.get("SEED_ADMIN_PASSWORD") or password

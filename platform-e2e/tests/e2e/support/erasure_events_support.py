@@ -16,7 +16,7 @@ environment with the compose defaults:
     KAFKA_BROKERS              host-side broker (default localhost:9092; the local stack uses 19092)
     PLP_REDPANDA_CONTAINER     redpanda container used for `rpk group describe`
     ERASURE_ORDER_ADDR         default order:50055
-    ERASURE_PAYMENT_ADDR       default team-payment-svc:50056
+    ERASURE_PAYMENT_ADDR       default payment:50056
     ERASURE_GRPCURL_IMAGE      default fullstorydev/grpcurl:latest
 """
 
@@ -38,12 +38,12 @@ USER_ERASED_TYPE = "platform.identity.v1.UserErased"
 MASK = "Đã xóa"
 
 ORDER_GROUP = "order.erasure"
-PAYMENT_GROUP = "team-payment.erasure"
-PROMOTION_GROUP = "team-promotion.erasure"
-REFERRAL_GROUP = "team-referral-erasure"
-ENGAGEMENT_GROUP = "team-engagement-erasure"
-CHAT_GROUP = "team-chat-erasure"
-NOTIFICATION_GROUP = "team-notification-erasure"
+PAYMENT_GROUP = "payment.erasure"
+PROMOTION_GROUP = "promotion.erasure"
+REFERRAL_GROUP = "referral.erasure"
+ENGAGEMENT_GROUP = "engagement.erasure"
+CHAT_GROUP = "chat.erasure"
+NOTIFICATION_GROUP = "notification.erasure"
 
 ORDER_DLQ = "identity.events.order.dlq"
 PAYMENT_DLQ = "identity.events.payment.dlq"
@@ -59,12 +59,12 @@ POLL_S = 0.5
 ORDER_OBLIGATIONS = ("order/v1/order.proto", "order", "platform.order.v1.OrderService")
 PAYMENT_OBLIGATIONS = (
     "payment/v1/payment.proto",
-    "team-payment",
+    "payment",
     "platform.payment.v1.PaymentService",
 )
 
 PRINCIPALS: dict[str, tuple[str, str, str]] = {
-    "service": ("service-team-identity", "service", ""),
+    "service": ("service-identity", "service", ""),
     "user": ("", "user", ""),
     "service-no-scope": ("service-other", "service", "order.read"),
 }
@@ -77,7 +77,7 @@ def repo_root() -> Path:
 def addr_of(service: str) -> str:
     if service == "order":
         return os.getenv("ERASURE_ORDER_ADDR", "order:50055")
-    return os.getenv("ERASURE_PAYMENT_ADDR", "team-payment-svc:50056")
+    return os.getenv("ERASURE_PAYMENT_ADDR", "payment:50056")
 
 
 def grpcurl_image() -> str:

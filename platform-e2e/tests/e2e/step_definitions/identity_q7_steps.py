@@ -220,13 +220,13 @@ def then_registered_at_close(world: World) -> None:
 
 def _stop_targets() -> list[str]:
     return [
-        _container("PLP_TEAM_REFERRAL_CONTAINER", "agora-team-referral-svc"),
-        _container("PLP_TEAM_PROMOTION_CONTAINER", "agora-team-promotion-svc"),
+        _container("PLP_REFERRAL_CONTAINER", "agora-referral-1"),
+        _container("PLP_PROMOTION_CONTAINER", "agora-promotion-1"),
         _container("REDPANDA_CONTAINER", "agora-redpanda-1"),
     ]
 
 
-@given("team-referral, team-promotion and Kafka are stopped")
+@given("referral, promotion and Kafka are stopped")
 def given_downstream_stopped(world: World) -> None:
     _tap(world)
     stopped: list[str] = []

@@ -16,33 +16,33 @@ type enforcedScope struct {
 }
 
 var enforcedScopes = []enforcedScope{
-	{"listing.read", "team-domain"},
-	{"listing.write", "team-domain, team-payment (seller-bound wallet/payout/refund), team-analytics, team-promotion (ad campaigns)"},
-	{"search:read", "team-search"},
-	{"search:write", "team-search"},
-	{"engagement:read", "team-engagement"},
-	{"engagement:write", "team-engagement"},
+	{"listing.read", "listing"},
+	{"listing.write", "listing, payment (seller-bound wallet/payout/refund), analytics, promotion (ad campaigns)"},
+	{"search:read", "search"},
+	{"search:write", "search"},
+	{"engagement:read", "engagement"},
+	{"engagement:write", "engagement"},
 	{"recommendations:read", "team-ai"},
 	{"ai:use", "team-ai"},
 	{"order.admin", "order (ForceFailSaga with admin; admin override on GetOrder, GetSagaState, UpdateOrderStatus, shipment and return RPCs)"},
-	{"promotion.admin", "team-promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), team-gateway edge policy"},
-	{"eval.label", "team-eval"},
-	{"eval.admin", "team-eval"},
-	{"admin", "team-gateway edge policy, team-engagement, team-verification, audit, team-promotion, team-payment, team-analytics, team-domain (admin-only RPCs and ownership overrides)"},
+	{"promotion.admin", "promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), gateway edge policy"},
+	{"eval.label", "eval"},
+	{"eval.admin", "eval"},
+	{"admin", "gateway edge policy, engagement, verification, audit, promotion, payment, analytics, listing (admin-only RPCs and ownership overrides)"},
 }
 
 // serviceOnlyScopes are enforced by a service but deliberately granted to no user role;
 // they live only on a service principal (design D9).
 var serviceOnlyScopes = []enforcedScope{
-	{"inventory.write", "reserved for team-domain stock RPCs; today they gate on SERVICE + listing.write (authz-hardening-wave2)"},
-	{"order.read", "order (GetOrder for a service principal, held by team-payment and team-engagement)"},
-	{"promotion.reserve", "team-promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-order)"},
+	{"inventory.write", "reserved for listing stock RPCs; today they gate on SERVICE + listing.write (authz-hardening-wave2)"},
+	{"order.read", "order (GetOrder for a service principal, held by payment and engagement)"},
+	{"promotion.reserve", "promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-order)"},
 	{"audit.write", "audit (WriteAuditEvent; held by any audit-producing service)"},
-	{"identity.read", "team-identity (GetPublicProfiles for a service principal, held by team-notification)"},
-	{"features.read", "team-analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-team-ai)"},
-	{"features.dataset", "team-analytics FeatureService BuildDataset/GetDatasetBuild (held by service-platform-recsys, the recsys trainer)"},
-	{"consent.read", "team-identity ConsentLookupService GetUserConsent (held by service-team-eval)"},
-	{"eval.run", "team-eval run RPCs (held by service-team-ai)"},
+	{"identity.read", "identity (GetPublicProfiles for a service principal, held by notification)"},
+	{"features.read", "analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-team-ai)"},
+	{"features.dataset", "analytics FeatureService BuildDataset/GetDatasetBuild (held by service-platform-recsys, the recsys trainer)"},
+	{"consent.read", "identity ConsentLookupService GetUserConsent (held by service-eval)"},
+	{"eval.run", "eval run RPCs (held by service-team-ai)"},
 }
 
 // serviceOnlyHeld returns every (role, scope) pair in the given role table that grants a

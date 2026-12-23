@@ -15,7 +15,7 @@ function title(v: ViewVoucher): string {
 }
 
 /**
- * One voucher from team-promotion. Only real figures are shown: the discount,
+ * One voucher from promotion. Only real figures are shown: the discount,
  * minimum spend, expiry and a usage bar from the real used / quota (no bar for
  * an unlimited quota). There is no "save" control: no backend can claim a code.
  */

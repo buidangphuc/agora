@@ -77,7 +77,7 @@ payment with the same amount SHALL succeed, return the payment's current state a
 already used for a different payment or a different amount SHALL fail with `ALREADY_EXISTS` and write nothing.
 Concurrent calls with the same refund id SHALL apply the refund once.
 
-Refunds that `team-payment` applies on its own SHALL use ids derived from their source, so a redelivered fact maps to
+Refunds that `payment` applies on its own SHALL use ids derived from their source, so a redelivered fact maps to
 the same refund:
 
 - `return:<return_id>` for a return.

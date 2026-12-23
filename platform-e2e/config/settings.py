@@ -60,15 +60,15 @@ class Settings(BaseSettings):
     # `checkout-enabled` per scenario (the JS provider uses :8080, not gRPC :9000).
     flipt_url: str = Field(default="http://localhost:8083")
 
-    # Fault injection (discovery.search-states): compose container_name of team-search,
+    # Fault injection (discovery.search-states): compose container_name of the search service,
     # stopped for the "Backend failure" scenario and restarted in teardown.
-    search_container: str = Field(default="agora-team-search-svc")
-    # Fault injection (session-revocation): compose container_name of team-gateway,
+    search_container: str = Field(default="agora-search-1")
+    # Fault injection (session-revocation): compose container_name of the gateway service,
     # restarted for the "revocation survives a gateway restart" scenario.
-    gateway_container: str = Field(default="agora-team-gateway-svc")
+    gateway_container: str = Field(default="agora-gateway-1")
     # Fault injection (notification-delivery-hardening): compose container_name of
-    # team-notification, restarted for the "price drop after a restart" scenario.
-    notification_container: str = Field(default="agora-team-notification-svc")
+    # the notification service, restarted for the "price drop after a restart" scenario.
+    notification_container: str = Field(default="agora-notification-1")
     # Offline recsys job (tests/e2e/flows/recsys_job_flow.py): the platform-recsys image
     # is run with `docker run` on the compose stack's network.
     recsys_image: str = Field(default="platform-recsys:local")
@@ -98,9 +98,9 @@ def get_settings() -> Settings:
         kafka_analytics_topic=os.getenv("KAFKA_ANALYTICS_TOPIC", "analytics.events"),
         kafka_order_topic=os.getenv("KAFKA_ORDER_TOPIC", "order.events"),
         flipt_url=os.getenv("FLIPT_URL", "http://localhost:8083"),
-        search_container=os.getenv("SEARCH_CONTAINER", "agora-team-search-svc"),
-        gateway_container=os.getenv("GATEWAY_CONTAINER", "agora-team-gateway-svc"),
-        notification_container=os.getenv("NOTIFICATION_CONTAINER", "agora-team-notification-svc"),
+        search_container=os.getenv("SEARCH_CONTAINER", "agora-search-1"),
+        gateway_container=os.getenv("GATEWAY_CONTAINER", "agora-gateway-1"),
+        notification_container=os.getenv("NOTIFICATION_CONTAINER", "agora-notification-1"),
         recsys_image=os.getenv("RECSYS_IMAGE", "platform-recsys:local"),
         stack_network=os.getenv("STACK_NETWORK", "platform-core_default"),
     )

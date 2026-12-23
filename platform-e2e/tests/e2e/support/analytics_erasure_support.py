@@ -3,14 +3,14 @@
 `platform.identity.v1.UserErased` is produced to the real `identity.events` topic
 (`erasure_events_support`). Observations:
 
-* team-analytics: read-only copies of the DuckDB warehouse (`tii_support`), scanned over every
+* analytics: read-only copies of the DuckDB warehouse (`tii_support`), scanned over every
   column of every table; Parquet exports read through the featurestore job image (it ships duckdb);
   consumer lag and DLQ topics through rpk.
 * platform-recsys / team-ai / featurestore: the stack Redis and Qdrant on their host-published
   ports; the featurestore job is the real image (`fsm_job_flow`).
 
 Environment (defaults match the local stack):
-    ANALYTICS_ERASURE_GROUP   team-analytics.user-erasure   (ERASURE_CONSUMER_GROUP of team-analytics)
+    ANALYTICS_ERASURE_GROUP   analytics.user-erasure   (ERASURE_CONSUMER_GROUP of analytics)
     RECSYS_ERASURE_GROUP      platform-recsys.erasure
     TEAM_AI_ERASURE_GROUP     team-ai.user-erasure
     AUE_REDIS_HOST/PORT/DB    localhost / 6379 / 0   (recs serving + team-ai keys)
@@ -35,7 +35,7 @@ from tests.e2e.flows import fsm_job_flow as fsm
 from tests.e2e.support import erasure_events_support as ev
 from tests.e2e.support import tii_support as tii
 
-ANALYTICS_GROUP = os.getenv("ANALYTICS_ERASURE_GROUP", "team-analytics.user-erasure")
+ANALYTICS_GROUP = os.getenv("ANALYTICS_ERASURE_GROUP", "analytics.user-erasure")
 RECSYS_GROUP = os.getenv("RECSYS_ERASURE_GROUP", "platform-recsys.erasure")
 TEAM_AI_GROUP = os.getenv("TEAM_AI_ERASURE_GROUP", "team-ai.user-erasure")
 ANALYTICS_DLQ = "identity.events.analytics.dlq"

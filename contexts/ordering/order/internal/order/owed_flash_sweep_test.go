@@ -51,7 +51,7 @@ func TestReservationSweepMakesNoFlashCallForCancelledOrders(t *testing.T) {
 	r.cancelledOwing(t, 1)
 	r.sweep(t, time.Hour)
 	if ids := r.flash.releasedIDs(); len(ids) != 0 {
-		t.Fatalf("the stock sweep must not wait for team-promotion on owed cancels, it called %v", ids)
+		t.Fatalf("the stock sweep must not wait for promotion on owed cancels, it called %v", ids)
 	}
 }
 
@@ -86,7 +86,7 @@ func TestOwedFlashSweepStopsAtTheFirstTransportFailure(t *testing.T) {
 			r.sweepOwed(t, time.Hour)
 			r.sweepOwed(t, time.Hour)
 			if n := r.owed(t); n != 0 {
-				t.Fatalf("%d orders still owe a release after team-promotion came back", n)
+				t.Fatalf("%d orders still owe a release after promotion came back", n)
 			}
 		})
 	}

@@ -4,7 +4,7 @@ Feature: A buyer adds a seller bundle to the cart and pays its combo price
   drops the bundle when a line is changed, and at checkout prices a valid bundle at its combo
   price or refuses it with the price-changed error. Everything goes through the gateway; bundles
   and listings are seeded through the real API (stored-before-the-rules bundles are inserted into
-  team-domain's table because CreateBundle refuses them now).
+  listing's table because CreateBundle refuses them now).
   (openspec change order-bundle-checkout, initiative seller-centre; the migration idempotency
   scenario is a not-testable entry in contexts/ordering/order/FEATURES.yaml)
 

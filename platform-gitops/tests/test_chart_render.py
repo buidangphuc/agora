@@ -27,10 +27,10 @@ def render_text(svc, sets=()):
 
 class ChartRender(unittest.TestCase):
     def test_default_render_matches_the_with_liveness_golden(self):
-        golden = (ROOT / "tests/golden/team-verification.with-liveness.yaml").read_text()
+        golden = (ROOT / "tests/golden/verification.with-liveness.yaml").read_text()
         raw = render_text(
-            "team-verification",
-            ["migrate.enabled=false", "networkPolicy.enabled=true", "images.team-verification=local"],
+            "verification",
+            ["migrate.enabled=false", "networkPolicy.enabled=true", "images.verification=local"],
         )
         self.assertEqual(raw, golden)
         docs = yq_docs(raw)
@@ -50,7 +50,7 @@ class ChartRender(unittest.TestCase):
         self.assertNotIn("service: liveness", raw)
 
     def test_canary_rollout_carries_the_liveness_service(self):
-        docs = yq_docs(render_text("team-verification", ["rollout.enabled=true", LIVENESS]))
+        docs = yq_docs(render_text("verification", ["rollout.enabled=true", LIVENESS]))
         rollout = workload(docs)
         self.assertEqual(rollout["kind"], "Rollout")
         c = container(rollout)

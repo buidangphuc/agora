@@ -1,6 +1,6 @@
 @notification @order
 Feature: Order lifecycle events reach the right user's notification feed
-  team-notification turns the order lifecycle events into in-app notifications: a seller is
+  notification turns the order lifecycle events into in-app notifications: a seller is
   told of a new order (COD at placement, online at payment), of a requested return and of low
   stock; a buyer is told of the payment reminder, the expiry cancel and completion. Each
   notification reaches only its recipient, exactly once. (notification-order-work, initiative

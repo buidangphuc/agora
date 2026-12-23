@@ -1,7 +1,7 @@
 @analytics @seller
 Feature: Seller analytics are readable only by their owner or an admin
   GetSellerFunnel, GetRevenueBreakdown and GetDemandForecast are enforced in
-  team-analytics from the gateway-forwarded principal: a user principal may read
+  analytics from the gateway-forwarded principal: a user principal may read
   only its own seller_id, an admin may read any seller, anonymous callers are
   rejected. The gateway stays a plain forwarder.
 

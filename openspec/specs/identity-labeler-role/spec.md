@@ -7,7 +7,7 @@ TBD - created by archiving change eval-labeler-role. Update Purpose after archiv
 
 ### Requirement: The labeler role holds only the eval.label scope and is never self-assignable
 
-`team-identity` SHALL define the role `labeler` whose scopes are exactly `eval.label`. `NormalizeRole` SHALL return
+`identity` SHALL define the role `labeler` whose scopes are exactly `eval.label`. `NormalizeRole` SHALL return
 `buyer` for the input `labeler`, so `AuthService.Register` cannot create a labeler. A token issued to a labeler account
 SHALL carry `eval.label` and no other scope.
 
@@ -30,7 +30,7 @@ SHALL carry `eval.label` and no other scope.
 
 The `admin` role SHALL hold `eval.label` and `eval.admin` in addition to its current scopes. The `buyer` and `seller`
 roles SHALL NOT hold either scope. `coverage_test.go` SHALL declare both scopes as enforced scopes with their enforcing
-service `team-eval`.
+service `eval`.
 
 #### Scenario: An admin token carries the eval scopes
 - **WHEN** a seeded admin logs in
@@ -72,7 +72,7 @@ acceptance or consent row and SHALL NOT emit `UserRegistered`.
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerSuccessWritesOneAuditEntry`
 
 #### Scenario: The one-time password is not logged
-- **WHEN** `CreateLabeler` succeeds and the team-identity logs of that call are collected
+- **WHEN** `CreateLabeler` succeeds and the `identity` logs of that call are collected
 - **THEN** 0 log lines contain the returned `one_time_password`
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/create_labeler_wire_test.go` `TestCreateLabelerRPC_ServerLogsOmitOneTimePassword`, `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDoesNotLogOneTimePassword`
 
@@ -208,43 +208,43 @@ is unavailable the call SHALL fail `UNAVAILABLE` and no account SHALL exist.
 - **THEN** the call fails `ALREADY_EXISTS` and no new `labeler.create` event exists
 - **VERIFIED BY**: `contexts/identity/identity/internal/identity/create_labeler_test.go` `TestCreateLabelerDuplicateWritesNoNewAuditEntry`
 
-### Requirement: Service-only consent read held by service-team-eval
+### Requirement: Service-only consent read held by service-eval
 
-`team-identity` SHALL expose `ConsentLookupService.GetUserConsent(GetUserConsentRequest {user_id, purpose}) -> {granted}`
+`identity` SHALL expose `ConsentLookupService.GetUserConsent(GetUserConsentRequest {user_id, purpose}) -> {granted}`
 that returns whether the latest consent record of that user for that purpose has `granted = true`. It SHALL be callable
-only by a service principal holding the service-only scope `consent.read`, which SHALL be held by `service-team-eval` and
+only by a service principal holding the service-only scope `consent.read`, which SHALL be held by `service-eval` and
 granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service principal without the scope SHALL get
 `PERMISSION_DENIED`, and no principal SHALL get `UNAUTHENTICATED`. An unknown or DELETED user SHALL return
 `granted = false` and not an error. `purpose` is the enum `ConsentPurpose`; `CONSENT_PURPOSE_UNSPECIFIED` SHALL fail
 `INVALID_ARGUMENT`. The latest record wins; records with an identical timestamp are ordered by the highest record id. The response SHALL carry only `granted`.
 
 #### Scenario: Granted analytics consent is reported
-- **WHEN** `service-team-eval` reads the consent of a user for purpose ANALYTICS whose latest record is `granted=true`
+- **WHEN** `service-eval` reads the consent of a user for purpose ANALYTICS whose latest record is `granted=true`
 - **THEN** the response is `granted = true`
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_Granted`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_GrantedReported`
 
 #### Scenario: Withdrawn consent is reported
-- **WHEN** a user records ANALYTICS `granted=false` after an earlier `granted=true` and `service-team-eval` reads it
+- **WHEN** a user records ANALYTICS `granted=false` after an earlier `granted=true` and `service-eval` reads it
 - **THEN** the response is `granted = false`
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_WithdrawnAfterGrant`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse`
 
 #### Scenario: Records with the same timestamp resolve by highest record id
-- **WHEN** a user has two ANALYTICS records with an identical timestamp, `granted=true` with the lower id and `granted=false` with the higher id, and `service-team-eval` reads it
+- **WHEN** a user has two ANALYTICS records with an identical timestamp, `granted=true` with the lower id and `granted=false` with the higher id, and `service-eval` reads it
 - **THEN** the response is `granted = false`
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_SameTimestampHighestIDWins`
 
 #### Scenario: Unspecified purpose is invalid
-- **WHEN** `service-team-eval` calls `GetUserConsent` with `CONSENT_PURPOSE_UNSPECIFIED`
+- **WHEN** `service-eval` calls `GetUserConsent` with `CONSENT_PURPOSE_UNSPECIFIED`
 - **THEN** the call fails `INVALID_ARGUMENT`
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_UnspecifiedPurposeInvalid`
 
 #### Scenario: No record means no consent
-- **WHEN** `service-team-eval` reads the consent of a user who never recorded the requested purpose
+- **WHEN** `service-eval` reads the consent of a user who never recorded the requested purpose
 - **THEN** the response is `granted = false`
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_NoRecord`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_WithdrawnOrNoRecordOrUnknownIsFalse`
 
 #### Scenario: Unknown or deleted user returns false
-- **WHEN** `service-team-eval` reads the consent of an unknown user id and of a DELETED user
+- **WHEN** `service-eval` reads the consent of an unknown user id and of a DELETED user
 - **THEN** both calls succeed with `granted = false`
 - **VERIFIED BY**: `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_DeletedUserFalseEvenWithGrantedRow`, `contexts/identity/identity/internal/store/consent_lookup_pg_test.go` `TestLatestConsentGranted_UnknownUser`
 
@@ -254,7 +254,7 @@ granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service pr
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_UserPrincipalsDenied`
 
 #### Scenario: A service without the scope is denied
-- **WHEN** a service principal that lacks `consent.read` (for example `service-team-notification`) calls `GetUserConsent`
+- **WHEN** a service principal that lacks `consent.read` (for example `service-notification`) calls `GetUserConsent`
 - **THEN** the call fails `PERMISSION_DENIED`
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_ServiceWithoutScopeDenied`
 
@@ -264,13 +264,13 @@ granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service pr
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_AnonymousUnauthenticated`
 
 #### Scenario: A client-supplied service principal is ignored at the gateway
-- **WHEN** an external client sends principal metadata claiming `service-team-eval` through the gateway to `GetUserConsent`
+- **WHEN** an external client sends principal metadata claiming `service-eval` through the gateway to `GetUserConsent`
 - **THEN** the gateway does not route the call, without a token and with a buyer token alike, answering HTTP 404 or `UNIMPLEMENTED` because `ConsentLookupService` is internal-only, and neither response carries a `granted` value
-- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_UserPrincipalsDenied` (a user principal claiming `consent.read` is denied when the call reaches team-identity)
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_UserPrincipalsDenied` (a user principal claiming `consent.read` is denied when the call reaches `identity`)
 
 ### Requirement: Service-only scopes consent.read and eval.run are granted to no role
 
-`consent.read` SHALL be held only by service principal `service-team-eval` and `eval.run` only by `service-team-ai`.
+`consent.read` SHALL be held only by service principal `service-eval` and `eval.run` only by `service-team-ai`.
 Both SHALL appear in `serviceOnlyScopes` of `coverage_test.go` and SHALL be held by none of `admin`, `seller`, `buyer`,
 `labeler`. Service principals SHALL be recognised from internal gRPC metadata as in the existing pattern (`order`
 `servicePrincipalID`), without token issuance.
@@ -281,11 +281,11 @@ Both SHALL appear in `serviceOnlyScopes` of `coverage_test.go` and SHALL be held
 - **VERIFIED BY**: `contexts/identity/identity/internal/authz/coverage_test.go` `TestServiceOnlyScopesGrantedToNoRole`
 
 #### Scenario: eval.run is held only by service-team-ai
-- **WHEN** the service-principal scope table is read for `service-team-ai`, `service-team-eval` and `service-team-notification`
-- **THEN** only `service-team-ai` holds `eval.run` and only `service-team-eval` holds `consent.read`
+- **WHEN** the service-principal scope table is read for `service-team-ai`, `service-eval` and `service-notification`
+- **THEN** only `service-team-ai` holds `eval.run` and only `service-eval` holds `consent.read`
 - **VERIFIED BY**: `contexts/identity/identity/internal/authz/service_principals_test.go` `TestEvalRunHeldOnlyByServiceTeamAI`
 
 #### Scenario: A service principal is recognised from metadata without a token
-- **WHEN** an internal gRPC call arrives with service-principal metadata `service-team-eval` and no bearer token
-- **THEN** the principal resolves to `service-team-eval` with exactly its configured scopes and no token is issued
+- **WHEN** an internal gRPC call arrives with service-principal metadata `service-eval` and no bearer token
+- **THEN** the principal resolves to `service-eval` with exactly its configured scopes and no token is issued
 - **VERIFIED BY**: `contexts/identity/identity/internal/authz/service_principals_test.go` `TestServicePrincipalRecognisedFromMetadataWithoutToken`, `contexts/identity/identity/internal/rpc/consent_lookup_test.go` `TestGetUserConsentRPC_GrantedReported`

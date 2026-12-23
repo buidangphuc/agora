@@ -3,7 +3,7 @@
 Black box through the gateway: sellers, listings and bundles are seeded with the real API,
 buyers add bundles and check out, the seller changes a listing (unpublish, price) through
 UpdateListing. Bundles stored before the CreateBundle rules (foreign owner, variant listing,
-price at or above the sum) are inserted into team-domain's `bundles` table, as the
+price at or above the sum) are inserted into listing's `bundles` table, as the
 bundle-integrity feature does, because the API refuses them now.
 """
 

@@ -35,7 +35,7 @@ verify `password` against the stored hash, check open obligations, and then set 
 
 #### Scenario: Service principal is denied
 
-- **WHEN** a service principal calls `RequestAccountDeletion` directly on team-identity
+- **WHEN** a service principal calls `RequestAccountDeletion` directly on `identity`
 - **THEN** the call fails `PERMISSION_DENIED` and no row changes
 - **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionServicePrincipalDenied`
 
@@ -301,8 +301,8 @@ user, and scopes for status `deleted` SHALL be empty.
 
 ### Requirement: Gateway routes the lifecycle RPCs for signed-in users
 
-team-gateway SHALL forward `RequestAccountDeletion`, `CancelAccountDeletion` and `GetAccountDeletionStatus` to
-team-identity for signed-in users and SHALL answer 501 for `OrderService.GetUserObligations` and
+`gateway` SHALL forward `RequestAccountDeletion`, `CancelAccountDeletion` and `GetAccountDeletionStatus` to
+`identity` for signed-in users and SHALL answer 501 for `OrderService.GetUserObligations` and
 `PaymentService.GetPayoutObligations`.
 
 #### Scenario: Signed-in user reaches the RPC
@@ -313,7 +313,7 @@ team-identity for signed-in users and SHALL answer 501 for `OrderService.GetUser
 #### Scenario: Anonymous deletion request is rejected at the edge
 
 - **WHEN** a request without a token posts `RequestAccountDeletion` through the gateway
-- **THEN** the gateway returns 401 and team-identity receives no call
+- **THEN** the gateway returns 401 and `identity` receives no call
 - **VERIFIED BY**: `edge/gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
 
 #### Scenario: Internal obligation RPCs are not exposed

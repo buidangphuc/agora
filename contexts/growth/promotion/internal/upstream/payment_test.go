@@ -96,7 +96,7 @@ func TestChargeSellerFeeCarriesServicePrincipal(t *testing.T) {
 		t.Fatalf("upstream calls = %d, want 1", len(svc.mds))
 	}
 	for k, v := range map[string]string{
-		"x-principal-id":     "service-team-promotion",
+		"x-principal-id":     "service-promotion",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "payment:write",
 	} {

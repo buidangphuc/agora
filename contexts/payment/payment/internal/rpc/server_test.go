@@ -118,7 +118,7 @@ func TestPaymentFlow_Success(t *testing.T) {
 	// AD4 (SA-H3): settle is now event-carried via the transactional outbox, not
 	// a synchronous order.UpdateOrderStatus RPC. The order transition is driven by
 	// the emitted PaymentSettled event (consumed by the order service), so from
-	// team-payment's side the order stays PENDING here.
+	// the payment service's side the order stays PENDING here.
 	if mockOrder.orders["order-123"].Status != orderv1.OrderStatus_ORDER_STATUS_PENDING {
 		t.Fatalf("want order to remain PENDING (no sync call), got %v", mockOrder.orders["order-123"].Status)
 	}

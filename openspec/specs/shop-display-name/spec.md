@@ -7,7 +7,7 @@ Defines the seller's shop display name: how a seller sets it, how it is validate
 
 ### Requirement: Storefront carries a seller-owned display name
 
-`listing.v1.Storefront` SHALL expose `display_name` (field 7). team-domain SHALL be its only owner: only the
+`listing.v1.Storefront` SHALL expose `display_name` (field 7). `listing` SHALL be its only owner: only the
 owning seller can set it through `UpsertStorefront` (seller id forced from the authenticated principal), it
 SHALL be trimmed and, when non-empty, 1 to 80 characters with no control characters, and `GetStorefront`
 SHALL return it. An empty value means "unset". The contract change SHALL be additive, and `buf lint` and

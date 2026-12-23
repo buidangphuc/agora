@@ -155,7 +155,7 @@ func TestPanicReturnsInternalAndKeepsServing(t *testing.T) {
 // Scenario: Doc ref never logged.
 func TestDocRefNeverLogged(t *testing.T) {
 	var buf bytes.Buffer
-	logger := logx.NewTo(&buf, config.Runtime{Env: "test", LogLevel: "debug", LogJSON: true}, "team-verification")
+	logger := logx.NewTo(&buf, config.Runtime{Env: "test", LogLevel: "debug", LogJSON: true}, "verification")
 	r := newFault()
 	r.createErr = errors.New("db down")
 	h := buildHandler(t, r, &fakeAudit{}, logger)

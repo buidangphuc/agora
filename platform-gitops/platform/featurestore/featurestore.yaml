@@ -6,7 +6,7 @@
 # recsys then trains on the previous dataset for one night (MAX_DATASET_AGE_MINUTES) and is
 # refused from the second. A run refused for its row counts publishes no snapshot. Mirrors docker-compose featurestore-job/-dataset.
 #
-# Inputs: team-analytics Parquet exports on PVC analytics-data (read-only).
+# Inputs: analytics Parquet exports on PVC analytics-data (read-only).
 # Outputs: offline snapshots + datasets on PVC featurestore-data (recsys mounts it
 # read-only); online features in valkey DB 2. No secrets: valkey has no auth. If auth is
 # added, source it from an ExternalSecret (<svc>-env), never a literal here.

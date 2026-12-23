@@ -9,7 +9,7 @@ import { checkInAction } from "./actions";
 
 /**
  * Thin daily check-in ("Điểm danh") widget: shows the streak + coin balance and
- * a check-in button wired to team-engagement through the gateway. Styling to be
+ * a check-in button wired to engagement through the gateway. Styling to be
  * revamped later.
  */
 export function LoyaltyWidget({ initial }: { initial: ViewLoyalty }) {

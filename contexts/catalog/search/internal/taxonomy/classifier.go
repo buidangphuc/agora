@@ -1,8 +1,8 @@
-// Package taxonomy is team-search's client for team-ai's tag classifier over
+// Package taxonomy is the search service's client for team-ai's tag classifier over
 // gRPC (AIService.ClassifyTags). The
 // indexer calls it while projecting a listing event so the read-model carries
 // canonical SPU tags and per-variant (SKU) attributes (add-tag-classifier-filter-
-// enrichment). team-ai owns the taxonomy; team-search only stores what it returns
+// enrichment). team-ai owns the taxonomy; the search service only stores what it returns
 // and holds no taxonomy of its own (AGENTS.md rule 3: a call, never a shared DB).
 package taxonomy
 

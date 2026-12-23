@@ -12,7 +12,7 @@ from tests.e2e.support import assistant_guard_support as g
 from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
-given("team-search is stopped")(search_stopped)
+given("search is stopped")(search_stopped)
 
 Q = r'"(?P<q>[^"]*)"'
 

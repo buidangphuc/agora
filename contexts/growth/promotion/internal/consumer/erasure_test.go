@@ -66,7 +66,7 @@ func TestErasureConsumerParksMalformed(t *testing.T) {
 	}
 
 	brokers := testkit.Redpanda(t)
-	runConsumer(t, brokers, "team-promotion.erasure.test", identityTopic, identityDLQ, h)
+	runConsumer(t, brokers, "promotion.erasure.test", identityTopic, identityDLQ, h)
 	testkit.Produce(t, brokers, identityTopic, "k-garbage", []byte{0xff, 0xff, 0xff, 0x01})
 	testkit.Produce(t, brokers, identityTopic, "k-empty", erasedRecord(t, "bad-empty-2", "").Value)
 	dead := testkit.ReadAll(t, brokers, identityDLQ, 2, dlqWait)
@@ -162,7 +162,7 @@ func TestErasureOnlyFromIdentityEvents(t *testing.T) {
 	seedOwnedVoucher(t, e, "v-a", "NU-A", "A")
 	seedOwnedVoucher(t, e, "v-b", "NU-B", "B")
 	brokers := testkit.Redpanda(t)
-	runConsumer(t, brokers, "team-promotion.erasure.only-identity", identityTopic, identityDLQ, consumer.NewErasureHandler(e.pool, e.cfg))
+	runConsumer(t, brokers, "promotion.erasure.only-identity", identityTopic, identityDLQ, consumer.NewErasureHandler(e.pool, e.cfg))
 
 	testkit.Produce(t, brokers, "promotion.events", "B", erasedRecord(t, "forged-b", "B").Value)
 	testkit.Produce(t, brokers, identityTopic, "A", erasedRecord(t, "real-a", "A").Value)

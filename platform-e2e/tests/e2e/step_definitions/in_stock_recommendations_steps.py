@@ -2,7 +2,7 @@
 
 Black box: listings are real (created and sold out through the gateway as a seller, projected into
 search by listing.events), the serving Qdrant collection and Redis popular list carry their ids with
-`in_stock=true`, and team-search is stopped and started with docker. See
+`in_stock=true`, and search is stopped and started with docker. See
 flows/recsys_stock_flow.py for the private team-ai without the `search:read` scope.
 """
 
@@ -110,7 +110,7 @@ def isr_sell_out_popular(world: World) -> None:
     st["sold_out"] = st["ids"]["p1"]
 
 
-@when("team-search is stopped")
+@when("search is stopped")
 def isr_stop_search(world: World) -> None:
     world.add_cleanup(lambda: (rsf.start_search(), rsf.wait_search_healthy()))
     rsf.stop_search()

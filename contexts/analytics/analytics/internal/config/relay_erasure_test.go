@@ -53,7 +53,7 @@ func TestEnvExampleListsRelayErasureKeys(t *testing.T) {
 		lines[strings.TrimSpace(l)] = true
 	}
 	for _, want := range []string{
-		"GA4_RELAY_ERASURE_CONSUMER_GROUP=team-analytics.ga4-relay-erasure",
+		"GA4_RELAY_ERASURE_CONSUMER_GROUP=analytics.ga4-relay-erasure",
 		"GA4_RELAY_ERASURE_DLQ_TOPIC=identity.events.analytics-relay.dlq",
 	} {
 		if !lines[want] {
@@ -65,7 +65,7 @@ func TestEnvExampleListsRelayErasureKeys(t *testing.T) {
 	}
 	enableRelay(t)
 	s := mustLoad(t)
-	if s.GA4.RelayErasureConsumerGroup != "team-analytics.ga4-relay-erasure" || s.GA4.RelayErasureDLQTopic != "identity.events.analytics-relay.dlq" {
+	if s.GA4.RelayErasureConsumerGroup != "analytics.ga4-relay-erasure" || s.GA4.RelayErasureDLQTopic != "identity.events.analytics-relay.dlq" {
 		t.Errorf("defaults = %q, %q", s.GA4.RelayErasureConsumerGroup, s.GA4.RelayErasureDLQTopic)
 	}
 }

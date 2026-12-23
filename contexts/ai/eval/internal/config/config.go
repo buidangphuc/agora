@@ -70,7 +70,7 @@ type Upstream struct {
 
 type Events struct {
 	IdentityTopic string `env:"KAFKA_IDENTITY_TOPIC" default:"identity.events"`
-	ErasureGroup  string `env:"KAFKA_ERASURE_GROUP" default:"team-eval-erasure"`
+	ErasureGroup  string `env:"KAFKA_ERASURE_GROUP" default:"eval.erasure"`
 }
 
 type migrateSettings struct {

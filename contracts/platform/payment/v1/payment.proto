@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// team-payment (Go) owns this: mock payment transactions & seller wallets (Phase 5).
+// payment (Go) owns this: mock payment transactions & seller wallets (Phase 5).
 // Financially sensitive => MOCK ONLY (no real money movement).
 package platform.payment.v1;
 
@@ -68,7 +68,7 @@ enum PayoutOutcome {
 }
 
 // PaymentSettled is emitted on Kafka topic "payment.events" (key = order_id),
-// wrapped in platform.events.v1.EventEnvelope, via team-payment's transactional
+// wrapped in platform.events.v1.EventEnvelope, via payment's transactional
 // outbox. order consumes it idempotently to transition the order (ADR-0009).
 message PaymentSettled {
   string payment_id = 1;
@@ -209,7 +209,7 @@ service PaymentService {
   // UNAVAILABLE.
   rpc RequestWalletPayout(RequestWalletPayoutRequest) returns (RequestWalletPayoutResponse);
   // GetPayoutObligations reports the money a user still has in flight
-  // (available and held balance, pending payouts) so team-identity can decide
+  // (available and held balance, pending payouts) so identity can decide
   // whether an account may be erased. Internal: requires a service principal
   // holding scope `payment.internal.read`; every other principal gets
   // PERMISSION_DENIED, enforced by the service itself. NOT routed at the
@@ -221,7 +221,7 @@ service PaymentService {
   // order of another seller and for an unsettled order, and does not reveal which case applies.
   rpc GetOrderSettlement(GetOrderSettlementRequest) returns (GetOrderSettlementResponse);
   // ChargeSellerFee books a fee against the seller's wallet. It is service-to-service only,
-  // not exposed by team-gateway: no end-user principal or scope may call it, so a seller
+  // not exposed by gateway: no end-user principal or scope may call it, so a seller
   // cannot charge another seller's wallet. A replay of the same key returns created = false
   // and nothing booked. A fee that would exceed the withdrawable balance fails with
   // FAILED_PRECONDITION. Kind AD_SPEND is reserved.

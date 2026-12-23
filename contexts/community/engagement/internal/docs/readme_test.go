@@ -33,7 +33,7 @@ func TestReadme_NotesAnalyticsFirstDeployOrder_EffectiveHideEnqueuesOneFact(t *t
 			return
 		}
 	}
-	t.Fatal("README must note that team-analytics deploys before team-engagement for ReviewHidden")
+	t.Fatal("README must note that analytics deploys before engagement for ReviewHidden")
 }
 
 func envRow(t *testing.T, name string) string {

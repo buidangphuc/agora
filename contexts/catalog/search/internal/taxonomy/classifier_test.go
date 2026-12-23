@@ -54,7 +54,7 @@ func serve(t *testing.T, f *fakeAI, timeout time.Duration) *taxonomy.GRPCClassif
 
 func classifierFor(t *testing.T, addr string, timeout time.Duration) *taxonomy.GRPCClassifier {
 	t.Helper()
-	conn, err := upstream.NewClient(addr, upstream.AsService("service-team-search", "ai.classify"), upstream.WithTimeout(timeout))
+	conn, err := upstream.NewClient(addr, upstream.AsService("service-search", "ai.classify"), upstream.WithTimeout(timeout))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestClassify_SendsServicePrincipalAndMapsVariants(t *testing.T) {
 	if got := f.gotMD.Get("x-principal-scopes"); len(got) != 1 || got[0] != "ai.classify" {
 		t.Errorf("scopes = %v, want the least-privilege ai.classify only", got)
 	}
-	if got := f.gotMD.Get("x-principal-id"); len(got) != 1 || got[0] != "service-team-search" {
+	if got := f.gotMD.Get("x-principal-id"); len(got) != 1 || got[0] != "service-search" {
 		t.Errorf("principal id = %v", got)
 	}
 	if f.gotReq.GetTitle() != "iPhone 15 Pro Max" || len(f.gotReq.GetVariants()) != 2 || f.gotReq.GetVariants()[1].GetName() != "Xanh Navy / 512GB" {
@@ -160,7 +160,7 @@ func TestClassifierCallCarriesServicePrincipal(t *testing.T) {
 		t.Fatal(err)
 	}
 	for k, want := range map[string]string{
-		"x-principal-id":     "service-team-search",
+		"x-principal-id":     "service-search",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "ai.classify",
 	} {
@@ -183,7 +183,7 @@ func TestClassifierCallNeverCarriesEndUserPrincipal(t *testing.T) {
 	if _, err := c.Classify(ctx, taxonomy.Listing{Title: "Tai nghe Bluetooth"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.gotMD.Get("x-principal-id"); len(got) != 1 || got[0] != "service-team-search" {
+	if got := f.gotMD.Get("x-principal-id"); len(got) != 1 || got[0] != "service-search" {
 		t.Errorf("x-principal-id = %v, want only the service principal", got)
 	}
 	if got := f.gotMD.Get("x-principal-type"); len(got) != 1 || got[0] != "service" {

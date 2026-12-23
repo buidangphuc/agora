@@ -1,8 +1,8 @@
-# team-domain
+# listing
 
-Go gRPC service that owns the marketplace **listing write-model**: listings and variants, categories, seller storefronts (shop display name, tagline, banner, theme, featured listings), bundles, and stock reservations. It is the bounded context behind `platform.listing.v1.ListingService` (CQRS write side, ADR-0005). Every listing write also records a `ListingChanged` event in a transactional outbox (ADR-0002) that a background relayer publishes to Kafka for read models such as `team-search`.
+Go gRPC service that owns the marketplace **listing write-model**: listings and variants, categories, seller storefronts (shop display name, tagline, banner, theme, featured listings), bundles, and stock reservations. It is the bounded context behind `platform.listing.v1.ListingService` (CQRS write side, ADR-0005). Every listing write also records a `ListingChanged` event in a transactional outbox (ADR-0002) that a background relayer publishes to Kafka for read models such as `search`.
 
-Status: deployed service (root `docker-compose.services.yaml`, `team-domain-svc:50051`). Only this service connects to its Postgres `listing_db`.
+Status: deployed service (root `docker-compose.services.yaml`, `listing:50051`). Only this service connects to its Postgres `listing_db`.
 
 ## Contract
 
@@ -12,7 +12,7 @@ Served: `platform.listing.v1.ListingService` (`contracts/platform/listing/v1/lis
 |---|---|---|
 | `GetListing`, `ListListings`, `ListCategories`, `GetCategory` | `listing.read` | `NotFound` for unknown id |
 | `ListMyListings` | `listing.write` | caller's own listings; optional `statuses` (OR-ed; `LISTING_STATUS_UNSPECIFIED` gives `InvalidArgument`) and `query` (trimmed, case-insensitive title match, blank ignored, over 100 runes gives `InvalidArgument`, never logged) |
-| `CreateListing` | `listing.write` | seller id forced from the principal; a client-supplied `listing.id` is ignored (always a new uuid). Title (trimmed, 1 to 200 characters), price (1 to 1,000,000,000,000), stock and variant stock (at least 0) and variant price (at least 0, `0` means "use the listing price") are validated before any write: `InvalidArgument` otherwise, after the scope check. Capped by the seller plan `max_listings` (team-promotion `GetEntitlements`; every status counts, `-1` = unlimited): at the cap `ResourceExhausted` with `ErrorInfo` reason `PLAN_LISTING_LIMIT`; entitlements down, slow or malformed is `Unavailable` (fail closed) |
+| `CreateListing` | `listing.write` | seller id forced from the principal; a client-supplied `listing.id` is ignored (always a new uuid). Title (trimmed, 1 to 200 characters), price (1 to 1,000,000,000,000), stock and variant stock (at least 0) and variant price (at least 0, `0` means "use the listing price") are validated before any write: `InvalidArgument` otherwise, after the scope check. Capped by the seller plan `max_listings` (`promotion` `GetEntitlements`; every status counts, `-1` = unlimited): at the cap `ResourceExhausted` with `ErrorInfo` reason `PLAN_LISTING_LIMIT`; entitlements down, slow or malformed is `Unavailable` (fail closed) |
 | `UpdateListing`, `DeleteListing` | `listing.write` + owner, or `admin` scope | `PermissionDenied` "not the listing owner"; delete is a hard `DELETE`. Update validates title, price and variant price like create. Stock is written only by the signed deltas `stock_delta` (base) and `variant_stock_deltas` (per existing variant, one entry per id): `Listing.stock` and `Variant.stock` of an existing row are ignored, so a stale form never restores sold units. Each delta is one conditional statement in the update's transaction; a result below zero (which includes units held by active reservations, because reserve already subtracts them) is `FailedPrecondition`, above 2147483647 `InvalidArgument`, and either rolls back the whole update. Variants are upserted by id (name, sku, price, image; stock untouched); a variant without an id is inserted with its `stock` as initial stock; a variant id of another listing, an unknown id or a repeated delta id is `InvalidArgument`; a stored variant missing from the request is removed unless it has an active reservation (`FailedPrecondition`). Held and banned listings refuse a stock delta on the seller and the admin path; the admin audit event `listing.admin_update` carries `stock_delta` |
 | `GetImageUploadUrl` | `listing.write` | `Unavailable` if no object store. `content_type` must be `image/jpeg`, `image/png`, `image/webp` or `image/gif` (`InvalidArgument` otherwise, empty included); the object key extension comes from the content type (the filename is ignored) and the presigned URL signs the `content-type` header (`X-Amz-SignedHeaders=content-type;host`), so storage refuses a PUT with another content type. No size limit |
 | `UpsertStorefront` | `listing.write` | row keyed by the principal (body `seller_id` ignored); `AlreadyExists` on slug clash. `InvalidArgument` for: tagline over 120 runes or with a control character; theme not `default`/`dark`/`festive` (empty = default); `banner_url` not under `STORAGE_PUBLIC_BASE_URL` or with `?`/`#` (a stored legacy banner resent unchanged is kept); more than 6 featured ids, duplicate/empty ids, or an id not owned by the caller (unknown and foreign ids give the same answer, checked with one batched read). Non-empty featured ids above the plan `featured_listings` are `ResourceExhausted` with reason `PLAN_FEATURED_LIMIT`; entitlements failure is `Unavailable`; no featured ids skips the plan lookup |
@@ -30,7 +30,7 @@ Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → com
 
 Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true`.
 
-Callers (root compose): `team-gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `team-promotion` and `team-notification` (`UPSTREAM_DOMAIN_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), team-ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and team-promotion `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-team-domain`, scope `promotion.read`, fails closed).
+Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion` and `notification` (`UPSTREAM_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), team-ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed).
 
 ## Events
 
@@ -39,7 +39,7 @@ Callers (root compose): `team-gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `team
 | Produces | `listing.events` (`KAFKA_LISTING_TOPIC`) | `platform.listing.v1.ListingChanged` (`CHANGE_TYPE_CREATED/UPDATED/DELETED`) in a `platform.events.v1.EventEnvelope` | listing id |
 | Produces | `listing.events` | `platform.listing.v1.ListingStockChanged` in a `platform.events.v1.EventEnvelope` | listing id |
 | Consumes | `identity.events` (`KAFKA_IDENTITY_TOPIC`) | `platform.identity.v1.UserStatusChanged` (holds or restores the seller's listings) | user id |
-| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.team-domain.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront and bundles) | user id |
+| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront and bundles) | user id |
 
 `ListingChanged` is emitted on Create/Update/Delete and on `ModerateListing`; an update's stock delta is announced by its `ListingChanged`, which carries the stock as stored after the delta. `ListingStockChanged` is written to the outbox inside every reserve, release and TTL-sweep transaction that changes stock: one per affected listing, with the listing's stock after the change and only the variants that changed. Idempotent no-ops (repeat reserve, repeated or unknown release, commit) emit nothing. `ListingBaseInfoChanged`, `ListingPricingChanged` and `ListingStatusChanged` exist in the proto but are reserved.
 
@@ -63,7 +63,7 @@ Postgres `listing_db` (role `listing_svc`). One initial migration, `internal/sto
 
 The checks `reservations.status IN ('active','committed','released')`, `listings.stock >= 0` and `listing_variants.stock >= 0` are `NOT VALID`. Validate them with `psql "$DATABASE_URL" -f scripts/validate_constraints.sql` (refuses unless every violation count is 0).
 
-Applied by `make migrate UNIT=contexts/catalog/listing` (`go run ./cmd/server migrate up`) locally, or by the one-shot `team-domain-migrate` container in the root compose (the service waits for it to complete). A reservation sweeper (`internal/service/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
+Applied by `make migrate UNIT=contexts/catalog/listing` (`go run ./cmd/server migrate up`) locally, or by the one-shot `listing-migrate` container in the root compose (the service waits for it to complete). A reservation sweeper (`internal/service/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
 
 ## Configuration
 
@@ -89,8 +89,8 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `KAFKA_BROKERS` | `localhost:9092`, comma-separated |
 | `KAFKA_LISTING_TOPIC` | `listing.events` |
 | `KAFKA_IDENTITY_TOPIC` | `identity.events` |
-| `KAFKA_IDENTITY_GROUP` | `team-domain-identity` |
-| `KAFKA_ERASURE_GROUP` | `team-domain-erasure` |
+| `KAFKA_IDENTITY_GROUP` | `listing.identity` |
+| `KAFKA_ERASURE_GROUP` | `listing.erasure` |
 | `OUTBOX_POLL_INTERVAL` | `1s` (Go duration) |
 | `OUTBOX_BATCH_SIZE` | `100` |
 | `OUTBOX_CLAIM_LOCK_SECONDS` | `60` |
@@ -100,12 +100,12 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `UPSTREAM_AUDIT_ADDR` | empty: `audit` gRPC address. Admin listing update/delete are audited (`listing.admin_update` / `listing.admin_delete`) before applying and fail closed with `Unavailable` when audit is unset or down; owner writes are never audited |
 | `UPSTREAM_CALL_TIMEOUT_SECONDS` | `2`: per-call audit timeout, single attempt |
 | `UPSTREAM_AI_ADDR` | empty: team-ai gRPC address for listing auto-screening (`ScreenListing`, service principal `ai.classify`). Empty fails safe: no verdict, never ALLOW |
-| `UPSTREAM_PROMOTION_ADDR` | required: team-promotion gRPC address; `SubscriptionService.GetEntitlements` (service principal) supplies the seller plan limits `max_listings` / `featured_listings` (`-1` = unlimited). Malformed limits or a call over 2 s fail closed with `Unavailable` |
+| `UPSTREAM_PROMOTION_ADDR` | required: `promotion` gRPC address; `SubscriptionService.GetEntitlements` (service principal) supplies the seller plan limits `max_listings` / `featured_listings` (`-1` = unlimited). Malformed limits or a call over 2 s fail closed with `Unavailable` |
 | `UPSTREAM_AI_TIMEOUT_SECONDS` | `2`: per-call screen timeout, single attempt, capped by the inbound deadline |
 | `SCREEN_TERMS_FILE` | empty: embedded prohibited-terms list. When set, the file (one term per line, `#` comments) replaces it; a missing file stops start-up. Matching ignores case and diacritics |
 | `OTEL_ENABLED` | `false` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty |
-| `OTEL_SERVICE_NAME` | `team-domain` |
+| `OTEL_SERVICE_NAME` | `listing` |
 
 `RESERVATION_TTL` and `RESERVATION_SWEEP_INTERVAL` never fail boot: a missing, unparsable or non-positive value falls
 back to the default with a WARN naming the variable. The sweeper logs `reservation sweeper started` with the effective
@@ -116,10 +116,10 @@ back to the default with a WARN naming the variable. The sweeper logs `reservati
 Full stack (from the repo root; `docker-compose.yaml` includes `platform-core/infra` for Postgres and Redpanda plus `docker-compose.services.yaml`):
 
 ```
-docker compose up -d --build team-domain
+docker compose up -d --build listing
 ```
 
-This builds the image, runs `team-domain-migrate`, and starts `team-domain-svc` with `KAFKA_BROKERS=redpanda:9092`. The Dockerfile needs `./generated` to exist, so run `make proto UNIT=contexts/catalog/listing` first. The image entrypoint is `/app`. There is no `--profile jobs` component.
+This builds the image, runs `listing-migrate`, and starts `listing` with `KAFKA_BROKERS=redpanda:9092`. The Dockerfile needs `./generated` to exist, so run `make proto UNIT=contexts/catalog/listing` first. The image entrypoint is `/app`. There is no `--profile jobs` component.
 
 Standalone, from the repository root (`make` does not load the file, export its variables first):
 

@@ -19,13 +19,13 @@ Feature: Shop display name
     When a visitor opens that listing
     Then the product page shop header shows "Shop Alpha" and links to the seller's shop
 
-  # Needs a real BatchGetStorefronts failure: team-domain is stopped after the cart is seeded
+  # Needs a real BatchGetStorefronts failure: listing is stopped after the cart is seeded
   # (the cart itself is served by order), then restored in teardown.
   @destructive
   Scenario: Lookup failure does not break the page
     Given the seller sets the shop display name to "Shop Alpha"
     And a second seller sets the shop display name to "Shop Beta"
     And a buyer has one listing from each seller in the cart
-    When team-domain is stopped so the batch lookup fails
+    When listing is stopped so the batch lookup fails
     And the buyer opens the cart with the seeded session
     Then the cart still renders both items with the "Shop #" fallback header of each seller

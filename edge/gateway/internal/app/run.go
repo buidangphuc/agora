@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	service       = "team-gateway"
+	service       = "gateway"
 	primeInterval = 5 * time.Second
 	primeTimeout  = 5 * time.Second
 )

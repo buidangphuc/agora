@@ -1,5 +1,5 @@
 /**
- * Shop display names. team-domain owns the name (Storefront.display_name); this
+ * Shop display names. listing owns the name (Storefront.display_name); this
  * module resolves many names with ONE BatchGetStorefronts call per 100 ids and
  * builds the single deterministic label every page uses. A name lookup never
  * fails a page: any error (including Unimplemented on an older gateway) yields

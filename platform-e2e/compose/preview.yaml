@@ -3,22 +3,22 @@ services:
     environment:
       RAG_ENABLED: "false"
 
-  team-domain:
+  listing:
     extends:
       file: platform-e2e/compose/standing.yaml
-      service: team-domain
+      service: listing
 
   order:
     extends:
       file: platform-e2e/compose/standing.yaml
       service: order
 
-  team-payment:
+  payment:
     extends:
       file: platform-e2e/compose/standing.yaml
-      service: team-payment
+      service: payment
 
-  team-promotion:
+  promotion:
     extends:
       file: platform-e2e/compose/standing.yaml
-      service: team-promotion
+      service: promotion

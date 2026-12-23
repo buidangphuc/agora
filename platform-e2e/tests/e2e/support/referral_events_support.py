@@ -12,7 +12,7 @@ ATTRIBUTED = "platform.referral.v1.ReferralAttributed"
 REJECTED = "platform.referral.v1.ReferralRejected"
 RELEASED = "platform.referral.v1.ReferralRewardReleased"
 OVERLAY = "platform-e2e/compose/referral-reward.override.yaml"
-REFERRAL_SERVICE = "team-referral"
+REFERRAL_SERVICE = "referral"
 ORDER_SERVICE = "order"
 
 

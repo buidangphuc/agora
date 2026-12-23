@@ -1,9 +1,9 @@
 @auth @labeler_role
 Feature: The labeler role, CreateLabeler, the forced first-login password change and the service-only consent read
-  team-identity defines the labeler role (scope eval.label), an admin creates labelers with a one-time password that
-  must be replaced at first login, and team-eval reads consent through a service-only lookup
+  identity defines the labeler role (scope eval.label), an admin creates labelers with a one-time password that
+  must be replaced at first login, and eval reads consent through a service-only lookup
   (change eval-labeler-role, capability identity-labeler-role). CreateLabeler and GetUserConsent are called on
-  team-identity over internal gRPC; login, refresh and password change go through the gateway.
+  identity over internal gRPC; login, refresh and password change go through the gateway.
 
   Scenario: Admin creates a labeler
     When the "admin" principal calls CreateLabeler with a fresh username

@@ -38,7 +38,7 @@ export function validateAdCampaign(
 
 /**
  * Sponsored-ad campaign form (Ant Basic Form): pick a listing, set budget and
- * bid, launch. Wired to team-promotion through createAdCampaignAction.
+ * bid, launch. Wired to promotion through createAdCampaignAction.
  */
 export function AdCampaignForm() {
   const [listingId, setListingId] = useState("");

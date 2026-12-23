@@ -82,25 +82,25 @@ func TestEnvExampleCoversNewUserSettings(t *testing.T) {
 
 func TestComposeWiresNewUserVouchers(t *testing.T) {
 	compose := repoFile(t, "docker-compose.services.yaml")
-	block := composeServiceBlock(t, compose, "team-promotion")
+	block := composeServiceBlock(t, compose, "promotion")
 
 	if v, ok := composeEnv(block, "UPSTREAM_ORDER_ADDR"); !ok || v != "order:50055" {
-		t.Errorf("compose team-promotion UPSTREAM_ORDER_ADDR = %q (set=%v), want order:50055", v, ok)
+		t.Errorf("compose promotion UPSTREAM_ORDER_ADDR = %q (set=%v), want order:50055", v, ok)
 	}
 	for k, want := range map[string]string{
 		"NEW_USER_WELCOME_AMOUNT": "20000", "NEW_USER_INVITED_AMOUNT": "30000", "NEW_USER_MIN_SPEND": "100000",
 	} {
 		if v, ok := composeEnv(block, k); ok && v != want {
-			t.Errorf("compose team-promotion %s = %q, want %s", k, v, want)
+			t.Errorf("compose promotion %s = %q, want %s", k, v, want)
 		}
 	}
 	for _, dep := range []string{"order", "redpanda-init"} {
 		if !regexp.MustCompile(`(?m)^\s+` + dep + `:\s*$`).MatchString(block) {
-			t.Errorf("compose team-promotion does not list %s in depends_on", dep)
+			t.Errorf("compose promotion does not list %s in depends_on", dep)
 		}
 	}
 	if strings.Contains(block, "DATABASE_ENABLED") || strings.Contains(block, "KAFKA_ENABLED") {
-		t.Error("compose team-promotion sets a retired enable flag")
+		t.Error("compose promotion sets a retired enable flag")
 	}
 
 	fields := strings.Fields(repoFile(t, "platform-core", "infra", "topics.txt"))
@@ -118,7 +118,7 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 }
 
 func TestGitopsWiresNewUserVouchers(t *testing.T) {
-	values := repoFile(t, "platform-gitops", "services", "team-promotion.yaml")
+	values := repoFile(t, "platform-gitops", "services", "promotion.yaml")
 	if v, ok := yamlEnv(values, "UPSTREAM_ORDER_ADDR"); !ok || !strings.HasPrefix(v, "order:") {
 		t.Errorf("UPSTREAM_ORDER_ADDR = %q, want order:<port>", v)
 	}
@@ -134,7 +134,7 @@ func TestOrderNetworkPolicyAllowsPromotion(t *testing.T) {
 	for _, p := range strings.Split(m[1], ",") {
 		got = append(got, strings.TrimSpace(p))
 	}
-	for _, want := range []string{"team-payment", "team-engagement", "team-promotion"} {
+	for _, want := range []string{"payment", "engagement", "promotion"} {
 		found := false
 		for _, g := range got {
 			if g == want {

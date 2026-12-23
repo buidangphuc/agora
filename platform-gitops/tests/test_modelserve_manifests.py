@@ -19,7 +19,7 @@ class ModelserveManifests(unittest.TestCase):
             self.assertEqual(list(peer), ["podSelector"])
         self.assertEqual(
             {p["podSelector"]["matchLabels"]["app"] for p in peers},
-            {"team-ai", "team-search", "team-search-indexer", "prometheus"},
+            {"team-ai", "search", "search-indexer", "prometheus"},
         )
         for rule in spec["ingress"]:
             self.assertEqual([(p["protocol"], p["port"]) for p in rule["ports"]], [("TCP", 8100)])

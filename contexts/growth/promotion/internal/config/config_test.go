@@ -18,7 +18,7 @@ var managedKeys = []string{
 	"ENV", "LOG_LEVEL", "LOG_JSON", "GRPC_HOST", "GRPC_PORT", "SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY",
 	"GRPC_REFLECTION_ENABLED", "DATABASE_URL", "DB_MAX_CONNS", "DATABASE_ENABLED", "KAFKA_ENABLED",
 	"FEATURE_FLAGS_ENABLED", "OUTBOX_ENABLED", "KAFKA_BROKERS", "SHUTDOWN_GRACE_SECONDS",
-	"UPSTREAM_CALL_TIMEOUT_SECONDS", "UPSTREAM_DOMAIN_ADDR", "UPSTREAM_AUDIT_ADDR", "OTEL_ENABLED",
+	"UPSTREAM_CALL_TIMEOUT_SECONDS", "UPSTREAM_LISTING_ADDR", "UPSTREAM_AUDIT_ADDR", "OTEL_ENABLED",
 	"OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME", "FLIPT_ADDR", "FEATURE_FLAGS_EVAL_TIMEOUT",
 	"FEATURE_FLAGS_EVAL_TIMEOUT_MS", "OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK",
 	"MAX_AD_BID", "MAX_AD_BUDGET", "PROMOTION_EVENTS_TOPIC", "UPSTREAM_PAYMENT_ADDR", "UPSTREAM_PAYMENT_TIMEOUT",
@@ -41,7 +41,7 @@ func localEnv(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50061")
 	t.Setenv("DATABASE_URL", "postgres://x/y")
-	t.Setenv("UPSTREAM_DOMAIN_ADDR", "domain:50051")
+	t.Setenv("UPSTREAM_LISTING_ADDR", "domain:50051")
 	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
 	t.Setenv("UPSTREAM_PAYMENT_ADDR", "payment:50056")
 }
@@ -122,7 +122,7 @@ func TestLoadRequiresEnv(t *testing.T) {
 func TestLoadRequiresDatabaseURLAndUpstreamAddrs(t *testing.T) {
 	// Scenario: Missing database URL or upstream address is refused
 	// Scenario: An empty audit address is refused in every ENV
-	for _, key := range []string{"DATABASE_URL", "UPSTREAM_DOMAIN_ADDR", "UPSTREAM_AUDIT_ADDR"} {
+	for _, key := range []string{"DATABASE_URL", "UPSTREAM_LISTING_ADDR", "UPSTREAM_AUDIT_ADDR"} {
 		for _, env := range []string{"local", "test", "dev"} {
 			t.Run(key+"/"+env+"/empty", func(t *testing.T) {
 				localEnv(t)
@@ -287,7 +287,7 @@ func TestLoadMigrateNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
 		t.Errorf("DATABASE_URL = %v", got)
 	}
 	declared := sdkconfig.DeclaredEnvKeys(s)
-	for _, k := range []string{"UPSTREAM_DOMAIN_ADDR", "UPSTREAM_AUDIT_ADDR", "KAFKA_BROKERS", "GRPC_PORT"} {
+	for _, k := range []string{"UPSTREAM_LISTING_ADDR", "UPSTREAM_AUDIT_ADDR", "KAFKA_BROKERS", "GRPC_PORT"} {
 		if slices.Contains(declared, k) {
 			t.Errorf("MigrateSettings must not declare %s", k)
 		}
@@ -310,7 +310,7 @@ func TestEnvExampleInSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	declared := sdkconfig.DeclaredEnvKeys(config.Settings{})
-	for _, k := range []string{"UPSTREAM_AUDIT_ADDR", "UPSTREAM_DOMAIN_ADDR", "PROMOTION_EVENTS_TOPIC", "MAX_AD_BID", "MAX_AD_BUDGET", "FLIPT_ADDR", "OUTBOX_POLL_INTERVAL"} {
+	for _, k := range []string{"UPSTREAM_AUDIT_ADDR", "UPSTREAM_LISTING_ADDR", "PROMOTION_EVENTS_TOPIC", "MAX_AD_BID", "MAX_AD_BUDGET", "FLIPT_ADDR", "OUTBOX_POLL_INTERVAL"} {
 		if !slices.Contains(declared, k) {
 			t.Errorf("Settings does not declare %s", k)
 		}
@@ -326,7 +326,7 @@ func TestEnvExampleInSync(t *testing.T) {
 		}
 	}
 	for _, line := range strings.Split(text, "\n") {
-		for _, k := range []string{"UPSTREAM_AUDIT_ADDR", "UPSTREAM_DOMAIN_ADDR"} {
+		for _, k := range []string{"UPSTREAM_AUDIT_ADDR", "UPSTREAM_LISTING_ADDR"} {
 			if strings.HasPrefix(line, k+"=") && strings.TrimSpace(strings.TrimPrefix(line, k+"=")) == "" {
 				t.Errorf("%s must be listed with a value", k)
 			}

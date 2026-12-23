@@ -17,7 +17,7 @@ import (
 
 // ── test doubles ──
 
-// fakeDomainClient models team-domain's stock order. ReserveStock is idempotent
+// fakeDomainClient models the listing service's stock order. ReserveStock is idempotent
 // on reservation_id (mirrors the W1-T2 contract): repeated reserves with the same
 // id decrement only once. It records the context each ReleaseStock ran under so a
 // test can assert compensation used a live (background) context.
@@ -26,7 +26,7 @@ type fakeDomainClient struct {
 
 	reservedIDs  map[string]int // reservation_id -> effective decrement count
 	failReserve  map[string]bool
-	declineStock map[string]bool // listing ids team-domain declines with Success=false and no error
+	declineStock map[string]bool // listing ids the listing service declines with Success=false and no error
 	releasedIDs  []string
 	releasedLIDs []string
 	releaseCtxOK bool // true if every ReleaseStock ran under a non-cancelled ctx
@@ -55,7 +55,7 @@ func (f *fakeDomainClient) ReserveStock(_ context.Context, req *listingv1.Reserv
 		return &listingv1.ReserveStockResponse{Success: false, Message: "out of stock"}, errors.New("insufficient stock")
 	}
 	if f.declineStock[req.GetListingId()] {
-		// What team-domain really returns when stock is short: a normal response, no error.
+		// What the listing service really returns when stock is short: a normal response, no error.
 		return &listingv1.ReserveStockResponse{Success: false, Message: "insufficient stock"}, nil
 	}
 	f.reservedIDs[req.GetReservationId()]++ // idempotent: unique ids == effective decrements
@@ -204,7 +204,7 @@ func (c *fakeCartRepo) RemoveItems(_ context.Context, _ string, ids []string) er
 
 func addr() store.Address { return store.Address{City: "Hà Nội"} }
 
-// team-domain reports insufficient stock as Success=false with no transport error; checkout
+// the listing service reports insufficient stock as Success=false with no transport error; checkout
 // must treat that as a failed hold, not create an order that oversells the listing.
 func TestCreateOrders_DeclinedReserveFailsCheckoutWithoutOrder(t *testing.T) {
 	ctx := context.Background()

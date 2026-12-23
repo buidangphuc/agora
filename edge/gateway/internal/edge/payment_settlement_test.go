@@ -131,7 +131,7 @@ func TestGetOrderSettlementUnauthenticatedIsRefused(t *testing.T) {
 		t.Fatalf("anonymous: got %v, want unauthenticated", err)
 	}
 	if up.spy.calls != 0 {
-		t.Fatalf("team-payment reached by anonymous caller: %d calls", up.spy.calls)
+		t.Fatalf("payment reached by anonymous caller: %d calls", up.spy.calls)
 	}
 }
 

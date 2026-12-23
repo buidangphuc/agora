@@ -35,7 +35,7 @@ const (
 var strayKeys = []string{
 	"KAFKA_BROKERS", "GRPC_PORT", "GRPC_HOST", "LOG_LEVEL", "LOG_JSON", "OTEL_ENABLED",
 	"GRPC_REFLECTION_ENABLED", "SHUTDOWN_GRACE", "SHUTDOWN_DRAIN_DELAY", "DB_MAX_CONNS",
-	"UPSTREAM_DOMAIN_ADDR", "UPSTREAM_IDENTITY_ADDR", "LOG_KEY_FP_SECRET",
+	"UPSTREAM_LISTING_ADDR", "UPSTREAM_IDENTITY_ADDR", "LOG_KEY_FP_SECRET",
 }
 
 func migrateEnv(t *testing.T, url string) {
@@ -104,13 +104,13 @@ func notifSettings(port int, url, brokers string) config.Settings {
 			LowStockThreshold:    5,
 			ListingTopic:         "listing.events",
 			ListingDLQTopic:      "listing.events.dlq",
-			ListingConsumerGroup: "team-notification.listing",
+			ListingConsumerGroup: "notification.listing",
 			ChatTopic:            "chat.events",
 			ChatDLQTopic:         "chat.events.dlq",
-			ChatConsumerGroup:    "team-notification.chat",
+			ChatConsumerGroup:    "notification.chat",
 			OrderTopic:           "order.events",
 			OrderDLQTopic:        "order.events.dlq",
-			OrderConsumerGroup:   "team-notification.order",
+			OrderConsumerGroup:   "notification.order",
 		},
 	}
 }

@@ -1,7 +1,7 @@
 @promo
 Feature: Voucher redemption and flash-sale storefront
   As a buyer, I can redeem a voucher at checkout and see live flash-sale pricing,
-  so that promotions from team-promotion are honoured end to end through the UI.
+  so that promotions from promotion are honoured end to end through the UI.
 
   @buyer
   Scenario: Buyer redeems a valid voucher at checkout

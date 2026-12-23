@@ -1,7 +1,7 @@
 # search-retrieval Specification
 
 ## Purpose
-Defines team-search's hybrid retrieval: lexical and semantic candidates fused with Reciprocal Rank Fusion, filters that constrain every leg, a semantic similarity floor, fail-open behaviour when a strategy or the model server is down, optional re-ranking, index-time embedding, and rebuilding the read model by replaying listing events.
+Defines `search`'s hybrid retrieval: lexical and semantic candidates fused with Reciprocal Rank Fusion, filters that constrain every leg, a semantic similarity floor, fail-open behaviour when a strategy or the model server is down, optional re-ranking, index-time embedding, and rebuilding the read model by replaying listing events.
 
 ## Requirements
 
@@ -93,7 +93,7 @@ The system SHALL drop a semantic candidate whose cosine similarity to the query 
 - **VERIFIED BY**: `contexts/catalog/search/internal/retrieval/hybrid_floor_test.go` `TestEngine_SemanticFloorKeepsRelatedAndPartiallyDrops`
 
 #### Scenario: The default floor is calibrated
-- **WHEN** team-search starts without `HYBRID_SEMANTIC_MIN_SCORE`
+- **WHEN** `search` starts without `HYBRID_SEMANTIC_MIN_SCORE`
 - **THEN** the floor is a cosine of 0.65
 - **VERIFIED BY**: contexts/catalog/search/internal/config/config_test.go › TestSemanticMinScoreDefault. Not verifiable end to end: the e2e overlay sets its own floor for the fake TEI, so a black-box run cannot observe the default.
 

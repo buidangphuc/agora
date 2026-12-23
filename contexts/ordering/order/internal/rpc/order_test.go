@@ -488,7 +488,7 @@ func TestOrderHandler_GetOrder_Authz(t *testing.T) {
 		{"seller", principal("seller_1", user), codes.OK},
 		{"other user", principal("user_9", user, "order.read"), codes.PermissionDenied},
 		{"admin", principal("admin_1", user, "admin", "order.admin"), codes.OK},
-		{"service with order.read", principal("service-team-payment", svc, "order.read"), codes.OK},
+		{"service with order.read", principal("service-payment", svc, "order.read"), codes.OK},
 		{"service without order.read", principal("service-x", svc, "listing.read"), codes.PermissionDenied},
 		{"user claiming order.read is not a service", principal("user_9", user, "order.read"), codes.PermissionDenied},
 	}

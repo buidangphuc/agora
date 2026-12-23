@@ -90,7 +90,7 @@ func (b *logBuf) find(msg string) []map[string]any {
 }
 
 func testLogger(w io.Writer) *slog.Logger {
-	return logx.NewTo(w, sdkconfig.Runtime{Env: "local", LogLevel: "info", LogJSON: true}, "team-search-indexer")
+	return logx.NewTo(w, sdkconfig.Runtime{Env: "local", LogLevel: "info", LogJSON: true}, "search-indexer")
 }
 
 type failingDLQ struct{ calls int }

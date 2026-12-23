@@ -19,7 +19,7 @@ import (
 const unpayableFee = math.MaxInt64
 
 const (
-	paymentServicePrincipalID    = "service-team-promotion"
+	paymentServicePrincipalID    = "service-promotion"
 	paymentServicePrincipalScope = "payment:write"
 )
 
@@ -34,7 +34,7 @@ func NewPaymentClient(addr string, timeout time.Duration) (*PaymentClient, error
 		sdkupstream.WithTimeout(timeout),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("dial team-payment at %s: %w", addr, err)
+		return nil, fmt.Errorf("dial payment at %s: %w", addr, err)
 	}
 	return &PaymentClient{conn: conn, svc: paymentv1.NewPaymentServiceClient(conn)}, nil
 }

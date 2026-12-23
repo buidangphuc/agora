@@ -50,7 +50,7 @@ func baseEnv(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "8080")
 	t.Setenv("JWKS_URL", jwksURL)
-	t.Setenv("UPSTREAM_EVAL_ADDR", "team-eval-svc:50067")
+	t.Setenv("UPSTREAM_EVAL_ADDR", "eval:50067")
 }
 
 func unset(t *testing.T, key string) {
@@ -474,7 +474,7 @@ func TestEvalAddrLoadedWhenSet_gatewayServiceRuntime_EmptyEvalAddressRejected(t 
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if got := text(t, s, "UPSTREAM_EVAL_ADDR"); got != "team-eval-svc:50067" {
+	if got := text(t, s, "UPSTREAM_EVAL_ADDR"); got != "eval:50067" {
 		t.Fatalf("UPSTREAM_EVAL_ADDR = %q", got)
 	}
 }

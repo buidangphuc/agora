@@ -9,7 +9,7 @@ import (
 func TestListingReplayGroup_DefaultDiffersFromLiveGroup(t *testing.T) {
 	localEnv(t)
 	s := mustLoad(t)
-	if s.Kafka.ListingReplayGroup != "team-analytics-listing-replay" {
+	if s.Kafka.ListingReplayGroup != "analytics.listing-replay" {
 		t.Fatalf("ListingReplayGroup = %q", s.Kafka.ListingReplayGroup)
 	}
 	if s.Kafka.ListingReplayGroup == s.Kafka.ListingConsumerGroup {

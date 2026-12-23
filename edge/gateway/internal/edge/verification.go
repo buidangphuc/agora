@@ -10,7 +10,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 )
 
-// VerificationForwarder forwards KYC submit/status/review calls to team-verification.
+// VerificationForwarder forwards KYC submit/status/review calls to the verification service.
 type VerificationForwarder struct {
 	verificationv1connect.UnimplementedVerificationServiceHandler
 	client verificationv1.VerificationServiceClient
@@ -58,7 +58,7 @@ func (f *VerificationForwarder) ReviewKyc(
 	req *connect.Request[verificationv1.ReviewKycRequest],
 ) (*connect.Response[verificationv1.ReviewKycResponse], error) {
 	// Coarse admin gate at the edge (defence in depth, like the cockpit): only an
-	// admin may review KYC. team-verification still enforces the full rule
+	// admin may review KYC. the verification service still enforces the full rule
 	// (admin scope, not one's own submission, PENDING only).
 	if err := requireAdmin(ctx); err != nil {
 		return nil, err

@@ -1,7 +1,7 @@
 """Helpers for the frontend-legal-pages e2e features (change frontend-legal-pages).
 
 Black box: pages are read over HTTP or in the browser, the ledger through the gateway
-(PrivacyService.ListMyConsents), and "calls the gateway received" from the team-gateway
+(PrivacyService.ListMyConsents), and "calls the gateway received" from the gateway
 container log (docker logs, one `edge.request` line per call naming the procedure).
 """
 

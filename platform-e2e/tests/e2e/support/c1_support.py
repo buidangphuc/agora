@@ -19,11 +19,11 @@ def redpanda_container() -> str:
 
 
 def identity_container() -> str:
-    return os.getenv("IDENTITY_CONTAINER", "agora-team-identity-svc")
+    return os.getenv("IDENTITY_CONTAINER", "agora-identity-1")
 
 
 def notification_container() -> str:
-    return os.getenv("NOTIFICATION_CONTAINER", "agora-team-notification-svc")
+    return os.getenv("NOTIFICATION_CONTAINER", "agora-notification-1")
 
 
 def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:

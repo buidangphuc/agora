@@ -7,29 +7,40 @@ global:
 networkPolicy:
   enabled: false
 imageSources:
+  identity: agora-identity:local
+  verification: agora-verification:local
+  listing: agora-listing:local
+  search: agora-search:local
+  payment: agora-payment:local
+  promotion: agora-promotion:local
+  referral: agora-referral:local
+  engagement: agora-engagement:local
+  chat: agora-chat:local
+  notification: agora-notification:local
+  gateway: agora-gateway:local
   audit: agora-audit:local
   order: agora-order:local
-  team-search-indexer: team-search:local
+  agora-search-indexer: agora-search:local
   platform-modelserve: modelserve-router:local
   platform-mlflow: ghcr.io/mlflow/mlflow:v3.18.2-full
 images:
-  team-identity: sha-fa1299bec716
-  team-domain: sha-85d55b9c3a0f
-  team-search: sha-c54d65acc3d9
-  team-engagement: sha-bcd537bcaf17
+  identity: sha-fa1299bec716
+  listing: sha-85d55b9c3a0f
+  search: sha-c54d65acc3d9
+  engagement: sha-bcd537bcaf17
   order: sha-75219218819c
-  team-payment: sha-5ad53cca61ae
-  team-chat: sha-983828040efa
-  team-notification: sha-b789fd70fa86
-  team-referral: sha-a95429078379
-  team-verification: sha-fac350e49c3c
+  payment: sha-5ad53cca61ae
+  chat: sha-983828040efa
+  notification: sha-b789fd70fa86
+  referral: sha-a95429078379
+  verification: sha-fac350e49c3c
   audit: sha-0cbd57268313
-  team-gateway: sha-0cb4441cbbe8
+  gateway: sha-0cb4441cbbe8
   team-frontend: sha-26c131479c3a
   team-ai: sha-6cebe4d43966
-  team-promotion: sha-c093899d416e
-  team-search-indexer: sha-c54d65acc3d9
-  team-analytics: sha-bcbb4d0a089c
+  promotion: sha-c093899d416e
+  agora-search-indexer: sha-c54d65acc3d9
+  agora-analytics: sha-bcbb4d0a089c
   platform-recsys: sha-bb214f3fd631
   platform-featurestore: sha-222b8d04da59
   platform-modelserve: sha-26f0039817dc

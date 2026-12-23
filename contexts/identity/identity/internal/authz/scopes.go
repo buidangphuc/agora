@@ -13,21 +13,21 @@ const (
 // roleScopes is the role → scopes table. Scopes match what services enforce via
 // RequireScopes (listing.read/write, search:read/write, engagement:read/write,
 // recommendations:read, ai:use) plus the `admin` marker, `order.admin` (the order service admin overrides and
-// ForceFailSaga) and `promotion.admin` (team-promotion admin-only voucher and campaign RPCs and the admin
-// branch of its mixed RPCs; team-gateway edge policy), all granted to the admin role only.
+// ForceFailSaga) and `promotion.admin` (the promotion service admin-only voucher and campaign RPCs and the admin
+// branch of its mixed RPCs; the gateway service edge policy), all granted to the admin role only.
 // recommendations:read and ai:use are the team-ai gates (gateway-and-ai-hardening D7,
 // order-domain-correctness); they are not in the gateway's public (anonymous) scope set.
 //
 // Seven SERVICE-ONLY scopes are deliberately granted to NO role; they live only on a
 // service principal and are declared in coverage_test.go (serviceOnlyScopes):
-//   - inventory.write   reserved for team-domain stock RPCs (not enforced yet: they gate on
+//   - inventory.write   reserved for the listing service stock RPCs (not enforced yet: they gate on
 //     a SERVICE principal with listing.write; authz-hardening-wave2 moves them here)
-//   - order.read        the order service GetOrder, held by the service principals of team-payment
-//     and team-engagement
-//   - promotion.reserve team-promotion voucher saga RPCs and flash-sale stock holds
+//   - order.read        the order service GetOrder, held by the service principals of the payment service
+//     and the engagement service
+//   - promotion.reserve the promotion service voucher saga RPCs and flash-sale stock holds
 //     (Reserve/Commit/ReleaseFlashSaleStock), held by service-order
 //   - audit.write       the audit service WriteAuditEvent, held by audit-producing services
-//   - identity.read     team-identity GetPublicProfiles, held by team-notification
+//   - identity.read     the identity service GetPublicProfiles, held by the notification service
 //   - features.read     FeatureService online serving, held by service-team-ai
 //   - features.dataset  FeatureService BuildDataset/GetDatasetBuild, held by the recsys trainer
 //

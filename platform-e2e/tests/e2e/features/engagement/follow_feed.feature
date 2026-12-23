@@ -3,8 +3,8 @@ Feature: Follow feed from seller listings
   As a buyer who follows a seller, I see that seller's newly published listings
   in my follow feed, newest first, without refreshing anything by hand.
 
-  # The listing reaches the feed asynchronously: team-domain emits
-  # ListingChanged on listing.events and team-engagement consumes it into the
+  # The listing reaches the feed asynchronously: listing emits
+  # ListingChanged on listing.events and engagement consumes it into the
   # follow-feed source, so the feed assertions poll with a timeout.
 
   Scenario: A listing published by a followed seller appears in the buyer's feed

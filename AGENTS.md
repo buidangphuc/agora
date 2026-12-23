@@ -19,13 +19,13 @@ root Go module (ADR-0023), holds exactly one service or web app. "Repo" below me
 [`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
 a unit or a call between units. Services talk **gRPC**, defined once in
 `contracts`. Browsers reach services only through one edge
-(`team-gateway`). Write-side emits **Kafka** events; a separate read-side service
+(`gateway`). Write-side emits **Kafka** events; a separate read-side service
 consumes them (CQRS).
 
 ```
-browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway (Connect edge) ─gRPC─▶ services
+browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ gateway (Connect edge) ─gRPC─▶ services
                                                                           │
-   team-domain ──(Kafka: listing.events)──▶ team-search (OpenSearch read-model)
+   listing ──(Kafka: listing.events)──▶ search (OpenSearch read-model)
 ```
 
 ## 2. The units (all exist and run)
@@ -34,26 +34,26 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 |---|---|---|---|
 | **platform-core** | — | Contract (proto), infra (compose), ADRs, tooling, seed | — |
 | **platform-e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives team-frontend :3000, team-frontend-seller :3001 and team-frontend-admin :3002 via the gateway :8080 | — |
-| **team-identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
-| **team-domain** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
-| **team-search** | Go | Consumes `listing.events` → OpenSearch; search/suggest (read-model) | :50052 |
-| **team-engagement** | Go | Favorites, stats, reviews, Q&A, disputes | :50054 |
+| **identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
+| **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
+| **search** | Go | Consumes `listing.events` → OpenSearch; search/suggest (read-model) | :50052 |
+| **engagement** | Go | Favorites, stats, reviews, Q&A, disputes | :50054 |
 | **order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
-| **team-payment** | Go | Mock payment transactions, refund & seller wallet payouts | :50056 |
-| **team-chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
-| **team-notification**| Go | In-app notification center | :50058 |
-| **team-gateway** | Go | Connect edge: verify JWT once, rate-limit/CORS, forward to services | :8080 (HTTP) |
+| **payment** | Go | Mock payment transactions, refund & seller wallet payouts | :50056 |
+| **chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
+| **notification**| Go | In-app notification center | :50058 |
+| **gateway** | Go | Connect edge: verify JWT once, rate-limit/CORS, forward to services | :8080 (HTTP) |
 | **team-frontend** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
 | **team-frontend-seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
 | **team-frontend-admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
 | **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`) | — |
 | **team-ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
-| **team-analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
-| **team-promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
-| **team-referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
-| **team-verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
+| **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
+| **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
+| **referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
+| **verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
 | **audit** | Go | Audit event log (owns its DB) | :50066 |
-| **team-eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
+| **eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
 | **platform-recsys** | Python | Offline ALS recommendation model trainer + candidate indexing (owns DB/Qdrant collection) | — |
 | **platform-modelserve** | Python | Internal ML model serving router + Hugging Face TEI / vLLM runtime integration (ADR-0011) | :8100 (router HTTP) |
 | **platform-finetune** | Python | LLM fine-tune pipeline imported from MLOps (Qwen2.5-0.5B on AG News); weekly gated training job publishing `finetune-classifier` to the shared registry; no consumer yet | — |
@@ -94,7 +94,7 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
    `platform.events.v1.EventEnvelope`. Scheduled work is a batch job
    or a ticker in the owning service, not a queue message.
 6. **Admin mutations audit first, fail closed.** Every call by a caller holding
-   the `admin` scope (order: `order.admin`; team-promotion:
+   the `admin` scope (order: `order.admin`; promotion:
    `promotion.admin`) to a catalogued admin mutation
    RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns
@@ -105,9 +105,9 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
 
 ## 4. How the pieces wire
 
-- **Auth (ADR-0003 + ADR-0006).** `team-identity` signs an **RS256** JWT (roles:
+- **Auth (ADR-0003 + ADR-0006).** `identity` signs an **RS256** JWT (roles:
   admin/seller/buyer → scopes) with a private key it alone holds, and publishes
-  its public key(s) at `GET /.well-known/jwks.json` (:50063). `team-gateway` is
+  its public key(s) at `GET /.well-known/jwks.json` (:50063). `gateway` is
   the **only** JWT verifier: it fetches + caches identity's JWKS and verifies the
   bearer by `kid` (holding **no** signing secret), resolves a
   `Principal{id,type,scopes}`, and forwards it to services as trusted
@@ -116,9 +116,9 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
   principal and gate RPCs with scope checks (`RequireScopes`). Identity reads
   `JWT_PRIVATE_KEY`+`JWT_KID` (Vault, identity-only); the gateway reads only
   `JWKS_URL`. There is no shared `JWT_SECRET`.
-- **CQRS (ADR-0005).** `team-domain` is the write-model (source of truth). On
+- **CQRS (ADR-0005).** `listing` is the write-model (source of truth). On
   create/update/delete it publishes a `ListingChanged` event to Kafka
-  `listing.events`. `team-search` consumes and upserts/deletes into OpenSearch —
+  `listing.events`. `search` consumes and upserts/deletes into OpenSearch —
   a rebuildable read-model (replay the topic to rebuild; it holds nothing the
   events don't carry). Search is hybrid by default:
   lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; see `contexts/catalog/search/README.md`.
@@ -200,7 +200,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 2. Regenerate in every consumer of that package (`buf generate`; `npm run proto` in any one app for all three; `make proto` in `team-ai`).
 3. Implement handler/service/repository in that one repo. Add a DB migration if a
    new column/table is needed.
-4. Route it in `team-gateway` (add a forwarder method) + surface it in the app that owns the
+4. Route it in `gateway` (add a forwarder method) + surface it in the app that owns the
    route: `team-frontend` (buyer), `team-frontend-seller` (`/seller`, `/sell`) or
    `team-frontend-admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
 

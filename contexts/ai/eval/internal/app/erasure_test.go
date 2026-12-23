@@ -23,7 +23,7 @@ func TestMalformedErasureIsParkedAndTheNextIsApplied_EO14(t *testing.T) {
 	s := settings(testkit.FreePort(t), url)
 	s.Metrics.Port = testkit.FreePort(t)
 	s.Kafka.Brokers = brokers
-	s.Events.ErasureGroup = "team-eval-malformed-test"
+	s.Events.ErasureGroup = "eval.malformed-test"
 	s.Eval.UserHMACKey = "malformed-hmac"
 
 	if err := app.Migrate(t.Context(), s); err != nil {
@@ -66,7 +66,7 @@ func TestMalformedErasureIsParkedAndTheNextIsApplied_EO14(t *testing.T) {
 		t.Errorf("recorded erasures = %d, want only the valid one", n)
 	}
 
-	parked := testkit.ReadAll(t, brokers, "identity.events.team-eval.dlq", len(malformed), 30*time.Second)
+	parked := testkit.ReadAll(t, brokers, "identity.events.eval.dlq", len(malformed), 30*time.Second)
 	for i, want := range malformed {
 		if !bytes.Equal(parked[i].Value, want) {
 			t.Errorf("dead letter %d = %q, want %q", i, parked[i].Value, want)

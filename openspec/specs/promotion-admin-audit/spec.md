@@ -1,13 +1,13 @@
 # promotion-admin-audit Specification
 
 ## Purpose
-Admin voucher, flash-sale and ad campaign creation in team-promotion is audited, failing closed for platform vouchers.
+Admin voucher, flash-sale and ad campaign creation in `promotion` is audited, failing closed for platform vouchers.
 
 ## Requirements
 
 ### Requirement: Admin-created flash-sale campaigns are audited
 
-`FlashSaleService.CreateCampaign` called by a caller holding `promotion.admin` SHALL, after authn/authz and validation and with no team-domain lookup, write one `audit` event before the insert. The event SHALL have `action=flash_sale.admin_create`, `target_type=flash_sale`, `target_id` equal to the campaign id generated before the insert (the id returned in the response), `actor_id` equal to the admin's user id, and `metadata` key `listing_id` (a flash-sale campaign has no seller field and the service resolves no owner for admins, so the listing id replaces `seller_id`). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable`, SHALL insert no campaign and SHALL emit no `FlashSaleChanged`. A caller without `promotion.admin` (a seller, or a caller holding `admin` but not `promotion.admin`) creating a campaign SHALL take the seller path, SHALL write no event and SHALL NOT depend on `audit`.
+`FlashSaleService.CreateCampaign` called by a caller holding `promotion.admin` SHALL, after authn/authz and validation and with no `listing` lookup, write one `audit` event before the insert. The event SHALL have `action=flash_sale.admin_create`, `target_type=flash_sale`, `target_id` equal to the campaign id generated before the insert (the id returned in the response), `actor_id` equal to the admin's user id, and `metadata` key `listing_id` (a flash-sale campaign has no seller field and the service resolves no owner for admins, so the listing id replaces `seller_id`). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable`, SHALL insert no campaign and SHALL emit no `FlashSaleChanged`. A caller without `promotion.admin` (a seller, or a caller holding `admin` but not `promotion.admin`) creating a campaign SHALL take the seller path, SHALL write no event and SHALL NOT depend on `audit`.
 
 #### Scenario: Admin creates a flash sale with an audit event
 - **WHEN** an admin creates a flash-sale campaign on a listing owned by seller S through the gateway
@@ -22,7 +22,7 @@ Admin voucher, flash-sale and ad campaign creation in team-promotion is audited,
 #### Scenario: Admin flash sale makes no owner lookup
 - **WHEN** an admin creates a flash-sale campaign and the listing client returns an error
 - **THEN** the call returns OK and exactly one audit event is written
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestCreateCampaignAdminNoOwnerLookup`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCreateCampaignAdminNoOwnerLookup`
 
 #### Scenario: Audit down blocks an admin flash sale
 - **WHEN** `audit` is stopped and an admin creates a flash-sale campaign
@@ -32,26 +32,26 @@ Admin voucher, flash-sale and ad campaign creation in team-promotion is audited,
 #### Scenario: Promotion audit precedes the campaign insert and carries the final id
 - **WHEN** an admin creates a flash-sale campaign
 - **THEN** the recorded call order is audit write, then repository insert, and the audit target_id equals the stored campaign id
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestCreateCampaignAuditBeforeInsertSameID`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCreateCampaignAuditBeforeInsertSameID`
 
 #### Scenario: Promotion audit failure emits nothing for a flash sale
 - **WHEN** the audit call errors or times out for an admin campaign
 - **THEN** the call returns `Unavailable`, the repository holds no campaign and `FlashSaleChanged` is not emitted
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestCreateCampaignAuditFailureFailsClosed`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCreateCampaignAuditFailureFailsClosed`
 
 #### Scenario: Invalid campaign writes no event
 - **WHEN** an admin calls CreateCampaign with an empty listing_id
 - **THEN** the call returns `InvalidArgument` and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateCampaignInvalidWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateCampaignInvalidWritesNoAudit`
 
 #### Scenario: Refused callers write no flash-sale event
 - **WHEN** a buyer calls CreateCampaign, an anonymous caller calls it, and a seller calls it on another seller's listing
 - **THEN** the calls return `permission_denied`, `unauthenticated` and `permission_denied` respectively and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateCampaignDeniedWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateCampaignDeniedWritesNoAudit`
 
 ### Requirement: Admin-created ad campaigns are audited
 
-`SponsoredService.CreateAdCampaign` called by a caller holding `promotion.admin` SHALL, after authn/authz and budget/bid validation and with no team-domain lookup, write one `audit` event before the insert. The event SHALL have `action=ad_campaign.admin_create`, `target_type=ad_campaign`, `target_id` equal to the campaign id generated before the insert, `actor_id` equal to the admin's user id, and `metadata` keys `seller_id` (the seller id the service stores on the campaign, which is the calling principal's id as today), `listing_id` and `budget` (decimal). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable` and SHALL insert no campaign. A caller without `promotion.admin` (a seller, or a caller holding `admin` but not `promotion.admin`) creating an ad campaign SHALL take the seller path and SHALL write no event.
+`SponsoredService.CreateAdCampaign` called by a caller holding `promotion.admin` SHALL, after authn/authz and budget/bid validation and with no `listing` lookup, write one `audit` event before the insert. The event SHALL have `action=ad_campaign.admin_create`, `target_type=ad_campaign`, `target_id` equal to the campaign id generated before the insert, `actor_id` equal to the admin's user id, and `metadata` keys `seller_id` (the seller id the service stores on the campaign, which is the calling principal's id as today), `listing_id` and `budget` (decimal). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable` and SHALL insert no campaign. A caller without `promotion.admin` (a seller, or a caller holding `admin` but not `promotion.admin`) creating an ad campaign SHALL take the seller path and SHALL write no event.
 
 #### Scenario: Admin creates an ad campaign with an audit event
 - **WHEN** an admin creates an ad campaign with budget 50000 and bid 1000 on a listing through the gateway
@@ -71,22 +71,22 @@ Admin voucher, flash-sale and ad campaign creation in team-promotion is audited,
 #### Scenario: Promotion audit precedes the ad campaign insert and carries the final id
 - **WHEN** an admin creates an ad campaign
 - **THEN** the recorded call order is audit write, then repository insert, and the audit target_id equals the stored campaign id
-- **VERIFIED BY**: team-promotion `internal/sponsored` `TestCreateAdCampaignAuditBeforeInsertSameID`
+- **VERIFIED BY**: `promotion` `internal/sponsored` `TestCreateAdCampaignAuditBeforeInsertSameID`
 
 #### Scenario: Promotion audit failure leaves no ad campaign
 - **WHEN** the audit call errors or times out for an admin ad campaign
 - **THEN** the call returns `Unavailable` and the repository holds no campaign
-- **VERIFIED BY**: team-promotion `internal/sponsored` `TestCreateAdCampaignAuditFailureFailsClosed`
+- **VERIFIED BY**: `promotion` `internal/sponsored` `TestCreateAdCampaignAuditFailureFailsClosed`
 
 #### Scenario: Budget boundary is validated before the audit
 - **WHEN** an admin creates an ad campaign with budget equal to the configured maximum, and another with budget one above the maximum
 - **THEN** the first is audited and created, the second returns `InvalidArgument` with no audit call
-- **VERIFIED BY**: team-promotion `internal/sponsored` `TestCreateAdCampaignBudgetBoundaryAudit`
+- **VERIFIED BY**: `promotion` `internal/sponsored` `TestCreateAdCampaignBudgetBoundaryAudit`
 
 #### Scenario: Refused callers write no ad-campaign event
 - **WHEN** a caller without `listing.write` calls CreateAdCampaign, and a seller creates one on another seller's listing
 - **THEN** both calls return `permission_denied` and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateAdCampaignDeniedWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateAdCampaignDeniedWritesNoAudit`
 
 ### Requirement: Platform voucher creation is audited through the gate and fails closed
 
@@ -100,12 +100,12 @@ Admin voucher, flash-sale and ad campaign creation in team-promotion is audited,
 #### Scenario: Unspecified scope is audited like platform
 - **WHEN** an admin calls CreateVoucher with scope unspecified
 - **THEN** exactly one `voucher.platform_create` event is written before the insert
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateVoucherUnspecifiedScopeAudited`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateVoucherUnspecifiedScopeAudited`
 
 #### Scenario: Promotion audit precedes the voucher insert
 - **WHEN** an admin creates a platform voucher
 - **THEN** the recorded call order is audit write, then repository insert
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherAuditBeforeInsert`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherAuditBeforeInsert`
 
 #### Scenario: Audit down blocks a platform voucher
 - **WHEN** `audit` is stopped and an admin creates a PLATFORM voucher with code "PLAT-DOWN"
@@ -115,7 +115,7 @@ Admin voucher, flash-sale and ad campaign creation in team-promotion is audited,
 #### Scenario: Promotion audit timeout blocks the voucher
 - **WHEN** the audit call exceeds the 2 s `auditx` write bound
 - **THEN** the call returns `Unavailable` within 2.5 s and no voucher row exists
-- **VERIFIED BY**: team-promotion `internal/upstream` `TestAuditClientTimeoutBounded` and `internal/voucher` `TestCreateVoucherAuditErrorFailsClosed`
+- **VERIFIED BY**: `promotion` `internal/upstream` `TestAuditClientTimeoutBounded` and `internal/voucher` `TestCreateVoucherAuditErrorFailsClosed`
 
 #### Scenario: Shop voucher by a seller writes no event
 - **WHEN** a seller creates a SHOP voucher with `audit` stopped
@@ -125,43 +125,43 @@ Admin voucher, flash-sale and ad campaign creation in team-promotion is audited,
 #### Scenario: Non-admin cannot create a platform voucher and nothing is audited
 - **WHEN** a seller or a buyer calls CreateVoucher with PLATFORM scope, and an anonymous caller does the same
 - **THEN** the calls return `permission_denied`, `permission_denied` and `unauthenticated` respectively, and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateVoucherPlatformDeniedWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateVoucherPlatformDeniedWritesNoAudit`
 
 #### Scenario: Invalid platform voucher writes no event
 - **WHEN** an admin calls CreateVoucher with an empty code
 - **THEN** the call returns `InvalidArgument` and the AuditWriter is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestCreateVoucherInvalidWritesNoAudit`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestCreateVoucherInvalidWritesNoAudit`
 
 #### Scenario: Promotion audit is called as the service principal
 - **WHEN** the audit client sends WriteAuditEvent
-- **THEN** the outgoing metadata principal is `service-team-promotion`, type `service`, scopes `audit.write`, and the admin's own principal metadata is absent
-- **VERIFIED BY**: team-promotion `internal/upstream` `TestAuditClientUsesServicePrincipal`
+- **THEN** the outgoing metadata principal is `service-promotion`, type `service`, scopes `audit.write`, and the admin's own principal metadata is absent
+- **VERIFIED BY**: `promotion` `internal/upstream` `TestAuditClientUsesServicePrincipal`
 
 ### Requirement: Audit upstream is required and written through auditx
 
-team-promotion SHALL read `UPSTREAM_AUDIT_ADDR` through the SDK `config.Audit` group, SHALL require it in every `ENV` (no mode without an audit writer), and SHALL build its audit client with `auditx.Dial` as the service principal `service-team-promotion`. IF `UPSTREAM_AUDIT_ADDR` is empty, THEN settings load SHALL fail. Every audited action SHALL run through `auditx.Gate`, which writes the event first and refuses the action with `Unavailable` and the message `audit trail unavailable` when the write fails or times out; seller paths SHALL be unaffected by audit availability. The local compose stack SHALL set `UPSTREAM_AUDIT_ADDR` to `audit:50066` for team-promotion.
+`promotion` SHALL read `UPSTREAM_AUDIT_ADDR` through the SDK `config.Audit` group, SHALL require it in every `ENV` (no mode without an audit writer), and SHALL build its audit client with `auditx.Dial` as the service principal `service-promotion`. IF `UPSTREAM_AUDIT_ADDR` is empty, THEN settings load SHALL fail. Every audited action SHALL run through `auditx.Gate`, which writes the event first and refuses the action with `Unavailable` and the message `audit trail unavailable` when the write fails or times out; seller paths SHALL be unaffected by audit availability. The local compose stack SHALL set `UPSTREAM_AUDIT_ADDR` to `audit:50066` for `promotion`.
 
 #### Scenario: Env key is declared
 - **WHEN** the config drift check runs
 - **THEN** `UPSTREAM_AUDIT_ADDR` is present in both `internal/config` and `.env.example`
-- **VERIFIED BY**: team-promotion `internal/config` `TestEnvExampleInSync`
+- **VERIFIED BY**: `promotion` `internal/config` `TestEnvExampleInSync`
 
 #### Scenario: An empty audit address is refused in every ENV
 - **WHEN** settings load under `ENV=local` and again under `ENV=prod` with `UPSTREAM_AUDIT_ADDR` empty
 - **THEN** each load returns an error naming `UPSTREAM_AUDIT_ADDR`
-- **VERIFIED BY**: team-promotion `internal/config` `TestLoadRequiresDatabaseURLAndUpstreamAddrs`
+- **VERIFIED BY**: `promotion` `internal/config` `TestLoadRequiresDatabaseURLAndUpstreamAddrs`
 
 #### Scenario: A failing audit writer refuses the audited action with one message
 - **WHEN** the audit writer fails every write and an admin creates a PLATFORM voucher, an admin flash-sale campaign and an admin ad campaign
 - **THEN** each call returns `Unavailable` with the message `audit trail unavailable` and no row is stored
-- **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherAuditDownUnavailable`
+- **VERIFIED BY**: `promotion` `internal/voucher` `TestCreateVoucherAuditDownUnavailable`
 
 #### Scenario: A seller is denied a platform voucher while audit is down
 - **WHEN** the audit writer fails every write and a seller calls CreateVoucher with PLATFORM scope
 - **THEN** the call returns `PermissionDenied` (not `Unavailable`) and the audit writer is never called
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestSellerCannotCreatePlatformVoucher`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestSellerCannotCreatePlatformVoucher`
 
 #### Scenario: Seller paths unaffected with audit down
 - **WHEN** the audit writer fails every write and a seller creates a SHOP voucher, a flash-sale campaign and an ad campaign on their own listing
 - **THEN** all three calls return OK
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestSellerPathsIgnoreAuditAvailability`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestSellerPathsIgnoreAuditAvailability`

@@ -18,7 +18,7 @@ const (
 )
 
 type Upstream struct {
-	DomainAddr    string `env:"UPSTREAM_DOMAIN_ADDR"`
+	DomainAddr    string `env:"UPSTREAM_LISTING_ADDR"`
 	IdentityAddr  string `env:"UPSTREAM_IDENTITY_ADDR"`
 	PromotionAddr string `env:"UPSTREAM_PROMOTION_ADDR"`
 }
@@ -26,7 +26,7 @@ type Upstream struct {
 func (u Upstream) ResolveFor(sdkconfig.Runtime) error {
 	var errs []error
 	for _, c := range []struct{ key, val string }{
-		{"UPSTREAM_DOMAIN_ADDR", u.DomainAddr},
+		{"UPSTREAM_LISTING_ADDR", u.DomainAddr},
 		{"UPSTREAM_IDENTITY_ADDR", u.IdentityAddr},
 		{"UPSTREAM_PROMOTION_ADDR", u.PromotionAddr},
 	} {

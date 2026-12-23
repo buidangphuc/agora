@@ -1,6 +1,6 @@
 """identity/labeler_role.feature (change eval-labeler-role, capability identity-labeler-role).
 
-CreateLabeler and GetUserConsent are called on team-identity over internal gRPC (grpcurl on the stack
+CreateLabeler and GetUserConsent are called on identity over internal gRPC (grpcurl on the stack
 network, principal in `x-principal-*` metadata); Register, Login, ChangePassword, RefreshSession, ListUsers
 and QueryAuditLog go through the gateway. See `labeler_role_support` for the reads that go around the edge.
 """

@@ -36,7 +36,7 @@ const (
 	ReservationStatusUnspecified ReservationStatus = 0
 	// ReservationStatusPending: intent persisted, ReserveStock not yet confirmed.
 	ReservationStatusPending ReservationStatus = 1
-	// ReservationStatusReserved: stock decremented in team-domain (holds stock).
+	// ReservationStatusReserved: stock decremented in the listing service (holds stock).
 	ReservationStatusReserved ReservationStatus = 2
 	// ReservationStatusCommitted: owning seller-order persisted; never released (M7).
 	ReservationStatusCommitted ReservationStatus = 3

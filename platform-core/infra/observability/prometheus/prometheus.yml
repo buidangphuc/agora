@@ -21,10 +21,10 @@ scrape_configs:
     static_configs:
       - targets: ["team-ai-svc:8000"]
 
-  - job_name: "team-eval"
+  - job_name: "eval"
     metrics_path: /metrics
     static_configs:
-      - targets: ["team-eval-svc:9467"]
+      - targets: ["eval:9467"]
 
   - job_name: "redpanda"
     static_configs:

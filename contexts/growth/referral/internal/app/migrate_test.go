@@ -63,7 +63,7 @@ func migVersion(t *testing.T, url string) (int, bool) {
 }
 
 func TestMigrateUpAppliesEmbeddedMigrations(t *testing.T) {
-	// scenario: team-referral migrate up applies the embedded migrations
+	// scenario: referral migrate up applies the embedded migrations
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
 	migrateEnv(t, url)
 
@@ -81,7 +81,7 @@ func TestMigrateUpAppliesEmbeddedMigrations(t *testing.T) {
 }
 
 func TestMigrateUpIsIdempotent(t *testing.T) {
-	// scenario: team-referral migrate up applies the embedded migrations
+	// scenario: referral migrate up applies the embedded migrations
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
 	migrateEnv(t, url)
 
@@ -137,7 +137,7 @@ func migBuild(t *testing.T) string {
 }
 
 func TestMigrateUpSubcommandAppliesMigrationsAndExits(t *testing.T) {
-	// scenario: team-referral migrate up applies the embedded migrations
+	// scenario: referral migrate up applies the embedded migrations
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
 	bin := migBuild(t)
 

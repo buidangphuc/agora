@@ -162,7 +162,7 @@ func TestCreateAdCampaignAuthzAndCaps(t *testing.T) {
 	}
 }
 
-// failingListings simulates a team-domain outage with a revealing error message.
+// failingListings simulates a listing service outage with a revealing error message.
 type failingListings struct{}
 
 func (failingListings) GetListing(context.Context, *listingv1.GetListingRequest, ...grpc.CallOption) (*listingv1.GetListingResponse, error) {

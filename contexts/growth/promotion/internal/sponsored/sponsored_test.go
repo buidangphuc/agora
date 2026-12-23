@@ -242,7 +242,7 @@ func TestCreateAdCampaignAuditBeforeInsertSameID(t *testing.T) {
 }
 
 func TestCreateAdCampaignAdminNoOwnerLookup(t *testing.T) {
-	lg := &fakeListings{err: errors.New("team-domain down")}
+	lg := &fakeListings{err: errors.New("listing down")}
 	w := &recordingAuditWriter{}
 	svc, _ := newAuditedAdSvc(t, w, lg, &callLog{})
 	if _, err := svc.CreateAdCampaign(t.Context(), adminAd("list-1", 5000, 500)); err != nil {

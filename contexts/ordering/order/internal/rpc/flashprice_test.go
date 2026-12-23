@@ -35,7 +35,7 @@ func (d *pricedDomain) GetListing(_ context.Context, req *listingv1.GetListingRe
 	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), Price: 500000, SellerId: "s1", Stock: 10}}, nil
 }
 
-// downFlash fails every promotion call like an unreachable team-promotion.
+// downFlash fails every promotion call like an unreachable promotion service.
 type downFlash struct {
 	promotionv1.FlashSaleServiceClient
 }

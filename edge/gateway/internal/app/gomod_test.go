@@ -21,7 +21,7 @@ func TestMakefileIncludesSharedTargets(t *testing.T) {
 	root := serviceRoot(t)
 	for _, name := range []string{"Makefile", "make", ".golangci.yml"} {
 		if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
-			t.Errorf("team-gateway must not hold its own %s (stat err: %v)", name, err)
+			t.Errorf("gateway must not hold its own %s (stat err: %v)", name, err)
 		}
 	}
 

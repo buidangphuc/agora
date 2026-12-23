@@ -132,7 +132,7 @@ export function Chat({
     }
   }, [activeThreadId]);
 
-  // Buyer-facing quick-reply chips configured by the seller (team-chat via the
+  // Buyer-facing quick-reply chips configured by the seller (the chat service via the
   // gateway). Loaded per active thread; empty when none / seller side.
   const activeSellerId = activeThread?.sellerId;
   useEffect(() => {
@@ -192,7 +192,7 @@ export function Chat({
     return () => clearInterval(interval);
   }, [activeThreadId]);
 
-  // Real message search through the gateway (team-chat SearchMessages),
+  // Real message search through the gateway (the chat service SearchMessages),
   // debounced. Empty query clears results and restores the thread list.
   useEffect(() => {
     const q = searchFilter.trim();

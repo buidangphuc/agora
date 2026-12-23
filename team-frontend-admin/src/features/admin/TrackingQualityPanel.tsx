@@ -7,9 +7,9 @@ import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
 
-// The `tracking_quality` section of GET /api/admin/metrics (team-analytics
+// The `tracking_quality` section of GET /api/admin/metrics (the analytics service
 // GetTrackingQualityReport over the last 24h, via the gateway). Null means
-// team-analytics could not be reached: the panel then says so and shows no
+// the analytics service could not be reached: the panel then says so and shows no
 // counts, never zeros.
 
 export interface TrackingQualityType {
@@ -96,7 +96,7 @@ export function TrackingQualityPanel({
           <CardHeader>
             <CardTitle>Tracking data quality</CardTitle>
           </CardHeader>
-          <Empty description="Tracking data quality is unavailable (team-analytics cannot be reached)." />
+          <Empty description="Tracking data quality is unavailable (analytics cannot be reached)." />
         </Card>
       </div>
     );

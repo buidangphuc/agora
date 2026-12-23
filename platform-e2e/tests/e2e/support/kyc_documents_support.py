@@ -4,7 +4,7 @@ Everything goes through the gateway as a client would (CreateKycUploadUrl, presi
 review, queue, badges). Three side channels exist only where the spec promises state outside the API:
 the MinIO bucket (boto3, bucket content and encryption), verification_db (clock shifts for the 15 minute
 grant expiry and the 90 day retention window) and the Kafka identity.events topic (UserErased) with its
-team-verification DLQ.
+verification DLQ.
 
 Env: KYC_S3_ENDPOINT (default http://localhost:9000), KYC_S3_ACCESS_KEY / KYC_S3_SECRET_KEY (minioadmin),
 KYC_BUCKET (kyc-documents), KYC_POSTGRES_CONTAINER (default agora-postgres-1), KYC_SWEEP_WAIT_S (150),
@@ -28,7 +28,7 @@ import httpx
 from config.settings import get_settings
 
 BUCKET = os.getenv("KYC_BUCKET", "kyc-documents")
-DLQ_TOPIC = "identity.events.team-verification.dlq"
+DLQ_TOPIC = "identity.events.verification.dlq"
 IDENTITY_TOPIC = "identity.events"
 USER_ERASED_TYPE = "platform.identity.v1.UserErased"
 PASSWORD = "Sup3r-secret-pass!"
@@ -190,14 +190,14 @@ def poll(predicate, timeout_s: float, what: str, interval_s: float = 2.0):
 
 
 def verification_container() -> str:
-    return os.getenv("VERIFICATION_CONTAINER", "team-verification-svc")
+    return os.getenv("VERIFICATION_CONTAINER", "verification")
 
 
 def trigger_sweep() -> None:
     from tests.e2e.support import apr_support as apr
     from tests.e2e.support import pear_edge_support as pe
 
-    apr.dc("restart", "team-verification")
+    apr.dc("restart", "verification")
     pe.wait_healthy(verification_container(), 120)
 
 

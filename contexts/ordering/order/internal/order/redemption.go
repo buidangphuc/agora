@@ -11,7 +11,7 @@ import (
 	promotionv1 "github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1"
 )
 
-// PromotionClient is the slice of team-promotion's VoucherService the checkout
+// PromotionClient is the slice of the promotion service's VoucherService the checkout
 // saga needs. It is an interface (not the concrete generated client) so tests can
 // fake it — mirroring how upstream.DomainClient is faked for the stock service.
 // The generated promotionv1.VoucherServiceClient satisfies it directly.

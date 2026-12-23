@@ -243,7 +243,7 @@ describe("/seller Workplace", () => {
     expect(screen.queryByText(/tính trên/)).toBeNull();
   });
 
-  it("[Status filter runs in team-domain] status=draft sends statuses DRAFT and shows the returned rows", async () => {
+  it("[Status filter runs in listing] status=draft sends statuses DRAFT and shows the returned rows", async () => {
     givenListings([
       listing(1, { status: "draft" }),
       listing(2, { status: "draft" }),
@@ -263,7 +263,7 @@ describe("/seller Workplace", () => {
     ).toBeInTheDocument();
   });
 
-  it("[Title search runs in team-domain] q is sent as query and rows are not filtered again in the app", async () => {
+  it("[Title search runs in listing] q is sent as query and rows are not filtered again in the app", async () => {
     givenListings([listing(1, { title: "Quần jean" })]);
     await renderPage({ q: "áo thun" });
     expect(listMyListings).toHaveBeenCalledWith(

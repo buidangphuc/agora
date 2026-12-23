@@ -190,7 +190,7 @@ func TestGetReturn_DisputeEscalation_UsesServicePrincipalNotCaller(t *testing.T)
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
 	want := map[string]string{
-		"x-principal-id":     "service-team-engagement",
+		"x-principal-id":     "service-engagement",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "order.read",
 	}

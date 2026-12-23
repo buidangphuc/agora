@@ -11,7 +11,7 @@ spec:
   generators:
     - list:
         elements:
-          - { name: team-gateway }
+          - { name: gateway }
           - { name: team-frontend }
   template:
     metadata:

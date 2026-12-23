@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	servicePrincipalID    = "service-team-payment"
+	servicePrincipalID    = "service-payment"
 	servicePrincipalScope = "order.read"
 )
 

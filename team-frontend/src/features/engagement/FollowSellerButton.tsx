@@ -7,7 +7,7 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { followSellerAction, unfollowSellerAction } from "./actions";
 
 /**
- * Follow / Unfollow a shop. Optimistic toggle wired to team-engagement through
+ * Follow / Unfollow a shop. Optimistic toggle wired to engagement through
  * the gateway via server actions. Thin — styling to be revamped later.
  */
 export function FollowSellerButton({

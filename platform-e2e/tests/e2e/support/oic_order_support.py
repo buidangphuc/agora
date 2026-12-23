@@ -46,7 +46,7 @@ TTL_WAIT_S = OVERLAY_TTL_S + 2 * OVERLAY_SWEEP_S + 10
 
 
 def domain_container() -> str:
-    return os.getenv("DOMAIN_CONTAINER", "agora-team-domain-svc")
+    return os.getenv("DOMAIN_CONTAINER", "agora-listing-1")
 
 
 @dataclass
@@ -386,7 +386,7 @@ def race(calls: list[Callable[[], httpx.Response]]) -> list[httpx.Response]:
 
 # ── fault injection (destructive lane only) ──────────────────────────────
 def stop_domain(w: OicWorld) -> None:
-    """docker stop team-domain; registers the restart as a cleanup in ``w.data``."""
+    """docker stop listing; registers the restart as a cleanup in ``w.data``."""
     name = domain_container()
     _docker("stop", name)
     w.data["domain_stopped"] = name
@@ -421,6 +421,6 @@ def wait_domain_up(w: OicWorld, timeout: float = 90.0) -> None:
             except httpx.HTTPError:
                 pass
             if time.monotonic() >= deadline:
-                raise TimeoutError("team-domain did not come back")
+                raise TimeoutError("listing did not come back")
             time.sleep(1)
             time.sleep(1)

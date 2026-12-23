@@ -27,7 +27,7 @@ export function FollowedFeedSkeleton() {
 }
 
 /**
- * Published listings from the followed sellers. team-engagement's
+ * Published listings from the followed sellers. engagement's
  * ListFollowedListings depends on a listing-event consumer that is not wired
  * yet, so the feed is resolved through the search service (filter by seller),
  * which is live.

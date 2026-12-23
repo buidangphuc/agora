@@ -1,7 +1,7 @@
 # analytics-demand-forecast Specification
 
 ## Purpose
-Defines how team-analytics serves `GetDemandForecast` from the nightly forecast in Redis, returning a real forecast, an explicit cold start with no points, or an error, and never a fabricated number.
+Defines how `analytics` serves `GetDemandForecast` from the nightly forecast in Redis, returning a real forecast, an explicit cold start with no points, or an error, and never a fabricated number.
 
 ## Requirements
 
@@ -85,7 +85,7 @@ SHALL return gRPC `UNAVAILABLE` with no forecast fields.
 
 #### Scenario: An unset store address returns UNAVAILABLE
 
-- **WHEN** team-analytics starts with `FORECAST_REDIS_URL` empty and a seller calls `GetDemandForecast`
+- **WHEN** `analytics` starts with `FORECAST_REDIS_URL` empty and a seller calls `GetDemandForecast`
 - **THEN** the RPC returns `UNAVAILABLE`, and the other query RPCs keep answering
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastStoreUnconfigured`
 

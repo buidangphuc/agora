@@ -13,7 +13,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     preconditions:
       login: seller
     api:
@@ -41,7 +41,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -60,7 +60,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -84,7 +84,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -108,7 +108,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -164,7 +164,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -188,7 +188,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -228,7 +228,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -266,7 +266,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -304,7 +304,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -326,7 +326,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -387,7 +387,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-gateway internal/edge TestQueryAuditLogForwardsFilters. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY gateway internal/edge TestQueryAuditLogForwardsFilters. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-the-admin-procedure-set-is-unchanged
     title: The admin procedure set is unchanged
     persona: admin
@@ -403,7 +403,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-gateway internal/edge TestAdminProceduresPinned. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY gateway internal/edge TestAdminProceduresPinned. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-migration-creates-and-drops-the-index
     title: Migration creates and drops the index
     persona: admin
@@ -444,7 +444,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -468,7 +468,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -487,7 +487,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog
@@ -506,7 +506,7 @@ features:
     entry_route: /
     services:
     - audit
-    - team-gateway
+    - gateway
     api:
       exercised:
       - audit.v1.AuditService.QueryAuditLog

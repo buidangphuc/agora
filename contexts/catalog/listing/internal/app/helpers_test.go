@@ -112,7 +112,7 @@ func domainSettings(port int, url, brokers string) config.Settings {
 		Events: config.Events{
 			ListingTopic:  listingTopic,
 			IdentityTopic: identityTopic,
-			IdentityGroup: "team-domain-identity",
+			IdentityGroup: "listing.identity",
 		},
 		Reservation: config.Reservation{TTL: "15m", SweepInterval: "200ms"},
 		Upstream:    config.Upstream{AuditAddr: "127.0.0.1:1", AIAddr: "127.0.0.1:1", AITimeoutSeconds: 2},

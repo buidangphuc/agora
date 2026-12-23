@@ -19,7 +19,7 @@ Defines how the seller chat copilot grounds stock, status and ownership answers 
 - **VERIFIED BY**: `team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py` `test_in_stock_listing_confirms_stock`
 
 #### Scenario: Copilot stock question for an unknown listing
-- **WHEN** a seller calls `ChatCopilot` with a stock question and a `listing_id` that team-domain answers with `NOT_FOUND`
+- **WHEN** a seller calls `ChatCopilot` with a stock question and a `listing_id` that `listing` answers with `NOT_FOUND`
 - **THEN** no returned draft makes a stock claim and the call succeeds with 3 drafts
 - **VERIFIED BY**: `team-ai/tests/unit/modules/business/ai_assistant/test_copilot_grounding.py` `test_unknown_listing_makes_no_stock_claim`
 
@@ -95,7 +95,7 @@ team-ai SHALL read `COPILOT_BACKEND` with values `mock` and `llm_router`, defaul
 - **VERIFIED BY**: `team-ai/tests/unit/modules/business/ai_assistant/test_copilot_backend.py` `test_prompt_has_no_ids_or_pii`
 
 #### Scenario: Copilot latency with the mock backend
-- **WHEN** 200 sequential `ChatCopilot` calls run with `COPILOT_BACKEND=mock` against a local team-domain
+- **WHEN** 200 sequential `ChatCopilot` calls run with `COPILOT_BACKEND=mock` against a local `listing`
 - **THEN** the p95 latency is at most 300 ms
 - **VERIFIED BY**: no automated test (performance figure or environment check)
 

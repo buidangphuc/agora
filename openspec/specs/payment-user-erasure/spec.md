@@ -5,9 +5,9 @@ TBD - created by archiving change commerce-user-erasure. Update Purpose after ar
 
 ## Requirements
 
-### Requirement: team-payment masks a user's payout bank details on UserErased
+### Requirement: payment masks a user's payout bank details on UserErased
 
-On `identity.events/UserErased` team-payment SHALL, in one transaction and keyed only by the event's `user_id`,
+On `identity.events/UserErased` `payment` SHALL, in one transaction and keyed only by the event's `user_id`,
 replace `account_number` and `account_name` with "Đã xóa" on every payout request whose `seller_id` is the user,
 whatever its status. It SHALL keep payout ids, `bank_code`, amounts, statuses, the wallet ledger and payment
 transactions. It SHALL consume with its own consumer group and DLQ `identity.events.payment.dlq`, SHALL be

@@ -26,11 +26,11 @@ func (u Upstream) ResolveFor(sdkconfig.Runtime) error {
 
 type Events struct {
 	ListingTopic  string `env:"KAFKA_LISTING_TOPIC" default:"listing.events"`
-	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" default:"team-engagement-feed"`
+	ConsumerGroup string `env:"KAFKA_CONSUMER_GROUP" default:"engagement.feed"`
 	EventsTopic   string `env:"ENGAGEMENT_EVENTS_TOPIC" default:"engagement.events"`
 
 	IdentityTopic        string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events"`
-	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"team-engagement-erasure"`
+	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"engagement.erasure"`
 }
 
 func (e Events) Validate() error {

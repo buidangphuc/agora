@@ -12,7 +12,7 @@ import (
 )
 
 // ListingChangedEventType is the EventEnvelope.Type discriminator of the
-// team-domain listing event that carries the listing's owner (seller_id).
+// the listing service listing event that carries the listing's owner (seller_id).
 const ListingChangedEventType = "platform.listing.v1.ListingChanged"
 
 // ListingSellerFromEnvelope decodes one listing.events record into a

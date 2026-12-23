@@ -74,12 +74,12 @@ type DomainClient interface {
 	GetListing(ctx context.Context, req *listingv1.GetListingRequest, opts ...grpc.CallOption) (*listingv1.GetListingResponse, error)
 	ReserveStock(ctx context.Context, req *listingv1.ReserveStockRequest, opts ...grpc.CallOption) (*listingv1.ReserveStockResponse, error)
 	ReleaseStock(ctx context.Context, req *listingv1.ReleaseStockRequest, opts ...grpc.CallOption) (*listingv1.ReleaseStockResponse, error)
-	// CommitReservation makes an active reservation permanent in team-domain so its
+	// CommitReservation makes an active reservation permanent in the listing service so its
 	// TTL sweep never restores the stock of a placed order.
 	CommitReservation(ctx context.Context, req *listingv1.CommitReservationRequest, opts ...grpc.CallOption) (*listingv1.CommitReservationResponse, error)
 }
 
-// BundleClient is the bundle read of team-domain's ListingService. The stock client returned by
+// BundleClient is the bundle read of the listing service's ListingService. The stock client returned by
 // NewServiceStockClient implements it when its inner client does.
 type BundleClient interface {
 	GetBundle(ctx context.Context, req *listingv1.GetBundleRequest, opts ...grpc.CallOption) (*listingv1.GetBundleResponse, error)

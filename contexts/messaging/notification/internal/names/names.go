@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	principalID    = "service-team-notification"
+	principalID    = "service-notification"
 	lookupTimeout  = 2 * time.Second
 	lookupOverhead = 500 * time.Millisecond
 )

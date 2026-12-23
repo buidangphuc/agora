@@ -11,7 +11,7 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
 ## What it drives (contract)
 
 - **UI**: `team-frontend` (Next.js, `BASE_URL`, default `http://localhost:3000`) `team-frontend-seller` (`SELLER_BASE_URL`, default `http://localhost:3001`) and `team-frontend-admin` (`ADMIN_BASE_URL`, default `http://localhost:3002`).
-- **API (seeding, hybrid auth, probes)**: `team-gateway` Connect/JSON (`GATEWAY_URL`, default
+- **API (seeding, hybrid auth, probes)**: `gateway` Connect/JSON (`GATEWAY_URL`, default
   `http://localhost:8080`). Endpoint paths are in `src/constants/gateway_endpoints.py`; clients
   are in `src/api/`. The gateway enforces authorization; the tests only probe it (for example
   cross-user access checks).
@@ -68,9 +68,9 @@ shell env, then `.env`, then `env/.env.<ENV>` (`ENV` defaults to `local`; files 
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | Tracking assertions |
 | `KAFKA_ORDER_TOPIC` | `order.events` | Order-fact assertions |
 | `FLIPT_URL` | `http://localhost:8083` | Flag toggling |
-| `SEARCH_CONTAINER` | `agora-team-search-svc` | Stopped by the search backend-failure scenario |
-| `GATEWAY_CONTAINER` | `agora-team-gateway-svc` | Restarted by session revocation |
-| `NOTIFICATION_CONTAINER` | `agora-team-notification-svc` | Restarted by notification hardening |
+| `SEARCH_CONTAINER` | `agora-search-1` | Stopped by the search backend-failure scenario |
+| `GATEWAY_CONTAINER` | `agora-gateway-1` | Restarted by session revocation |
+| `NOTIFICATION_CONTAINER` | `agora-notification-1` | Restarted by notification hardening |
 | `RECSYS_IMAGE` | `platform-recsys:local` | Image run by the recsys job scenarios |
 | `STACK_NETWORK` | `platform-core_default` | Docker network for the job container |
 
@@ -85,7 +85,7 @@ service. An isolated stack per change comes from `scripts/devenv/agora_env.py` (
 `docs/agents/project.md`). Every `agora_env.py` environment runs `compose/standing.yaml`, the always-on
 e2e settings; add it as a second `-f` to run the suite against plain compose. Shopping-assistant RAG is
 off in the e2e stack and on in plain compose. No scenario needs it on: the assistant builds its cards
-from team-search.
+from `search`.
 
 ```bash
 docker compose up -d --build                                         # infra + services
@@ -131,13 +131,13 @@ collections) is not touched.
 The suite waits out timers that last minutes to days in a deployed environment. `compose/standing.yaml`
 shortens them, and it points the services at the fakes the tests control:
 
-- `team-domain`, `order`: 20s reservation TTL, 2s sweep, short payment, return and shipping deadlines.
+- `listing`, `order`: 20s reservation TTL, 2s sweep, short payment, return and shipping deadlines.
   Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep.
-- `team-payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
-- `team-search-indexer`: 30s tombstone TTL, 2s purge interval.
-- `team-promotion`: 2s new-user verdict timeout.
+- `payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
+- `search-indexer`: 30s tombstone TTL, 2s purge interval.
+- `promotion`: 2s new-user verdict timeout.
 - `team-ai`: the `llm-fake` provider, RAG off, a 200 ms recommendation budget.
-- `team-search` and its indexer: `modelserve-router` in front of `tei-fake`.
+- `search` and its indexer: `modelserve-router` in front of `tei-fake`.
 
 Scenarios that depend on a setting fail fast and name the file when it is missing. By hand, from the
 workspace root (add `-p <project>` for another project):

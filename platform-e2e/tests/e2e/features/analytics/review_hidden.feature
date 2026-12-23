@@ -1,6 +1,6 @@
 @analytics
 Feature: The warehouse records a review_hidden fact beside the review_created fact
-  team-analytics maps a ReviewHidden envelope on engagement.events to a review_hidden row in
+  analytics maps a ReviewHidden envelope on engagement.events to a review_hidden row in
   engagement_facts and keeps the review_created row, which now stores its review_id.
   (analytics-review-hidden)
 

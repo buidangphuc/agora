@@ -9,7 +9,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/sharing/v1/sharingv1connect"
 )
 
-// SharingForwarder forwards short-link create/resolve calls to team-referral.
+// SharingForwarder forwards short-link create/resolve calls to the referral service.
 type SharingForwarder struct {
 	sharingv1connect.UnimplementedSharingServiceHandler
 	client sharingv1.SharingServiceClient

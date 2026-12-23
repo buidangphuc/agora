@@ -1,9 +1,9 @@
-# team-identity
+# identity
 
 Go gRPC service that owns the **identity bounded context**: users and bcrypt credentials, RS256
 token issuance, the JWKS endpoint, role-to-scope resolution, shipping addresses, sessions and
 password reset. It is the sole token issuer (ADR-0003, ADR-0006): it holds the RSA private key and
-publishes only the public key; `team-gateway` verifies tokens against the JWKS. It owns `identity_db`
+publishes only the public key; `gateway` verifies tokens against the JWKS. It owns `identity_db`
 (Rule 3: no other service connects to it). Status: deployed in the local compose stack, port `:50053`
 (gRPC) and `:50063` (HTTP JWKS).
 
@@ -34,7 +34,7 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | `AuthService.Login`, `RefreshSession` (deleted account) | A `deleted` account gets the same `UNAUTHENTICATED` as wrong credentials; a refresh revokes the session and fails (`internal/identity/auth.go`, `internal/identity/refresh.go`). |
 | `PrivacyService.RecordConsent` | `RequireUser`. 1-6 records, one per purpose, `version` 1-32 chars, `source` one of `banner`, `register`, `account`, `seller_onboarding`. `TERMS` and `PRIVACY_POLICY` must be granted at the current (first) configured version, `SELLER_TERMS` at any `SELLER_TERMS_VERSIONS` entry; any violation is `INVALID_ARGUMENT`. Appends rows to `consents` (`internal/rpc/privacy.go:62`). |
 | `PrivacyService.ListMyConsents` | `RequireUser`; the caller's consent rows, newest first, page size default 20, max 100; a bad cursor is `INVALID_ARGUMENT` (`internal/rpc/privacy.go:112`). |
-| `PrivacyService.RequestAccountDeletion` | `RequireUser`; `password` required (`INVALID_ARGUMENT`), wrong password `PERMISSION_DENIED`. Asks `order` `GetUserObligations` and team-payment `GetPayoutObligations`; open orders, open returns, a wallet balance or pending payouts are `FAILED_PRECONDITION` naming the categories, an unreachable upstream is `UNAVAILABLE`. Sets `users.deletion_requested_at` and `erase_after` (now + `ACCOUNT_DELETION_CANCEL_WINDOW`) and revokes every session except the one in `x-principal-sid` (forwarded by the gateway, `edge/gateway/internal/edge/privacy.go:76`); an admin caller is audited first as `account.deletion_request` (`internal/rpc/privacy.go:161`, `internal/identity/account_deletion.go`). |
+| `PrivacyService.RequestAccountDeletion` | `RequireUser`; `password` required (`INVALID_ARGUMENT`), wrong password `PERMISSION_DENIED`. Asks `order` `GetUserObligations` and `payment` `GetPayoutObligations`; open orders, open returns, a wallet balance or pending payouts are `FAILED_PRECONDITION` naming the categories, an unreachable upstream is `UNAVAILABLE`. Sets `users.deletion_requested_at` and `erase_after` (now + `ACCOUNT_DELETION_CANCEL_WINDOW`) and revokes every session except the one in `x-principal-sid` (forwarded by the gateway, `edge/gateway/internal/edge/privacy.go:76`); an admin caller is audited first as `account.deletion_request` (`internal/rpc/privacy.go:161`, `internal/identity/account_deletion.go`). |
 | `PrivacyService.CancelAccountDeletion` | `RequireUser`; clears a pending deletion, `FAILED_PRECONDITION` when none is pending; admin callers audited as `account.deletion_cancel` (`internal/rpc/privacy.go:199`). |
 | `PrivacyService.GetAccountDeletionStatus` | `RequireUser`; returns `pending` and `erase_after` (`internal/rpc/privacy.go:222`). |
 | `PrivacyService.ExportMyData` | `RequireUser`; returns a JSON document (account, addresses, sessions, login history, consents) as bytes; login history then sessions are halved and flagged `truncated` while it exceeds the size cap; DB network errors are `UNAVAILABLE` (`internal/rpc/export.go:147`). |
@@ -65,10 +65,10 @@ Role to scopes (`internal/authz/scopes.go`):
 Token claims (`internal/token/jwt.go`): RS256, header `kid`; `sub`, `name`, `typ` (`user`), `scopes`,
 `sid` (session id, omitted if no session), `status` (`restricted` only, omitted otherwise; the seller app reads it), `iat`, `exp` (`JWT_TTL_SECONDS`). `identity.read` is not in
 any role, so no user token can carry it, and nothing in this service mints service tokens. The service-only
-scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-team-notification` `identity.read`,
-`service-team-eval` `consent.read`, `service-team-ai` `features.read`, `eval.run`.
+scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-notification` `identity.read`,
+`service-eval` `consent.read`, `service-team-ai` `features.read`, `eval.run`.
 
-Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and admin account-deletion requests. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and team-payment `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` (`internal/upstream/obligations.go`). Vendored contracts only: `platform.common.v1.Principal`,
+Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and admin account-deletion requests. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and `payment` `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` (`internal/upstream/obligations.go`). Vendored contracts only: `platform.common.v1.Principal`,
 `platform.events.v1.EventEnvelope`, `platform.identity.v1.*`.
 
 ## Events
@@ -113,12 +113,12 @@ Retention: `sessions` and `login_history` rows are purged by a background sweepe
 Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes` and `password_reset_tokens` rows, blanks the password hash and roles, sets status `deleted` and enqueues `UserErased`, one transaction per user (`internal/store/account_deletion.go:119`). `consents` rows are kept. Before each erasure the sweeper asks the same order and payment obligation sources as `RequestAccountDeletion` (open orders, open returns, wallet balance, pending payouts); an account with a blocker, or whose source is unreachable, is skipped for that tick with its request untouched and re-checked on every later tick (no cap, no auto-cancel). The tick lists due accounts in keyset pages (`erase_after`, id) so blocked accounts never starve others, and logs only the count (`accounts_deferred`). `EraseOne` re-locks the row `FOR UPDATE SKIP LOCKED` and re-checks it is still due; the check-to-erase window stays open.
 
 All user-owned tables reference `users(id)` with `ON DELETE CASCADE`. Migrations are never run by the
-service at boot. Run `server migrate up` (the `team-identity-migrate` job in the root compose does
+service at boot. Run `server migrate up` (the `identity-migrate` job in the root compose does
 this) before the service starts; standalone use `make migrate UNIT=contexts/identity/identity`. A dirty `schema_migrations` state
 fails the subcommand and needs manual repair. A database created before the single initial migration has a higher
 version there and cannot be migrated; drop and recreate it.
 
-Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `team-identity-env` first (on an existing cluster `vault-config` syncs before
+Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `identity-env` first (on an existing cluster `vault-config` syncs before
 this service, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. To requeue outbox rows
 parked as `failed` by hand:
 
@@ -159,7 +159,7 @@ and the session sweeper are always on.
 | `JWT_KID` | empty | Required |
 | `JWKS_HTTP_PORT` | `50063` | |
 | `JWT_TTL_SECONDS` | `3600` | Must be > 0 |
-| `REFRESH_TOKEN_HMAC_SECRET` | empty | Required, >= 32 characters. Key that derives the next refresh token from the presented one. The committed development value is refused when `ENV` is staging or production. Changing it logs nobody out; only a replay in progress gets an empty `refresh_token`. Vault: `svc/team-identity/config` |
+| `REFRESH_TOKEN_HMAC_SECRET` | empty | Required, >= 32 characters. Key that derives the next refresh token from the presented one. The committed development value is refused when `ENV` is staging or production. Changing it logs nobody out; only a replay in progress gets an empty `refresh_token`. Vault: `svc/identity/config` |
 | `SEED_ADMIN_ENABLED` | `false` | Opt-in first admin |
 | `SEED_ADMIN_USERNAME` | `admin` | |
 | `SEED_ADMIN_PASSWORD` | empty | Required, >= 12 chars, when seeding is enabled |
@@ -171,7 +171,7 @@ and the session sweeper are always on.
 | `ACCOUNT_DELETION_CANCEL_WINDOW` | `48h` | Must be > 0; time between a deletion request and erasure |
 | `ACCOUNT_ERASURE_SWEEP_INTERVAL` | `1h` | Must be > 0 |
 | `UPSTREAM_ORDER_ADDR` | empty | Required. `order` gRPC address (obligation check) |
-| `UPSTREAM_PAYMENT_ADDR` | empty | Required. team-payment gRPC address (obligation check) |
+| `UPSTREAM_PAYMENT_ADDR` | empty | Required. `payment` gRPC address (obligation check) |
 | `UPSTREAM_AUDIT_ADDR` | empty | Required. `audit` gRPC address; user-status changes, hand-off mint and redeem and a first seller grant fail closed when it is down |
 | `LOG_KEY_FP_SECRET` | empty | |
 | `OTEL_ENABLED` | `false` | |
@@ -190,7 +190,7 @@ rotate it (`users.password_hash` is bcrypt). Tokens already issued stay valid un
 Whole stack (service, migrate job, redpanda, shared Postgres), from the repo root:
 
 ```bash
-docker compose up -d --build team-identity
+docker compose up -d --build identity
 ```
 
 Compose wires `KAFKA_BROKERS`, a dev signing key and `SEED_ADMIN_*`.

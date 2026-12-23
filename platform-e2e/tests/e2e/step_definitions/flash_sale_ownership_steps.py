@@ -1,7 +1,7 @@
 """Flash-sale campaign ownership (cross-seller regression).
 
 Drives FlashSaleService/CreateCampaign through the gateway Connect API and asserts
-the HTTP status team-promotion's ownership check produced (200 owner, 403 another
+the HTTP status promotion's ownership check produced (200 owner, 403 another
 seller, 400 unknown listing). Self-contained: sellers and the listing are seeded
 through the gateway.
 """

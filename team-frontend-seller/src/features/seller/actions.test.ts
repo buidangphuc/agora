@@ -111,7 +111,7 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
       "raw server text",
       Code.FailedPrecondition,
       undefined,
-      reason ? [new ErrorInfo({ reason, domain: "team-payment" })] : undefined,
+      reason ? [new ErrorInfo({ reason, domain: "payment" })] : undefined,
     );
 
   it.each([

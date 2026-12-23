@@ -13,9 +13,9 @@
 ## Dependencies
 - upstream `flipt` (`FLIPT_ADDR=flipt:9000`)
 - upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
-- upstream `team-domain` (`UPSTREAM_DOMAIN_ADDR=team-domain:50051`)
-- upstream `team-identity` (`UPSTREAM_IDENTITY_ADDR=team-identity:50053`)
-- upstream `team-promotion` (`UPSTREAM_PROMOTION_ADDR=team-promotion:50061`)
+- upstream `listing` (`UPSTREAM_LISTING_ADDR=listing:50051`)
+- upstream `identity` (`UPSTREAM_IDENTITY_ADDR=identity:50053`)
+- upstream `promotion` (`UPSTREAM_PROMOTION_ADDR=promotion:50061`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - Postgres (own database, `platform/postgres`; `DATABASE_URL` from Vault)
 - Vault via ExternalSecret (`svc/order/config` -> Secret `order-env`); a missing secret shows as `CreateContainerConfigError`

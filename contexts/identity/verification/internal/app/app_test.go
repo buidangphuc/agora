@@ -72,8 +72,8 @@ func settings(t *testing.T, port int, dbURL string) config.Settings {
 		Storage:  config.Storage{Endpoint: "127.0.0.1:1", Bucket: "kyc", AccessKey: "ak", SecretKey: "sk", Region: "us-east-1"},
 		Events: config.Events{
 			IdentityTopic:    "identity.events",
-			IdentityDLQTopic: "identity.events.team-verification.dlq",
-			IdentityGroup:    "team-verification-identity",
+			IdentityDLQTopic: "identity.events.verification.dlq",
+			IdentityGroup:    "verification.identity",
 		},
 	}
 }

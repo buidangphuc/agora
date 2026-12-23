@@ -10,27 +10,27 @@ context: |
   calls: platform-core/docs/contexts.yaml; full table with ports: AGENTS.md section 2):
     platform-core   — proto contract, docker infra, Go SDK, model registry library, ADRs, seed tools
     platform-e2e    — Python pytest-bdd + Playwright E2E platform (drives the three apps via gateway :8080)
-    team-gateway    — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
+    gateway    — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
     team-frontend   — Next.js 15 SSR buyer app :3000 (UI shell only; talks ONLY to the gateway)
     team-frontend-seller — Next.js 15 seller app :3001 (same rule, own session)
     team-frontend-admin  — Next.js 15 admin app :3002 (same rule, own session)
     fe-platform     — shared frontend packages (tokens, ui, contract, gateway-server, session, checks) + app template
-    team-identity   — auth (issues RS256 JWT, serves JWKS :50063, scopes), addresses, consent, erasure :50053
-    team-domain     — listing write-model + stock holds, emits Kafka :50051
-    team-search     — OpenSearch CQRS read-model (SearchListings/Suggest) :50052
-    team-engagement — favorites, reviews, Q&A, disputes :50054
+    identity   — auth (issues RS256 JWT, serves JWKS :50063, scopes), addresses, consent, erasure :50053
+    listing     — listing write-model + stock holds, emits Kafka :50051
+    search     — OpenSearch CQRS read-model (SearchListings/Suggest) :50052
+    engagement — favorites, reviews, Q&A, disputes :50054
     order      — cart, 4-step purchase saga, shipment, RMA :50055
-    team-payment    — mock payment, refund, seller wallet/payout :50056
-    team-chat       — buyer↔seller chat :50057
-    team-notification — in-app notifications :50058
-    team-analytics  — analytics warehouse + read-only query service, GA4 relay :50059
+    payment    — mock payment, refund, seller wallet/payout :50056
+    chat       — buyer↔seller chat :50057
+    notification — in-app notifications :50058
+    analytics  — analytics warehouse + read-only query service, GA4 relay :50059
     team-ai         — FastAPI + gRPC AI (RAG assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
-    team-promotion  — vouchers, flash sales, subscriptions, sponsored listings :50061
-    team-referral   — referral codes and rewards :50062
-    team-verification — seller/user KYC :50064
+    promotion  — vouchers, flash sales, subscriptions, sponsored listings :50061
+    referral   — referral codes and rewards :50062
+    verification — seller/user KYC :50064
     team-sharing    — shareable listing links :50065
     audit      — append-only audit trail :50066
-    team-eval       — LLM eval labeling, review items, buyer feedback :50067
+    eval       — LLM eval labeling, review items, buyer feedback :50067
     platform-recsys — offline ALS recommendation trainer + candidate indexing, nearline worker
     platform-modelserve — internal ML model serving router + TEI/vLLM runtimes :8100
     platform-featurestore — batch job: warehouse exports to offline snapshot and Redis features

@@ -1,7 +1,7 @@
 @analytics @batch
 Feature: Features are materialised from the warehouse exports, point in time
   `python -m featurestore materialize` computes user_activity@v2 and item_popularity@v1 from the
-  Parquet exports of team-analytics, as of AS_OF, into an offline snapshot with a manifest and into
+  Parquet exports of analytics, as of AS_OF, into an offline snapshot with a manifest and into
   Redis (DB 2) under versioned keys. It runs here as the real job image on the stack network.
   (featurestore-materialization / feature-materialization)
 

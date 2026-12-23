@@ -364,7 +364,7 @@ export function ChatView({
               </div>
             )}
 
-            {/* 💬 Buyer quick-reply chips (seller-configured, team-chat) */}
+            {/* 💬 Buyer quick-reply chips (seller-configured, chat) */}
             {!isSeller && quickReplies.length > 0 && (
               <div className="px-4 py-2 bg-surface-page border-t border-border-subtle flex items-center gap-2 overflow-x-auto text-xs [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <span className="shrink-0 font-bold text-text-secondary">

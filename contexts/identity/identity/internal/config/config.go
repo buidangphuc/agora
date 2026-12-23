@@ -79,7 +79,7 @@ func (r RefreshToken) Validate() error {
 
 func (r RefreshToken) ResolveFor(rt sdkconfig.Runtime) error {
 	if rt.IsStrict() && strings.TrimSpace(r.HMACSecret) == devRefreshTokenSecret {
-		return fmt.Errorf("refusing to start: REFRESH_TOKEN_HMAC_SECRET is the development secret committed to the repository, which is not allowed in a strict ENV (ENV=%q); provision a real secret (Vault svc/team-identity/config)", rt.Env)
+		return fmt.Errorf("refusing to start: REFRESH_TOKEN_HMAC_SECRET is the development secret committed to the repository, which is not allowed in a strict ENV (ENV=%q); provision a real secret (Vault svc/identity/config)", rt.Env)
 	}
 	return nil
 }

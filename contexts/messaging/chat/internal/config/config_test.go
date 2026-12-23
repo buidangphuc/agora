@@ -27,7 +27,7 @@ var managedKeys = []string{
 	"OTEL_ENABLED", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_SERVICE_NAME",
 	"KAFKA_BROKERS", "KAFKA_CHAT_TOPIC",
 	"OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK",
-	"OUTBOX_CLAIM_LOCK_SECONDS", "OUTBOX_MAX_ATTEMPTS", "UPSTREAM_DOMAIN_ADDR",
+	"OUTBOX_CLAIM_LOCK_SECONDS", "OUTBOX_MAX_ATTEMPTS", "UPSTREAM_LISTING_ADDR",
 }
 
 func cleanEnv(t *testing.T) {
@@ -46,17 +46,17 @@ func localEnv(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50057")
 	t.Setenv("DATABASE_URL", "postgres://x/y")
-	t.Setenv("UPSTREAM_DOMAIN_ADDR", "team-domain-svc:50051")
+	t.Setenv("UPSTREAM_LISTING_ADDR", "listing:50051")
 }
 
 func TestRequiresUpstreamDomainAddr(t *testing.T) {
 	// scenario: A missing domain address is refused
 	localEnv(t)
-	if err := os.Unsetenv("UPSTREAM_DOMAIN_ADDR"); err != nil {
+	if err := os.Unsetenv("UPSTREAM_LISTING_ADDR"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "UPSTREAM_DOMAIN_ADDR") {
-		t.Fatalf("err = %v, want an error naming UPSTREAM_DOMAIN_ADDR", err)
+	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "UPSTREAM_LISTING_ADDR") {
+		t.Fatalf("err = %v, want an error naming UPSTREAM_LISTING_ADDR", err)
 	}
 }
 
@@ -202,8 +202,8 @@ func TestOTelNamesAndServiceNameDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if s.OTel.ServiceName != "team-chat" {
-		t.Errorf("OTel.ServiceName = %q, want team-chat", s.OTel.ServiceName)
+	if s.OTel.ServiceName != "chat" {
+		t.Errorf("OTel.ServiceName = %q, want chat", s.OTel.ServiceName)
 	}
 	if s.OTel.Endpoint != "http://otel:4317" {
 		t.Errorf("OTel.Endpoint = %q", s.OTel.Endpoint)
@@ -229,7 +229,7 @@ func TestRemovedEnableFlagsAreIgnored(t *testing.T) {
 	cleanEnv(t)
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50057")
-	t.Setenv("UPSTREAM_DOMAIN_ADDR", "team-domain-svc:50051")
+	t.Setenv("UPSTREAM_LISTING_ADDR", "listing:50051")
 	t.Setenv("DATABASE_ENABLED", "false")
 	t.Setenv("KAFKA_ENABLED", "false")
 	t.Setenv("OUTBOX_ENABLED", "false")
@@ -238,7 +238,7 @@ func TestRemovedEnableFlagsAreIgnored(t *testing.T) {
 		t.Fatalf("err = %v, want an error naming DATABASE_URL", err)
 	}
 	t.Setenv("DATABASE_URL", "postgres://x/y")
-	t.Setenv("UPSTREAM_DOMAIN_ADDR", "team-domain-svc:50051")
+	t.Setenv("UPSTREAM_LISTING_ADDR", "listing:50051")
 	s, err := config.Load()
 	if err != nil {
 		t.Fatalf("Load: %v", err)

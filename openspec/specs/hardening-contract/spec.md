@@ -55,10 +55,10 @@ The action catalogue comment in `platform/audit/v1/audit.proto` SHALL state `Act
 
 ### Requirement: Event consumers generate ReviewHidden
 
-team-engagement and team-analytics SHALL compile with the code they generate for `events.proto`.
+`engagement` and `analytics` SHALL compile with the code they generate for `events.proto`.
 
 #### Scenario: Hardening contract: Generated ReviewHidden type exists in consumers
-- **WHEN** `buf generate` has run in team-engagement and team-analytics
+- **WHEN** `buf generate` has run in `engagement` and `analytics`
 - **THEN** each repo's generated Go package exposes type `ReviewHidden` with getters `GetReviewId`, `GetListingId`, `GetHiddenAt`, and `go build ./...` exits 0
 - **VERIFIED BY**: `contracts/pah_contract_test.sh` (runs `buf generate` itself in both repos, greps the generated code, runs `go build`)
 

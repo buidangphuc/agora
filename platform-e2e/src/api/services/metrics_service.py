@@ -1,7 +1,7 @@
 """Admin cockpit metrics client (replace-cockpit-mock-metrics, ops-cockpit-real-data).
 
 Reads the shaped `CockpitMetricsResponse` the gateway serves at
-`GET /api/admin/metrics` (admin scope required) from real Prometheus, team-analytics
+`GET /api/admin/metrics` (admin scope required) from real Prometheus, analytics
 and Jaeger data. The gateway is a thin
 read-only proxy: it runs a fixed, hardcoded PromQL set server-side and never
 exposes raw Prometheus or accepts arbitrary PromQL from the browser — so this

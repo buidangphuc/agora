@@ -59,8 +59,8 @@ func TestIdentityErasureConfigDefaults(t *testing.T) {
 	if got := erasureSetting(t, s, "IDENTITY_EVENTS_TOPIC"); got != "identity.events" {
 		t.Errorf("IDENTITY_EVENTS_TOPIC = %v, want identity.events", got)
 	}
-	if got := erasureSetting(t, s, "KAFKA_ERASURE_CONSUMER_GROUP"); got != "team-chat-erasure" {
-		t.Errorf("KAFKA_ERASURE_CONSUMER_GROUP = %v, want team-chat-erasure", got)
+	if got := erasureSetting(t, s, "KAFKA_ERASURE_CONSUMER_GROUP"); got != "chat.erasure" {
+		t.Errorf("KAFKA_ERASURE_CONSUMER_GROUP = %v, want chat.erasure", got)
 	}
 }
 

@@ -765,7 +765,7 @@ func TestQ7_ReferralEventSemanticsAreDocumented(t *testing.T) {
 		t.Errorf("GetMyReferralResponse: %v", err)
 	}
 	c, ok = f.rpcComment(t, "ReferralService", "RedeemReferral")
-	if err := checkKeys(c, ok, "FAILED_PRECONDITION", "credits nothing", "168h", "team-referral"); err != nil {
+	if err := checkKeys(c, ok, "FAILED_PRECONDITION", "credits nothing", "168h", "referral"); err != nil {
 		t.Errorf("RedeemReferral: %v", err)
 	}
 }
@@ -1051,7 +1051,7 @@ func TestQ7_HasCompletedOrderResponseRoundTripsBothValues(t *testing.T) {
 func TestQ7_HasCompletedOrderIsDocumentedAsInternal(t *testing.T) {
 	f := loadFile(t, orderFile)
 	c, ok := f.rpcComment(t, "OrderService", "HasCompletedOrder")
-	err := checkKeys(c, ok, "internal", "service-to-service", "team-promotion", "NOT routed at the gateway")
+	err := checkKeys(c, ok, "internal", "service-to-service", "promotion", "NOT routed at the gateway")
 	if err != nil {
 		t.Error(err)
 	}

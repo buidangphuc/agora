@@ -47,7 +47,7 @@ and a commit refused because the reservation was already released SHALL fail wit
 - **VERIFIED BY**: `order` `internal/order` `TestCreateOrders_CompensationReleasesVoucher`
 
 #### Scenario: Fulfilment: A reservation already released in domain is a no-op in compensation
-- **WHEN** compensation releases a `PENDING` reservation for which `team-domain` has no record
+- **WHEN** compensation releases a `PENDING` reservation for which `listing` has no record
 - **THEN** the release succeeds, the reservation is marked released and no error is logged as a failure
 - **VERIFIED BY**: `order` `internal/order` `TestCompensationPendingUnknownToDomainIsNoop`
 

@@ -3,13 +3,13 @@
 Container and image names come from the environment with the local compose defaults
 (project `agora`: containers `agora-team-<svc>-svc` or `agora-<unit>-1`, images `agora-team-<svc>:local` or `agora-<unit>:local`):
 
-    PLP_<SVC>_CONTAINER / PLP_<SVC>_IMAGE   e.g. PLP_TEAM_PAYMENT_CONTAINER
+    PLP_<SVC>_CONTAINER / PLP_<SVC>_IMAGE   e.g. PLP_PAYMENT_CONTAINER
     PLP_POSTGRES_CONTAINER                  default agora-postgres-1
     PLP_REDPANDA_CONTAINER                  default agora-redpanda-1
     PLP_MAX_WAIT_S                          longest hold-window wait a scenario may sit through
 
 Hold-back scenarios that wait out the window need the short-window overlay
-(`platform-e2e/compose/standing.yaml`: PAYOUT_HOLD_WINDOW=20s on team-payment).
+(`platform-e2e/compose/standing.yaml`: PAYOUT_HOLD_WINDOW=20s on payment).
 The effective window is read from the running container's environment, so a stack without
 the overlay fails the wait guard with a message naming the overlay instead of sleeping for
 7 days.
@@ -29,7 +29,7 @@ from config.settings import get_settings
 
 DEFAULT_HOLD_DAYS = 7
 OVERLAY = "platform-e2e/compose/standing.yaml"
-SETTLEMENT_GROUP = os.getenv("PLP_SETTLEMENT_GROUP", "team-payment.settlement")
+SETTLEMENT_GROUP = os.getenv("PLP_SETTLEMENT_GROUP", "payment.settlement")
 ORDER_EVENTS_TOPIC = "order.events"
 DLQ_TOPIC = os.getenv("PLP_SETTLEMENT_DLQ", "order.events.payment-settlement.dlq")
 _DOCKER_TIMEOUT_S = 90
@@ -41,7 +41,7 @@ def _key(service: str) -> str:
 
 
 def container_name(service: str) -> str:
-    """Compose container of `team-payment` etc. (default `agora-team-payment-svc`)."""
+    """Compose container of `payment` etc. (default `agora-payment-1`)."""
     return os.getenv(f"PLP_{_key(service)}_CONTAINER", f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1")
 
 
@@ -109,11 +109,11 @@ def container_env(service: str) -> dict[str, str]:
 
 
 def hold_window_s() -> float:
-    """Hold window (seconds) the running team-payment is configured with.
+    """Hold window (seconds) the running payment is configured with.
 
     PAYOUT_HOLD_WINDOW (Go duration) wins over PAYOUT_HOLD_DAYS (default 7), as in the spec.
     """
-    env = container_env("team-payment")
+    env = container_env("payment")
     raw = (env.get("PAYOUT_HOLD_WINDOW") or "").strip()
     if raw:
         parsed = parse_go_duration(raw)
@@ -132,7 +132,7 @@ def require_hold_wait(margin_s: float = 4.0) -> float:
     if wait > max_wait_s():
         raise AssertionError(
             f"the payout hold window is {window:.0f}s (wait {wait:.0f}s > PLP_MAX_WAIT_S="
-            f"{max_wait_s():.0f}s): the short-window overlay is not active on team-payment; start "
+            f"{max_wait_s():.0f}s): the short-window overlay is not active on payment; start "
             f"the stack with `docker compose -f docker-compose.yaml -f {OVERLAY} up -d` "
             f"(or raise PLP_MAX_WAIT_S to wait out the default 7-day hold)"
         )
@@ -158,18 +158,18 @@ def sql_lit(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
-# ── team-payment lifecycle (destructive lane) ────────────────────────────
+# ── the payment service lifecycle (destructive lane) ────────────────────────────
 def stop_payment() -> None:
-    docker("stop", container_name("team-payment"))
+    docker("stop", container_name("payment"))
 
 
 def start_payment() -> None:
-    docker("start", container_name("team-payment"))
+    docker("start", container_name("payment"))
 
 
 def payment_running() -> bool:
     out = docker(
-        "inspect", container_name("team-payment"), "--format", "{{.State.Running}}", check=False
+        "inspect", container_name("payment"), "--format", "{{.State.Running}}", check=False
     ).stdout
     return out.strip() == "true"
 
@@ -266,9 +266,9 @@ def find_records(topic: str, needle: bytes, timeout_s: float = 20.0, settle_s: f
     return found
 
 
-# ── throwaway team-payment boot (startup validation scenario) ────────────
+# ── throwaway the payment service boot (startup validation scenario) ────────────
 def run_payment_with_env(env: dict[str, str], timeout_s: float = 12.0) -> tuple[int | None, str]:
-    """Start the team-payment image on the stack network with `env`; (exit code | None, logs).
+    """Start the payment image on the stack network with `env`; (exit code | None, logs).
 
     The exit code is None when the process was still running after `timeout_s` (it is removed).
     ENV is local and the database URL points nowhere, so configuration loading and validation
@@ -283,7 +283,7 @@ def run_payment_with_env(env: dict[str, str], timeout_s: float = 12.0) -> tuple[
     }
     for k, v in {**base, **env}.items():
         args += ["-e", f"{k}={v}"]
-    args.append(image_name("team-payment"))
+    args.append(image_name("payment"))
     docker(*args)
     try:
         deadline = time.monotonic() + timeout_s

@@ -66,18 +66,18 @@ invalid thresholds). `make eval` runs this suite after the smoke cases.
 ### Run history
 
 After an L1 run, `scripts/run_history.py` records the per-feature counts in
-team-eval with `RecordEvalRun` over internal gRPC at `TEAM_EVAL_ADDR`, as the
+`eval` with `RecordEvalRun` over internal gRPC at `UPSTREAM_EVAL_ADDR`, as the
 service principal `service-team-ai` with scope `eval.run`. The run id is
 derived from the commit and the suite (`--suite`, default the cases file
 stem), so a rerun on the same commit is idempotent; the commit comes from
 `COMMIT_SHA`, then `git rev-parse HEAD`, then `unknown`. The call has a 3 s
 deadline per attempt and one retry on `UNAVAILABLE` or `DEADLINE_EXCEEDED`.
-Recording never changes the exit code: an empty `TEAM_EVAL_ADDR`, an
-unreachable team-eval or a rejection prints a warning and the run goes on.
+Recording never changes the exit code: an empty `UPSTREAM_EVAL_ADDR`, an
+unreachable `eval` or a rejection prints a warning and the run goes on.
 
 | Variable | Meaning |
 | --- | --- |
-| `TEAM_EVAL_ADDR` | team-eval gRPC address (`host:port`); empty skips recording |
+| `UPSTREAM_EVAL_ADDR` | `eval` gRPC address (`host:port`); empty skips recording |
 | `COMMIT_SHA` | commit recorded with the run; falls back to git |
 
 ## Synthetic assistant cases

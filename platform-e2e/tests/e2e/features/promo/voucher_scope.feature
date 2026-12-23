@@ -1,6 +1,6 @@
 @promo
 Feature: ValidateAndReserve reports the voucher scope and its shop
-  VoucherService.ValidateAndReserve of team-promotion echoes the stored scope and seller_id of the
+  VoucherService.ValidateAndReserve of promotion echoes the stored scope and seller_id of the
   voucher it was asked about (change promotion-voucher-scope, initiative q11-checkout-coherence), so
   the order service can route a code to a shop group or to the platform slot. The call is
   service-only (promotion.reserve) apart from a buyer's own preview namespace.

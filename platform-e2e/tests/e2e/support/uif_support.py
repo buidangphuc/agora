@@ -66,27 +66,27 @@ def _probe_with(path: str, body: dict, role: str | None, own_id: str = "") -> Ca
 
 
 PROBES: dict[str, Callable[[], bool]] = {
-    "team-domain": _probe_with("/platform.listing.v1.ListingService/GetListing", {"id": "x"}, None),
+    "listing": _probe_with("/platform.listing.v1.ListingService/GetListing", {"id": "x"}, None),
     "order": _probe_with("/platform.order.v1.CartService/GetCart", {}, "buyer"),
     "team-ai": _probe_with(
         "/platform.ai.v1.AIService/SummarizeReviews",
         {"listingId": "x", "reviews": [{"rating": 5, "comment": "ok"}]},
         "buyer",
     ),
-    "team-identity": _probe_with(
+    "identity": _probe_with(
         "/platform.identity.v1.AuthService/Login", {"username": "uif", "password": "uif"}, None
     ),
-    "team-notification": _probe_with(
+    "notification": _probe_with(
         "/platform.notification.v1.NotificationService/ListNotifications", {}, "buyer"
     ),
-    "team-analytics": _probe_with(
+    "analytics": _probe_with(
         "/platform.analytics.v1.AnalyticsQueryService/GetSellerFunnel",
         {},
         "seller",
         own_id="sellerId",
     ),
-    "team-search": _probe_with("/platform.search.v1.SearchService/SearchListings", {}, None),
-    "team-engagement": _probe_with(
+    "search": _probe_with("/platform.search.v1.SearchService/SearchListings", {}, None),
+    "engagement": _probe_with(
         "/platform.engagement.v1.EngagementService/GetListingStats", {"listingId": "x"}, None
     ),
 }

@@ -1,9 +1,9 @@
 """identity-legal-consent: Register legal versions, PrivacyService consent ledger, boot validation.
 
 Black box through the gateway (Connect JSON). Exceptions that cannot go through the edge:
-the service-principal call is a grpcurl call to team-identity on the stack network, the boot
+the service-principal call is a grpcurl call to identity on the stack network, the boot
 scenario runs the real image with `docker run`, and the stack-level scenarios restart
-team-identity with compose/legal-versions.override.yaml (restored in teardown).
+identity with compose/legal-versions.override.yaml (restored in teardown).
 """
 
 from __future__ import annotations
@@ -151,11 +151,11 @@ def register_two_rows(world: World) -> None:
 
 # ── Consent insert failure ───────────────────────────────────────────────────
 # ── Boot validation ──────────────────────────────────────────────────────────
-@when("the team-identity image is started with PRIVACY_POLICY_VERSIONS empty")
+@when("the identity image is started with PRIVACY_POLICY_VERSIONS empty")
 def boot_without_privacy_versions(world: World) -> None:
     name = f"e2e-legal-boot-{uuid.uuid4().hex[:8]}"
     world.add_cleanup(lambda: pe.docker("rm", "-f", name, check=False))
-    env = pe.compose_env("team-identity")
+    env = pe.compose_env("identity")
     env.update(LEGAL_TERMS_VERSIONS=legal.CURRENT_TERMS, PRIVACY_POLICY_VERSIONS="")
     cmd = ["docker", "run", "--rm", "--name", name, "--network", pe.stack_network()]
     for key, value in env.items():
@@ -166,7 +166,7 @@ def boot_without_privacy_versions(world: World) -> None:
     except subprocess.TimeoutExpired as exc:
         pe.docker("rm", "-f", name, check=False)
         raise AssertionError(
-            f"team-identity kept running without PRIVACY_POLICY_VERSIONS: {exc.stdout}"
+            f"identity kept running without PRIVACY_POLICY_VERSIONS: {exc.stdout}"
         ) from exc
 
 

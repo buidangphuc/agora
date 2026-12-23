@@ -167,11 +167,11 @@ features:
         - "platform-modelserve/tests/test_router.py::test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: modelserve.networkpolicy-admits-team-ai-team-search-prometheus
-    title: "NetworkPolicy admits only team-ai, team-search and prometheus"
+  - id: modelserve.networkpolicy-admits-team-ai-search-prometheus
+    title: "NetworkPolicy admits only team-ai, search and prometheus"
     persona: guest
     priority: P1
-    summary: "Static: platform-gitops/platform/infra/modelserve.yaml allows ingress to app modelserve-router :8100 only from app team-ai, app team-search, app team-search-indexer and app prometheus."
+    summary: "Static: platform-gitops/platform/infra/modelserve.yaml allows ingress to app modelserve-router :8100 only from app team-ai, app search, app search-indexer and app prometheus."
     entry_route: /metrics
     services: [platform-modelserve]
     preconditions:
@@ -181,7 +181,7 @@ features:
       exercised: [modelserve.http]
     acceptance:
       - "When the platform-modelserve GitOps manifest is parsed"
-      - "Then a NetworkPolicy selects app modelserve-router and its only ingress sources are app team-ai, app team-search, app team-search-indexer and app prometheus on port 8100"
+      - "Then a NetworkPolicy selects app modelserve-router and its only ingress sources are app team-ai, app search, app search-indexer and app prometheus on port 8100"
     tags: [modelserve, security]
     status: not-testable
     tests:

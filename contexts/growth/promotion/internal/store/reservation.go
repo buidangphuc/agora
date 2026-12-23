@@ -31,7 +31,7 @@ const (
 
 // Reservation is a voucher hold created by ValidateAndReserve and closed by
 // Commit/Release. It is idempotent on ReservationID (the order saga id), mirroring
-// team-domain's stock reservation (ADR-0008).
+// the listing service's stock reservation (ADR-0008).
 type Reservation struct {
 	ID             string
 	ReservationID  string

@@ -1,17 +1,17 @@
 """Black-box access to the service-only SearchService.GetListingStock (change search-listing-stock-lookup).
 
-The RPC is not routed by the gateway and team-search publishes no host port, so it is driven with
+The RPC is not routed by the gateway and search publishes no host port, so it is driven with
 `grpcurl` (functional calls) and `ghz` (latency) from throwaway containers on the stack network,
 with the `x-principal-*` headers the interceptor reads.
 
     STACK_NETWORK              docker network of the stack (default agora_default)
-    LSL_SEARCH_ADDR            default team-search-svc:50052
+    LSL_SEARCH_ADDR            default search:50052
     LSL_GRPCURL_IMAGE          default fullstorydev/grpcurl:latest
     LSL_GHZ_IMAGE              default ghcr.io/bojand/ghz:0.120.0
     LSL_PROTO_DIR              proto root holding platform/search/v1/search.proto
                                (default contracts of this checkout)
     LSL_OPENSEARCH_CONTAINER   default: REDIS_CONTAINER with its redis-1 suffix replaced by opensearch-1
-    SEARCH_CONTAINER           team-search container (settings.search_container)
+    SEARCH_CONTAINER           search container (settings.search_container)
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ PRINCIPALS: dict[str, tuple[str, str, str]] = {
 
 
 def search_addr() -> str:
-    return os.getenv("LSL_SEARCH_ADDR", "team-search-svc:50052")
+    return os.getenv("LSL_SEARCH_ADDR", "search:50052")
 
 
 def grpcurl_image() -> str:
