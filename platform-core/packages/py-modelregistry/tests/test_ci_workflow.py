@@ -47,12 +47,11 @@ def test_job_runs_pytest_without_continue_on_error():
     assert not job.get("continue-on-error"), "job has continue-on-error"
     assert not any(s.get("continue-on-error") for s in steps), "a step has continue-on-error"
 
-    pythons = [
-        str(s["with"]["python-version"])
-        for s in steps
-        if str(s.get("uses", "")).startswith("actions/setup-python") and "with" in s
-    ]
-    assert pythons == ["3.10"], f"expected python 3.10, got {pythons}"
+    python = (job.get("env") or {}).get("UV_PYTHON")
+    assert python == "3.10", f"expected python 3.10, got {python!r}"
+    commands = _run_commands(job)
+    assert any(c.startswith("uv sync --frozen") for c in commands), commands
+    assert not any("--python" in c for c in commands), "a step overrides UV_PYTHON"
 
     workdir = (job.get("defaults") or {}).get("run", {}).get("working-directory")
     for cmd in ("ruff check", "mypy", "pytest"):
