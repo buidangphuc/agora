@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { type EcommerceItem, trackEcommerce } from "@/lib/analytics";
+import { type EcommerceItem, trackEcommerce } from "@fe-platform/analytics";
 
 /**
  * Fires `begin_checkout` once per checkout entry. It is mounted by the checkout

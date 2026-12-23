@@ -1,6 +1,6 @@
 "use client";
 
-import { trackEcommerce } from "@/lib/analytics";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { useEffect, useRef } from "react";
 
 export function ExperimentExposure({

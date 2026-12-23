@@ -32,7 +32,7 @@ and brand colour used only for `Mua ngay`, `PriceTag`, real discount badges and 
 
 #### Scenario: No raw values or off-scale type
 
-- **WHEN** the token lint (`scripts/check-tokens.mjs`) runs over the files of this change
+- **WHEN** the token lint (`fe-checks tokens`) runs over the files of this change
 - **THEN** it reports no raw hex value, no arbitrary pixel value and no `text-[9px]`/`text-[10px]`/`text-[11px]`
 - **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
 

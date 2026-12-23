@@ -27,7 +27,7 @@ The platform checked imports between packages and apps but not inside an app. `t
 ## Hard constraints
 
 - A `*View.tsx` file imports only `react`, `next/link`, `next/image`, `@fe-platform/ui`, `@fe-platform/tokens`, `domain/`, `components/`, other views and types.
-- A `domain/` file imports no React, Next, `@fe-platform/ui`, `@fe-platform/session`, `server-only`, `lib/`, `app/` or `components/` code.
+- A `domain/` file imports no React, Next, `@fe-platform/ui`, `@fe-platform/session`, `@fe-platform/analytics`, `server-only`, `lib/`, `app/` or `components/` code.
 - Flow state is one status union (`idle`, `validating`, `submitting`, `error`); a result that arrives after navigation, reset or unmount is dropped; `next` and `submit` cannot run twice at once; `goTo` cannot skip an unvalidated step.
 
 ## Verification

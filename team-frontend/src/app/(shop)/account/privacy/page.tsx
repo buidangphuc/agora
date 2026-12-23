@@ -6,13 +6,13 @@ import {
   parsePage,
 } from "@/features/account/domain/pagination";
 import { settle } from "@/features/account/domain/settle";
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { ConsentForm } from "@/features/privacy/ConsentForm";
 import { ConsentHistory } from "@/features/privacy/ConsentHistory";
 import { DeletionCard } from "@/features/privacy/DeletionCard";
 import { ExportButton } from "@/features/privacy/ExportButton";
 import { getDeletionStatus, listConsents } from "@/lib/gateway/privacy";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card, CardContent, CardHeader } from "@fe-platform/ui/adapters/Card";
 import { Pagination } from "@fe-platform/ui/adapters/Pagination";

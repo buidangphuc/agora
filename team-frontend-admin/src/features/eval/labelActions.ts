@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import {
   type BlindTaskView,
   type VerdictName,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/gateway/eval";
 import { canLabel } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export interface LabelNext {
   task: BlindTaskView | null;

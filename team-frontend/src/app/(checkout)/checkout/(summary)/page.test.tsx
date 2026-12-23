@@ -63,7 +63,7 @@ vi.mock("@/features/voucher/actions", () => ({
 vi.mock("@/features/address/AddressModal", () => ({
   AddressModal: () => null,
 }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 function addr(id: string, city: string, isDefault = false): ViewAddress {
   return {
@@ -587,7 +587,7 @@ describe("/checkout cart selection", () => {
     });
 
   it("Cart selection: checkout uses only the selected ids: selected ids reach preview and beacon", async () => {
-    const { trackEcommerce } = await import("@/lib/analytics");
+    const { trackEcommerce } = await import("@fe-platform/analytics");
     lines();
     setPreview(preview({ groups: [group("s1", { itemIds: ["l2"] })] }));
     await go({ step: "confirm", addr: "a2", items: "l2" });
@@ -724,7 +724,7 @@ describe("/checkout steps", () => {
   });
 
   it("mounts exactly one begin_checkout beacon-driven event for the page", async () => {
-    const { trackEcommerce } = await import("@/lib/analytics");
+    const { trackEcommerce } = await import("@fe-platform/analytics");
     await go({ step: "shipping", addr: "a2" });
     expect(trackEcommerce).toHaveBeenCalledTimes(1);
     expect(trackEcommerce).toHaveBeenCalledWith(

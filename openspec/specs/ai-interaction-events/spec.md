@@ -13,7 +13,7 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 - **WHEN** `trackAiInteraction("magic_listing", "accepted", "lst_1")` is called
 - **THEN** exactly one beacon is queued with `type = "ai_interaction"`, `listingId = "lst_1"` and `properties` equal to `{ surface: "magic_listing", action: "accepted" }`, with no other property key
 - **AND** the beacon carries no `impressionId` and no `modelVersion` because no provenance was passed
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/ai.test.ts` `sends only surface and action` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/ai.test.ts` `sends only surface and action` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: A failing tracker never breaks the AI action
 - **WHEN** `trackEcommerce` throws or `navigator.sendBeacon` is unavailable

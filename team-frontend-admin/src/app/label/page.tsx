@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { LabelRetry } from "@/features/eval/LabelRetry";
 import { LabelTask } from "@/features/eval/LabelTask";
 import { nextTask } from "@/lib/gateway/eval";
 import { canLabel, mustChangePassword } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const dynamic = "force-dynamic";

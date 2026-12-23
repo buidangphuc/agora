@@ -2266,7 +2266,7 @@ features:
       - "Purchase with missing transaction id is not mapped to GA4 (verified outside e2e)"
     tags: [tracking, analytics, ga4-purchase-relay, unit]
     status: not-testable
-    notes: "add-ga4-purchase-relay: unit-verified: team-frontend/src/lib/analytics/map.test.ts 'does not map purchase with empty transaction_id to GA4'. Not producible end to end (the UI always creates an order id)."
+    notes: "add-ga4-purchase-relay: unit-verified: fe-platform/packages/analytics/src/map.test.ts 'does not map purchase with empty transaction_id to GA4'. Not producible end to end (the UI always creates an order id)."
 
   - id: loop-event-storage.each-new-type-is-stored-under-its-name
     title: "Loop storage: each new type is stored under its name"

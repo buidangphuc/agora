@@ -1,6 +1,6 @@
 import { AuthPanel } from "@/features/auth/AuthPanel";
 import { RegisterForm } from "@/features/auth/RegisterForm";
-import { safeReturnUrl } from "@/features/auth/returnUrl";
+import { safeReturnUrl } from "@fe-platform/session/return-url";
 
 export default async function RegisterPage({
   searchParams,

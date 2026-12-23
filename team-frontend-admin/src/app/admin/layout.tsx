@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import { AdminShell } from "@/components/shell/AdminShell";
 import { Forbidden } from "@/components/shell/Forbidden";
 import { ADMIN_SCOPE } from "@/components/shell/nav";
-import { redirectGuestToLoginFromHeader } from "@/features/auth/guardPath";
 import { mustChangePassword } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLoginFromHeader } from "@fe-platform/session/guest-guard";
 
 export const dynamic = "force-dynamic";
 

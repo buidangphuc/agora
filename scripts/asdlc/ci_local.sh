@@ -246,7 +246,6 @@ check_web() {
   npm run check
   if [ "$1" = web ]; then
     npm run build -w @fe-platform/app
-    BASE="$BASE" npm run release:status --if-present
     return 0
   fi
   npm run build

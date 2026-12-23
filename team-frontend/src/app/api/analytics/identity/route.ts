@@ -1,8 +1,8 @@
 import "server-only";
 
 import { ga4UserId } from "@/lib/analytics/ga4/userId";
-import { readConsent } from "@/lib/consent/consent";
 import { getToken } from "@/lib/gateway/session";
+import { readConsent } from "@fe-platform/analytics/consent";
 import { gatewayConfig } from "@fe-platform/gateway-server";
 
 export const dynamic = "force-dynamic";

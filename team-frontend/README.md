@@ -47,7 +47,7 @@ Session (`@fe-platform/session`, preset `buyer`): login stores the JWT in cookie
 
 ## 2. Events
 
-None produced or consumed over a broker. The browser sends a best-effort tracking beacon batch directly to the **gateway** `POST {NEXT_PUBLIC_GATEWAY_URL}/api/track` (`src/lib/analytics/queue.ts`: `sendBeacon`, else `fetch` with `keepalive` and `credentials: include`; batches of 20 or every 2 s). The first page of `/search` and the home feed render up to two labelled sponsored slots (`src/features/ads`, fail-open, deduped against organic items). On `/search` the result grid tags its impression and click beacons with `placementId` `search_results`, `impressionId` (the search response `request_id`, omitted when empty) and `modelVersion` (`src/features/search/SearchBlocks.tsx`). This is the one browser-to-gateway call. An optional GTM dataLayer destination loads only if `NEXT_PUBLIC_GTM_ID` is set at build time.
+None produced or consumed over a broker. The browser sends a best-effort tracking beacon batch directly to the **gateway** `POST {NEXT_PUBLIC_GATEWAY_URL}/api/track` (`fe-platform/packages/analytics/src/queue.ts`: `sendBeacon`, else `fetch` with `keepalive` and `credentials: include`; batches of 20 or every 2 s). The first page of `/search` and the home feed render up to two labelled sponsored slots (`src/features/ads`, fail-open, deduped against organic items). On `/search` the result grid tags its impression and click beacons with `placementId` `search_results`, `impressionId` (the search response `request_id`, omitted when empty) and `modelVersion` (`src/features/search/SearchBlocks.tsx`). This is the one browser-to-gateway call. An optional GTM dataLayer destination loads only if `NEXT_PUBLIC_GTM_ID` is set at build time.
 
 ## 3. Data
 
@@ -60,7 +60,7 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 | Var | Default | Used in |
 |---|---|---|
 | `GATEWAY_URL` | `http://127.0.0.1:8080` (must be http/https or startup throws) | `@fe-platform/gateway-server` |
-| `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (browser-visible, inlined at build) | `src/lib/analytics/queue.ts` |
+| `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (browser-visible, inlined at build) | `@fe-platform/analytics` |
 | `OTEL_SERVICE_NAME` | `team-frontend` | `@fe-platform/gateway-server` |
 | `FEATURE_FLAGS_ENABLED` | `true` (anything but `false` enables) | `src/lib/flags/config.ts` |
 | `FLAG_ENTITY_SALT` | empty; salt hashed with the entity id before it reaches Flipt | `src/lib/flags/variant.ts` |
@@ -116,13 +116,13 @@ npm run dev          # http://localhost:3000
 | `npm run dev` / `build` / `start` | Next dev server / production build / serve the build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | `vitest run` (jsdom; base config and setup from `@fe-platform/config`) |
-| `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `node scripts/check-tokens.mjs` + `vitest run` |
+| `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `vitest run` |
 
 `UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses); CI and the Dockerfile use node 22.
 
 ### UI system
 
-Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives in `@fe-platform/config/tailwind`, which `tailwind.config.ts` re-exports (primary `#ee4d2d`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) in the same config, backed by CSS variables in `src/app/globals.css`, and components in `@fe-platform/ui/adapters/*` (shared with the other apps) and `src/components/ui/`. `scripts/check-tokens.mjs` (`@fe-platform/checks/tokens`) fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx`; `FloatingChatBubble` is in `src/components/ui/`, `ToastProvider` in `@fe-platform/ui/adapters`.
+Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives in `@fe-platform/config/tailwind`, which `tailwind.config.ts` re-exports (primary `#ee4d2d`), semantic aliases (`bg-action-primary`, `text-text-primary`, ...) in the same config, backed by CSS variables in `src/app/globals.css`, and components in `@fe-platform/ui/adapters/*` (shared with the other apps) and `src/components/ui/`. `fe-checks tokens` (`@fe-platform/checks/tokens`) fails on raw hex, `rgb()/hsl()` literals, arbitrary Tailwind values (`text-[9px]`) and literal inline-style colours in `src/**/*.tsx` (excluding `src/generated`); exempt a line with a `tokens-allow: <reason>` comment. Browse components at `/dev/ui` (dev only). Shell chrome (header, disclaimer banner, floating chat) is `src/components/shell/ConsumerShell.tsx`; `FloatingChatBubble` is in `src/components/ui/`, `ToastProvider` in `@fe-platform/ui/adapters`.
 
 ## 7. Spec and verification
 
@@ -159,4 +159,4 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 
 ## 11. Shared platform packages
 
-`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. The image builds from the repository root (`docker build -f team-frontend/Dockerfile .`, after `npm run proto`); `Dockerfile.dockerignore` is its allow-list. `dev` and `build` first run `fe-platform/scripts/patch-next.mjs`, which patches the shared `next`. The components of `@fe-platform/ui/adapters/*` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.
+`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `analytics`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. The image builds from the repository root (`docker build -f team-frontend/Dockerfile .`, after `npm run proto`); `Dockerfile.dockerignore` is its allow-list. `dev` and `build` first run `fe-platform/scripts/patch-next.mjs`, which patches the shared `next`. The components of `@fe-platform/ui/adapters/*` are facades over `@fe-platform/ui` (`Modal` wraps its Dialog, `ToastProvider` its Toast) and keep their props, roles and `data-testid`s; the tailwind colours come from `@fe-platform/tokens`.

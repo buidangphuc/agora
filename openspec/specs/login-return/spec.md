@@ -12,39 +12,39 @@ After login or register the user returns to the page they came from, through one
 #### Scenario: Same-origin path with query is kept
 - **WHEN** `safeReturnUrl("/listing/abc?variant=v2")` is called
 - **THEN** it returns `/listing/abc?variant=v2` unchanged
-- **VERIFIED BY**: `team-frontend/src/features/auth/returnUrl.test.ts` `keeps a same-origin path with query`
+- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `keeps a same-origin path with query`
 
 #### Scenario: Absolute, protocol-relative and scheme URLs are rejected
 - **WHEN** `safeReturnUrl` is called with `https://evil.example`, `//evil`, `/\evil`, `javascript:alert(1)` and `/\t/evil` (tab after the slash)
 - **THEN** each call returns `/`
-- **VERIFIED BY**: `returnUrl.test.ts` `rejects open-redirect shapes`
+- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `rejects open-redirect shapes`
 
 #### Scenario: Percent-encoded tricks are rejected
 - **WHEN** `safeReturnUrl` is called with `/a%0d%0ab`, `/a%0Ab`, `/a%09b`, `/a%5Cb`, `/%5Cevil` and `/%2F%2Fevil`
 - **THEN** each call returns `/`
 - **AND** `/a%20b` and `/a%2Fb` are returned unchanged
-- **VERIFIED BY**: `returnUrl.test.ts` `rejects percent-encoded tricks`
+- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `rejects percent-encoded tricks`
 
 #### Scenario: Login and register targets are rejected to avoid a loop
 - **WHEN** `safeReturnUrl` is called with `/login`, `/login?returnUrl=%2Fx`, `/Register`, `/register/`, `/LOGIN`, `/login#x` and `/login/x`
 - **THEN** each call returns `/`
-- **VERIFIED BY**: `returnUrl.test.ts` `rejects login and register targets`
+- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `rejects login and register targets`
 
 #### Scenario: Paths merely prefixed by login or register are kept
 - **WHEN** `safeReturnUrl` is called with `/loginfoo` and `/registered`
 - **THEN** each is returned unchanged
-- **VERIFIED BY**: `returnUrl.test.ts` `keeps look-alike prefixes`
+- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `keeps look-alike prefixes`
 
 #### Scenario: Missing, empty and oversize input fall back
 - **WHEN** `safeReturnUrl` is called with `undefined`, `null`, `""`, and a 2049-character path starting with `/`
 - **THEN** each call returns `/`, and a 2048-character path starting with `/` is returned unchanged
-- **VERIFIED BY**: `returnUrl.test.ts` `falls back on missing and oversize input`
+- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `falls back on missing and oversize input`
 
 #### Scenario: loginPath encodes the return target
 - **WHEN** `loginPath("/listing/abc?variant=v2")` is called
 - **THEN** it returns `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
 - **AND** `loginPath("//evil")` and `loginPath(undefined)` return `/login` with no `returnUrl` parameter
-- **VERIFIED BY**: `returnUrl.test.ts` `loginPath encodes and guards`
+- **VERIFIED BY**: `fe-platform/packages/session/src/return-url.test.ts` `loginPath encodes and guards`
 
 ### Requirement: Login and register honour returnUrl
 
@@ -107,7 +107,7 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 - **WHEN** an anonymous visitor requests `/chat?thread=` followed by 2100 characters
 - **THEN** the response is a redirect to `/login` with no `returnUrl` parameter
 - **AND** a request whose rebuilt path plus query is exactly 2048 characters keeps its returnUrl
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/chat/page.test.tsx` `[Over-length path falls back to plain login] a path plus query of exactly 2048 chars keeps its returnUrl`; unit `returnUrl.test.ts` `redirectToLogin falls back past 2048`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/chat/page.test.tsx` `[Over-length path falls back to plain login] a path plus query of exactly 2048 chars keeps its returnUrl`; unit `fe-platform/packages/session/src/return-url.test.ts` `redirectToLogin falls back past 2048`
 
 #### Scenario: Cart page guard covers update and remove
 - **WHEN** an anonymous visitor requests `/cart`

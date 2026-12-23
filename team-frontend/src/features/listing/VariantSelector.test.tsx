@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(search),
 }));
 vi.mock("@/features/cart/actions", () => ({ addToCartAction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 function v(over: Partial<ViewVariant>): ViewVariant {
   return {

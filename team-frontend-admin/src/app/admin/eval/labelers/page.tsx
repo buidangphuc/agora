@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { CreateLabelerForm } from "@/features/eval/CreateLabelerForm";
 import { isAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

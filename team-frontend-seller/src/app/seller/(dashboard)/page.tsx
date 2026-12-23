@@ -1,4 +1,3 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { GettingStartedCard } from "@/features/seller/GettingStartedCard";
 import { KpiRow } from "@/features/seller/KpiRow";
 import { LinkButton } from "@/features/seller/LinkButton";
@@ -21,6 +20,7 @@ import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { ListingStatus } from "@fe-platform/contract/platform/listing/v1/listing_pb";
 import { OrderStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Suspense } from "react";
 

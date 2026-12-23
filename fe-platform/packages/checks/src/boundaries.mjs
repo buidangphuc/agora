@@ -101,7 +101,7 @@ export function viewAllows(spec) {
 const DOMAIN_FORBIDDEN = [
   /^react(?:-dom)?(?:\/|$)/,
   /^next(?:\/|$)/,
-  /^@fe-platform\/(?:ui|session)(?:\/|$)/,
+  /^@fe-platform\/(?:ui|session|analytics)(?:\/|$)/,
   /^server-only$/,
   /(?:^|\/)(?:lib|app|components)(?:\/|$)/,
 ];
@@ -168,6 +168,7 @@ export function scanImports(file, text) {
     if (
       isClient &&
       (spec === "@fe-platform/gateway-server" ||
+        spec === "@fe-platform/session/guest-guard" ||
         spec === "server-only" ||
         /(^|\/)lib\/session$/.test(spec))
     ) {

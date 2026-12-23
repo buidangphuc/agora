@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setupUser } from "@/test/user";
-import type { AuthState } from "./actions";
+import type { CredentialState } from "@fe-platform/session/credentials";
 
 // Drive the forms through controllable stand-ins for the form-action hooks.
 const mocked = vi.hoisted(() => ({
@@ -18,7 +18,7 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
-  useActionState: (_action: unknown, _initial: AuthState) => [
+  useActionState: (_action: unknown, _initial: CredentialState) => [
     mocked.state,
     mocked.action,
   ],

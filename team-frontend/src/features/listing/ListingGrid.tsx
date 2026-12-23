@@ -1,7 +1,7 @@
 "use client";
 
-import { randomId } from "@/lib/analytics/dispatcher";
 import type { ViewListing } from "@/lib/gateway/listings";
+import { randomId } from "@fe-platform/analytics/dispatcher";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
 import { useState } from "react";

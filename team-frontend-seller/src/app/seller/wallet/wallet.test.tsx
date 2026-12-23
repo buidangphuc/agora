@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getWalletBalance, listLedgerEntries } from "@/lib/gateway/payment";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import SellerWalletPage from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
   }),

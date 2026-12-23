@@ -1,7 +1,7 @@
-import { trackEcommerce } from "@/lib/analytics";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { setupUser } from "@/test/user";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/checkout",
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 function group(
   sellerId: string,

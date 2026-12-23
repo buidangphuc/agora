@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import { type ViewDispute, createDispute } from "@/lib/gateway/disputes";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 const CREATE_ERRORS = {
   failed_precondition: "Yêu cầu trả hàng này chưa thể khiếu nại.",

@@ -14,12 +14,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "biome check . && tsc --noEmit && node scripts/check-tokens.mjs && fe-checks boundaries && vitest run"
+    "check": "biome check . && tsc --noEmit && fe-checks tokens && fe-checks boundaries && vitest run"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^1.10.0",
     "@connectrpc/connect": "^1.6.1",
     "@connectrpc/connect-node": "^1.6.1",
+    "@fe-platform/analytics": "*",
     "@fe-platform/contract": "*",
     "@fe-platform/gateway-server": "*",
     "@fe-platform/session": "*",

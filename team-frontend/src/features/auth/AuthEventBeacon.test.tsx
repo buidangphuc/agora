@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { trackEcommerce } = vi.hoisted(() => ({ trackEcommerce: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce }));
 
 const nav = vi.hoisted(() => ({ pathname: "/login" }));
 vi.mock("next/navigation", () => ({

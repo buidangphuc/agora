@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { loginPath } from "@/features/auth/domain/returnUrlShared";
 import { addBundleToCartAction } from "@/features/cart/actions";
+import { loginPath } from "@fe-platform/session/return-url";
 
 export function AddBundleButton({
   bundleId,

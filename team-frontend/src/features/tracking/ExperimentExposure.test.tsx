@@ -5,10 +5,12 @@ const { enqueue, enqueueBatch } = vi.hoisted(() => ({
   enqueue: vi.fn(),
   enqueueBatch: vi.fn(),
 }));
-vi.mock("@/lib/analytics/queue", () => ({
+vi.mock("@fe-platform/analytics/queue", () => ({
   beaconQueue: { enqueue, enqueueBatch },
 }));
-vi.mock("@/lib/analytics/dataLayer", () => ({ pushDataLayer: vi.fn() }));
+vi.mock("@fe-platform/analytics/data-layer", () => ({
+  pushDataLayer: vi.fn(),
+}));
 
 import { ExperimentExposure } from "./ExperimentExposure";
 

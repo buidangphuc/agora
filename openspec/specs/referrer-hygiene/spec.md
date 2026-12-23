@@ -125,22 +125,22 @@ When a guest is redirected to login from a path equal to `/admin` or beneath `/a
 #### Scenario: Referrer hygiene: buildReturnPath drops admin searchParams
 - **WHEN** `buildReturnPath("/admin/audit", { target_id: "u-1", actor_id: ["a", "b"] })` is called
 - **THEN** it returns `/admin/audit`
-- **VERIFIED BY**: `team-frontend/src/features/auth/guardPath.test.ts` `admin returnUrl is path only`
+- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `admin returnUrl is path only`
 
 #### Scenario: Referrer hygiene: header-based guard drops the admin query
 - **WHEN** the `x-pathname` header is `/admin/cases?status=open` and a param-less guard runs
 - **THEN** `redirectToLogin` is called with `/admin/cases`
-- **VERIFIED BY**: `guardPath.test.ts` `header guard strips admin query`
+- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `header guard strips admin query`
 
 #### Scenario: Referrer hygiene: non-admin guard still preserves the query
 - **WHEN** `buildReturnPath("/chat", { thread: "t1", tag: ["a", "b"] })` is called
 - **THEN** it returns `/chat?thread=t1&tag=a&tag=b`
-- **VERIFIED BY**: `guardPath.test.ts` `non-admin query preserved` (existing behaviour, e2e `guard preserves query` in `frontend-login-return`)
+- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `non-admin query preserved` (existing behaviour, e2e `guard preserves query` in `frontend-login-return`)
 
 #### Scenario: Referrer hygiene: look-alike admin prefix keeps its query
 - **WHEN** `buildReturnPath("/administrator", { q: "1" })` is called
 - **THEN** it returns `/administrator?q=1`
-- **VERIFIED BY**: `guardPath.test.ts` `admin match is segment exact`
+- **VERIFIED BY**: `fe-platform/packages/session/src/guest-guard.test.ts` `admin match is segment exact`
 
 #### Scenario: Referrer hygiene: signed-in non-admin still sees the 403 view
 - **WHEN** a signed-in buyer opens `/admin/users?query=x`

@@ -3,7 +3,7 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { type FormEvent, useState } from "react";
 
-import { trackEcommerce } from "@/lib/analytics";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";

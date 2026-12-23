@@ -2,8 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { trackEcommerce } from "@/lib/analytics";
 import { trackAiInteraction } from "@/lib/analytics/ai";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { AssistantChat } from "./AssistantChat";
 import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
 
@@ -12,7 +12,7 @@ vi.mock("./actions", () => ({
   recordAssistantFeedbackAction: vi.fn(),
 }));
 vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 vi.mock("next/link", () => ({
   default: ({
     href,

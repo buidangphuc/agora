@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import {
   type ModerationDecisionName,
   moderateListing,
 } from "@/lib/gateway/moderation";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type ModerateListingActionResult =
   | { ok: true; message: string }

@@ -70,6 +70,22 @@ describe("import detection", () => {
   });
 });
 
+describe("domain rule on the shared packages", () => {
+  it.each([
+    "@fe-platform/ui",
+    "@fe-platform/session/return-url",
+    "@fe-platform/analytics",
+    "@fe-platform/analytics/consent",
+  ])("flags %s", (spec) => {
+    expect(
+      scanImports(
+        "src/features/cart/domain/x.ts",
+        `import { x } from "${spec}";`,
+      ),
+    ).toEqual([{ line: 1, rule: "domain-imports-framework", spec }]);
+  });
+});
+
 describe("comments around imports", () => {
   const domain = "team-frontend/src/features/order/domain/total.ts";
 
@@ -95,6 +111,17 @@ describe("comments around imports", () => {
     expect(
       scanImports("templates/app/app/x.tsx", text).map((h) => h.rule),
     ).toEqual(["client-imports-server-only"]);
+  });
+
+  it("keeps the guest guard out of client components, not the return URL", () => {
+    const text = [
+      '"use client";',
+      'import { loginPath } from "@fe-platform/session/return-url";',
+      'import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";',
+    ].join("\n");
+    expect(
+      scanImports("src/features/x.tsx", text).map((h) => [h.line, h.rule]),
+    ).toEqual([[3, "client-imports-server-only"]]);
   });
 
   it("does not let a stray apostrophe in JSX text hide a later import", () => {

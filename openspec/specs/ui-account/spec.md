@@ -298,7 +298,7 @@ unread badges.
 
 #### Scenario: Token lint is clean
 
-- **WHEN** `scripts/check-tokens.mjs` runs on the files of this change
+- **WHEN** `fe-checks tokens` runs on the files of this change
 - **THEN** it reports 0 violations
 
 ### Requirement: Responsive layout at mobile and desktop

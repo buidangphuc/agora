@@ -1,4 +1,3 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { CartGroups } from "@/features/cart/CartGroups";
 import { CartSelection } from "@/features/cart/CartSelection";
 import { ClearCartButton } from "@/features/cart/ClearCartButton";
@@ -9,6 +8,7 @@ import { isCheckoutEnabled } from "@/lib/flags";
 import { getCartWithShopNames } from "@/lib/gateway/cart";
 import { listVouchers, previewVoucher } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Breadcrumb } from "@fe-platform/ui/adapters/Breadcrumb";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Empty } from "@fe-platform/ui/adapters/Empty";

@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getPrincipal } from "@/lib/gateway/session";
 import { type UserStatusName, setUserStatus } from "@/lib/gateway/users";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type UserStatusActionResult =
   | { ok: true; message: string }

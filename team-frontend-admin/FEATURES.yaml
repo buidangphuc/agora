@@ -2708,7 +2708,7 @@ features:
       - "Then it returns `/admin/audit`"
     tags: [auth, referrer-hygiene, privacy, unit]
     status: not-testable
-    notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `team-frontend-admin/src/features/auth/guardPath.test.ts` `admin returnUrl is path only`"
+    notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `fe-platform/packages/session/src/guest-guard.test.ts` `admin returnUrl is path only`"
 
   - id: auth.referrer-hygiene.header-based-guard-drops-the-admin-query
     title: "Referrer hygiene: header-based guard drops the admin query"
@@ -2722,7 +2722,7 @@ features:
       - "Then `redirectToLogin` is called with `/admin/cases`"
     tags: [auth, referrer-hygiene, privacy, unit]
     status: not-testable
-    notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `team-frontend-admin/src/features/auth/guardPath.test.ts` `header guard strips admin query`"
+    notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `fe-platform/packages/session/src/guest-guard.test.ts` `header guard strips admin query`"
 
   - id: auth.referrer-hygiene.look-alike-admin-prefix-keeps-its-query
     title: "Referrer hygiene: look-alike admin prefix keeps its query"
@@ -2736,7 +2736,7 @@ features:
       - "Then it returns `/administrator?q=1`"
     tags: [auth, referrer-hygiene, privacy, unit]
     status: not-testable
-    notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `team-frontend-admin/src/features/auth/guardPath.test.ts` `admin match is segment exact`"
+    notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `fe-platform/packages/session/src/guest-guard.test.ts` `admin match is segment exact`"
 
   - id: frontend.dce-buyer-escalates-a-rejected-return-in-the-browser
     title: "Buyer escalates a rejected return in the browser"

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { trackEcommerce } from "@/lib/analytics";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createShareLinkAction } from "./actions";
 

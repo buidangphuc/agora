@@ -13,18 +13,18 @@ The analytics schema SHALL map each new GA4 name to its first-party beacon type:
 - **WHEN** `ga4ToInternal` is called for each of `sign_up`, `login`, `add_to_wishlist`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `share`
 - **THEN** it returns `sign_up`, `login`, `favorite`, `follow_seller`, `referral_redeem`, `daily_check_in`, `alert_subscribe`, `share` respectively
 - **AND** `internalToGa4("favorite")` returns `add_to_wishlist`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/map.test.ts` `maps loop events`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/map.test.ts` `maps loop events`
 
 #### Scenario: Loop events: dataLayer carries the allowlisted properties
 - **WHEN** `trackEcommerce("sign_up", { properties: { method: "password", secret: "x" } })` runs with analytics consent granted
 - **THEN** `window.dataLayer` gets one entry with `event: "sign_up"` and `properties` equal to `{ method: "password" }`, and the key `secret` is absent
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dataLayer.test.ts` `passes loop properties and drops others`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.test.ts` `passes loop properties and drops others`
 
 #### Scenario: Loop events: dataLayer stays empty without consent
 - **WHEN** `trackEcommerce("add_to_wishlist", { items: [{ itemId: "L1" }] })` runs without analytics consent
 - **THEN** `window.dataLayer` contains no `add_to_wishlist` entry
 - **AND** the beacon queue still receives one beacon of type `favorite` with `listingId` `L1`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dataLayer.privacy.test.ts` `loop events respect consent`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.privacy.test.ts` `loop events respect consent`
 
 ### Requirement: Sign-up and login are reported once, after success, via a one-shot cookie
 

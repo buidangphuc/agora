@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
 import { PlansView } from "@/features/admin/PlansView";
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { listPlans } from "@/lib/gateway/campaigns";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getPrincipal = vi.hoisted(() => vi.fn());
 const redirectGuest = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLoginFromHeader: redirectGuest,
 }));
 vi.mock("@/features/auth/actions", () => ({ logoutAction: vi.fn() }));

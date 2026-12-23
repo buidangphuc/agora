@@ -1,6 +1,6 @@
-import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucherQuote } from "@/lib/gateway/orders";
 import { setupUser } from "@/test/user";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -35,7 +35,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("step=confirm&addr=a1"),
 }));
 vi.mock("./actions", () => ({ checkoutAction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 type Res = Awaited<ReturnType<typeof checkoutAction>>;
 

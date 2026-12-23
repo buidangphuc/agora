@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 
-import { trackEcommerce } from "@/lib/analytics";
 import type { ViewLoyalty } from "@/lib/gateway/engagement";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { checkInAction } from "./actions";
 

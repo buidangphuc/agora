@@ -10,7 +10,6 @@ import { createConnectTransport } from "@connectrpc/connect-node";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { loginPath } from "@/features/auth/domain/returnUrlShared";
 import { getToken } from "@/lib/gateway/session";
 import {
   accessCookieOptions,
@@ -24,6 +23,7 @@ import {
 import { ConsentPurpose } from "@fe-platform/contract/platform/identity/v1/identity_pb";
 import { authInterceptor } from "@fe-platform/gateway-server";
 import { gatewayConfig } from "@fe-platform/gateway-server";
+import { loginPath } from "@fe-platform/session/return-url";
 
 const ONBOARDING_PATH = "/seller/new";
 const GENERIC_ERROR = "failed";

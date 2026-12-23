@@ -4,7 +4,7 @@ import {
   subscribeAlertAction,
   unsubscribeAlertAction,
 } from "@/features/notification/actions";
-import { trackEcommerce } from "@/lib/analytics";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { AlertType } from "@fe-platform/contract/platform/notification/v1/notification_pb";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { useState, useTransition } from "react";

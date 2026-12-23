@@ -17,7 +17,7 @@ strategy is a one-line edit in `services/<svc>.yaml`.
 3. Commit the image bump together with the line `strategy: { type: Recreate }` in
    `services/<svc>.yaml` (a guard against a stray old pod coming back, for example from
    an HPA) and run one manual `argocd app sync <svc>`. The PreSync Job `<svc>-migrate` runs
-   first (requeues parked outbox rows), then the new pods start.
+   first, then the new pods start.
 4. Re-enable auto-sync and `selfHeal` (`argocd app set <svc> --sync-policy automated
    --self-heal`), after a follow-up commit removes the `strategy` line.
 

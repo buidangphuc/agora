@@ -14,12 +14,12 @@ import {
   parseCasesParams,
   parseKycStatus,
 } from "@/features/admin/domain/casesParams";
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getDispute, listDisputes } from "@/lib/gateway/disputes";
 import { listKycSubmissions } from "@/lib/gateway/kyc";
 import { listModerationQueue } from "@/lib/gateway/moderation";
 import { listReports } from "@/lib/gateway/reports";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Result } from "@fe-platform/ui/adapters/Result";
 
 export const metadata: Metadata = {

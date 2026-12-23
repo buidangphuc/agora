@@ -1,9 +1,9 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVariant } from "@/lib/gateway/listings";
 import { setupUser } from "@/test/user";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { ToastProvider } from "@fe-platform/ui/adapters/ToastProvider";
 import { BuyBar } from "./BuyBar";
 import { type PurchaseListing, PurchaseProvider } from "./PurchaseContext";
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
 }));
 vi.mock("./actions", () => ({ addToCartAction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 function variant(over: Partial<ViewVariant>): ViewVariant {
   return {

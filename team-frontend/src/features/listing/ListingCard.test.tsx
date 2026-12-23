@@ -13,7 +13,7 @@ import {
 import type { ViewListing } from "@/lib/gateway/listings";
 
 const trackEcommerce = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/analytics", () => ({ trackEcommerce }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce }));
 vi.mock("@/features/engagement/FavoriteButton", () => ({
   FavoriteButton: () => <button type="button">fav</button>,
 }));

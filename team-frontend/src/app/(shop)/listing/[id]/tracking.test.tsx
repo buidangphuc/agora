@@ -2,7 +2,6 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addToCartAction } from "@/features/cart/actions";
-import { trackEcommerce } from "@/lib/analytics";
 import { getCategory, getListing, getStorefront } from "@/lib/gateway/listings";
 import { getActiveFlashSale } from "@/lib/gateway/promotion";
 import { getRecommendations } from "@/lib/gateway/recommendations";
@@ -13,6 +12,7 @@ import {
   listReviewsPage,
 } from "@/lib/gateway/reviews";
 import { setupUser } from "@/test/user";
+import { trackEcommerce } from "@fe-platform/analytics";
 import ProductDetailPage from "./page";
 import {
   makeListing,
@@ -56,7 +56,7 @@ vi.mock("@/lib/gateway/recommendations", () => ({
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn(() => null) }));
 vi.mock("@/features/cart/actions", () => ({ addToCartAction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 // Not under test here: their own client behaviour, and the async children that
 // stream in their own Suspense boundaries.

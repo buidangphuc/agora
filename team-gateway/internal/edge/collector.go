@@ -26,7 +26,7 @@ const maxBeaconBytes = 64 * 1024
 // maxBatchItems caps the number of events sent in a single batched array.
 const maxBatchItems = 100
 
-// trackBeacon is the browser beacon shape (see team-frontend/src/lib/analytics/schema.ts).
+// trackBeacon is the browser beacon shape (see fe-platform/packages/analytics/src/schema.ts).
 // It carries behavioral context ONLY — never authenticated identity, which the
 // edge attaches via the envelope principal (contract forbids PII in payload).
 type trackBeacon struct {

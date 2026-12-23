@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: h.refresh, push: vi.fn() }),
 }));
 
-import { serializeConsent } from "@/lib/consent/consent";
+import { serializeConsent } from "@fe-platform/analytics/consent";
 import { ConsentForm } from "./ConsentForm";
 import { ConsentHistory } from "./ConsentHistory";
 

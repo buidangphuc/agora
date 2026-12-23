@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getKycDocumentUrl, reviewKyc } from "@/lib/gateway/kyc";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { isKycReasonCode } from "./domain/kycReasons";
 

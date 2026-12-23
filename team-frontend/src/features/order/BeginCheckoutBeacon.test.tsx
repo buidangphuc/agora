@@ -1,11 +1,11 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { trackEcommerce } from "@/lib/analytics";
+import { trackEcommerce } from "@fe-platform/analytics";
 
 import { BeginCheckoutBeacon } from "./BeginCheckoutBeacon";
 
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 const items = [
   { itemId: "l1", itemName: "Áo", price: 100, quantity: 2, index: 1 },

@@ -4,9 +4,9 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { formatTime } from "@/domain/dateTime";
-import { trackEcommerce } from "@/lib/analytics";
 import { type AiProvenance, trackAiInteraction } from "@/lib/analytics/ai";
-import { readConsent } from "@/lib/consent/consent";
+import { trackEcommerce } from "@fe-platform/analytics";
+import { readConsent } from "@fe-platform/analytics/consent";
 import { AssistantChatView, type ChatMessage } from "./AssistantChatView";
 import { askAssistantAction, recordAssistantFeedbackAction } from "./actions";
 
