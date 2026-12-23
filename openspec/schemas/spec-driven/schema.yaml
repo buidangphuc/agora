@@ -105,7 +105,7 @@ artifacts:
         Keep one observable outcome per scenario. Include error and permission
         scenarios, and measurable outcomes (numbers, status codes). Do NOT split or
         merge scenarios to fit EARS: each `#### Scenario:` stays 1:1 with a
-        FEATURES.yaml `acceptance` line and a platform-e2e `.feature` scenario.
+        FEATURES.yaml `acceptance` line and a e2e `.feature` scenario.
       - Do not put NFR / data classification / threat model in delta specs; they
         belong in proposal.md (or design.md).
       - **CRITICAL**: Scenarios MUST use exactly 4 hashtags (`####`). Using 3 hashtags or bullets will fail silently.

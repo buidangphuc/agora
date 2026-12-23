@@ -46,14 +46,14 @@ page SHALL show the error and the return's status as the gateway reports it.
 - **WHEN** the seller clicks `Từ chối` on a `PENDING` return
 - **THEN** the return reads `Đã từ chối` with no action left
 - **AND** the payment's refunded amount is unchanged
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestUpdateReturnStatusRejectedStaysTerminal`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestUpdateReturnStatusRejectedStaysTerminal`
 
 #### Scenario: A COD return shows that its refund is handled outside the system
 
 - **WHEN** the seller opens the returns tab of a cash-on-delivery order, never paid online, whose return is `APPROVED`
 - **THEN** the return reads `Đã duyệt` with the message `Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý
   ngoài hệ thống.` and offers `Từ chối` but no `Hoàn tiền`
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/[id]/page.test.tsx` `shows an approved COD return as handled outside the system, without a refund button`, `team-frontend-seller/src/features/seller/SellerReturns.test.tsx` `shows the COD message and no Hoàn tiền for an unpaid-online order`
+- **VERIFIED BY**: `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `shows an approved COD return as handled outside the system, without a refund button`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows the COD message and no Hoàn tiền for an unpaid-online order`
 
 #### Scenario: Refunding a return that is no longer approved shows the error
 
@@ -61,7 +61,7 @@ page SHALL show the error and the return's status as the gateway reports it.
   meanwhile, and the seller clicks `Hoàn tiền` and confirms
 - **THEN** the page shows an error
 - **AND** after a reload the return reads `Đã từ chối`, with no refund on the payment
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 ### Requirement: The seller sees the refund the payment actually applied
 
@@ -78,11 +78,11 @@ returns and their actions. In that case each `REFUNDED` return SHALL read `Đang
 
 #### Scenario: A refunded return shows processing until the payment applies it
 
-- **WHEN** `team-payment` is stopped and the seller refunds an approved return of 200000 on a credited paid order of
+- **WHEN** `payment` is stopped and the seller refunds an approved return of 200000 on a credited paid order of
   500000 from the returns tab
 - **THEN** the return reads `Đã hoàn tiền` and `Đang xử lý hoàn tiền`, and the payment summary says the payment could
   not be loaded
-- **AND** after `team-payment` is started again and the page is reloaded within the settle window, the return reads
+- **AND** after `payment` is started again and the page is reloaded within the settle window, the return reads
   `Đã hoàn 200.000₫` and the payment summary reads 200.000₫ refunded of 500.000₫
 
 #### Scenario: A return refunded only in part says how much was refunded

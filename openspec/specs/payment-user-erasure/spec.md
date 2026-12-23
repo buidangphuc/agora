@@ -5,9 +5,9 @@ TBD - created by archiving change commerce-user-erasure. Update Purpose after ar
 
 ## Requirements
 
-### Requirement: team-payment masks a user's payout bank details on UserErased
+### Requirement: payment masks a user's payout bank details on UserErased
 
-On `identity.events/UserErased` team-payment SHALL, in one transaction and keyed only by the event's `user_id`,
+On `identity.events/UserErased` `payment` SHALL, in one transaction and keyed only by the event's `user_id`,
 replace `account_number` and `account_name` with "Đã xóa" on every payout request whose `seller_id` is the user,
 whatever its status. It SHALL keep payout ids, `bank_code`, amounts, statuses, the wallet ledger and payment
 transactions. It SHALL consume with its own consumer group and DLQ `identity.events.payment.dlq`, SHALL be
@@ -27,28 +27,28 @@ idempotent by user id, and SHALL ignore every other event type on the topic.
 - **GIVEN** a `UserErased` event for S was consumed
 - **WHEN** the same event, and then a second event with a new event id for S, are consumed
 - **THEN** both complete without error, no row differs from after the first handling, and the DLQ stays empty
-- **VERIFIED BY**: `team-payment/internal/events/user_erasure_test.go` `TestErasureConsumerRedeliveryChangesNothing`, `team-payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
+- **VERIFIED BY**: `contexts/payment/payment/internal/events/user_erasure_test.go` `TestErasureConsumerRedeliveryChangesNothing`, `contexts/payment/payment/internal/store/payout_erasure_test.go` `TestEraseSellerPayouts`
 
 #### Scenario: PER-4 A user without payouts is a no-op
 - **WHEN** a `UserErased` event for a buyer with payment transactions but no payout requests is consumed
 - **THEN** the handler completes OK and no payment transaction or ledger row changes
-- **VERIFIED BY**: team-payment/internal/store TestEraseSellerPayouts
+- **VERIFIED BY**: contexts/payment/payment/internal/store TestEraseSellerPayouts
 
 #### Scenario: PER-5 A malformed event is parked, not applied
 - **WHEN** a `UserErased` event with an empty `user_id`, or an envelope that does not decode, is consumed
 - **THEN** no row changes and the record is written to `identity.events.payment.dlq`
-- **VERIFIED BY**: team-payment/internal/app TestErasureConsumerParksMalformed
+- **VERIFIED BY**: contexts/payment/payment/internal/app TestErasureConsumerParksMalformed
 
 #### Scenario: PER-6 A store error is retried and leaves no partial erasure
 - **GIVEN** the payment database fails during the update
 - **WHEN** a `UserErased` event for S is consumed
 - **THEN** no payout request is masked until the database recovers, the record is retried, and afterwards all of S's payout requests are masked and the DLQ is empty
-- **VERIFIED BY**: team-payment/internal/store TestEraseSellerPayoutsRollsBack
+- **VERIFIED BY**: contexts/payment/payment/internal/store TestEraseSellerPayoutsRollsBack
 
 #### Scenario: PER-7 Other identity events are ignored
 - **WHEN** a `UserRegistered` or `UserStatusChanged` event for S is consumed
 - **THEN** no payout request changes
-- **VERIFIED BY**: team-payment/internal/app TestErasureConsumerIgnoresOtherEvents
+- **VERIFIED BY**: contexts/payment/payment/internal/app TestErasureConsumerIgnoresOtherEvents
 
 #### Scenario: PER-8 Payout history shows the mask
 - **GIVEN** S's data was erased

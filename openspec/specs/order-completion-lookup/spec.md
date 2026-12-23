@@ -54,13 +54,13 @@ one order in status `ORDER_STATUS_COMPLETED`, whoever completed it (`completed_b
 
 - **WHEN** the store query fails during `HasCompletedOrder`
 - **THEN** the system SHALL fail with `INTERNAL` or `UNAVAILABLE` and no `has_completed` value
-- **VERIFIED BY**: `team-order/internal/rpc` `TestQ7HasCompletedOrder_StoreFailureIsNotReportedAsFalse`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc` `TestQ7HasCompletedOrder_StoreFailureIsNotReportedAsFalse`
 
 #### Scenario: Logs carry no buyer id in any form
 
 - **WHEN** the RPC runs for buyer A, on success and on failure
 - **THEN** the system SHALL write no log line containing A's raw id or any fingerprint of it
-- **VERIFIED BY**: `team-order/internal/rpc` `TestQ7HasCompletedOrder_LogsCarryNoBuyerIDInAnyForm`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc` `TestQ7HasCompletedOrder_LogsCarryNoBuyerIDInAnyForm`
 
 ### Requirement: HasCompletedOrder is restricted to SERVICE principals with order.read
 
@@ -87,11 +87,11 @@ Unlike `canViewOrder`, the `order.admin` scope does not grant access here.
 - **WHEN** the call carries no principal
 - **THEN** the system SHALL fail with `UNAUTHENTICATED`
 
-### Requirement: HasCompletedOrder is not routed at team-gateway
+### Requirement: HasCompletedOrder is not routed at gateway
 
-team-gateway SHALL NOT forward `OrderService.HasCompletedOrder` to team-order.
+`gateway` SHALL NOT forward `OrderService.HasCompletedOrder` to `order`.
 
 #### Scenario: Not routed at the gateway
 
-- **WHEN** any caller, an admin included, POSTs `/platform.order.v1.OrderService/HasCompletedOrder` to team-gateway
-- **THEN** the gateway SHALL answer 501 unimplemented with team-order receiving 0 calls
+- **WHEN** any caller, an admin included, POSTs `/platform.order.v1.OrderService/HasCompletedOrder` to `gateway`
+- **THEN** the gateway SHALL answer 501 unimplemented with `order` receiving 0 calls

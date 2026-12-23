@@ -1,0 +1,27 @@
+all:
+  refused outside local and test: [GRPC_REFLECTION_ENABLED]
+ai:
+  the cluster runs the code default: [ENVIRONMENT]
+  recommendation experiments are off in the cluster: [RECS_FLIPT_URL, RECS_EXPERIMENT_SALT]
+  RAG is off in the cluster:
+    - RAG_ENABLED
+    - RAG_QDRANT_URL
+    - RAG_QDRANT_COLLECTION
+    - RAG_EMBED_SERVER_URL
+    - RAG_EMBED_DIM
+gateway:
+  origins of the compose ports: [CORS_ORIGINS]
+  raised for local e2e: [RATE_LIMIT_RPS, RATE_LIMIT_BURST, TRACK_RATE_LIMIT_RPS, TRACK_RATE_LIMIT_BURST]
+  set by the staging overlay only:
+    - OTEL_ENABLED
+    - OTEL_EXPORTER_OTLP_ENDPOINT
+    - OTEL_SERVICE_NAME
+    - OTEL_METRIC_EXPORT_INTERVAL
+identity:
+  the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
+payment:
+  mock payment provider: [MOCK_DATA]
+verification:
+  MinIO has no ingress in the cluster: [STORAGE_PUBLIC_ENDPOINT]
+buyer:
+  the cluster runs the code default: [FEATURE_FLAGS_ENABLED]

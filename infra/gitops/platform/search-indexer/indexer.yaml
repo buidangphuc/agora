@@ -1,0 +1,43 @@
+# search CQRS indexer (cmd/indexer) — separate consumer binary that reads
+# listing.events from Redpanda and indexes into OpenSearch. Reuses search-env
+# (Vault bag: KAFKA_BROKERS, OPENSEARCH_URL, ...). No Service: the gRPC port serves only the health probes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: search-indexer
+  namespace: marketplace
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: search-indexer }
+  template:
+    metadata:
+      labels: { app: search-indexer }
+    spec:
+      containers:
+        - name: indexer
+          image: localhost:5001/agora-search-indexer
+          command: ["/indexer"]   # cmd/indexer ships in the search image beside /server
+          envFrom:
+            - secretRef: { name: search-env }
+          env:
+            - { name: ENV, value: "local" }
+            - { name: GRPC_PORT, value: "50052" }
+            - { name: KAFKA_LISTING_TOPIC, value: "listing.events" }
+            - { name: KAFKA_CONSUMER_GROUP, value: "search.indexer" }
+            - { name: IDENTITY_EVENTS_TOPIC, value: "identity.events" }
+            - { name: KAFKA_ERASURE_CONSUMER_GROUP, value: "search.erasure" }
+            # Index-time embedding via modelserve (fail-open to vector_pending).
+            - { name: MODEL_SERVER_URL, value: "http://modelserve.marketplace.svc:8100" }
+            # Tag classification (AIService.ClassifyTags, scope ai.classify); fail-open to tags_pending.
+            - { name: UPSTREAM_AI_ADDR, value: "ai:50060" }
+          ports:
+            - { name: grpc, containerPort: 50052 }
+          readinessProbe:
+            grpc: { port: 50052 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            grpc: { port: 50052, service: liveness }
+            initialDelaySeconds: 5
+            periodSeconds: 5

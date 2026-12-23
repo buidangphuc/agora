@@ -1,24 +1,24 @@
 # model-serving Specification
 
 ## Purpose
-Defines platform-modelserve, the internal ML serving router: the embedding contract team-ai and team-search call, the Redis embedding cache keyed by model version and input, pass-through proxying for reranking and generation, queue-depth backpressure, and its GitOps deployment and network isolation.
+Defines modelserve, the internal ML serving router: the embedding contract ai and `search` call, the Redis embedding cache keyed by model version and input, pass-through proxying for reranking and generation, queue-depth backpressure, and its GitOps deployment and network isolation.
 
 ## Requirements
 
-### Requirement: Model server implements team-ai embedding contract
+### Requirement: Model server implements ai embedding contract
 
-The system SHALL provide an HTTP router endpoint on `:8100` that accepts `POST` requests with body `{"texts": ["text1", "text2"]}` (or OpenAI-compatible payload `{"input": ["..."]}`) and returns vectors formatted as `{"embeddings": [[...], [...]]}` (or OpenAI-shaped `{"data": [{"embedding": [...]}]}`). The output SHALL conform strictly to `team-ai`'s `_extract_vectors` validation.
+The system SHALL provide an HTTP router endpoint on `:8100` that accepts `POST` requests with body `{"texts": ["text1", "text2"]}` (or OpenAI-compatible payload `{"input": ["..."]}`) and returns vectors formatted as `{"embeddings": [[...], [...]]}` (or OpenAI-shaped `{"data": [{"embedding": [...]}]}`). The output SHALL conform strictly to `ai`'s `_extract_vectors` validation.
 
-#### Scenario: Router serves embeddings conforming to team-ai parser
+#### Scenario: Router serves embeddings conforming to ai parser
 
-- **WHEN** `team-ai` sends `POST /embed` with `{"texts": ["apple", "banana"]}`
+- **WHEN** `ai` sends `POST /embed` with `{"texts": ["apple", "banana"]}`
 - **THEN** the router returns HTTP 200 with `{"embeddings": [[...], [...]]}` where each embedding has the expected dimension (e.g. 384 or 768) and passes `_extract_vectors` validation without error
 
 #### Scenario: Router accepts OpenAI format embeddings request
 
 - **WHEN** a client sends `POST /v1/embeddings` with `{"input": ["hello world"]}`
 - **THEN** the router returns HTTP 200 with valid embedding vectors
-- **VERIFIED BY**: `platform-modelserve/tests/test_contract_conformance.py` `test_v1_embeddings_conformance_openai_shape`
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_contract_conformance.py` `test_v1_embeddings_conformance_openai_shape`
 
 ### Requirement: Redis vector caching by model version and input hash
 
@@ -28,13 +28,13 @@ The model server router SHALL check Redis for cached vectors keyed by `hash(mode
 
 - **WHEN** an embedding request is made for a text whose vector is already cached in Redis under the active `model_version`
 - **THEN** the router returns the cached vector immediately without contacting the TEI backend
-- **VERIFIED BY**: `platform-modelserve/tests/test_router.py` `test_cache_hit_does_not_call_the_upstream_again`
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_router.py` `test_cache_hit_does_not_call_the_upstream_again`
 
 #### Scenario: Multi-text embedding splits cache hits and misses
 
 - **WHEN** an embedding request contains a mix of cached and uncached texts
 - **THEN** the router fetches cached vectors from Redis, forwards only the uncached subset to TEI, populates Redis with newly computed vectors, and returns all vectors in the original request order
-- **VERIFIED BY**: `platform-modelserve/tests/test_router.py` `test_only_cache_misses_go_upstream_and_vectors_keep_request_order`
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_router.py` `test_only_cache_misses_go_upstream_and_vectors_keep_request_order`
 
 ### Requirement: Upstream proxying for reranking and text generation
 
@@ -44,13 +44,13 @@ The model server router SHALL proxy rerank requests (`POST /rerank`) to Hugging 
 
 - **WHEN** a client posts `{"query": "shoes", "texts": ["red sneakers", "blue jacket"]}` to `POST /rerank`
 - **THEN** the router forwards the payload to the TEI rerank upstream and returns the ranked results
-- **VERIFIED BY**: `platform-modelserve/tests/test_router.py` `test_rerank_is_proxied_unchanged_in_both_directions`
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_router.py` `test_rerank_is_proxied_unchanged_in_both_directions`
 
 #### Scenario: Router proxies chat completions to vLLM
 
 - **WHEN** a client posts an OpenAI-compatible chat completion payload to `POST /v1/chat/completions`
 - **THEN** the router proxies the request to vLLM and returns the completion response
-- **VERIFIED BY**: `platform-modelserve/tests/test_router.py` `test_chat_completion_is_proxied_unchanged_in_both_directions`
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_router.py` `test_chat_completion_is_proxied_unchanged_in_both_directions`
 
 ### Requirement: Admission control and queue depth backpressure
 
@@ -60,14 +60,14 @@ The model server router SHALL track pending in-flight requests and enforce a max
 
 - **WHEN** the number of concurrent in-flight requests exceeds `MAX_QUEUE_DEPTH`
 - **THEN** incoming requests receive HTTP status 429 with a `Retry-After` header to shed load and trigger downstream failover / retry
-- **VERIFIED BY**: `platform-modelserve/tests/test_router.py` `test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish`
+- **VERIFIED BY**: `contexts/ai/modelserve/tests/test_router.py` `test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish`
 
 ### Requirement: GitOps deployment and network isolation
 
-The platform model serving capability SHALL be deployable via GitOps manifests in `platform-gitops` with separate Deployments per role (router, embed, rerank, vLLM), explicit resource limits / node affinities, and a Kubernetes NetworkPolicy ensuring only the model-consuming platform services (`team-ai`, and `team-search` for query/index-time embedding and reranking) and prometheus can access the router port `:8100`.
+The platform model serving capability SHALL be deployable via GitOps manifests in `gitops` with separate Deployments per role (router, embed, rerank, vLLM), explicit resource limits / node affinities, and a Kubernetes NetworkPolicy ensuring only the model-consuming platform services (`ai`, and `search` for query/index-time embedding and reranking) and prometheus can access the router port `:8100`.
 
-#### Scenario: NetworkPolicy admits only team-ai, team-search and prometheus
+#### Scenario: NetworkPolicy admits only ai, search and prometheus
 
-- **WHEN** network traffic targets port `:8100` of `platform-modelserve` in Kubernetes
-- **THEN** only pods labeled `app: team-ai`, `app: team-search` or `app: team-search-indexer` (or internal prometheus scrapers) are permitted ingress
-- **VERIFIED BY**: `platform-gitops/tests/test_modelserve_manifests.py` `test_network_policy_admits_only_its_clients_and_prometheus`
+- **WHEN** network traffic targets port `:8100` of `modelserve` in Kubernetes
+- **THEN** only pods labeled `app: ai`, `app: search` or `app: search-indexer` (or internal prometheus scrapers) are permitted ingress
+- **VERIFIED BY**: `infra/gitops/tests/test_modelserve_manifests.py` `test_network_policy_admits_only_its_clients_and_prometheus`

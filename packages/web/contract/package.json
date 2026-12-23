@@ -1,0 +1,31 @@
+{
+  "name": "@fe-platform/contract",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./action-result": "./src/action-result.ts",
+    "./date-time": "./src/date-time.ts",
+    "./errors": "./src/errors.ts",
+    "./order-errors": "./src/order-errors.ts",
+    "./views/*": "./src/views/*.ts",
+    "./platform/*": "./src/generated/platform/*.ts"
+  },
+  "scripts": {
+    "proto": "buf generate",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^1.10.0",
+    "@connectrpc/connect": "^1.6.1"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.47.2",
+    "@bufbuild/protoc-gen-es": "^1.10.0",
+    "@connectrpc/protoc-gen-connect-es": "^1.6.1",
+    "@fe-platform/checks": "*"
+  },
+  "license": "UNLICENSED"
+}

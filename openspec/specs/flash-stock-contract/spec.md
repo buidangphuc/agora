@@ -7,12 +7,12 @@ FlashSaleService proto contract for service-only flash stock hold RPCs and their
 
 ### Requirement: FlashSaleService exposes service-only stock hold RPCs
 
-`FlashSaleService` in `platform/promotion/v1/promotion.proto` SHALL gain `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` with request/response messages `ReserveFlashSaleStockRequest {reservation_id=1, campaign_id=2, listing_id=3, variant_id=4, quantity=5 (int64), expected_sale_price=6 (int64)}`, `ReserveFlashSaleStockResponse {reserved=1 (bool), reason=2}`, `CommitFlashSaleStockRequest {reservation_id=1}`, `CommitFlashSaleStockResponse {committed=1}`, `ReleaseFlashSaleStockRequest {reservation_id=1}`, `ReleaseFlashSaleStockResponse {released=1}`. Existing RPCs and messages SHALL NOT change. The RPC comments SHALL state that the RPCs are service-only (team-order's service principal with scope `promotion.reserve`, not routed through the gateway), idempotent, and describe the hold lifecycle: an uncommitted hold expires 15 minutes after reserve, Commit is called in checkout Phase B, and Release also returns committed units (`stock_sold -= quantity`).
+`FlashSaleService` in `platform/promotion/v1/promotion.proto` SHALL gain `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` with request/response messages `ReserveFlashSaleStockRequest {reservation_id=1, campaign_id=2, listing_id=3, variant_id=4, quantity=5 (int64), expected_sale_price=6 (int64)}`, `ReserveFlashSaleStockResponse {reserved=1 (bool), reason=2}`, `CommitFlashSaleStockRequest {reservation_id=1}`, `CommitFlashSaleStockResponse {committed=1}`, `ReleaseFlashSaleStockRequest {reservation_id=1}`, `ReleaseFlashSaleStockResponse {released=1}`. Existing RPCs and messages SHALL NOT change. The RPC comments SHALL state that the RPCs are service-only (`order`'s service principal with scope `promotion.reserve`, not routed through the gateway), idempotent, and describe the hold lifecycle: an uncommitted hold expires 15 minutes after reserve, Commit is called in checkout Phase B, and Release also returns committed units (`stock_sold -= quantity`).
 
 #### Scenario: Flash stock contract: Hold RPCs exist on FlashSaleService
 - **WHEN** the compiled `FlashSaleService` descriptor is inspected
 - **THEN** it lists the existing four RPCs unchanged plus `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` with the request and response types above
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/promotion/v1/flashstock_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/promotion/v1/flashstock_compat_test.go` (tasks 2.1)
 
 #### Scenario: Flash stock contract: Message fields have fixed names and numbers
 - **WHEN** the descriptor test reads the six new messages
@@ -51,7 +51,7 @@ FlashSaleService proto contract for service-only flash stock hold RPCs and their
 
 #### Scenario: Flash stock contract: Non-service callers are documented as denied
 - **WHEN** a reader opens the comments of the three new RPCs
-- **THEN** each states that a caller that is not team-order's service principal with scope `promotion.reserve` (a browser, a buyer or seller token) gets `PERMISSION_DENIED`, that a call with no principal gets `UNAUTHENTICATED`, and that no gateway route exists
+- **THEN** each states that a caller that is not `order`'s service principal with scope `promotion.reserve` (a browser, a buyer or seller token) gets `PERMISSION_DENIED`, that a call with no principal gets `UNAUTHENTICATED`, and that no gateway route exists
 - **VERIFIED BY**: comment-text assertion in `flashstock_compat_test.go` (tasks 2.1); enforcement is tested end to end in promotion-flash-stock-hold
 
 ### Requirement: Reserve refusal reasons are a closed documented set
@@ -95,38 +95,19 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 #### Scenario: Flash stock contract: Change is backward compatible
 - **WHEN** `buf breaking` against the committed base (main / the stacked base) runs on the proto
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking` (tasks 1.2)
+- **VERIFIED BY**: `make contract-breaking` (tasks 1.2)
 
 #### Scenario: Flash stock contract: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0
-- **VERIFIED BY**: `make -C platform-core lint-proto` (tasks 1.2)
+- **VERIFIED BY**: `make contract-lint` (tasks 1.2)
 
 #### Scenario: Flash stock contract: Wire-breaking edit is rejected
 - **WHEN** a mutated copy renumbers or removes any new field or RPC
 - **THEN** `buf breaking` exits non-zero on the mutated copy, and the committed descriptor test, which pins every number, fails on the same edit
-- **VERIFIED BY**: `make -C platform-core breaking` run on a mutated copy plus `flashstock_compat_test.go` (tasks 1.2, 2.1)
+- **VERIFIED BY**: `make contract-breaking` run on a mutated copy plus `flashstock_compat_test.go` (tasks 1.2, 2.1)
 
 #### Scenario: Flash stock contract: New RPCs in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
-
-### Requirement: Promotion proto copies are identical across repos
-
-The updated `promotion.proto` SHALL be copied byte-identical to `proto/platform/promotion/v1/promotion.proto` in team-promotion, team-order, team-gateway, team-analytics and team-frontend. Consumers SHALL NOT edit their copy, and each consumer slice SHALL re-run the `cmp` check before it is done.
-
-#### Scenario: Flash stock contract: Copies match the source
-- **WHEN** each of the five copies is compared with `platform-core/packages/proto/platform/promotion/v1/promotion.proto`
-- **THEN** all five comparisons report identical content (exit 0) and each copy contains the three new RPCs
-- **VERIFIED BY**: one-off slice-done `cmp` of the five copies against the source (tasks 2.3)
-
-#### Scenario: Flash stock contract: Drifted or missing copy is rejected
-- **WHEN** any consumer copy differs from the source by one byte, or the file is missing
-- **THEN** the `cmp` check exits non-zero (a missing file is a failure) and the contract slice is not done
-- **VERIFIED BY**: one-off slice-done `cmp` of the five copies against the source (tasks 2.3)
-
-#### Scenario: Flash stock contract: Consumer copies lint
-- **WHEN** `buf lint` runs in the `proto` directory of each of the five copy owners
-- **THEN** each exits 0
-- **VERIFIED BY**: `buf lint` per consumer proto directory (tasks 2.3)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)

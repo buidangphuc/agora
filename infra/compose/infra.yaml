@@ -1,0 +1,427 @@
+# Local infra — LOCAL ONLY (Phase 0). No cloud.
+# Fixed stack: Postgres per-service (owned) + Redis + Qdrant (shared).
+# On production these map to managed services; only .env values change.
+# Exception to the shared postgres: postgres-mlflow is a dedicated Postgres for
+# the MLflow model registry (MLflow owns its own schema/migrations).
+
+x-langfuse-env: &langfuse-env
+  HOSTNAME: 0.0.0.0
+  LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST: llm-fake
+  DATABASE_URL: postgresql://langfuse:langfuse@postgres-langfuse:5432/langfuse
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: clickhouse
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: redis-langfuse
+  REDIS_PORT: "6379"
+  REDIS_AUTH: langfuse-redis-local
+  NEXTAUTH_URL: http://localhost:3030
+  NEXTAUTH_SECRET: agora-langfuse-local-nextauth-secret
+  SALT: agora-langfuse-local-salt
+  ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+  TELEMETRY_ENABLED: "false"
+  LANGFUSE_MIGRATION_V4_WRITE_MODE: dual
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse-events
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minioadmin
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: minioadmin
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse-events
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: us-east-1
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minioadmin
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: minioadmin
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+
+x-langfuse-depends: &langfuse-depends
+  postgres-langfuse:
+    condition: service_healthy
+  clickhouse:
+    condition: service_healthy
+  redis-langfuse:
+    condition: service_healthy
+  minio:
+    condition: service_healthy
+  minio-init:
+    condition: service_completed_successfully
+
+services:
+  # ── SHARED INFRA — every service may connect ──────────────────────────
+  redis:
+    image: redis:7.4.11-alpine
+    ports: ["6379:6379"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    # Matches qdrant-client 1.19 (ai RAG + recs, recsys); the client
+    # rejects a server more than one minor version apart.
+    image: qdrant/qdrant:v1.19.0-unprivileged
+    ports: ["6333:6333", "6334:6334"] # 6333 http, 6334 grpc
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      # qdrant image has no curl/wget; TCP probe the http port via bash. CMD-SHELL would run
+      # /bin/sh (dash), which has no /dev/tcp, so the probe names bash explicitly.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Flipt — self-hosted feature-flag (release-toggle) server. gRPC :9000 for
+  # in-network, in-process SDK evaluation; HTTP + UI :8080 mapped to host 8083
+  # (8080 is the gateway on the host, 9000 is MinIO's S3 API on the host, so gRPC
+  # stays in-network only). SQLite flag store persisted on flipt_data so toggles
+  # survive restarts. No SDK is wired yet (see wire-openfeature).
+  flipt:
+    image: flipt/flipt:v1.54.0
+    ports:
+      - "8083:8080" # HTTP + UI (gRPC :9000 stays in-network only)
+    volumes:
+      - flipt_data:/var/opt/flipt
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── OWNED DBs — one Postgres per service, isolated credentials ────────
+  # Rule 3: no service holds another service's connection string.
+  # Add a new service DB by copying a block: next free host port 543X,
+  # <name>_db / <name>_svc / <name>_pass, and a pg_<name> volume.
+  # ── SHARED Postgres (single instance, logical DB-per-service) ─────────
+  # One postgres for every service; the init script creates <svc>_db/<svc>_svc
+  # per service (identity/listing/search/engagement/order/payment/chat/
+  # notification/promotion/audit/referral/verification). Add a service =
+  # append it to postgres-init/10-create-service-databases.sh (no new container).
+  postgres:
+    image: postgres:16-alpine
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Dedicated Postgres for MLflow's backend store (the one exception to the
+  # shared postgres above; MLflow manages its own schema).
+  postgres-mlflow:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: mlflow
+      POSTGRES_DB: mlflow
+    volumes:
+      - pg_mlflow_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlflow -d mlflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # MLflow model registry (pinned 3.18.2, the official -full image: psycopg2 and boto3 included).
+  # Artifacts proxied to MinIO bucket mlflow-artifacts (private; created by minio-init).
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.2-full
+    user: "1001:1001"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        mlflow db upgrade postgresql://mlflow:mlflow@postgres-mlflow:5432/mlflow &&
+        exec mlflow server --host 0.0.0.0 --port 5050
+        --backend-store-uri postgresql://mlflow:mlflow@postgres-mlflow:5432/mlflow
+        --artifacts-destination s3://mlflow-artifacts
+        --allowed-hosts 'localhost:*,127.0.0.1:*,mlflow:*'
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      HOME: /tmp
+    ports:
+      - "5050:5050"
+    depends_on:
+      postgres-mlflow:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5050/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres-langfuse:
+    profiles: ["langfuse"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: langfuse
+      POSTGRES_DB: langfuse
+    volumes:
+      - pg_langfuse_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  clickhouse:
+    profiles: ["langfuse"]
+    image: clickhouse/clickhouse-server:26.10.15-alpine
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: clickhouse
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - clickhouse_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-langfuse:
+    profiles: ["langfuse"]
+    image: redis:7.4.11-alpine
+    command: ["redis-server", "--requirepass", "langfuse-redis-local", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDISCLI_AUTH: langfuse-redis-local
+    volumes:
+      - redis_langfuse_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  langfuse-worker:
+    profiles: ["langfuse"]
+    image: langfuse/langfuse-worker:4.88.0
+    environment: *langfuse-env
+    depends_on: *langfuse-depends
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3030/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  langfuse-web:
+    profiles: ["langfuse"]
+    image: langfuse/langfuse:4.88.0
+    ports:
+      - "127.0.0.1:3030:3000"
+    environment:
+      <<: *langfuse-env
+      LANGFUSE_INIT_ORG_ID: agora
+      LANGFUSE_INIT_ORG_NAME: agora
+      LANGFUSE_INIT_PROJECT_ID: agora
+      LANGFUSE_INIT_PROJECT_NAME: agora
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: pk-lf-agora-local
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: sk-lf-agora-local
+      LANGFUSE_INIT_USER_EMAIL: admin@agora.local
+      LANGFUSE_INIT_USER_NAME: admin
+      LANGFUSE_INIT_USER_PASSWORD: agora-langfuse-local
+    depends_on: *langfuse-depends
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/public/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # ── ASYNC BROKER — Kafka only (see docs/adr/0002) ─────────────────────
+
+  # Redpanda: Kafka-API compatible, no JVM/ZooKeeper. Code uses a normal Kafka
+  # client; swappable for Apache Kafka in prod (same API).
+  redpanda:
+    image: redpandadata/redpanda:v24.3.1
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --default-log-level=warn
+      # Advertise the in-network listener as `redpanda:9092` and a host listener
+      # on 19092 so tools on the host can reach it too.
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "19092:19092" # Kafka API (host)
+      - "9644:9644" # admin/metrics
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # OpenSearch: the search read-model store (ADR-0005). search consumes
+  # listing events and indexes here; security disabled for local dev only.
+  opensearch:
+    image: opensearchproject/opensearch:2.19.5
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+      bootstrap.memory_lock: "true"
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    ports:
+      - "9200:9200"
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # ── OBSERVABILITY & TOOLS ─────────────────────────────────────────────
+  # Complete Enterprise Observability: Tracing (Jaeger), Metrics (Prometheus + Grafana),
+  # Kafka Inspection (Kafka UI), and Multi-protocol Ingestion (OTel Collector).
+  # Off by default: docker compose --profile observability up -d
+
+  kafka-ui:
+    profiles: ["observability"]
+    image: provectuslabs/kafka-ui:v0.7.2
+    ports: ["8088:8080"]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: shopee-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: redpanda:9092
+      DYNAMIC_CONFIG_ENABLED: "true"
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+  jaeger:
+    profiles: ["observability"]
+    image: jaegertracing/all-in-one:1.57
+    ports:
+      - "16686:16686" # Web UI
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+      # The in-memory store keeps every trace forever by default; a few full e2e runs grew it
+      # until the kernel OOM-killed it (exit 137) mid-suite. Bound it and restart if killed.
+      - MEMORY_MAX_TRACES=20000
+    restart: unless-stopped
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:16686/ | grep -q 'Jaeger UI'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v2.55.1
+    ports: ["9090:9090"]
+    volumes:
+      - ../observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:9090/-/healthy | grep -q 'Prometheus Server is Healthy'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:11.0.0
+    ports: ["3003:3000"]
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      - GRAFANA_EVAL_DB_PASSWORD=${GRAFANA_EVAL_DB_PASSWORD:-eval_ro_local}
+    volumes:
+      - ../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
+  otel-collector:
+    profiles: ["observability"]
+    image: otel/opentelemetry-collector-contrib:0.104.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ../observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+      - "8889:8889" # Prometheus metrics endpoint
+    depends_on:
+      jaeger:
+        condition: service_healthy
+
+  # ── OBJECT STORE — S3-compatible local MinIO (Phase 3) ────────────────
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:cee9a8e35885e93f14b3cb32960e5017aff74e2adfb52ba87c65003b0163886b
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web console
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # MinIO bucket init: creates listing-images bucket with public read policy
+  minio-init:
+    # mc is pinned: minio/mc:latest is no longer published. Runs as uid 1001 with HOME=/, so the config dir moves.
+    image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4
+    environment:
+      MC_CONFIG_DIR: /tmp/.mc
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 minioadmin minioadmin;
+      mc mb --ignore-existing local/listing-images;
+      mc anonymous set download local/listing-images;
+      mc mb --ignore-existing local/mlflow-artifacts;
+      mc mb --ignore-existing local/langfuse-events;
+      exit 0
+      "
+
+volumes:
+  redis_data:
+  pg_data:
+  pg_mlflow_data:
+  pg_langfuse_data:
+  clickhouse_data:
+  clickhouse_logs:
+  redis_langfuse_data:
+  qdrant_data:
+  flipt_data:
+  redpanda_data:
+  opensearch_data:
+  minio_data:
+  prometheus_data:
+  grafana_data:

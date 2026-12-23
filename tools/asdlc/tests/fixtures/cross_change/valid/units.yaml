@@ -1,0 +1,9 @@
+contexts: {payment: Payment, ordering: Ordering}
+outside: [apps, contracts]
+units:
+  payment: {path: contexts/payment/payment, kind: go, subdomain: supporting, cluster: chart}
+  buyer: {path: apps/buyer, kind: web, cluster: chart}
+  contracts: {path: contracts, kind: contract, cluster: none}
+shared: {}
+inputs: {}
+other: [openspec, plans, tools]

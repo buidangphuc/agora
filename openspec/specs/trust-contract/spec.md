@@ -12,7 +12,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: New listing statuses have fixed numbers
 - **WHEN** the compiled `ListingStatus` enum is inspected
 - **THEN** values 0 to 3 keep their names and numbers and `PENDING_REVIEW=4`, `BANNED=5`, `HELD=6` exist
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/listing/v1/moderation_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/listing/v1/moderation_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: ModerationInfo fields are fixed
 - **WHEN** the descriptor test reads `ModerationInfo` and `Listing`
@@ -80,7 +80,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: ScreenListing exists on AIService
 - **WHEN** the compiled `AIService` descriptor is inspected
 - **THEN** the existing five RPCs are unchanged and `ScreenListing` exists with the request and response types above
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/ai/v1/screen_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/ai/v1/screen_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: Screen messages have fixed numbers
 - **WHEN** the descriptor test reads `ScreenListingRequest`, `ScreenListingResponse` and `ScreenVerdict`
@@ -109,7 +109,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: AccountAdminService exists
 - **WHEN** the compiled identity descriptor is inspected
 - **THEN** `AccountAdminService` has exactly `ListUsers` and `SetUserStatus` with the types above, and the existing services keep their RPCs
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/identity/v1/userstatus_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/identity/v1/userstatus_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: User status messages have fixed numbers
 - **WHEN** the descriptor test reads `AdminUser`, the four request and response messages, `UserStatusChanged` and `UserStatus`
@@ -153,7 +153,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: Report RPCs exist on EngagementService
 - **WHEN** the compiled `EngagementService` descriptor is inspected
 - **THEN** every pre-existing RPC is unchanged and `CreateReport`, `ListReports`, `ResolveReport` exist with the types above
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/engagement/v1/trust_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/engagement/v1/trust_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: Report messages have fixed numbers
 - **WHEN** the descriptor test reads `Report`, the six request and response messages and the two enums
@@ -187,7 +187,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 
 ### Requirement: Return disputes, rulings and DisputeResolved
 
-`engagement.proto` SHALL gain `enum DisputeRuling { UNSPECIFIED=0, BUYER_FAVOUR=1, SELLER_FAVOUR=2 }`; `CreateDisputeRequest.return_id = 5`; `Dispute.return_id = 11` and `Dispute.ruling = 12`; `ResolveDisputeRequest.ruling = 4`; `EngagementService.ListOrderDisputes` with `ListOrderDisputesRequest { order_id=1 }` and `ListOrderDisputesResponse { disputes=1 }`; `EngagementService.ListDisputes` with `ListDisputesRequest { status=1, page=2 }` and `ListDisputesResponse { disputes=1, page=2 }`. `events.proto` SHALL gain `DisputeResolved { dispute_id=1, order_id=2, return_id=3, status=4 (DisputeStatus), ruling=5 (DisputeRuling), resolver_id=6, resolved_at=7 (Timestamp) }`. Existing fields (`Dispute` 1-10, `CreateDisputeRequest` 1-4, `ResolveDisputeRequest` 1-3) SHALL NOT change. Comments SHALL document: with `return_id`, the claimant must be the order's buyer and the defendant is the order's seller (a different supplied `defendant_id` is INVALID_ARGUMENT); `FAILED_PRECONDITION` when the return is not escalatable (`OrderReturn.can_escalate` false); `ALREADY_EXISTS` while another dispute on the same return is OPEN or INVESTIGATING (a new dispute after the previous one closed is allowed while `can_escalate` is true); `NOT_FOUND` for an unknown return; `UNAVAILABLE` when team-order cannot be reached; the `ResolveDispute` state machine (OPEN to INVESTIGATING or REJECTED; INVESTIGATING to INVESTIGATING (note update), RESOLVED or REJECTED; every other transition FAILED_PRECONDITION, in particular OPEN to RESOLVED and any move out of RESOLVED or REJECTED), that `ruling` is required for RESOLVED on a return-linked dispute and that a `ruling` sent with any status other than RESOLVED is INVALID_ARGUMENT, the existing audit action `dispute.resolve` written first, and that exactly one `DisputeResolved` is emitted per dispute reaching RESOLVED or REJECTED; `ListOrderDisputes` readable by the order's buyer, the order's seller or an admin (PERMISSION_DENIED otherwise, INVALID_ARGUMENT for an empty `order_id`), newest first; `ListDisputes` admin-only, oldest first, UNSPECIFIED status means all, not audited. The `DisputeResolved` comment SHALL state topic `engagement.events`, key = dispute id, envelope type `platform.engagement.v1.DisputeResolved`, and that it carries ids, status and ruling only (no free text).
+`engagement.proto` SHALL gain `enum DisputeRuling { UNSPECIFIED=0, BUYER_FAVOUR=1, SELLER_FAVOUR=2 }`; `CreateDisputeRequest.return_id = 5`; `Dispute.return_id = 11` and `Dispute.ruling = 12`; `ResolveDisputeRequest.ruling = 4`; `EngagementService.ListOrderDisputes` with `ListOrderDisputesRequest { order_id=1 }` and `ListOrderDisputesResponse { disputes=1 }`; `EngagementService.ListDisputes` with `ListDisputesRequest { status=1, page=2 }` and `ListDisputesResponse { disputes=1, page=2 }`. `events.proto` SHALL gain `DisputeResolved { dispute_id=1, order_id=2, return_id=3, status=4 (DisputeStatus), ruling=5 (DisputeRuling), resolver_id=6, resolved_at=7 (Timestamp) }`. Existing fields (`Dispute` 1-10, `CreateDisputeRequest` 1-4, `ResolveDisputeRequest` 1-3) SHALL NOT change. Comments SHALL document: with `return_id`, the claimant must be the order's buyer and the defendant is the order's seller (a different supplied `defendant_id` is INVALID_ARGUMENT); `FAILED_PRECONDITION` when the return is not escalatable (`OrderReturn.can_escalate` false); `ALREADY_EXISTS` while another dispute on the same return is OPEN or INVESTIGATING (a new dispute after the previous one closed is allowed while `can_escalate` is true); `NOT_FOUND` for an unknown return; `UNAVAILABLE` when `order` cannot be reached; the `ResolveDispute` state machine (OPEN to INVESTIGATING or REJECTED; INVESTIGATING to INVESTIGATING (note update), RESOLVED or REJECTED; every other transition FAILED_PRECONDITION, in particular OPEN to RESOLVED and any move out of RESOLVED or REJECTED), that `ruling` is required for RESOLVED on a return-linked dispute and that a `ruling` sent with any status other than RESOLVED is INVALID_ARGUMENT, the existing audit action `dispute.resolve` written first, and that exactly one `DisputeResolved` is emitted per dispute reaching RESOLVED or REJECTED; `ListOrderDisputes` readable by the order's buyer, the order's seller or an admin (PERMISSION_DENIED otherwise, INVALID_ARGUMENT for an empty `order_id`), newest first; `ListDisputes` admin-only, oldest first, UNSPECIFIED status means all, not audited. The `DisputeResolved` comment SHALL state topic `engagement.events`, key = dispute id, envelope type `platform.engagement.v1.DisputeResolved`, and that it carries ids, status and ruling only (no free text).
 
 #### Scenario: Trust contract: Dispute RPCs exist
 - **WHEN** the compiled `EngagementService` descriptor is inspected
@@ -216,7 +216,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 
 #### Scenario: Trust contract: Dispute escalation errors are documented
 - **WHEN** a reader opens the `CreateDispute` comment
-- **THEN** it names FAILED_PRECONDITION for `can_escalate` false, ALREADY_EXISTS while another dispute on the return is OPEN or INVESTIGATING (re-escalation after close allowed while `can_escalate` is true), NOT_FOUND for an unknown return, UNAVAILABLE when team-order is unreachable, the claimant-is-buyer rule and the defendant rule
+- **THEN** it names FAILED_PRECONDITION for `can_escalate` false, ALREADY_EXISTS while another dispute on the return is OPEN or INVESTIGATING (re-escalation after close allowed while `can_escalate` is true), NOT_FOUND for an unknown return, UNAVAILABLE when `order` is unreachable, the claimant-is-buyer rule and the defendant rule
 - **VERIFIED BY**: comment-text assertion in `trust_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: Dispute state machine is documented
@@ -246,7 +246,7 @@ The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL li
 #### Scenario: Trust contract: Catalogue lists the new actions
 - **WHEN** the extended catalogue test reads the `WriteAuditEventRequest` comment
 - **THEN** it contains all 17 action names and the heading says 17
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.2)
+- **VERIFIED BY**: Go test `contracts/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.2)
 
 #### Scenario: Trust contract: Audit wire is unchanged
 - **WHEN** the existing wire-unchanged test runs
@@ -258,14 +258,14 @@ The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL li
 - **THEN** the helper reports failure naming `listing.moderate` (the test expects it)
 - **VERIFIED BY**: Go test `auditquery_roundtrip_test.go` (tasks 2.2)
 
-### Requirement: Change is backward compatible and copies match
+### Requirement: Change is backward compatible
 
-All edits SHALL be additive: `buf lint` and `buf breaking` (FILE) against the base pass, and `make -C platform-core proto` generates the new RPCs, messages and enums in Go, Python, JVM and TypeScript. The source protos SHALL be copied byte-identical to the consumer trees listed in the proposal, and each consumer copy SHALL lint.
+All edits SHALL be additive: `buf lint` and `buf breaking` (FILE) against the base pass, and `make contract-proto` generates the new RPCs, messages and enums in Go, Python, JVM and TypeScript.
 
 #### Scenario: Trust contract: Change is backward compatible
-- **WHEN** `make -C platform-core lint-proto breaking` runs against the committed base
+- **WHEN** `make contract-lint contract-breaking` runs against the committed base
 - **THEN** both pass with no finding
-- **VERIFIED BY**: command run recorded in tasks 1.6 (`make -C platform-core lint-proto breaking`)
+- **VERIFIED BY**: command run recorded in tasks 1.6 (`make contract-lint contract-breaking`)
 
 #### Scenario: Trust contract: Wire-breaking edit is rejected
 - **WHEN** a field of a touched message is renumbered in a scratch copy and `buf breaking` runs against the base
@@ -273,21 +273,6 @@ All edits SHALL be additive: `buf lint` and `buf breaking` (FILE) against the ba
 - **VERIFIED BY**: scratch-copy run of `buf breaking`, recorded in tasks 1.6
 
 #### Scenario: Trust contract: New symbols in every generated language
-- **WHEN** `make -C platform-core proto` completes
+- **WHEN** `make contract-proto` completes
 - **THEN** the Go, Python, JVM and TypeScript outputs each expose `ModerateListing`, `ListModerationQueue`, `ScreenListing`, `AccountAdminService`, `UserStatusChanged`, `CreateReport`, `ListReports`, `ResolveReport`, `ListOrderDisputes`, `ListDisputes` and `DisputeResolved`
-- **VERIFIED BY**: grep over `platform-core/gen` outputs, recorded in tasks 2.3
-
-#### Scenario: Trust contract: Copies match the source
-- **WHEN** `cmp` compares each listed consumer copy with its source proto
-- **THEN** every pair is identical
-- **VERIFIED BY**: one-off `cmp` loop recorded in tasks 3.1
-
-#### Scenario: Trust contract: Drifted or missing copy is rejected
-- **WHEN** the same loop runs against a consumer tree with one byte changed or a copy deleted
-- **THEN** it reports a mismatch or a missing file and exits non-zero (a missing file is a failure, not a skip)
-- **VERIFIED BY**: scratch-tree run of the `cmp` loop, recorded in tasks 3.1
-
-#### Scenario: Trust contract: Consumer copies lint
-- **WHEN** `buf lint` runs in the proto directory of each consumer that has a `buf.yaml`
-- **THEN** it passes (the added `events.proto` in team-order compiles with its `engagement.proto`)
-- **VERIFIED BY**: `buf lint` run per consumer, recorded in tasks 3.2
+- **VERIFIED BY**: grep over `contracts/gen` outputs, recorded in tasks 2.3

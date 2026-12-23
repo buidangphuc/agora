@@ -1,0 +1,68 @@
+# Local infra
+
+The compose stack: `infra.yaml` (shared infra), `services.yaml` (every unit), `topics.txt` and `postgres-init/`.
+The root `compose.yaml` includes both files and names the project `agora`. Production never uses these files.
+
+## Data
+
+One shared Postgres for the services:
+one instance (`postgres:16-alpine`, host port 5432, superuser `postgres`/`postgres`).
+`infra/compose/postgres-init/10-create-service-databases.sh` runs once on first init of the
+`pg_data` volume and creates, idempotently, one database and role per service:
+`<svc>_db`, owner `<svc>_svc`, password `<svc>_pass`, for `identity listing search
+engagement order payment chat notification promotion audit referral
+verification`. To add a service, append it to that script's `SERVICES` list, then
+`docker compose --profile '*' down -v` and `docker compose up -d` again (init scripts do not re-run on an existing volume).
+Table migrations live in each service repo, not here.
+
+`infra/compose/topics.txt` lists every Kafka topic. `redpanda-init` mounts it and creates them;
+`infra/gitops/tests/test_config_agreement.py` fails when the topic job of the cluster differs.
+
+## Configuration
+
+Local infra
+defaults are fixed in `infra/compose/infra.yaml`:
+
+| Service | Image | Host port(s) |
+|---|---|---|
+| postgres | `postgres:16-alpine` | 5432 |
+| redis | `redis:7.4.11-alpine` | 6379 |
+| qdrant | `qdrant/qdrant:v1.19.0-unprivileged` | 6333 (http), 6334 (grpc) |
+| flipt (feature flags) | `flipt/flipt:v1.54.0` | 8083 (HTTP + UI) |
+| redpanda (Kafka API) | `redpandadata/redpanda:v24.3.1` | 19092 (host), 9644 (admin); in-network `redpanda:9092` |
+| kafka-ui (profile `observability`, off by default) | `provectuslabs/kafka-ui:v0.7.2` | 8088 |
+| opensearch | `opensearchproject/opensearch:2.19.5` | 9200 |
+| minio | `cgr.dev/chainguard/minio` (pinned by digest, same as localinfra) | 9000 (S3), 9001 (console); `minio-init` creates public-read bucket `listing-images`; `kyc-minio-init` (`infra/compose/services.yaml`) creates private SSE-S3 bucket `kyc-documents`; root `minioadmin`/`minioadmin` |
+| mlflow | `ghcr.io/mlflow/mlflow:v3.18.2-full` | 5050 |
+| langfuse-web / langfuse-worker (profile `langfuse`, off by default) | `langfuse/langfuse:4.88.0`, `langfuse/langfuse-worker:4.88.0` with dedicated `postgres-langfuse`, `clickhouse`, `redis-langfuse` and MinIO bucket `langfuse-events` (ADR-0019) | 3030 (UI + API); worker and stores have no host port |
+| jaeger (profile `observability`) | `jaegertracing/all-in-one:1.57` | 16686 |
+| prometheus (profile `observability`) | `prom/prometheus:v2.55.1` | 9090 |
+| grafana (profile `observability`) | `grafana/grafana:11.0.0` | 3003; anonymous access and sign-up off; datasources `prometheus` and `EvalDB` (uid `eval-db`, role `eval_ro` on `eval_db`, password from `GRAFANA_EVAL_DB_PASSWORD`, default `eval_ro_local`); folder "LLM eval" provisioned read-only from `infra/observability/grafana/provisioning/dashboards/llm-eval/` (six dashboards) |
+| otel-collector (profile `observability`) | `otel/opentelemetry-collector-contrib:0.104.0` | 4317 (OTLP gRPC), 4318 (OTLP HTTP), 8889 (metrics) |
+
+The compose comment ties the Qdrant pin to the `qdrant-client` 1.19 used by consumers;
+bump them together. There is no `.env.example` and no drift gate here.
+
+## Run locally
+
+The whole stack, from the repository root:
+
+```bash
+docker compose up -d --build                        # infra + every service
+docker compose --profile observability up -d        # plus Grafana, Prometheus, Jaeger, Kafka UI, OTel collector
+docker compose --profile jobs run --rm recsys
+```
+
+Infra only, from the repository root:
+
+```bash
+docker compose up -d postgres redis qdrant redpanda opensearch minio
+docker compose --profile '*' down      # keep volumes
+docker compose --profile '*' down -v   # DESTROYS all local data
+```
+
+The network is `agora_default`.
+
+## Dashboards
+
+`make dashboards-check` runs `infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd infra/observability && python3 -m pytest tests -q`.

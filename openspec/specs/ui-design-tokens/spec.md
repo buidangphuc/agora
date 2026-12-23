@@ -1,8 +1,8 @@
 # ui-design-tokens Specification
 
 ## Purpose
-Defines the design-token contract of `team-frontend`: three tiers (primitive, semantic alias, component),
-modelled on Ant Design's Seed/Map/Alias token derivation and on `platform-core/docs/UI_SYSTEM_DESIGN.md` §2,
+Defines the design-token contract of `buyer`: three tiers (primitive, semantic alias, component),
+modelled on Ant Design's Seed/Map/Alias token derivation and on `docs/architecture/UI_SYSTEM_DESIGN.md` §2,
 and the lint that keeps component code on tokens.
 
 ## Requirements
@@ -20,13 +20,13 @@ brand `primary` 50–950 with `DEFAULT` `#ee4d2d`, a neutral scale 50–900, acc
 
 - **WHEN** a component uses `bg-primary-500`
 - **THEN** the computed background colour is `rgb(238, 77, 45)`
-- **VERIFIED BY**: `team-frontend/src/app/tokens.test.ts` `Tier 1: bg-primary-500 resolves to the platform primary scale`
+- **VERIFIED BY**: `apps/buyer/src/app/tokens.test.ts` `Tier 1: bg-primary-500 resolves to the platform primary scale`
 
 #### Scenario: Text below 12px is not available
 
 - **WHEN** the built CSS is searched for a font-size below 12px generated from the type scale
 - **THEN** none is found
-- **VERIFIED BY**: `team-frontend/src/app/tokens.test.ts` `type scale: no generated font-size is below 12px or off the 12/14/16/20/24/30/36 scale`
+- **VERIFIED BY**: `apps/buyer/src/app/tokens.test.ts` `type scale: no generated font-size is below 12px or off the 12/14/16/20/24/30/36 scale`
 
 ### Requirement: Tier 2 semantic aliases are CSS variables mapped into Tailwind
 
@@ -41,11 +41,11 @@ code SHALL prefer aliases over primitives for colour.
 - **WHEN** `--color-action-primary` is overridden on `:root` in a test page
 - **THEN** a primary `Button` and a sale `PriceTag` both render with the overridden colour, with no
   component code changed
-- **VERIFIED BY**: `team-frontend/src/app/tokens.test.ts` `Tier 2: bg-action-primary reads --color-action-primary, which is the brand colour`
+- **VERIFIED BY**: `apps/buyer/src/app/tokens.test.ts` `Tier 2: bg-action-primary reads --color-action-primary, which is the brand colour`
 
 ### Requirement: A token lint rejects raw values in component code
 
-`scripts/check-tokens.mjs` SHALL scan `src/**/*.tsx` (excluding `src/generated/**`) and exit non-zero when
+`fe-checks tokens` SHALL scan `src/**/*.tsx` (excluding `src/generated/**`) and exit non-zero when
 it finds a raw hex colour, an `rgb(`/`hsl(` literal, an arbitrary Tailwind value (`<utility>-[...]`) or an
 inline `style` colour, printing `file:line` and the offending token for each. `npm run check` SHALL run it.
 An explicit allow-list comment `// tokens-allow: <reason>` on the same line SHALL exempt a single line.
@@ -54,13 +54,13 @@ An explicit allow-list comment `// tokens-allow: <reason>` on the same line SHAL
 
 - **WHEN** a developer adds `className="text-[9px]"` to any component and runs `npm run check`
 - **THEN** the check fails and names that file, line and `text-[9px]`
-- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `exits non-zero and names file, line and token for a new arbitrary value`
+- **VERIFIED BY**: `packages/web/checks/src/tokens.test.mjs` `exits non-zero and names file, line and token for a new arbitrary value`
 
 #### Scenario: The current tree is clean
 
 - **WHEN** `npm run check` runs on the branch after this change
 - **THEN** the token lint reports 0 violations
-- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
+- **VERIFIED BY**: `apps/buyer/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
 
 ### Requirement: The app has Exception and loading shells
 
@@ -91,4 +91,4 @@ Each phase change SHALL migrate only the actions it owns: cart and order actions
 - **WHEN** a Server Action returns `fail("Hết hàng")`
 - **THEN** TypeScript narrows on `ok === false` to a value whose `error` is `"Hết hàng"`, and `data` is not
   accessible on that branch
-- **VERIFIED BY**: `fe-platform/packages/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`
+- **VERIFIED BY**: `packages/web/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`

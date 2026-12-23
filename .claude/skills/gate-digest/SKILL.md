@@ -1,6 +1,6 @@
 ---
 name: gate-digest
-description: Run unit tests, coverage (spec_sync), features-check, red_first, the write-set audit, tsc and biome through scripts/asdlc/gate_digest.py, which prints a compact JSON verdict and writes the full log to a file. Use for every test/coverage/gate run in feature-run, initiative-build, converge and Workflow gate agents, so agents read the verdict instead of raw logs. Not for writing tests or code.
+description: Run unit tests, coverage (spec_sync), features-check, red_first, the write-set audit, tsc and biome through tools/asdlc/gate_digest.py, which prints a compact JSON verdict and writes the full log to a file. Use for every test/coverage/gate run in feature-run, initiative-build, converge and Workflow gate agents, so agents read the verdict instead of raw logs. Not for writing tests or code.
 allowed-tools: Bash, Read
 license: MIT
 metadata:
@@ -10,16 +10,16 @@ metadata:
 
 # gate-digest — mechanical checks, minimal reading
 
-The check runs as code; the agent reads ~15 lines of JSON. `PY=<main tree>/platform-e2e/.venv/bin/python`,
-`G="$PY <main tree>/scripts/asdlc/gate_digest.py"`. Exit 0 pass, 1 fail, 2 tooling error. Checks run with `GATE_PYTHON`,
-else the script's own tree's `platform-e2e/.venv`, else the main checkout's.
+The check runs as code; the agent reads ~15 lines of JSON. `PY=<main tree>/e2e/.venv/bin/python`,
+`G="$PY <main tree>/tools/asdlc/gate_digest.py"`. Exit 0 pass, 1 fail, 2 tooling error. Checks run with `GATE_PYTHON`,
+else the script's own tree's `e2e/.venv`, else the main checkout's.
 
 | need | command |
 |---|---|
 | Go unit tests (+vet) | `$G go <wt>/<repo> --vet [-- ./internal/x/...]` |
 | pytest (explicit paths only) | `$G pytest <cwd> -- <paths> [-m "not destructive"]` |
-| vitest / tsc | `$G vitest <wt>/team-frontend [-- <files>]` · `$G tsc <wt>/team-frontend` |
-| biome vs base | `$G biome <wt>/team-frontend --base-count <errors at slice base>` |
+| vitest / tsc | `$G vitest <wt>/apps/buyer [-- <files>]` · `$G tsc <wt>/apps/buyer` |
+| biome vs base | `$G biome <wt>/apps/buyer --base-count <errors at slice base>` |
 | spec↔e2e coverage | `$G spec-sync <wt> <change>` |
 | FEATURES manifests | `$G features-check <wt>` |
 | write-set audit | `$G audit <wt> <initiative> <packet> <T0>` |

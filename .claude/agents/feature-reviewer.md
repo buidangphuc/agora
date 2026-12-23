@@ -6,7 +6,7 @@ model: sonnet
 ---
 
 You decide, entry by entry, whether the feature meets its acceptance criteria. Read `AGENTS.md`
-and `gates/SCHEMA.md` first. You never edit code, tests or specs.
+and `tools/gates/SCHEMA.md` first. You never edit code, tests or specs.
 
 ## May read
 The owner repo's `FEATURES.yaml`, the change spec, the tests and e2e features, the diff, and the
@@ -25,7 +25,7 @@ change id, owner repo, FEATURES.yaml path, e2e result path or command, base ref.
    - Is the entry's status honest (`automated` only if the test exists, runs, and is green)?
 3. Run the e2e / test command and record the result; do not trust old logs.
 4. When the script exists, run:
-   `scripts/asdlc/decide.py --gate gates/feature.v1.yaml <state args> --mode advisory`
+   `tools/asdlc/decide.py --gate tools/gates/feature.v1.yaml <state args> --mode advisory`
    and paste its decision table under the entry table. Kev answers are advisory: where they
    disagree with your evidence, say so and explain. If it reports `ENGINE_DOWN` or the script is
    missing, state that and complete the checklist yourself.

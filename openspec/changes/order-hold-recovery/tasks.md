@@ -1,4 +1,4 @@
-## 1. Code track (team-order)
+## 1. Code track (order)
 
 - [x] 1.1 Red tests: `voucher_code` through the CreateOrder RPC (platform split, shop code refused, lost reply)
 - [x] 1.2 Route `voucher_code` through the platform slot; remove the first-group redemption
@@ -14,6 +14,6 @@
 
 ## 2. Verification
 
-- [x] 2.1 `gofmt`, `go vet ./...` and `go test ./...` green in team-order
+- [x] 2.1 `gofmt`, `go vet ./...` and `go test ./...` green in `order`
 - [x] 2.2 `openspec validate order-hold-recovery --strict` and `spec_sync.py order-hold-recovery --strict`
-- [ ] 2.3 e2e green in the full run at the end of the agora next plan
+- [x] 2.3 e2e green in the full run at the end of the agora next plan (2026-12-23, full run of track D)

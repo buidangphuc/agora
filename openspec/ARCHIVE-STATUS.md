@@ -8,16 +8,16 @@ version of this file have all been archived since. Open-change count vs WIP limi
 
 | Change | Tasks | Primary blocker(s) |
 |---|---|---|
-| add-ga4-gtm-datalayer | 2/8 | Implementation not started: team-frontend dataLayer module + call-site migration, team-gateway collector aliases, team-analytics migration/view, platform-recsys weights, E2E BDD scenarios (platform-e2e), then archive. Proto contract + vendoring (tasks 1-2) are done |
+| add-ga4-gtm-datalayer | 2/8 | Implementation not started: `buyer` dataLayer module + call-site migration, `gateway` collector aliases, `analytics` migration/view, recsys weights, E2E BDD scenarios (e2e), then archive. Proto contract + vendoring (tasks 1-2) are done |
 
 ## Blocker legend & how to clear
 
-- **A. Running-stack e2e + `make -C platform-e2e features-check`** — bring the stack up
-  (`docker compose -f docker-compose.services.yaml up --build`), run the suite, flip the named feature flags
+- **A. Running-stack e2e + `make -C e2e features-check`** — bring the stack up
+  (`docker compose up --build`), run the suite, flip the named feature flags
   to `automated`.
 - **B. `go build`/`go test ./...` in Docker/CI** — Go isn't on this host; checked by the service Dockerfiles / CI.
 - **C. Live-cluster verification** — kind cluster + ArgoCD sync.
-- **D. `docker-compose.services.yaml`** — orchestrator-reserved (single-writer); batch edits in one integration pass.
+- **D. `infra/compose/services.yaml`** — orchestrator-reserved (single-writer); batch edits in one integration pass.
 - **E. Cross-change dependencies** — archive in dependency order (`plans/<id>/slices.yaml` `depends_on`).
 - **F. Final step** — every change's last task is `openspec archive <id>`; run it only after its A-E are green.
 

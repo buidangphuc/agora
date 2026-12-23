@@ -2,7 +2,7 @@
 
 ## Purpose
 Defines who may read a seller's analytics (funnel, revenue breakdown, demand forecast)
-from `team-analytics`.
+from `analytics`.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ from `team-analytics`.
 authenticated principal and SHALL serve a request only when the principal is a user whose
 id equals the requested `seller_id`, or carries the `admin` scope. An anonymous caller
 SHALL get `Unauthenticated`; any other caller SHALL get `PermissionDenied` with no data.
-The check SHALL be enforced in `team-analytics` (the data owner) using the
+The check SHALL be enforced in `analytics` (the data owner) using the
 gateway-forwarded principal; the gateway stays a plain forwarder.
 
 #### Scenario: A seller reads their own funnel
@@ -29,10 +29,10 @@ gateway-forwarded principal; the gateway stays a plain forwarder.
 
 - **WHEN** `GetDemandForecast` is called through the gateway with no token
 - **THEN** the gateway returns `unauthenticated`
-- **VERIFIED BY**: `team-analytics/internal/rpc/handler_test.go` `TestAnonymousCallerIsUnauthenticated`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/handler_test.go` `TestAnonymousCallerIsUnauthenticated`
 
 #### Scenario: An admin can read any seller
 
 - **WHEN** a principal with the `admin` scope requests `GetSellerFunnel` for any seller
 - **THEN** the funnel is returned
-- **VERIFIED BY**: `team-analytics/internal/rpc/handler_test.go` `TestAdminReadsAnySeller`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/handler_test.go` `TestAdminReadsAnySeller`

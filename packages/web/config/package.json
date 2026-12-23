@@ -1,0 +1,27 @@
+{
+  "name": "@fe-platform/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./next": "./src/next.mjs",
+    "./postcss": "./src/postcss.mjs",
+    "./tailwind": "./src/tailwind.ts",
+    "./test-user": "./src/test-user.ts",
+    "./vitest": "./src/vitest.mjs",
+    "./vitest-setup": "./src/vitest-setup.ts",
+    "./*.json": "./*.json"
+  },
+  "dependencies": {
+    "@fe-platform/tokens": "^0.1.0"
+  },
+  "peerDependencies": {
+    "tailwindcss": "^3.4.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.7",
+    "vitest": "^5.0.5"
+  }
+}

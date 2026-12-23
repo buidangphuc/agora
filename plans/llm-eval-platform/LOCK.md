@@ -10,7 +10,7 @@ interfaces: plans/llm-eval-platform/interfaces.md (shared names pinned across sl
 |---|---|---|---|---|---|---|---|---|---|
 | eval-contract | platform-core | [] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 5f609fc008f1 | [x] |
 | eval-labeler-role | team-identity | [eval-contract] | 3 | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | ea9e1f50fa0d | [x] |
-| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | 2b7841d34b94 | [x] |
+| eval-labeling-service | team-eval (new) | [eval-contract] | 3 + clarify + doc clarify 2026-12-11 (eval_judge_scores row, ES-03 test name; human-approved) | pass | pass (8 PERM warn, internal workers) | pass | ENGINE_DOWN (LLM fallback) | dedec3c792d2 | [x] |
 | eval-gateway-routes | team-gateway | [eval-contract, eval-labeling-service, eval-labeler-role] | 2 + clarify (2026-12-10, CreateLabeler route, re-approved by human) | pass | pass (0 warn) | pass | ENGINE_DOWN (LLM fallback) | 0e73cc8bff74 | [x] |
 | eval-binary-judges | platform-langfuse | [] | 2 | pass (archive INFO, see below) | pass (9 singular warn) | pass | ENGINE_DOWN (LLM fallback) | 2070c9226695 | [x] |
 | eval-inline-guard | team-ai | [eval-binary-judges] | 2 | pass | pass (3 PERM warn, no authz surface) | pass | ENGINE_DOWN (LLM fallback) | 913d3fcbf8a6 | [x] |
@@ -76,3 +76,7 @@ pass (round 1 ownership duplicate between eval-contract and eval-labeler-role fi
   snapshot poller and review selector; ER-45, EO-30 review retention cutoff and orphan review-item expiry; data classification
   rows for the tombstone and review item trace time/HMAC user id), eval-l1-synthetic digest ba71c160cd10 -> cc8a54d925c4
   (EXP-7 `gold_criterion`, EXP-12 gold line without a known criterion fails step `gold`).
+- 2026-12-23 eval-labeling-service digest 2b7841d34b94 -> dedec3c792d2: EO-14 parks a malformed erasure event on
+  `identity.events.team-eval.dlq` instead of skipping it (ff1b235bc); VERIFIED BY lines in 5 spec files moved to other tests
+  (47bd3ec4d); design.md notes that migrations 0001-0014 are folded into one file (d8c2d7ee7); 42 VERIFIED BY lines name the
+  test with its real suffix (human approved all four 2026-12-23)

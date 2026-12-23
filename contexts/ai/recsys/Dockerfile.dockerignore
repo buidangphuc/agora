@@ -1,0 +1,12 @@
+# Root build context: only what contexts/ai/recsys/Dockerfile COPYs.
+*
+!contexts/ai/recsys
+!packages/python/modelregistry
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+**/.git
+**/.pytest_cache
+**/.ruff_cache
+**/*.egg-info

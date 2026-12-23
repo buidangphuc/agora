@@ -1,34 +1,34 @@
 # auth Specification
 
 ## Purpose
-Defines how users are authenticated: team-identity issues RS256 JWTs and publishes its JWKS, the gateway verifies tokens by key id across key rotation, role tokens carry the scopes services check, and login attempts are recorded.
+Defines how users are authenticated: `identity` issues RS256 JWTs and publishes its JWKS, the gateway verifies tokens by key id across key rotation, role tokens carry the scopes services check, and login attempts are recorded.
 
 ## Requirements
 
 ### Requirement: Identity issues RS256 JWTs signed with a private key and a key id
 
-`team-identity` SHALL sign every issued JWT with the `RS256` algorithm using an RSA **private**
+`identity` SHALL sign every issued JWT with the `RS256` algorithm using an RSA **private**
 key it alone holds, and SHALL set a `kid` (key id) in the JWT header identifying the signing key.
 It SHALL NOT sign with a shared HMAC secret; the `HS256`/`JWT_SECRET` signing path SHALL be
 removed. The `Principal{id,type,scopes}` claims and token TTL are unchanged.
 
 #### Scenario: Login issues an RS256 token carrying a kid
 
-- **WHEN** a user logs in successfully through `team-identity`
+- **WHEN** a user logs in successfully through `identity`
 - **THEN** the returned JWT header has `alg = RS256` and a non-empty `kid`, and its claims still
   carry `sub`, `name`, `typ`, and `scopes`
-- **VERIFIED BY**: `team-identity/internal/app/run_test.go` `TestLoginTokenCarriesRS256AndTheConfiguredKID`
+- **VERIFIED BY**: `contexts/identity/identity/internal/app/run_test.go` `TestLoginTokenCarriesRS256AndTheConfiguredKID`
 
 #### Scenario: The HS256 shared-secret signing path is gone
 
-- **WHEN** `team-identity` starts
+- **WHEN** `identity` starts
 - **THEN** it requires an RSA private key + `kid` from configuration and does not read or require a
   shared `JWT_SECRET`, and it cannot mint an HS256 token
-- **VERIFIED BY**: `team-identity/internal/config/config_test.go` `TestRemovedVariablesAreIgnored`
+- **VERIFIED BY**: `contexts/identity/identity/internal/config/config_test.go` `TestRemovedVariablesAreIgnored`
 
 ### Requirement: Identity publishes its public keys at a JWKS endpoint
 
-`team-identity` SHALL expose an unauthenticated HTTP endpoint `GET /.well-known/jwks.json` that
+`identity` SHALL expose an unauthenticated HTTP endpoint `GET /.well-known/jwks.json` that
 returns a JWKS document — a `keys` array of RSA **public** JWKs (`kty=RSA`, `use=sig`,
 `alg=RS256`, each with its `kid`, `n`, `e`). The document SHALL include the key currently used to
 sign, and MAY include additional keys to support rotation. It SHALL expose only public key
@@ -36,16 +36,16 @@ material (never the private key).
 
 #### Scenario: JWKS serves the active public key
 
-- **WHEN** a client requests `GET /.well-known/jwks.json` from `team-identity`
+- **WHEN** a client requests `GET /.well-known/jwks.json` from `identity`
 - **THEN** the response is a JWKS whose `keys` array contains an RSA public JWK whose `kid` matches
   the `kid` in a freshly issued token, and no private key material is present
-- **VERIFIED BY**: `team-identity/internal/token/jwt_test.go` `TestJWKSHandlerMethodsAndPaths`
+- **VERIFIED BY**: `contexts/identity/identity/internal/token/jwt_test.go` `TestJWKSHandlerMethodsAndPaths`
 
 ### Requirement: Gateway verifies RS256 tokens against the cached JWKS by kid
 
-`team-gateway` SHALL verify an incoming bearer JWT by (a) requiring the `RS256` algorithm, (b)
+`gateway` SHALL verify an incoming bearer JWT by (a) requiring the `RS256` algorithm, (b)
 reading the token's `kid`, and (c) matching it to a public key in a JWKS keyset it fetches from
-`team-identity` (`JWKS_URL`) and caches. The gateway SHALL hold no signing secret; the shared
+`identity` (`JWKS_URL`) and caches. The gateway SHALL hold no signing secret; the shared
 `JWT_SECRET` verification path SHALL be removed. A token that verifies resolves to its
 `Principal`; a request with no token resolves to the anonymous principal with `PUBLIC_SCOPES`; a
 token that is present but does not verify SHALL be rejected with `Unauthenticated` (HTTP 401) on
@@ -53,10 +53,10 @@ every route, public ones included (RFC 6750 §3.1), and never downgraded to anon
 
 #### Scenario: A valid RS256 token from identity is accepted
 
-- **WHEN** a request reaches the gateway with a bearer token freshly issued by `team-identity`
+- **WHEN** a request reaches the gateway with a bearer token freshly issued by `identity`
 - **THEN** the gateway verifies it against the JWKS public key matching the token's `kid` and
   forwards the resolved `x-principal-*` metadata to the upstream service
-- **VERIFIED BY**: `team-gateway/internal/token/token_test.go` `TestVerifierAcceptsCurrentKey`, `team-gateway/internal/edge/bearer_test.go` `TestBearerResolution`
+- **VERIFIED BY**: `edge/gateway/internal/token/token_test.go` `TestVerifierAcceptsCurrentKey`, `edge/gateway/internal/edge/bearer_test.go` `TestBearerResolution`
 
 #### Scenario: Gateway rejects a token not signed by a current JWKS key
 
@@ -66,7 +66,7 @@ every route, public ones included (RFC 6750 §3.1), and never downgraded to anon
 - **THEN** the gateway answers `Unauthenticated` (401, with a `WWW-Authenticate: Bearer
   error="invalid_token"` challenge) on public and protected routes alike, and the request is not
   forwarded upstream; the same holds for a malformed, expired or garbage token
-- **VERIFIED BY**: `team-gateway/internal/edge/bearer_test.go` `TestBearerResolution`
+- **VERIFIED BY**: `edge/gateway/internal/edge/bearer_test.go` `TestBearerResolution`
 
 #### Scenario: A request without a token is anonymous
 
@@ -76,19 +76,19 @@ every route, public ones included (RFC 6750 §3.1), and never downgraded to anon
 ### Requirement: Gateway honors key rotation via multiple JWKS keys
 
 The JWKS MAY publish more than one key so that keys can be rotated without downtime.
-`team-gateway` SHALL accept a token signed by **any** key currently published in the JWKS, and
+`gateway` SHALL accept a token signed by **any** key currently published in the JWKS, and
 SHALL refresh its cached keyset (on a TTL and/or on encountering an unknown `kid`) so that a key
 newly rotated into the JWKS becomes usable without redeploying the gateway.
 
 #### Scenario: A token signed by a rotated-in key verifies
 
-- **GIVEN** `team-identity` has added a new signing keypair, published its public key (a new `kid`)
+- **GIVEN** `identity` has added a new signing keypair, published its public key (a new `kid`)
   in the JWKS alongside the previous key, and begun signing with the new `kid`
 - **WHEN** a request reaches the gateway with a token signed by the new `kid`, after the gateway has
   refreshed its cached JWKS
 - **THEN** the gateway finds the matching public key in the refreshed JWKS and accepts the token,
   and tokens signed by the still-published previous `kid` also continue to verify
-- **VERIFIED BY**: `team-gateway/internal/token/token_test.go` `TestVerifierAcceptsRotatedInKey`
+- **VERIFIED BY**: `edge/gateway/internal/token/token_test.go` `TestVerifierAcceptsRotatedInKey`
 
 ### Requirement: Role tokens carry the AI and recommendation scopes
 
@@ -100,7 +100,7 @@ SHALL NOT be granted to any role.
 
 - **WHEN** a buyer logs in through the gateway
 - **THEN** the token's scopes include `recommendations:read` and `ai:use` and include none of the service-only scopes
-- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestUserRolesCarryRecommendationsAndAI`, `team-identity/internal/authz/coverage_test.go` `TestServiceOnlyScopesGrantedToNoRole`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/scopes_test.go` `TestUserRolesCarryRecommendationsAndAI`, `contexts/identity/identity/internal/authz/coverage_test.go` `TestServiceOnlyScopesGrantedToNoRole`
 
 ### Requirement: Login attempts are recorded
 
@@ -121,13 +121,13 @@ accounts, and tokens held by service principals, SHALL NOT include `order.admin`
 
 - **WHEN** the seeded admin logs in through the gateway
 - **THEN** the token's scopes include `admin` and `order.admin`
-- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestAdminTokenScopesIncludeAllAdminMarkers`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/scopes_test.go` `TestAdminTokenScopesIncludeAllAdminMarkers`
 
 #### Scenario: Buyer and seller tokens carry no order.admin
 
 - **WHEN** a buyer and a seller each log in through the gateway
 - **THEN** neither token's scopes include `order.admin` or `admin`
-- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestOrderAdminIsAdminOnly`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/scopes_test.go` `TestOrderAdminIsAdminOnly`
 
 ### Requirement: Every user token carries the session it belongs to
 
@@ -170,7 +170,7 @@ to identity).
 - **WHEN** the revoked token's expiry has passed
 - **THEN** the gateway no longer holds its denylist entry (the token is rejected as
   expired anyway)
-- **VERIFIED BY**: `team-gateway/internal/revocation/revocation_test.go` `TestRunPrunesExpiredDenylistEntries`
+- **VERIFIED BY**: `edge/gateway/internal/revocation/revocation_test.go` `TestRunPrunesExpiredDenylistEntries`
 
 ### Requirement: The gateway forwards trusted client context for auditing
 
@@ -190,7 +190,7 @@ device and IP), never for authorization.
 
 - **WHEN** an untrusted client sends `X-Forwarded-For: 1.2.3.4` and `x-client-ip: 1.2.3.4`
 - **THEN** the recorded session IP is the socket address, not `1.2.3.4`
-- **VERIFIED BY**: `team-gateway/internal/edge/clientctx_test.go` `TestClientContextDirectIgnoresSpoofedHeaders`
+- **VERIFIED BY**: `edge/gateway/internal/edge/clientctx_test.go` `TestClientContextDirectIgnoresSpoofedHeaders`
 
 ### Requirement: The admin role is issued the promotion.admin scope
 
@@ -201,13 +201,13 @@ issued to buyer and seller accounts, and tokens held by service principals, SHAL
 
 - **WHEN** the seeded admin logs in through the gateway
 - **THEN** the token's scopes include `admin` and `promotion.admin`
-- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestAdminTokenScopesIncludeAllAdminMarkers`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/scopes_test.go` `TestAdminTokenScopesIncludeAllAdminMarkers`
 
 #### Scenario: Buyer and seller tokens never carry promotion.admin
 
 - **WHEN** a buyer and a seller each log in through the gateway
 - **THEN** neither token carries the `promotion.admin` scope or the `admin` scope
-- **VERIFIED BY**: `team-identity/internal/authz/scopes_test.go` `TestPromotionAdminIsAdminOnly`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/scopes_test.go` `TestPromotionAdminIsAdminOnly`
 
 ### Requirement: Password reset is atomic and single-use
 
@@ -216,37 +216,37 @@ issued to buyer and seller accounts, and tokens held by service principals, SHAL
 #### Scenario: Concurrent use of one token succeeds once
 - **WHEN** 8 calls to `ResetPassword` with the same valid token and different new passwords run concurrently
 - **THEN** exactly one returns success, the other 7 fail `already used`, and the stored password verifies only with the winner's password
-- **VERIFIED BY**: team-identity `internal/store` `TestResetPasswordTxConcurrentSameTokenOneWinner`
+- **VERIFIED BY**: `identity` `internal/store` `TestResetPasswordTxConcurrentSameTokenOneWinner`
 
 #### Scenario: A failure after the claim leaves the token usable
 - **WHEN** the password update or the session revocation fails inside the reset transaction
 - **THEN** the call fails, the token row is still unused and the password hash is unchanged
-- **VERIFIED BY**: team-identity `internal/store` `TestResetPasswordTxRollsBackClaimOnFailure`
+- **VERIFIED BY**: `identity` `internal/store` `TestResetPasswordTxRollsBackClaimOnFailure`
 
 #### Scenario: A used token is refused
 - **WHEN** a token that already reset a password is presented again
 - **THEN** the call fails `already used` and the password is unchanged
-- **VERIFIED BY**: team-identity `internal/identity` `TestResetPassword_UsedTokenRefused`
+- **VERIFIED BY**: `identity` `internal/identity` `TestResetPassword_UsedTokenRefused`
 
 #### Scenario: Expiry follows the service clock and is inclusive
 - **WHEN** a token expiring at T is presented with the service clock at T, and another with the clock at T plus 1 second
 - **THEN** the first succeeds and the second fails `expired`, whatever the wall clock reads
-- **VERIFIED BY**: team-identity `internal/identity` `TestResetPassword_ExpiryUsesServiceClock`
+- **VERIFIED BY**: `identity` `internal/identity` `TestResetPassword_ExpiryUsesServiceClock`
 
 #### Scenario: Other outstanding tokens die with a successful reset
 - **WHEN** a user holds three unused reset tokens and one of them resets the password
 - **THEN** the other two fail `already used`
-- **VERIFIED BY**: team-identity `internal/store` `TestResetPasswordTxInvalidatesOtherTokens`
+- **VERIFIED BY**: `identity` `internal/store` `TestResetPasswordTxInvalidatesOtherTokens`
 
 #### Scenario: An unknown token changes nothing
 - **WHEN** a token that was never issued is presented
 - **THEN** the call fails with the existing invalid-token error and no password, token or session changes
-- **VERIFIED BY**: team-identity `internal/identity` `TestResetPassword_UnknownTokenChangesNothing`
+- **VERIFIED BY**: `identity` `internal/identity` `TestResetPassword_UnknownTokenChangesNothing`
 
 #### Scenario: A short password does not burn the token
 - **WHEN** a valid token is presented with a new password below the minimum length
 - **THEN** the call fails `INVALID_ARGUMENT` and the same token still resets with a valid password afterwards
-- **VERIFIED BY**: team-identity `internal/identity` `TestResetPassword_ShortPasswordKeepsToken`
+- **VERIFIED BY**: `identity` `internal/identity` `TestResetPassword_ShortPasswordKeepsToken`
 
 ### Requirement: Password change and reset revoke sessions
 
@@ -255,42 +255,42 @@ issued to buyer and seller accounts, and tokens held by service principals, SHAL
 #### Scenario: Changing the password revokes other sessions and keeps the current one
 - **WHEN** a user with sessions A, B and C changes the password from session A
 - **THEN** B and C are revoked, refreshing with B's refresh token fails `UNAUTHENTICATED`, A stays active, and exactly two `SessionRevoked` rows exist for B and C in the same transaction as the new hash
-- **VERIFIED BY**: team-identity `internal/rpc` `TestChangePasswordRevokesOtherSessionsKeepsCaller`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestChangePasswordRevokesOtherSessionsKeepsCaller`
 
 #### Scenario: The forced-change flow keeps the caller's refresh token
 - **WHEN** a user with `must_change_password` changes the password and refreshes with the existing refresh token of the calling session
 - **THEN** the refresh succeeds and the new access token carries scope `eval.label`
-- **VERIFIED BY**: team-identity `internal/rpc` `TestForcedChange_RefreshDoesNotLiftForcedChange`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestForcedChange_RefreshDoesNotLiftForcedChange`
 
 #### Scenario: A reset revokes every session
 - **WHEN** a user with two active sessions resets the password with a valid token
 - **THEN** both sessions are revoked, both refresh tokens fail `UNAUTHENTICATED` and two `SessionRevoked` rows exist
-- **VERIFIED BY**: team-identity `internal/store` `TestResetPasswordTxRevokesAllSessionsWithEvents`
+- **VERIFIED BY**: `identity` `internal/store` `TestResetPasswordTxRevokesAllSessionsWithEvents`
 
 #### Scenario: A wrong old password revokes nothing
 - **WHEN** `ChangePassword` is called with a wrong old password
 - **THEN** the call fails, no session is revoked and no `SessionRevoked` row is written
-- **VERIFIED BY**: team-identity `internal/identity` `TestChangePassword_WrongOldPasswordRevokesNothing`
+- **VERIFIED BY**: `identity` `internal/identity` `TestChangePassword_WrongOldPasswordRevokesNothing`
 
 #### Scenario: A failing enqueue rolls the password change back
 - **WHEN** enqueueing a `SessionRevoked` row fails
 - **THEN** the password hash and every session are unchanged
-- **VERIFIED BY**: team-identity `internal/store` `TestUpdatePasswordTxRollsBackWhenEnqueueFails`
+- **VERIFIED BY**: `identity` `internal/store` `TestUpdatePasswordTxRollsBackWhenEnqueueFails`
 
 #### Scenario: Already revoked sessions are not announced again
 - **WHEN** a user has one active and one already revoked session and resets the password
 - **THEN** one `SessionRevoked` row is written
-- **VERIFIED BY**: team-identity `internal/store` `TestUpdatePasswordTxSkipsAlreadyRevoked`
+- **VERIFIED BY**: `identity` `internal/store` `TestUpdatePasswordTxSkipsAlreadyRevoked`
 
 #### Scenario: A call without a session id revokes all sessions
 - **WHEN** the password is changed with no session id in the context
 - **THEN** every session of the user is revoked
-- **VERIFIED BY**: team-identity `internal/identity` `TestChangePassword_NoCallerSessionRevokesAll`
+- **VERIFIED BY**: `identity` `internal/identity` `TestChangePassword_NoCallerSessionRevokesAll`
 
 #### Scenario: A concurrent login never leaves an old-password session alive
 - **WHEN** a login runs concurrently with a password change
 - **THEN** the login's session is revoked by the change or is created after the change commits
-- **VERIFIED BY**: team-identity `internal/store` `TestUpdatePasswordTxSerialisesAgainstCreateSession`
+- **VERIFIED BY**: `identity` `internal/store` `TestUpdatePasswordTxSerialisesAgainstCreateSession`
 
 ### Requirement: Unknown usernames are indistinguishable at login and password reset
 
@@ -299,39 +299,39 @@ issued to buyer and seller accounts, and tokens held by service principals, SHAL
 #### Scenario: An unknown username costs one bcrypt comparison
 - **WHEN** `Login` is called for a username that does not exist
 - **THEN** exactly one password comparison runs against the dummy hash and the call fails with the same error and message as a wrong password
-- **VERIFIED BY**: team-identity `internal/identity` `TestLoginUnknownUsernameRunsDummyCompare`
+- **VERIFIED BY**: `identity` `internal/identity` `TestLoginUnknownUsernameRunsDummyCompare`
 
 #### Scenario: A deleted account answers like an unknown username
 - **WHEN** `Login` is called for an erased account (empty password hash)
 - **THEN** one dummy comparison runs and the error equals the unknown-username error
-- **VERIFIED BY**: team-identity `internal/identity` `TestLoginToDeletedAccountFailsLikeUnknownUsername`
+- **VERIFIED BY**: `identity` `internal/identity` `TestLoginToDeletedAccountFailsLikeUnknownUsername`
 
 #### Scenario: A wrong password and a right password are unchanged
 - **WHEN** a known user logs in with a wrong and then the right password
 - **THEN** a failure entry then a success entry are recorded and the token is issued only for the second
-- **VERIFIED BY**: team-identity `internal/identity` `TestLoginRecordsEvents`
+- **VERIFIED BY**: `identity` `internal/identity` `TestLoginRecordsEvents`
 
 #### Scenario: Password reset for an unknown username reports success
 - **WHEN** `RequestPasswordReset` is called for a username that does not exist, with token exposure on
 - **THEN** the call succeeds with `expires_at` 900 seconds after now, an empty `reset_token`, and no row exists in `password_reset_tokens`
-- **VERIFIED BY**: team-identity `internal/rpc` `TestRequestPasswordResetUnknownUserSucceedsWithoutToken`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestRequestPasswordResetUnknownUserSucceedsWithoutToken`
 
 #### Scenario: Password reset for a known user still issues a token
 - **WHEN** `RequestPasswordReset` is called for an existing user with token exposure on
 - **THEN** the response carries a non-empty `reset_token` that resets the password once
-- **VERIFIED BY**: team-identity `internal/rpc` `TestRequestPasswordResetAndResetPasswordHandler`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestRequestPasswordResetAndResetPasswordHandler`
 
 #### Scenario: A lookup failure is not masked as success
 - **WHEN** the user lookup fails with a database error
 - **THEN** `RequestPasswordReset` returns an error, not success
-- **VERIFIED BY**: team-identity `internal/identity` `TestIssuePasswordReset_LookupErrorReturned`
+- **VERIFIED BY**: `identity` `internal/identity` `TestIssuePasswordReset_LookupErrorReturned`
 
 #### Scenario: An empty username is refused
 - **WHEN** `RequestPasswordReset` is called with an empty or blank username
 - **THEN** the call fails `INVALID_ARGUMENT`
-- **VERIFIED BY**: team-identity `internal/rpc` `TestRequestPasswordResetEmptyUsernameInvalid`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestRequestPasswordResetEmptyUsernameInvalid`
 
 #### Scenario: The unknown-username path writes no log of the name
 - **WHEN** `RequestPasswordReset` runs for an unknown username with log capture on
 - **THEN** no captured line contains the username
-- **VERIFIED BY**: team-identity `internal/rpc` `TestPasswordResetLogsCarryNoPersonalData`
+- **VERIFIED BY**: `identity` `internal/rpc` `TestPasswordResetLogsCarryNoPersonalData`

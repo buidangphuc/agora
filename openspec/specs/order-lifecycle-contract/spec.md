@@ -12,7 +12,7 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 #### Scenario: Order lifecycle contract: ConfirmReceipt RPC exists
 - **WHEN** the compiled `OrderService` descriptor is inspected
 - **THEN** it lists every existing RPC unchanged plus `ConfirmReceipt` with request type `ConfirmReceiptRequest` (`id`=1 string) and response type `ConfirmReceiptResponse` (`order`=1 `Order`)
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/order/v1/lifecycle_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/order/v1/lifecycle_compat_test.go` (tasks 2.1)
 
 #### Scenario: Order lifecycle contract: Enums have fixed names and numbers
 - **WHEN** the descriptor test reads `CancelReason` and `CompletedBy`
@@ -124,38 +124,19 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 #### Scenario: Order lifecycle contract: Change is backward compatible
 - **WHEN** `buf breaking` against the base commit the slice branches from (main) runs on the proto before the slice commit
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking` (tasks 1.3)
+- **VERIFIED BY**: `make contract-breaking` (tasks 1.3)
 
 #### Scenario: Order lifecycle contract: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0
-- **VERIFIED BY**: `make -C platform-core lint-proto` (tasks 1.3)
+- **VERIFIED BY**: `make contract-lint` (tasks 1.3)
 
 #### Scenario: Order lifecycle contract: Wire-breaking edit is rejected
 - **WHEN** after the slice commit, a mutated copy renumbers or removes any new field, enum value or RPC
 - **THEN** `buf breaking` against the slice's own commit (HEAD) exits non-zero on the mutated copy, and the committed descriptor test, which pins every number, fails on the same edit
-- **VERIFIED BY**: `make -C platform-core breaking` (compares against HEAD = the slice commit) run on a mutated copy plus `lifecycle_compat_test.go` (tasks 1.3, 2.1)
+- **VERIFIED BY**: `make contract-breaking` (compares against HEAD = the slice commit) run on a mutated copy plus `lifecycle_compat_test.go` (tasks 1.3, 2.1)
 
 #### Scenario: Order lifecycle contract: New contract in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `ConfirmReceipt`, `CancelReason`, `CompletedBy`, `OrderCompleted` and `PAYMENT_STATUS_CANCELLED`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
-
-### Requirement: Order and payment proto copies are identical across repos
-
-The updated `order.proto` SHALL be copied byte-identical to `proto/platform/order/v1/order.proto` in team-frontend, team-order, team-engagement, team-gateway, team-domain, team-notification, team-chat, team-payment, team-search and team-analytics, and `payment.proto` to `proto/platform/payment/v1/payment.proto` in team-chat, team-gateway, team-frontend, team-payment, team-search, team-analytics, team-notification, team-order, team-domain and team-engagement. Consumers SHALL NOT edit their copy, and each consumer slice SHALL re-run the `cmp` check before it is done.
-
-#### Scenario: Order lifecycle contract: Copies match the source
-- **WHEN** each of the twenty copies is compared with its source under `platform-core/packages/proto/platform/`
-- **THEN** all comparisons report identical content (exit 0) and every `order.proto` copy contains `ConfirmReceipt` and every `payment.proto` copy contains `PAYMENT_STATUS_CANCELLED`
-- **VERIFIED BY**: one-off slice-done `cmp` of the twenty copies against the sources (tasks 2.3)
-
-#### Scenario: Order lifecycle contract: Drifted or missing copy is rejected
-- **WHEN** any consumer copy differs from its source by one byte, or the file is missing
-- **THEN** the `cmp` check exits non-zero (a missing file is a failure) and the contract slice is not done
-- **VERIFIED BY**: one-off slice-done `cmp` of the twenty copies against the sources (tasks 2.3)
-
-#### Scenario: Order lifecycle contract: Consumer copies lint
-- **WHEN** `buf lint` runs in the `proto` directory of each copy owner
-- **THEN** each exits 0
-- **VERIFIED BY**: `buf lint` per consumer proto directory (tasks 2.3)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)

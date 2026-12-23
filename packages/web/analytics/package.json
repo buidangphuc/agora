@@ -1,0 +1,19 @@
+{
+  "name": "@fe-platform/analytics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ai": "./src/ai.ts",
+    "./consent": "./src/consent.ts",
+    "./data-layer": "./src/data-layer.ts",
+    "./dispatcher": "./src/dispatcher.ts",
+    "./queue": "./src/queue.ts",
+    "./scrub": "./src/scrub.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,3407 @@
+repo: eval
+owner: platform-team
+features:
+- id: eval.eb-01-a-batch-draws-the-requested-strata
+  title: EB-01 A batch draws the requested strata
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: A batch draws the requested strata'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-01
+  - When an admin calls CreateBatch with size 40, audience AUDIENCE_SYNTHETIC, criterion `relevance` and features
+    `price` and `stock` (8 feature x scenario strata), over a pool of 200 synthetic traces per stratum
+  - Then the response carries a batch_id, GetBatchReport shows size 40, and the batch holds 5 items in each of the
+    8 strata, all with distinct trace ids
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/sampling/stratify_test.go` `TestBatchDrawsEqualQuotaPerStratum_EB01`'
+- id: eval.eb-27-a-size-remainder-goes-to-randomly-chosen-strata
+  title: EB-27 A size remainder goes to randomly chosen strata
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: A size remainder goes to randomly chosen strata'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-27
+  - When an admin creates a batch of size 10 over 4 strata with ample pools, 20 times
+  - Then every batch holds 10 items with 2 or 3 per stratum (two strata with 3, two with 2) and the strata holding
+    3 are not the same two in all 20 batches
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/sampling/stratify_test.go` `TestRemainderRandomStrata_EB27`'
+- id: eval.eb-28-both-audience-quota-spans-synthetic-and-real-strata
+  title: EB-28 Both-audience quota spans synthetic and real strata
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Both-audience quota spans synthetic and real strata'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-28
+  - When an admin creates a batch of size 100 with AUDIENCE_BOTH over a pool of 50 synthetic traces (one feature,
+    one scenario) and 50 real traces of that feature, with ample supply
+  - Then the union holds 2 strata, the batch holds 50 synthetic and 50 real items and GetBatchReport shows size
+    100
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/sampling/stratify_test.go` `TestAudienceBothQuotaOverUnion_EB28`'
+- id: eval.eb-02-same-request-twice-draws-different-samples
+  title: EB-02 Same request twice draws different samples
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Same request twice draws different samples'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-02
+  - When an admin creates two batches with identical parameters over a pool of 200 traces for size 20
+  - Then the two item sets differ in at least one trace id
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchTwiceDrawsDifferentSamples_EB02"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-03-a-stratum-smaller-than-its-quota-is-reported-short
+  title: EB-03 A stratum smaller than its quota is reported short
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: A stratum smaller than its quota is reported short'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-03
+  - When an admin requests size 160 over 8 strata (quota 20 each) and one stratum holds 8 traces
+  - Then the batch holds 8 items for that stratum and GetBatchReport shows size 148
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchShortStratumReportedShort_EB03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-04-invalid-batch-parameters-are-rejected
+  title: EB-04 Invalid batch parameters are rejected
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Invalid batch parameters are rejected'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-04
+  - When an admin calls CreateBatch with size 0, size 501, a gold, repeat or double ratio above 0.5 or below 0,
+    audience AUDIENCE_UNSPECIFIED or an unknown value, an empty or unknown criterion, or an unknown feature id
+  - Then the call fails INVALID_ARGUMENT and no batch row exists
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchRejectsInvalidParameters_EB04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-17-boundary-batch-parameters-are-accepted
+  title: EB-17 Boundary batch parameters are accepted
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Boundary batch parameters are accepted'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-17
+  - When an admin calls CreateBatch with size 1, then size 500, each with all three ratios exactly 0.5
+  - Then both calls succeed and each batch row holds the requested size and ratios
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchBoundaryParametersAccepted_EB17"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-05-only-an-admin-can-create-a-batch-or-set-control-ratios
+  title: EB-05 Only an admin can create a batch or set control ratios
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Only an admin can create a batch or set control ratios'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-05
+  - When a principal with role labeler and scope `eval.label` only, or a buyer with `ai:use` only, calls CreateBatch,
+    once with all ratios 0 and once with ratios 0.1
+  - Then each of the four calls fails PERMISSION_DENIED and no batch row exists
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchRequiresAdmin_EB05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-06-langfuse-unavailable-fails-the-build
+  title: EB-06 Langfuse unavailable fails the build
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Langfuse unavailable fails the build'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-06
+  - When Langfuse does not answer within the read timeout while CreateBatch copies the text of the drawn traces
+  - Then the call fails UNAVAILABLE and no partial batch is stored
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchLangfuseUnavailable_EB06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-23-a-trace-not-yet-snapshotted-is-not-eligible
+  title: EB-23 A trace not yet snapshotted is not eligible
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: A trace not yet snapshotted is not eligible'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-23
+  - When Langfuse holds an assistant trace that no poll has snapshotted and an admin creates a batch whose pool
+    would otherwise include it
+  - Then the trace is not among the batch items; after the next poll a new batch can include it
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestUnsnapshottedTraceIneligible_EB23`'
+- id: eval.eb-24-a-500-item-batch-builds-within-the-limit
+  title: EB-24 A 500-item batch builds within the limit
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: A 500-item batch builds within the limit'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-24
+  - When an admin creates a batch of size 500 over a pool of 5000 snapshotted traces
+  - Then the call returns within 30 s
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/createbatch_bench_test.go` `TestCreateBatch500Within30s_EB24`'
+- id: eval.eb-21-getbatchreport-needs-eval-admin-and-a-known-batch
+  title: EB-21 GetBatchReport needs eval.admin and a known batch
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: GetBatchReport needs eval.admin and a known batch'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-21
+  - When a labeler calls GetBatchReport, and an admin calls it with an unknown batch_id
+  - Then the first call fails PERMISSION_DENIED and the second fails NOT_FOUND
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestGetBatchReportAuthzAndUnknownBatch_EB21"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-07-two-labellers-see-different-orders
+  title: EB-07 Two labellers see different orders
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Two labellers see different orders'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-07
+  - When two labelers each fetch and submit all 20 tasks of the same batch
+  - Then the sequences of trace ids differ between the two labelers (orders are not identical)
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestTwoLabelersSeeDifferentOrders_EB07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-08-nexttask-returns-the-same-task-until-it-is-answered
+  title: EB-08 NextTask returns the same task until it is answered
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: NextTask returns the same task until it is answered'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-08
+  - When a labeler calls NextTask twice without submitting
+  - Then both responses carry the same task_id
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestNextTaskStableUntilAnswered_EB08"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-09-an-exhausted-queue-returns-no-task
+  title: EB-09 An exhausted queue returns no task
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: An exhausted queue returns no task'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-09
+  - When a labeler has answered every task of the queue and calls NextTask
+  - Then the response is OK, `task` is absent and `remaining` is 0
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestExhaustedQueueReturnsNoTask_EB09"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-18-remaining-counts-down
+  title: EB-18 Remaining counts down
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Remaining counts down'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-18
+  - When a labeler with a 20-task queue calls NextTask, submits, and calls NextTask again
+  - Then the first response has `remaining` 20 and the second 19
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestRemainingCountsDown_EB18"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-10-nexttask-without-scope-is-denied
+  title: EB-10 NextTask without scope is denied
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: NextTask without scope is denied'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-10
+  - When a principal without scope `eval.label` calls NextTask
+  - Then the call fails PERMISSION_DENIED
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestNextTaskRequiresLabelScope_EB10"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-25-the-oldest-batch-drains-first
+  title: EB-25 The oldest batch drains first
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: The oldest batch drains first'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-25
+  - When a labeler has unanswered tasks in batch A (10 tasks, created first) and batch B (6 tasks, created later)
+    and calls NextTask repeatedly, submitting each task
+  - Then the first 10 tasks all come from batch A with `remaining` counting down 10 to 1 (B not included), the 11th
+    call builds B's queue and returns `remaining` 6, and after 16 submits NextTask returns OK, no task, `remaining`
+    0
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestOldestBatchDrainsFirst_EB25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-26-an-empty-user-id-is-not-found
+  title: EB-26 An empty user id is not found
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: An empty user id is not found'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-26
+  - When NextTask is called by a principal that holds `eval.label` but has an empty user id
+  - Then the call fails NOT_FOUND and no queue is built
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestEmptyUserIDNotFound_EB26`'
+- id: eval.eb-11-nexttask-latency
+  title: EB-11 NextTask latency
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: NextTask latency'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-11
+  - When 50 labelers call NextTask concurrently against a 1000-item queue
+  - Then the measured p95 latency is at most 200 ms
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestNextTaskP95_EB11`'
+- id: eval.eb-12-submit-counts-the-label
+  title: EB-12 Submit counts the label
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Submit counts the label'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-12
+  - When a labeler submits FAIL with critique "wrong price" and an edited answer for its current task
+  - Then the response is empty, GetBatchReport shows ordinary_done 1 (or controls_done 1 for a control task) and
+    the next NextTask returns a different task
+  tags:
+  - eval
+  - eval-batches
+  status: automated
+  covered_by: "eval/labeling_submit.feature::EB-12 Submit counts the label (Submit counts the label)"
+- id: eval.eb-20-the-stored-label-holds-the-submitted-fields
+  title: EB-20 The stored label holds the submitted fields
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: The stored label holds the submitted fields'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-20
+  - When a labeler submits FAIL with critique "wrong price" and an edited answer for a batch task
+  - Then `eval_labels` holds one row with verdict FAIL, that critique, that edited answer, mode `blind` and source
+    `batch`
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSubmitStoresFields_EB20`'
+- id: eval.eb-13-unspecified-verdict-or-oversize-text-is-rejected
+  title: EB-13 Unspecified verdict or oversize text is rejected
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Unspecified verdict or oversize text is rejected'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-13
+  - When a labeler submits VERDICT_UNSPECIFIED, FAIL with an empty critique, a critique of 2001 code points or an
+    edited answer of 8001 code points
+  - Then the call fails INVALID_ARGUMENT and the task stays unanswered
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestInvalidSubmissionsRejected_EB13"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-14-boundary-text-sizes-are-accepted-in-code-points
+  title: EB-14 Boundary text sizes are accepted in code points
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Boundary text sizes are accepted in code points'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-14
+  - When a labeler submits FAIL with a critique of exactly 2000 code points and an edited answer of exactly 8000
+    code points (both built from 3-byte characters such as "ầ"), and PASS with an empty critique
+  - Then all calls succeed and the stored lengths are 2000 and 8000 code points
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestBoundaryTextSizesAccepted_EB14"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-15-a-second-submit-for-the-same-task-is-rejected
+  title: EB-15 A second submit for the same task is rejected
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: A second submit for the same task is rejected'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-15
+  - When a labeler submits twice for the same task_id
+  - Then the second call fails ALREADY_EXISTS and the first label is unchanged
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestSecondSubmitRejected_EB15"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-16-another-labeller-s-task-is-not-found
+  title: EB-16 Another labeller's task is not found
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: Another labeller''s task is not found'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-16
+  - When labeler B submits for a task_id that belongs to labeler A's queue
+  - Then the call fails NOT_FOUND and no label is stored
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestOtherLabelersTaskNotFound_EB16"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-19-submitlabel-needs-eval-label
+  title: EB-19 SubmitLabel needs eval.label
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: SubmitLabel needs eval.label'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-19
+  - When a buyer principal with `ai:use` only, and a call without a principal, submit a label for a valid task_id
+  - Then the first call fails PERMISSION_DENIED, the second fails UNAUTHENTICATED and no label is stored
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestSubmitLabelNeedsScope_EB19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eb-22-submitlabel-latency
+  title: EB-22 SubmitLabel latency
+  persona: admin
+  priority: P1
+  summary: 'eval-batches: SubmitLabel latency'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EB-22
+  - When 50 labelers submit concurrently with Langfuse unavailable
+  - Then the measured p95 latency is at most 300 ms
+  tags:
+  - eval
+  - eval-batches
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSubmitLabelP95_EB22`'
+- id: eval.el-01-the-response-carries-only-the-blind-fields
+  title: EL-01 The response carries only the blind fields
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: The response carries only the blind fields'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-01
+  - When a labeler calls NextTask for an item that has a judge verdict FAIL, arm "B", model "model-zz9" and tag
+    guard_fail
+  - Then the decoded response has exactly the fields `task` and `remaining`, the task has exactly `task_id`, `question`,
+    `answer`, `cards`, `context`, each card has exactly `title`, `price`, `currency`, `image_url`, and the serialized
+    bytes contain none of "guard_fail", "arm:B", "model-zz9" or the trace id
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestResponseCarriesOnlyBlindFields_EL01"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-02-controls-look-like-ordinary-tasks
+  title: EL-02 Controls look like ordinary tasks
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: Controls look like ordinary tasks'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-02
+  - When a labeler fetches tasks of a gold, a repeat, a double-assigned and an ordinary item
+  - Then the four responses have identical field sets and task_ids are random UUIDs with no shared prefix
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestControlsLookLikeOrdinaryTasks_EL02"
+      - "contexts/ai/eval/internal/rpc/doubles_test.go::TestMissingGoldPoolShrinksControlsAndIsReported_EC04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-09-an-unauthenticated-call-is-denied
+  title: EL-09 An unauthenticated call is denied
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: An unauthenticated call is denied'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-09
+  - When NextTask is called without a principal
+  - Then the call fails UNAUTHENTICATED and returns no task fields
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestUnauthenticatedNextTaskDenied_EL09"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-03-error-responses-leak-no-source
+  title: EL-03 Error responses leak no source
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: Error responses leak no source'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-03
+  - When a labeler submits for an unknown task_id
+  - Then the error message equals "task not found" and holds no batch, trace or arm information
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestErrorMessageLeaksNothing_EL03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-04-a-labeler-queue-never-holds-a-real-trace
+  title: EL-04 A labeler queue never holds a real trace
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: A labeler queue never holds a real trace'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-04
+  - When a batch of size 100 with audience both over a pool of 50 synthetic traces (one feature, one scenario) and
+    50 real traces of that feature, all three ratios 0, is built and a labeler drains its queue
+  - Then exactly 50 tasks are served and every one maps to a synthetic item
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestLabelerQueueNeverHoldsRealTrace_EL04"
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestRealOnlyBatchEmptyForLabeler_EL06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-05-a-real-task-id-is-not-found-for-a-labeler
+  title: EL-05 A real task id is not found for a labeler
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: A real task id is not found for a labeler'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-05
+  - When a labeler submits for a task_id that belongs to an admin's queue over a real trace
+  - Then the call fails NOT_FOUND
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestRealTaskIDNotFoundForLabeler_EL05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-06-a-real-only-batch-is-empty-for-a-labeler
+  title: EL-06 A real-only batch is empty for a labeler
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: A real-only batch is empty for a labeler'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-06
+  - When an admin creates a batch with audience real and a labeler fetches NextTask
+  - Then the response is OK, `task` is absent and `remaining` is 0
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestRealOnlyBatchEmptyForLabeler_EL06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-07-admins-receive-real-and-synthetic-items
+  title: EL-07 Admins receive real and synthetic items
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: Admins receive real and synthetic items'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-07
+  - When an admin with scope `eval.admin` and `eval.label` drains a batch of audience both
+  - Then the served tasks include both real and synthetic items
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestAdminDrainsRealAndSynthetic_EL07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-10-an-audience-both-batch-is-synthetic-only-for-a-labeler
+  title: EL-10 An audience-both batch is synthetic-only for a labeler
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: An audience-both batch is synthetic-only for a labeler'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-10
+  - When an admin creates a batch of size 100 with AUDIENCE_BOTH over a pool of 50 synthetic traces (one feature,
+    one scenario) and 50 real traces of that feature and a labeler drains it
+  - Then exactly the 50 synthetic items are served and the admin-built queue of the same batch still holds the 50
+    real items
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestAudienceBothBatchIsSyntheticOnlyForLabeler_EL10"
+      - "contexts/ai/eval/internal/rpc/nexttask_test.go::TestAdminDrainsRealAndSynthetic_EL07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.el-11-a-trace-without-metadata-context-is-labelled-from-its-cards
+  title: EL-11 A trace without metadata context is labelled from its cards
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: A trace without metadata context is labelled from its cards'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-11
+  - When an admin creates a batch over two synthetic traces whose metadata has no `context` and whose output carries
+    `{answer, cards}`
+  - Then CreateBatch succeeds, both items are copied with an empty context and the trace's cards, and no error is raised
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchTraceWithoutContextCopiesEmptyContext`,
+    `contexts/ai/eval/internal/langfuse/client_test.go` `TestListTracesPagesAndMapsFields_ES01`'
+- id: eval.el-08-a-trace-is-synthetic-only-when-tagged-by-ai
+  title: EL-08 A trace is synthetic only when tagged by ai
+  persona: admin
+  priority: P1
+  summary: 'eval-blinding: A trace is synthetic only when tagged by ai'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EL-08
+  - When Langfuse holds a trace tagged assistant without tag synthetic whose metadata claims synthetic
+  - Then the item is stored with synthetic false and is never served to a labeler
+  tags:
+  - eval
+  - eval-blinding
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/sampling/audience_test.go` `TestSyntheticOnlyFromTag_EL08`'
+- id: eval.ec-01-ratios-are-honoured
+  title: EC-01 Ratios are honoured
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Ratios are honoured'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-01
+  - When a batch has size 100 with gold 0.1, repeat 0.1 and double 0.1, the gold pool holds 30 items, and one labeler
+    builds its queue
+  - Then the first NextTask reports `remaining` 130 (100 ordinary, 10 gold, 10 repeat, 10 double) and after draining
+    GetBatchReport shows ordinary_done 100, controls_done 30
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/doubles_test.go::TestRatiosAreHonoured_EC01"
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchKeepsSyntheticAndGold"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-24-control-counts-are-rounded-half-up
+  title: EC-24 Control counts are rounded half up
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Control counts are rounded half up'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-24
+  - When a queue has 25 ordinary tasks with ratio 0.1 and another has 7 ordinary tasks with ratio 0.5
+  - Then the first holds 3 tasks of the kind and the second holds 4 (before repeat placement)
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestControlCountRounding_EC24`'
+- id: eval.ec-02-positions-are-random
+  title: EC-02 Positions are random
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Positions are random'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-02
+  - When 20 queues are built with the same ratios
+  - Then the positions of the gold tasks are not the same in every queue and not all in the first or last quarter
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestControlPositionsRandom_EC02`'
+- id: eval.ec-03-a-repeat-never-follows-its-original-closely
+  title: EC-03 A repeat never follows its original closely
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A repeat never follows its original closely'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-03
+  - When a repeat task is placed in a queue of 60 ordinary tasks
+  - Then its position is at least 10 positions after the original task's position
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestRepeatGap_EC03`'
+- id: eval.ec-18-a-repeat-that-cannot-be-placed-10-positions-later-is-dropped
+  title: EC-18 A repeat that cannot be placed 10 positions later is dropped
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A repeat that cannot be placed 10 positions later is dropped'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-18
+  - When a queue holds 8 ordinary tasks and repeat ratio 0.5
+  - Then the queue holds no repeat task and holds 8 tasks
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestRepeatDroppedWhenNoRoom_EC18`'
+- id: eval.ec-04-a-missing-gold-pool-shrinks-controls-and-is-reported
+  title: EC-04 A missing gold pool shrinks controls and is reported
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A missing gold pool shrinks controls and is reported'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-04
+  - When the gold ratio asks for 10 items, 4 synthetic items carry a hand-written `gold_verdict`, 20 generator items
+    carry none and no consensus gold exists
+  - Then the queue holds 4 gold tasks and GetBatchReport shows shortfall_gold 6
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/doubles_test.go::TestMissingGoldPoolShrinksControlsAndIsReported_EC04"
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchKeepsSyntheticAndGold"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-17-a-real-trace-is-never-a-gold-item
+  title: EC-17 A real trace is never a gold item
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A real trace is never a gold item'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-17
+  - When a real trace carries metadata `gold_verdict` or has two agreeing weight-1 labels from admins
+  - Then it is not eligible as a gold item and the gold shortfall counts it as missing
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestGoldSyntheticOnly_EC17`'
+- id: eval.ec-20-consensus-makes-an-item-gold
+  title: EC-20 Consensus makes an item gold
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Consensus makes an item gold'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-20
+  - When item A has FAIL labels from two weight-1 labellers, item B has one weight-1 FAIL label, item C has a weight-1
+    PASS and a weight-1 FAIL, and item D has two agreeing labels where one labeller has weight 0
+  - Then only item A is in the gold pool, with expected verdict FAIL
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/gold_test.go` `TestConsensusGold_EC20`'
+- id: eval.ec-05-a-double-item-reaches-two-different-labellers
+  title: EC-05 A double item reaches two different labellers
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A double item reaches two different labellers'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-05
+  - When two labelers build queues for a batch with double ratio 0.2 over 50 ordinary items
+  - Then each of the 10 double items appears once in both queues and GetBatchReport shows shortfall_double 0
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/doubles_test.go::TestTwoLabelersEachGetAllDoublesOnce_EC05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-25-a-real-only-batch-has-no-doubles
+  title: EC-25 A real-only batch has no doubles
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A real-only batch has no doubles'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-25
+  - When an admin creates a batch with audience real, double ratio 0.2 and size 50, and builds a queue
+  - Then the queue holds no double task and GetBatchReport shows shortfall_double 0
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestRealOnlyBatchHasNoDoubles_EC25`'
+- id: eval.ec-26-shortfall-gold-is-0-before-any-queue-is-built
+  title: EC-26 Shortfall gold is 0 before any queue is built
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Shortfall gold is 0 before any queue is built'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-26
+  - When an admin creates a batch with gold ratio 0.1 and size 100 over a gold pool of 4 items and no labeller has
+    built a queue
+  - Then GetBatchReport shows shortfall_gold 0; after a labeller builds a queue it shows 6
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestShortfallGoldZeroBeforeQueue_EC26`'
+- id: eval.ec-27-a-hand-written-verdict-applies-to-the-batch-criterion
+  title: EC-27 A hand-written verdict applies to the batch criterion
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A hand-written verdict applies to the batch criterion'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-27
+  - When a hand-written gold line carries one verdict and a labeller answers it in a batch with criterion `groundedness`
+  - Then the gold answer is scored against that single verdict for `groundedness`, and `eval_items` holds exactly
+    one expected verdict for the item
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/gold_test.go` `TestGoldVerdictPerBatchCriterion_EC27`'
+- id: eval.ec-22-double-items-are-fixed-at-batch-creation
+  title: EC-22 Double items are fixed at batch creation
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Double items are fixed at batch creation'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-22
+  - When labeller A builds a queue, and labeller B builds a queue an hour later for the same batch
+  - Then both queues hold the same set of double items
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestDoublesFixedAtCreation_EC22`'
+- id: eval.ec-19-a-single-labeller-reports-the-double-shortfall
+  title: EC-19 A single labeller reports the double shortfall
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A single labeller reports the double shortfall'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-19
+  - When only one labeller has built a queue for a batch with double ratio 0.2 over 50 ordinary items
+  - Then that queue holds 10 double tasks and GetBatchReport shows shortfall_double 10
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/doubles_test.go::TestSingleLabelerReportsDoubleShortfall_EC19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-07-gold-accuracy-is-computed
+  title: EC-07 Gold accuracy is computed
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Gold accuracy is computed'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-07
+  - When a labeller answers 10 gold tasks and 8 match the expected verdict
+  - Then ListLabelerStats shows gold_accuracy 0.8 and control_samples 10
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/reliability_test.go::TestGoldAccuracyIsComputed_EC07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-08-self-consistency-is-computed
+  title: EC-08 Self-consistency is computed
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Self-consistency is computed'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-08
+  - When a labeller answers 5 repeat pairs and 4 pairs have equal verdicts
+  - Then ListLabelerStats shows self_consistency 0.8 and control_samples 5
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/reliability_test.go::TestSelfConsistencyIsComputed_EC08"
+      - "contexts/ai/eval/internal/queue/controls_test.go::TestRepeatGap_EC03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-09-cohen-s-kappa-matches-the-formula
+  title: EC-09 Cohen's kappa matches the formula
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Cohen''s kappa matches the formula'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-09
+  - When two labellers answer 20 shared items with a 2x2 table pass/pass 8, pass/fail 2, fail/pass 2, fail/fail
+    8
+  - Then the kappa of the pair is 0.6
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/reliability/kappa_test.go` `TestCohenKappa_EC09`'
+- id: eval.ec-10-undefined-kappa-is-unset-not-an-error
+  title: EC-10 Undefined kappa is unset, not an error
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Undefined kappa is unset, not an error'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-10
+  - When both labellers gave only PASS on the shared items, or fewer than 5 shared items exist
+  - Then kappa is unset and the call succeeds
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/reliability/kappa_test.go` `TestKappaUndefined_EC10`'
+- id: eval.ec-11-a-labeler-cannot-read-reliability
+  title: EC-11 A labeler cannot read reliability
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A labeler cannot read reliability'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-11
+  - When a principal with scope `eval.label` and without scope `eval.admin` calls ListLabelerStats
+  - Then the call fails PERMISSION_DENIED
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/reliability_test.go::TestLabelerCannotReadStats_EC11"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-23-stats-page-and-expose-only-the-pinned-fields
+  title: EC-23 Stats page and expose only the pinned fields
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Stats page and expose only the pinned fields'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-23
+  - When three labellers have stats and an admin lists with page_size 2, follows next_page_token, and also requests
+    page_size 101
+  - Then the pages hold 2 and 1 stats, the last next_page_token is empty, each stat has exactly the six pinned fields
+    with the pseudonym as the only identifier, and page_size 101 fails INVALID_ARGUMENT
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/reliability_test.go::TestStatsPageAndHideIdentity_EC23"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-12-a-weak-labeller-keeps-receiving-tasks
+  title: EC-12 A weak labeller keeps receiving tasks
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A weak labeller keeps receiving tasks'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-12
+  - When a labeller with gold accuracy 0.5 over 10 gold answers calls NextTask and SubmitLabel
+  - Then both calls succeed and ListLabelerStats shows weight 0
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/reliability_test.go::TestWeakLabelerKeepsReceivingTasks_EC12"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ec-13-weight-0-labels-do-not-count-in-aggregates
+  title: EC-13 Weight 0 labels do not count in aggregates
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Weight 0 labels do not count in aggregates'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-13
+  - When a weight-0 labeller marks an item FAIL and a weight-1 labeller marks it PASS
+  - Then the consensus for that item is PASS
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/reliability/weight_test.go` `TestWeightZeroExcluded_EC13`'
+- id: eval.ec-14-threshold-boundary
+  title: EC-14 Threshold boundary
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Threshold boundary'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-14
+  - When defaults are in force and gold accuracy equals exactly 0.8 over 10 gold answers, then 0.7 over 10
+  - Then the weight is 1 for 0.8 and 0 for 0.7
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/reliability/weight_test.go` `TestThresholdBoundary_EC14`'
+- id: eval.ec-15-few-control-answers-stay-provisional
+  title: EC-15 Few control answers stay provisional
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: Few control answers stay provisional'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-15
+  - When a labeller has 4 gold answers all wrong and the default minimum sample is 5
+  - Then ListLabelerStats shows weight 1 and control_samples 4
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/reliability/weight_test.go` `TestProvisional_EC15`'
+- id: eval.ec-16-a-recovered-labeller-regains-weight
+  title: EC-16 A recovered labeller regains weight
+  persona: admin
+  priority: P1
+  summary: 'eval-controls: A recovered labeller regains weight'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EC-16
+  - When a weight-0 labeller answers further gold tasks until accuracy reaches the threshold
+  - Then the weight returns to 1 for earlier and later labels alike
+  tags:
+  - eval
+  - eval-controls
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/reliability/weight_test.go` `TestWeightRecovers_EC16`'
+- id: eval.er-01-a-guard-fail-trace-becomes-a-review-item
+  title: ER-01 A guard_fail trace becomes a review item
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A guard_fail trace becomes a review item'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-01
+  - When a trace tagged assistant and guard_fail appears in Langfuse
+  - Then within two poll intervals ListReviewItems returns one pending item for it
+  tags:
+  - eval
+  - eval-covert
+  status: automated
+  covered_by: "eval/review_items.feature::ER-01 A guard_fail trace becomes a review item (Guard-failed trace becomes a review item)"
+- id: eval.er-02-polling-twice-does-not-duplicate
+  title: ER-02 Polling twice does not duplicate
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Polling twice does not duplicate'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-02
+  - When the same guard_fail trace is seen by three consecutive polls
+  - Then exactly one review item exists for it
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/review/poll_test.go` `TestPollIdempotent`'
+- id: eval.er-03-approve-and-reject-map-to-pass-and-fail
+  title: ER-03 Approve and reject map to pass and fail
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Approve and reject map to pass and fail'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-03
+  - When an admin resolves one item with VERDICT_PASS and another with VERDICT_FAIL and reason "wrong price"
+  - Then the stored labels are PASS and FAIL with source moderator_review and each item leaves the pending list
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestResolveApproveAndRejectMapToPassAndFail_ER03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-23-a-review-item-exposes-no-guard-information
+  title: ER-23 A review item exposes no guard information
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A review item exposes no guard information'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-23
+  - When an admin lists pending items for a guard_fail trace of feature stock and arm B
+  - Then the decoded response has per item exactly `item_id`, `question`, `answer`, `cards`, `created_at`, each
+    card has exactly `title`, `price`, `currency`, `image_url`, and the serialized bytes contain none of "guard_fail",
+    "feature:stock", "arm:B" or the trace id
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestListReviewItemsExposesNoGuardInformation_ER23"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-24-a-fail-resolution-needs-a-bounded-reason
+  title: ER-24 A FAIL resolution needs a bounded reason
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A FAIL resolution needs a bounded reason'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-24
+  - When an admin resolves with VERDICT_FAIL and an empty reason, a reason of 2001 code points, or VERDICT_UNSPECIFIED
+  - Then the call fails INVALID_ARGUMENT and the item stays pending; a reason of exactly 2000 code points succeeds
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestResolveFailNeedsBoundedReason_ER24"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-25-review-listing-pages
+  title: ER-25 Review listing pages
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Review listing pages'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-25
+  - When 150 items are pending and an admin lists with page_size 100, then follows next_page_token, and also requests
+    page_size 101
+  - Then the pages hold 100 and 50 items with no repeats, the last next_page_token is empty, and page_size 101 fails
+    INVALID_ARGUMENT
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestListReviewItemsPages_ER25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-04-a-resolved-item-cannot-be-resolved-again
+  title: ER-04 A resolved item cannot be resolved again
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A resolved item cannot be resolved again'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-04
+  - When an admin resolves an item that is already resolved
+  - Then the call fails FAILED_PRECONDITION and the first label is unchanged
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestResolveTwiceIsFailedPrecondition_ER04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-05-unknown-item-is-not-found
+  title: ER-05 Unknown item is not found
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Unknown item is not found'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-05
+  - When an admin resolves an unknown item id
+  - Then the call fails NOT_FOUND
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestResolveUnknownItemIsNotFound_ER05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-06-review-items-need-eval-admin
+  title: ER-06 Review items need eval.admin
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Review items need eval.admin'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-06
+  - When a principal without scope `eval.admin` (a labeler or a buyer) calls ListReviewItems or ResolveReviewItem
+  - Then the call fails PERMISSION_DENIED
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/review_test.go::TestReviewRPCsNeedAdminScope_ER06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-07-the-sample-rate-is-honoured
+  title: ER-07 The sample rate is honoured
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: The sample rate is honoured'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-07
+  - When 1000 untagged assistant traces are polled at sample rate 0.05 with the random source seeded
+  - Then between 30 and 70 review items are created, and a second run with the same seed creates the same count
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/review/poll_test.go` `TestSampleRate`'
+- id: eval.er-08-a-langfuse-poll-failure-is-counted-and-survived
+  title: ER-08 A Langfuse poll failure is counted and survived
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A Langfuse poll failure is counted and survived'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-08
+  - When a poll cycle gets an error from Langfuse
+  - Then counter `eval_langfuse_poll_errors_total` increases by 1 and the next cycle runs
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/review/poll_test.go` `TestPollErrorSurvived`'
+- id: eval.er-09-a-consenting-buyer-s-thumb-is-stored
+  title: ER-09 A consenting buyer's thumb is stored
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: A consenting buyer''s thumb is stored'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-09
+  - When a buyer with analytics consent sends helpful=false for its own snapshotted reply
+  - Then the response has `stored` true and one FAIL label with source buyer_thumb exists for that request_id
+  tags:
+  - eval
+  - eval-covert
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
+- id: eval.er-10-without-consent-nothing-is-stored
+  title: ER-10 Without consent nothing is stored
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: Without consent nothing is stored'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-10
+  - When a buyer without analytics consent sends a thumb for its own snapshotted reply
+  - Then the call succeeds OK with `stored` false and no label row exists
+  tags:
+  - eval
+  - eval-covert
+  status: automated
+  covered_by: "eval/buyer_feedback.feature::ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)"
+- id: eval.er-11-identity-unavailable-fails-closed
+  title: ER-11 Identity unavailable fails closed
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: Identity unavailable fails closed'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-11
+  - When `GetUserConsent` is unavailable
+  - Then the call fails UNAVAILABLE and no label row exists
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentUnavailableFailsClosed_ER11"
+      - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-12-a-buyer-cannot-rate-another-buyer-s-reply
+  title: ER-12 A buyer cannot rate another buyer's reply
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: A buyer cannot rate another buyer''s reply'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-12
+  - When a buyer sends a thumb for a request_id whose snapshot belongs to another buyer
+  - Then the call fails NOT_FOUND and no label row and no pending vote exists
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestForeignRequestIdNotFound_ER12"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-34-an-early-vote-is-stored-and-attached-when-the-reply-is-snapshotted
+  title: ER-34 An early vote is stored and attached when the reply is snapshotted
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An early vote is stored and attached when the reply is snapshotted'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-34
+  - When a consenting buyer sends a thumb for its own reply before any poll has snapshotted the trace, and the next
+    poll then snapshots it
+  - Then the call succeeds with `stored` true and no label exists yet, and after the snapshot exactly one buyer_thumb
+    label with the buyer's verdict exists and no pending vote remains
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestEarlyVoteStoredPendingThenAttached_ER34"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-35-ownership-is-checked-before-consent
+  title: ER-35 Ownership is checked before consent
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: Ownership is checked before consent'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-35
+  - When a buyer without analytics consent sends a thumb for another buyer's request_id
+  - Then the call fails NOT_FOUND (not `stored` false) and zero `GetUserConsent` calls are recorded
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestOwnershipBeforeConsent`'
+- id: eval.er-38-a-caller-with-an-empty-user-id-is-not-found
+  title: ER-38 A caller with an empty user id is not found
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: A caller with an empty user id is not found'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-38
+  - When a caller holding `ai:use` with an empty user id calls RecordAssistantFeedback for any request_id
+  - Then the call fails NOT_FOUND with the same message as a foreign request_id, no pending vote is stored, no HMAC match is attempted against
+    synthetic traces (whose HMAC user id is empty) and zero `GetUserConsent` calls are recorded
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEmptyUserIDNotFound`'
+- id: eval.er-13-a-repeat-thumb-replaces-the-earlier-one
+  title: ER-13 A repeat thumb replaces the earlier one
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: A repeat thumb replaces the earlier one'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-13
+  - When a buyer sends helpful=true and then helpful=false for the same request_id
+  - Then exactly one label exists and its verdict is FAIL
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestRepeatThumbReplaces_ER13"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-14-unauthenticated-or-unscoped-calls-are-denied
+  title: ER-14 Unauthenticated or unscoped calls are denied
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: Unauthenticated or unscoped calls are denied'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-14
+  - When a call has no principal or lacks scope `ai:use`
+  - Then the call fails UNAUTHENTICATED or PERMISSION_DENIED respectively and nothing is stored
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestThumbNeedsAiUse_ER14"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-15-request-id-length-is-bounded
+  title: ER-15 Request id length is bounded
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: Request id length is bounded'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-15
+  - When request_id is empty, 129 characters long, or exactly 128 characters long and owned by the caller
+  - Then the first two calls fail INVALID_ARGUMENT and the third is accepted
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/feedback_test.go::TestRequestIDLengthBounded_ER15"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-27-a-withdrawn-consent-deletes-the-user-s-covert-labels
+  title: ER-27 A withdrawn consent deletes the user's covert labels
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A withdrawn consent deletes the user''s covert labels'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  - analytics
+  acceptance:
+  - ER-27
+  - When a buyer with one thumb and two behaviour labels withdraws analytics consent and the sweep runs
+  - Then those three rows are gone, and the labels of a buyer who still consents remain
+  tags:
+  - eval
+  - eval-covert
+  status: automated
+  covered_by: "eval/consent_sweep.feature::ER-27 A withdrawn consent deletes the user's covert labels (Withdrawn consent deletes covert labels)"
+- id: eval.er-28-moderator-labels-survive-the-sweep
+  title: ER-28 Moderator labels survive the sweep
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Moderator labels survive the sweep'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-28
+  - When consent is withdrawn by a buyer whose trace has a moderator_review label and the sweep runs
+  - Then the moderator_review label remains
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/consent/sweep_test.go` `TestModeratorLabelsKept`'
+- id: eval.er-29-an-identity-outage-deletes-nothing-and-is-counted
+  title: ER-29 An identity outage deletes nothing and is counted
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: An identity outage deletes nothing and is counted'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-29
+  - When `GetUserConsent` is unavailable during a sweep
+  - Then no row is deleted, `eval_consent_sweep_errors_total` increases by 1 and the next cycle runs
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/consent/sweep_test.go` `TestSweepIdentityOutage`'
+- id: eval.er-16-behaviour-yields-weak-labels
+  title: ER-16 Behaviour yields weak labels
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Behaviour yields weak labels'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  - analytics
+  acceptance:
+  - ER-16
+  - When the export holds a card click, an add-to-cart and a repeated question for three consenting impressions
+  - Then the store holds two PASS and one FAIL behaviour labels keyed by request_id
+  tags:
+  - eval
+  - eval-covert
+  status: automated
+  covered_by: "eval/behaviour_labels.feature::ER-16 Behaviour yields weak labels (Behaviour yields weak labels)"
+- id: eval.er-31-the-repeat-window-is-30-minutes
+  title: ER-31 The repeat window is 30 minutes
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: The repeat window is 30 minutes'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-31
+  - When a user's snapshotted trace has the same `question_hash` as their earlier trace exactly 30 minutes later,
+    and another such trace 31 minutes after the earlier one
+  - Then the first yields a FAIL label on the earlier reply and the second yields no label
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestRepeatWindowBoundary`'
+- id: eval.er-32-a-different-question-or-another-user-is-not-a-repeat
+  title: ER-32 A different question or another user is not a repeat
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A different question or another user is not a repeat'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-32
+  - When a user's trace is followed by a trace with a different `question_hash` from the same user, and by a trace
+    with the same `question_hash` from another HMAC user, within 30 minutes
+  - Then no label is created for either
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestRepeatNeedsSameHashAndUser`'
+- id: eval.er-33-a-click-wins-over-a-repeat
+  title: ER-33 A click wins over a repeat
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A click wins over a repeat'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-33
+  - When a reply is clicked and its question is asked again within 30 minutes
+  - Then exactly one behaviour label exists for that request_id and it is PASS
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestClickBeatsRepeat`'
+- id: eval.er-17-rows-without-consent-are-dropped
+  title: ER-17 Rows without consent are dropped
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Rows without consent are dropped'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  - analytics
+  acceptance:
+  - ER-17
+  - When the export holds a click for a user without analytics consent
+  - Then no label exists for that impression and `eval_behaviour_rows_dropped_total{reason="no_consent"}` increases
+    by 1
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/pull_test.go::TestPullReadsParquetExportDir"
+      - "contexts/ai/eval/internal/analytics/behaviour_test.go::TestUnconsentedRowsDropped_ER17"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-18-a-pull-run-twice-stores-the-same-rows
+  title: ER-18 A pull run twice stores the same rows
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A pull run twice stores the same rows'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-18
+  - When the same export is pulled twice
+  - Then label and aggregate row counts are identical after both pulls
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestPullIdempotent`'
+- id: eval.er-19-arm-aggregates-are-computed
+  title: ER-19 Arm aggregates are computed
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Arm aggregates are computed'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  - analytics
+  acceptance:
+  - ER-19
+  - When arm A has 100 consented impressions with 20 card clicks and 10 add-to-carts and arm B has 100 with 30 and
+    15
+  - Then the aggregates show card click rate 0.2 and add-to-cart rate 0.1 for A and 0.3 and 0.15 for B
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/pull_test.go::TestPullReadsParquetExportDir"
+      - "contexts/ai/eval/internal/analytics/pull_test.go::TestArmAggregates_ER19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.er-30-aggregates-ignore-unconsented-events
+  title: ER-30 Aggregates ignore unconsented events
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Aggregates ignore unconsented events'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-30
+  - When arm A has 100 impressions with 20 clicks from consenting users and 50 further impressions with 50 clicks
+    from users without consent
+  - Then the aggregate for A counts 100 impressions and card click rate 0.2
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestAggregatesConsentedOnly`'
+- id: eval.er-26-arm-guardrails-are-computed
+  title: ER-26 Arm guardrails are computed
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: Arm guardrails are computed'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-26
+  - When arm A has 100 real traces for a day, 5 tagged guard_error, latencies 1..100 ms and a token cost of 0.002
+    each, and 20 synthetic traces with latency 5000 ms
+  - Then the aggregates show replies 100, error rate 0.05, p95 latency 95 ms and mean token cost 0.002 for A
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestArmGuardrails`'
+- id: eval.er-37-the-aggregate-day-is-the-trace-timestamp-in-utc
+  title: ER-37 The aggregate day is the trace timestamp in UTC
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: The aggregate day is the trace timestamp in UTC'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-37
+  - When arm A has one trace at 2026-11-29T23:59:59Z and one at 2026-11-30T00:00:00Z
+  - Then `eval_ab_daily` holds one row for each of the days 2026-11-29 and 2026-11-30 with replies 1
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/guardrails_test.go` `TestDayBucketUTC`'
+- id: eval.er-20-an-absent-or-malformed-export-is-survived
+  title: ER-20 An absent or malformed export is survived
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: An absent or malformed export is survived'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-20
+  - When the export directory is missing or a file is corrupt
+  - Then the pull logs an error, `eval_analytics_pull_errors_total` increases by 1 and the service keeps serving
+    RPCs
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestPullErrorSurvived`'
+- id: eval.er-21-an-impression-without-a-trace-is-skipped
+  title: ER-21 An impression without a trace is skipped
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: An impression without a trace is skipped'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-21
+  - When an export row has an impressionId that matches no snapshotted trace
+  - Then the row creates no label and no aggregate contribution
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestUnknownImpressionSkipped`'
+- id: eval.er-36-a-late-snapshot-is-labelled-by-a-later-pull
+  title: ER-36 A late snapshot is labelled by a later pull
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A late snapshot is labelled by a later pull'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-36
+  - When an export click matches a trace snapshotted only after the first pull, and a second pull runs
+  - Then the first pull creates no label and the second creates one PASS label
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestLateSnapshotLabelledLater`'
+- id: eval.ej-01-precision-and-recall-are-computed
+  title: EJ-01 Precision and recall are computed
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: Precision and recall are computed'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-01
+  - When a judge marked 10 items fail, humans agree on 8 of them, humans failed 4 further items the judge passed,
+    and 4 more items were passed by both
+  - Then GetJudgeAgreement shows precision_fail 0.8 and recall_fail 0.667 (8 of 12) with compared 18
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementPrecisionRecall_EJ01"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ej-02-weight-0-humans-do-not-move-the-numbers
+  title: EJ-02 Weight 0 humans do not move the numbers
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: Weight 0 humans do not move the numbers'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-02
+  - When a weight-0 labeller disagrees with a weight-1 labeller on every shared item
+  - Then precision and recall equal those computed from the weight-1 labeller alone
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/agreement/agreement_test.go` `TestWeightedConsensus_EJ02`'
+- id: eval.ej-13-only-batch-and-moderator-labels-form-the-consensus
+  title: EJ-13 Only batch and moderator labels form the consensus
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: Only batch and moderator labels form the consensus'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-13
+  - When an item has one weight-1 batch PASS label, a buyer thumb FAIL and a behaviour FAIL label, and another item
+    has only a moderator_review FAIL label
+  - Then the first item's consensus is PASS and the second's is FAIL (moderator label weight 1)
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/agreement/agreement_test.go` `TestConsensusBatchAndModeratorOnly_EJ13`'
+- id: eval.ej-03-no-human-labels-gives-an-unset-row
+  title: EJ-03 No human labels gives an unset row
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: No human labels gives an unset row'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-03
+  - When a judge has verdicts on a day but no item has a weighted human label
+  - Then the report holds a row for that judge and day with compared 0 and unset precision_fail and recall_fail,
+    and the call succeeds
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/agreement/agreement_test.go` `TestEmptyAgreement_EJ03`'
+- id: eval.ej-04-judges-are-reported-separately
+  title: EJ-04 Judges are reported separately
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: Judges are reported separately'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-04
+  - When two judges with different score names scored the same items and `judge` is empty
+  - Then the report holds one row per judge per day
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementSeparatePerJudge_EJ04"
+      - "contexts/ai/eval/internal/snapshot/poll_test.go::TestJudgeScoresRefreshedEachPoll_ES05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ej-05-an-inverted-range-or-unknown-judge-is-rejected
+  title: EJ-05 An inverted range or unknown judge is rejected
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: An inverted range or unknown judge is rejected'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-05
+  - When an admin requests a range whose to_day precedes its from_day, or a judge named "tone"
+  - Then each call fails INVALID_ARGUMENT
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementRejectsBadRequests_EJ05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ej-06-a-labeler-cannot-read-agreement
+  title: EJ-06 A labeler cannot read agreement
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: A labeler cannot read agreement'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-06
+  - When a labeler calls GetJudgeAgreement
+  - Then the call fails PERMISSION_DENIED
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementDeniedToLabeler_EJ06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ej-11-the-day-bucket-is-the-trace-timestamp-in-utc
+  title: EJ-11 The day bucket is the trace timestamp in UTC
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: The day bucket is the trace timestamp in UTC'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-11
+  - When one labelled trace has timestamp 2026-11-29T23:59:59Z and another 2026-11-30T00:00:00Z, labelled on the
+    same later date
+  - Then the report holds a row for 2026-11-29 with compared 1 and a row for 2026-11-30 with compared 1
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/agreement/agreement_test.go` `TestDayBucketIsTraceTimestampUTC_EJ11`'
+- id: eval.ej-07-the-score-appears-on-the-trace
+  title: EJ-07 The score appears on the trace
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: The score appears on the trace'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-07
+  - When a labeler submits FAIL for a synthetic item of a batch with criterion `relevance`
+  - Then within 30 s the Langfuse trace holds a CATEGORICAL score `human_relevance` with string value `fail` and
+    metadata `labeller` equal to a 16-hex-char string that is not the identity user id
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: automated
+  covered_by: "eval/label_writeback.feature::EJ-07 The score appears on the trace (Human score appears on the trace)"
+- id: eval.ej-08-a-langfuse-outage-does-not-fail-the-submit
+  title: EJ-08 A Langfuse outage does not fail the submit
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: A Langfuse outage does not fail the submit'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-08
+  - When Langfuse is unavailable while a labeler submits
+  - Then SubmitLabel succeeds and the write-back is delivered once Langfuse returns, exactly one score per label
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/writeback/worker_test.go::TestOutageThenDeliveredExactlyOnce_EJ08"
+      - "contexts/ai/eval/internal/rpc/writeback_flow_test.go::TestSubmitLabelSucceedsWhenScoresUnavailable_EJ08"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ej-09-a-real-trace-score-carries-no-text
+  title: EJ-09 A real trace score carries no text
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: A real trace score carries no text'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-09
+  - When an admin labels a real trace with a critique
+  - Then the Langfuse score comment is empty and the critique stays only in eval_db
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/writeback/worker_test.go::TestRealTraceScoreCarriesNoText_EJ09"
+      - "contexts/ai/eval/internal/langfuse/client_test.go::TestCreateScoreWritesCategorical_ES05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.ej-10-pseudonyms-are-stable-and-not-reversible-by-clients
+  title: EJ-10 Pseudonyms are stable and not reversible by clients
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: Pseudonyms are stable and not reversible by clients'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-10
+  - When the same labeller submits two labels
+  - Then both scores carry the same `labeller` metadata and no response of any RPC returns the key or the id behind
+    it to a labeler
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/writeback/pseudonym_test.go` `TestPseudonymStable_EJ10`'
+- id: eval.ej-12-covert-labels-are-not-written-to-langfuse
+  title: EJ-12 Covert labels are not written to Langfuse
+  persona: admin
+  priority: P1
+  summary: 'eval-judge-agreement: Covert labels are not written to Langfuse'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EJ-12
+  - When a consenting buyer sends a thumb and an admin resolves a review item
+  - Then no `human_*` score is created on either trace
+  tags:
+  - eval
+  - eval-judge-agreement
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/writeback/worker_test.go` `TestCovertLabelsNotWritten_EJ12`'
+- id: eval.eo-01-a-run-summary-is-stored
+  title: EO-01 A run summary is stored
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A run summary is stored'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-01
+  - When principal `service-ai` with scope `eval.run` records run "r1", commit "abc123", suite "l1" with feature
+    price passed 18 of total 20
+  - Then the run history shows pass rate 0.9 for price under r1 and metric `eval_l1_pass_rate{feature="price"}`
+    is 0.9
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestRecordEvalRunStoresSummary_EO01"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-02-a-repeated-run-id-does-not-duplicate
+  title: EO-02 A repeated run id does not duplicate
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A repeated run id does not duplicate'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-02
+  - When the same run id and feature are recorded twice with different counts
+  - Then one row exists and it holds the second counts
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestRepeatedRunIDDoesNotDuplicate_EO02"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-03-impossible-counts-are-rejected
+  title: EO-03 Impossible counts are rejected
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: Impossible counts are rejected'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-03
+  - When passed exceeds total, a count is negative, tolerated_failure_rate is outside 0..1, or the run id, commit
+    sha or feature is empty
+  - Then the call fails INVALID_ARGUMENT and nothing is stored
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestImpossibleCountsRejected_EO03"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-04-only-service-ai-records-runs
+  title: EO-04 Only service-ai records runs
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: Only service-ai records runs'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-04
+  - When a principal with only `ai:use`, only `eval.label`, or an admin holding `eval.admin` but not `eval.run`
+    calls RecordEvalRun
+  - Then the call fails PERMISSION_DENIED and nothing is stored
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceAIRecordsRuns_EO04"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-18-a-run-with-zero-total-is-stored-without-a-rate
+  title: EO-18 A run with zero total is stored without a rate
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A run with zero total is stored without a rate'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-18
+  - When `service-ai` records a feature with passed 0 and total 0
+  - Then the call succeeds and the feature's pass rate is unset, not 0 or NaN
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestZeroTotalHasNoRate_EO18`'
+- id: eval.eo-05-metrics-reflect-activity
+  title: EO-05 Metrics reflect activity
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: Metrics reflect activity'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-05
+  - When a labeler submits one label
+  - Then `eval_labels_total{mode="blind",source="batch"}` increases by 1 on /metrics
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestMetricsReflectLabelSubmission_EO05"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-06-metrics-hold-no-personal-data
+  title: EO-06 Metrics hold no personal data
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: Metrics hold no personal data'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-06
+  - When /metrics is scraped after labelling and feedback
+  - Then no label value equals an identity user id, HMAC user id, trace id or request_id
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestMetricsHoldNoIdentifiers_EO06"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-25-a-rejected-run-does-not-change-metrics
+  title: EO-25 A rejected run does not change metrics
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A rejected run does not change metrics'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-25
+  - When RecordEvalRun is rejected (INVALID_ARGUMENT or PERMISSION_DENIED) after a stored run gave `eval_l1_pass_rate{feature="price"}`
+    0.9
+  - Then the metric still reads 0.9 and no run row was added
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestRejectedRunLeavesMetricsUnchanged_EO25"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-07-the-read-only-role-cannot-read-base-tables
+  title: EO-07 The read-only role cannot read base tables
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The read-only role cannot read base tables'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-07
+  - When role eval_ro runs SELECT on `eval_labels`, `eval_items`, `eval_tasks` or `eval_review_items` in the service
+    schema
+  - Then Postgres rejects each with permission denied, while SELECT on each of the five `eval_dash` views succeeds
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRoleGrants_EO07"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-19-the-read-only-role-cannot-write
+  title: EO-19 The read-only role cannot write
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The read-only role cannot write'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-19
+  - When role eval_ro runs INSERT, UPDATE, DELETE, TRUNCATE or CREATE TABLE against `eval_dash` views or the service
+    schema
+  - Then Postgres rejects each with permission denied and no row changes
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRoleCannotWrite_EO19"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-20-the-migrations-create-the-contract
+  title: EO-20 The migrations create the contract
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The migrations create the contract'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-20
+  - When `eval-migrate` runs on an empty `eval_db`
+  - Then schema `eval_dash` holds exactly the five named views, role `eval_ro` exists, and re-running the migration
+    succeeds without change
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/store/grants_test.go::TestMigrationsCreateContract_EO20"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-21-the-reliability-view-exposes-the-pseudonym-only
+  title: EO-21 The reliability view exposes the pseudonym only
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The reliability view exposes the pseudonym only'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - EO-21
+  - When role eval_ro selects from `eval_dash.labeler_reliability` after a labeller with a known identity user id
+    has answered controls, and again after UserErased for that labeller
+  - Then the first read shows `labeler_pseudonym` equal to the 16-hex-char pseudonym and no column or row value
+    equals the identity user id; the second read shows `labeler_pseudonym` `erased` and HMAC(`EVAL_PSEUDONYM_KEY`,
+    user id) appears in no value of the view; when two labellers are erased the view holds two separate rows, each
+    with `labeler_pseudonym` `erased` and its own figures (they are never merged)
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/store/labeler_stats_test.go::TestLabelerStatsFeedTheReliabilityView_EO21"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-23-the-read-only-role-logs-in-with-the-configured-password
+  title: EO-23 The read-only role logs in with the configured password
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The read-only role logs in with the configured password'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-23
+  - When migrations run with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
+  - Then eval_ro logs in with "eval_ro_local" in the first case and with "s3cret" in the second, and wrong passwords
+    are rejected
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRolePassword_EO23"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-24-the-arm-view-carries-exactly-the-pinned-columns
+  title: EO-24 The arm view carries exactly the pinned columns
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The arm view carries exactly the pinned columns'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - analytics
+  acceptance:
+  - EO-24
+  - When arm A has 100 replies, card click rate 0.2, add-to-cart rate 0.1, error rate 0.05, p95 latency 95 ms and
+    mean token cost 0.002 for a day and eval_ro selects from `ab_arm_metrics`
+  - Then the column list equals exactly `arm, day, replies, card_click_rate, add_to_cart_rate, error_rate, p95_latency_ms,
+    token_cost` and the A row holds 100, 0.2, 0.1, 0.05, 95 and 0.002 in them
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+      - "contexts/ai/eval/internal/analytics/guardrails_test.go::TestArmGuardrails"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-26-the-other-views-carry-exactly-the-pinned-columns
+  title: EO-26 The other views carry exactly the pinned columns
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The other views carry exactly the pinned columns'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-26
+  - When eval_ro lists the columns of `l1_pass_rate`, `judge_pass_rate`, `judge_human_agreement` and `labeler_reliability`
+  - Then the column lists equal exactly `ts, feature, scenario, passed, total`; `ts, judge, criterion, passed, total`;
+    `ts, judge, fail_precision, fail_recall, n_traces`; and `ts, labeler_pseudonym, gold_accuracy, self_consistency,
+    kappa, n_labels, weight`, with `ts` of type timestamptz
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/store/grants_test.go::TestViewColumnsExact_EO26_EO24"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-22-the-views-reflect-stored-data
+  title: EO-22 The views reflect stored data
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The views reflect stored data'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - analytics
+  acceptance:
+  - EO-22
+  - When run r1 records price 18 of 20, the next snapshot poll has completed, and arm A has 100 impressions with
+    20 card clicks
+  - Then `l1_pass_rate` shows 0.9 for price, `judge_human_agreement` shows fail_precision and fail_recall per judge
+    with n_traces, `judge_pass_rate` shows each judge's pass share per day, and `ab_arm_metrics` shows card click
+    rate 0.2 for A
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    integration:
+      - "contexts/ai/eval/internal/store/dash_views_test.go::TestDashViewsReflectStoredRunsAndJudgeScores"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-08-an-expired-real-label-is-deleted
+  title: EO-08 An expired real label is deleted
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: An expired real label is deleted'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-08
+  - When retention is 90 days and a real trace is 91 days old with a label, critique and edited answer
+  - Then after the next sweep those rows, the text copy and the trace snapshot row are gone and the Langfuse score
+    is deleted
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/retention/sweep_test.go::TestExpiredRealLabelDeleted_EO08"
+      - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-09-a-trace-at-the-boundary-is-kept
+  title: EO-09 A trace at the boundary is kept
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A trace at the boundary is kept'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-09
+  - When a real trace is 89 days old at retention 90
+  - Then its rows remain after the sweep
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/retention/sweep_test.go` `TestRetentionBoundary_EO09`'
+- id: eval.eo-10-synthetic-labels-are-never-swept
+  title: EO-10 Synthetic labels are never swept
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: Synthetic labels are never swept'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-10
+  - When a synthetic trace is 400 days old with labels
+  - Then its rows remain after the sweep
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/retention/sweep_test.go` `TestSyntheticKept_EO10`'
+- id: eval.eo-11-a-failed-langfuse-delete-is-retried-not-forgotten
+  title: EO-11 A failed Langfuse delete is retried, not forgotten
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A failed Langfuse delete is retried, not forgotten'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-11
+  - When the Langfuse score delete fails during a sweep
+  - Then the local rows are deleted and the score delete stays queued until it succeeds
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried_EO11`'
+- id: eval.eo-12-a-buyer-s-data-is-deleted
+  title: EO-12 A buyer's data is deleted
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A buyer''s data is deleted'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  - analytics
+  acceptance:
+  - EO-12
+  - When UserErased arrives for a buyer who has a thumb, a behaviour label and a review item on their traces
+  - Then within 60 s none of those rows, the text copies or the trace snapshot rows exist and the Langfuse `human_*`
+    scores on those traces are deleted
+  tags:
+  - eval
+  - eval-service-ops
+  status: automated
+  covered_by: "eval/eval_erasure.feature::EO-12 A buyer's data is deleted (Buyer data is deleted on erasure)"
+- id: eval.eo-13-a-replayed-event-changes-nothing
+  title: EO-13 A replayed event changes nothing
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A replayed event changes nothing'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-13
+  - When the same event id is delivered twice
+  - Then the second delivery deletes nothing more and no error is logged
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestErasureIdempotent_EO13`'
+- id: eval.eo-14-a-malformed-event-is-rejected-without-blocking
+  title: EO-14 A malformed event is rejected without blocking
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A malformed event is rejected without blocking'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-14
+  - When an event cannot be decoded, or a `UserErased` has an empty user_id or event id
+  - Then it is parked on `identity.events.eval.dlq` without retry, counter `eval_erasure_malformed_total` increases
+    by 1 and the next event is processed
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/erasure/consumer_test.go::TestMalformedEventIsPermanent_EO14"
+      - "contexts/ai/eval/internal/erasure/consumer_test.go::TestUnreadableEventIsPermanentAndCounted_EO14"
+      - "contexts/ai/eval/internal/app/erasure_test.go::TestMalformedErasureIsParkedAndTheNextIsApplied_EO14"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-15-an-erased-labeller-loses-attribution
+  title: EO-15 An erased labeller loses attribution
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: An erased labeller loses attribution'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - EO-15
+  - When UserErased arrives for a labeller with labels on synthetic traces
+  - Then the labels remain, the labeller id is a tombstone unique per erased labeller (two erased labellers stay
+    separate), and no pseudonym can be recomputed from it
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/erasure/consumer_test.go::TestErasedLabellerLosesAttribution_EO15"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-16-the-service-starts-after-migration
+  title: EO-16 The service starts after migration
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The service starts after migration'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-16
+  - When the compose stack starts eval-migrate then eval
+  - Then the health endpoint reports serving and `eval_db` holds the migrated tables
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/app/app_test.go::TestServiceStartsAfterMigration_EO16"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-17-a-missing-database-fails-startup
+  title: EO-17 A missing database fails startup
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: A missing database fails startup'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-17
+  - When DATABASE_URL is unset or the database is unreachable
+  - Then the process exits non-zero with an error and does not serve
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/app/app_test.go` `TestStartFailsWithoutDatabase_EO17`'
+- id: eval.es-01-every-assistant-trace-gets-a-snapshot-row
+  title: ES-01 Every assistant trace gets a snapshot row
+  persona: admin
+  priority: P1
+  summary: 'eval-snapshot: Every assistant trace gets a snapshot row'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ES-01
+  - When Langfuse holds three traces tagged `assistant` (one also tagged `synthetic`, two real) and a poll cycle
+    completes
+  - Then `eval_trace_snapshots` holds three rows, each with the eleven pinned fields populated from the trace (the
+    synthetic row has an empty HMAC user id; `question_hash` is a 64-char hex digest) and no question text, answer,
+    card or context column exists on the table
+  tags:
+  - eval
+  - eval-snapshot
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotEveryAssistantTrace_ES01`'
+- id: eval.es-02-polling-again-does-not-duplicate
+  title: ES-02 Polling again does not duplicate
+  persona: admin
+  priority: P1
+  summary: 'eval-snapshot: Polling again does not duplicate'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ES-02
+  - When the same trace is seen by three consecutive polls
+  - Then exactly one snapshot row exists for its trace id
+  tags:
+  - eval
+  - eval-snapshot
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotIdempotent_ES02`'
+- id: eval.es-03-text-is-copied-only-for-selected-traces
+  title: ES-03 Text is copied only for selected traces
+  persona: admin
+  priority: P1
+  summary: 'eval-snapshot: Text is copied only for selected traces'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ES-03
+  - When 100 assistant traces are snapshotted, 20 are drawn into a batch and 4 gold-pool items are copied by the
+    same CreateBatch
+  - Then `eval_items` holds text for exactly those 24 traces and none for the other 76
+  tags:
+  - eval
+  - eval-snapshot
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/select_test.go` `TestTextOnlyForSelected_ES03`'
+- id: eval.es-04-a-trace-without-optional-fields-is-stored-with-unset-values
+  title: ES-04 A trace without optional fields is stored with unset values
+  persona: admin
+  priority: P1
+  summary: 'eval-snapshot: A trace without optional fields is stored with unset values'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ES-04
+  - When a trace has no tag `arm:<id>`, no token cost and no latency
+  - Then the snapshot row holds NULL arm, token_cost and latency_ms and `guard_verdict` `none`
+  tags:
+  - eval
+  - eval-snapshot
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotOptionalFieldsNull_ES04`'
+- id: eval.es-05-a-changed-judge-score-replaces-the-earlier-one
+  title: ES-05 A changed judge score replaces the earlier one
+  persona: admin
+  priority: P1
+  summary: 'eval-snapshot: A changed judge score replaces the earlier one'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ES-05
+  - When a judge score on a snapshotted trace changes from pass to fail in Langfuse between two polls
+  - Then after the second poll `eval_judge_scores` holds one row for that trace and judge with verdict fail
+  tags:
+  - eval
+  - eval-snapshot
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestJudgeScoresRefreshedEachPoll_ES05`'
+- id: eval.es-06-a-trace-without-request-id-is-skipped
+  title: ES-06 A trace without request_id is skipped
+  persona: admin
+  priority: P1
+  summary: 'eval-snapshot: A trace without request_id is skipped'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ES-06
+  - When a trace tagged `assistant` has no metadata `request_id`
+  - Then no snapshot row is stored for it, `eval_snapshot_skipped_total{reason="no_request_id"}` increases by 1
+    and the other traces of the page are stored
+  tags:
+  - eval
+  - eval-snapshot
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotSkipsTraceWithoutRequestID_ES06`'
+- id: eval.es-07-a-poll-failure-leaves-the-snapshot-intact
+  title: ES-07 A poll failure leaves the snapshot intact
+  persona: admin
+  priority: P1
+  summary: 'eval-snapshot: A poll failure leaves the snapshot intact'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ES-07
+  - When Langfuse returns an error during a poll cycle after 10 rows are stored
+  - Then the 10 rows are unchanged, `eval_langfuse_poll_errors_total` increases by 1 and the next cycle runs
+  tags:
+  - eval
+  - eval-snapshot
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/snapshot/poll_test.go` `TestSnapshotPollErrorKeepsRows_ES07`'
+- id: eval.eo-27-the-agreement-view-ignores-a-weight-0-label-like-the-api
+  title: EO-27 The agreement view ignores a weight-0 label like the API
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The agreement view ignores a weight-0 label like the API'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-27
+  - When a judge marked a trace FAIL, a weight-1 labeller labelled it PASS and a weight-0 labeller labelled it FAIL, and the labeller figures are refreshed
+  - Then `judge_human_agreement` shows fail_precision 0, fail_recall NULL and n_traces 1 for that judge, equal to GetJudgeAgreement
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
+    integration:
+      - "contexts/ai/eval/internal/store/agreement_view_test.go::TestAgreementViewUsesWeightedConsensus"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+- id: eval.eo-28-the-agreement-view-tallies-one-consensus-per-trace
+  title: EO-28 The agreement view tallies one consensus per trace
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: The agreement view tallies one consensus per trace'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-28
+  - When three traces each carry three weight-1 labels whose majority differs from some single labels
+  - Then `judge_human_agreement` fail_precision, fail_recall and n_traces equal GetJudgeAgreement for the same day
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/store/agreement_view_test.go` `TestAgreementViewMatchesAPIWithoutReliabilityStats`'
+- id: eval.eo-29-an-erased-labeller-s-weight-loses-attribution
+  title: EO-29 An erased labeller''s weight loses attribution
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: An erased labeller''s weight loses attribution'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-29
+  - When UserErased arrives for a labeller who has a stored weight
+  - Then no weight row holds the labeller''s id and one tombstoned row keeps the weight
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestErasedLabellerWeightLosesAttribution`'
+- id: eval.er-39-an-early-vote-for-another-buyer-s-reply-is-dropped
+  title: ER-39 An early vote for another buyer's reply is dropped
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An early vote for another buyer''s reply is dropped'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-39
+  - When a consenting buyer votes on a request_id with no snapshot and the snapshot that arrives belongs to another buyer
+  - Then the call answered stored true, and no label exists for that trace and the pending vote is gone
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithMismatchedOwnerDropped`'
+- id: eval.er-40-an-expired-pending-vote-is-swept
+  title: ER-40 An expired pending vote is swept
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An expired pending vote is swept'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-40
+  - When a pending vote is older than EVAL_PENDING_FEEDBACK_TTL when pending votes are resolved, and its snapshot arrives afterwards
+  - Then the pending vote is deleted and no label is created
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestExpiredPendingVoteSwept`'
+- id: eval.er-41-an-early-vote-needs-consent
+  title: ER-41 An early vote needs consent
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An early vote needs consent'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-41
+  - When a buyer without analytics consent votes on a request_id with no snapshot, or identity is unavailable
+  - Then the call answers OK with stored false, or fails UNAVAILABLE, and no pending vote exists
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteWithoutConsentNotKept`, `TestEarlyVoteConsentUnavailableFailsClosed`'
+- id: eval.er-42-erasure-and-consent-withdrawal-remove-pending-votes
+  title: ER-42 Erasure and consent withdrawal remove pending votes
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: Erasure and consent withdrawal remove pending votes'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - ER-42
+  - When UserErased arrives for a buyer with a pending vote, or the consent sweep finds that buyer's consent withdrawn
+  - Then that buyer's pending votes are deleted and other buyers' are kept
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/erasure/consumer_test.go` `TestBuyerErasureDeletesPendingVotes`; `contexts/ai/eval/internal/consent/sweep_test.go` `TestWithdrawnConsentDeletesPendingVotes`'
+- id: eval.er-43-a-snapshot-arriving-during-resolution-does-not-lose-the-vote
+  title: ER-43 A snapshot arriving during resolution does not lose the vote
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: A snapshot arriving during resolution does not lose the vote'
+  entry_route: /
+  services:
+  - eval
+  acceptance:
+  - ER-43
+  - When a pending vote is being resolved and the reply's snapshot commits mid-resolution
+  - Then the next resolution leaves exactly one buyer_thumb label with that verdict and no pending vote; owner-mismatched
+    and expired pending votes are still dropped without a label
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e (needs a forced interleaving inside one resolver run): `contexts/ai/eval/internal/store/pending_test.go`
+    `TestResolveKeepsVoteWhenSnapshotLandsMidResolve`, `TestResolveStillDropsMismatchedAndExpired`'
+- id: eval.er-44-an-older-pending-vote-never-overwrites-a-newer-vote
+  title: ER-44 An older pending vote never overwrites a newer vote
+  persona: buyer
+  priority: P1
+  summary: 'eval-covert: An older pending vote never overwrites a newer vote'
+  entry_route: /
+  services:
+  - eval
+  acceptance:
+  - ER-44
+  - When a buyer's thumbs-up is stored pending, the snapshot arrives, the buyer then sends thumbs-down and pending votes
+    are resolved
+  - Then the label is FAIL and no pending vote remains; an attached pending vote carries its submit time and never
+    replaces a newer stored thumb
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestDirectVoteSupersedesOlderPendingVote`;
+    `contexts/ai/eval/internal/store/pending_test.go` `TestResolveNeverOverwritesNewerVote`, `TestResolvedLabelCarriesVoteTime`'
+- id: eval.er-45-a-trace-past-retention-is-not-copied-for-review
+  title: ER-45 A trace past retention is not copied for review
+  persona: admin
+  priority: P1
+  summary: 'eval-covert: A trace past retention is not copied for review'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - ER-45
+  - When retention is 90 days and the review selector sees guard_fail traces 91 and 89 days old
+  - Then only the 89-day trace becomes a review item, stored with its trace time, and Langfuse is listed from the cutoff
+  tags:
+  - eval
+  - eval-covert
+  status: not-testable
+  notes: 'Unit-verified, no e2e (Langfuse ingestion cannot backdate a trace past retention): `contexts/ai/eval/internal/review/poll_test.go`
+    `TestTraceOlderThanRetentionNotCopied`, `TestReviewScanAsksLangfuseFromRetentionCutoff`'
+- id: eval.eo-30-an-orphan-review-item-past-retention-is-deleted
+  title: EO-30 An orphan review item past retention is deleted
+  persona: admin
+  priority: P1
+  summary: 'eval-service-ops: An orphan review item past retention is deleted'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  acceptance:
+  - EO-30
+  - When retention is 90 days and review items without a snapshot have trace times 91 and 89 days ago
+  - Then after the next sweep the 91-day item, its label and its human_* score are gone and the 89-day item remains
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/retention/sweep_test.go` `TestOrphanReviewRowPastRetentionDeleted`'
+- id: eval.eo-31-an-erased-buyer-s-traces-are-not-ingested-again
+  title: EO-31 An erased buyer's traces are not ingested again
+  persona: buyer
+  priority: P1
+  summary: 'eval-service-ops: An erased buyer''s traces are not ingested again'
+  entry_route: /
+  services:
+  - eval
+  - langfuse-setup
+  - identity
+  acceptance:
+  - EO-31
+  - When UserErased arrives for a buyer whose traces stay in Langfuse and the snapshot poller and review selector run
+    again
+  - Then a tombstone with the buyer's HMAC user id exists and no snapshot row or review item exists for those traces,
+    while another buyer's traces are still ingested
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/erasure/ingest_test.go` `TestErasureWritesHMACTombstone`, `TestErasedBuyerTracesNotReingested`'
+- id: eval.eo-32-an-ingest-in-flight-cannot-recreate-erased-data
+  title: EO-32 An ingest in flight cannot recreate erased data
+  persona: buyer
+  priority: P1
+  summary: 'eval-service-ops: An ingest in flight cannot recreate erased data'
+  entry_route: /
+  services:
+  - eval
+  acceptance:
+  - EO-32
+  - When the snapshot poller or the review selector is inserting a trace of a buyer while UserErased for that buyer is
+    handled
+  - Then after both finish no snapshot row or review item exists for that trace
+  tags:
+  - eval
+  - eval-service-ops
+  status: not-testable
+  notes: 'Unit-verified, no e2e (needs a forced interleaving between two workers): `contexts/ai/eval/internal/erasure/ingest_test.go`
+    `TestInflightIngestCannotRecreateErasedData`'
+
+- id: eval.batch-erased-user
+  title: "A batch never stores an erased user's items"
+  persona: admin
+  priority: P1
+  summary: "ai-safety-integrity (eval-batches): CreateBatch takes the ingest lock per user and skips erased users' items."
+  entry_route: "/"
+  services: [eval]
+  acceptance:
+    - "Given real traces of a user who is erased after the snapshot"
+    - "When an admin creates a batch"
+    - "Then no item of that user is stored and GetBatchReport shows the shortfall"
+  tags: [eval, eval-batches, ai-safety-integrity]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchSkipsUserErasedAfterDraw"
+      - "contexts/ai/eval/internal/erasure/ingest_test.go::TestErasureWritesHMACTombstone"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
+
+- id: ai.eval-batches.an-erasure-waits-for-an-insert-in-flight-and-then-deletes-it
+  title: "An erasure waits for an insert in flight and then deletes its rows"
+  persona: buyer
+  priority: P1
+  summary: "An erasure waits for an insert in flight and then deletes its rows (change ai-safety-integrity)"
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "When a `CreateBatch` insert transaction holding U's ingest lock is running and an erasure of U starts"
+    - "Then the erasure blocks until the insert commits, then deletes the inserted items of U's traces"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/store TestCreateBatchLockOrdersWithErasure_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-batch-of-users-who-are-not-erased-is-unchanged
+  title: "A batch of users who are not erased is unchanged"
+  persona: buyer
+  priority: P1
+  summary: "A batch of users who are not erased is unchanged (change ai-safety-integrity)"
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "When no drawn trace belongs to an erased user"
+    - "Then the batch holds the requested size and every drawn trace is stored"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchWithoutErasedUsersStoresAll. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.synthetic-and-gold-items-take-no-lock-and-are-kept
+  title: "Synthetic and gold items take no lock and are kept"
+  persona: buyer
+  priority: P1
+  summary: "Synthetic and gold items take no lock and are kept (change ai-safety-integrity)"
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "When a batch holds synthetic traces, hand gold items and consensus gold items and another user is erased"
+    - "Then all of them are stored and no per-user lock is taken for them"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchKeepsSyntheticAndGold. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.several-items-of-one-user-take-one-lock
+  title: "Several items of one user take one lock"
+  persona: buyer
+  priority: P1
+  summary: "Several items of one user take one lock (change ai-safety-integrity)"
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "When 5 drawn traces belong to the same `user_hmac`"
+    - "Then the lock is taken once and the order of locks over several users is sorted by `user_hmac`"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/store TestCreateBatchLocksDistinctUsersInSortedOrder. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-double-of-a-skipped-item-is-skipped
+  title: "A double of a skipped item is skipped"
+  persona: buyer
+  priority: P1
+  summary: "A double of a skipped item is skipped (change ai-safety-integrity)"
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "When a double of an item whose user is erased was drawn"
+    - "Then neither the item nor its double is stored"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchSkipsDoublesOfErasedUsers. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-non-admin-cannot-create-a-batch
+  title: "A non-admin cannot create a batch"
+  persona: buyer
+  priority: P1
+  summary: "A non-admin cannot create a batch (change ai-safety-integrity)"
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "When a labeller with only `eval.label` calls `CreateBatch`"
+    - "Then the call fails PERMISSION_DENIED, no lock is taken and no batch row exists"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/rpc TestCreateBatchRequiresAdminBeforeAnyLock. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: ai.eval-batches.a-store-failure-while-locking-stores-nothing
+  title: "A store failure while locking stores nothing"
+  persona: buyer
+  priority: P1
+  summary: "A store failure while locking stores nothing (change ai-safety-integrity)"
+  entry_route: /
+  services: [eval]
+  acceptance:
+    - "When taking a user's lock fails inside the insert transaction"
+    - "Then the call fails INTERNAL and neither a batch row nor an item row exists"
+  tags: [ai, unit]
+  status: not-testable
+  notes: "ai-safety-integrity (eval-batches): VERIFIED BY eval internal/store TestCreateBatchLockFailureRollsBack_Postgres. Not producible end to end through the gateway: needs fault injection, a controlled clock, a fake model or a direct store assertion."
+
+- id: eval.batch-erasure-during-the-fetch-leaves-no-item
+  title: "An erasure committed during the fetch leaves no item"
+  persona: admin
+  priority: P1
+  entry_route: /
+  acceptance:
+    - "WHEN `CreateBatch` inserts the batch"
+    - "THEN no `eval_items` row for U's traces exists and GetBatchReport shows size 15"
+  tags: [ai-safety-integrity]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/rpc/createbatch_test.go::TestCreateBatchSkipsUserErasedAfterDraw"
+  notes: "VERIFIED BY the tests above; no e2e scenario."

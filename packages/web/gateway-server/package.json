@@ -1,0 +1,24 @@
+{
+  "name": "@fe-platform/gateway-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@connectrpc/connect": "^1.6.1",
+    "@connectrpc/connect-node": "^1.6.1",
+    "@fe-platform/contract": "^0.1.0",
+    "@fe-platform/session": "^0.1.0",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "next": "^15.0.0",
+    "react": ">=18.0.0"
+  },
+  "license": "UNLICENSED"
+}

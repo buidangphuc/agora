@@ -1,30 +1,30 @@
 # ASDLC v2 onboarding (one page)
 
-Source of truth: `docs/asdlc/ASDLC-v2.md`, `asdlc.config.yaml`, `gates/README.md`. Python for every
-script: `platform-e2e/.venv/bin/python` (`$PY` below). Agents and humans follow the same flow; only strictness differs.
+Source of truth: `docs/asdlc/ASDLC-v2.md`, `asdlc.config.yaml`, `tools/gates/README.md`. Python for every
+script: `e2e/.venv/bin/python` (`$PY` below). Agents and humans follow the same flow; only strictness differs.
 
 ## The 10 phases and what you run
 
 | # | Phase | You run / who does it | Exit gate |
 |---|---|---|---|
-| 1 | Initiative | `plans/<id>/00-spec.md` + `slices.yaml` (copy `plans/_template/`; skill `parallel-scrum`) | `$PY scripts/validate_plan.py plans/<id>`; DAG acyclic |
-| 2 | Specify | one `team-spec-author` per slice -> `openspec/changes/<slice>/` (proposal with `initiative: <id>`, delta spec in EARS, tasks) | `openspec validate <slice> --strict`; `$PY scripts/asdlc/spec_lint.py <slice>`; `$PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml`; Spec gate; skill `spec-clarify`; **human locks** |
+| 1 | Initiative | `plans/<id>/00-spec.md` + `slices.yaml` (copy `plans/_template/`; skill `parallel-scrum`) | `$PY tools/asdlc/validate_plan.py plans/<id>`; DAG acyclic |
+| 2 | Specify | one `team-spec-author` per slice -> `openspec/changes/<slice>/` (proposal with `initiative: <id>`, delta spec in EARS, tasks) | `openspec validate <slice> --strict`; `$PY tools/asdlc/spec_lint.py <slice>`; `$PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml`; Spec gate; skill `spec-clarify`; **human locks** |
 | 3 | Plan | tasks split into code track / e2e track | `validate_plan.py` |
-| 4 | Build | skill `feature-run <change>`: `e2e-author` (red) -> per task `test-author` -> `implementer` -> `scripts/asdlc/red_first.sh` -> `task-reviewer` (max 3 rounds, then human) | Task gate per task |
-| 5 | Verify | `make -C platform-e2e features-check`; `make -C platform-e2e spec-check CHANGE=<id>`; `$PY scripts/repo_doctor.py`; `$PY scripts/asdlc/no_self_mock.py` | `.github/workflows/asdlc-gates.yml` (run locally via `act` or the same commands) |
+| 4 | Build | skill `feature-run <change>`: `e2e-author` (red) -> per task `test-author` -> `implementer` -> `tools/asdlc/red_first.sh` -> `task-reviewer` (max 3 rounds, then human) | Task gate per task |
+| 5 | Verify | `make -C e2e features-check`; `make -C e2e spec-check CHANGE=<id>`; `$PY tools/asdlc/repo_doctor.py`; `$PY tools/asdlc/no_self_mock.py` | `tools/asdlc/ci_local.sh`: every default job green |
 | 6 | Review | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) | Feature gate: no veto |
 | 7 | Integrate | merge the branch `asdlc/<change>`; `openspec archive <change>` after features-check is green | converge check |
-| 8 | Release | image tag bump in `platform-gitops`, sync staging overlay on kind, smoke | Release gate; rollback tried once |
-| 9 | Operate | health, logs, alerts, runbooks (`platform-gitops`) | alert reaches the local channel |
+| 8 | Release | image tag bump in `gitops`, sync staging overlay on kind, smoke | Release gate; rollback tried once |
+| 9 | Operate | health, logs, alerts, runbooks (`gitops`) | alert reaches the local channel |
 | 10 | Learn | propose `AGENTS.md` / ADR diffs from incidents | human approves |
 
 Decision rule (no averaging): veto -> block; normal question -> pass above threshold; uncertain -> LLM reviewer;
-high risk -> human. Decision tables: `$PY scripts/asdlc/decide.py --gate gates/<gate>.v1.yaml --units units.json
---engine kev|mock --out DIR`. Kev is advisory only (never blocks, never runs in CI) until the plan section 14 experiment.
+high risk -> human. Decision tables: `$PY tools/asdlc/decide.py --gate tools/gates/<gate>.v1.yaml --units units.json
+--engine kev|mock --out DIR`. Kev is advisory only (never blocks, never runs in the gate) until the plan section 14 experiment.
 
 ## Profiles
 
-Set `profile:` in `asdlc.config.yaml` (or `--profile`); validate with `$PY scripts/asdlc_config.py --check`.
+Set `profile:` in `asdlc.config.yaml` (or `--profile`); validate with `$PY tools/asdlc/asdlc_config.py --check`.
 
 | Setting | solo | team |
 |---|---|---|
@@ -43,13 +43,13 @@ Do not start a new change when the WIP limit is reached; finish or archive one f
 
 | What | Where |
 |---|---|
-| Gate question sets (versioned, each question cites its standard) | `gates/<gate>.v<N>.yaml`, rules in `gates/SCHEMA.md` |
-| Gate scripts | `scripts/asdlc/` (`spec_lint`, `cross_change_check`, `check_gates`, `decide`, `red_first.sh`, `no_self_mock`) |
-| CI workflow (source of truth for gates) | `.github/workflows/asdlc-gates.yml` |
+| Gate question sets (versioned, each question cites its standard) | `tools/gates/<gate>.v<N>.yaml`, rules in `tools/gates/SCHEMA.md` |
+| Gate scripts | `tools/asdlc/` (`spec_lint`, `cross_change_check`, `check_gates`, `decide`, `red_first.sh`, `no_self_mock`) |
+| The gate (source of truth for checks) | `tools/asdlc/ci_local.sh`, jobs in `docs/asdlc/ci.md` |
 | Agents / skills / hooks | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` (implementer cannot edit tests) |
 | Config | `asdlc.config.yaml` |
-| Metrics | `metrics/` (`README.md`; `$PY scripts/asdlc/metrics.py`), baseline `docs/asdlc/baseline.md` |
-| Ownership | `CODEOWNERS` (review owner); unit -> context and spec -> unit in `platform-core/docs/contexts.yaml` |
+| Metrics | `metrics/` (`README.md`; `$PY tools/asdlc/metrics.py`), baseline `docs/asdlc/baseline.md` |
+| Ownership | `CODEOWNERS` (review owner); unit -> context and spec -> unit in `units.yaml` |
 
 ## Rules that bite
 

@@ -16,32 +16,32 @@ caller is UNAUTHENTICATED. Every `CreateCampaign` SHALL store the listing owner 
 #### Scenario: Seller sees only their own campaigns with status
 - **WHEN** seller A, who created one SCHEDULED and one ACTIVE campaign, calls ListMyCampaigns while seller B also has a campaign
 - **THEN** the response holds exactly A's two campaigns, each with `seller_id` = A, the right status, and `stock_cap`/`stock_sold`, and none of B's
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller sees only their own campaigns with status`
+- **VERIFIED BY**: `e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller sees only their own campaigns with status`
 
 #### Scenario: Status filter narrows the list
 - **WHEN** seller A calls ListMyCampaigns with `statuses` = [SCHEDULED]
 - **THEN** only A's SCHEDULED campaigns are returned
-- **VERIFIED BY**: `team-promotion/internal/store/campaign_seller_test.go` `TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList`, `team-promotion/internal/rpc/campaign_seller_test.go` `TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/campaign_seller_test.go` `TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList`, `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestListMyCampaignsStatusFilter_StatusFilterNarrowsTheList`
 
 #### Scenario: Paging boundary at 21 campaigns
 - **WHEN** seller A, who has 21 campaigns, calls ListMyCampaigns with `page_size` 20 and then with the returned cursor
 - **THEN** the first call returns 20 campaigns and a non-empty `next_cursor`, the second returns 1 campaign and an empty `next_cursor`, with no repeats
-- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestListMyCampaignsPaging_PagingBoundaryAt21Campaigns`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go` `TestListMyCampaignsPaging_PagingBoundaryAt21Campaigns`
 
 #### Scenario: Caller without listing.write is denied
 - **WHEN** a buyer without scope `listing.write` calls ListMyCampaigns through the gateway
 - **THEN** the call fails with PERMISSION_DENIED and no campaign data is returned
-- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignRequiresListingWrite_CallerWithoutListingWriteIsDenied`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignRequiresListingWrite_CallerWithoutListingWriteIsDenied`
 
 #### Scenario: Anonymous caller is rejected
 - **WHEN** an anonymous caller calls ListMyCampaigns through the gateway
 - **THEN** the call fails with UNAUTHENTICATED
-- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_seller_test.go` `TestListMyCampaignsAnonymous`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestListMyCampaignsAnonymous`
 
 #### Scenario: A new campaign records the listing owner
 - **WHEN** seller A creates a campaign for A's listing, and an admin creates one for seller B's listing
 - **THEN** A's campaign has `seller_id` = A and the admin-created campaign has `seller_id` = B, and the admin campaign appears in B's ListMyCampaigns
-- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCampaignSellerCreateStoresListingOwner_NewCampaignRecordsListingOwner`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go` `TestCampaignSellerCreateStoresListingOwner_NewCampaignRecordsListingOwner`
 
 ### Requirement: A seller cancels only their own SCHEDULED campaign
 
@@ -55,37 +55,37 @@ transaction, and no audit event SHALL be written.
 #### Scenario: Seller cancels their SCHEDULED campaign
 - **WHEN** seller A cancels A's SCHEDULED campaign
 - **THEN** the response has status CANCELLED and a `cancelled_at`, ListMyCampaigns shows it CANCELLED, and the listing's flash price is no longer active
-- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaign_SellerCancelsTheirScheduledCampaign`
 
 #### Scenario: Cancelling an ACTIVE campaign is refused
 - **WHEN** seller A cancels A's ACTIVE campaign
 - **THEN** the call fails with FAILED_PRECONDITION and the campaign stays ACTIVE with `cancelled_at` unset
-- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignActive_CancellingAnActiveCampaignIsRefused`, `team-promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedRefusesStarted_CancellingAnActiveCampaignIsRefused`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignActive_CancellingAnActiveCampaignIsRefused`, `contexts/growth/promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedRefusesStarted_CancellingAnActiveCampaignIsRefused`
 
 #### Scenario: Cancelling another seller's campaign is denied like an unknown id
 - **WHEN** seller B cancels seller A's campaign, and separately cancels a non-existent campaign id
 - **THEN** both calls fail with PERMISSION_DENIED with an identical message, and A's campaign keeps its status
-- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignForeign_DeniedLikeAnUnknownId`, `team-promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedNotOwner_ForeignAndUnknownDeniedAlike`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_seller_test.go` `TestCancelMyCampaignForeign_DeniedLikeAnUnknownId`, `contexts/growth/promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedNotOwner_ForeignAndUnknownDeniedAlike`
 
 #### Scenario: Cancelling twice is idempotent
 - **WHEN** seller A cancels the same SCHEDULED campaign twice
 - **THEN** both calls return OK with status CANCELLED and the same `cancelled_at`
-- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignIdempotent_CancellingTwiceIsIdempotent`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignIdempotent_CancellingTwiceIsIdempotent`
 
 #### Scenario: Campaign starting during the cancel is not cancelled
 - **WHEN** a campaign's `starts_at` passes between the seller's page load and the CancelMyCampaign call
 - **THEN** the call fails with FAILED_PRECONDITION because the status is evaluated under the row lock at call time
-- **VERIFIED BY**: `team-promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedBoundary_CampaignStartingDuringTheCancelIsNotCancelled`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/campaign_seller_test.go` `TestCancelIfScheduledOwnedBoundary_CampaignStartingDuringTheCancelIsNotCancelled`
 
 #### Scenario: Seller cancellation writes no audit event
-- **WHEN** a seller cancels their SCHEDULED campaign while team-audit is stopped
+- **WHEN** a seller cancels their SCHEDULED campaign while `audit` is stopped
 - **THEN** the call returns OK and QueryAuditLog (admin) returns zero `campaign.cancel` events for that campaign id
-- **VERIFIED BY**: `team-promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignNoAudit_SellerCancellationWritesNoAuditEvent`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_seller_test.go` `TestCancelMyCampaignNoAudit_SellerCancellationWritesNoAuditEvent`
 
 #### Scenario: Admin cancel keeps its admin rules
 - **WHEN** an admin calls the existing CancelCampaign on a SCHEDULED campaign of any seller
 - **THEN** it is cancelled and one `campaign.cancel` audit event is written, as before this change
-- **VERIFIED BY**: `team-promotion/internal/rpc/campaign_admin_test.go` `TestCancelCampaignAdminSucceeds_CancelAnEndedOrUnknownCampaign`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCancelCampaignAdminSucceeds_CancelAnEndedOrUnknownCampaign`
 
 ### Requirement: A seller lists their own shop vouchers
 
@@ -98,22 +98,22 @@ SHALL hold scope `listing.write`; otherwise PERMISSION_DENIED, and anonymous is 
 #### Scenario: Seller sees own vouchers of every state
 - **WHEN** seller A, who has an active, a deactivated and an expired shop voucher, calls ListMyShopVouchers while seller B also has a shop voucher and a platform voucher exists
 - **THEN** the response holds exactly A's three vouchers with `used`/`quota` set, and neither B's nor the platform voucher
-- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState`, `team-promotion/internal/store/voucher_seller_test.go` `TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_seller_test.go` `TestListMyShopVouchersOwn_SellerSeesOwnVouchersOfEveryState`, `contexts/growth/promotion/internal/store/voucher_seller_test.go` `TestListMyShopVouchersStore_SellerSeesOwnVouchersOfEveryState`
 
 #### Scenario: Empty list for a seller with no vouchers
 - **WHEN** a seller with no shop voucher calls ListMyShopVouchers
 - **THEN** the response has zero vouchers and an empty `next_cursor`
-- **VERIFIED BY**: `team-promotion/internal/voucher/voucher_seller_test.go` `TestListMyShopVouchersEmpty`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_seller_test.go` `TestListMyShopVouchersEmpty`
 
 #### Scenario: Buyer without listing.write is denied
 - **WHEN** a buyer without scope `listing.write` calls ListMyShopVouchers through the gateway
 - **THEN** the call fails with PERMISSION_DENIED
-- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherAuthz_BuyerWithoutListingWriteIsDenied`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherAuthz_BuyerWithoutListingWriteIsDenied`
 
 #### Scenario: Page size above the maximum is capped
 - **WHEN** seller A calls ListMyShopVouchers with `page_size` 1000
 - **THEN** at most 200 vouchers are returned
-- **VERIFIED BY**: `team-promotion/internal/voucher/voucher_seller_test.go` `TestListMyShopVouchersPageCap`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_seller_test.go` `TestListMyShopVouchersPageCap`
 
 ### Requirement: A seller deactivates only their own shop voucher
 
@@ -126,75 +126,75 @@ PERMISSION_DENIED with the same message. No audit event SHALL be written. A deac
 #### Scenario: Seller deactivates their voucher
 - **WHEN** seller A deactivates A's active shop voucher
 - **THEN** the response has `active` = false and a `deactivated_at`, and a buyer applying its code at checkout preview gets `valid` = false
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller deactivates their voucher`
+- **VERIFIED BY**: `e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller deactivates their voucher`
 
 #### Scenario: Deactivating twice keeps the first timestamp
 - **WHEN** seller A deactivates the same voucher twice
 - **THEN** both calls return OK and `deactivated_at` is identical in both
-- **VERIFIED BY**: `team-promotion/internal/voucher/voucher_seller_test.go` `TestDeactivateMyShopVoucherIdempotent`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/voucher/voucher_seller_test.go` `TestDeactivateMyShopVoucherIdempotent`
 
 #### Scenario: Deactivating another seller's voucher is denied like an unknown id
 - **WHEN** seller B deactivates seller A's shop voucher, and separately a non-existent voucher id
 - **THEN** both calls fail with PERMISSION_DENIED with an identical message, and A's voucher stays active
-- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNotOwner_DeactivatingAnotherSellersVoucherIsDeniedLikeAnUnknownId`
 
 #### Scenario: A platform voucher cannot be deactivated by a seller
 - **WHEN** a seller deactivates a platform-scope voucher by its id
 - **THEN** the call fails with PERMISSION_DENIED and the voucher stays active
-- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherPlatformScopeDenied`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherPlatformScopeDenied`
 
 #### Scenario: Seller deactivation writes no audit event
-- **WHEN** a seller deactivates their shop voucher while team-audit is stopped
+- **WHEN** a seller deactivates their shop voucher while `audit` is stopped
 - **THEN** the call returns OK and QueryAuditLog (admin) returns zero `voucher.deactivate` events for its code
-- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent`
 
 #### Scenario: Admin deactivate keeps its admin rules
 - **WHEN** an admin calls the existing DeactivateVoucher
 - **THEN** one `voucher.deactivate` audit event is written first and the voucher is deactivated, as before this change
-- **VERIFIED BY**: `team-promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherAdminRegression_AdminDeactivateKeepsItsAdminRules`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/voucher_seller_test.go` `TestDeactivateMyShopVoucherAdminRegression_AdminDeactivateKeepsItsAdminRules`
 
 ### Requirement: The gateway exposes the seller RPCs without opening the admin RPCs
 
-team-gateway SHALL forward `ListMyCampaigns`, `CancelMyCampaign`, `ListMyShopVouchers` and
-`DeactivateMyShopVoucher` to team-promotion with the caller's principal, and SHALL NOT add them to `adminProcedures`.
+`gateway` SHALL forward `ListMyCampaigns`, `CancelMyCampaign`, `ListMyShopVouchers` and
+`DeactivateMyShopVoucher` to `promotion` with the caller's principal, and SHALL NOT add them to `adminProcedures`.
 `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, `DeactivateVoucher` and `UpdateVoucher` SHALL keep requiring
-`promotion.admin` at the edge. IF team-promotion is down, THEN the forwarded call SHALL fail with UNAVAILABLE and
+`promotion.admin` at the edge. IF `promotion` is down, THEN the forwarded call SHALL fail with UNAVAILABLE and
 ErrorInfo reason `PROMOTION_UNAVAILABLE`.
 
 #### Scenario: Seller reaches the seller RPCs but not the admin ones
 - **WHEN** a seller (listing.write, no promotion.admin) calls ListMyCampaigns and then the admin ListCampaigns through the gateway
 - **THEN** ListMyCampaigns returns OK and ListCampaigns fails with PERMISSION_DENIED
-- **VERIFIED BY**: `team-gateway/internal/edge/promotion_seller_test.go` `TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes`
+- **VERIFIED BY**: `edge/gateway/internal/edge/promotion_seller_test.go` `TestSellerPromotionForwarders_SellerReachesSellerRPCsNotAdminOnes`
 
 #### Scenario: Promotion down surfaces as unavailable
-- **WHEN** team-promotion is stopped and a seller calls ListMyShopVouchers through the gateway
+- **WHEN** `promotion` is stopped and a seller calls ListMyShopVouchers through the gateway
 - **THEN** the call fails with UNAVAILABLE and ErrorInfo reason `PROMOTION_UNAVAILABLE`
-- **VERIFIED BY**: `team-gateway/internal/edge/promotion_seller_test.go` `TestPromotionSellerRPCsUnavailable`
+- **VERIFIED BY**: `edge/gateway/internal/edge/promotion_seller_test.go` `TestPromotionSellerRPCsUnavailable`
 
 ### Requirement: Existing campaigns are backfilled with their seller
 
-`team-promotion backfill-campaign-sellers` SHALL set `seller_id` from `ListingService.GetListing(listing_id).seller_id`
+`promotion backfill-campaign-sellers` SHALL set `seller_id` from `ListingService.GetListing(listing_id).seller_id`
 on every campaign whose `seller_id` is `''`, in batches of 100, and SHALL be idempotent: a second run changes no row.
 A row whose listing is not found SHALL stay `''` and be counted in the summary; a lookup failure SHALL stop the run
-with a non-zero exit, leaving finished batches intact. The migration SHALL add the column with default `''` so old
-rows keep working for every existing RPC.
+with a non-zero exit, leaving finished batches intact. The column SHALL default to `''`, which means
+unassigned.
 
 #### Scenario: Backfill fills old campaigns once
 - **WHEN** three campaigns with `seller_id` = '' exist for listings owned by A, A and B, and the subcommand runs twice
 - **THEN** after the first run their `seller_id` is A, A and B and the summary reports 3 updated; the second run reports 0 updated and changes no row
-- **VERIFIED BY**: `team-promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersIdempotent`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersIdempotent`
 
 #### Scenario: Deleted listing is left unassigned
-- **WHEN** a campaign's listing no longer exists in team-domain and the backfill runs
+- **WHEN** a campaign's listing no longer exists in `listing` and the backfill runs
 - **THEN** that campaign keeps `seller_id` = '' and the summary counts it as skipped, and no seller's ListMyCampaigns returns it
-- **VERIFIED BY**: `team-promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersSkipsMissingListing`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersSkipsMissingListing`
 
-#### Scenario: Team-domain down stops the backfill
-- **WHEN** team-domain is unavailable during the backfill
+#### Scenario: Listing down stops the backfill
+- **WHEN** `listing` is unavailable during the backfill
 - **THEN** the subcommand exits non-zero without changing the current batch, and a re-run after recovery completes
-- **VERIFIED BY**: `team-promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersStopsOnLookupFailure`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersStopsOnLookupFailure`
 
-#### Scenario: Migration keeps old rows valid
-- **WHEN** migration 0009 is applied to a database holding campaigns created before it
-- **THEN** those rows have `seller_id` = '' and the admin ListCampaigns, GetActiveFlashSale and stock reserve return the same results as before
-- **VERIFIED BY**: `team-promotion/internal/store/migration_test.go` `TestMigration0009CampaignSeller_KeepsOldRowsValid`
+#### Scenario: A campaign without a seller is unassigned
+- **WHEN** a campaign row is inserted without `seller_id`
+- **THEN** the insert succeeds and the row has `seller_id` = ''
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/migration_test.go` `TestCampaignWithoutSellerIsUnassigned`

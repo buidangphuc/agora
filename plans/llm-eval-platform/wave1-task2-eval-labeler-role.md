@@ -1,7 +1,7 @@
 # [W1-T2] eval-labeler-role
 
 ## Role
-feature-run worker (change `openspec/changes/eval-labeler-role`)
+feature-run worker (change `openspec/changes/archive/2026-12-23-eval-labeler-role`)
 
 ## Objective
 Implement OpenSpec change `eval-labeler-role` test-first per its tasks.md; context in plans/llm-eval-platform/00-spec.md, interfaces.md (Principals and scopes, round-2 additions) and the change's proposal.md.

@@ -1,0 +1,13 @@
+services:
+  ai:
+    environment:
+      ASSISTANT_BACKEND: llm_router
+      JUDGE_CHAT_MODEL: openai:guard-judge
+      ASSISTANT_GUARD_ENABLED: ${E2E_GUARD_ENABLED:-true}
+      ASSISTANT_GUARD_CONFIG: ${E2E_GUARD_CONFIG}
+      ASSISTANT_GUARD_TIMEOUT_MS: ${E2E_GUARD_TIMEOUT_MS:-800}
+      ASSISTANT_GUARD_MAX_PENDING: ${E2E_GUARD_MAX_PENDING:-3}
+      LANGFUSE_PUBLIC_KEY: pk-lf-e2e-dummy
+      LANGFUSE_SECRET_KEY: sk-lf-e2e-dummy
+      LANGFUSE_USER_ID_HMAC_KEY: agora-local-langfuse-hmac
+      LANGFUSE_BASE_URL: ${E2E_LANGFUSE_URL:-http://llm-fake:8099}

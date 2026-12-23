@@ -1,7 +1,7 @@
 # flag-trim Specification
 
 ## Purpose
-Defines team-ai's settings surface: the four switches that remain, the limits and behaviours that are always on, what the RAG switch covers, and how observability turns on. Ported from the team-ai rewrite change `flag-trim`.
+Defines ai's settings surface: the four switches that remain, the limits and behaviours that are always on, what the RAG switch covers, and how observability turns on. Ported from the ai rewrite change `flag-trim`.
 
 ## Requirements
 
@@ -21,15 +21,18 @@ Settings SHALL NOT have these fields:
 #### Scenario: removed keys in an env file
 - **WHEN** a `.env` file passed to Settings contains any removed key
 - **THEN** Settings validation fails
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_removed_flags_are_rejected_in_env_files`
 
 #### Scenario: gitops environment still validates
-- **WHEN** Settings are built from the production values in `platform-gitops/argocd/apps/team-ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`
+- **WHEN** Settings are built from the values in `infra/gitops/services/ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`
 - **THEN** validation passes
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_gitops_environment_validates`
 
 #### Scenario: docs default
 - **WHEN** `ENVIRONMENT=production` and `DOCS_ENABLED` is unset
 - **THEN** the OpenAPI docs routes are not served
 - **AND** with `ENVIRONMENT=local` they are served
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_flag_trim.py` `test_docs_are_off_in_production_by_default`, `test_docs_are_on_locally_by_default`
 
 ### Requirement: Limits are always on
 The app SHALL always enforce:

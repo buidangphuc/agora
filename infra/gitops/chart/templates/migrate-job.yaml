@@ -1,0 +1,45 @@
+{{- if .Values.migrate.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.name }}-migrate
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.name }}-migrate
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: {{ .Values.migrate.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrate.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}-migrate
+    spec:
+      restartPolicy: Never
+      {{- if .Values.secrets.enabled }}
+      serviceAccountName: {{ .Values.name }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: "{{ include "service.image" . }}"
+          imagePullPolicy: {{ include "service.pullPolicy" . }}
+          args:
+            {{- toYaml .Values.migrate.args | nindent 12 }}
+          {{- if .Values.secrets.enabled }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.name }}-env
+          {{- end }}
+          env:
+            {{- $env := include "service.env" . | fromYaml }}
+            {{- range $k := concat (list "ENV") (keys (.Values.global.env | default dict)) | uniq | sortAlpha }}
+            - name: {{ $k }}
+              value: {{ get $env $k | quote }}
+            {{- end }}
+            {{- if not .Values.secrets.enabled }}
+            - name: DATABASE_URL
+              value: {{ .Values.env.DATABASE_URL | quote }}
+            {{- end }}
+{{- end }}

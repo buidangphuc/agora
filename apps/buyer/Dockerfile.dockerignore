@@ -1,0 +1,12 @@
+*
+!package.json
+!package-lock.json
+!packages/web
+packages/web/template
+packages/web/scripts/*
+!packages/web/scripts/patch-*.mjs
+!apps/buyer
+**/node_modules
+**/.next
+**/.env*
+**/*.tsbuildinfo

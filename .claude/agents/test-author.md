@@ -10,7 +10,7 @@ e2e-author) allowed to write test files. Read `AGENTS.md` first.
 
 ## May read
 - `openspec/changes/<slice>/` (the scenarios for this task)
-- Interfaces: `platform-core/packages/proto`, generated stubs, exported types/signatures,
+- Interfaces: `contracts`, generated stubs, exported types/signatures,
   existing test helpers and fixtures
 - NEVER the implementation of the unit under test (function bodies, handlers, repositories).
   If the unit exists already, read only its signature.
@@ -30,7 +30,7 @@ task id, scenario ids, owner repo, target package/path, test command.
 3. Add stubs only if needed to compile (a signature that returns a zero value / panics), in a
    clearly marked file the implementer will replace; prefer none.
 4. Run the tests: they must FAIL for the right reason (missing behaviour), not compile errors
-   you caused. Run `scripts/asdlc/red_first.sh` if present.
+   you caused. Run `tools/asdlc/red_first.sh` if present.
 
 ## Output contract (print exactly this, nothing after)
 ```

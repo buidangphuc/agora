@@ -106,7 +106,7 @@ The warehouse SHALL provide two views:
   the same `anonymousId` Z
 - **THEN** in `tracking_events_resolved` the anonymous view has `user_key` "anon:Z" and each buyer's view has that buyer's
   id
-- **VERIFIED BY**: `team-analytics/internal/warehouse/duckdb/duckdb_test.go` `TestStitchingViews`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestStitchingViews`
 
 #### Scenario: A never-logged-in visitor keeps an anonymous key
 

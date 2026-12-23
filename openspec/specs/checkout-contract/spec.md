@@ -12,7 +12,7 @@ Order checkout contract: read-only checkout quote, scoped vouchers and confirmed
 #### Scenario: Checkout contract: PreviewCheckout exists on OrderService
 - **WHEN** the compiled `OrderService` descriptor is inspected
 - **THEN** it lists every existing RPC unchanged plus `PreviewCheckout` with input `PreviewCheckoutRequest` and output `PreviewCheckoutResponse`
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/order/v1/checkout_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/order/v1/checkout_compat_test.go` (tasks 2.1)
 
 #### Scenario: Checkout contract: Quote messages have fixed names, numbers and types
 - **WHEN** the descriptor test reads `ShopVoucher`, `PreviewCheckoutRequest`, `CheckoutGroupQuote`, `VoucherQuote` and `PreviewCheckoutResponse`
@@ -119,38 +119,19 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 #### Scenario: Checkout contract: Change is backward compatible
 - **WHEN** `buf breaking` against the committed base (main / the stacked base) runs on the proto
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking` (tasks 1.4)
+- **VERIFIED BY**: `make contract-breaking` (tasks 1.4)
 
 #### Scenario: Checkout contract: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0
-- **VERIFIED BY**: `make -C platform-core lint-proto` (tasks 1.4)
+- **VERIFIED BY**: `make contract-lint` (tasks 1.4)
 
 #### Scenario: Checkout contract: Wire-breaking edit is rejected
 - **WHEN** a mutated copy renumbers or removes any new field or RPC
 - **THEN** `buf breaking` exits non-zero on the mutated copy, and the committed descriptor test, which pins every number, fails on the same edit
-- **VERIFIED BY**: `make -C platform-core breaking` run on a mutated copy plus `checkout_compat_test.go` (tasks 1.4, 2.1)
+- **VERIFIED BY**: `make contract-breaking` run on a mutated copy plus `checkout_compat_test.go` (tasks 1.4, 2.1)
 
 #### Scenario: Checkout contract: New RPC and fields in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `PreviewCheckout` and the fields `checkout_id`, `estimated_delivery_at` and `confirmed_address`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
-
-### Requirement: Order and promotion proto copies are identical across repos
-
-The updated `order.proto` SHALL be copied byte-identical to `proto/platform/order/v1/order.proto` in team-analytics, team-chat, team-domain, team-engagement, team-frontend, team-gateway, team-notification, team-order, team-payment and team-search, and the updated `promotion.proto` SHALL be copied byte-identical to `proto/platform/promotion/v1/promotion.proto` in the five repos that already hold it (team-analytics, team-frontend, team-gateway, team-order, team-promotion); no repo gains a new proto file. Consumers SHALL NOT edit their copy, and each consumer slice SHALL re-run the `cmp` check before it is done.
-
-#### Scenario: Checkout contract: Copies match the source
-- **WHEN** each of the ten `order.proto` copies and five `promotion.proto` copies is compared with its `platform-core/packages/proto/platform/...` source
-- **THEN** all comparisons report identical content (exit 0) and every `order.proto` copy contains `PreviewCheckout`
-- **VERIFIED BY**: one-off slice-done `cmp` of all copies against the sources (tasks 2.3)
-
-#### Scenario: Checkout contract: Drifted or missing copy is rejected
-- **WHEN** any consumer copy differs from its source by one byte, or the file is missing
-- **THEN** the `cmp` check exits non-zero (a missing file is a failure) and the contract slice is not done
-- **VERIFIED BY**: one-off slice-done `cmp` of all copies against the sources (tasks 2.3)
-
-#### Scenario: Checkout contract: Consumer copies build and lint
-- **WHEN** `buf lint` and `buf build` run in the `proto` directory of each repo holding a copy
-- **THEN** each exits 0, and no `order.proto` copy needs a `promotion.proto` beside it
-- **VERIFIED BY**: `buf lint` and `buf build` per consumer proto directory (tasks 2.3)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)

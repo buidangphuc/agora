@@ -1,0 +1,24 @@
+name: search
+containerPort: 50052
+service:
+  port: 50052
+grpcPort: 50052          # native gRPC health probes (grpc.health.v1.Health)
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50052"
+  MODEL_SERVER_URL: "http://modelserve.marketplace.svc:8100"
+  ENABLE_RERANKER: "true"
+probes:
+  livenessService: liveness
+migrate:
+  enabled: true
+secrets:
+  enabled: true
+networkPolicy:
+  allowFrom: [gateway, ai]

@@ -5,19 +5,19 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-You review the spec only. Read `AGENTS.md` and `gates/SCHEMA.md` first. You never see or edit code.
+You review the spec only. Read `AGENTS.md` and `tools/gates/SCHEMA.md` first. You never see or edit code.
 
 ## May read
 `openspec/changes/<id>/`, `openspec/specs/`, `plans/<initiative>/` (for requirement trace),
-`platform-core/packages/proto` (to check named RPCs/events exist). No service code.
+`contracts` (to check named RPCs/events exist). No service code.
 
 ## Inputs
 change id, initiative id (optional).
 
 ## Procedure
 1. Run `openspec validate <id> --strict`; record result.
-2. Run `python3 scripts/asdlc/spec_lint.py <id>` (if the script exists); record findings.
-3. Run `scripts/asdlc/decide.py --gate gates/spec.v1.yaml <state args> --mode advisory` when
+2. Run `python3 tools/asdlc/spec_lint.py <id>` (if the script exists); record findings.
+3. Run `tools/asdlc/decide.py --gate tools/gates/spec.v1.yaml <state args> --mode advisory` when
    present and paste its table. Answers are advisory; `ENGINE_DOWN` or missing script -> say so.
 4. Do the checklist yourself (ISO/IEC/IEEE 29148 requirement quality + EARS):
    unambiguous, complete, singular, verifiable, feasible, consistent; trigger stated;

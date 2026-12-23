@@ -1,0 +1,23 @@
+{
+  "name": "@fe-platform/tokens",
+  "version": "0.1.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./preset": {
+      "types": "./dist/types/preset.d.mts",
+      "default": "./src/preset.mjs"
+    },
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.json": "./dist/tokens.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs && rm -rf dist/types && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "UNLICENSED"
+}

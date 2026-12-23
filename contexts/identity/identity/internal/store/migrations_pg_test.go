@@ -1,0 +1,76 @@
+package store_test
+
+import (
+	"context"
+	"io/fs"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/outbox"
+
+	"github.com/buidangphuc/agora/contexts/identity/identity/internal/store"
+)
+
+func TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp(t *testing.T) {
+	names, err := fs.Glob(store.Migrations(), "*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(names, ","); got != "0001_init.down.sql,0001_init.up.sql" {
+		t.Fatalf("migrations = %s", got)
+	}
+	pool := latestPool(t)
+	tables := func() int {
+		return intOf(t, pool, `SELECT count(*) FROM pg_tables WHERE schemaname = current_schema() AND tablename <> 'schema_migrations'`)
+	}
+	if got := tables(); got != 9 {
+		t.Fatalf("tables after up = %d, want 9", got)
+	}
+	execAll(t, pool, migrationSQL(t, "0001_init.down.sql"))
+	if got := tables(); got != 0 {
+		t.Fatalf("tables after down = %d, want 0", got)
+	}
+	execAll(t, pool, migrationSQL(t, "0001_init.up.sql"))
+	if got := tables(); got != 9 {
+		t.Fatalf("tables after the second up = %d, want 9", got)
+	}
+}
+
+func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) string {
+	t.Helper()
+	var cols string
+	if err := pool.QueryRow(context.Background(), `SELECT string_agg(concat_ws(' ', column_name, data_type, is_nullable, replace(column_default, $1, 'outbox')), E'\n' ORDER BY column_name)
+		FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1`, table).Scan(&cols); err != nil {
+		t.Fatalf("columns of %s: %v", table, err)
+	}
+	return cols
+}
+
+// Scenario: The outbox table has the SDK shape
+func TestOutboxTableMatchesSDKSchema(t *testing.T) {
+	const reference = "sdk_reference_events"
+	pool := latestPool(t)
+	ddl, err := outbox.SchemaSQL(reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	execAll(t, pool, ddl)
+	if got, want := columnsOf(t, pool, outboxTable), columnsOf(t, pool, reference); got != want {
+		t.Errorf("outbox columns differ from the SDK schema:\n got %s\nwant %s", got, want)
+	}
+	for _, suffix := range []string{"_status_idx", "_agg_idx", "_pending_idx"} {
+		const q = `SELECT coalesce(max(replace(indexdef, $1, 'outbox')), '') FROM pg_indexes WHERE schemaname = current_schema() AND indexname = $1 || $2`
+		var got, want string
+		if err := pool.QueryRow(context.Background(), q, outboxTable, suffix).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if err := pool.QueryRow(context.Background(), q, reference, suffix).Scan(&want); err != nil {
+			t.Fatal(err)
+		}
+		if got != want || got == "" {
+			t.Errorf("index %s = %q, want %q", suffix, got, want)
+		}
+	}
+}

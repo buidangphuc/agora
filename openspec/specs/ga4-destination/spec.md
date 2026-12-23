@@ -7,7 +7,7 @@ TBD - created by archiving change add-ga4-destination. Update Purpose after arch
 
 ### Requirement: Versioned GTM container with GA4 tags
 
-The repository SHALL contain `team-frontend/analytics/gtm-container.json`, a GTM container export
+The repository SHALL contain `apps/buyer/analytics/gtm-container.json`, a GTM container export
 defining one GA4 configuration tag and GA4 event tags triggered by dataLayer ecommerce events. Every
 tag SHALL require `analytics_storage=granted` (consent settings) and no tag SHALL send `purchase`.
 
@@ -17,25 +17,25 @@ tag SHALL require `analytics_storage=granted` (consent settings) and no tag SHAL
 - **THEN** it has exactly 1 GA4 configuration tag and one GA4 event tag per event in
   {view_item_list, select_item, view_item, add_to_cart, remove_from_cart, view_cart, begin_checkout,
   add_shipping_info, add_payment_info}, each with a custom-event trigger of the same name
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/gtm-container.test.ts` `[Container defines event tags for the ecommerce funnel] %s has exactly one GA4 event tag with a same-name CUSTOM_EVENT trigger`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/gtm-container.test.ts` `[Container defines event tags for the ecommerce funnel] %s has exactly one GA4 event tag with a same-name CUSTOM_EVENT trigger`
 
 #### Scenario: Every tag is consent-gated
 
 - **WHEN** the container JSON is parsed
 - **THEN** every tag requires `analytics_storage` consent and 0 tags are unconditional
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/gtm-container.test.ts` `[Every tag is consent-gated] every tag requires analytics_storage and none is unconditional`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/gtm-container.test.ts` `[Every tag is consent-gated] every tag requires analytics_storage and none is unconditional`
 
 #### Scenario: Purchase is not sent from the browser
 
 - **WHEN** the container JSON is parsed
 - **THEN** it contains 0 tags whose event name is `purchase` (server-side Measurement Protocol is the only purchase source)
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/gtm-container.test.ts` `[Purchase is not sent from the browser] no tag has event name purchase`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/gtm-container.test.ts` `[Purchase is not sent from the browser] no tag has event name purchase`
 
 #### Scenario: Container contains no key or secret values
 
 - **WHEN** the container JSON is scanned
 - **THEN** it contains 0 occurrences of any value of `GA4_USER_ID_HMAC_KEY` or `GA4_API_SECRET`, and the measurement id is a variable, not a literal
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/gtm-container.test.ts` `[Container contains no key or secret values] no secret literals`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/gtm-container.test.ts` `[Container contains no key or secret values] no secret literals`
 
 ### Requirement: Pseudonymous GA4 user_id
 
@@ -57,43 +57,43 @@ the identity endpoint answer 204 (Clarifications R1 Q1).
 
 - **WHEN** an authenticated buyer with `a=0` or no `agora_consent` cookie calls the endpoint
 - **THEN** the response is 204 with an empty body and the dataLayer receives 0 `user_id` pushes
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[No analytics consent yields no user_id] a=0 -> 204 empty body`, `team-frontend/src/features/tracking/AnalyticsProvider.test.tsx` `no cookie: no identity fetch and 0 user_id pushes`
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[No analytics consent yields no user_id] a=0 -> 204 empty body`, `apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx` `no cookie: no identity fetch and 0 user_id pushes`
 
 #### Scenario: Anonymous caller yields no user_id
 
 - **WHEN** a caller with `a=1` but no valid session calls the endpoint
 - **THEN** the response is 204 and no HMAC is computed
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Anonymous caller yields no user_id] a=1 without session -> 204`
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Anonymous caller yields no user_id] a=1 without session -> 204`
 
 #### Scenario: Forged session cookie yields no user_id
 
 - **WHEN** a caller with `a=1` presents a `session` cookie holding a well-formed JWT with a future `exp`, a `sub` naming another user and an invalid signature, and calls `GET /api/analytics/identity`
 - **THEN** the response is 204 with an empty body
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Forged session cookie yields no user_id] forged sub is never HMACed when gateway rejects`, `team-gateway/internal/edge/session_principal_test.go` `TestSessionPrincipal_OnlyVerifiedTokens`
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Forged session cookie yields no user_id] forged sub is never HMACed when gateway rejects`, `edge/gateway/internal/edge/session_principal_test.go` `TestSessionPrincipal_OnlyVerifiedTokens`
 
 #### Scenario: Gateway principal endpoint accepts only verified tokens
 
 - **WHEN** `GET /api/session/principal` is called with no bearer, a bad signature, an expired token or a revoked token, and then with a valid token
 - **THEN** the first four answer 401 with an empty body, and the valid token answers 200 `{"principalId"}` equal to its `sub` with `Cache-Control: no-store`
-- **VERIFIED BY**: `team-gateway/internal/edge/session_principal_test.go` "TestSessionPrincipal_OnlyVerifiedTokens" (Clarifications R1 Q1)
+- **VERIFIED BY**: `edge/gateway/internal/edge/session_principal_test.go` "TestSessionPrincipal_OnlyVerifiedTokens" (Clarifications R1 Q1)
 
 #### Scenario: Missing key disables the feature
 
 - **WHEN** `GA4_USER_ID_HMAC_KEY` is unset or empty
 - **THEN** the endpoint returns 204 for every caller and no error is logged containing the key or user id
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Missing key disables the feature] empty key -> 204 and nothing logged with key or user id`
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Missing key disables the feature] empty key -> 204 and nothing logged with key or user id`
 
 #### Scenario: Caller cannot request another user's id
 
 - **WHEN** the request carries a `userId` query parameter or body naming another user
 - **THEN** the parameter is ignored and the returned value, if any, is the HMAC of the session principal only
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Caller cannot request another user's id] userId query param is ignored`
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Caller cannot request another user's id] userId query param is ignored`
 
 #### Scenario: Response is not cacheable
 
 - **WHEN** the endpoint answers 200 or 204
 - **THEN** the response has `Cache-Control: no-store`
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Response is not cacheable] 204 has Cache-Control no-store`
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Response is not cacheable] 204 has Cache-Control no-store`
 
 #### Scenario: Identity calls are fast
 
@@ -104,7 +104,7 @@ the identity endpoint answer 204 (Clarifications R1 Q1).
 
 - **WHEN** consent is withdrawn after `user_id` was pushed, i.e. the dataLayer receives a `consent update` with `analytics_storage=denied`, or the `agora_consent` cookie becomes `a=0`
 - **THEN** no further `user_id` push occurs in that page session and the next identity call returns 204
-- **VERIFIED BY**: `team-frontend/src/features/tracking/AnalyticsProvider.test.tsx` `[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id`, `team-frontend/src/app/api/analytics/identity/route.test.ts` `same session: a=1 -> 200, then a=0 -> 204`
+- **VERIFIED BY**: `apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx` `[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id`, `apps/buyer/src/app/api/analytics/identity/route.test.ts` `same session: a=1 -> 200, then a=0 -> 204`
 
 ### Requirement: CSP allows Google hosts only when GA4 is configured
 
@@ -116,13 +116,13 @@ if `NEXT_PUBLIC_GTM_ID` is non-empty, and SHALL include no other third-party ana
 
 - **WHEN** a page is served with `NEXT_PUBLIC_GTM_ID=GTM-XXXX`
 - **THEN** the CSP header contains `googletagmanager.com` in `script-src` and `*.google-analytics.com`, `*.analytics.google.com` and `region1.google-analytics.com` in `connect-src`, and a GTM load in the browser produces 0 CSP violation reports
-- **VERIFIED BY**: `team-frontend/src/next-config.test.ts` `Configured environment allowlists the Google hosts`
+- **VERIFIED BY**: `apps/buyer/src/next-config.test.ts` `Configured environment allowlists the Google hosts`
 
 #### Scenario: Unconfigured environment has no Google host
 
 - **WHEN** a page is served with `NEXT_PUBLIC_GTM_ID` empty (dev/CI/e2e)
 - **THEN** the CSP header contains 0 occurrences of `googletagmanager.com`, `google-analytics.com` or `analytics.google.com` and the browser makes 0 requests to either host
-- **VERIFIED BY**: `team-frontend/src/next-config.test.ts` `Unconfigured environment has no Google host`
+- **VERIFIED BY**: `apps/buyer/src/next-config.test.ts` `Unconfigured environment has no Google host`
 
 #### Scenario: Unlisted host is blocked
 
@@ -138,19 +138,19 @@ environment) and SHALL set `debug_mode=true` on GA4 events only when `NEXT_PUBLI
 
 - **WHEN** a GA4 event is pushed with `NEXT_PUBLIC_APP_ENV=staging` and analytics consent granted
 - **THEN** the dataLayer config entry has `debug_mode: true`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` `[Staging events carry debug_mode] staging`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `[Staging events carry debug_mode] staging`
 
 #### Scenario: Production events do not carry debug_mode
 
 - **WHEN** the same push happens with `NEXT_PUBLIC_APP_ENV=production`
 - **THEN** the dataLayer has no `debug_mode` key set to true
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` `[Production events do not carry debug_mode] NEXT_PUBLIC_APP_ENV=%j pushes no debug_mode`
+- **VERIFIED BY**: `apps/buyer/src/lib/analytics/destinations/gtm.test.ts` `[Production events do not carry debug_mode] NEXT_PUBLIC_APP_ENV=%j pushes no debug_mode`
 
 #### Scenario: No IDs in dev, CI and e2e
 
 - **WHEN** the app starts with `NEXT_PUBLIC_GTM_ID` and `GA4_USER_ID_HMAC_KEY` unset
 - **THEN** no GTM script element exists, `/api/analytics/identity` returns 204, and 0 requests go to Google
-- **VERIFIED BY**: `team-frontend/src/app/api/analytics/identity/route.test.ts` `[Missing key disables the feature] unset key -> 204 for a consented, logged-in caller`
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Missing key disables the feature] unset key -> 204 for a consented, logged-in caller`
 
 ### Requirement: ga_client_id in first-party beacons
 
@@ -161,28 +161,28 @@ analytics consent is granted; otherwise `gaClientId` SHALL be omitted or empty.
 
 - **WHEN** `_ga=GA1.1.1234567890.1700000000` is set, analytics consent is granted and a view event is queued
 - **THEN** the flushed beacon has `gaClientId` equal to `1234567890.1700000000` (client-id part, no `GA1.1.` prefix)
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/queue.test.ts` `Beacon carries the client id with analytics consent: JSON key gaClientId`
+- **VERIFIED BY**: `packages/web/analytics/src/queue.test.ts` `Beacon carries the client id with analytics consent: JSON key gaClientId`
 
 #### Scenario: No consent means no client id
 
 - **WHEN** `_ga` is set but analytics consent is denied or the `agora_consent` cookie is absent
 - **THEN** every flushed beacon has an empty `gaClientId` and the `_ga` cookie is not read
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/queue.test.ts` `No consent means no client id: body never contains the id`, `team-frontend/src/lib/analytics/dispatcher.test.ts` `No consent means no client id: analytics denied`
+- **VERIFIED BY**: `packages/web/analytics/src/queue.test.ts` `No consent means no client id: body never contains the id`, `packages/web/analytics/src/dispatcher.test.ts` `No consent means no client id: analytics denied`
 
 #### Scenario: Malformed or missing _ga cookie
 
 - **WHEN** `_ga` is absent or does not match `GA1.<n>.<a>.<b>`
 - **THEN** `gaClientId` is empty and no exception reaches the caller
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dispatcher.test.ts` `Malformed or missing _ga cookie: %s -> empty, no throw`
+- **VERIFIED BY**: `packages/web/analytics/src/dispatcher.test.ts` `Malformed or missing _ga cookie: %s -> empty, no throw`
 
 #### Scenario: Batched events share the consent decision
 
 - **WHEN** consent flips from denied to granted between two queued events of one batch
 - **THEN** each beacon uses the consent state at its own enqueue time, so the earlier event keeps an empty `gaClientId`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/queue.test.ts` `Batched events share the consent decision: pre-consent beacon empty, later one carries id (one batch)`
+- **VERIFIED BY**: `packages/web/analytics/src/queue.test.ts` `Batched events share the consent decision: pre-consent beacon empty, later one carries id (one batch)`
 
 #### Scenario: gaClientId is bounded to 64 characters
 
 - **WHEN** the parsed client-id part exceeds 64 characters
 - **THEN** `gaClientId` is empty
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dispatcher.test.ts` `gaClientId is bounded to 64 characters: exactly 64 kept, 65 dropped`
+- **VERIFIED BY**: `packages/web/analytics/src/dispatcher.test.ts` `gaClientId is bounded to 64 characters: exactly 64 kept, 65 dropped`

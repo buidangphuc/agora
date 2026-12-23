@@ -1,0 +1,10 @@
+units:
+  e2e:
+    path: e2e
+shared:
+  proto:
+    path: contracts
+  web-contract:
+    path: packages/web/contract
+  modelregistry:
+    path: packages/python/modelregistry

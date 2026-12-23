@@ -1,0 +1,100 @@
+# admin
+
+Next.js 15 (App Router, SSR, `output: "standalone"`) admin app of the marketplace, on its own host (FE-0006, `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`). It renders the operator screens and holds the admin session cookie. It owns no business capability, no database and no topics; the gateway enforces every scope on the data.
+
+Status: compose service `admin`, port `:3002`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/{tokens,ui,contract,gateway-server,session}` workspace packages, Biome, Vitest.
+
+## 1. Contract
+
+**Serves** (HTTP only):
+
+| Surface | What | Authorization |
+|---|---|---|
+| `/` | Redirects to `/admin/cockpit` | none |
+| `/login` | Admin sign-in (no registration link, no sign-up route). Takes `?next=<path>` or `?returnUrl=`, both checked by `safeReturnUrl`; a session that already has scope `admin` goes straight there (default `/admin/cockpit`) | public |
+| `/admin/cockpit`, `/admin/listings`, `/admin/cases`, `/admin/users`, `/admin/audit`, `/admin/vouchers`, `/admin/vouchers/new`, `/admin/vouchers/[code]` | Ops cockpit (with four insight panels: placements, retention, experiments, AI surfaces; query params `window`, `weeks`, `range`, `flag`; a report the gateway refuses shows the 403 result, an expired session goes to login), listing moderation, reports, disputes and seller KYC review (`?tab=kyc`: oldest-first queue, per-document "Xem tài liệu N" reveals a 5-minute link and writes the access audit entry, approve or reject with a reason code), user administration, audit log, platform vouchers (list with a per-row "Ngừng voucher", create, detail with stop and edit of `ends_at`/`quota`) | `src/app/admin/layout.tsx`: `/login?returnUrl=` without a session, "Không có quyền" unless scope `admin`; each page and action re-checks, the gateway re-enforces |
+| `/admin/campaigns` | Every flash-sale campaign (`FlashSaleService.ListCampaigns`, `?status=scheduled|active|ended|cancelled`, paged by `?cursor=`), with cancel (scheduled or active) and edit (scheduled) per row (`CancelCampaign`, `UpdateCampaign`) and a notice when the kill-switch is off (`flash_sale_disabled`) | same as above; the gateway and the promotion service require `admin` and audit cancel and edit (fail-closed) |
+| `/admin/campaigns/new` | Create a flash sale (`FlashSaleService.CreateCampaign` with an `idempotency_key` generated per form, so a retry after a timeout cannot create a second campaign): form, review dialog with a summary, then the campaign the server returned | same as above; the promotion service requires `admin` or `listing.write` and audits an admin create (fail-closed) |
+| `/admin/plans` | Seller subscription plans, read only (`SubscriptionService.ListPlans`) | same as above; the promotion service serves the catalogue to any caller |
+| `/label` | Blind labelling screen for an `eval.label` session (`EvalService.NextTask`, `SubmitLabel`): question, answer, listing cards and context as plain text, never the task id; verdict, critique required on a fail, 2000/8000 code-point limits, one submit per click, "Hết việc cần gán nhãn" when the queue is empty | scope `eval.label` or `admin`; otherwise "Không có quyền" |
+| `/admin/eval/labelers` | Create a labeler account (`CreateLabeler`; username 3..64 of `[a-z0-9._-]`); the one-time password is shown once in the action result with a copy button and never stored in the browser | scope `admin` |
+| `/admin/eval/batches` | Create an evaluation batch (`EvalAdminService.CreateBatch`): size 1..500, criterion (relevance, groundedness, safety_scope, language_tone), audience (synthetic, real, both; labeler batches are served synthetic-only), a non-empty subset of features (price, stock, returns, cod, general) and gold, repeat and double ratios 0..0.5, validated before calling; shows the returned batch id, a field-level `InvalidArgument` on that field and any other failure as "Không tạo được lô", keeping the entered values | scope `admin` |
+| `/change-password` | Forced password change when `AuthResult.must_change_password` is set; every other route redirects here until `ChangePassword` succeeds | the restricted session itself |
+| `/forbidden` | The "Không có quyền" page with a logout button | none |
+| `GET /api/admin/metrics` | Cockpit refresh, proxies `fetchCockpit` | 401 without a session; the gateway enforces scope `admin` |
+
+Labelers: a session whose scopes hold `eval.label` without `admin` is limited by `src/middleware.ts` to `/login`, `/change-password`, `/label`, `/forbidden`, `/favicon.ico`, `/robots.txt` and `/_next/**` (`src/app/labelerGuard.ts`); other pages redirect to `/forbidden` and `/api/**` answers 403. Login sends such a session to `/label`, and the shell shows only the labelling entry (`src/components/shell/nav.ts`).
+
+Moderation (`/admin/listings`) also lists assistant replies from `EvalService.ListReviewItems` (page size 20, current page only) as the item type "Trả lời trợ lý"; "Duyệt" resolves with `VERDICT_PASS`, "Từ chối" with `VERDICT_FAIL` and a required "Lý do" of at most 2000 code points (`ResolveReviewItem`). A failing review list leaves the listing queue unchanged.
+
+Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
+
+Isolation: `public/robots.txt` disallows everything; `next.config.mjs` sends `X-Robots-Tag: noindex, nofollow`, a CSP with `frame-ancestors 'none'` and `Referrer-Policy: strict-origin-when-cross-origin` on every route; every page also declares `referrer: no-referrer` (`src/app/referrerMetadata.test.ts`). The buyer app has no `/admin` route or link.
+
+The screens keep the `/admin/*` paths on this host so `data-testid`s, roles, links between screens and the e2e page objects did not change.
+
+**Consumes**: only `gateway` (`GATEWAY_URL`), through the clients in `src/lib/gateway/*` (`server-only`), built per request with the caller's token.
+
+Evaluation (`src/lib/gateway/eval.ts`, `src/features/eval/`, contract in `contracts/platform/eval/v1/`): `NextTask`, `SubmitLabel`, `CreateBatch`, `ListReviewItems`, `ResolveReviewItem`, `CreateLabeler`. An `InvalidArgument` that names a field becomes that field's error, otherwise the general message; the screens never show words that reveal the evaluation setup (checked by `src/test/forbiddenWords.ts`, whole words, case-insensitive, visible text only).
+
+Platform vouchers (`src/lib/gateway/vouchers.ts`, `src/features/vouchers/`): `VoucherService.ListVouchers` with an empty `seller_id` (platform vouchers, page size 20, cursor in `?cursor=`), `GetVoucher` by code, `CreateVoucher` with scope `PLATFORM` (`promotion` requires scope `admin` and writes an audit event before inserting), `DeactivateVoucher` and `UpdateVoucher` (`ends_at`, `quota`; both audited, admin-gated at the gateway). The form validates on the client and again in the Server Action; creating needs a review dialog plus an acknowledgement checkbox, and the success view shows the voucher the service returned. Errors map by code to Vietnamese messages, never the backend text: `ALREADY_EXISTS` on create is "code already used"; `UNAVAILABLE` is split by its `ErrorInfo` reason into audit-down (`AUDIT_UNAVAILABLE`) and promotion-down (`PROMOTION_UNAVAILABLE`), each saying nothing was created or changed; `DEADLINE_EXCEEDED` is "outcome unknown, check the list" (`src/lib/gateway/vouchers.ts:122`). Campaign errors map the same way plus `LISTING_UNAVAILABLE` (`src/lib/gateway/campaigns.ts:229`).
+
+Session (`@fe-platform/session`, preset `admin`): cookies `admin_session` (access, `httpOnly`, `sameSite=strict`, `maxAge=1800`) and `admin_refresh` (`maxAge=28800`), no `Domain`, `__Host-` prefix when the request is secure (`COOKIE_SECURE=true` or `X-Forwarded-Proto: https`). `src/middleware.ts` is `createSessionMiddleware` with the admin preset: it refreshes an unusable access cookie once through the refresh cookie and sets `x-pathname` for the login return URL. The buyer cookies `session`/`agora_refresh` are ignored here, so signing in or out of one app does not touch the other. A login whose `AuthResult.must_change_password` is set also gets the flag cookie `<access cookie>.mcp` (value `1`, refresh-cookie options), deleted by the next normal login or a successful `ChangePassword` (`src/lib/gateway/session-cookie.ts:31`, `src/features/auth/actions.ts:55`, `src/features/auth/changePasswordActions.ts:119`).
+
+## 2. Events
+
+None.
+
+## 3. Run
+
+```bash
+npm ci --ignore-scripts   # once, from the repository root (one npm workspace)
+cd apps/admin
+npm run proto          # generates the client in packages/web/contract (gitignored)
+npm run dev            # http://localhost:3002
+npm run check          # biome + tsc + token lint + vitest
+npm run build
+docker build -t agora-admin:local -f Dockerfile ../..   # context is the repository root
+```
+
+The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses).
+
+`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`): a change in `packages/web/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GATEWAY_URL` | `http://127.0.0.1:8080` | Gateway base URL for server-side calls |
+| `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` | Gateway origin allowed in the CSP `connect-src` (build time) |
+| `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of this server, for the client IP sent at login |
+| `OTEL_SERVICE_NAME` | `buyer` | Service name on gateway calls (`@fe-platform/gateway-server`) |
+| `COOKIE_SECURE` | unset | `true` forces `Secure` and the `__Host-` prefix on the admin cookies (TLS environments only) |
+
+There is no `NEXT_PUBLIC_*_APP_URL`: the admin app links to neither the buyer nor the seller app, and neither of them links here. `NEXT_PUBLIC_*` values are baked in at `next build`; the Dockerfile takes `NEXT_PUBLIC_GATEWAY_URL` and `NEXT_PUBLIC_APP_ENV` as build args.
+
+Local stack (from the repo root; the gateway has no `depends_on` link, so start it too):
+
+```bash
+docker compose up --build admin gateway   # plus the services the screen needs
+```
+
+Gate: `UNITS=admin tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `build`, `docker build -f apps/admin/Dockerfile .` from the repository root).
+
+## 4. Spec and verification
+
+- OpenSpec changes `team-frontend-admin-app`, `team-frontend-admin-vouchers`, `team-frontend-admin-campaigns`, `team-frontend-layout-admin-ops`, `team-frontend-layout-admin-promo`, `eval-admin-labeling-ui`.
+- Feature manifest: `FEATURES.yaml` in this directory (345 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C e2e features-check`.
+- E2E: admin page objects set `base_url_setting = "admin_base_url"` (`ADMIN_BASE_URL`, default `http://localhost:3002`) and seed the `admin_session` cookie (`tests/e2e/flows/auth_flow.py`).
+
+## 5. Known gaps
+
+- `eval-admin-labeling-ui`: the screens are unit-tested against mocked gateway clients only; the gateway routes, `eval` and the labeler role were not in the build branch, and the browser scenarios run later on the integration branch.
+- `make -C e2e features-check` fails on this change: `FEATURES.yaml:4322`/`:4328` and `:4338`/`:4344` use `persona: labeler` and `preconditions.login: labeler`, which `e2e/schemas/features.schema.json:36` and `:64` do not allow (`guest`, `buyer`, `seller`, `admin`).
+- Duplicated with `apps/buyer` until shared pieces move to `packages/web` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions), `src/lib/useRouteRetry.ts`, `src/components/LinkButton.tsx`.
+- Platform vouchers cannot be deleted; they can only be stopped (`DeactivateVoucher`) or have `ends_at`/`quota` extended.
+- Voucher screens were tested with a fake Connect transport only, not against a running `promotion`, `audit` and gateway; the buyer checkout redemption of a new platform voucher (plan E1c check) is not verified.
+- Campaign and plan screens are tested with an in-memory Connect router transport and in the browser against an unreachable gateway; they have not been run against the real promotion, audit and gateway services.
+- Ingress is not limited to a VPN or IP allow-list (gitops, FE-0006 open risk). The baseline and staging/prod overlays exist (`infra/gitops/envs/{services,staging/services,prod/services}/admin.yaml`) but are not wired into any ApplicationSet or image tag yet (`infra/gitops/README.md` known gaps).
+- Locally the gateway trusts this app (`TRUSTED_PROXIES` in `infra/compose/services.yaml:580`); the gitops gateway config trusts only `buyer` (`infra/gitops/services/gateway.yaml:43`), so a deployed gateway records the pod IP instead of the operator's browser IP on admin login and refresh.
+- `OTEL_SERVICE_NAME` defaults to `buyer`; set it to `admin` in deployed environments.
+- No single sign-on by design (FE-0006): the buyer-seller hand-off (`@fe-platform/session` `createHandoffHandler`/`startHandoff`) throws for the admin preset, so an operator always signs in here.
+- e2e: the admin scenarios now open `ADMIN_BASE_URL` (default `http://localhost:3002`) and seed the `admin_session` cookie, but they have not been run against this app; scenarios that expected GA4 pushes on admin pages no longer apply (this app ships no analytics).

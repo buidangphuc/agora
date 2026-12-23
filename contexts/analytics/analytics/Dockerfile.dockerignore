@@ -1,0 +1,13 @@
+*
+!go.mod
+!go.sum
+!packages/go
+!contexts/analytics/analytics
+**/.*
+**/node_modules
+**/__pycache__
+**/testdata
+**/*_test.go
+**/*.md
+**/FEATURES.yaml
+**/coverage.*

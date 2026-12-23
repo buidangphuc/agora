@@ -1,7 +1,7 @@
 # flash-stock-hold Specification
 
 ## Purpose
-team-promotion holds, commits and releases flash-sale stock idempotently so concurrent orders never oversell a campaign.
+`promotion` holds, commits and releases flash-sale stock idempotently so concurrent orders never oversell a campaign.
 
 ## Requirements
 
@@ -12,97 +12,97 @@ team-promotion holds, commits and releases flash-sale stock idempotently so conc
 #### Scenario: Reserve holds the units of an active campaign
 - **WHEN** the order service reserves 2 units with the campaign's exact `sale_price` on an active campaign with `stock_cap` 5, `stock_sold` 0 and no holds
 - **THEN** the response is `reserved=true` with an empty `reason` and `GetFlashSaleStock.remaining` is 3
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockHoldsUnits`; `platform-e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockHoldsUnits`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
 
 #### Scenario: Reserve is idempotent on the reservation id
 - **WHEN** the same `reservation_id` is reserved twice with identical fields on a campaign with `stock_cap` 5
 - **THEN** both responses are `reserved=true`, exactly one hold of the quantity exists, and `remaining` dropped once
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockIdempotent`; `team-promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoReserveIdempotent`, `team-promotion/internal/flashsale/flashsale_hold_test.go` `TestReserveFlashSaleStockIdempotent`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockIdempotent`; `contexts/growth/promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoReserveIdempotent`, `contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go` `TestReserveFlashSaleStockIdempotent`
 
 #### Scenario: Reserve replay with different fields returns the stored outcome
 - **WHEN** a hold of 2 units exists for `reservation_id` "r1" and the order service reserves "r1" again with quantity 4 and a different `expected_sale_price`
 - **THEN** the response is `reserved=true`, the hold still has 2 units, and `remaining` is unchanged
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockReplayIgnoresChangedFields`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockReplayIgnoresChangedFields`
 
 #### Scenario: Reserve refuses an ended campaign
 - **WHEN** the order service reserves 1 unit on a campaign whose `ends_at` is in the past
 - **THEN** the response is `reserved=false` with `reason=not_active` and no hold exists
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockRefusesInactiveWindow`; `team-promotion/internal/rpc/flashsale_hold_test.go` `TestReserveRefusalReasonsReachTheCallerAndHoldNothing`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockRefusesInactiveWindow`; `contexts/growth/promotion/internal/rpc/flashsale_hold_test.go` `TestReserveRefusalReasonsReachTheCallerAndHoldNothing`
 
 #### Scenario: Reserve refuses a campaign that has not started
 - **WHEN** the order service reserves 1 unit on a campaign whose `starts_at` is in the future
 - **THEN** the response is `reserved=false` with `reason=not_active`
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockRefusesInactiveWindow`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockRefusesInactiveWindow`
 
 #### Scenario: Reserve refuses while the kill-switch is OFF
 - **WHEN** the flash-sale kill-switch is OFF and the order service reserves 1 unit on an otherwise active campaign
 - **THEN** the response is `reserved=false` with `reason=not_active` and no hold exists
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockRefusesWhenKillSwitchOff`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockRefusesWhenKillSwitchOff`
 
 #### Scenario: Reserve refuses a price that differs from the campaign
 - **WHEN** the order service reserves with `expected_sale_price` 1 below the campaign's `sale_price`
 - **THEN** the response is `reserved=false` with `reason=price_changed` and no hold exists
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockRefusesPriceMismatch`; `team-promotion/internal/rpc/flashsale_hold_test.go` `TestReserveRefusalReasonsReachTheCallerAndHoldNothing`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockRefusesPriceMismatch`; `contexts/growth/promotion/internal/rpc/flashsale_hold_test.go` `TestReserveRefusalReasonsReachTheCallerAndHoldNothing`
 
 #### Scenario: Reserve refuses more units than remain
 - **WHEN** a campaign has `stock_cap` 5 and 4 units are held, and the order service reserves 2
 - **THEN** the response is `reserved=false` with `reason=insufficient_stock` and the held total stays 4
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockRefusesInsufficientStock`; `team-promotion/internal/rpc/flashsale_hold_test.go` `TestReserveRefusalReasonsReachTheCallerAndHoldNothing`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockRefusesInsufficientStock`; `contexts/growth/promotion/internal/rpc/flashsale_hold_test.go` `TestReserveRefusalReasonsReachTheCallerAndHoldNothing`
 
 #### Scenario: Reserve accepts exactly the remaining units
 - **WHEN** a campaign has `stock_cap` 5 with `stock_sold` 2 and 1 unit held, and the order service reserves 2
 - **THEN** the response is `reserved=true` and `remaining` is 0
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockBoundaryExactRemaining`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockBoundaryExactRemaining`
 
 #### Scenario: The first failing check decides the reason
 - **WHEN** the order service reserves on an ended campaign with a wrong `expected_sale_price` and a quantity above the remaining stock, then on an active campaign with a wrong price and a quantity above the remaining stock
 - **THEN** the first response has `reason=not_active` and the second has `reason=price_changed`
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockReasonOrder`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockReasonOrder`
 
 #### Scenario: Reserve covers a variant campaign only for that variant
 - **WHEN** a campaign has `variant_id` "v1" and the order service reserves for variant "v2" of the same listing, then for "v1", and a second campaign with empty `variant_id` is reserved for variant "v2"
 - **THEN** the first response is `reserved=false` with `reason=not_active`, the second is `reserved=true`, and the third is `reserved=true`
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockVariantScope`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockVariantScope`
 
 #### Scenario: Reserve refuses a listing that is not the campaign's
 - **WHEN** the order service reserves with a `listing_id` that differs from the campaign's
 - **THEN** the response is `reserved=false` with `reason=not_active`
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockVariantScope`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockVariantScope`
 
 #### Scenario: Reserve refuses an unknown campaign
 - **WHEN** the order service reserves on a `campaign_id` that does not exist
 - **THEN** the response is `reserved=false` with `reason=not_active` and no error
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockUnknownCampaign`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockUnknownCampaign`
 
 #### Scenario: Reserve replay after release is not active
 - **WHEN** a hold is released and the same `reservation_id` is reserved again
 - **THEN** the response is `reserved=false` with `reason=not_active` and the held total stays 0
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockReplayAfterRelease`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockReplayAfterRelease`
 
 #### Scenario: Reserve replay after expiry is not active
 - **WHEN** a hold is 15 minutes old and the same `reservation_id` is reserved again
 - **THEN** the response is `reserved=false` with `reason=not_active` and no new hold exists
-- **VERIFIED BY**: team-promotion `internal/service` `TestReserveFlashSaleStockReplayAfterExpiry`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockReplayAfterExpiry`
 
 #### Scenario: A hold expires 15 minutes after reserve
 - **WHEN** 2 units are held on a campaign with `stock_cap` 5 and the clock moves to 14 minutes 59 seconds, then to 15 minutes
 - **THEN** `remaining` is 3 at 14:59 and 5 at 15:00, and a further reserve of 5 units at 15:00 is `reserved=true`
-- **VERIFIED BY**: team-promotion `internal/service` `TestFlashHoldExpiresAfterFifteenMinutes`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestFlashHoldExpiresAfterFifteenMinutes`
 
 #### Scenario: Reserve rejects malformed input
 - **WHEN** reserve is called with an empty `reservation_id`, or an empty `campaign_id`, or an empty `listing_id`, or `quantity` 0, or `quantity` -1
 - **THEN** each call returns `INVALID_ARGUMENT` with no `reason` and no hold exists
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsRejectInvalidInput`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldRPCsRejectInvalidInput`
 
 #### Scenario: A reservation id of 200 bytes is accepted and 201 is rejected
 - **WHEN** reserve is called with a `reservation_id` of 200 bytes, then of 201 bytes
 - **THEN** the first returns `reserved=true` with an empty `reason` and the second returns `INVALID_ARGUMENT`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldReservationIDLengthBoundary`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldReservationIDLengthBoundary`
 
 #### Scenario: An empty variant id is valid
 - **WHEN** reserve is called with an empty `variant_id` on a campaign with an empty `variant_id`
 - **THEN** the response is `reserved=true`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldEmptyVariantAccepted`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldEmptyVariantAccepted`
 
 ### Requirement: Concurrent reserves never exceed the stock cap
 
@@ -111,17 +111,17 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Concurrent reserves are capped
 - **WHEN** 20 concurrent reserves of 1 unit each, with distinct reservation ids, hit a campaign with `stock_cap` 5
 - **THEN** exactly 5 responses are `reserved=true`, 15 are `reserved=false` with `reason=insufficient_stock`, and `remaining` is 0
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestReserveFlashSaleStockConcurrentCap` (fake store) and `internal/store` `TestPostgresFlashHoldConcurrentCap` (real Postgres); `team-promotion/internal/store/flashsale_hold_test.go` `TestPostgresFlashHoldConcurrentCap`, `team-promotion/internal/flashsale/flashsale_hold_test.go` `TestReserveFlashSaleStockConcurrentCap`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockConcurrentCap` (fake store) and `internal/store` `TestPostgresFlashHoldConcurrentCap` (real Postgres); `contexts/growth/promotion/internal/store/flashsale_hold_test.go` `TestPostgresFlashHoldConcurrentCap`, `contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go` `TestReserveFlashSaleStockConcurrentCap`
 
 #### Scenario: Concurrent reserves of one reservation id hold once
 - **WHEN** 10 concurrent reserves with the same `reservation_id` and quantity 2 hit a campaign with `stock_cap` 5
 - **THEN** all 10 responses are `reserved=true` and exactly one hold of 2 units exists
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestReserveFlashSaleStockConcurrentSameReservation`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockConcurrentSameReservation`
 
 #### Scenario: Concurrent commits and reserves keep the invariant
 - **WHEN** a campaign with `stock_cap` 5 has 3 active holds, and in parallel the 3 holds are committed while 10 other single-unit reserves run
 - **THEN** exactly 2 of the 10 reserves are `reserved=true`, `stock_sold` is 3, and `stock_sold` plus held never exceeds 5 at the end
-- **VERIFIED BY**: team-promotion `internal/flashsale` `TestFlashHoldConcurrentCommitAndReserve`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestFlashHoldConcurrentCommitAndReserve`
 
 ### Requirement: CommitFlashSaleStock sells the held units exactly once
 
@@ -130,37 +130,37 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Commit adds the quantity to stock_sold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is committed
 - **THEN** the response is `committed=true`, the campaign's `stock_sold` is 2, and `GetFlashSaleStock.remaining` is 3
-- **VERIFIED BY**: team-promotion `internal/service` `TestCommitFlashSaleStockAddsToSold`; `platform-e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAddsToSold`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
 
 #### Scenario: Commit is idempotent
 - **WHEN** the same hold is committed twice
 - **THEN** both responses are `committed=true` and `stock_sold` grew by the quantity once
-- **VERIFIED BY**: team-promotion `internal/service` `TestCommitFlashSaleStockIdempotent`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockIdempotent`
 
 #### Scenario: Commit of an unknown reservation does nothing
 - **WHEN** commit is called with a `reservation_id` that has no hold
 - **THEN** the response is `committed=false` and no campaign's `stock_sold` changes
-- **VERIFIED BY**: team-promotion `internal/service` `TestCommitFlashSaleStockUnknown`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockUnknown`
 
 #### Scenario: Commit of a released hold is refused
 - **WHEN** a hold is released and then committed
 - **THEN** the response is `committed=false` and `stock_sold` is unchanged
-- **VERIFIED BY**: team-promotion `internal/service` `TestCommitFlashSaleStockAfterRelease`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAfterRelease`
 
 #### Scenario: Commit of an expired hold is refused
 - **WHEN** a hold is 15 minutes old and is committed
 - **THEN** the response is `committed=false` and `stock_sold` is unchanged
-- **VERIFIED BY**: team-promotion `internal/service` `TestCommitFlashSaleStockAfterExpiry`; `team-promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoCommit`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAfterExpiry`; `contexts/growth/promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoCommit`
 
 #### Scenario: Commit still works after the sale window ended
 - **WHEN** a hold was taken while the campaign was active, the campaign's `ends_at` has since passed, the hold is under 15 minutes old, and it is committed
 - **THEN** the response is `committed=true` and `stock_sold` includes the quantity
-- **VERIFIED BY**: team-promotion `internal/service` `TestCommitFlashSaleStockAfterWindowEnded`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAfterWindowEnded`
 
 #### Scenario: Commit rejects an empty reservation id
 - **WHEN** commit is called with an empty `reservation_id`, or one of 201 bytes
 - **THEN** each call returns `INVALID_ARGUMENT`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsRejectInvalidInput`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldRPCsRejectInvalidInput`
 
 ### Requirement: ReleaseFlashSaleStock returns a hold idempotently
 
@@ -169,32 +169,32 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Release returns the units of an active hold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is released
 - **THEN** the response is `released=true` and `GetFlashSaleStock.remaining` is 5
-- **VERIFIED BY**: team-promotion `internal/service` `TestReleaseFlashSaleStockReturnsUnits`; `platform-e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockReturnsUnits`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
 
 #### Scenario: Release returns the units of a committed hold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is committed and then released
 - **THEN** the response is `released=true`, `stock_sold` is 0 and `remaining` is 5
-- **VERIFIED BY**: team-promotion `internal/service` `TestReleaseFlashSaleStockAfterCommit`; `team-promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoRelease`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockAfterCommit`; `contexts/growth/promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoRelease`
 
 #### Scenario: Release is idempotent
 - **WHEN** a committed hold of 2 units is released twice
 - **THEN** both responses are `released=true` and `stock_sold` is 0 after each (decremented once)
-- **VERIFIED BY**: team-promotion `internal/service` `TestReleaseFlashSaleStockIdempotent`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockIdempotent`
 
 #### Scenario: Release of an unknown reservation is a no-op
 - **WHEN** release is called with a `reservation_id` that has no hold
 - **THEN** the response is `released=false`, there is no error, and `remaining` is unchanged
-- **VERIFIED BY**: team-promotion `internal/service` `TestReleaseFlashSaleStockUnknownNoOp`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockUnknownNoOp`
 
 #### Scenario: Release of an expired hold changes no counter
 - **WHEN** a hold is 15 minutes old and is released
 - **THEN** the response is `released=true` and `stock_sold` and `remaining` are unchanged
-- **VERIFIED BY**: team-promotion `internal/service` `TestReleaseFlashSaleStockExpiredNoCounterChange`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockExpiredNoCounterChange`
 
 #### Scenario: Release rejects an empty reservation id
 - **WHEN** release is called with an empty `reservation_id`, or one of 201 bytes
 - **THEN** each call returns `INVALID_ARGUMENT`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsRejectInvalidInput`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldRPCsRejectInvalidInput`
 
 ### Requirement: The stock meter counts holds
 
@@ -203,17 +203,17 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Remaining reflects holds and sold units
 - **WHEN** a campaign has `stock_cap` 10, `stock_sold` 3 and an active hold of 2, a released hold of 4 and an expired hold of 1
 - **THEN** `GetFlashSaleStock` returns `remaining` 5 and `stock_cap` 10
-- **VERIFIED BY**: team-promotion `internal/service` `TestGetFlashSaleStockCountsHolds`; `team-promotion/internal/flashsale/flashsale_hold_test.go` `TestGetFlashSaleStockCountsHolds`, `team-promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoCommit`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestGetFlashSaleStockCountsHolds`; `contexts/growth/promotion/internal/flashsale/flashsale_hold_test.go` `TestGetFlashSaleStockCountsHolds`, `contexts/growth/promotion/internal/store/flashsale_hold_test.go` `TestFlashHoldRepoCommit`
 
 #### Scenario: Remaining is floored at zero
 - **WHEN** a campaign has `stock_sold` above `stock_cap` and a reserved hold
 - **THEN** `GetFlashSaleStock` returns `remaining` 0
-- **VERIFIED BY**: team-promotion `internal/service` `TestGetFlashSaleStockRemaining`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestGetFlashSaleStockRemaining`
 
 #### Scenario: Stock of an unknown campaign is not found
 - **WHEN** `GetFlashSaleStock` is called with a `campaign_id` that does not exist
 - **THEN** the call returns `NOT_FOUND`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestGetFlashSaleStockUnknownNotFound`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestGetFlashSaleStockUnknownNotFound`
 
 ### Requirement: The flash hold RPCs are service-only
 
@@ -222,46 +222,46 @@ The three RPCs `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlash
 #### Scenario: A buyer cannot reserve flash stock
 - **WHEN** a user principal (buyer, no scopes) calls reserve, commit and release
 - **THEN** each call returns `PERMISSION_DENIED` and `GetFlashSaleStock.remaining` is unchanged
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsAreServiceOnly`; `team-gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldRPCsAreServiceOnly`; `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
 
 #### Scenario: A user carrying the service scope is still refused
 - **WHEN** a principal of type user with scopes `promotion.reserve` and `admin` calls reserve
 - **THEN** the call returns `PERMISSION_DENIED`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsAreServiceOnly`; `team-promotion/internal/rpc/flashsale_hold_test.go` `TestFlashHoldRPCsAreServiceOnly`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldRPCsAreServiceOnly`; `contexts/growth/promotion/internal/rpc/flashsale_hold_test.go` `TestFlashHoldRPCsAreServiceOnly`
 
 #### Scenario: A service without the scope is refused
 - **WHEN** a service principal `service-other` without `promotion.reserve` calls commit
 - **THEN** the call returns `PERMISSION_DENIED`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsAreServiceOnly`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldRPCsAreServiceOnly`
 
 #### Scenario: An anonymous caller is unauthenticated
 - **WHEN** an anonymous principal or no principal calls release
 - **THEN** the call returns `UNAUTHENTICATED`
-- **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsAreServiceOnly`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldRPCsAreServiceOnly`
 
 #### Scenario: The order service principal is served
-- **WHEN** a service principal `service-team-order` with scope `promotion.reserve` calls reserve, commit and release in turn
+- **WHEN** a service principal `service-order` with scope `promotion.reserve` calls reserve, commit and release in turn
 - **THEN** each call returns OK
-- **VERIFIED BY**: platform-e2e `features/promo/flash_sale_stock_hold.feature` "The order service principal is served"
+- **VERIFIED BY**: e2e `features/promo/flash_sale_stock_hold.feature` "The order service principal is served"
 
 ### Requirement: Holds are persisted in a migration-managed table
 
-Migration `0004_flash_sale_holds` SHALL create `flash_sale_holds` with `UNIQUE(reservation_id)`, an `expires_at` column set to creation time plus 15 minutes, a foreign key to `flash_sale_campaigns(id)`, and a down migration that drops it; the migration SHALL be idempotent (`IF NOT EXISTS`) and SHALL NOT alter existing rows. The migration files SHALL be embedded in the service binary under `internal/store/migrations` and applied only by the subcommand `server migrate up` (the service never migrates at boot). The service SHALL return a generic `INTERNAL` error when the store fails and SHALL NOT reserve in that case. Database tests SHALL run against a real Postgres and SHALL fail, not skip, when none is available under `make check`; a database test that reports SKIP SHALL fail the gate.
+The initial migration SHALL create `flash_sale_holds` with `UNIQUE(reservation_id)`, an `expires_at` column set to creation time plus 15 minutes, a foreign key to `flash_sale_campaigns(id)`, and its down migration SHALL drop it. The migration files SHALL be embedded in the service binary under `internal/store/migrations` and applied only by the subcommand `server migrate up` (the service never migrates at boot). The service SHALL return a generic `INTERNAL` error when the store fails and SHALL NOT reserve in that case. Database tests SHALL run against a real Postgres and SHALL fail, not skip, when none is available under `make check`; a database test that reports SKIP SHALL fail the gate.
 
 #### Scenario: Migration applies and rolls back
-- **WHEN** `0004` up, down and up are applied in order on a database that has migrations 0001-0003
+- **WHEN** the up, down and up migrations are applied in order on an empty database
 - **THEN** each step succeeds, the table exists after the first and third step, and does not exist after the second
-- **VERIFIED BY**: team-promotion `internal/store` `TestPostgresFlashHoldMigrationRoundTrip`
+- **VERIFIED BY**: `promotion` `internal/store` `TestPostgresFlashHoldMigrationRoundTrip`
 
 #### Scenario: A store failure is a generic internal error
 - **WHEN** the hold repository returns an error during reserve
 - **THEN** the call returns `INTERNAL` with the message `internal error`, no hold exists, and the repository error text is absent from the response
-- **VERIFIED BY**: team-promotion `internal/rpc` `TestFlashHoldStoreFailureIsInternal`
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestFlashHoldStoreFailureIsInternal`
 
 #### Scenario: A missing database fails the database tests under make check
 - **WHEN** `GO_SDK_REQUIRE_DOCKER=1` is set and no Docker daemon or `PROMOTION_TEST_DATABASE_URL` is available
 - **THEN** `TestPostgresFlashHoldMigrationRoundTrip` fails and is not reported as skipped
-- **VERIFIED BY**: team-promotion `internal/store` `TestDatabaseTestsFailWithoutDockerWhenRequired`
+- **VERIFIED BY**: `promotion` `internal/store` `TestDatabaseTestsFailWithoutDockerWhenRequired`
 
 ### Requirement: Old holds are purged without losing committed ones
 
@@ -270,9 +270,9 @@ A daily purge SHALL delete only `released` holds and expired uncommitted holds m
 #### Scenario: Released and expired holds are purged after 30 days
 - **WHEN** the purge runs with a released hold 31 days old, an expired uncommitted hold 31 days past expiry, a released hold 29 days old and an active hold
 - **THEN** the first two rows are deleted and the other two remain
-- **VERIFIED BY**: team-promotion `internal/repository` `TestPurgeReleasedAndExpiredHolds`
+- **VERIFIED BY**: `promotion` `internal/store` `TestPurgeReleasedAndExpiredHolds`
 
 #### Scenario: A committed hold older than 30 days is not purged
 - **WHEN** the purge runs with a committed hold 90 days old on a campaign with `stock_sold` 2, and that hold is then released
 - **THEN** the hold row still existed at purge time, the release returns `released=true`, and `stock_sold` is 0
-- **VERIFIED BY**: team-promotion `internal/repository` `TestPurgeKeepsCommittedHolds` and `internal/service` `TestReleaseOldCommittedHoldAfterPurge`
+- **VERIFIED BY**: `promotion` `internal/store` `TestPurgeKeepsCommittedHolds` and `internal/flashsale` `TestReleaseOldCommittedHoldAfterPurge`

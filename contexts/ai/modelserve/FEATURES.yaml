@@ -1,0 +1,191 @@
+# Feature manifest for modelserve (model serving platform capability).
+# Schema: e2e/schemas/features.schema.json
+# One entry per scenario of change add-platform-modelserve (spec model-serving); the titles equal the spec's.
+# Run with the overlay e2e/compose/standing.yaml (see e2e/compose/README.md).
+
+repo: modelserve
+owner: platform-ml-team
+
+features:
+  - id: modelserve.router-serves-embeddings-conforming-to-ai-parser
+    title: "Router serves embeddings conforming to ai parser"
+    persona: guest
+    priority: P1
+    summary: "POST /embed {texts} returns {embeddings} of 384-dim vectors that satisfy ai _extract_vectors."
+    entry_route: /embed
+    services: [modelserve, redis]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When a client posts \"/embed\" to the router with two unique texts under the key \"texts\""
+      - "Then the router answers 200 with embeddings that pass the ai vector validation at dimension 384"
+    tags: [modelserve, inference]
+    status: automated
+    covered_by: "modelserve/model_serving.feature::Router serves embeddings conforming to ai parser"
+    notes: "needs modelserve overlay (e2e/compose/standing.yaml)."
+
+  - id: modelserve.router-accepts-openai-format-embeddings-request
+    title: "Router accepts OpenAI format embeddings request"
+    persona: guest
+    priority: P1
+    summary: "POST /v1/embeddings {input} returns the OpenAI list shape."
+    entry_route: /v1/embeddings
+    services: [modelserve, redis]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When a client posts \"/v1/embeddings\" to the router with the input \"hello world\" and a unique word"
+      - "Then the router answers 200 with an OpenAI list holding one 384 dimension embedding"
+    tags: [modelserve, inference]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_contract_conformance.py::test_v1_embeddings_conformance_openai_shape"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: modelserve.embedding-cache-hit-skips-upstream-inference
+    title: "Embedding cache hit skips upstream inference"
+    persona: guest
+    priority: P1
+    summary: "A repeated text is served from Redis; the TEI fake's request log shows no second call."
+    entry_route: /embed
+    services: [modelserve, redis]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "Given the router has embedded a unique text once and the upstream saw exactly one call for it"
+      - "When a client posts the same text to \"/embed\" again"
+      - "Then the router returns the same vector and the upstream saw no second call for that text"
+    tags: [modelserve, inference]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_router.py::test_cache_hit_does_not_call_the_upstream_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: modelserve.multi-text-embedding-splits-cache-hits-and-misses
+    title: "Multi-text embedding splits cache hits and misses"
+    persona: guest
+    priority: P1
+    summary: "Only the misses go upstream, in order; the answer keeps the request order."
+    entry_route: /embed
+    services: [modelserve, redis]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "Given the router has cached the vectors of two unique texts"
+      - "When a client posts those two texts and two new ones in an interleaved order"
+      - "Then the upstream received only the two new texts in their request order"
+      - "And the router returned four vectors in the request order"
+      - "And posting the same four texts again reaches the upstream not at all"
+    tags: [modelserve, inference]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_router.py::test_only_cache_misses_go_upstream_and_vectors_keep_request_order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: modelserve.router-proxies-rerank-requests
+    title: "Router proxies rerank requests"
+    persona: guest
+    priority: P1
+    summary: "POST /rerank is forwarded unchanged to the TEI rerank upstream."
+    entry_route: /rerank
+    services: [modelserve, redis]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When a client posts a rerank request for \"shoes\" with the texts \"red sneakers\" and \"blue jacket\" to the router"
+      - "Then the router returns the ranked results of the upstream with the sneakers first"
+      - "And the upstream received the rerank payload unchanged"
+    tags: [modelserve, inference]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_router.py::test_rerank_is_proxied_unchanged_in_both_directions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: modelserve.router-proxies-chat-completions-to-vllm
+    title: "Router proxies chat completions to vLLM"
+    persona: guest
+    priority: P1
+    summary: "POST /v1/chat/completions is forwarded to the vLLM upstream (the TEI fake's stand-in; a real vLLM is not run)."
+    entry_route: /v1/chat/completions
+    services: [modelserve, redis]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When a client posts an OpenAI chat completion with a unique message to the router"
+      - "Then the router returns the completion of the vLLM upstream stand-in"
+      - "And the upstream received the chat payload unchanged"
+    tags: [modelserve, inference]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_router.py::test_chat_completion_is_proxied_unchanged_in_both_directions"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: modelserve.backpressure-on-queue-depth-saturation
+    title: "Backpressure on queue depth saturation"
+    persona: guest
+    priority: P1
+    summary: "Above MAX_QUEUE_DEPTH (10 in the overlay) the router answers 429 with Retry-After."
+    entry_route: /embed
+    services: [modelserve, redis]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When 40 slow embedding requests arrive at the router at the same moment"
+      - "Then some of them are answered 429 with a Retry-After header"
+      - "And the admitted ones still complete with 200"
+      - "And the router serves a normal request once the load has drained"
+    tags: [modelserve, resilience, destructive]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_router.py::test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: modelserve.networkpolicy-admits-ai-search-prometheus
+    title: "NetworkPolicy admits only ai, search and prometheus"
+    persona: guest
+    priority: P1
+    summary: "Static: infra/gitops/platform/infra/modelserve.yaml allows ingress to app modelserve :8100 only from app ai, app search, app search-indexer and app prometheus."
+    entry_route: /metrics
+    services: [modelserve]
+    preconditions:
+      login: guest
+      data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from e2e/compose/standing.yaml (host port 18100)."
+    api:
+      exercised: [modelserve.http]
+    acceptance:
+      - "When the modelserve GitOps manifest is parsed"
+      - "Then a NetworkPolicy selects app modelserve and its only ingress sources are app ai, app search, app search-indexer and app prometheus on port 8100"
+    tags: [modelserve, security]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_modelserve_manifests.py::test_network_policy_admits_only_its_clients_and_prometheus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+

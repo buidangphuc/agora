@@ -11,10 +11,10 @@ correctness — not general logic or style.
 
 ## The auth model you enforce
 
-- **team-identity** signs an **RS256** JWT (roles admin/seller/buyer → scopes) with
+- **identity** signs an **RS256** JWT (roles admin/seller/buyer → scopes) with
   a private key it alone holds (`JWT_PRIVATE_KEY` + `JWT_KID` from Vault), and
   publishes public keys at `GET /.well-known/jwks.json`.
-- **team-gateway is the ONLY JWT verifier.** It fetches + caches identity's JWKS,
+- **`gateway` is the ONLY JWT verifier.** It fetches + caches identity's JWKS,
   verifies the bearer by `kid`, resolves `Principal{id,type,scopes}`, and forwards it
   downstream as trusted `x-principal-{id,type,scopes}` gRPC metadata, **rebuilt each
   hop** so a client cannot spoof it. Anonymous → public scopes.
@@ -33,13 +33,13 @@ correctness — not general logic or style.
    untrusted client without it having passed through the gateway, or the gateway
    forwarding client-supplied `x-principal-*` instead of rebuilding it.
 4. **Secret leakage / wrong algorithm.** `JWT_PRIVATE_KEY`/`JWT_KID` referenced
-   outside team-identity; a shared `JWT_SECRET`; HS256 or `alg: none` anywhere;
+   outside `identity`; a shared `JWT_SECRET`; HS256 or `alg: none` anywhere;
    verification that skips `kid`.
 5. **Scope-role drift.** Role→scope mappings changed in a way that grants a role
    more than intended, or a buyer-scope RPC reachable with public/anonymous scopes.
 6. **Unaudited admin mutation.** A mutation RPC reachable by a caller holding the
-   `admin` scope (team-order: `order.admin`; team-promotion: `promotion.admin`) that
-   does not write a team-audit event
+   `admin` scope (order: `order.admin`; promotion: `promotion.admin`) that
+   does not write an `audit` event
    (`AuditService.WriteAuditEvent`) first, or that proceeds when the audit write
    fails (it must return `Unavailable` and make no change). Every admin-scope call
    is audited, including an admin who owns the resource. Also flag an audit write

@@ -1,0 +1,14 @@
+*
+!go.mod
+!go.sum
+!packages/go
+!contexts
+!edge
+**/.*
+**/node_modules
+**/__pycache__
+**/testdata
+**/*_test.go
+**/*.md
+**/FEATURES.yaml
+**/coverage.*

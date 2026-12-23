@@ -12,12 +12,12 @@ EngagementService proto contract for review integrity, including HideReview, kep
 #### Scenario: Service and messages exist in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `HideReview`, `HideReviewRequest.review_id`, `HideReviewRequest.reason` and an empty `HideReviewResponse`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
 
 #### Scenario: Request field numbers are fixed
 - **WHEN** the compiled `HideReviewRequest` descriptor is inspected
 - **THEN** `review_id` is field 1 and `reason` is field 2, both of type string, and `HideReviewResponse` has zero fields
-- **VERIFIED BY**: Go descriptor/round-trip test `platform-core/packages/proto/platform/engagement/v1/hidereview_roundtrip_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor/round-trip test `contracts/platform/engagement/v1/hidereview_roundtrip_test.go` (tasks 2.1)
 
 #### Scenario: Round-trip of a boundary reason
 - **WHEN** a `HideReviewRequest` with a 500-char reason and a `HideReviewRequest` with an empty reason are each serialised and parsed
@@ -37,7 +37,7 @@ EngagementService proto contract for review integrity, including HideReview, kep
 #### Scenario: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0 (`HideReviewRequest`/`HideReviewResponse` follow the `<Rpc>Request`/`<Rpc>Response` convention)
-- **VERIFIED BY**: `make -C platform-core lint-proto`
+- **VERIFIED BY**: `make contract-lint`
 
 ### Requirement: Review rule comments with unchanged wire
 
@@ -46,38 +46,19 @@ The proto SHALL document the review rules in comments only, without changing any
 #### Scenario: Change is backward compatible
 - **WHEN** `buf breaking --against` the committed HEAD runs on the proto
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking`
+- **VERIFIED BY**: `make contract-breaking`
 
 #### Scenario: Existing messages keep their wire shape
 - **WHEN** the descriptors of `CreateReviewRequest`, `Review`, `GetListingRatingSummaryResponse` and `GetShopRatingSummaryResponse` are compared before and after the change
 - **THEN** every field keeps its name, number and type (`order_id = 4`, `verified_purchase = 11`, `review_count = 3` in both summaries) and no field is added or removed
-- **VERIFIED BY**: Go descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1) plus `make -C platform-core breaking`
+- **VERIFIED BY**: Go descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1) plus `make contract-breaking`
 
 #### Scenario: Wire-breaking edit is rejected
 - **WHEN** a field number, name or type of any of the four commented fields is changed or removed
 - **THEN** `buf breaking` fails and the check does not pass
-- **VERIFIED BY**: `make -C platform-core breaking` plus the descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1, 1.4)
+- **VERIFIED BY**: `make contract-breaking` plus the descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1, 1.4)
 
 #### Scenario: Rule comments are present
 - **WHEN** a reader opens the four commented fields in the proto
 - **THEN** each carries the exact rule text above
 - **VERIFIED BY**: four-string comment assertion (reads the proto file and checks each rule text) in `hidereview_roundtrip_test.go` (tasks 2.1)
-
-### Requirement: Proto copies are identical across consumers
-
-The updated `engagement.proto` SHALL be copied byte-identical into `team-engagement/proto/platform/engagement/v1/`, `team-gateway/proto/platform/engagement/v1/` and `team-frontend/proto/platform/engagement/v1/`. Consumers SHALL NOT edit their copy.
-
-#### Scenario: Copies match the source
-- **WHEN** each consumer copy is compared with `platform-core/packages/proto/platform/engagement/v1/engagement.proto`
-- **THEN** all three comparisons report identical content (exit 0)
-- **VERIFIED BY**: `cmp` of the three copies against the source (tasks 2.3)
-
-#### Scenario: Consumer copies lint
-- **WHEN** `buf lint` runs inside each of `team-engagement/proto`, `team-gateway/proto` and `team-frontend/proto`
-- **THEN** each exits 0 with the new RPC present
-- **VERIFIED BY**: `buf lint` per consumer proto directory (tasks 2.3)
-
-#### Scenario: Drifted copy is rejected
-- **WHEN** any consumer copy differs from the source by even one byte
-- **THEN** the `cmp` check exits non-zero and the contract slice is not done
-- **VERIFIED BY**: `cmp` of the three copies against the source (tasks 2.3)

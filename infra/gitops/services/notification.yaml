@@ -1,0 +1,24 @@
+name: notification
+containerPort: 50058
+service:
+  port: 50058
+grpcPort: 50058          # native gRPC health probes (grpc.health.v1.Health)
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50058"
+  UPSTREAM_LISTING_ADDR: "listing:50051"
+  UPSTREAM_IDENTITY_ADDR: "identity:50053"
+probes:
+  livenessService: liveness
+migrate:
+  enabled: true
+secrets:
+  enabled: true
+networkPolicy:
+  allowFrom: [gateway]

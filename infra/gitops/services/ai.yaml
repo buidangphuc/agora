@@ -1,0 +1,48 @@
+name: ai
+image:
+  pullPolicy: Always
+containerPort: 8000
+service:
+  port: 8000
+# Extra gRPC port so the gateway can reach ai's AIService/ChatService.
+grpcPort: 50060
+healthPath: /healthz
+env:
+  GRPC_PORT: "50060"
+  # Trained recommendations (recs-on-cluster): served from the cluster Qdrant + valkey that the
+  # recsys CronJob and nearline consumer write. Redis host is the Service `valkey`.
+  # No secrets: Qdrant and valkey run without auth inside the namespace.
+  REDIS_HOST: "valkey"
+  RECS_QDRANT_URL: "http://qdrant:6333"
+  RECS_FEATURESTORE_REDIS_URL: "redis://valkey:6379/2"
+  RECS_NEARLINE_REDIS_URL: "redis://valkey:6379/0"
+  ASSISTANT_LISTING_ADDR: "listing:50051"
+  RECS_SEARCH_ADDR: "search:50052"
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+autoscaling:
+  enabled: true
+  type: keda            # IO-bound: scale on request RATE, not CPU
+  minReplicas: 1
+  maxReplicas: 4
+  keda:
+    pollingInterval: 5
+    cooldownPeriod: 30
+    triggers:
+      - type: prometheus
+        metadata:
+          serverAddress: http://prometheus.marketplace.svc:9090
+          query: sum(rate(ai_grpc_requests_total[30s]))
+          threshold: "5"     # ~5 rps per replica → scale up
+# gRPC callers: the gateway, search-indexer for the internal ClassifyTags and
+# listing for ScreenListing (both scope ai.classify). Prometheus is the KEDA metric source.
+networkPolicy:
+  enabled: true
+  allowFrom: [gateway, search-indexer, listing, prometheus]
+secrets:
+  enabled: true

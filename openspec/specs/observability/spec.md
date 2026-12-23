@@ -33,9 +33,9 @@ SHALL be a no-op and add no runtime cost.
 Prometheus SHALL scrape real service request metrics so that per-service RPS,
 latency and error-rate can be queried. In compose, Prometheus SHALL obtain the
 gateway RED series from the otel-collector Prometheus exporter (`:8889`) and SHALL
-additionally scrape `team-ai`'s existing Prometheus-text `/metrics`. In-cluster,
+additionally scrape `ai`'s existing Prometheus-text `/metrics`. In-cluster,
 the Prometheus scrape config SHALL include the otel-collector exporter in addition
-to the existing `team-ai` target.
+to the existing `ai` target.
 
 #### Scenario: Prometheus exposes queryable service RPS after traffic
 
@@ -44,10 +44,10 @@ to the existing `team-ai` target.
 - **THEN** a PromQL query for per-service request rate over the gateway RED series
   returns non-zero samples for the exercised services
 
-#### Scenario: team-ai metrics remain scraped
+#### Scenario: ai metrics remain scraped
 
 - **WHEN** the compose and in-cluster Prometheus configs are applied
-- **THEN** `team-ai`'s `/metrics` endpoint is a configured scrape target in both,
+- **THEN** `ai`'s `/metrics` endpoint is a configured scrape target in both,
   and its request counter is queryable
 
 ### Requirement: Tracing is unchanged
@@ -68,13 +68,13 @@ The system MUST calculate PSI for numerical and categorical feature distribution
 - **GIVEN** a baseline feature sample and an identical target feature sample
 - **WHEN** PSI is computed
 - **THEN** the PSI score is approximately 0.0 and drift status is NO_DRIFT.
-- **VERIFIED BY**: platform-recsys/tests/test_drift.py › test_identical_distributions_have_zero_drift. Not verifiable end to end: PSI is arithmetic over two in-memory samples; no deployed surface takes a baseline and a target sample.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_drift.py › test_identical_distributions_have_zero_drift. Not verifiable end to end: PSI is arithmetic over two in-memory samples; no deployed surface takes a baseline and a target sample.
 
 #### Scenario: Shifted distribution triggers significant drift alert
 - **GIVEN** a baseline distribution centered at one range and a target distribution shifted significantly
 - **WHEN** PSI is computed
 - **THEN** the PSI score exceeds 0.25 and drift status is SIGNIFICANT_DRIFT.
-- **VERIFIED BY**: platform-recsys/tests/test_drift.py › test_shifted_distribution_triggers_significant_drift. Not verifiable end to end: PSI is arithmetic over two in-memory samples; no deployed surface takes a baseline and a target sample.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_drift.py › test_shifted_distribution_triggers_significant_drift. Not verifiable end to end: PSI is arithmetic over two in-memory samples; no deployed surface takes a baseline and a target sample.
 
 ### Requirement: Multi-Feature Drift Report
 The system MUST generate a comprehensive drift assessment across multiple features, reporting individual PSI metrics and an overall model drift flag.
@@ -83,7 +83,7 @@ The system MUST generate a comprehensive drift assessment across multiple featur
 - **GIVEN** a dictionary of baseline and target feature columns
 - **WHEN** drift evaluation is run
 - **THEN** a structured report containing per-feature PSI, drift levels, and whether any feature exceeds the alert threshold is produced.
-- **VERIFIED BY**: platform-recsys/tests/test_drift.py › test_drift_detector_multi_feature_and_prometheus. Not verifiable end to end: the report is a library return value; its deployed form is the per-run record covered by the scenarios below.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_drift.py › test_drift_detector_multi_feature_and_prometheus. Not verifiable end to end: the report is a library return value; its deployed form is the per-run record covered by the scenarios below.
 
 ### Requirement: Each run is compared with the generation it replaces
 Every recsys run SHALL summarise its training distribution (the dataset's pair weights, items per user, users per item)
@@ -103,21 +103,21 @@ _Migration note (recsys-auto-train): the baseline moves from `recs:model:meta:<v
 - **WHEN** the recsys job runs with no `champion` for `recsys-als`
 - **THEN** the run summary and the run's params report the drift status `no_baseline`, and the model stores its
   distribution summary for the next run
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_drift.py` `test_first_run_has_no_baseline_and_stores_its_distribution`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_drift.py` `test_first_run_has_no_baseline_and_stores_its_distribution`
 
 #### Scenario: A second run records its drift against the first
 
 - **WHEN** the recsys job runs a second time on a governed dataset on which the model improves `ndcg@10` by at least 1 % over the first run
 - **THEN** the second run is promoted, its drift names the first run (the champion it replaces) as its baseline using that run's `drift_sketches.json`, reports a PSI and a level for each of
   `weight`, `user_items`, `item_users` and `top_score`, and flags none of them
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_drift.py` `test_baseline_from_champion_artifact`, `platform-recsys/tests/test_pipeline_drift.py` `test_seeded_champion_no_baseline`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_drift.py` `test_baseline_from_champion_artifact`, `contexts/ai/recsys/tests/test_pipeline_drift.py` `test_seeded_champion_no_baseline`
 
 #### Scenario: A drifted run is flagged and still decided by the gate
 
 - **WHEN** the recsys job runs a second time with `DRIFT_ALERT_THRESHOLD` set to 0
 - **THEN** the second run's drift is flagged for every feature, its run params carry the same verdict, and its promotion
   decision is the one the gate gives
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_drift.py` `test_a_zero_threshold_flags_every_feature_and_does_not_change_the_decision`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_drift.py` `test_a_zero_threshold_flags_every_feature_and_does_not_change_the_decision`
 
 ### Requirement: A run's drift can be exposed as Prometheus metrics
 
@@ -129,4 +129,4 @@ is flagged). Without a baseline there is no report and nothing is written.
 
 - **WHEN** the recsys job runs twice with `DRIFT_METRICS_PATH` set
 - **THEN** the file holds a `recsys_feature_psi` line for each feature and a `recsys_model_drift_alert` line
-- **VERIFIED BY**: `platform-recsys/tests/test_drift_generation.py` `test_prometheus_file_is_written_atomically`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_drift_generation.py` `test_prometheus_file_is_written_atomically`

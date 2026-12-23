@@ -12,11 +12,11 @@ metadata:
 
 The MAIN session orchestrates (subagents cannot spawn subagents). It writes only
 `plans/<id>/**`; specs are written by `team-spec-author`, never by the orchestrator.
-`PY=platform-e2e/.venv/bin/python`.
+`PY=e2e/.venv/bin/python`.
 
 ## Inputs
 - `id` — initiative slug (kebab-case); the goal in the human's words, or an existing `plans/<id>/00-spec.md`.
-- Profile from `$PY scripts/asdlc_config.py --get profile` (`solo`: teams = subagents;
+- Profile from `$PY tools/asdlc/asdlc_config.py --get profile` (`solo`: teams = subagents;
   `team`: changes arrive as PRs from people, skip step 3 and review them in step 4).
 
 ## State and metrics
@@ -36,7 +36,7 @@ Append events to `metrics/runs/<id>.plan.jsonl` (`{"ts","initiative","event","sl
    - One slice = one OpenSpec change = one user-observable capability, buildable and e2e-testable
      once its `depends_on` have landed. `owner` = the repo whose `FEATURES.yaml` owns the
      capability (frontend is the UI shell, not the owner of a backend capability).
-   - Any proto change → a contract slice owned by `platform-core`, `depends_on: []`, with
+   - Any proto change → a contract slice owned by `contracts`, `depends_on: []`, with
      `provides:`; consumers list `uses:` (`Service.Rpc` or `<topic>/<Event>`).
    - No slice for work that changes no requirement (one-line bug fix, finishing a task of an
      existing change, pure infra values) — list it under `Out of initiative` in 00-spec.
@@ -49,15 +49,15 @@ Append events to `metrics/runs/<id>.plan.jsonl` (`{"ts","initiative","event","sl
    a. Per change (orchestrator, cheap first):
       ```bash
       openspec validate <slice> --strict
-      $PY scripts/asdlc/spec_lint.py <slice>
+      $PY tools/asdlc/spec_lint.py <slice>
       ```
       Then ONE message with one `spec-quality-reviewer` per change (change id, initiative id).
-      It runs `decide.py --gate gates/spec.v1.yaml --mode advisory`; give it the units file
+      It runs `decide.py --gate tools/gates/spec.v1.yaml --mode advisory`; give it the units file
       `plans/<id>/run/<slice>.spec-units.json` if you built one (unit = one requirement block
       with its scenarios + proposal Why: `{id, parts:{requirement, why}, paths}`).
    b. Cross-change:
       ```bash
-      $PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
+      $PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
       ```
       Violations (`schema|dag|contract|ownership|conflict: …`) are attributed to the slice they name;
       keep the printed build order for LOCK.md.

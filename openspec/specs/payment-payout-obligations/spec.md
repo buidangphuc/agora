@@ -20,56 +20,56 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 #### Scenario: PAY-2 A buyer with no wallet reads zeros
 - **WHEN** the service calls `GetPayoutObligations` for a user with no ledger entries and no payout requests
 - **THEN** the response is OK with `available_balance` 0, `held_balance` 0, `pending_payouts` 0
-- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsUnknownUserReadsZeros`, `team-payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsBalances`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsUnknownUserReadsZeros`, `contexts/payment/payment/internal/store/payout_obligations_test.go` `TestPayoutObligationsBalances`
 
 #### Scenario: PAY-3 Completed and rejected payouts are not pending
 - **GIVEN** S has payout requests in COMPLETED and REJECTED status only
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** `pending_payouts` is 0
-- **VERIFIED BY**: team-payment/internal/store TestPayoutObligationsBalances
+- **VERIFIED BY**: contexts/payment/payment/internal/store TestPayoutObligationsBalances
 
 #### Scenario: PAY-4 A negative balance reads as no available money
 - **GIVEN** S's ledger sum is -50000 after a refund deduction
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** `available_balance` is 0
-- **VERIFIED BY**: team-payment/internal/store TestPayoutObligationsBalances
+- **VERIFIED BY**: contexts/payment/payment/internal/store TestPayoutObligationsBalances
 
 #### Scenario: PAY-5 Another seller's money is not included
 - **GIVEN** S has ledger credits of 100000 outside the hold window and T has ledger credits of 900000
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** `available_balance` is 100000 and `held_balance` is 0
-- **VERIFIED BY**: team-payment/internal/store TestPayoutObligationsBalances
+- **VERIFIED BY**: contexts/payment/payment/internal/store TestPayoutObligationsBalances
 
 #### Scenario: PAY-6 An empty user id is rejected
 - **WHEN** the service calls `GetPayoutObligations` with `user_id` ""
 - **THEN** the call fails with `INVALID_ARGUMENT`
-- **VERIFIED BY**: team-payment/internal/rpc TestGetPayoutObligationsRejectsEmptyUserID
+- **VERIFIED BY**: contexts/payment/payment/internal/rpc TestGetPayoutObligationsRejectsEmptyUserID
 
 #### Scenario: PAY-7 A user principal is refused
 - **WHEN** a signed-in USER principal, including a seller reading its own wallet, calls `GetPayoutObligations`
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
 
 #### Scenario: PAY-8 A service principal without the scope is refused
 - **WHEN** a SERVICE principal holding only `order.read` calls `GetPayoutObligations`
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
 
 #### Scenario: PAY-9 An anonymous caller is refused
 - **WHEN** a call without a principal reaches `GetPayoutObligations`
 - **THEN** the call fails with `UNAUTHENTICATED`
-- **VERIFIED BY**: `team-payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_obligations_test.go` `TestGetPayoutObligationsRefusesCallers`
 
 #### Scenario: PAY-10 The gateway does not route the RPC
 - **WHEN** a browser client calls `PaymentService/GetPayoutObligations` through the gateway
-- **THEN** the gateway answers HTTP 501 and team-payment receives no request
-- **VERIFIED BY**: `team-gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
+- **THEN** the gateway answers HTTP 501 and `payment` receives no request
+- **VERIFIED BY**: `edge/gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
 
 #### Scenario: PAY-11 A store failure never reads as zero money
 - **GIVEN** the payment database is unreachable
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** the call fails with a non-OK gRPC status and the response carries no balances
-- **VERIFIED BY**: team-payment/internal/rpc TestGetPayoutObligationsStoreFailure
+- **VERIFIED BY**: contexts/payment/payment/internal/rpc TestGetPayoutObligationsStoreFailure
 
 ### Requirement: A resolved payout stops counting as pending
 
@@ -79,16 +79,16 @@ with scope `payment.internal.read` and SHALL NOT be routed at the gateway.
 - **GIVEN** seller S has 2 PENDING payouts
 - **WHEN** one is resolved COMPLETED
 - **THEN** `GetPayoutObligations` for S reports `pending_payouts` 1
-- **VERIFIED BY**: team-payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
+- **VERIFIED BY**: `payment` `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
 
 #### Scenario: A rejected payout is no longer pending and its money is available again
 - **GIVEN** seller S with a 200000 PENDING payout and a remaining available balance of 100000 outside the hold window
 - **WHEN** the payout is resolved REJECTED
 - **THEN** `pending_payouts` is 0 and `available_balance` is 300000
-- **VERIFIED BY**: team-payment `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
+- **VERIFIED BY**: `payment` `internal/store` `TestPayoutObligationsStopCountingResolvedPayouts`
 
 #### Scenario: A PROCESSING payout still counts
 - **GIVEN** seller S has a payout in PROCESSING
 - **WHEN** the service calls `GetPayoutObligations` for S
 - **THEN** `pending_payouts` is 1
-- **VERIFIED BY**: team-payment `internal/store` `TestPayoutObligationsBalances`
+- **VERIFIED BY**: `payment` `internal/store` `TestPayoutObligationsBalances`

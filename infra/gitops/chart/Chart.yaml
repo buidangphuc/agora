@@ -1,0 +1,5 @@
+apiVersion: v2
+name: service
+description: Generic chart for a marketplace service (Deployment/Service/Ingress/NetworkPolicy). Per-service config comes from services/<svc>.yaml; registry, image tag and environment come from envs/.
+type: application
+version: 0.1.0

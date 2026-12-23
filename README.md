@@ -11,12 +11,12 @@ gates and the evidence that keep agent output correct as it scales.
 
 | | |
 |---|---|
-| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`team-*`, `platform-*`, `fe-platform`), one git repository |
+| Bounded contexts coordinated | **10**, holding 22 of the 30 units ([`units.yaml`](units.yaml)), one git repository |
 | Commits | **2082**, of which **1672** are agent co-authored |
 | Requirement changes run through the lifecycle | **139** OpenSpec changes (96 archived) · **79** capability specs |
 | Capabilities with a machine-readable contract | `FEATURES.yaml` entries **1341/2770 `automated` (48%)**; 1422 `not-testable`, 7 `planned` |
 | End-to-end suite | **255** `.feature` files against the real stack (parallel lane + serial destructive lane) |
-| Gates | **4** versioned question sets (`spec`, `task`, `feature`, `release`; 32 questions, each traced to a standard) · **9** CI jobs, 5 required on `main` |
+| Gates | **4** versioned question sets (`spec`, `task`, `feature`, `release`; 32 questions, each traced to a standard) · **10** gate jobs |
 | Guardrails | **16** skills · **11** sub-agents · **4** hooks · **17** ADRs |
 
 Process source of truth: [`docs/asdlc/ASDLC-v2.md`](docs/asdlc/ASDLC-v2.md). One-page start:
@@ -32,11 +32,11 @@ predictable ways:
 
 | Failure mode | What it looks like | Where ASDLC v2 stops it |
 |---|---|---|
-| Layer drift | A service exists but is missing from compose, the port map or the context map; a call between units is not declared; a proto changed but consumers were not regenerated | `repo_doctor` (CI job `repo`) + the `drift-check` hook |
+| Layer drift | A service exists but is missing from compose, the port map or the context map; a call between units is not declared; a proto changed but consumers were not regenerated | `repo_doctor` (gate job `repo`) + the `drift-check` hook |
 | Boundary violations | The frontend calls a service directly; a service reads another service's DB | `AGENTS.md` rules + `contract-boundary-reviewer`, routed by path glob |
-| Contract forks | Generated code edited by hand to "make it compile" | `guard-generated` hook; `buf lint`/`breaking` (CI job `proto`) |
+| Contract forks | Generated code edited by hand to "make it compile" | `guard-generated` hook; `buf lint`/`breaking` (gate job `proto`) |
 | Vague requirements | Specs that cannot be tested or contradict another team's change | EARS lint, Spec gate (ISO 29148), `cross_change_check`, **human lock** before build |
-| Tests written to match the code | Green suites that were never red | Test author ≠ implementer (`guard-tests` hook) + **red-first proof** (CI job `tdd`) |
+| Tests written to match the code | Green suites that were never red | Test author ≠ implementer (`guard-tests` hook) + **red-first proof** (gate job `tdd`) |
 | Tests that test mocks | Green suites that never touch the system | `no_self_mock.py`; black-box e2e on the real stack |
 | Reviewer fatigue | One LLM pass over a whole diff misses things | Per-question checklist gates, script first, LLM only for what is uncertain |
 | Unproven releases | "Deployed" with no rollback ever tried | Release gate: canary with auto-abort, rollback drilled, alert route proven |
@@ -49,7 +49,7 @@ flowchart LR
   S --> G1{"Spec gate<br/>+ HUMAN LOCK"}
   G1 --> P["3 · Plan<br/>disjoint write-sets,<br/>contract first"]
   P --> B["4 · Build<br/>e2e red → unit red →<br/>code → green"]
-  B --> V["5 · Verify<br/>CI gates"]
+  B --> V["5 · Verify<br/>gate"]
   V --> R{"6 · Review<br/>Feature gate"}
   R --> M["7 · Integrate<br/>merge · archive"]
   M --> RL{"8 · Release<br/>staging · canary"}
@@ -64,14 +64,14 @@ flowchart LR
 | 2 | Specify | `openspec/changes/<slice>/` with NFR, Data classification, Threat model, EARS delta spec | strict validate, `spec_lint`, `cross_change_check`, Spec gate, **human signs `LOCK.md`** | `team-spec-author` ×N, `spec-quality-reviewer`, `spec-clarify` |
 | 3 | Plan | code track per repo + e2e track | write-sets disjoint; a proto change lands first, alone | `validate_plan.py` |
 | 4 | Build | e2e red → per task: unit red → code → green → e2e green | Task gate per task | skill `feature-run` (`e2e-author` → `test-author` → `implementer` → `task-reviewer`) |
-| 5 | Verify | CI green | all jobs in `asdlc-gates.yml` | `scripts/asdlc/ci_local.sh` locally, GitHub Actions on PR |
+| 5 | Verify | gate green | every default job | `tools/asdlc/ci_local.sh` |
 | 6 | Review | decision table per `FEATURES.yaml` entry | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) |
 | 7 | Integrate | branch merged, one fix = one commit, change archived | features-check + full e2e | human: merge, `openspec archive` |
-| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C deploy release-tag gitops-push smoke-staging` |
+| 8 | Release | commit-sha image tag, staging overlay, canary | Release gate (SRE PRR); rollback tried once | skill `release`, `make -C infra/cluster release-tag gitops-push smoke-staging` |
 | 9 | Operate | health, logs, alerts, runbooks | alert reaches the local receiver | `incident-triager` (read-only), [`docs/runbooks/`](docs/runbooks) |
-| 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `scripts/asdlc/metrics.py` vs `metrics/baseline.json` |
+| 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and metrics | human approves | `tools/asdlc/metrics.py` vs `metrics/baseline.json` |
 
-**Red-first proof** (`scripts/asdlc/red_first.sh`, CI job `tdd`): new unit/integration tests are
+**Red-first proof** (`tools/asdlc/red_first.sh`, gate job `tdd`): new unit/integration tests are
 copied onto the merge-base and must **fail** there, then **pass** at HEAD. For e2e the proof is
 commit order: the `.feature`/steps commit must precede the first implementation commit.
 
@@ -99,33 +99,32 @@ into the PR.
 
 - **Scripts first.** Anything a machine can check is a script: path-glob routing, write-sets,
   secrets, `buf breaking`, spec format (`spec_lint.py`), self-mocks (`no_self_mock.py`), red-first.
-- **Checklist questions, not a free-form review.** `gates/<gate>.v<N>.yaml` holds closed
+- **Checklist questions, not a free-form review.** `tools/gates/<gate>.v<N>.yaml` holds closed
   questions (yes/no, choice, score), each with a `source:` in a published standard: ISO/IEC/IEEE
   29148 and EARS (spec), 29119-4 and test-smell catalogs (task/feature), OWASP ASVS 4.0.3,
   Decree 13/2023 (privacy), Google SRE PRR (release).
 - **Kev** is a small local model that answers those questions per scenario; only uncertain
   questions escalate to an LLM. It runs in **advisory** mode until the A/B/C experiment in
-  `scripts/asdlc/kev_eval/` gives precision/recall numbers.
+  `tools/asdlc/kev_eval/` gives precision/recall numbers.
 - **`decide.py` applies fixed rules, never an average.** Precedence:
   `ENGINE_DOWN` > `BLOCK` (veto failed; `WOULD_BLOCK` in advisory) > `ESCALATE_LLM` > `FAIL` > `PASS`.
   Script routing adds `NEEDS_HUMAN` for auth, payment, PII and prod release; a pass never clears it.
   Infrastructure failure never blocks.
 
-**CI** (`.github/workflows/asdlc-gates.yml`, mirrored locally by `scripts/asdlc/ci_local.sh`):
+**The gate** (`tools/asdlc/ci_local.sh`, run on the developer's machine before a PR; [job table](docs/asdlc/ci.md)):
 
-| Job | Checks | Required on `main` |
+| Job | Checks | Fails the gate |
 |---|---|---|
 | `specs` | `openspec validate --strict`, `spec_lint`, scenario ↔ `FEATURES.yaml` cross-check on changed changes | yes |
 | `features` | `features.py --strict` (manifests valid, every `covered_by` resolves) | yes |
-| `repo` | `repo_doctor`, `asdlc_config --check`, `check_gates` | yes |
+| `repo` | `units.py --check` (unit map and count floor), `repo_doctor`, `asdlc_config --check`, `check_gates`, manifest tests | yes |
 | `proto` | `buf lint`, `buf breaking` vs base | yes |
 | `tests-asdlc` | unit tests of the ASDLC scripts, `no_self_mock` | yes |
-| `tdd` | red-first proof (Go, Python) | no |
-| `security` | gitleaks, Trivy (HIGH/CRITICAL), semgrep (advisory) | no |
-| `mutation` | mutation testing; on `workflow_dispatch` or the `mutation` label, advisory | no |
-| `security-review` | Claude security review on PRs, only when an `ANTHROPIC_API_KEY` secret exists | no |
-
-Per-service CI (`services-ci.yml`) runs each service's own lint, tests and eval gate.
+| `tdd` | red-first proof | yes |
+| `security` | gitleaks, Trivy (HIGH/CRITICAL), semgrep (advisory) | yes |
+| `go`, `python`, `web` | the suites of the changed units of `units.yaml` | yes |
+| `mutation` | mutation testing of the changed files; on request | never |
+| `security-review` | Claude security review; on request | never |
 
 ## 5. Parallelism model
 
@@ -134,14 +133,14 @@ Parallel agents are only useful if they do not collide:
 1. **Initiative → slices.** One slice is one OpenSpec change with an owner repo. `cross_change_check`
    proves the slices agree (every RPC/event used is provided by a contract slice, one owner per
    scenario, no two slices edit one requirement) and prints the build order.
-2. **Contract serialization.** Contract slices (`platform-core`) build first, sequentially; the
+2. **Contract serialization.** Contract slices (`contracts`) build first, sequentially; the
    rest build in waves with disjoint write-sets.
 3. **Workspace isolation.** Each feature runs in its own git worktree and branch (`asdlc/<change>`).
 4. **Track isolation.** Inside a change the e2e track and the code track are written by
    different agents from the same spec; the gate is the sync point.
 5. **Runtime isolation.** One initiative at a time gets its own compose project
-   (`scripts/devenv/agora_env.py up <id>`): own infra, containers named `<id>-*`, host ports
-   +30000, images `team-x:<id>` only for the services it changes. Main runs as project `mainx`
+   (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-<unit>-1`, host ports
+   +30000, images `agora-<unit>:<id>` only for the services it changes. Main runs as project `agora`
    with `:local` images, rebuilt only after a merge (`promote`). Slice workers run unit tests and
    red-first only, no containers.
 6. **Pre-merge preview.** `agora_env.py preview up <id>` deploys the initiative through ArgoCD
@@ -167,7 +166,7 @@ A change is done when **all** of these hold.
       `xfail(strict=True)` with a reason; every flake is root-caused.
 
 **Gates**
-- [ ] Task gate per task, Feature gate per change, all required CI jobs green.
+- [ ] Task gate per task, Feature gate per change, `ci_local.sh` green.
 - [ ] `NEEDS_HUMAN` items signed off by a human.
 
 **Release** (when shipped)
@@ -195,64 +194,64 @@ A change is done when **all** of these hold.
 | Replacing mock-based pipeline tests with black-box job runs | Unevaluable runs were still promoted; gate decisions were not auditable |
 | Auditing metrics, not just tests | **Data leakage** in offline evaluation: ndcg@10 went from 0.75 (leaky) to 0.08 (honest) |
 | Live release drill (W4) | Smoke tests pointed at the wrong host; `gitops-push` silently skipped same-size files; a bad canary was auto-aborted in ~100 s |
-| Red-first in CI | Tests added after the code (green at base) are reported instead of counted as proof |
+| Red-first in the gate | Tests added after the code (green at base) are reported instead of counted as proof |
 
 Baseline before v2 (from git history, `docs/asdlc/baseline.md`): median change cycle time 9.6 h,
 p90 477 h. `metrics.py` reports against it.
 
 ## 9. The testbed
 
-An AI-first marketplace (Shopee-like). `platform-core` owns the gRPC contract, infrastructure
-and ADRs; each `team-*` service owns its own database and belongs to one of ten bounded contexts
-([context map](platform-core/docs/CONTEXT_MAP.md)).
-Browsers reach services only through `team-gateway`. Write-side services publish Kafka events
+An AI-first marketplace (Shopee-like). `contracts` is the gRPC contract, `infra/` the local stack and the
+cluster, `docs/adr` the decisions; each service (`contexts/<context>/<unit>`) owns its own database and belongs to one of ten bounded contexts
+([context map](docs/architecture/CONTEXT_MAP.md)).
+Browsers reach services only through `gateway`. Write-side services publish Kafka events
 through a transactional outbox, and read-side services build projections (CQRS). The AI side is
 a RAG assistant plus an ALS recommender trained offline from tracked events. Deployment is
-local GitOps: kind + ArgoCD + Argo Rollouts, fed from a local Gitea (`deploy/`, `platform-gitops/`).
+local GitOps: kind + ArgoCD + Argo Rollouts, fed from a local Gitea (`infra/cluster/`, `infra/gitops/`).
 
-- Architecture: [`platform-core/docs/ARCHITECTURE.md`](platform-core/docs/ARCHITECTURE.md) · Decisions: [`platform-core/docs/ADR/`](platform-core/docs/ADR)
+- Architecture: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) · Decisions: [`docs/adr/`](docs/adr)
 - Repository map, ports and rules: [`AGENTS.md`](AGENTS.md) · Ownership: [`CODEOWNERS`](CODEOWNERS)
 
 ## 10. Using the lifecycle
 
 ```bash
-PY=platform-e2e/.venv/bin/python
+PY=e2e/.venv/bin/python
 
 # 1-2  Initiative and specs (Claude Code skills); stops for the human lock
 /initiative-plan <id>
 openspec validate <slice> --strict
-$PY scripts/asdlc/spec_lint.py <slice>
-$PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
+$PY tools/asdlc/spec_lint.py <slice>
+$PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
 
 # 4-6  Build after plans/<id>/LOCK.md is approved; one feature at a time: /feature-run <change>
 /initiative-build <id>
-scripts/asdlc/red_first.sh --base origin/main
-scripts/asdlc/ci_local.sh                           # same jobs as CI (--docker-tools for gitleaks/trivy)
-make -C platform-e2e spec-check CHANGE=<change>
+tools/asdlc/red_first.sh --base origin/main
+tools/asdlc/ci_local.sh                           # the gate (--docker-tools for gitleaks/trivy)
+make -C e2e spec-check CHANGE=<change>
 
 # Run the system the tests run against: the initiative's env, then the pre-merge preview
-$PY scripts/devenv/agora_env.py up <id> --slices plans/<id>/slices.yaml --src <worktree>
-$PY scripts/devenv/agora_env.py e2e <id> <feature files>
-$PY scripts/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src <worktree>
-$PY scripts/devenv/agora_env.py preview e2e <id>
+$PY tools/devenv/agora_env.py up <id> --slices plans/<id>/slices.yaml --src <worktree>
+$PY tools/devenv/agora_env.py e2e <id> <feature files>
+$PY tools/devenv/agora_env.py preview up <id> --slices plans/<id>/slices.yaml --src <worktree>
+$PY tools/devenv/agora_env.py preview e2e <id>
 
 # 8-9  Release to local staging, roll back
-make -C deploy cluster-up
-make -C deploy release-tag TAG=<sha> RELEASE_ENV=staging
-make -C deploy gitops-push smoke-staging
-scripts/rollback.sh <service> --env staging --to <sha>
+make -C infra/cluster cluster-up
+make -C infra/cluster release-tag TAG=<sha> RELEASE_ENV=staging
+make -C infra/cluster gitops-push smoke-staging
+infra/cluster/rollback.sh <service> --env staging --to <sha>
 
 # 7    After the human merges: main env, full suite, teardown, archive
-$PY scripts/devenv/agora_env.py promote
-$PY scripts/devenv/agora_env.py e2e main --all
-$PY scripts/devenv/agora_env.py down <id>; $PY scripts/devenv/agora_env.py preview down <id>
+$PY tools/devenv/agora_env.py promote
+$PY tools/devenv/agora_env.py e2e main --all
+$PY tools/devenv/agora_env.py down <id>; $PY tools/devenv/agora_env.py preview down <id>
 openspec archive <change>
 ```
 
 ## 11. Known gaps
 
-- **`tdd` and `security` are not required checks.** Red-first fails on dependency bumps and
+- **`tdd` and `security` can be red for a known reason.** Red-first fails on dependency bumps and
   pre-existing tests; Trivy's secret scan flags the committed dev JWT key (kept as a dev fixture,
   refused in strict environments).
-- **E2E is a local gate.** The full stack does not fit a hosted runner; CI runs everything else.
+- **E2E is not a job of the gate.** It needs the full stack: `agora_env.py e2e`.
 - **`feature-run` has not yet been exercised end to end on a new feature.**

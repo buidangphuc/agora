@@ -1,0 +1,21 @@
+@featureflags @buyer
+Feature: Checkout emergency kill-switch (OpenFeature + Flipt)
+  As an operator, the boolean flag checkout-enabled gates the checkout path.
+  OFF hides the UI entry and makes order reject CreateOrder; ON restores
+  checkout — flipped in Flipt within seconds, no redeploy. Default is ON so a
+  Flipt outage never disables checkout.
+
+  # checkout-enabled is one Flipt flag shared by every scenario on the stack. While it is
+  # OFF, any concurrent CreateOrder (other workers' checkouts, the ON scenarios below)
+  # is rejected, so the scenarios that turn it OFF are @destructive (serial lane only).
+  @needsBuyer @needsListing @killswitch @destructive
+  Scenario: Kill-switch off blocks checkout end-to-end
+    Given a buyer has an item in the cart
+    When "checkout-enabled" is turned OFF in Flipt
+    And the buyer opens the cart page
+    Then the checkout entry point is hidden in the UI and a checkout-unavailable notice is shown
+    And a CreateOrder request through the gateway is rejected as checkout-unavailable
+    And checkout is restored by turning "checkout-enabled" back ON in Flipt
+    When the buyer opens the cart page
+    Then the checkout entry point is shown in the UI
+    And the buyer can place the order through the gateway to order

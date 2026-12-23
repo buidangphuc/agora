@@ -1,0 +1,467 @@
+version: 1
+
+contexts:
+  identity: Identity & Trust
+  catalog: Catalog & Discovery
+  ordering: Ordering
+  payment: Payment
+  growth: Promotion & Growth
+  community: Community
+  messaging: Messaging
+  ai: AI
+  analytics: Analytics
+  audit: Audit
+
+outside: [apps, contracts, e2e, edge, infra, packages]
+
+units:
+  identity:
+    path: contexts/identity/identity
+    name: identity
+    kind: go
+    subdomain: generic
+    port: 50053
+    db: identity_db
+    cluster: chart
+    risk: [auth, pii]
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
+      payment: [UPSTREAM_PAYMENT_ADDR]
+    specs:
+      - admin-bootstrap
+      - auth
+  verification:
+    path: contexts/identity/verification
+    name: verification
+    kind: go
+    subdomain: supporting
+    port: 50064
+    db: verification_db
+    cluster: chart
+    risk: []
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+    specs: []
+  listing:
+    path: contexts/catalog/listing
+    name: listing
+    kind: go
+    subdomain: core
+    port: 50051
+    db: listing_db
+    cluster: chart
+    risk: []
+    calls:
+      ai: [UPSTREAM_AI_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
+      promotion: [UPSTREAM_PROMOTION_ADDR]
+    specs:
+      - inventory-reservations
+      - listing-read-visibility
+      - listing-write
+  search:
+    path: contexts/catalog/search
+    name: search
+    kind: go
+    subdomain: core
+    port: 50052
+    db: search_db
+    cluster: chart
+    risk: []
+    calls:
+      modelserve: [MODEL_SERVER_URL]
+      ai: [UPSTREAM_AI_ADDR]
+    specs:
+      - search-query-correctness
+      - search-read-model-deletes
+      - search-retrieval
+      - search-stock-read-model
+  order:
+    path: contexts/ordering/order
+    name: order
+    kind: go
+    subdomain: core
+    port: 50055
+    db: order_db
+    cluster: chart
+    risk: []
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+      listing: [UPSTREAM_LISTING_ADDR]
+      identity: [UPSTREAM_IDENTITY_ADDR]
+      promotion: [UPSTREAM_PROMOTION_ADDR]
+    specs:
+      - order-checkout-correctness
+      - order-facts
+      - order-lifecycle-guards
+      - order-read-access
+      - order-upstream-principals
+  payment:
+    path: contexts/payment/payment
+    name: payment
+    kind: go
+    subdomain: supporting
+    port: 50056
+    db: payment_db
+    cluster: chart
+    risk: [payment]
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
+      verification: [UPSTREAM_VERIFICATION_ADDR]
+    specs:
+      - payment-access-control
+      - payment-cumulative-refunds
+      - return-refund-settlement
+      - seller-payout-holdback
+      - seller-refund-deduction
+      - seller-settlement-credit
+  promotion:
+    path: contexts/growth/promotion
+    name: promotion
+    kind: go
+    subdomain: core
+    port: 50061
+    db: promotion_db
+    cluster: chart
+    risk: []
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+      listing: [UPSTREAM_LISTING_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
+      payment: [UPSTREAM_PAYMENT_ADDR]
+    specs:
+      - promo-vouchers
+      - promotion-access-control
+  referral:
+    path: contexts/growth/referral
+    name: referral
+    kind: go
+    subdomain: core
+    port: 50062
+    db: referral_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs:
+      - sharing-service
+  engagement:
+    path: contexts/community/engagement
+    name: engagement
+    kind: go
+    subdomain: supporting
+    port: 50054
+    db: engagement_db
+    cluster: chart
+    risk: []
+    calls:
+      audit: [UPSTREAM_AUDIT_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
+    specs:
+      - engagement-facts
+      - review-pagination
+  chat:
+    path: contexts/messaging/chat
+    name: chat
+    kind: go
+    subdomain: supporting
+    port: 50057
+    db: chat_db
+    cluster: chart
+    risk: []
+    calls:
+      listing: [UPSTREAM_LISTING_ADDR]
+    specs: []
+  notification:
+    path: contexts/messaging/notification
+    name: notification
+    kind: go
+    subdomain: supporting
+    port: 50058
+    db: notification_db
+    cluster: chart
+    risk: []
+    calls:
+      listing: [UPSTREAM_LISTING_ADDR]
+      identity: [UPSTREAM_IDENTITY_ADDR]
+    specs:
+      - buyer-notifications
+  ai:
+    path: contexts/ai/ai
+    kind: python
+    subdomain: core
+    port: 8000
+    cluster: chart
+    risk: []
+    calls:
+      modelserve: [RAG_EMBED_SERVER_URL]
+      listing: [ASSISTANT_LISTING_ADDR]
+      eval: [UPSTREAM_EVAL_ADDR]
+      search: [RECS_SEARCH_ADDR]
+    specs:
+      - ai-access-control
+      - ai-assistant
+      - gbdt-ranking-serving
+      - llm-inference-resilience
+      - recommendations
+      - recs-serving-safeguards
+      - tag-taxonomy-enrichment
+  eval:
+    path: contexts/ai/eval
+    name: eval
+    kind: go
+    subdomain: core
+    port: 50067
+    db: eval_db
+    cluster: none
+    risk: []
+    calls:
+      identity: [UPSTREAM_IDENTITY_ADDR]
+    specs: []
+  featurestore:
+    path: contexts/ai/featurestore
+    kind: python
+    subdomain: core
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs:
+      - feature-materialization
+      - featurestore-cluster-job
+  finetune:
+    path: contexts/ai/finetune
+    kind: python
+    subdomain: core
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  langfuse-setup:
+    path: contexts/ai/langfuse-setup
+    kind: python
+    subdomain: core
+    cluster: none
+    risk: []
+    calls:
+      ai: [UPSTREAM_AI_ADDR]
+      gateway: [GATEWAY_URL]
+    specs: []
+  modelserve:
+    path: contexts/ai/modelserve
+    kind: python
+    subdomain: core
+    port: 8100
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs:
+      - model-serving
+  recsys:
+    path: contexts/ai/recsys
+    kind: python
+    subdomain: core
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs:
+      - gbdt-ranking-training
+      - recsys-generations
+  analytics:
+    path: contexts/analytics/analytics
+    name: analytics
+    kind: go
+    subdomain: supporting
+    port: 50059
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs:
+      - ops-cockpit
+      - recsys-online-evaluation
+      - seller-analytics-access
+      - tracking
+      - tracking-data-quality
+  forecast:
+    path: contexts/analytics/forecast
+    kind: python
+    subdomain: supporting
+    cluster: manifest
+    risk: []
+    calls: {}
+    specs: []
+  audit:
+    path: contexts/audit/audit
+    name: audit
+    kind: go
+    subdomain: generic
+    port: 50066
+    db: audit_db
+    cluster: chart
+    risk: []
+    calls: {}
+    specs:
+      - audit-access-control
+  gateway:
+    path: edge/gateway
+    name: gateway
+    kind: go
+    port: 8080
+    cluster: chart
+    risk: []
+    calls:
+      ai: [UPSTREAM_AI_ADDR, UPSTREAM_RECOMMENDATION_ADDR]
+      analytics: [UPSTREAM_ANALYTICS_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
+      chat: [UPSTREAM_CHAT_ADDR]
+      listing: [UPSTREAM_LISTING_ADDR]
+      engagement: [UPSTREAM_ENGAGEMENT_ADDR]
+      eval: [UPSTREAM_EVAL_ADDR]
+      identity: [UPSTREAM_IDENTITY_ADDR, JWKS_URL]
+      notification: [UPSTREAM_NOTIFICATION_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
+      payment: [UPSTREAM_PAYMENT_ADDR]
+      promotion: [UPSTREAM_PROMOTION_ADDR]
+      referral: [UPSTREAM_REFERRAL_ADDR]
+      search: [UPSTREAM_SEARCH_ADDR]
+      verification: [UPSTREAM_VERIFICATION_ADDR]
+    specs:
+      - edge-route-policy
+      - edge-stream-and-http-policy
+  buyer:
+    path: apps/buyer
+    kind: web
+    port: 3000
+    cluster: chart
+    risk: []
+    calls:
+      gateway: [GATEWAY_URL]
+    specs:
+      - frontend-quality
+      - frontend-search-rating
+      - ui-account
+      - ui-cart-checkout
+      - ui-components
+      - ui-design-tokens
+      - ui-discovery
+      - ui-orders
+      - ui-product-detail
+  seller:
+    path: apps/seller
+    kind: web
+    port: 3001
+    cluster: chart
+    risk: []
+    calls:
+      gateway: [GATEWAY_URL]
+    specs:
+      - seller-return-refund-ui
+      - ui-seller
+  admin:
+    path: apps/admin
+    kind: web
+    port: 3002
+    cluster: chart
+    risk: []
+    calls:
+      gateway: [GATEWAY_URL]
+    specs: []
+  contracts:
+    path: contracts
+    kind: contract
+    cluster: none
+    risk: []
+    calls: {}
+    specs: []
+  gitops:
+    path: infra/gitops
+    kind: gitops
+    cluster: none
+    risk: []
+    calls: {}
+    specs:
+      - backup-dr
+      - deploy-runtime
+      - local-cluster-image-wiring
+  e2e:
+    path: e2e
+    images: [tei-fake]
+    kind: e2e
+    cluster: none
+    risk: []
+    calls:
+      buyer: [BASE_URL]
+      admin: [ADMIN_BASE_URL]
+      seller: [SELLER_BASE_URL]
+      gateway: [GATEWAY_URL]
+    specs: []
+  web:
+    path: packages/web
+    kind: web-packages
+    cluster: none
+    risk: []
+    calls: {}
+    specs: []
+
+shared:
+  proto:
+    path: contracts
+    risk: [proto]
+  go-sdk:
+    path: packages/go
+    kind: go
+    risk: []
+  go-image:
+    path: infra/docker
+    risk: []
+  modelregistry:
+    path: packages/python/modelregistry
+    kind: python
+    risk: []
+  compose:
+    path: infra/compose
+    risk: []
+  observability:
+    path: infra/observability
+    risk: []
+  web-contract:
+    path: packages/web/contract
+    risk: []
+  cluster:
+    path: infra/cluster
+    risk: []
+
+inputs:
+  go:
+    - "{proto}/"
+    - "{go-sdk}/"
+    - go.mod
+    - go.sum
+    - "{go-image}/go.Dockerfile"
+    - "{go-image}/go.Dockerfile.dockerignore"
+  web:
+    - "{proto}/"
+    - package.json
+    - package-lock.json
+    - "{web}/package.json"
+    - "{web}/analytics/"
+    - "{web}/checks/"
+    - "{web}/config/"
+    - "{web}/contract/"
+    - "{web}/gateway-server/"
+    - "{web}/session/"
+    - "{web}/tokens/"
+    - "{web}/ui/"
+    - "{web}/scripts/patch-"
+  web-packages:
+    - "{proto}/"
+    - package.json
+    - package-lock.json
+  ai:
+    - "{proto}/"
+  recsys:
+    - "{modelregistry}/"
+  finetune:
+    - "{modelregistry}/"
+
+other: [docs, metrics, openspec, plans, tools]

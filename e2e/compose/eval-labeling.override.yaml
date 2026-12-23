@@ -1,0 +1,17 @@
+services:
+  eval:
+    ports:
+      - "127.0.0.1:${EVAL_HOST_PORT:-50067}:50067"
+      - "127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}:9467"
+    volumes:
+      - ${EVAL_ANALYTICS_EXPORT_HOST_DIR:-/tmp/agora-eval-export}:/exports/analytics:ro
+    environment:
+      - EVAL_LANGFUSE_POLL_INTERVAL=3s
+      - EVAL_REVIEW_SAMPLE_RATE=0
+      - EVAL_CONSENT_SWEEP_INTERVAL=5s
+      - EVAL_ANALYTICS_PULL_INTERVAL=5s
+      - EVAL_RETENTION_SWEEP_INTERVAL=5s
+      - EVAL_REAL_LABEL_RETENTION_DAYS=${EVAL_REAL_LABEL_RETENTION_DAYS:-1000}
+  langfuse-worker:
+    environment:
+      - LANGFUSE_CLICKHOUSE_TRACE_DELETION_CONCURRENCY_DURATION_MS=1000

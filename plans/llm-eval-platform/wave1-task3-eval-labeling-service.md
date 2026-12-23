@@ -1,7 +1,7 @@
 # [W1-T3] eval-labeling-service
 
 ## Role
-feature-run worker (change `openspec/changes/eval-labeling-service`)
+feature-run worker (change `openspec/changes/archive/2026-12-23-eval-labeling-service`)
 
 ## Objective
 Implement OpenSpec change `eval-labeling-service` test-first per its tasks.md (EB/EL/EC/EJ/ER/EO ids); context in plans/llm-eval-platform/00-spec.md, interfaces.md (team-eval section) and the change's design.md.

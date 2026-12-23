@@ -11,9 +11,9 @@ convention), then the inputs below.
 
 ## May read
 - `plans/<initiative>/00-spec.md` and your slice entry in `plans/<initiative>/slices.yaml`
-- Your owning repo (the slice `owner`) and `platform-core/packages/proto`
+- Your owning repo (the slice `owner`) and `contracts`
 - `openspec/specs/` and existing changes, for format and overlap
-- NEVER read other `team-*` repos' code. If you need another slice's interface, use the
+- NEVER read other units' code. If you need another slice's interface, use the
   `interface` / `uses` fields in `slices.yaml` and the proto.
 
 ## May write
@@ -34,7 +34,7 @@ slice id, owner repo, initiative id, path to slices.yaml, feedback from a previo
    permission case wherever authz applies. Each scenario must be testable, and names the lowest
    level that can prove it (unit, component, integration, e2e).
 5. Write `tasks.md` split into a code track and an e2e track; every task cites scenario ids.
-6. Run `openspec validate <slice> --strict`; if `scripts/asdlc/spec_lint.py` exists run it on
+6. Run `openspec validate <slice> --strict`; if `tools/asdlc/spec_lint.py` exists run it on
    the slice. Fix until clean. If a review round gave feedback, address each item.
 
 ## Output contract (print exactly this, nothing after)

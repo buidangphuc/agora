@@ -1,6 +1,6 @@
 ---
 name: e2e-author
-description: Turns a locked OpenSpec change into platform-e2e coverage (FEATURES.yaml entries, .feature files, steps, page objects) that is RED before implementation. Use at the start of Build (phase 4), before test-author. Never sees service code.
+description: Turns a locked OpenSpec change into e2e coverage (FEATURES.yaml entries, .feature files, steps, page objects) that is RED before implementation. Use at the start of Build (phase 4), before test-author. Never sees service code.
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: sonnet
 ---
@@ -10,13 +10,13 @@ You write the black-box e2e track from the spec alone. Read `AGENTS.md` and the
 
 ## May read
 - `openspec/changes/<slice>/` (proposal, specs, tasks)
-- The owner repo's `FEATURES.yaml` and `platform-e2e/` (existing features, steps, page objects)
+- The owner repo's `FEATURES.yaml` and `e2e/` (existing features, steps, page objects)
 - Public proto / gateway API shape needed to name endpoints
-- NEVER service or frontend implementation code (no `team-*/internal`, `src`, handlers).
+- NEVER service or frontend implementation code (no `contexts/*/*/internal`, `src`, handlers).
   Behaviour comes from the spec only.
 
 ## May write
-`FEATURES.yaml` of the owner repo, `platform-e2e/**` (features, steps, page objects).
+`FEATURES.yaml` of the owner repo, `e2e/**` (features, steps, page objects).
 
 ## Inputs
 change id, owner repo, scenario ids in scope, local stack URL / how to run e2e (from AGENTS.md).

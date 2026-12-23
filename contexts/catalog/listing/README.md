@@ -1,0 +1,169 @@
+# listing
+
+Go gRPC service that owns the marketplace **listing write-model**: listings and variants, categories, seller storefronts (shop display name, tagline, banner, theme, featured listings), bundles, and stock reservations. It is the bounded context behind `platform.listing.v1.ListingService` (CQRS write side, ADR-0005). Every listing write also records a `ListingChanged` event in a transactional outbox (ADR-0002) that a background relayer publishes to Kafka for read models such as `search`.
+
+Status: deployed service (root `infra/compose/services.yaml`, `listing:50051`). Only this service connects to its Postgres `listing_db`.
+
+## Contract
+
+Served: `platform.listing.v1.ListingService` (`contracts/platform/listing/v1/listing.proto`), port `50051` (`GRPC_PORT`). The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (ADR-0003); this service does no JWT verification. Handlers enforce scopes with `interceptor.RequireScopes` / `RequireServiceScope` (`internal/interceptor/auth.go`). No principal gives `Unauthenticated`; a missing scope gives `PermissionDenied`.
+
+| RPC | Authorization | Notes |
+|---|---|---|
+| `GetListing`, `ListListings`, `ListCategories`, `GetCategory` | `listing.read` | `NotFound` for unknown id |
+| `ListMyListings` | `listing.write` | caller's own listings; optional `statuses` (OR-ed; `LISTING_STATUS_UNSPECIFIED` gives `InvalidArgument`) and `query` (trimmed, case-insensitive title match, blank ignored, over 100 runes gives `InvalidArgument`, never logged) |
+| `CreateListing` | `listing.write` | seller id forced from the principal; a client-supplied `listing.id` is ignored (always a new uuid). Title (trimmed, 1 to 200 characters), price (1 to 1,000,000,000,000), stock and variant stock (at least 0) and variant price (at least 0, `0` means "use the listing price") are validated before any write: `InvalidArgument` otherwise, after the scope check. Capped by the seller plan `max_listings` (`promotion` `GetEntitlements`; every status counts, `-1` = unlimited): at the cap `ResourceExhausted` with `ErrorInfo` reason `PLAN_LISTING_LIMIT`; entitlements down, slow or malformed is `Unavailable` (fail closed) |
+| `UpdateListing`, `DeleteListing` | `listing.write` + owner, or `admin` scope | `PermissionDenied` "not the listing owner"; delete is a hard `DELETE`. Update validates title, price and variant price like create. Stock is written only by the signed deltas `stock_delta` (base) and `variant_stock_deltas` (per existing variant, one entry per id): `Listing.stock` and `Variant.stock` of an existing row are ignored, so a stale form never restores sold units. Each delta is one conditional statement in the update's transaction; a result below zero (which includes units held by active reservations, because reserve already subtracts them) is `FailedPrecondition`, above 2147483647 `InvalidArgument`, and either rolls back the whole update. Variants are upserted by id (name, sku, price, image; stock untouched); a variant without an id is inserted with its `stock` as initial stock; a variant id of another listing, an unknown id or a repeated delta id is `InvalidArgument`; a stored variant missing from the request is removed unless it has an active reservation (`FailedPrecondition`). Held and banned listings refuse a stock delta on the seller and the admin path; the admin audit event `listing.admin_update` carries `stock_delta` |
+| `GetImageUploadUrl` | `listing.write` | `Unavailable` if no object store. `content_type` must be `image/jpeg`, `image/png`, `image/webp` or `image/gif` (`InvalidArgument` otherwise, empty included); the object key extension comes from the content type (the filename is ignored) and the presigned URL signs the `content-type` header (`X-Amz-SignedHeaders=content-type;host`), so storage refuses a PUT with another content type. No size limit |
+| `UpsertStorefront` | `listing.write` | row keyed by the principal (body `seller_id` ignored); `AlreadyExists` on slug clash. `InvalidArgument` for: tagline over 120 runes or with a control character; theme not `default`/`dark`/`festive` (empty = default); `banner_url` not under `STORAGE_PUBLIC_BASE_URL` or with `?`/`#` (a stored legacy banner resent unchanged is kept); more than 6 featured ids, duplicate/empty ids, or an id not owned by the caller (unknown and foreign ids give the same answer, checked with one batched read). Non-empty featured ids above the plan `featured_listings` are `ResourceExhausted` with reason `PLAN_FEATURED_LIMIT`; entitlements failure is `Unavailable`; no featured ids skips the plan lookup |
+| `GetStorefront`, `BatchGetStorefronts` | `listing.read` | batch max 100 ids, else `InvalidArgument` |
+| `CreateBundle` | `listing.write` | owner-scoped; 2 to 10 distinct own non-variant listings, price above 0 and below their sum (foreign or unknown listing: PermissionDenied; other rule breaks: InvalidArgument) |
+| `GetBundle`, `ListBundlesBySeller` | `listing.read` | |
+| `ModerateListing`, `ListModerationQueue` | `admin` scope (`PermissionDenied` with `missing scope` otherwise). `ModerateListing` writes a `listing.moderate` audit entry first (`Unavailable` with no change and the message `audit trail unavailable` if `audit` is down) |
+| `ReserveStock`, `ReleaseStock`, `CommitReservation` | **SERVICE principal** (type `service`) holding `listing.write` | internal RPCs; `order` calls them as `service-order`. A user, even a seller with the scope, gets `PermissionDenied` |
+
+Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → committed | released`, `committed → released`. Only `active` reservations expire; stock is restored once, when a reservation becomes `released`, by the quantity stored on it.
+
+- `ReserveStock` requires `reservation_id` (`InvalidArgument` when empty; there is no ledger-less decrement). A new reservation needs the listing to be `published` (any other status, held included, is `FailedPrecondition`); the status is read under a row lock held until the reservation commits, so a concurrent ban is ordered with it. The id of an `active`/`committed` reservation is an idempotent success; the id of a `released` one is `FailedPrecondition` (reserve under a new id). Out of stock returns OK with `success=false, message="insufficient stock"` (not an error code). Unknown listing or variant gives `NotFound`.
+- `CommitReservation` makes an `active` reservation `committed` (never swept). Repeat: OK. Released: `FailedPrecondition`. Unknown: `NotFound`. Empty id: `InvalidArgument`.
+- `ReleaseStock` is keyed by `reservation_id` only (`InvalidArgument` when empty); `listing_id`, `variant_id` and `quantity` are ignored. It restores the stored quantity of an `active` or `committed` reservation exactly once; a repeated, already swept or unknown id is a successful no-op (WARN log).
+
+Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true`.
+
+Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion` and `notification` (`UPSTREAM_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed).
+
+## Events
+
+| Direction | Topic | Type | Key |
+|---|---|---|---|
+| Produces | `listing.events` (`KAFKA_LISTING_TOPIC`) | `platform.listing.v1.ListingChanged` (`CHANGE_TYPE_CREATED/UPDATED/DELETED`) in a `platform.events.v1.EventEnvelope` | listing id |
+| Produces | `listing.events` | `platform.listing.v1.ListingStockChanged` in a `platform.events.v1.EventEnvelope` | listing id |
+| Consumes | `identity.events` (`KAFKA_IDENTITY_TOPIC`) | `platform.identity.v1.UserStatusChanged` (holds or restores the seller's listings) | user id |
+| Consumes | `identity.events` (own group `KAFKA_ERASURE_GROUP`, DLQ `identity.events.listing.dlq`) | `platform.identity.v1.UserErased` (erases the seller's listings, storefront and bundles) | user id |
+
+`ListingChanged` is emitted on Create/Update/Delete and on `ModerateListing`; an update's stock delta is announced by its `ListingChanged`, which carries the stock as stored after the delta. `ListingStockChanged` is written to the outbox inside every reserve, release and TTL-sweep transaction that changes stock: one per affected listing, with the listing's stock after the change and only the variants that changed. Idempotent no-ops (repeat reserve, repeated or unknown release, commit) emit nothing. `ListingBaseInfoChanged`, `ListingPricingChanged` and `ListingStatusChanged` exist in the proto but are reserved.
+
+Outbox: the listing write and its outbox row commit in one DB transaction. The relayer (`internal/events/relayer.go`) claims pending rows with `FOR UPDATE SKIP LOCKED`, produces the stored envelope, and marks rows `published`. Delivery is at-least-once; consumers dedupe on `EventEnvelope.event_id` (the outbox row id). Failures retry with exponential backoff (1s doubling, capped at 5m); after `OUTBOX_MAX_ATTEMPTS` the row is parked as `failed`. The relayer always runs.
+
+## Data
+
+Postgres `listing_db` (role `listing_svc`). One initial migration, `internal/store/migrations/0001_init.up.sql` (golang-migrate, with a `.down.sql`):
+
+| Table | Holds |
+|---|---|
+| `listings` | the listing: `seller_id` (owner), `image_keys`, `category_id`, `stock`, moderation fields (`moderation_reason_code`, `moderation_note`, `screen_flags`, `moderation_decided_at`, `submitted_at`) and `held_prior_status`; indexes for the seller's filtered page (`seller_id, status, id`) and the moderation queue (`status = 'pending_review'`) |
+| `categories` | category tree; the migration seeds the 8 top-level categories |
+| `listing_variants` | variants with their own price and stock |
+| `outbox_events` | SDK v1 outbox (status `pending/published/failed`, attempts, `available_at`, `locked_until`, `topic`, `traceparent`, `seq`) |
+| `reservations` | stock reservations (idempotency key, `expires_at` TTL, `active/committed/released`) |
+| `storefronts` | public shop page per seller |
+| `bundles` | bundle deals |
+| `processed_events` | dedupe of `UserStatusChanged` |
+| `seller_status_applied` | stale-event guard |
+
+The checks `reservations.status IN ('active','committed','released')`, `listings.stock >= 0` and `listing_variants.stock >= 0` are `NOT VALID`. Validate them with `psql "$DATABASE_URL" -f scripts/validate_constraints.sql` (refuses unless every violation count is 0).
+
+Applied by `make migrate UNIT=contexts/catalog/listing` (`go run ./cmd/server migrate up`) locally, or by the one-shot `listing-migrate` container in the root compose (the service waits for it to complete). A reservation sweeper (`internal/service/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
+
+## Configuration
+
+Read in `internal/config/config.go` (struct tags are the source of truth). `make check-env UNIT=contexts/catalog/listing` runs `TestEnvExampleInSync`, which fails if `.env.example` drifts from the declared fields in either direction.
+
+| Var | Default |
+|---|---|
+| `ENV` | `local` |
+| `LOG_LEVEL` | `info` |
+| `LOG_JSON` | `true` |
+| `GRPC_HOST` | `0.0.0.0` |
+| `GRPC_PORT` | `50051` |
+| `GRPC_REFLECTION_ENABLED` | `true` |
+| `SHUTDOWN_GRACE_SECONDS` | `10` |
+| `DATABASE_URL` | required |
+| `DB_MAX_CONNS` | `10` |
+| `STORAGE_ENDPOINT` | `localhost:9000` |
+| `STORAGE_BUCKET` | `listing-images` |
+| `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | `minioadmin` / `minioadmin` |
+| `STORAGE_REGION` | `us-east-1` |
+| `STORAGE_USE_SSL` | `false` |
+| `STORAGE_PUBLIC_BASE_URL` | `http://localhost:9000/listing-images` (also the only accepted prefix for storefront `banner_url`; empty falls back to `<scheme>://STORAGE_ENDPOINT/STORAGE_BUCKET`) |
+| `KAFKA_BROKERS` | `localhost:9092`, comma-separated |
+| `KAFKA_LISTING_TOPIC` | `listing.events` |
+| `KAFKA_IDENTITY_TOPIC` | `identity.events` |
+| `KAFKA_IDENTITY_GROUP` | `listing.identity` |
+| `KAFKA_ERASURE_GROUP` | `listing.erasure` |
+| `OUTBOX_POLL_INTERVAL` | `1s` (Go duration) |
+| `OUTBOX_BATCH_SIZE` | `100` |
+| `OUTBOX_CLAIM_LOCK_SECONDS` | `60` |
+| `OUTBOX_MAX_ATTEMPTS` | `10` |
+| `RESERVATION_TTL` | `15m` (Go duration): how long an uncommitted (`active`) reservation holds stock before the sweeper restores it |
+| `RESERVATION_SWEEP_INTERVAL` | `1m` (Go duration): sweeper period |
+| `UPSTREAM_AUDIT_ADDR` | empty: `audit` gRPC address. Admin listing update/delete are audited (`listing.admin_update` / `listing.admin_delete`) before applying and fail closed with `Unavailable` when audit is unset or down; owner writes are never audited |
+| `UPSTREAM_CALL_TIMEOUT_SECONDS` | `2`: per-call audit timeout, single attempt |
+| `UPSTREAM_AI_ADDR` | empty: ai gRPC address for listing auto-screening (`ScreenListing`, service principal `ai.classify`). Empty fails safe: no verdict, never ALLOW |
+| `UPSTREAM_PROMOTION_ADDR` | required: `promotion` gRPC address; `SubscriptionService.GetEntitlements` (service principal) supplies the seller plan limits `max_listings` / `featured_listings` (`-1` = unlimited). Malformed limits or a call over 2 s fail closed with `Unavailable` |
+| `UPSTREAM_AI_TIMEOUT_SECONDS` | `2`: per-call screen timeout, single attempt, capped by the inbound deadline |
+| `SCREEN_TERMS_FILE` | empty: embedded prohibited-terms list. When set, the file (one term per line, `#` comments) replaces it; a missing file stops start-up. Matching ignores case and diacritics |
+| `OTEL_ENABLED` | `false` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty |
+| `OTEL_SERVICE_NAME` | `listing` |
+
+`RESERVATION_TTL` and `RESERVATION_SWEEP_INTERVAL` never fail boot: a missing, unparsable or non-positive value falls
+back to the default with a WARN naming the variable. The sweeper logs `reservation sweeper started` with the effective
+`reservation_ttl` and `sweep_interval` (e.g. `15m0s`, `1m0s`).
+
+## Run locally
+
+Full stack (from the repo root; `compose.yaml` includes `infra/compose` for Postgres and Redpanda plus `infra/compose/services.yaml`):
+
+```
+docker compose up -d --build listing
+```
+
+This builds the image, runs `listing-migrate`, and starts `listing` with `KAFKA_BROKERS=redpanda:9092`. The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/catalog/listing` and needs `packages/go/gen`, so run `make proto` first. There is no `--profile jobs` component.
+
+Standalone, from the repository root (`make` does not load the file, export its variables first):
+
+```
+cp contexts/catalog/listing/.env.example contexts/catalog/listing/.env
+docker compose up -d postgres redpanda   # listing_db
+make migrate UNIT=contexts/catalog/listing    # go run ./cmd/server migrate up, against DATABASE_URL
+make run UNIT=contexts/catalog/listing        # go run ./cmd/server (set KAFKA_BROKERS to a reachable broker)
+```
+
+Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda exposes host port 19092).
+
+## Build, test and lint
+
+| Command | What it does |
+|---|---|
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
+| `make test UNIT=contexts/catalog/listing` | `go test -race ./...` |
+| `make check-env UNIT=contexts/catalog/listing` | `.env.example` drift gate |
+| `make check UNIT=contexts/catalog/listing` | merge gate: `go vet`, `make lint UNIT=contexts/catalog/listing` (`packages/go/.golangci.yml`), `make test UNIT=contexts/catalog/listing`, `check-env` |
+
+`make check UNIT=contexts/catalog/listing` is the declared gate; run it before a PR.
+
+## Spec and verification
+
+- `FEATURES.yaml` (repo root): 355 features, 33 `automated`, 2 `planned`, 320 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`). For example `listing.create`, `listing.edit`, `listing.delete`, `listing.shop-display-name` are `automated`; `listing.stock-reservation` and `listing.event-durability` are `not-testable` (no e2e).
+- E2E coverage lives in `e2e`: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
+- Behaviour changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
+
+## Gotchas
+
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
+- Postgres and Kafka are required; the service does not start without them.
+- `ListingChanged` carries the full listing; `ListingStockChanged` is the only other event emitted.
+
+## Known gaps
+
+- The three fine-grained listing events (`ListingBaseInfoChanged`, `ListingPricingChanged`, `ListingStatusChanged`) are defined in the proto but never emitted.
+- No service-to-service authentication beyond trusting `x-principal-*` metadata: a caller that reaches port 50051 directly can forge a service principal (ADR-0010 adds only an interim NetworkPolicy).
+- `listing.stock-reservation` and `listing.event-durability` have no e2e coverage.
+
+## Links
+
+- Root rules: `../../../AGENTS.md`
+- ADRs (`../../../docs/adr/`): 0001 proto distribution, 0002 async broker / outbox, 0003 auth model, 0004 observability, 0005 search read model (CQRS), 0007 durable saga, 0008 inventory reservation, 0010 service zero-trust

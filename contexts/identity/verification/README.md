@@ -1,0 +1,160 @@
+# verification
+
+Seller/user KYC verification service (Go, gRPC), built on `packages/go` in the root module (ADR-0016, ADR-0023). Bounded context: **verification**. It
+owns the `verification_db` database (database-per-service) and the
+`platform.verification.v1.VerificationService` gRPC API on port **50064**: users submit a
+document *reference*, an admin approves or rejects it, and anyone authorized can read the
+resulting status and verified-badge flag.
+
+Status: deployed in the root compose stack. Only an opaque `doc_ref` string (storage key) is
+stored, never real document bytes. The service always uses Postgres; there is no memory mode.
+
+Layout: `cmd/server` (config load, `migrate up` subcommand) -> `internal/app` (wiring: logx, otelx, healthx, mockdata, postgres, auditx, grpcx, lifecycle) -> `internal/rpc` -> `internal/verification` -> `internal/store`; `internal/upstream` adapts `audit` to `auditx.Writer`.
+
+## Contract
+
+Served: `platform.verification.v1.VerificationService` (contract in `contracts/platform/verification/v1/`).
+Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-type`,
+`x-principal-scopes`, ADR-0003); the service does no JWT handling. The caller is
+`gateway` (`UPSTREAM_VERIFICATION_ADDR`, default `verification:50064`).
+
+| RPC | Request -> response | Authorization | Errors |
+|---|---|---|---|
+| `SubmitKyc` | `doc_type`, `doc_ref`, `additional_doc_refs` (1..3 keys from `CreateKycUploadUrl`) -> `id`, `status` (`PENDING`) | USER principal. Owner is the principal id, never the body. Each key must be the caller's unused grant with an uploaded object matching its type and size; earlier submissions get `superseded_at`. | `Unauthenticated` (none/anonymous), `PermissionDenied` (service principal), `InvalidArgument` (blank `doc_type`/`doc_ref`, more than 3 docs, unknown/foreign/used key), `FailedPrecondition` (expired grant, object missing or mismatching) |
+| `GetVerificationStatus` | `user_id` -> `status`, `badge`, `reject_reason_code` | Empty or own `user_id`: USER principal only. Any other `user_id`: `admin` scope, or a service principal with `verification.read` (no `reject_reason_code`). | `Unauthenticated`, `PermissionDenied` |
+| `CreateKycUploadUrl` | `content_type`, `size_bytes` -> presigned PUT `upload_url`, `doc_ref` | USER principal; at most 3 open grants | `Unauthenticated`, `PermissionDenied`, `InvalidArgument`, `ResourceExhausted` |
+| `ListKycSubmissions` | `status`, cursor, page size -> submissions (oldest first) | `admin` scope | `PermissionDenied`, `InvalidArgument` |
+| `GetKycDocumentUrl` | `submission_id`, `index` -> presigned GET (5 min) | `admin` scope; audited before the URL is issued | `PermissionDenied`, `NotFound`, `InvalidArgument`, `Unavailable` |
+| `GetPublicBadges` | 1..50 `user_ids` -> badges | Any caller, including anonymous | `InvalidArgument` |
+| `ReviewKyc` | `id`, `decision`, `reason_code` -> `status` | `admin` scope, and a reviewer cannot review their own submission. | `Unauthenticated`, `PermissionDenied` (missing scope / own submission), `InvalidArgument` (empty id, bad decision, `reason_code` missing on reject or set on approve), `NotFound`, `FailedPrecondition` (already reviewed) |
+
+Behavior notes:
+
+- `decision` accepts (case-insensitive) `approve|approved|verify|verified` -> `VERIFIED` and
+  `reject|rejected|deny|denied` -> `REJECTED`.
+- A review is final: only a `PENDING` submission can be updated (guarded in the SQL `UPDATE`).
+- `badge` is `status == VERIFIED`. A user with no submission is reported as `NOT_SUBMITTED`, no badge.
+- `reason_code` is lower_snake_case, at most 64 characters, required on reject and empty on approve.
+- Upload grants: `image/jpeg`, `image/png` or `application/pdf`, 1..5242880 bytes, valid 15 minutes.
+- Status is that of the user's latest submission (by `created_at`).
+- gRPC health (`grpc.health.v1`) is always enabled: the overall status is readiness (follows the database), the `liveness` service does not depend on the database. Server reflection is off unless `GRPC_REFLECTION_ENABLED=true` in a local or test `ENV`.
+
+Consumes: `audit` (`WriteAuditEvent`, service principal `service-verification` with scope
+`audit.write`, single attempt bounded to 2 s by `auditx.Gate`).
+
+`ReviewKyc` writes a `kyc.review` audit event (target `kyc_submission`, metadata `decision` and
+`user_id`) after validation and before the decision is applied. It fails closed: any audit error,
+returns `Unavailable` ("audit trail unavailable") and leaves the submission `PENDING`. `UPSTREAM_AUDIT_ADDR` is required in every ENV: boot fails without it.
+Submit and status do not depend on `audit`.
+
+## Events
+
+Consumes `identity.events` (group `verification.identity`): `UserErased` deletes the user's
+KYC objects first, then their submissions, documents and upload grants in one transaction. A
+storage outage returns a retryable error; a malformed event is permanent. Dead letters go to
+`identity.events.verification.dlq`. Other event types are ignored. Publishes nothing.
+
+A retention sweeper runs hourly: documents of a `REJECTED` submission 90 days after review, and of
+a superseded submission 90 days after `superseded_at`, are deleted from storage first and then marked
+`deleted_at`; a failed object delete is retried on the next run. The same tick also sweeps abandoned upload grants: rows with `used_at IS NULL` and `expires_at` more than 1 hour in the past (`abandonedMargin`) are listed in key-ordered batches, the object is deleted first (an absent object counts as deleted), then the row, only while `used_at IS NULL`, so a submission racing the sweep keeps its grant. A failed object delete keeps the row for the next tick and never stops the batch.
+
+## Data
+
+Database `verification_db` (role `verification_svc`), table `kyc_submissions`:
+`id`, `user_id`, `doc_type`, `doc_ref`, `status` (`PENDING|VERIFIED|REJECTED`, CHECK),
+`reviewed_at`, `created_at`, `reason_code`, `superseded_at`; plus `kyc_upload_grants` and
+`kyc_documents`. A user may have many submissions. Index
+`idx_kyc_submissions_user_id (user_id, created_at DESC)` serves the latest-submission lookup.
+
+One initial migration: `internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate). In compose
+it runs via the one-shot `verification-migrate` job, which the service depends on.
+The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and exits. `app.Run` never migrates.
+
+## Configuration
+
+`internal/config.Settings` is composed of the `packages/go` config groups (`Runtime`, `GRPC`, `Postgres`, `OTel`, `MockData`) plus `UPSTREAM_AUDIT_ADDR`, loaded with `sdkconfig.Load`. `.env.example` lists these variables.
+
+| Var | Default | Meaning |
+|---|---|---|
+| `ENV` | none | Required. `local`, `test`, `staging` or `prod`; strict environments refuse unsafe options |
+| `LOG_LEVEL` | `info` | Log level |
+| `LOG_JSON` | `true` | JSON log output |
+| `GRPC_HOST` | `0.0.0.0` | gRPC bind host |
+| `GRPC_PORT` | none | Required. gRPC listen port (`50064` in compose and the chart) |
+| `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; only allowed when `ENV` is local or test |
+| `SHUTDOWN_GRACE` | `10s` | Time running calls get to finish; the workers and the closers get up to 2 s each after it. |
+| `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between NOT_SERVING and stop |
+| `DATABASE_URL` | none | Required. Postgres DSN; an unreachable database fails boot |
+| `DB_MAX_CONNS` | `10` | Postgres pool size |
+| `UPSTREAM_AUDIT_ADDR` | none | Required. `audit` gRPC address |
+| `MOCK_DATA` | empty | Mock-data adapters; the service has none, so any value fails boot (refused in strict ENV) |
+| `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | none | Required. MinIO bucket holding KYC documents |
+| `STORAGE_REGION`, `STORAGE_USE_SSL` | `us-east-1`, `false` | Storage region and TLS |
+| `STORAGE_PUBLIC_ENDPOINT` | empty (= `STORAGE_ENDPOINT`) | Host the presigned upload and download URLs are signed for, reachable from the browser |
+| `KAFKA_BROKERS` | none | Kafka brokers (`Kafka` group of `packages/go`) |
+| `KAFKA_IDENTITY_TOPIC` | `identity.events` | UserErased source topic |
+| `KAFKA_IDENTITY_DLQ_TOPIC` | `identity.events.verification.dlq` | Dead-letter topic |
+| `KAFKA_IDENTITY_GROUP` | `verification.identity` | Consumer group |
+| `OTEL_ENABLED` | `false` | Enable OpenTelemetry export |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `localhost:4317` | OTLP endpoint |
+| `OTEL_SERVICE_NAME` | `verification` | OTel service name |
+
+## Run locally
+
+Root compose (from the repo root):
+
+```bash
+docker compose up verification
+```
+
+This starts Postgres, runs `verification-migrate`, then `verification` on
+`:50064`. It is not a `jobs`-profile service.
+
+Standalone (needs a migrated Postgres, e.g. the compose one):
+
+```bash
+make proto   # writes packages/go/gen; once, and after a proto change
+make migrate UNIT=contexts/identity/verification   # needs DATABASE_URL
+make run UNIT=contexts/identity/verification     # go run ./cmd/server
+```
+
+## Build, test, lint
+
+| Command | Does |
+|---|---|
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
+| `make build UNIT=contexts/identity/verification` | `go build ./...` |
+| `make check UNIT=contexts/identity/verification` | Local gate from the root `Makefile` (vet, lint, tests, `.env.example` check) |
+| `make test UNIT=contexts/identity/verification` | `go test ./...` (store and app tests use Docker Postgres via testkit) |
+| `make tidy` | `go mod tidy` in the root module |
+
+Lint config comes from `packages/go/.golangci.yml`.
+
+## Spec and verification
+
+- `FEATURES.yaml` (repo root) has 126 features: 15 `automated` (self-approval, approval, rejection, KYC documents and audit
+  scenarios) and 111 `not-testable` unit-level entries.
+- E2E coverage: `e2e/tests/e2e/features/services/verification_access.feature` and
+  `services/verification_kyc_audit.feature`.
+  Verify with `make -C e2e features-check`, and for a change
+  `make -C e2e spec-check CHANGE=<id>`.
+- Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
+
+## Gotchas
+
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
+- Without gateway-forwarded principal metadata every RPC returns `Unauthenticated`.
+
+## Known gaps
+
+- Principal metadata is trusted as-is, so the service must only be reachable from the gateway
+  (network-level zero trust, ADR-0010).
+
+## Links
+
+- Root rules: [`../../../AGENTS.md`](../../../AGENTS.md)
+- ADRs: [`0003-auth-model`](../../../docs/adr/0003-auth-model.md),
+  [`0010-service-zero-trust`](../../../docs/adr/0010-service-zero-trust.md),
+  [`0001-proto-distribution`](../../../docs/adr/0001-proto-distribution.md)

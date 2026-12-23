@@ -7,7 +7,7 @@ Defines which events notify a buyer (chat replies, shipments, price drops), how 
 
 ### Requirement: Chat message events are written through an outbox
 
-`team-chat` SHALL write the message-sent event (with its recipient) to an outbox table in the
+`chat` SHALL write the message-sent event (with its recipient) to an outbox table in the
 same database transaction as the message, and a relayer SHALL publish it to `chat.events`
 keyed by thread id, preserving creation order within a claimed batch. A message that is
 stored SHALL eventually produce its event even if Kafka was unavailable when it was sent;
@@ -26,28 +26,28 @@ a message that fails to store SHALL produce no event.
 
 ### Requirement: Notification consumers keep their state across restarts
 
-`team-notification` SHALL record processed event ids (per consumer) and the listing
+`notification` SHALL record processed event ids (per consumer) and the listing
 consumer's last-seen price and stock in its own Postgres database, so that a restart or
 redeploy neither re-notifies a redelivered event nor loses the baseline needed to detect a
 price drop or a restock.
 
 #### Scenario: A redelivered event after a restart notifies once
 
-- **WHEN** team-notification restarts after creating a notification but before committing
+- **WHEN** `notification` restarts after creating a notification but before committing
   the Kafka offset, and the event is redelivered
 - **THEN** no second notification is created
 
 #### Scenario: A price drop after a restart is still detected
 
-- **WHEN** a listing was seen at 2,000,000, team-notification restarts, and the price drops
+- **WHEN** a listing was seen at 2,000,000, `notification` restarts, and the price drops
   to 500,000
 - **THEN** subscribed buyers receive the price-drop notification
 
 ### Requirement: Chat notifications name the sender
 
 A chat notification SHALL name the sender: the shop display name when the sender is the
-thread's seller (from team-domain storefronts), otherwise the user's display name from
-team-identity. When the lookup fails or returns nothing, the title SHALL fall back to a
+thread's seller (from `listing` storefronts), otherwise the user's display name from
+`identity`. When the lookup fails or returns nothing, the title SHALL fall back to a
 neutral label and the notification SHALL still be created.
 
 #### Scenario: A seller reply names the shop
@@ -62,7 +62,7 @@ neutral label and the notification SHALL still be created.
 
 ### Requirement: A chat message notifies the other participant
 
-When a message is sent in a chat thread, `team-notification` SHALL create one
+When a message is sent in a chat thread, `notification` SHALL create one
 `NOTIFICATION_TYPE_CHAT` notification for the thread participant who did not send it,
 linking to that thread (`/chat/<thread_id>`), with the sender's display label as the title
 and the start of the message as the body. The sender SHALL NOT be notified of their own
@@ -80,14 +80,14 @@ notification preferences.
 
 - **WHEN** the buyer has disabled `NOTIFICATION_TYPE_CHAT` and the seller replies
 - **THEN** no chat notification is created for the buyer
-- **VERIFIED BY**: `team-notification/internal/events/chat_test.go` `TestChat_DisabledPreferenceSkips`, `team-notification/internal/store/store_pg_test.go` `TestPrefsRoundtripAndIsolation`
+- **VERIFIED BY**: `contexts/messaging/notification/internal/events/chat_test.go` `TestChat_DisabledPreferenceSkips`, `contexts/messaging/notification/internal/store/store_pg_test.go` `TestPrefsRoundtripAndIsolation`
 
 ### Requirement: Shipping an order notifies the buyer
 
-When a seller creates a shipment for an order, `team-order` SHALL write an `OrderShipped`
+When a seller creates a shipment for an order, `order` SHALL write an `OrderShipped`
 event (order id, buyer id, seller id, carrier, tracking number, shipped_at) to its outbox in
 the same transaction as the shipment, relayed to `order.events` keyed by order id.
-`team-notification` SHALL consume it and create one `NOTIFICATION_TYPE_ORDER` notification
+`notification` SHALL consume it and create one `NOTIFICATION_TYPE_ORDER` notification
 for the buyer, linking to `/account/orders/<order_id>` and naming the carrier and tracking
 number. A redelivered event SHALL NOT create a second notification, and the notification
 SHALL be skipped when the buyer has disabled `NOTIFICATION_TYPE_ORDER`. Existing consumers of
@@ -107,5 +107,5 @@ SHALL be skipped when the buyer has disabled `NOTIFICATION_TYPE_ORDER`. Existing
 #### Scenario: Order analytics ignores the new event
 
 - **WHEN** an `OrderShipped` event is published to `order.events`
-- **THEN** team-analytics' order-facts consumer skips it and its offset advances
-- **VERIFIED BY**: `team-analytics/internal/events/order_test.go` `TestOrderFactsSkipsOrderShipped`
+- **THEN** `analytics`' order-facts consumer skips it and its offset advances
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/events/order_test.go` `TestOrderFactsSkipsOrderShipped`

@@ -1,0 +1,121 @@
+# Context map
+
+The marketplace has ten bounded contexts. A context is one language and one data boundary; it can hold more than one
+deployable unit. Decision and the rule for creating or merging a service: [ADR-0020](../adr/0020-bounded-contexts-and-service-boundaries.md).
+
+[`units.yaml`](../../units.yaml) at the repository root is the machine-readable form: the directory, runtime name, port,
+database, cluster kind, risk tags, subdomain kind and (from its target path) context of every unit, the allowed
+synchronous calls with the setting that carries each address, and the unit that owns a spec. It wins where this page
+differs. Tools read it through `tools/asdlc/units.py`. `tools/asdlc/repo_doctor.py` checks it:
+
+- fails when a directory is not in the map, when a unit of the map has no directory, or when a `FEATURES.yaml` lies
+  outside the units;
+- fails when the port, database, image or cluster kind of a unit differs from compose, `postgres-init` or `gitops`;
+- fails when `infra/compose/services.yaml` gives a unit the address of another unit and the call is not declared, or
+  sets an `UPSTREAM_*_ADDR` that names no unit;
+- fails when `ai` code reads an `*_ADDR` setting that no declared `ai` call names (a bind address such as
+  `:9464` is ignored), or when the default of an `*_ADDR` or `*_URL` setting names a unit it has no declared call to;
+- warns when a declared call is used neither by compose nor by the caller's code.
+
+It reads compose and names, not call sites. An address in a GitOps manifest, or one hard-coded in a Go service, is not
+seen.
+
+## Contexts
+
+| Context | Units (subdomain kind) | Data owned |
+|---|---|---|
+| Identity & Trust | `identity` (generic), `verification` (supporting) | `identity_db`: users, sessions, consents, addresses, login history, handoff codes. `verification_db`: KYC submissions, documents and upload grants, plus the encrypted KYC bucket |
+| Catalog & Discovery | `listing`, `search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
+| Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
+| Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
+| Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
+| Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
+| Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
+| AI | `ai`, `eval`, `modelserve`, `langfuse-setup`, `finetune`, `recsys`, `featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
+| Analytics | `analytics`, `forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
+| Audit | `audit` (generic) | `audit_db`: audit events |
+
+Outside the contexts: `gateway` (edge), the three apps in `apps/` (delivery), and `contracts`,
+`gitops`, `e2e`, `packages/web` (shared contract and tooling).
+
+No service call or event connects Engagement with Messaging, or Analytics with AI, so they are separate contexts. Analytics
+and AI are still linked by a batch file export: `featurestore` reads the Parquet files that `analytics` writes to the
+shared `analytics_data` volume and builds the datasets `recsys` trains on.
+
+## Synchronous calls
+
+| Caller | Callee and use |
+|---|---|
+| order | domain (listing, bundle, stock), identity (address), promotion (voucher and flash-sale holds), audit |
+| promotion | domain (listing), order (completed order), payment (seller fee), audit |
+| domain | promotion (seller entitlements), ai (listing screening), audit |
+| payment | order (order), verification (KYC gate on payouts), audit |
+| identity | order and payment (open obligations before account deletion), audit |
+| engagement | order (order, return request), audit |
+| notification | domain (storefront names), identity (profile names) |
+| chat | domain (listing owner) |
+| verification | audit |
+| search | ai (tag classification in the indexer), modelserve (embeddings, reranking) |
+| eval | identity (consent) |
+| ai | domain (listing), search (listings, stock), modelserve (embeddings), eval (run history, from an offline script) |
+| langfuse | gateway and ai (offline experiments) |
+
+The gateway calls every service, the web apps call only the gateway, and `e2e` calls the web apps and the gateway.
+
+The root compose does not set the address for search to modelserve, ai to eval, or the langfuse experiments; those calls
+run only where the setting is supplied.
+
+Two facts follow:
+
+- The 27 calls that services make to each other while serving users or consuming events all cross a context
+  boundary. Merging services inside a context would remove none of them.
+- Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
+  share one availability: if one is down, the flows that call it stop. The declared list keeps the cycle from growing.
+  Reducing it needs its own design.
+
+## Events
+
+| Topic | Producer | Consumers |
+|---|---|---|
+| `listing.events` | domain | search, engagement, notification, analytics, ai (listing indexer) |
+| `order.events` | order | payment, notification, referral, search, analytics |
+| `payment.events` | payment | order |
+| `engagement.events` | engagement | order, search, analytics |
+| `referral.events` | referral | promotion |
+| `chat.events` | chat | notification |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, domain, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: domain. `SessionRevoked`: gateway |
+| `analytics.events` | gateway | analytics, recsys (nearline) |
+| `promotion.events` | promotion | none |
+
+One side is missing for these event types:
+
+- `UserRoleGranted` and `ReferralRewardReleased` are published and have no consumer.
+- `ListingBaseInfoChanged` and `ListingPricingChanged` (search) and `ListingStatusChanged` (search, engagement) are
+  handled and have no producer.
+
+## Relationships
+
+| Upstream | Downstream | Type |
+|---|---|---|
+| Identity & Trust | all | Published language (`identity.events`) and open host service. Mutual with Ordering and Payment through the obligations check |
+| Catalog & Discovery | Ordering | Customer/supplier: Ordering drives stock reserve, commit and release |
+| Promotion & Growth | Ordering | Partnership: holds are part of the checkout saga, and promotion reads orders back |
+| Ordering | Payment | Partnership through events in both directions; payment also reads orders |
+| Promotion & Growth | Catalog & Discovery | Customer/supplier for entitlements; mutual, because promotion reads listings |
+| Payment | Promotion & Growth | Customer/supplier for seller fees |
+| Identity & Trust (KYC) | Payment | Customer/supplier: payout gate |
+| Ordering, Community | Catalog & Discovery (search) | Conformist read model fed by events |
+| Catalog & Discovery, Ordering | Messaging | Conformist consumer |
+| Ordering | Community | Customer/supplier; `DisputeResolved` flows back |
+| AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
+| Audit | order, promotion, domain, payment, identity, engagement, verification | Open host service; the caller fails closed |
+| all | Analytics | Conformist consumer |
+| Analytics | AI | Customer/supplier through the Parquet export that `featurestore` reads |
+
+## Known weak spots
+
+- `engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
+- `promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
+- `verification` has no direct call to or from `identity`; the grouping is by language.
+- Share links live in `referral` ([ADR-0022](../adr/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.
+- `chat.proto` carries both buyer-seller chat and AI token streaming, which the gateway routes to `ai`.

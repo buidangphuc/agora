@@ -1,7 +1,7 @@
 # order-read-access Specification
 
 ## Purpose
-Requires `team-order`'s saga view and its force-fail helper to describe what actually happened to an order, built from
+Requires `order`'s saga view and its force-fail helper to describe what actually happened to an order, built from
 persisted order, reservation and payment facts instead of a simulated story.
 
 ## Requirements
@@ -22,7 +22,7 @@ neutral "order cancelled". Access stays buyer-or-admin.
 - **WHEN** the buyer reads the saga view of their `Pending` order
 - **THEN** the created and reserved steps are `SUCCESS`, the payment and confirmation steps are `PENDING`, and
   `is_compensated` is false
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
 
 #### Scenario: A paid order's saga view shows the payment time
 
@@ -33,13 +33,13 @@ neutral "order cancelled". Access stays buyer-or-admin.
 
 - **WHEN** the buyer reads the saga view of their `Pending` order after cancelling it
 - **THEN** the payment step is `SKIPPED`, the compensation step is `COMPENSATED`, and `is_compensated` is true
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledAllReleased`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledAllReleased`
 
 #### Scenario: A cancelled order awaiting a stock release shows compensation pending
 
-- **WHEN** the buyer reads the saga view of an order cancelled while `team-domain` was stopped, before it is started again
+- **WHEN** the buyer reads the saga view of an order cancelled while `listing` was stopped, before it is started again
 - **THEN** the compensation step is `PENDING` and `is_compensated` is false
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledWithParkedRelease`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledWithParkedRelease`
 
 ### Requirement: ForceFailSaga validates its step and reports what it did
 
@@ -56,7 +56,7 @@ view SHALL be the persisted one. An order that cannot be cancelled SHALL fail wi
 
 - **WHEN** the admin calls `ForceFailSaga` with `fail_step` "banana" on a buyer's `Pending` order
 - **THEN** the call fails with `invalid_argument` and the order is still `Pending` with its stock still held
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestForceFailSaga_UnknownStepRejectedBeforeAnyWrite`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_UnknownStepRejectedBeforeAnyWrite`
 
 #### Scenario: A clean force-fail reports success
 
@@ -66,27 +66,27 @@ view SHALL be the persisted one. An order that cannot be cancelled SHALL fail wi
 
 #### Scenario: A force-fail with a parked release reports failure
 
-- **WHEN** the admin calls `ForceFailSaga` on a buyer's `Pending` order while `team-domain` is stopped
+- **WHEN** the admin calls `ForceFailSaga` on a buyer's `Pending` order while `listing` is stopped
 - **THEN** `success` is false, the message says the stock release is pending retry, and the order is `Cancelled`
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ParkedReleaseReportsFailure`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ParkedReleaseReportsFailure`
 
 #### Scenario: Force-failing a shipped order is refused
 
 - **WHEN** the admin calls `ForceFailSaga` on a buyer's `Shipped` order
 - **THEN** the call fails with `failed_precondition` and the order is still `Shipped`
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ShippedOrderRefused`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ShippedOrderRefused`
 
 #### Scenario: An admin token without order.admin cannot force-fail
 
 - **WHEN** a caller whose token carries the `admin` scope but not `order.admin` calls `ForceFailSaga` on a buyer's
   `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending` with its stock still held
-- **VERIFIED BY**: `team-order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
 
 ### Requirement: Admin overrides on order RPCs require order.admin
 
 Wherever an order RPC lets an admin act on an order that is not theirs (`GetOrder`, `GetSagaState`, `UpdateOrderStatus`,
-`CreateShipment`, the return-request RPCs), team-order SHALL recognise the admin by the `order.admin` scope only. The
+`CreateShipment`, the return-request RPCs), `order` SHALL recognise the admin by the `order.admin` scope only. The
 bare `admin` scope SHALL NOT open an order. The order's own buyer or seller keeps their access, and a SERVICE principal
 holding `order.read` keeps `GetOrder`.
 
@@ -94,7 +94,7 @@ holding `order.read` keeps `GetOrder`.
 
 - **WHEN** a caller whose token carries `admin` but not `order.admin` calls `GetSagaState` on a buyer's order
 - **THEN** the call fails with `permission_denied`
-- **VERIFIED BY**: `team-order/internal/rpc/order_admin_scope_test.go` `TestBareAdminDoesNotOpenOrders`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_scope_test.go` `TestBareAdminDoesNotOpenOrders`
 
 #### Scenario: The admin can still read another user's saga
 
@@ -105,7 +105,7 @@ holding `order.read` keeps `GetOrder`.
 
 - **WHEN** buyer B calls `ForceFailSaga` on buyer A's `Pending` order
 - **THEN** the gateway answers 403 and A's order is still `Pending`
-- **VERIFIED BY**: `team-order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
 
 ### Requirement: Shipment tracking is readable only by the order's parties
 
@@ -115,30 +115,30 @@ holding `order.read` keeps `GetOrder`.
 - **GIVEN** an order of buyer B and seller S with a shipment and two checkpoints
 - **WHEN** B calls `GetShipmentTracking` by `order_id`, and S calls it by `tracking_code`
 - **THEN** both receive the shipment with its two checkpoints
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingBuyerAndSellerAllowed`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingBuyerAndSellerAllowed`
 
 #### Scenario: A service with order.read and an admin may read it
 - **WHEN** a service principal with scope `order.read`, and an admin principal, call `GetShipmentTracking` by `shipment_id`
 - **THEN** both receive the shipment
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingServiceAndAdminAllowed`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingServiceAndAdminAllowed`
 
 #### Scenario: A stranger gets nothing by any lookup key
 - **GIVEN** an order of buyer B with a shipment
 - **WHEN** user X, who is neither its buyer nor its seller, calls `GetShipmentTracking` by `order_id`, by `shipment_id` and by `tracking_code`
 - **THEN** each call fails `PermissionDenied` and the response carries no carrier, location or description
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingStrangerPermissionDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingStrangerPermissionDenied`
 
 #### Scenario: A service without order.read is denied
 - **WHEN** a service principal with no `order.read` scope calls `GetShipmentTracking`
 - **THEN** the call fails `PermissionDenied`
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingServiceWithoutScopeDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingServiceWithoutScopeDenied`
 
 #### Scenario: An anonymous caller is unauthenticated
 - **WHEN** a caller with no principal, and a caller with principal id `anonymous`, call `GetShipmentTracking` with a valid tracking code
 - **THEN** both fail `Unauthenticated`
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`
 
 #### Scenario: An empty request or an unknown shipment is rejected
 - **WHEN** an authenticated user calls `GetShipmentTracking` with no key, and then with an unknown `tracking_code`
 - **THEN** the first fails `InvalidArgument` and the second `NotFound`
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingInvalidAndUnknown`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingInvalidAndUnknown`

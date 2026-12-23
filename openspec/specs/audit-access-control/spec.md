@@ -16,4 +16,4 @@ service without the scope SHALL receive `permission_denied`. No event SHALL be s
 
 - **WHEN** a logged-in seller calls `WriteAuditEvent` through the gateway for a fresh target type
 - **THEN** the call fails and the seeded admin's `QueryAuditLog` for that target type returns no events
-- **VERIFIED BY**: `team-gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`
+- **VERIFIED BY**: `edge/gateway/internal/edge/unrouted_test.go` `TestInternalRPCsAreNotRoutedAtTheEdge`

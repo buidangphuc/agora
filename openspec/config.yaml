@@ -2,38 +2,54 @@ schema: spec-driven
 
 # Shown to AI when creating/applying artifacts. Keep changes inside these rails.
 context: |
-  AI-first marketplace (Shopee-like) as a POLYREPO. One `platform-core` holds the
-  contract + infra + rules; each `team-*` sibling holds exactly one service.
+  AI-first marketplace (Shopee-like) in ONE git repository of independently built units, one
+  directory each ("repo" below means such a directory; units.yaml lists them all). `contracts` holds the
+  gRPC contract, `infra/` the compose stack and the cluster, `docs/adr` the decisions, `tools/` the process scripts.
 
-  Repos & bounded contexts (owner of a capability = where its FEATURES.yaml lives):
-    platform-core   — proto contract, docker infra, ADRs, seed tools
-    platform-e2e    — Python pytest-bdd + Playwright E2E platform (drives :3000 via gateway :8080)
-    team-gateway    — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
-    team-frontend   — Next.js 14 SSR :3000 (UI shell only; talks ONLY to the gateway)
-    team-identity   — auth (HS256 JWT, scopes), addresses :50053
-    team-domain     — listing write-model + stock holds, emits Kafka :50051
-    team-search     — OpenSearch CQRS read-model (SearchListings/Suggest) :50052
-    team-engagement — favorites, reviews, Q&A, disputes :50054
-    team-order      — cart, 4-step purchase saga, shipment, RMA :50055
-    team-payment    — mock payment, refund, seller wallet/payout :50056
-    team-chat       — buyer↔seller chat :50057
-    team-notification — in-app notifications :50058
-    team-ai         — FastAPI AI (RAG assistant, magic-listing, chat-copilot) :8000
-    platform-recsys — offline ALS recommendation trainer + candidate indexing
-    platform-modelserve — internal ML model serving router + TEI/vLLM runtimes :8100
+  Units (owner of a capability = where its FEATURES.yaml lives; bounded contexts and allowed
+  calls: units.yaml; full table with ports: AGENTS.md section 2):
+    contracts       — the gRPC contract (proto)
+    e2e    — Python pytest-bdd + Playwright E2E platform (drives the three apps via gateway :8080)
+    gateway         — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
+    apps/buyer      — Next.js 15 SSR buyer app :3000 (UI shell only; talks ONLY to the gateway)
+    apps/seller     — Next.js 15 seller app :3001 (same rule, own session)
+    apps/admin      — Next.js 15 admin app :3002 (same rule, own session)
+    packages/web    — shared frontend packages (tokens, ui, contract, gateway-server, session, checks) + app template
+    identity        — auth (issues RS256 JWT, serves JWKS :50063, scopes), addresses, consent, erasure :50053
+    listing         — listing write-model + stock holds, emits Kafka :50051
+    search          — OpenSearch CQRS read-model (SearchListings/Suggest) :50052
+    engagement      — favorites, reviews, Q&A, disputes :50054
+    order           — cart, 4-step purchase saga, shipment, RMA :50055
+    payment         — mock payment, refund, seller wallet/payout :50056
+    chat            — buyer↔seller chat :50057
+    notification    — in-app notifications :50058
+    analytics       — analytics warehouse + read-only query service, GA4 relay :50059
+    ai              — FastAPI + gRPC AI (RAG assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
+    promotion       — vouchers, flash sales, subscriptions, sponsored listings :50061
+    referral        — referral codes, rewards and share links :50062
+    verification    — seller/user KYC :50064
+    audit           — append-only audit trail :50066
+    eval            — LLM eval labeling, review items, buyer feedback :50067
+    recsys          — offline ALS recommendation trainer + candidate indexing, nearline worker
+    modelserve      — internal ML model serving router + TEI/vLLM runtimes :8100
+    featurestore    — batch job: warehouse exports to offline snapshot and Redis features
+    forecast        — nightly demand forecast batch job
+    finetune        — LLM fine-tune batch job
+    langfuse-setup  — Langfuse bootstrap and experiment CLI
 
-  Non-negotiable architecture rules (see platform-core/docs + ADRs):
+  Non-negotiable architecture rules (see docs/architecture + docs/adr):
     1. Frontend/BFF talks ONLY to the gateway; never call a service directly.
     2. Gateway routes+orchestrates, holds no business logic; verifies auth once,
        forwards x-principal-{id,type,scopes} downstream.
     3. Each service owns its DB; need another service's data -> call its gRPC.
     4. Contract is source of truth: a message/RPC is defined ONLY in
-       platform-core/packages/proto. Never hand-edit generated code.
-    5. State-change events -> Kafka `<domain>.events`; background jobs -> RabbitMQ.
+       contracts. Never hand-edit generated code.
+    5. Kafka is the only broker: state-change events -> `<domain>.events`; scheduled work is a
+       batch job or a ticker in the owning service.
 
   E2E contract (shift-left): every change that adds/alters a user-facing capability
   MUST update the owning repo's `<repo>/FEATURES.yaml` (schema:
-  platform-e2e/schemas/features.schema.json). Every spec `#### Scenario:` has one
+  e2e/schemas/features.schema.json). Every spec `#### Scenario:` has one
   FEATURES.yaml entry and is proven at the LOWEST level that can prove it:
   - e2e (`status: automated` + `covered_by`): only a running stack shows it. One main
     journey per capability, an effect that crosses services (event, saga, erasure,
@@ -43,7 +59,7 @@ context: |
     error mapping, input variations, store and consumer logic, one screen's states.
   A new e2e scenario states in its FEATURES `notes` what a lower test would miss. A change
   is archivable when every scenario has green evidence at its level
-  (`make -C platform-e2e spec-check CHANGE=<id>`).
+  (`make -C e2e spec-check CHANGE=<id>`).
 
 rules:
   proposal:
@@ -51,12 +67,12 @@ rules:
     - Include a "Non-goals" section.
     - "Include 'Non-functional requirements', 'Data classification' (public|internal|personal|sensitive-personal; PDPA VN Decree 13/2023, OWASP ASVS 4.0.3 V8) and 'Threat model' (STRIDE table: asset, threat, mitigation) sections. Use 'none' where N/A."
     - "If the change is a slice of an initiative, add a line `initiative: <id>`."
-    - Respect the 5 architecture rules above; flag any cross-service contract change to platform-core/proto.
+    - Respect the 5 architecture rules above; flag any cross-service contract change to contracts.
   design:
-    - "Frontend only (a change that touches fe-platform or a team-frontend* app and adds a screen or a client flow): use fe-platform/docs/design-template.md, its seven sections in order, 'N/A' where a section does not apply. Design explains HOW for confirmed requirements and adds no behaviour: a screenshot shows visible states and layout only, and unrequested focus, scroll, validation or unseen states are open questions, not constraints, tasks or tests."
-    - "Frontend only: state ownership is a table (Data / State, Owner, Type, Lifecycle / Invalidation) with one owner per state; the error matrix covers 400, 409, 5xx, timeout, double submit and a late result; every testable invariant (INV-n) names the test or task that checks it; hard constraints (HC-n) cite their ADR in fe-platform/docs/ADR. Follow the layers of ADR-0007 (page and actions orchestrate, *View.tsx renders from props, domain/ is pure, lib/ loads)."
+    - "Frontend only (a change that touches packages/web or an apps/* app and adds a screen or a client flow): use docs/frontend/design-template.md, its seven sections in order, 'N/A' where a section does not apply. Design explains HOW for confirmed requirements and adds no behaviour: a screenshot shows visible states and layout only, and unrequested focus, scroll, validation or unseen states are open questions, not constraints, tasks or tests."
+    - "Frontend only: state ownership is a table (Data / State, Owner, Type, Lifecycle / Invalidation) with one owner per state; the error matrix covers 400, 409, 5xx, timeout, double submit and a late result; every testable invariant (INV-n) names the test or task that checks it; hard constraints (HC-n) cite their ADR in docs/frontend/adr. Follow the layers of FE-0007 (page and actions orchestrate, *View.tsx renders from props, domain/ is pure, lib/ loads)."
   tasks:
-    - "Split into two parallel tracks - code (per repo) and e2e (platform-e2e)."
+    - "Split into two parallel tracks - code (per repo) and e2e (e2e)."
     - "Every scenario names its test level (unit, component, integration, e2e): the lowest one that can prove it. The e2e track updates the owning repo FEATURES.yaml for all of them and adds a .feature + steps + page objects only for the e2e ones."
   spec:
     - "Write requirements as testable '#### Scenario:' WHEN/THEN blocks (Gherkin-adjacent)."
@@ -68,4 +84,4 @@ operations:
       - Run the code and e2e tracks in parallel where the surfaces are disjoint.
   archive:
     guidance:
-      - "Before archiving, confirm 'make -C platform-e2e features-check' is green and every scenario of the change has green evidence at its level (automated e2e, or VERIFIED BY a lower test)."
+      - "Before archiving, confirm 'make -C e2e features-check' is green and every scenario of the change has green evidence at its level (automated e2e, or VERIFIED BY a lower test)."

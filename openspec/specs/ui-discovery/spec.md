@@ -1,7 +1,7 @@
 # ui-discovery Specification
 
 ## Purpose
-Defines the discovery routes of `team-frontend` (`/`, `/search`, `/vouchers`) and the shared components they
+Defines the discovery routes of `buyer` (`/`, `/search`, `/vouchers`) and the shared components they
 own (`ListingCard`, `ListingGrid`, `SearchBar`, `FilterSidebar`, `SortBar`, `CategoryBar`,
 `FlashSaleBlock`), following Ant Design Pro's List › Search List and List › Card List anatomies on the
 `ui-core-components` set.
@@ -27,13 +27,13 @@ Client code SHALL be limited to leaf islands (countdown, favorite, tracking, ass
 
 - **WHEN** the recommendations or recently-viewed query fails or returns no items
 - **THEN** that block is not rendered (no empty heading) and every other block still renders
-- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `RecommendationsRow hides when the recommendation call fails`
+- **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `RecommendationsRow hides when the recommendation call fails`
 
 #### Scenario: Feed failure shows a recovery action
 
 - **WHEN** the feed query fails
 - **THEN** an `Alert` of type error with a retry link to `/` is shown in the feed area instead of an empty grid
-- **VERIFIED BY**: `team-frontend/src/features/home/data.test.ts` `reports a failed feed, not an empty one, when the gateway call rejects`
+- **VERIFIED BY**: `apps/buyer/src/features/home/data.test.ts` `reports a failed feed, not an empty one, when the gateway call rejects`
 
 ### Requirement: Shared listing grid and card are the single product tile
 
@@ -55,7 +55,7 @@ both components SHALL remain backward compatible so other phases can keep using 
 
 - **WHEN** a listing has no image or the image fails to load
 - **THEN** a placeholder is shown inside the same 1:1 box
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Image.test.tsx` `the box is square before and after a failed load and the fallback shows`
 
 #### Scenario: Below-the-fold images are lazy
 
@@ -66,20 +66,20 @@ both components SHALL remain backward compatible so other phases can keep using 
 
 - **WHEN** `ListingGrid` receives an empty list with an `empty` message
 - **THEN** an `Empty` block shows that message and a suggestion to change keywords or filters
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `shows Empty with a clear-filters action on zero results`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `shows Empty with a clear-filters action on zero results`
 
 #### Scenario: Listing without reviews shows no rating or sold count
 
 - **WHEN** a `ListingCard` is rendered for a listing with no review aggregate
 - **THEN** no rating stars, no rating number and no sold count are rendered
-- **VERIFIED BY**: `team-frontend/src/features/listing/ListingCard.test.tsx` `renders no rating, no sold count and no fabricated promo without reviews`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ListingCard.test.tsx` `renders no rating, no sold count and no fabricated promo without reviews`
 
 #### Scenario: Card shows only the real price
 
 - **WHEN** a `ListingCard` is rendered for a listing priced 1,250,000, including one above 5,000,000 or with a
   brand keyword in its title
 - **THEN** exactly one price is shown, there is no strike-through price, no discount badge and no MALL badge
-- **VERIFIED BY**: `team-frontend/src/features/listing/ListingCard.test.tsx` `shows only the real price and never a MALL badge`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ListingCard.test.tsx` `shows only the real price and never a MALL badge`
 
 #### Scenario: Card layout works at 375px
 
@@ -111,7 +111,7 @@ and are offered.
 
 - **WHEN** `/search` and `/vouchers` are rendered
 - **THEN** the sort options include "Bán chạy" and no voucher card has a "Lưu mã" button
-- **VERIFIED BY**: `team-frontend/src/features/voucher/VouchersView.test.tsx` `has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage`
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage`
 
 ### Requirement: Discovery pages use the design scale and colour rules
 
@@ -121,44 +121,16 @@ badges. Service-hub tiles SHALL use neutral surfaces.
 
 #### Scenario: Token lint passes on discovery files
 
-- **WHEN** `scripts/check-tokens.mjs` runs on `src/app/page.tsx`, `src/app/search`, `src/app/vouchers` and
+- **WHEN** `fe-checks tokens` runs on `src/app/page.tsx`, `src/app/search`, `src/app/vouchers` and
   `src/features/{listing,search,home,voucher}`
 - **THEN** it reports no raw hex, `rgb()` or arbitrary values
-- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
+- **VERIFIED BY**: `apps/buyer/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`
 
 #### Scenario: Hub tiles are not rainbow
 
 - **WHEN** the eight service hubs are rendered
 - **THEN** every tile uses the same neutral surface and only the hub badge uses a badge colour
-- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `renders 8 neutral hub tiles with no rainbow colours or badges`
-
-### Requirement: Flash sale renders only real campaign data
-
-`FlashSaleSection` SHALL be a server component that renders its header and `ListingCard` tiles from real
-campaign data (`listings`, a real `endsAt`, and real per-item sold/stock if provided). It SHALL only ship client
-code for a `CountdownClock` that ticks every second, mounted only when a real `endsAt` is provided; the clock
-SHALL reserve a fixed width (tabular digits). It SHALL render a sold `Progress` only for items with real
-sold/stock figures, and SHALL render nothing when there are no listings or no campaign. Until a backend
-promotion source exists, the home page SHALL NOT mount it. On 375px the tiles scroll horizontally with snap;
-on desktop they form a 6-column grid.
-
-#### Scenario: Countdown ticks without layout shift
-
-- **WHEN** a real `endsAt` is passed and the countdown advances from 00:59:59 to 01:00:00
-- **THEN** the clock's bounding box width and height are unchanged
-- **VERIFIED BY**: Vitest `team-frontend/src/features/home/FlashSaleSection.test.tsx` › CountdownClock › ticks without changing its box. Not verifiable end to end: FlashSaleSection and CountdownClock are not mounted on any route until a promotion source exists.
-
-#### Scenario: No listings hides the section
-
-- **WHEN** `FlashSaleSection` receives an empty list
-- **THEN** it renders nothing
-- **VERIFIED BY**: Vitest `team-frontend/src/features/home/FlashSaleSection.test.tsx` › FlashSaleSection › renders nothing for an empty list. Not verifiable end to end: FlashSaleSection is not mounted on any route until a promotion source exists.
-
-#### Scenario: No campaign data means no fake countdown or sold bar
-
-- **WHEN** the home page is rendered and the gateway provides no flash-sale campaign
-- **THEN** no flash-sale heading, no countdown, no "% sold" bar and no discount badge are present
-- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `FlashSaleBlock renders nothing without a real campaign source`
+- **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `renders 8 neutral hub tiles with no rainbow colours or badges`
 
 ### Requirement: Category navigation is URL-driven
 
@@ -175,7 +147,7 @@ It SHALL render nothing when there are no categories.
 
 - **WHEN** `/search?category=c1` is rendered with `CategoryBar variant="pills"`
 - **THEN** the pill for `c1` has `aria-current="true"` and the "Tất cả" pill does not
-- **VERIFIED BY**: `team-frontend/src/features/listing/CategoryBar.test.tsx` `marks the selected pill and not 'Tất cả' with aria-current`
+- **VERIFIED BY**: `apps/buyer/src/features/listing/CategoryBar.test.tsx` `marks the selected pill and not 'Tất cả' with aria-current`
 
 ### Requirement: Search page follows the Search List anatomy with URL state
 
@@ -196,27 +168,27 @@ client JavaScript.
 
 - **WHEN** a buyer on `/search?q=ao&page=3` selects a rating filter
 - **THEN** the new URL has no `page` (or `page=1`) and shows the first page of the filtered results
-- **VERIFIED BY**: `team-frontend/src/features/search/domain/url.test.ts` `resets the page when a filter or sort changes`
+- **VERIFIED BY**: `apps/buyer/src/features/search/domain/url.test.ts` `resets the page when a filter or sort changes`
 
 #### Scenario: Active filters can be removed one by one
 
 - **WHEN** `/search?q=ao&category=c1&minRating=4` is rendered
 - **THEN** three closable `Tag`s are shown, and activating the category tag navigates to
   `/search?q=ao&minRating=4`
-- **VERIFIED BY**: `team-frontend/src/features/search/ActiveFilters.test.tsx` `removing the price chip drops minPrice and maxPrice and keeps the query`
+- **VERIFIED BY**: `apps/buyer/src/features/search/ActiveFilters.test.tsx` `removing the price chip drops minPrice and maxPrice and keeps the query`
 
 #### Scenario: Clear all filters
 
 - **WHEN** at least one filter is active and the buyer activates "Xóa tất cả bộ lọc"
 - **THEN** the URL becomes `/search` (keeping `q` only if present) and all tags disappear
-- **VERIFIED BY**: `team-frontend/src/features/search/domain/url.test.ts` `clears every filter but keeps the keyword`, `team-frontend/src/features/search/ActiveFilters.test.tsx` `removing another chip keeps minRating, and clear-all drops it`
+- **VERIFIED BY**: `apps/buyer/src/features/search/domain/url.test.ts` `clears every filter but keeps the keyword`, `apps/buyer/src/features/search/ActiveFilters.test.tsx` `removing another chip keeps minRating, and clear-all drops it`
 
 #### Scenario: Sort options match what the server honours
 
 - **WHEN** the `SortBar` is rendered
 - **THEN** it offers Liên quan, Mới nhất, Bán chạy, Giá thấp đến cao and Giá cao đến thấp, selecting "Bán chạy" navigates to a URL
   with `sort=best_selling`, and the active link has `aria-current="page"`
-- **VERIFIED BY**: `team-frontend/src/features/search/SortBar.test.tsx` `Sort options match what the server honours: Bán chạy is offered`, `team-frontend/src/features/search/SortBar.test.tsx` `the active Bán chạy is marked`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SortBar.test.tsx` `Sort options match what the server honours: Bán chạy is offered`, `apps/buyer/src/features/search/SortBar.test.tsx` `the active Bán chạy is marked`
 
 #### Scenario: Best-selling sort orders results by sold count
 
@@ -228,7 +200,7 @@ client JavaScript.
 
 - **WHEN** a buyer opens `/search?q=<keyword>&sort=top_rated`
 - **THEN** the page renders the relevance order with "Liên quan" marked `aria-current="page"` and no error
-- **VERIFIED BY**: `team-frontend/src/features/search/domain/url.test.ts` `An unknown sort value falls back to relevance`, `team-frontend/src/features/search/SortBar.test.tsx` `An unknown sort value falls back to relevance`
+- **VERIFIED BY**: `apps/buyer/src/features/search/domain/url.test.ts` `An unknown sort value falls back to relevance`, `apps/buyer/src/features/search/SortBar.test.tsx` `An unknown sort value falls back to relevance`
 
 ### Requirement: Search results are paginated
 
@@ -247,13 +219,13 @@ every other search param. `?page=N` SHALL be resolved on the server using the ex
 
 - **WHEN** a visitor opens `/search?q=ao&page=99` and only 3 pages exist
 - **THEN** the response redirects to `/search?q=ao&page=3`
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `redirects an out-of-range page to the last page`, `team-frontend/src/lib/gateway/search.test.ts` `returns the last existing page when the page is out of range`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `redirects an out-of-range page to the last page`, `apps/buyer/src/lib/gateway/search.test.ts` `returns the last existing page when the page is out of range`
 
 #### Scenario: Single page hides Pagination
 
 - **WHEN** the total is 24 or fewer
 - **THEN** no `Pagination` is rendered
-- **VERIFIED BY**: `fe-platform/packages/ui/src/adapters/Pagination.test.tsx` `renders nothing for a single page and clamps an out-of-range current`
+- **VERIFIED BY**: `packages/web/ui/src/adapters/Pagination.test.tsx` `renders nothing for a single page and clamps an out-of-range current`
 
 ### Requirement: Search handles loading, empty and error states
 
@@ -266,14 +238,14 @@ with a retry link inside the results column and SHALL NOT be shown as "no result
 
 - **WHEN** a filter change triggers navigation
 - **THEN** the results column shows 24 `ListingCardSkeleton`s in the same grid, and the sidebar remains
-- **VERIFIED BY**: Vitest `team-frontend/src/app/(shop)/search/loading.test.tsx` › search loading › renders the header, filter column and 24 card skeletons in the real grid. Not verifiable end to end: Next serves search-param navigations from the router prefetch cache and does not show loading.tsx for them, so the skeleton is not observable in a browser (measured with the RSC request delayed).
+- **VERIFIED BY**: Vitest `apps/buyer/src/app/(shop)/search/loading.test.tsx` › search loading › renders the header, filter column and 24 card skeletons in the real grid. Not verifiable end to end: Next serves search-param navigations from the router prefetch cache and does not show loading.tsx for them, so the skeleton is not observable in a browser (measured with the RSC request delayed).
 
 #### Scenario: Zero results
 
 - **WHEN** `/search?q=zzzzzz` returns no hits
 - **THEN** `Empty` is shown with the text "Không tìm thấy sản phẩm" and a "Xóa bộ lọc" button linking to
   `/search`
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `shows Empty with a clear-filters action on zero results`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `shows Empty with a clear-filters action on zero results`
 
 #### Scenario: Backend failure is not a silent empty
 
@@ -298,13 +270,13 @@ and SHALL NOT navigate until valid.
 
 - **WHEN** the buyer enters min 500000 and max 100000 and submits
 - **THEN** the max field shows an error, the URL does not change, and the submit button is not left loading
-- **VERIFIED BY**: `team-frontend/src/features/search/FilterSidebar.test.tsx` `rejects min greater than max without navigating`
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `rejects min greater than max without navigating`
 
 #### Scenario: Active count badge
 
 - **WHEN** two filters are active at 375px
 - **THEN** the "Bộ lọc" button shows a badge with `2`
-- **VERIFIED BY**: `team-frontend/src/features/search/FilterSidebar.test.tsx` `shows a count badge on the mobile trigger`
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `shows a count badge on the mobile trigger`
 
 ### Requirement: Mutations on discovery routes give feedback
 
@@ -318,19 +290,19 @@ already done, and a success or error toast. Server Actions SHALL return `{ ok, e
 - **WHEN** a buyer activates "Lưu tìm kiếm" for query "ao"
 - **THEN** the button shows a spinner and is disabled until the action settles, then a success toast appears
   and the saved list contains "ao"
-- **VERIFIED BY**: `team-frontend/src/features/search/SavedSearches.test.tsx` `shows pending, then a success toast and the saved item`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `shows pending, then a success toast and the saved item`
 
 #### Scenario: Save search with empty query is rejected
 
 - **WHEN** the buyer activates "Lưu tìm kiếm" with an empty query
 - **THEN** the action returns `ok: false` with an `error`, an error toast is shown, and nothing is saved
-- **VERIFIED BY**: `team-frontend/src/features/search/SavedSearches.test.tsx` `disables saving without a keyword`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `disables saving without a keyword`
 
 #### Scenario: Server action failure shows an error toast
 
 - **WHEN** `saveSearchAction` returns `{ ok: false, error: "..." }`
 - **THEN** an error toast with that message is shown and the button is enabled again
-- **VERIFIED BY**: `team-frontend/src/features/search/SavedSearches.test.tsx` `shows an error toast with the action error and re-enables the button`, `team-frontend/src/features/search/actions.test.ts` `returns { ok: false, error } when the gateway fails`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SavedSearches.test.tsx` `shows an error toast with the action error and re-enables the button`, `apps/buyer/src/features/search/actions.test.ts` `returns { ok: false, error } when the gateway fails`
 
 ### Requirement: Vouchers page renders real vouchers with URL tabs
 
@@ -349,19 +321,19 @@ remain visible only to principals with scope `listing.write`. The page SHALL hav
 
 - **WHEN** a tab has no vouchers
 - **THEN** `Empty` is shown with a "Xem sản phẩm" action linking to `/search`
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/notifications/page.test.tsx` `an empty tab shows Empty inside the list area`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `an empty tab shows Empty inside the list area`
 
 #### Scenario: No voucher save without a backend
 
 - **WHEN** `/vouchers` renders vouchers
 - **THEN** no card has a "Lưu mã" or "Đã lưu" control and nothing is read from or written to `localStorage`
-- **VERIFIED BY**: `team-frontend/src/features/voucher/VouchersView.test.tsx` `has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage`
+- **VERIFIED BY**: `apps/buyer/src/features/voucher/VouchersView.test.tsx` `has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage`
 
 #### Scenario: Seller tools are scope gated
 
 - **WHEN** a principal without `listing.write` opens `/vouchers`
 - **THEN** `VoucherManager` is not rendered
-- **VERIFIED BY**: `team-frontend/src/app/(shop)/vouchers/page.test.tsx` `Seller visiting the buyer voucher page sees no create form`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/vouchers/page.test.tsx` `Seller visiting the buyer voucher page sees no create form`
 
 #### Scenario: Vouchers grid at 375px
 
@@ -384,19 +356,19 @@ failed suggestion request SHALL hide suggestions without an error toast. An empt
 
 - **WHEN** the input is empty and the visitor presses Enter
 - **THEN** no navigation happens
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBar.test.tsx` `ignores an empty submit`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBar.test.tsx` `ignores an empty submit`
 
 #### Scenario: Suggestion failure is silent
 
 - **WHEN** `/api/suggest` returns an error
 - **THEN** the suggestion list is hidden and the input keeps working
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBar.test.tsx` `hides suggestions silently when the request fails`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBar.test.tsx` `hides suggestions silently when the request fails`
 
 #### Scenario: Keyboard selects a suggestion
 
 - **WHEN** suggestions are open and the visitor presses ArrowDown then Enter
 - **THEN** the first suggestion is submitted as the query
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBar.test.tsx` `selects the first suggestion with ArrowDown then Enter`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBar.test.tsx` `selects the first suggestion with ArrowDown then Enter`
 
 ### Requirement: Tracking hooks are unchanged
 
@@ -416,7 +388,7 @@ The rework SHALL NOT change the tracking behaviour of discovery routes except th
 
 - **WHEN** `/search?q=ao` renders 24 results
 - **THEN** one `view_item_list` event with `item_list_id="search_results"`, `search_term="ao"` and 24 items indexed 1..24 in grid order is sent, and no `SearchImpressions` component is rendered
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.listId.test.tsx` `[One request per rendered list] results are announced once: a single view_item_list entry and one beacon per listing (no SearchImpressions`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.listId.test.tsx` `[One request per rendered list] results are announced once: a single view_item_list entry and one beacon per listing (no SearchImpressions`
 
 #### Scenario: Attribution survives the Suspense rework
 
@@ -434,43 +406,43 @@ that page SHALL be shown only as the sponsored slot. The page SHALL NOT request 
 
 - **WHEN** a guest opens `/search?category=<c>` where an ACTIVE campaign exists for a published listing L in category c
 - **THEN** the page shows L in an element `sponsored-slot` that contains the text "Tài trợ", positioned before the first organic card
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Sponsored slot is shown labelled in its category`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Sponsored slot is shown labelled in its category`
 
 #### Scenario: Sponsored listing is not duplicated in organic results
 
 - **WHEN** the sponsored listing L also matches the organic search of page 1
 - **THEN** L appears exactly once on the page, inside `sponsored-slot`, and zero times in `search-results`
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `Sponsored listing is not duplicated in organic results`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `Sponsored listing is not duplicated in organic results`
 
 #### Scenario: Page 2 has no sponsored slots
 
 - **WHEN** a visitor opens `/search?page=2`
 - **THEN** zero `sponsored-slot` elements are rendered and `ListSponsoredSlots` is not called
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `Page 2 has no sponsored slots`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `Page 2 has no sponsored slots`
 
 #### Scenario: Slot service failure leaves organic results intact
 
 - **WHEN** `ListSponsoredSlots` fails with UNAVAILABLE or does not answer within 150 ms while the organic search succeeds
 - **THEN** the page responds 200 with the organic grid, count and pagination unchanged and zero `sponsored-slot` elements
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `Slot service failure leaves organic results intact`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `Slot service failure leaves organic results intact`
 
 #### Scenario: No slots when the organic search has no results
 
 - **WHEN** the organic search returns zero items for the query
 - **THEN** the page shows "Không tìm thấy sản phẩm" and zero `sponsored-slot` elements
-- **VERIFIED BY**: `team-frontend/src/features/search/SearchBlocks.test.tsx` `No slots when the organic search has no results`
+- **VERIFIED BY**: `apps/buyer/src/features/search/SearchBlocks.test.tsx` `No slots when the organic search has no results`
 
 #### Scenario: Unpublished sponsored listing is dropped
 
 - **WHEN** a returned slot points to a listing that `GetListing` reports as missing or not published
 - **THEN** that slot is not rendered and the other slots still render
-- **VERIFIED BY**: `team-frontend/src/features/ads/data.test.ts` `drops slots whose listing is missing or unpublished`
+- **VERIFIED BY**: `apps/buyer/src/features/ads/data.test.ts` `drops slots whose listing is missing or unpublished`
 
 #### Scenario: At most two slots are rendered
 
 - **WHEN** the service returns 4 slots for the request
 - **THEN** exactly 2 `sponsored-slot` elements are rendered, the first 2 in response order, and the request carried limit 2
-- **VERIFIED BY**: `team-frontend/src/features/ads/data.test.ts` `requests and renders at most two slots`
+- **VERIFIED BY**: `apps/buyer/src/features/ads/data.test.ts` `requests and renders at most two slots`
 
 ### Requirement: Home feed shows labelled sponsored slots
 
@@ -482,19 +454,19 @@ sponsored slot. A sponsored lookup failure SHALL NOT change the rest of the home
 
 - **WHEN** a guest opens `/` while an ACTIVE campaign exists whose slot is served for placement `home`
 - **THEN** the feed section "Gợi ý hôm nay" contains a `sponsored-slot` with the text "Tài trợ" before its first organic card
-- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `Sponsored slot is shown on the home feed`
+- **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `Sponsored slot is shown on the home feed`
 
 #### Scenario: Home dedupes the sponsored listing
 
 - **WHEN** the sponsored listing also occurs in the feed items
 - **THEN** it appears once on the page, inside `sponsored-slot`
-- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `Home dedupes the sponsored listing`
+- **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `Home dedupes the sponsored listing`
 
 #### Scenario: Home slot failure does not break the feed
 
 - **WHEN** the sponsored lookup fails or exceeds 150 ms
 - **THEN** the feed renders its organic items and zero `sponsored-slot` elements, and the other home blocks still render
-- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `Home slot failure does not break the feed`
+- **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `Home slot failure does not break the feed`
 
 ### Requirement: A click on a sponsored slot is charged once and never blocks navigation
 
@@ -507,61 +479,61 @@ prefetch or any GET request.
 
 - **WHEN** a buyer clicks the sponsored slot of campaign C (bid 1 000, budget remaining 5 000) on `/search`
 - **THEN** the browser lands on `/listing/<L>` and C's spent equals 1 000 (remaining 4 000) when read back through `ListMyAdCampaigns`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
 
 #### Scenario: Second click on the same slot charges nothing
 
 - **WHEN** the buyer returns to the same results page without reloading and clicks the same slot again
 - **THEN** C's spent is still 1 000 and the navigation to `/listing/<L>` still works
-- **VERIFIED BY**: `team-promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksSameTokenChargeOnce`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/sponsored_click_test.go` `TestConcurrentClicksSameTokenChargeOnce`
 
 #### Scenario: Rendering the page charges nothing
 
 - **WHEN** a visitor loads `/search?category=<c>` with a sponsored slot and never clicks
 - **THEN** C's spent stays 0 and `RecordAdClick` is not called
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
 
 #### Scenario: Sponsored slot: a seller clicking their own ad is not charged
 
 - **WHEN** the seller who owns C is logged in, opens `/search?category=<c>` and clicks the sponsored slot
 - **THEN** the navigation to `/listing/<L>` works and C's spent stays 0
-- **VERIFIED BY**: `team-promotion/internal/sponsored/sponsored_click_test.go` `TestRecordClickOwnSellerNotCharged`, `team-gateway/internal/edge/promotion_sponsored_click_test.go` `TestRecordAdClickForwardsPrincipal`
+- **VERIFIED BY**: `contexts/growth/promotion/internal/sponsored/sponsored_click_test.go` `TestRecordClickOwnSellerNotCharged`, `edge/gateway/internal/edge/promotion_sponsored_click_test.go` `TestRecordAdClickForwardsPrincipal`
 
 #### Scenario: Click beacon fires once per gesture and does not prevent navigation
 
 - **WHEN** a user clicks, or middle-clicks, an anchor inside a `sponsored-slot` once
 - **THEN** exactly one beacon with that slot's token is sent and the click event is not default-prevented
-- **VERIFIED BY**: `team-frontend/src/features/ads/SponsoredClickGuard.test.tsx` `sends one beacon and keeps default navigation`
+- **VERIFIED BY**: `apps/buyer/src/features/ads/SponsoredClickGuard.test.tsx` `sends one beacon and keeps default navigation`
 
 #### Scenario: Click on an organic card sends no beacon
 
 - **WHEN** a user clicks an anchor in `search-results` that is not inside a `sponsored-slot`
 - **THEN** no request is sent to `/api/ads/click`
-- **VERIFIED BY**: `team-frontend/src/features/ads/SponsoredClickGuard.test.tsx` `organic clicks send no beacon`
+- **VERIFIED BY**: `apps/buyer/src/features/ads/SponsoredClickGuard.test.tsx` `organic clicks send no beacon`
 
 #### Scenario: Click route rejects a malformed body
 
 - **WHEN** `POST /api/ads/click` receives an empty body, a missing token, a token over 256 characters or a token with characters outside the allowed set
 - **THEN** it responds 400 and `RecordAdClick` is not called
-- **VERIFIED BY**: `team-frontend/src/app/api/ads/click/route.test.ts` `rejects malformed bodies with 400`
+- **VERIFIED BY**: `apps/buyer/src/app/api/ads/click/route.test.ts` `rejects malformed bodies with 400`
 
 #### Scenario: Click route hides the billing outcome
 
 - **WHEN** `RecordAdClick` returns `charged = false` or fails with an error for a well-formed token
 - **THEN** `POST /api/ads/click` still responds 204 with an empty body
-- **VERIFIED BY**: `team-frontend/src/app/api/ads/click/route.test.ts` `answers 204 for charged, uncharged and failed calls`
+- **VERIFIED BY**: `apps/buyer/src/app/api/ads/click/route.test.ts` `answers 204 for charged, uncharged and failed calls`
 
 #### Scenario: Click route forwards the session and does not log ids
 
 - **WHEN** a logged-in buyer's click reaches `POST /api/ads/click`
 - **THEN** `RecordAdClick` is called with the session bearer token, and the log line contains only the outcome class and none of the token, listing id or user id
-- **VERIFIED BY**: `team-frontend/src/app/api/ads/click/route.test.ts` `forwards session and logs outcome class only`
+- **VERIFIED BY**: `apps/buyer/src/app/api/ads/click/route.test.ts` `forwards session and logs outcome class only`
 
 #### Scenario: GET on the click route is not allowed
 
 - **WHEN** a client sends `GET /api/ads/click?token=x`
 - **THEN** the response is 405 and `RecordAdClick` is not called
-- **VERIFIED BY**: `team-frontend/src/app/api/ads/click/route.test.ts` `GET is rejected with 405`
+- **VERIFIED BY**: `apps/buyer/src/app/api/ads/click/route.test.ts` `GET is rejected with 405`
 
 ### Requirement: Gateway wrapper maps slots and swallows failures
 
@@ -573,10 +545,20 @@ SHALL return an empty list on any error; and `recordAdClick` SHALL call `RecordA
 
 - **WHEN** the response holds 2 slots with listing, campaign and token values
 - **THEN** the wrapper returns 2 entries with the same values in the same order and sent placement, category and limit as given
-- **VERIFIED BY**: `team-frontend/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet maps slots`
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet maps slots`
 
 #### Scenario: A failing call returns no slots
 
 - **WHEN** the underlying RPC rejects with UNAVAILABLE
 - **THEN** the wrapper resolves to an empty list and does not throw
-- **VERIFIED BY**: `team-frontend/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet returns empty on error`
+- **VERIFIED BY**: `apps/buyer/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet returns empty on error`
+
+### Requirement: Home page shows no flash sale without a campaign source
+
+The home page SHALL show a flash sale only from real campaign data (listings, a real end time and real sold and stock figures). While no backend source lists a campaign, `FlashSaleBlock` SHALL render nothing.
+
+#### Scenario: No campaign data means no fake countdown or sold bar
+
+- **WHEN** the home page is rendered without a flash-sale campaign from the gateway
+- **THEN** no flash-sale heading, no countdown, no "% sold" bar and no discount badge are present
+- **VERIFIED BY**: `apps/buyer/src/features/home/blocks.test.tsx` `FlashSaleBlock renders nothing without a real campaign source`

@@ -21,19 +21,19 @@ and previous ones SHALL be deleted. A rejected candidate SHALL change none of th
 - **WHEN** the recsys job promotes a model on one dataset and then promotes a better model on a second dataset
 - **THEN** `recs:v1:serving` is the second model, `recs:v1:previous` is the first, the alias points at the second
   model's collection, and a buyer's recommendations through the gateway report the second model's version
-- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_second_promotion_keeps_the_first_as_previous`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_generations.py` `test_second_promotion_keeps_the_first_as_previous`
 
 #### Scenario: A third promotion drops the oldest generation
 
 - **WHEN** a third model is promoted after the two above
 - **THEN** no key or collection of the first model remains, and `recs:v1:previous` is the second model
-- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_third_promotion_drops_the_oldest_generation`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_generations.py` `test_third_promotion_drops_the_oldest_generation`
 
 #### Scenario: A rejected candidate leaves serving untouched
 
 - **WHEN** the recsys job runs on a dataset whose candidate fails the promotion gate
 - **THEN** `recs:v1:serving`, `recs:v1:previous` and the alias are the same as before the run
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_rejects_degraded_candidate_without_loading`
 
 ### Requirement: Degenerate candidates are rejected before the metric gate
 
@@ -53,7 +53,7 @@ _Migration note (recsys-auto-train): the Redis `recs:model:meta:<version>` recor
 - **WHEN** the recsys job runs on a dataset in which every user interacted with the same three items only
 - **THEN** the candidate is registered as a `recsys-als` version tagged `gate.outcome=rejected` with a `gate.reason` naming the list overlap or item coverage check, and
   serving is unchanged
-- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_generations.py` `test_one_size_fits_all_candidate_is_rejected_and_serving_is_unchanged`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_generations.py` `test_one_size_fits_all_candidate_is_rejected_and_serving_is_unchanged`
 
 ### Requirement: The previous generation can be restored
 
@@ -69,34 +69,35 @@ _Migration note (recsys-auto-train): `restore_champion` on the Redis registry is
 - **WHEN** two models were promoted and `python -m recsys rollback` runs
 - **THEN** `recs:v1:serving` is the first model, `recs:v1:previous` is the second, `recsys-als@champion` names the version that built the first,
   and a buyer's recommendations through the gateway report the first model's version
-- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_rollback_moves_registry_champion`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_generations.py` `test_rollback_moves_registry_champion`
 
 #### Scenario: Rollback restores the earlier model's vectors
 
 - **WHEN** two models were promoted and `python -m recsys rollback` runs
 - **THEN** similar items through the gateway are the nearest neighbours in the first model's collection
-- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_rollback_moves_registry_champion`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_generations.py` `test_rollback_moves_registry_champion`
 
 #### Scenario: Rollback without a previous generation is refused
 
 - **WHEN** only one generation was ever promoted and `python -m recsys rollback` runs
 - **THEN** it exits 2 and `recs:v1:serving` is unchanged
-- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_rollback_without_previous_refused`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_generations.py` `test_rollback_without_previous_refused`
 
 ### Requirement: Serving reads the serving generation
 
-team-ai SHALL read recommendations from the keys of the generation named by `recs:v1:serving`, caching the pointer for at
+ai SHALL read recommendations from the keys of the generation named by `recs:v1:serving`, caching the pointer for at
 most 5 seconds, and SHALL query Qdrant in the collection of that same generation
 (`<RECS_QDRANT_COLLECTION>__<generation>`), never through the alias, so one pointer read decides both stores. The
 generation SHALL be fixed once per request: the lists and the vectors of one request belong to one generation. When
-`recs:v1:serving` is absent it SHALL read the unscoped v1 keys and the alias collection as before. The first segment of the
+`recs:v1:serving` is absent it SHALL read the unscoped v1 keys and the alias collection as before. When the pointer cannot
+be read it SHALL keep the last known generation until a read succeeds; with none known the pointer counts as absent. The first segment of the
 reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the serving generation.
 
 #### Scenario: Serving follows a promotion within seconds
 
 - **WHEN** a new model is promoted
 - **THEN** within 10 seconds the generation segment of a buyer's `model_version` through the gateway is the new model's version
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/generation_publish.feature` `Serving follows a promotion within seconds`
+- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/generation_publish.feature` `Serving follows a promotion within seconds`
 
 #### Scenario: A similar-items request reads the vectors of the serving generation
 
@@ -108,19 +109,26 @@ reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the ser
 - **WHEN** the item alias is moved to the second model's collection while `recs:v1:serving` still names the first
   (a publish that crashed between the two switches)
 - **THEN** similar items through the gateway are the nearest neighbours in the first model's collection
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_the_request_uses_one_generation_for_lists_and_collection`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_the_request_uses_one_generation_for_lists_and_collection`
 
 #### Scenario: An alias behind the pointer does not change what is served
 
 - **WHEN** `recs:v1:serving` names the second model while the item alias still points at the first model's collection
 - **THEN** similar items through the gateway are the nearest neighbours in the second model's collection
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_service.py` `test_the_request_uses_one_generation_for_lists_and_collection`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_the_request_uses_one_generation_for_lists_and_collection`
 
 #### Scenario: Without a pointer the alias is used
 
 - **WHEN** `recs:v1:serving` is absent and the item alias points at a generation's collection
 - **THEN** similar items through the gateway are the nearest neighbours in the alias's collection
-- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_qdrant_adapter.py` `test_similar_without_a_generation_reads_the_bare_collection_name`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_qdrant_adapter.py` `test_similar_without_a_generation_reads_the_bare_collection_name`
+
+#### Scenario: An unreadable pointer keeps the last known generation
+
+- **GIVEN** ai has served generation g1
+- **WHEN** reading `recs:v1:serving` fails after the pointer memo expired
+- **THEN** similar items are read from g1's collection and reported as g1, and the next successful read is followed again
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py` `test_a_pointer_read_error_keeps_the_last_known_generation`, `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_similar_items_stay_on_the_last_known_generation_in_an_outage`
 
 ### Requirement: Retention never deletes a generation that serving or previous names
 
@@ -132,7 +140,7 @@ read.
 
 - **WHEN** a third model is promoted and the item alias is then deleted and another model is promoted
 - **THEN** the collections of the serving and the previous model both still exist
-- **VERIFIED BY**: `platform-recsys/tests/test_generations.py` `test_publish_spares_serving_and_previous_collections_without_aliases`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_generations.py` `test_publish_spares_serving_and_previous_collections_without_aliases`
 
 ### Requirement: A ranker artifact belongs to its generation
 
@@ -144,4 +152,4 @@ retention: only the serving and previous generations keep theirs.
 
 - **WHEN** the recsys job promotes three generations in a row with the GBDT stage enabled
 - **THEN** a ranker artifact with a TTL exists for the serving and previous generations and none for the oldest
-- **VERIFIED BY**: `platform-recsys/tests/test_ranker_stage.py` `test_the_ranker_artifact_belongs_to_its_generation`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_stage.py` `test_the_ranker_artifact_belongs_to_its_generation`

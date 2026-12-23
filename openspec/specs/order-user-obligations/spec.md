@@ -21,52 +21,52 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 - **GIVEN** U has only COMPLETED and CANCELLED orders and returns in REJECTED and REFUNDED status
 - **WHEN** the service calls `GetUserObligations` for U
 - **THEN** the response is `open_buyer_orders` 0, `open_seller_orders` 0, `open_returns` 0
-- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsClosedAreNotCounted`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsClosedAreNotCounted`
 
 #### Scenario: OBL-3 A user with no data reads zeros
 - **WHEN** the service calls `GetUserObligations` for a user id that appears in no order or return
 - **THEN** the response is OK with all three counts 0
-- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsUnknownUserReadsZeros`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsUnknownUserReadsZeros`
 
 #### Scenario: OBL-4 A return counts for both parties
 - **GIVEN** an APPROVED return whose buyer is U and whose seller is V
 - **WHEN** the service calls `GetUserObligations` for U and then for V
 - **THEN** each response has `open_returns` 1
-- **VERIFIED BY**: team-order/internal/store TestUserObligationsCounts
+- **VERIFIED BY**: contexts/ordering/order/internal/store TestUserObligationsCounts
 
 #### Scenario: OBL-5 Another user's orders are not counted
 - **GIVEN** U has 1 PAID buyer order and W has 4 PENDING buyer orders
 - **WHEN** the service calls `GetUserObligations` for U
 - **THEN** `open_buyer_orders` is 1
-- **VERIFIED BY**: team-order/internal/store TestUserObligationsCounts
+- **VERIFIED BY**: contexts/ordering/order/internal/store TestUserObligationsCounts
 
 #### Scenario: OBL-6 An empty user id is rejected
 - **WHEN** the service calls `GetUserObligations` with `user_id` ""
 - **THEN** the call fails with `INVALID_ARGUMENT` and no query runs
-- **VERIFIED BY**: team-order/internal/rpc TestGetUserObligationsRejectsEmptyUserID
+- **VERIFIED BY**: contexts/ordering/order/internal/rpc TestGetUserObligationsRejectsEmptyUserID
 
 #### Scenario: OBL-7 A user principal is refused
 - **WHEN** a signed-in USER principal calls `GetUserObligations` for its own id
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesUserPrincipal`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesUserPrincipal`
 
 #### Scenario: OBL-8 A service principal without the scope is refused
 - **WHEN** a SERVICE principal holding only `order.read` calls `GetUserObligations`
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesServiceWithoutScope`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesServiceWithoutScope`
 
 #### Scenario: OBL-9 An anonymous caller is refused
 - **WHEN** a call without a principal reaches `GetUserObligations`
 - **THEN** the call fails with `UNAUTHENTICATED`
-- **VERIFIED BY**: `team-order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesAnonymous`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsRefusesAnonymous`
 
 #### Scenario: OBL-10 The gateway does not route the RPC
 - **WHEN** a browser client calls `OrderService/GetUserObligations` through the gateway, with or without a token
-- **THEN** the gateway answers HTTP 501 and team-order receives no request
-- **VERIFIED BY**: `team-gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
+- **THEN** the gateway answers HTTP 501 and `order` receives no request
+- **VERIFIED BY**: `edge/gateway/internal/edge/obligations_501_test.go` `TestObligationRPCsAreNotRoutedAtTheGateway`
 
 #### Scenario: OBL-11 A store failure never reads as zero obligations
 - **GIVEN** the order database is unreachable
 - **WHEN** the service calls `GetUserObligations` for U
 - **THEN** the call fails with a non-OK gRPC status and the response carries no counts
-- **VERIFIED BY**: team-order/internal/rpc TestGetUserObligationsStoreFailure
+- **VERIFIED BY**: contexts/ordering/order/internal/rpc TestGetUserObligationsStoreFailure

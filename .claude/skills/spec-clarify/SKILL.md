@@ -13,7 +13,7 @@ metadata:
 Run by the MAIN session. No subagent: the questions go to the human, and only the human
 answers them. This skill never edits `specs/**` or `proposal.md` without an answer.
 
-`PY=platform-e2e/.venv/bin/python` (system python lacks PyYAML).
+`PY=e2e/.venv/bin/python` (system python lacks PyYAML).
 
 ## Inputs
 - `change` — an id under `openspec/changes/<change>/` (not archived).
@@ -24,7 +24,7 @@ answers them. This skill never edits `specs/**` or `proposal.md` without an answ
 1. **Machine findings first.**
    ```bash
    openspec validate <change> --strict
-   $PY scripts/asdlc/spec_lint.py <change> --json --warn-only     # read findings[].rule/line
+   $PY tools/asdlc/spec_lint.py <change> --json --warn-only     # read findings[].rule/line
    ```
    Lint rules that map straight to e2e ambiguity: `SCN-when` (no trigger), `SCN-then` /
    `THEN-vague` (unmeasurable outcome), `ERR-scenario` (no error case), `PERM-scenario`
@@ -42,7 +42,7 @@ answers them. This skill never edits `specs/**` or `proposal.md` without an answ
    | permission | who must be refused, with what status/message; ownership checks? |
    | data | which personal fields, purpose, consent basis, retention; is it logged or sent out? |
    | boundary | empty, max page size, zero results, concurrent edits? |
-3. **Resolve from the repo before asking.** Check proto (`platform-core/packages/proto`),
+3. **Resolve from the repo before asking.** Check proto (`contracts`),
    the owner repo's `FEATURES.yaml`, `openspec/specs/`, AGENTS.md rules. A question the code or
    an existing spec already answers is not a question; note the source instead.
 4. **Write the question list** (max 8, most e2e-blocking first). Format, exactly:

@@ -24,7 +24,7 @@ exceed the payment amount.
 - **THEN** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 200000
 - **AND** the seller's ledger has exactly one `REFUND_DEDUCTION` of -200000, whose reference is that refund's id
 - **AND** `GetWalletBalance` is 300000
-- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestCreditThenRefund_OneCreditOneDeduction`, `team-payment/internal/store/commission_settlement_test.go` `TestReversal_PartialRefundReturnsProportionOfCommission`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestCreditThenRefund_OneCreditOneDeduction`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_PartialRefundReturnsProportionOfCommission`
 
 #### Scenario: A second refund of the same payment deducts its own amount
 
@@ -40,7 +40,7 @@ exceed the payment amount.
   fresh refund id
 - **THEN** the call fails with `FAILED_PRECONDITION`
 - **AND** the seller still has exactly one `REFUND_DEDUCTION` for the payment, of -500000, and the same balance
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_TwoPartialRefunds`, `team-payment/internal/store/commission_settlement_test.go` `TestReversal_FullRefundReturnsExactlyTheCommission`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_TwoPartialRefunds`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_FullRefundReturnsExactlyTheCommission`
 
 #### Scenario: Concurrent refunds of one payment deduct once
 
@@ -49,7 +49,7 @@ exceed the payment amount.
 - **THEN** every call succeeds
 - **AND** the payment reads `PARTIALLY_REFUNDED` with a refunded amount of 100000
 - **AND** the seller has exactly one `REFUND_DEDUCTION` of -100000
-- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestConcurrentRefunds_SameKeyWritesOnce`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestConcurrentRefunds_SameKeyWritesOnce`
 
 ### Requirement: A refund deducts only money that was credited, in either arrival order
 
@@ -64,7 +64,7 @@ deduction per refund that had a positive applied amount, once the credit is writ
 - **THEN** the refund fails with `failed_precondition` and the payment reads `CANCELLED`
 - **AND** after a sentinel order of the same seller is credited, the seller's ledger has no entry for the cancelled
   order and the balance equals the sentinel's amount
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_OnACancelledPaymentIsRefused`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_OnACancelledPaymentIsRefused`
 
 #### Scenario: A refund issued right after payment ends with one credit and one deduction
 
@@ -73,7 +73,7 @@ deduction per refund that had a positive applied amount, once the credit is writ
 - **THEN** once the order's credit is written, the seller has exactly one `ORDER_SETTLEMENT` entry of +500000 and one
   `REFUND_DEDUCTION` entry of -500000 for it
 - **AND** the balance contribution of that order is 0
-- **VERIFIED BY**: `team-payment/internal/store/settlement_test.go` `TestRefundThenCredit_OneCreditOneDeduction`, `team-payment/internal/store/commission_settlement_test.go` `TestReversal_RefundBeforeCreditStillGetsItsReversal`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/settlement_test.go` `TestRefundThenCredit_OneCreditOneDeduction`, `contexts/payment/payment/internal/store/commission_settlement_test.go` `TestReversal_RefundBeforeCreditStillGetsItsReversal`
 
 #### Scenario: Two refunds issued before the credit end with one deduction each
 
@@ -83,7 +83,7 @@ deduction per refund that had a positive applied amount, once the credit is writ
   250000
 - **AND** the seller has exactly one `ORDER_SETTLEMENT` of +500000 and two `REFUND_DEDUCTION` entries, -100000 and
   -150000, each referencing its own refund
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_TwoRefundsBeforeTheCredit`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_TwoRefundsBeforeTheCredit`
 
 ### Requirement: Refunds are never blocked by the seller's balance or hold
 
@@ -96,18 +96,18 @@ paid out) or when the proceeds are inside the hold window.
   200000 of that payment
 - **THEN** the refund succeeds, the seller's ledger has one `REFUND_DEDUCTION` of -200000, and `GetWalletBalance` is
   -200000
-- **VERIFIED BY**: `team-payment/internal/store/refund_test.go` `TestApplyRefund_AfterThePayoutTakesTheBalanceNegative`
+- **VERIFIED BY**: `contexts/payment/payment/internal/store/refund_test.go` `TestApplyRefund_AfterThePayoutTakesTheBalanceNegative`
 
 ### Requirement: Cancelling a paid order refunds the buyer and deducts the seller exactly once
 
-When an order is cancelled from `Paid`, `team-payment` SHALL refund whatever is still refundable on the order's
+When an order is cancelled from `Paid`, `payment` SHALL refund whatever is still refundable on the order's
 payment (the payment amount minus the cumulative refunded amount), without any further call by the buyer, seller or
 an admin. This is one refund with the refund id `cancel:<order_id>`, after which the payment reads `REFUNDED`. For a
 credited payment with a positive remainder, it SHALL write exactly one `REFUND_DEDUCTION` of minus that remainder for
 the seller, referencing the cancel refund.
 
-The refund SHALL be driven by a cancellation fact that `team-order` records in the same transaction as the cancel, so
-it is applied even if `team-payment` is unavailable at cancel time. The cancel and the payment's credit SHALL give the
+The refund SHALL be driven by a cancellation fact that `order` records in the same transaction as the cancel, so
+it is applied even if `payment` is unavailable at cancel time. The cancel and the payment's credit SHALL give the
 same result in either arrival order. A redelivered cancellation SHALL refund and deduct nothing more. A payment that
 is already `REFUNDED` before the cancel SHALL be left as it is, with no further refund or deduction. An order
 cancelled from `Pending` SHALL trigger no refund.
@@ -126,11 +126,11 @@ cancelled from `Pending` SHALL trigger no refund.
   is observed
 - **THEN** once both are applied the payment reads `REFUNDED`
 - **AND** the seller has exactly one `ORDER_SETTLEMENT` of +500000 and one `REFUND_DEDUCTION` of -500000 for the order
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_BeforeCreditEndsWithOneCreditOneDeduction`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_BeforeCreditEndsWithOneCreditOneDeduction`
 
-#### Scenario: A cancel while team-payment is stopped is refunded when it restarts
+#### Scenario: A cancel while payment is stopped is refunded when it restarts
 
-- **WHEN** a credited paid order is cancelled by its buyer while `team-payment` is stopped, and `team-payment` is then
+- **WHEN** a credited paid order is cancelled by its buyer while `payment` is stopped, and `payment` is then
   started again
 - **THEN** the buyer's payment reads `REFUNDED`
 - **AND** the seller has exactly one `REFUND_DEDUCTION` of minus the payment amount
@@ -142,7 +142,7 @@ cancelled from `Pending` SHALL trigger no refund.
 - **THEN** after a sentinel order of the same seller is credited, the seller still has exactly one `REFUND_DEDUCTION`
   for the cancelled order
 - **AND** the payment lists exactly one refund with source `ORDER_CANCEL`
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_RedeliveredIsNoop`, `team-payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_RedeliveredIsNoop`, `contexts/payment/payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
 
 #### Scenario: Cancelling a partially refunded order refunds the remainder
 
@@ -150,7 +150,7 @@ cancelled from `Pending` SHALL trigger no refund.
 - **THEN** within the settle window the payment reads `REFUNDED` with a refunded amount of 500000
 - **AND** the payment lists two refunds, 200000 from the seller and 300000 with source `ORDER_CANCEL`
 - **AND** the seller has exactly two `REFUND_DEDUCTION` entries for the order, -200000 and -300000
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerPartialRefundRefundsTheRemainder`, `team-payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerPartialRefundRefundsTheRemainder`, `contexts/payment/payment/internal/payment/refund_test.go` `TestRefundCancelledOrder_RemainderMode`
 
 #### Scenario: Cancelling an order its seller already refunded deducts nothing more
 
@@ -158,56 +158,56 @@ cancelled from `Pending` SHALL trigger no refund.
 - **THEN** the payment stays `REFUNDED` with one refund
 - **AND** after a sentinel order of the same seller is credited, the seller has exactly one `REFUND_DEDUCTION` of
   -500000 for the order
-- **VERIFIED BY**: `team-payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerFullRefundDeductsNothingMore`
+- **VERIFIED BY**: `contexts/payment/payment/internal/settlement/cancel_test.go` `TestCancel_AfterSellerFullRefundDeductsNothingMore`
 
 ### Requirement: A refund claws back the platform voucher share in proportion
 
-The seller is credited the paid amount plus the platform voucher share (`ORDER_SETTLEMENT` amount minus the payment amount). When a refund of such a payment is applied, `team-payment` SHALL append, in the same database transaction as the refund's `REFUND_DEDUCTION`, one `PLATFORM_VOUCHER_CLAWBACK` ledger entry (negative, status `COMPLETED`, for the credited seller) referencing the refund key, of the amount `target - already_clawed`, where `target = round_half_up(share x refunded / paid)`, `refunded` is the payment's cumulative refunded amount after this refund, `paid` is the payment amount and `already_clawed` is the sum of the payment's earlier clawbacks. The computation SHALL use integer arithmetic only. The sum of clawbacks SHALL never exceed the share; a full refund and the cancel of a paid order (refund key `cancel:<order_id>`) SHALL claw back exactly the share in total. No entry SHALL be written when the amount is 0, when the credit carries no platform voucher share, or on a replay of the same refund key. A refund recorded before the credit SHALL get its clawback from the credit path in refund order with the same cumulative rule. `REFUND_DEDUCTION` and its amount rule are unchanged.
+The seller is credited the paid amount plus the platform voucher share (`ORDER_SETTLEMENT` amount minus the payment amount). When a refund of such a payment is applied, `payment` SHALL append, in the same database transaction as the refund's `REFUND_DEDUCTION`, one `PLATFORM_VOUCHER_CLAWBACK` ledger entry (negative, status `COMPLETED`, for the credited seller) referencing the refund key, of the amount `target - already_clawed`, where `target = round_half_up(share x refunded / paid)`, `refunded` is the payment's cumulative refunded amount after this refund, `paid` is the payment amount and `already_clawed` is the sum of the payment's earlier clawbacks. The computation SHALL use integer arithmetic only. The sum of clawbacks SHALL never exceed the share; a full refund and the cancel of a paid order (refund key `cancel:<order_id>`) SHALL claw back exactly the share in total. No entry SHALL be written when the amount is 0, when the credit carries no platform voucher share, or on a replay of the same refund key. A refund recorded before the credit SHALL get its clawback from the credit path in refund order with the same cumulative rule. `REFUND_DEDUCTION` and its amount rule are unchanged.
 
 #### Scenario: A 40% refund claws back 40% of the platform voucher
 - **WHEN** a credited payment of 320000 with a platform voucher share of 10000 is refunded 128000
 - **THEN** the ledger has a `REFUND_DEDUCTION` of -128000 and a `PLATFORM_VOUCHER_CLAWBACK` of -4000 referencing the same refund key
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_PartialRefundClawsBackProportionally`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_PartialRefundClawsBackProportionally`
 
 #### Scenario: A full refund claws back exactly the share
 - **WHEN** the same payment is then refunded the remaining 192000
 - **THEN** a second clawback of -6000 is booked, the clawbacks total -10000 and the order's deductions plus clawbacks equal minus the credit of 330000
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_FullRefundClawsBackExactlyTheShare`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_FullRefundClawsBackExactlyTheShare`
 
 #### Scenario: Cancelling a paid order claws back the whole share once
 - **WHEN** a credited order with a platform voucher share of 10000 is cancelled from `Paid` and the `OrderCancelled` event is applied twice
 - **THEN** exactly one `PLATFORM_VOUCHER_CLAWBACK` of -10000 referencing `cancel:<order_id>` exists
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_CancellingPaidOrderClawsBackWholeShare`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_CancellingPaidOrderClawsBackWholeShare`
 
 #### Scenario: Cumulative rounding never exceeds the share
 - **WHEN** a payment of 320000 with a share of 10000 is refunded in 320 refunds of 1000
 - **THEN** the clawbacks sum to exactly 10000 after the last refund and no prefix has booked more than `round_half_up(10000 x refunded / 320000)`
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_CumulativeNeverExceedsShareAndEndsExact`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_CumulativeNeverExceedsShareAndEndsExact`
 
 #### Scenario: A payment without a platform voucher gets no clawback
 - **WHEN** a payment credited without a platform voucher is refunded in part, and a voucher payment is refunded 1 VND
 - **THEN** each writes its `REFUND_DEDUCTION` and no `PLATFORM_VOUCHER_CLAWBACK` entry
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_NoShareOrZeroAmountWritesNothing`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_NoShareOrZeroAmountWritesNothing`
 
 #### Scenario: A refund that landed before the credit still gets its clawback
 - **WHEN** a refund of 128000 is recorded for the 320000 voucher payment before the credit is written, and the credit is then written
 - **THEN** the ledger has the credit, the deduction of -128000 and a clawback of -4000, once each
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_RefundBeforeCreditStillGetsItsClawback`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_RefundBeforeCreditStillGetsItsClawback`
 
 #### Scenario: A replayed refund writes no second clawback
 - **WHEN** the refund of an already applied refund key is replayed
 - **THEN** the ledger entries and the balance are unchanged
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_ReplayedRefundWritesNoSecondClawback`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_ReplayedRefundWritesNoSecondClawback`
 
 #### Scenario: Concurrent refunds never claw back more than the share
 - **WHEN** eight concurrent refunds of 1/8 of the credited voucher payment, each with its own refund key, are applied
 - **THEN** the clawbacks sum to exactly 10000 and the payment reads `REFUNDED`
-- **VERIFIED BY**: team-payment `internal/store` `TestClawback_ConcurrentRefundsNeverExceedTheShare`
+- **VERIFIED BY**: `payment` `internal/store` `TestClawback_ConcurrentRefundsNeverExceedTheShare`
 
 #### Scenario: A refund by a seller who is not the order's seller claws back nothing
 - **WHEN** another seller calls `RefundPayment` for the voucher payment
 - **THEN** the call fails with `PERMISSION_DENIED` and the ledger has no new `REFUND_DEDUCTION` or `PLATFORM_VOUCHER_CLAWBACK`
-- **VERIFIED BY**: team-payment `internal/rpc` `TestRefundPaymentOtherSellerWritesNoClawback`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestRefundPaymentOtherSellerWritesNoClawback`
 
 ### Requirement: The ledger list reports a clawback under its own type
 
@@ -216,33 +216,28 @@ The seller is credited the paid amount plus the platform voucher share (`ORDER_S
 #### Scenario: A clawback is listed with its own type
 - **WHEN** a refunded voucher order's seller calls `ListLedgerEntries`
 - **THEN** the page holds one entry of type `WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK` with amount -4000 and the refund key as `reference_id`
-- **VERIFIED BY**: team-payment `internal/rpc` `TestListLedgerEntriesReportsClawbackType`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestListLedgerEntriesReportsClawbackType`
 
 #### Scenario: Another seller does not see the clawback
 - **WHEN** a different seller calls `ListLedgerEntries` with the first seller's id
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: team-payment `internal/rpc` `TestListLedgerEntriesOtherSellerDenied`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestListLedgerEntriesOtherSellerDenied`
 
 ### Requirement: The ledger store keeps clawback rows unique and sign-consistent
 
-The `team-payment` ledger store SHALL refuse a second `PLATFORM_VOUCHER_CLAWBACK` entry for one refund reference, a `PLATFORM_VOUCHER_CLAWBACK` entry that is not negative and any such entry without a reference. Entries of the existing types SHALL keep their rules and every existing row SHALL stay readable.
+The `payment` ledger store SHALL refuse a second `PLATFORM_VOUCHER_CLAWBACK` entry for one refund reference, a `PLATFORM_VOUCHER_CLAWBACK` entry that is not negative and any such entry without a reference. Entries of the other types SHALL keep their rules.
 
 #### Scenario: The store refuses a second clawback for one refund
 - **WHEN** a second `PLATFORM_VOUCHER_CLAWBACK` row with an already used reference is inserted directly
 - **THEN** the insert fails with SQLSTATE 23505 and the seller's balance is unchanged
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_StoreRefusesSecondClawbackForOneRefund`
+- **VERIFIED BY**: `payment` `internal/store` `TestStoreRefusesSecondClawbackForOneRefund`
 
 #### Scenario: The store refuses a clawback that is not negative
 - **WHEN** a `PLATFORM_VOUCHER_CLAWBACK` row of +1 with a fresh reference is inserted directly
 - **THEN** the insert fails with SQLSTATE 23514
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackThatIsNotNegative`
+- **VERIFIED BY**: `payment` `internal/store` `TestStoreRefusesClawbackThatIsNotNegative`
 
 #### Scenario: The store refuses a clawback without a reference
 - **WHEN** a `PLATFORM_VOUCHER_CLAWBACK` row of -1 without a reference is inserted directly
 - **THEN** the insert fails with SQLSTATE 23514
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_StoreRefusesClawbackWithoutReference`
-
-#### Scenario: The migration keeps existing ledger rows valid
-- **WHEN** migration 0022 is applied to a database holding `ORDER_SETTLEMENT`, `REFUND_DEDUCTION`, `PAYOUT`, `COMMISSION` and `COMMISSION_REVERSAL` rows, then rolled back and applied again
-- **THEN** it succeeds each time and the sum of entries per seller is unchanged
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0022_ExistingLedgerRowsSurviveUpDownUp`
+- **VERIFIED BY**: `payment` `internal/store` `TestStoreRefusesClawbackWithoutReference`

@@ -15,25 +15,25 @@ authenticated principal. A listing owned by another seller and a listing id that
 
 - **WHEN** a seller calls `CreateBundle` with two of their own published listings and a valid bundle price
 - **THEN** the response carries a bundle with `seller_id` equal to the caller and `listing_ids` in the request order, and `GetBundle` returns it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/seller/bundle_integrity.feature` `A seller bundles their own listings`
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/bundle_integrity.feature` `A seller bundles their own listings`
 
 #### Scenario: B2 Another seller's listing is refused
 
 - **WHEN** a seller calls `CreateBundle` with one of their own listings and one listing owned by another seller
 - **THEN** the call fails with `PERMISSION_DENIED` and `ListBundlesBySeller` for the caller returns no new bundle
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/seller/bundle_integrity.feature` `Another seller's listing is refused`
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/bundle_integrity.feature` `Another seller's listing is refused`
 
 #### Scenario: B3 An unknown listing id gives the same answer as a foreign one
 
 - **WHEN** a seller calls `CreateBundle` with one of their own listings and a listing id that does not exist
 - **THEN** the call fails with `PERMISSION_DENIED` carrying the same message as in B2
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B3_UnknownListingSameAnswerAsForeign`, `team-domain/internal/rpc/bundle_test.go` `TestB3_UnknownListingSameAnswerAsForeign`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B3_UnknownListingSameAnswerAsForeign`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB3_UnknownListingSameAnswerAsForeign`
 
 #### Scenario: B4 A caller without the listing write scope is refused
 
 - **WHEN** a caller whose token lacks the `listing.write` scope calls `CreateBundle`
 - **THEN** the call fails with `PERMISSION_DENIED` and no bundle is stored
-- **VERIFIED BY**: `team-domain/internal/rpc/bundle_test.go` `TestB4_MissingWriteScopeStoresNothing`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB4_MissingWriteScopeStoresNothing`
 
 ### Requirement: A bundle holds two to ten distinct listings
 
@@ -44,19 +44,19 @@ authenticated principal. A listing owned by another seller and a listing id that
 
 - **WHEN** a seller calls `CreateBundle` with exactly one listing id
 - **THEN** the call fails with `INVALID_ARGUMENT` and no bundle is stored
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B5_SingleListingRejected`, `team-domain/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B5_SingleListingRejected`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`
 
 #### Scenario: B6 A bundle of exactly ten listings is accepted and eleven are rejected
 
 - **WHEN** a seller calls `CreateBundle` with ten of their own listings and a valid price, then again with eleven
 - **THEN** the first call returns a bundle with 10 listing ids and the second fails with `INVALID_ARGUMENT`
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B6_TenAcceptedElevenRejected`, `team-domain/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B6_TenAcceptedElevenRejected`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`
 
 #### Scenario: B7 A repeated listing id is rejected
 
 - **WHEN** a seller calls `CreateBundle` with the same own listing id twice
 - **THEN** the call fails with `INVALID_ARGUMENT` and no bundle is stored
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B7_RepeatedListingRejected`, `team-domain/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B7_RepeatedListingRejected`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB5B6B7_CountAndDuplicateInvalidArgument`
 
 ### Requirement: Variant listings cannot be bundled
 
@@ -66,7 +66,7 @@ authenticated principal. A listing owned by another seller and a listing id that
 
 - **WHEN** a seller calls `CreateBundle` with one plain listing and one of their own listings that has variants
 - **THEN** the call fails with `INVALID_ARGUMENT` and no bundle is stored
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B8_VariantListingRejected`, `team-domain/internal/store/listing_pg_byids_test.go` `TestGetByIDs_B8_VariantsAreLoaded`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B8_VariantListingRejected`, `contexts/catalog/listing/internal/store/listing_pg_byids_test.go` `TestGetByIDs_B8_VariantsAreLoaded`
 
 ### Requirement: The bundle price is a real discount
 
@@ -77,19 +77,19 @@ of the listed listings, and SHALL refuse any other value with `INVALID_ARGUMENT`
 
 - **WHEN** a seller calls `CreateBundle` with two own listings priced 100000 and 50000 and `bundle_price` 150000
 - **THEN** the call fails with `INVALID_ARGUMENT` and no bundle is stored
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B9_PriceEqualToSumRejected`, `team-domain/internal/rpc/bundle_test.go` `TestB9_PriceEqualToSumInvalidArgument`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B9_PriceEqualToSumRejected`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB9_PriceEqualToSumInvalidArgument`
 
 #### Scenario: B10 One minor unit below the sum is accepted
 
 - **WHEN** a seller calls `CreateBundle` with two own listings priced 100000 and 50000 and `bundle_price` 149999
 - **THEN** the response carries a bundle whose `bundle_price` is 149999
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B10_OneMinorUnitBelowSumAccepted`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B10_OneMinorUnitBelowSumAccepted`
 
 #### Scenario: B11 A zero or negative price is rejected
 
 - **WHEN** a seller calls `CreateBundle` with valid listings and `bundle_price` 0, then again with -1
 - **THEN** both calls fail with `INVALID_ARGUMENT` and no bundle is stored
-- **VERIFIED BY**: `team-domain/internal/listing/bundle_test.go` `TestBundleCreate_B11_ZeroOrNegativePriceRejected`, `team-domain/internal/rpc/bundle_test.go` `TestB11_NonPositivePriceInvalidArgument`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B11_ZeroOrNegativePriceRejected`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB11_NonPositivePriceInvalidArgument`
 
 ### Requirement: Existing bundles are readable and never deleted by this change
 
@@ -100,10 +100,10 @@ rules that breaks them, and no migration or write SHALL remove or alter such a b
 
 - **WHEN** a bundle stored before the rules (price at or above the sum of its parts) is requested through `GetBundle` and `ListBundlesBySeller`
 - **THEN** both calls return it unchanged
-- **VERIFIED BY**: `team-domain/internal/store/bundle_pg_test.go` `TestPostgresBundleReadsReturnLegacyRowsUnchanged`, `team-domain/internal/rpc/bundle_test.go` `TestB12_LegacyBundleStillReadable`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/bundle_pg_test.go` `TestPostgresBundleReadsReturnLegacyRowsUnchanged`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB12_LegacyBundleStillReadable`
 
 #### Scenario: B13 An unknown bundle id is not found
 
 - **WHEN** a caller requests `GetBundle` with an id that does not exist
 - **THEN** the call fails with `NOT_FOUND`
-- **VERIFIED BY**: `team-domain/internal/store/bundle_pg_test.go` `TestPostgresBundleGetUnknownIsNotFound`, `team-domain/internal/rpc/bundle_test.go` `TestB13_UnknownBundleNotFound`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/store/bundle_pg_test.go` `TestPostgresBundleGetUnknownIsNotFound`, `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB13_UnknownBundleNotFound`

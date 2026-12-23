@@ -1,0 +1,24 @@
+services:
+  ai:
+    environment:
+      RAG_ENABLED: "false"
+
+  listing:
+    extends:
+      file: e2e/compose/standing.yaml
+      service: listing
+
+  order:
+    extends:
+      file: e2e/compose/standing.yaml
+      service: order
+
+  payment:
+    extends:
+      file: e2e/compose/standing.yaml
+      service: payment
+
+  promotion:
+    extends:
+      file: e2e/compose/standing.yaml
+      service: promotion

@@ -7,14 +7,14 @@ The reservation sweep, the flash release sweep (flash releases owed by cancelled
 #### Scenario: Each tick drives one lifecycle sweep
 - **WHEN** the lifecycle component runs with a 1 ms interval against a recording sweeper for 3 ticks
 - **THEN** `SweepLifecycle` is called at least 3 times with non-zero instants
-- **VERIFIED BY**: team-order `internal/app` `TestRunLifecycleSweeper_TicksCallSweepLifecycle_OrderUnpaidPastDeadlineIsCancelled`
+- **VERIFIED BY**: `order` `internal/app` `TestRunLifecycleSweeper_TicksCallSweepLifecycle_OrderUnpaidPastDeadlineIsCancelled`
 
 #### Scenario: A failing reservation sweep is retried on the next tick
 - **WHEN** `SweepExpiredReservations` fails on the first tick and succeeds on the second
 - **THEN** the component is still running after the first tick and the second tick releases the expired reservation
-- **VERIFIED BY**: team-order `internal/app` `TestReservationSweepRetriesAfterFailure`
+- **VERIFIED BY**: `order` `internal/app` `TestReservationSweepRetriesAfterFailure`
 
 #### Scenario: Shutdown stops the server before the dependents
 - **WHEN** the lifecycle receives cancellation while the relayer, consumers and sweeps run
 - **THEN** the gRPC server's stop completes before the relayer, the two consumers, the three sweeps and the purge return, and the Kafka clients and the pool are closed last
-- **VERIFIED BY**: team-order `internal/app` `TestShutdownStopsServerBeforeDependents`
+- **VERIFIED BY**: `order` `internal/app` `TestShutdownStopsServerBeforeDependents`

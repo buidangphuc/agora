@@ -1,7 +1,0 @@
-# Generated Connect-ES code — produced by `npm run proto`, never committed here
-# (ADR-0021: units generate locally into ./generated).
-/generated/
-
-node_modules/
-dist/
-.env

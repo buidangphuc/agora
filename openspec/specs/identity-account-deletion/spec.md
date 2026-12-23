@@ -26,7 +26,7 @@ verify `password` against the stored hash, check open obligations, and then set 
 
 - **WHEN** a signed-in user calls `RequestAccountDeletion` with an empty password
 - **THEN** the call fails `INVALID_ARGUMENT` and nothing is scheduled
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionEmptyPasswordRejected`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionEmptyPasswordRejected`
 
 #### Scenario: Anonymous caller is unauthenticated
 
@@ -35,15 +35,15 @@ verify `password` against the stored hash, check open obligations, and then set 
 
 #### Scenario: Service principal is denied
 
-- **WHEN** a service principal calls `RequestAccountDeletion` directly on team-identity
+- **WHEN** a service principal calls `RequestAccountDeletion` directly on `identity`
 - **THEN** the call fails `PERMISSION_DENIED` and no row changes
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionServicePrincipalDenied`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionServicePrincipalDenied`
 
 #### Scenario: Repeated request keeps the first deadline
 
 - **WHEN** a user with deletion already pending calls `RequestAccountDeletion` again with the correct password
 - **THEN** the response returns the original `erase_after` unchanged
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionRepeatedKeepsFirstDeadline`, `team-identity/internal/store/account_deletion_pg_test.go` `TestScheduleDeletionKeepsFirstDeadline`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionRepeatedKeepsFirstDeadline`, `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestScheduleDeletionKeepsFirstDeadline`
 
 ### Requirement: Open obligations block deletion
 
@@ -66,13 +66,13 @@ is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call er
 
 - **WHEN** a seller with `pending_payouts = 1` and zero balances calls `RequestAccountDeletion` with the correct password
 - **THEN** the call fails `FAILED_PRECONDITION` naming pending payouts
-- **VERIFIED BY**: `team-identity/internal/rpc` `TestRequestAccountDeletionPendingPayoutBlocks`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc` `TestRequestAccountDeletionPendingPayoutBlocks`
 
 #### Scenario: Obligations are checked for the caller only
 
 - **WHEN** user A with no obligations calls `RequestAccountDeletion` while user B has an open order
 - **THEN** the obligation calls carry A's id from the principal, never B's, and the request succeeds
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionObligationsCheckedForCallerOnly`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionObligationsCheckedForCallerOnly`
 
 #### Scenario: Zero obligations on every counter allows deletion
 
@@ -83,13 +83,13 @@ is non-zero. The system SHALL fail closed with `UNAVAILABLE` when either call er
 
 - **WHEN** `GetPayoutObligations` times out after 2 s
 - **THEN** the call fails `UNAVAILABLE` and `deletion_requested_at` stays null
-- **VERIFIED BY**: `team-identity/internal/rpc` `TestRequestAccountDeletionPaymentTimeoutFailsClosed`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc` `TestRequestAccountDeletionPaymentTimeoutFailsClosed`
 
 #### Scenario: Order service unreachable fails closed
 
 - **WHEN** `GetUserObligations` returns an error
 - **THEN** the call fails `UNAVAILABLE`, `GetPayoutObligations` result is not used and nothing is scheduled
-- **VERIFIED BY**: `team-identity/internal/rpc` `TestRequestAccountDeletionOrderErrorFailsClosed`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc` `TestRequestAccountDeletionOrderErrorFailsClosed`
 
 ### Requirement: Scheduling revokes other sessions
 
@@ -102,31 +102,31 @@ A repeated request that changes nothing SHALL enqueue nothing.
 
 - **WHEN** a user with three active sessions schedules deletion from session A
 - **THEN** sessions B and C are revoked, session A stays active, and refreshing with B's refresh token fails `UNAUTHENTICATED`
-- **VERIFIED BY**: `team-identity/internal/rpc` `TestRequestAccountDeletionOtherSessionsRevokedCurrentStays`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc` `TestRequestAccountDeletionOtherSessionsRevokedCurrentStays`
 
 #### Scenario: Failed scheduling revokes nothing
 
 - **WHEN** scheduling fails with `FAILED_PRECONDITION` because of an open order
 - **THEN** all three sessions stay active and no `SessionRevoked` row is written
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionFailedSchedulingRevokesNothing`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestRequestAccountDeletionFailedSchedulingRevokesNothing`
 
 #### Scenario: Each revoked session is announced
 
 - **WHEN** a user with three active sessions schedules deletion from session A
 - **THEN** exactly two `SessionRevoked` rows exist, for B and C, written in the transaction that set the timestamps, and none for A
-- **VERIFIED BY**: `team-identity/internal/store` `TestScheduleDeletionEnqueuesSessionRevokedPerRevokedSession`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestScheduleDeletionEnqueuesSessionRevokedPerRevokedSession`
 
 #### Scenario: A repeated request announces nothing
 
 - **WHEN** the same user schedules deletion again while it is already pending
 - **THEN** no new `SessionRevoked` row is written
-- **VERIFIED BY**: `team-identity/internal/store` `TestScheduleDeletionRepeatEnqueuesNothing`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestScheduleDeletionRepeatEnqueuesNothing`
 
 #### Scenario: Rolled-back scheduling leaves no event
 
 - **WHEN** the schedule transaction rolls back
 - **THEN** no outbox row exists for the user and no session is revoked
-- **VERIFIED BY**: `team-identity/internal/store` `TestScheduleDeletionRollbackLeavesNoOutboxRow`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestScheduleDeletionRollbackLeavesNoOutboxRow`
 
 ### Requirement: Cancel deletion before erase_after
 
@@ -142,19 +142,19 @@ while deletion is pending and no erasure has happened.
 
 - **WHEN** a user with no pending deletion calls `CancelAccountDeletion`
 - **THEN** the call fails `FAILED_PRECONDITION`
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestCancelAccountDeletionNothingPendingRejected`, `team-identity/internal/store/account_deletion_pg_test.go` `TestCancelDeletionNothingPendingIsRejected`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestCancelAccountDeletionNothingPendingRejected`, `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestCancelDeletionNothingPendingIsRejected`
 
 #### Scenario: Anonymous cancel is unauthenticated
 
 - **WHEN** a caller without a token calls `CancelAccountDeletion`
 - **THEN** the call fails `UNAUTHENTICATED`
-- **VERIFIED BY**: `team-gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
+- **VERIFIED BY**: `edge/gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
 
 #### Scenario: A user cannot cancel another user's deletion
 
 - **WHEN** user B calls `CancelAccountDeletion` while only user A has deletion pending
 - **THEN** the call fails `FAILED_PRECONDITION` and user A's `erase_after` is unchanged
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestCancelAccountDeletionCannotCancelAnotherUsers`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestCancelAccountDeletionCannotCancelAnotherUsers`
 
 ### Requirement: Deletion status reflects the caller's own state
 
@@ -164,7 +164,7 @@ while deletion is pending and no erasure has happened.
 
 - **WHEN** a user who never requested deletion calls `GetAccountDeletionStatus`
 - **THEN** the response has `pending = false` and no `erase_after`
-- **VERIFIED BY**: `team-identity/internal/rpc/privacy_deletion_test.go` `TestGetAccountDeletionStatusNothingPending`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/privacy_deletion_test.go` `TestGetAccountDeletionStatusNothingPending`
 
 #### Scenario: Status with pending deletion
 
@@ -175,7 +175,7 @@ while deletion is pending and no erasure has happened.
 
 - **WHEN** a caller without a token calls `GetAccountDeletionStatus`
 - **THEN** the call fails `UNAUTHENTICATED`
-- **VERIFIED BY**: `team-gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
+- **VERIFIED BY**: `edge/gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
 
 ### Requirement: Sweeper erases due accounts and publishes UserErased
 
@@ -204,7 +204,7 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** an account with two live sessions and one already revoked session is erased
 - **THEN** two `SessionRevoked` rows exist for the live sessions, ordered before the `UserErased` row of the same aggregate, and none for the already revoked one
-- **VERIFIED BY**: `team-identity/internal/store` `TestEraseOneEnqueuesSessionRevokedBeforeUserErased`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestEraseOneEnqueuesSessionRevokedBeforeUserErased`
 
 #### Scenario: Consent and seller-terms proof survive erasure
 
@@ -215,67 +215,67 @@ with no cap, auto-cancel or notification; a skipped account SHALL NOT keep other
 
 - **WHEN** the sweeper runs at `erase_after` minus 1 second
 - **THEN** the user row, sessions and addresses are unchanged and no `UserErased` row is written
-- **VERIFIED BY**: `team-identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIgnoresNotYetDue`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIgnoresNotYetDue`
 
 #### Scenario: Cancelled account is untouched
 
 - **WHEN** the sweeper runs after the user cancelled and `erase_after` is null
 - **THEN** the account is not erased
-- **VERIFIED BY**: `team-identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIgnoresCancelledAccount`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIgnoresCancelledAccount`
 
 #### Scenario: Sweep is idempotent
 
 - **WHEN** the sweeper runs twice over the same due account, or two replicas run concurrently
 - **THEN** exactly one `UserErased` outbox row exists for that user id
-- **VERIFIED BY**: `team-identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIsIdempotent`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestEraseDueIsIdempotent`
 
 #### Scenario: Erasure completes within 72 h of the request
 
 - **WHEN** a user requests deletion at T, has no obligation when the sweeper checks, and the sweeper interval is 1 h
 - **THEN** the account is erased no later than T plus 49 h and `UserErased` is published to `identity.events` within that bound, unless an obligation remains, in which case erasure waits until the first tick after it is gone
-- **VERIFIED BY**: `team-identity/internal/identity` `TestEraserErasureCompletesWithin49HoursOfRequestWithHourlySweeps`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserErasureCompletesWithin49HoursOfRequestWithHourlySweeps`
 
 #### Scenario: One failing account does not stop the batch
 
 - **WHEN** erasing one due account fails with a database error
 - **THEN** that account is left pending for the next sweep and the other due accounts in the batch are erased
-- **VERIFIED BY**: `team-identity/internal/identity` `TestEraserOneFailingAccountDoesNotStopBatch`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserOneFailingAccountDoesNotStopBatch`
 
 #### Scenario: An open obligation defers erasure
 
 - **WHEN** a due account has an open order, a wallet balance, an open return or a pending payout when the sweeper runs
 - **THEN** the account is not erased, its `erase_after`, status and sessions are unchanged and no `UserErased` or `SessionRevoked` row is written
-- **VERIFIED BY**: `team-identity/internal/identity` `TestEraserOpenObligationDefersErasure`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserOpenObligationDefersErasure`
 
 #### Scenario: Erasure proceeds once the obligation is gone
 
 - **WHEN** the obligation of a deferred account clears and the next tick runs
 - **THEN** the account is erased and exactly one `UserErased` row exists
-- **VERIFIED BY**: `team-identity/internal/identity` `TestEraserErasesAfterObligationClears`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserErasesAfterObligationClears`
 
 #### Scenario: An unreachable obligation source defers erasure
 
 - **WHEN** the order or the payment obligation source returns an error for a due account
 - **THEN** the account is not erased, the request stays valid and the next tick checks it again
-- **VERIFIED BY**: `team-identity/internal/identity` `TestEraserObligationSourceErrorFailsClosed`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserObligationSourceErrorFailsClosed`
 
 #### Scenario: A blocked account does not starve the others
 
 - **WHEN** more blocked due accounts than the batch size precede an unblocked due account
 - **THEN** the unblocked account is erased in the same tick
-- **VERIFIED BY**: `team-identity/internal/identity` `TestEraserBlockedAccountsDoNotStarveOthers`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserBlockedAccountsDoNotStarveOthers`
 
 #### Scenario: Cancellation during deferral wins
 
 - **WHEN** a deferred account is cancelled by its owner before the obligation clears
 - **THEN** later ticks do not erase it
-- **VERIFIED BY**: `team-identity/internal/store` `TestEraseOneRechecksStillDueUnderLock`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestEraseOneRechecksStillDueUnderLock`
 
 #### Scenario: Skips are logged without identifiers
 
 - **WHEN** a tick skips blocked accounts
 - **THEN** the tick log carries the skip count and no user id or obligation detail
-- **VERIFIED BY**: `team-identity/internal/identity` `TestEraserSkipLogCarriesCountOnly`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestEraserSkipLogCarriesCountOnly`
 
 ### Requirement: Deleted accounts cannot sign in
 
@@ -291,18 +291,18 @@ user, and scopes for status `deleted` SHALL be empty.
 
 - **WHEN** a visitor registers the former username of an erased account
 - **THEN** Register succeeds because the stored username is `deleted_<random>`
-- **VERIFIED BY**: `team-identity/internal/store/account_deletion_pg_test.go` `TestErasedUsernameIsNotFoundByLookup`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/account_deletion_pg_test.go` `TestErasedUsernameIsNotFoundByLookup`
 
 #### Scenario: Pending deletion does not block sign-in
 
 - **WHEN** a user with pending deletion calls `Login` with the correct password
 - **THEN** Login succeeds so the user can cancel
-- **VERIFIED BY**: `team-identity/internal/identity/deleted_account_test.go` `TestPendingDeletionDoesNotBlockSignIn`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/deleted_account_test.go` `TestPendingDeletionDoesNotBlockSignIn`
 
 ### Requirement: Gateway routes the lifecycle RPCs for signed-in users
 
-team-gateway SHALL forward `RequestAccountDeletion`, `CancelAccountDeletion` and `GetAccountDeletionStatus` to
-team-identity for signed-in users and SHALL answer 501 for `OrderService.GetUserObligations` and
+`gateway` SHALL forward `RequestAccountDeletion`, `CancelAccountDeletion` and `GetAccountDeletionStatus` to
+`identity` for signed-in users and SHALL answer 501 for `OrderService.GetUserObligations` and
 `PaymentService.GetPayoutObligations`.
 
 #### Scenario: Signed-in user reaches the RPC
@@ -313,14 +313,14 @@ team-identity for signed-in users and SHALL answer 501 for `OrderService.GetUser
 #### Scenario: Anonymous deletion request is rejected at the edge
 
 - **WHEN** a request without a token posts `RequestAccountDeletion` through the gateway
-- **THEN** the gateway returns 401 and team-identity receives no call
-- **VERIFIED BY**: `team-gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
+- **THEN** the gateway returns 401 and `identity` receives no call
+- **VERIFIED BY**: `edge/gateway/internal/edge/privacy_deletion_test.go` `TestIdentityAccountDeletionAnonymousRequestIsRejectedAtTheEdge`
 
 #### Scenario: Internal obligation RPCs are not exposed
 
 - **WHEN** any caller posts `GetUserObligations` or `GetPayoutObligations` through the gateway
 - **THEN** the gateway returns 501
-- **VERIFIED BY**: `team-gateway/internal/edge` `TestObligationRPCsAreNotRoutedAtTheGateway`
+- **VERIFIED BY**: `edge/gateway/internal/edge` `TestObligationRPCsAreNotRoutedAtTheGateway`
 
 ### Requirement: Deletion logs carry no personal data
 
@@ -330,10 +330,10 @@ The system SHALL NOT log raw user ids, usernames, passwords or addresses in the 
 
 - **WHEN** the sweeper erases an account
 - **THEN** captured log output contains no raw user id, former username or password and does contain the erased count
-- **VERIFIED BY**: `team-identity/internal/identity` `TestErasureLogsCountsOnly`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestErasureLogsCountsOnly`
 
 #### Scenario: A failed erasure logs no personal data
 
 - **WHEN** erasing an account fails with a database error
 - **THEN** the error log line contains no raw user id and no former username
-- **VERIFIED BY**: `team-identity/internal/identity` `TestFailedErasureLogsNoPersonalData`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity` `TestFailedErasureLogsNoPersonalData`

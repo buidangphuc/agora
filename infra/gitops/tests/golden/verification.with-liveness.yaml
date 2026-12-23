@@ -1,0 +1,156 @@
+---
+# Source: service/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: verification
+  namespace: marketplace
+spec:
+  podSelector:
+    matchLabels:
+      app: verification
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: gateway
+        - podSelector:
+            matchLabels:
+              app: payment
+
+---
+# Source: service/templates/secrets.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: verification
+  namespace: marketplace
+  
+
+---
+# Source: service/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: verification
+  namespace: marketplace
+  labels:
+    app: verification
+spec:
+  selector:
+    app: verification
+  ports:
+    - name: http
+      port: 50064
+      targetPort: 50064
+
+---
+# Source: service/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: verification
+  namespace: marketplace
+  labels:
+    app: verification
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: verification
+  template:
+    metadata:
+      labels:
+        app: verification
+    spec:
+      serviceAccountName: verification
+      containers:
+        - name: verification
+          image: "localhost:5001/agora-verification:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 50064
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          envFrom:
+            - secretRef:
+                name: verification-env
+          env:
+            - name: ENV
+              value: "local"
+            - name: GRPC_PORT
+              value: "50064"
+            - name: KAFKA_BROKERS
+              value: "redpanda.marketplace.svc:9092"
+            - name: STORAGE_BUCKET
+              value: "kyc-documents"
+            - name: STORAGE_ENDPOINT
+              value: "minio:9000"
+            - name: UPSTREAM_AUDIT_ADDR
+              value: "audit:50066"
+          readinessProbe:
+            grpc:
+              port: 50064
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            grpc:
+              port: 50064
+              service: "liveness"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          startupProbe:
+            grpc:
+              port: 50064
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 30
+
+---
+# Source: service/templates/secrets.yaml
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: verification
+  namespace: marketplace
+  
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: verification
+    kind: SecretStore
+  target:
+    name: verification-env
+    creationPolicy: Owner
+  dataFrom:
+    - extract:
+        key: verification/config
+
+---
+# Source: service/templates/secrets.yaml
+apiVersion: external-secrets.io/v1beta1
+kind: SecretStore
+metadata:
+  name: verification
+  namespace: marketplace
+  
+spec:
+  provider:
+    vault:
+      server: http://vault.vault.svc:8200
+      path: svc
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: verification
+          serviceAccountRef:
+            name: verification
