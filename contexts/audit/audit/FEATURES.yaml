@@ -1249,3 +1249,19 @@ features:
     - unit
     status: not-testable
     notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by audit-runtime.the-service-is-a-package-tree-of-the-root-module."
+
+  - id: audit-runtime.the-migrate-job-sets-only-its-environment-and-database
+    title: "The migrate job sets only its environment and database"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [audit]
+    acceptance:
+      - "When the built binary runs `migrate up` with `ENV=local` and `DATABASE_URL` of an unreachable database, and again without `DATABASE_URL`"
+      - "Then the first run fails on the connection and not on a missing setting, and the second exits non-zero and names `DATABASE_URL`"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/audit/audit/internal/app/app_test.go::TestMigrateUpNeedsOnlyEnvAndDatabaseURL"
+    notes: "one-go-module: boot behaviour with no user journey; verified by the named tests."

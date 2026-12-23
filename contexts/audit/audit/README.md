@@ -36,7 +36,7 @@ Database `audit_db` (role `audit_svc`) on the stack's shared Postgres. One table
 
 Indexes: `(actor_id, created_at DESC)`, `(target_type, target_id, created_at DESC)` and `(action, created_at DESC)`. Rows are immutable: the code never issues `UPDATE` or `DELETE`, and there is no such RPC.
 
-The binary embeds the migrations: `server migrate up` (reads `DATABASE_URL`) applies them and exits non-zero on failure or a dirty state. `app.Run` never migrates and fails boot when Postgres is unreachable.
+The binary embeds the migrations: `server migrate up` (needs only `ENV` and `DATABASE_URL`) applies them and exits non-zero on failure or a dirty state. `app.Run` never migrates and fails boot when Postgres is unreachable.
 
 ## Configuration
 

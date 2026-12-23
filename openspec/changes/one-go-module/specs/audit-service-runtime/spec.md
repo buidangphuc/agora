@@ -19,6 +19,15 @@
 - **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: `audit` `internal/app` `TestMakefileUsesSharedFiles`
 
+### Requirement: audit migrate up needs no server settings
+
+`server migrate up` SHALL load only the runtime and Postgres settings, because the shared image sets no `GRPC_PORT`. It SHALL start with `ENV` and `DATABASE_URL` alone, and SHALL exit non-zero and name `DATABASE_URL` when that is missing.
+
+#### Scenario: The migrate job sets only its environment and database
+- **WHEN** the built binary runs `migrate up` with `ENV=local` and `DATABASE_URL` of an unreachable database, and again without `DATABASE_URL`
+- **THEN** the first run fails on the connection and not on a missing setting, and the second exits non-zero and names `DATABASE_URL`
+- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpNeedsOnlyEnvAndDatabaseURL`
+
 ## REMOVED Requirements
 
 ### Requirement: audit builds on a tagged go-sdk release with the ADR-0016 layout
