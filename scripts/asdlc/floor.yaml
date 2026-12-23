@@ -8,7 +8,7 @@ features:
 compose_services: 47
 codegen_files: 20
 routed_files:
-  auth: 515
+  auth: 514
   payment: 122
   pii: 192
   proto: 66
