@@ -11,13 +11,13 @@ make -C deploy gitops-push                                        # publish the 
 ```
 Why two paths: ArgoCD `selfHeal` re-applies git, so `undo` alone is rolled forward again within minutes. Use `undo` to stop the bleeding, then the `--to <good-tag>` path so git agrees. `abort` lives in Rollout status, which ArgoCD does not revert. Add `--dry-run` to print the commands. Needs the plugin: `brew install argoproj/tap/kubectl-argo-rollouts`.
 
-Plain Deployment services have no canary: `scripts/rollback.sh <svc> --env staging --to <good-tag>` then `gitops-push`. The previous good tag is in `git log -p platform-gitops/envs/staging/values.yaml`.
+Plain Deployment services have no canary: `scripts/rollback.sh <svc> --env local --to <good-tag>` (`--env staging` for `team-frontend` in the staging overlay) then `gitops-push`. The previous good tag is in `git log -p platform-gitops/envs/local.yaml` or `platform-gitops/envs/staging/values.yaml`.
 
 ## Canary-failure drill (human-approved live run)
 Goal: prove a failing canary is rolled back automatically. Prereqs: kind stack up, staging overlay Healthy (`make -C deploy status-staging`), `otel-collector` and `prometheus` Healthy in `marketplace` (the AnalysisTemplate reads `marketplace_rpc_client_call_duration_seconds_*` through them).
 
 1. Baseline: `kubectl argo rollouts get rollout team-gateway -n marketplace-staging` shows `Healthy`, note the stable revision/tag.
-2. Make the analysis fail on purpose, in `platform-gitops/envs/staging/kind/team-gateway.yaml`, add:
+2. Make the analysis fail on purpose, in `platform-gitops/envs/staging/team-gateway.yaml`, change `rollout.analysis.latencyP95Ms`:
    ```yaml
    rollout:
      analysis:
@@ -29,7 +29,7 @@ Goal: prove a failing canary is rolled back automatically. Prereqs: kind stack u
 5. Watch: `kubectl argo rollouts get rollout team-gateway -n marketplace-staging -w`. Expected: step 25% -> pause 60s -> AnalysisRun `team-gateway-<hash>-...` runs `error-rate`, `latency-p95`, `rps-sanity` every 30s; `latency-p95` breaches `failureLimit: 1` after 2 measurements (~1-2 min) -> AnalysisRun `Failed` -> Rollout `Degraded`/aborted, canary scaled to 0, 100% of traffic on the stable ReplicaSet.
    Evidence commands: `kubectl -n marketplace-staging get analysisrun`, `kubectl -n marketplace-staging describe analysisrun <name>`.
 6. Verify service is still up: `curl -s -o /dev/null -w '%{http_code}\n' http://api.staging.localtest.me/healthz` -> 200, and `smoke-staging` still green.
-7. Clean up (important, otherwise the bad template stays in git): remove the `rollout:` block from step 2, set `images.team-gateway` back to the stable tag from step 1 (`scripts/rollback.sh team-gateway --env staging --to <stable-tag>`), `make -C deploy gitops-push`, confirm `Healthy`.
+7. Clean up (important, otherwise the bad template stays in git): restore `latencyP95Ms: "500"` from step 2, set `images.team-gateway` back to the stable tag from step 1 (`scripts/rollback.sh team-gateway --env staging --to <stable-tag>`), `make -C deploy gitops-push`, confirm `Healthy`.
 8. Also exercise the manual path once: repeat steps 3-4, and while the canary is paused run `scripts/rollback.sh team-gateway --env staging --abort`; expect immediate return to stable.
 9. Fill in the Drill log below.
 

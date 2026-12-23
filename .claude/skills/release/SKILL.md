@@ -13,7 +13,7 @@ Read `docs/asdlc/release.md` first (details, commands, failure table). The deplo
 5. Sync -> `make -C deploy status-staging`: apps `team-gateway-staging`, `team-frontend-staging` Synced/Healthy; if not, hand to `incident-triager`.
 6. Smoke -> `make -C deploy smoke-staging` must be green.
 7. Canary watch -> `kubectl argo rollouts get rollout team-gateway -n marketplace-staging -w` with traffic flowing (`docs/runbooks/rollback.md` step 4); expect AnalysisRun Successful and Healthy. A failed AnalysisRun auto-rolls back: stop, report the failing metric, run `incident-triager`.
-8. Human approval for prod -> present: tag, previous tag, smoke result, canary result, Feature-gate table. WAIT for an explicit yes. There is no prod cluster locally: approval means "promote the same tag to `envs/prod/values.yaml` in a PR", which a human merges.
+8. Human approval for prod -> present: tag, previous tag, smoke result, canary result, Feature-gate table. WAIT for an explicit yes. There is no prod cluster locally: the repo has no prod values either, so an approval is recorded in the report (tag, who, when) and nothing is written.
 9. Rollback path (always stated up front) -> `scripts/rollback.sh <svc> --env staging --abort` (in-flight canary) or `--to <previous-tag>` then `make -C deploy gitops-push` (durable). Details: `docs/runbooks/rollback.md`.
 10. Report -> files changed, checks run with results, tags (new/previous), open issues. Operate (phase 9) alerts: `docs/runbooks/alerts.md`.
 
