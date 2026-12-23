@@ -7,7 +7,7 @@ AuthService proto contract for session continuity: AuthResult carries a refresh 
 
 ### Requirement: AuthResult carries a refresh token
 
-`AuthResult` in `platform/identity/v1/identity.proto` SHALL declare `string refresh_token = 4` and `google.protobuf.Timestamp refresh_expires_at = 5`, leaving fields 1-3 unchanged. `refresh_token` is opaque to clients and is empty when the server does not issue a refresh token (sessions disabled, or a grace replay). Grace semantics: replaying the immediately previous refresh token within 10 s (inclusive) of its rotation SHALL return a fresh access token for the same sid with an EMPTY `refresh_token`; after 10 s the replay is reuse, SHALL return `Unauthenticated` and SHALL revoke the session.
+`AuthResult` in `platform/identity/v1/identity.proto` SHALL declare `string refresh_token = 4` and `google.protobuf.Timestamp refresh_expires_at = 5`, leaving fields 1-3 unchanged. `refresh_token` is opaque to clients and is empty when the server does not issue a refresh token (for example a grace replay whose successor the server cannot rebuild because its key changed); the client then keeps the token it holds. Grace semantics: replaying the immediately previous refresh token within 60 s (inclusive) of its rotation SHALL return a fresh access token for the same sid and the SAME successor `refresh_token` as the first call; after 60 s the replay is reuse, SHALL return `Unauthenticated` and SHALL revoke the session. A token older than the immediately previous one is reuse at any time.
 
 #### Scenario: Fields exist with the agreed numbers
 - **WHEN** the compiled `AuthResult` descriptor is inspected
@@ -40,8 +40,8 @@ AuthService proto contract for session continuity: AuthResult carries a refresh 
 
 #### Scenario: Error contract is documented
 - **WHEN** a reader opens the `RefreshSession` RPC comment in the proto
-- **THEN** it names `Unauthenticated` for unknown, expired, revoked, reused, empty and malformed tokens, states the RPC is public and not retried, says reuse revokes the session, and states the grace semantics (previous token within 10 s inclusive: fresh access token, same sid, empty `refresh_token`; after 10 s: reuse)
-- **VERIFIED BY**: proto comment check in `make contract-check` review gate (tasks 1.3); behaviour is verified in identity-session-refresh
+- **THEN** it names `Unauthenticated` for unknown, expired, revoked, reused, empty and malformed tokens, states the RPC is public and not retried, says reuse revokes the session, and states the grace semantics (previous token within 60 s inclusive: fresh access token, same sid, same successor `refresh_token`; after 60 s, or any older token: reuse)
+- **VERIFIED BY**: `platform-core/packages/proto/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh
 
 #### Scenario: Existing RPCs are untouched
 - **WHEN** the proto diff is reviewed
@@ -55,5 +55,5 @@ AuthService proto contract for session continuity: AuthResult carries a refresh 
 
 #### Scenario: Grace replay semantics are documented
 - **WHEN** a reader checks the contract for a replay of the immediately previous refresh token
-- **THEN** the proto comment states: at 10 s inclusive or less, fresh access token, same sid, empty `refresh_token`; after 10 s, `Unauthenticated` and session revoked
-- **VERIFIED BY**: proto comment review (tasks 1.3); behaviour verified in identity-session-refresh
+- **THEN** the proto comment states: at 60 s inclusive or less, fresh access token, same sid and the same successor `refresh_token`; after 60 s, `Unauthenticated` and session revoked; a token older than the previous one is reuse at any time
+- **VERIFIED BY**: `platform-core/packages/proto/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh
