@@ -10393,7 +10393,7 @@ features:
     tests:
       integration:
         - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsOfReturnEndings"
-    notes: "return-endings (order-user-obligations): e2e in order/user_obligations.feature, not run on a stack yet; the store test above is green."
+    notes: "return-endings (order-user-obligations): e2e in order/user_obligations.feature, green on a feature env 2026-12-24; the store test above is green."
 
   - id: order.return-endings-an-approval-stamps-the-refund-deadline
     title: "Return endings: An approval stamps the refund deadline"
@@ -10638,4 +10638,4 @@ features:
     tags: [order, fintech]
     status: automated
     covered_by: "order/return_refund_settlement.feature::Return endings: A silent seller's approved return reaches the buyer's payment"
-    notes: "return-endings (return-refund-settlement): e2e in order/return_refund_settlement.feature, not run on a stack yet."
+    notes: "return-endings (return-refund-settlement): e2e in order/return_refund_settlement.feature, green on a feature env 2026-12-24."

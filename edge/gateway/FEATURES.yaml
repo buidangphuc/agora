@@ -4598,7 +4598,7 @@ features:
     tags: [chat-room-access]
     status: automated
     covered_by: "chat/chat_room_access.feature::A stranger cannot open the live room of a thread"
-    notes: "chat-room-access: the gateway trusts the answer of the real chat service and of its database; a gateway test fakes that answer. Written, not yet run against a stack."
+    notes: "chat-room-access: the gateway trusts the answer of the real chat service and of its database; a gateway test fakes that answer. Green on a feature env, 2026-12-24."
 
   - id: edge.cra-asked-once-as-caller
     title: "The gateway asks chat once, as the caller"

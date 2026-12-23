@@ -22,4 +22,4 @@
 - [x] 4.1 `go vet` and `go test` green in `chat`
 - [x] 4.2 `npm run check` and `npm run build` green in `buyer`
 - [x] 4.3 `openspec validate chat-thread-content --strict` and `spec_sync.py chat-thread-content --strict`
-- [ ] 4.4 e2e scenario green against a stack
+- [x] 4.4 e2e scenario green against a stack

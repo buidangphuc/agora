@@ -17,4 +17,4 @@
 
 - [x] 3.1 `go vet` and `go test` green in `edge/gateway`
 - [x] 3.2 `openspec validate chat-room-access --strict` and `spec_sync.py chat-room-access --strict`
-- [ ] 3.3 e2e scenario green against a stack
+- [x] 3.3 e2e scenario green against a stack

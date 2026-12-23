@@ -1461,7 +1461,7 @@ features:
     tags: [chat-thread-content]
     status: automated
     covered_by: "chat/chat_thread_listing.feature::A new thread shows the product's title and picture"
-    notes: "chat-thread-content: title and picture cross listing, chat, the gateway and the buyer app; each lower test fakes its neighbour. Written, not yet run against a stack."
+    notes: "chat-thread-content: title and picture cross listing, chat, the gateway and the buyer app; each lower test fakes its neighbour. Green on a feature env, 2026-12-24."
 
   - id: chat.ctc-title-and-first-image-stored
     title: "The title and the first image key are stored"

@@ -18,5 +18,5 @@
 ## 4. Verification
 
 - [x] 4.1 [e2e] scenario: "Voucher times typed in another time zone are Vietnam time" written and collected
-- [ ] 4.2 [e2e] scenario: "Voucher times typed in another time zone are Vietnam time" green on a feature env
+- [x] 4.2 [e2e] scenario: "Voucher times typed in another time zone are Vietnam time" green on a feature env
 - [x] 4.3 `openspec validate --strict`, `spec_sync.py --strict`, FEATURES.yaml entries, READMEs

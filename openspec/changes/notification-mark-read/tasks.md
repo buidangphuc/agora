@@ -15,4 +15,4 @@
 
 ## 4. Verification
 
-- [ ] 4.1 `notification/mark_read.feature` green on a feature env
+- [x] 4.1 `notification/mark_read.feature` green on a feature env
