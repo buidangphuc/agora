@@ -109,7 +109,7 @@ features:
     tags: [ai, langfuse, destructive]
     status: automated
     covered_by: "ai/llm_judge.feature::An assistant trace gets four verdicts"
-    notes: "e2e scenario ai/llm_judge.feature::An assistant trace gets four verdicts; eval-binary-judges task 2.2"
+    notes: "e2e scenario ai/llm_judge.feature::An assistant trace gets four verdicts; eval-binary-judges task 2.2; the whole llm_judge lane passed 12/12 on env evals (2026-12-16)"
 
   - id: llm-judge.untagged-trace-not-judged
     title: "A trace without the judged tags is not judged"
