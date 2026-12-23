@@ -131,6 +131,13 @@ export async function refundReturnAction(
   return moveReturn(returnId, orderId, ReturnStatus.REFUNDED);
 }
 
+export async function settleReturnOutsideAction(
+  returnId: string,
+  orderId: string,
+): Promise<ActionResult<ViewOrderReturn>> {
+  return moveReturn(returnId, orderId, ReturnStatus.SETTLED_OUTSIDE);
+}
+
 // ── Plans ───────────────────────────────────────────────────────────────────
 
 export async function subscribeAction(planId: string): Promise<ActionResult> {

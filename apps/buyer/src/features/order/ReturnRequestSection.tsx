@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 
+import { formatDateTime } from "@/domain/dateTime";
 import { EscalateDisputeModal } from "@/features/dispute/EscalateDisputeModal";
 import { OrderDisputeList } from "@/features/dispute/OrderDisputeList";
 import { isOpenDispute } from "@/features/dispute/domain/allowedActions";
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
+import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Descriptions } from "@fe-platform/ui/adapters/Descriptions";
 import { Empty } from "@fe-platform/ui/adapters/Empty";
@@ -73,6 +75,15 @@ export function ReturnRequestSection({
                 },
               ]}
             />
+            {ret.status === ReturnStatus.APPROVED &&
+              ret.autoRefundAt !== "" && (
+                <p
+                  data-testid="return-auto-refund"
+                  className="text-sm text-text-secondary"
+                >
+                  Hoàn tiền chậm nhất vào {formatDateTime(ret.autoRefundAt)}
+                </p>
+              )}
             {canEscalateReturn(ret) && (
               <Button
                 variant="outline"

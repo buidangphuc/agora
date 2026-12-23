@@ -3,16 +3,13 @@ import type { ViewPaymentTransaction } from "@/lib/gateway/payment";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { PaymentRefundSource } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
-export const COD_RETURN_MESSAGE =
-  "Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý ngoài hệ thống.";
-
 export function formatVnd(n: number): string {
   return `${n.toLocaleString("vi-VN")}₫`;
 }
 
-export type ReturnAction = "approve" | "reject" | "refund";
+export type ReturnAction = "approve" | "reject" | "refund" | "settle";
 
-/** The actions a return offers; REFUND is withheld for an order never paid online. */
+/** The actions a return offers; an order never paid online is settled outside instead of refunded. */
 export function returnActions(
   status: ReturnStatus,
   paidOnline: boolean,
@@ -21,7 +18,7 @@ export function returnActions(
     case ReturnStatus.PENDING:
       return ["approve", "reject"];
     case ReturnStatus.APPROVED:
-      return paidOnline ? ["refund", "reject"] : ["reject"];
+      return paidOnline ? ["refund", "reject"] : ["settle", "reject"];
     default:
       return [];
   }

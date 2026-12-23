@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/domain/dateTime";
 import { OrderStatusBadge } from "@/features/order/OrderStatusBadge";
 import type { ActionResult } from "@/lib/action-result";
 import type { ViewOrderReturn } from "@/lib/gateway/orders";
@@ -17,15 +18,37 @@ import {
   approveReturnAction,
   refundReturnAction,
   rejectReturnAction,
+  settleReturnOutsideAction,
 } from "./actions";
 import {
-  COD_RETURN_MESSAGE,
   type ReturnAction,
   formatVnd,
   refundState,
   refundStateText,
   returnActions,
 } from "./domain/returnRefund";
+
+const SUCCESS_TEXT: Record<ReturnAction, string> = {
+  approve: "Đã duyệt yêu cầu trả hàng.",
+  reject: "Đã từ chối yêu cầu trả hàng.",
+  refund: "Đã gửi yêu cầu hoàn tiền.",
+  settle: "Đã ghi nhận hoàn tiền ngoài hệ thống.",
+};
+
+const CONFIRM = {
+  refund: {
+    title: "Hoàn tiền cho yêu cầu này?",
+    describe: (amount: string) =>
+      `Hoàn ${amount} cho người mua. Số tiền thực tế được hoàn phụ thuộc vào khoản thanh toán còn lại.`,
+    submit: "Xác nhận hoàn tiền",
+  },
+  settle: {
+    title: "Ghi nhận đã hoàn tiền ngoài hệ thống?",
+    describe: (amount: string) =>
+      `Chỉ xác nhận khi bạn đã trả ${amount} cho người mua. Hệ thống không chuyển tiền cho đơn COD.`,
+    submit: "Xác nhận đã hoàn tiền",
+  },
+};
 
 /**
  * The seller's returns tab: each return with its status, the actions its status
@@ -50,6 +73,13 @@ export function SellerReturns({
   const { isRunning: pending, run } = useAsyncAction();
   const [busyId, setBusyId] = useState("");
   const [confirmId, setConfirmId] = useState("");
+  const [confirmAction, setConfirmAction] =
+    useState<keyof typeof CONFIRM>("refund");
+
+  function askConfirm(action: keyof typeof CONFIRM, id: string) {
+    setConfirmAction(action);
+    setConfirmId(id);
+  }
 
   async function act(action: ReturnAction, ret: ViewOrderReturn) {
     if (pending) return;
@@ -61,6 +91,7 @@ export function SellerReturns({
       approve: approveReturnAction,
       reject: rejectReturnAction,
       refund: refundReturnAction,
+      settle: settleReturnOutsideAction,
     };
     const ran = await run(() => call[action](ret.id, orderId));
     if (!ran.ok) return;
@@ -68,19 +99,14 @@ export function SellerReturns({
     setBusyId("");
     setConfirmId("");
     if (res.ok) {
-      toast.success(
-        action === "refund"
-          ? "Đã gửi yêu cầu hoàn tiền."
-          : action === "approve"
-            ? "Đã duyệt yêu cầu trả hàng."
-            : "Đã từ chối yêu cầu trả hàng.",
-      );
+      toast.success(SUCCESS_TEXT[action]);
     } else {
       toast.error(res.error);
     }
   }
 
   const confirming = returns.find((r) => r.id === confirmId);
+  const confirm = CONFIRM[confirmAction];
 
   return (
     <div data-testid="seller-returns" className="space-y-4">
@@ -119,7 +145,6 @@ export function SellerReturns({
           const actions = returnActions(ret.status, paidOnline);
           const state = refundState(ret, payment);
           const busy = busyId === ret.id && pending;
-          const codNote = ret.status === ReturnStatus.APPROVED && !paidOnline;
           return (
             <div
               key={ret.id}
@@ -155,11 +180,16 @@ export function SellerReturns({
                   {refundStateText(state)}
                 </p>
               )}
-              {codNote && (
-                <div data-testid="return-cod-message">
-                  <Alert type="info" description={COD_RETURN_MESSAGE} />
-                </div>
-              )}
+              {ret.status === ReturnStatus.APPROVED &&
+                ret.autoRefundAt !== "" && (
+                  <p
+                    data-testid="return-auto-refund"
+                    className="text-sm text-text-secondary"
+                  >
+                    Nếu bạn không xử lý, hệ thống sẽ tự động hoàn tiền cho người
+                    mua vào {formatDateTime(ret.autoRefundAt)}.
+                  </p>
+                )}
               {actions.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {actions.includes("approve") && (
@@ -176,9 +206,18 @@ export function SellerReturns({
                     <Button
                       data-testid="return-refund"
                       disabled={pending}
-                      onClick={() => setConfirmId(ret.id)}
+                      onClick={() => askConfirm("refund", ret.id)}
                     >
                       Hoàn tiền
+                    </Button>
+                  )}
+                  {actions.includes("settle") && (
+                    <Button
+                      data-testid="return-settle"
+                      disabled={pending}
+                      onClick={() => askConfirm("settle", ret.id)}
+                    >
+                      Đã hoàn tiền ngoài hệ thống
                     </Button>
                   )}
                   {actions.includes("reject") && (
@@ -203,10 +242,10 @@ export function SellerReturns({
         isOpen={!!confirming}
         onClose={() => !pending && setConfirmId("")}
         size="sm"
-        title="Hoàn tiền cho yêu cầu này?"
+        title={confirm.title}
         description={
           confirming
-            ? `Hoàn ${formatVnd(confirming.refundAmount)} cho người mua. Số tiền thực tế được hoàn phụ thuộc vào khoản thanh toán còn lại.`
+            ? confirm.describe(formatVnd(confirming.refundAmount))
             : undefined
         }
         footer={
@@ -219,11 +258,11 @@ export function SellerReturns({
               Huỷ
             </Button>
             <Button
-              data-testid="return-refund-confirm"
+              data-testid={`return-${confirmAction}-confirm`}
               isLoading={pending}
-              onClick={() => confirming && act("refund", confirming)}
+              onClick={() => confirming && act(confirmAction, confirming)}
             >
-              Xác nhận hoàn tiền
+              {confirm.submit}
             </Button>
           </>
         }
