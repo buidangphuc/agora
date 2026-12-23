@@ -10,10 +10,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = ROOT / "envs/services/team-referral.yaml"
-OVERLAYS = {"local": None,
-            "staging": ROOT / "envs/staging/services/team-referral.yaml",
-            "production": ROOT / "envs/prod/services/team-referral.yaml"}
+BASE = ROOT / "services/team-referral.yaml"
+OVERLAYS = {"local": ROOT / "envs/local.yaml", "staging": ROOT / "envs/staging/values.yaml"}
 
 
 def yq_json(text: str) -> dict:
@@ -23,10 +21,7 @@ def yq_json(text: str) -> dict:
 
 
 def render(overlay):
-    cmd = ["helm", "template", "t", str(ROOT / "charts/service"), "-f", str(BASE)]
-    if overlay is not None:
-        assert overlay.exists(), f"{overlay} does not exist"
-        cmd += ["-f", str(overlay)]
+    cmd = ["helm", "template", "t", str(ROOT / "charts/service"), "-f", str(BASE), "-f", str(overlay)]
     out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
     for doc in out.split("\n---"):
         d = yq_json(doc)
@@ -39,24 +34,11 @@ def env_of(container) -> dict:
     return {e["name"]: e.get("value") for e in container.get("env", [])}
 
 
-def inline_values() -> dict:
-    app = yq_json((ROOT / "argocd/apps/team-referral.yaml").read_text())
-    inline = [s["helm"]["values"] for s in app["spec"]["sources"] if s.get("helm", {}).get("values")]
-    assert len(inline) == 1
-    return yq_json(inline[0])
-
-
 class ReferralEnvManifests(unittest.TestCase):
     def test_env_rendered_per_overlay_missing_env_is_refused(self):
         for name, overlay in OVERLAYS.items():
             with self.subTest(env=name):
                 self.assertEqual(env_of(render(overlay)).get("ENV"), name)
-
-    def test_baseline_sets_env_local_missing_env_is_refused(self):
-        self.assertEqual(yq_json(BASE.read_text()).get("env", {}).get("ENV"), "local")
-
-    def test_argo_inline_mirror_sets_env_local_missing_env_is_refused(self):
-        self.assertEqual(inline_values().get("env", {}).get("ENV"), "local")
 
     def test_grpc_port_is_the_container_port(self):
         for name, overlay in OVERLAYS.items():
@@ -74,9 +56,6 @@ class ReferralEnvManifests(unittest.TestCase):
                 c = render(overlay)
                 self.assertEqual(c["livenessProbe"]["grpc"].get("service"), "liveness")
                 self.assertNotIn("service", c["readinessProbe"]["grpc"])
-
-    def test_argo_inline_mirror_sets_liveness_service(self):
-        self.assertEqual(inline_values().get("probes", {}).get("livenessService"), "liveness")
 
 
 if __name__ == "__main__":

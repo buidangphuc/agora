@@ -13,5 +13,5 @@
 
 ## 3. Documents
 
-- [x] 3.1 ADR-0022, `contexts.yaml`, `CONTEXT_MAP.md`, `AGENTS.md`, READMEs, runbooks, `FEATURES.yaml`
+- [x] 3.1 ADR-0022, `units.yaml`, `CONTEXT_MAP.md`, `AGENTS.md`, READMEs, runbooks, `FEATURES.yaml`
 - [x] 3.2 `openspec validate merge-sharing-into-referral --strict`, `spec_sync.py merge-sharing-into-referral --strict`

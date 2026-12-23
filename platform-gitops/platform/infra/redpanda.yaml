@@ -119,8 +119,14 @@ spec:
               for t in analytics.events.dlq listing.events.analytics.dlq identity.events.dlq \
                        referral.identity.dlq referral.order.dlq \
                        identity.events.promotion.dlq referral.events.promotion.dlq \
-                       identity.events.search.dlq identity.events.referral.dlq \
-                       identity.events.analytics-relay.dlq identity.events.team-eval.dlq; do
+                       identity.events.search.dlq \
+                       identity.events.analytics-relay.dlq identity.events.team-eval.dlq \
+                       identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq \
+                       identity.events.team-domain.dlq identity.events.team-verification.dlq \
+                       identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq \
+                       identity.events.engagement.dlq identity.events.chat.dlq identity.events.notification.dlq \
+                       referral.events.dlq engagement.events.order.dlq search-indexer.listing.events.dlq \
+                       search-indexer.order.events.dlq search-indexer.engagement.events.dlq; do
                 rpk topic create "$t" -X brokers="$BROKERS" -p 1 -r 1 -c retention.ms=604800000 || true
                 rpk topic alter-config "$t" --set retention.ms=604800000 -X brokers="$BROKERS"
               done

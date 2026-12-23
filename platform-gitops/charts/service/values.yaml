@@ -1,12 +1,17 @@
-# Defaults; child Applications override per service. `images` is merged in from
-# envs/local/values.yaml (CI-bumped) and indexed by `name` to resolve the tag.
+# Defaults; services/<svc>.yaml overrides per service and envs/<env> per environment.
+# `images` comes from the env file and is indexed by `name` to resolve the tag.
 name: service
 defaultTag: local
 images: {}
 
+global:
+  registry: localhost:5001
+  imagePullPolicy: IfNotPresent
+  env: {}
+
 image:
-  repo: localhost:5001/service
-  pullPolicy: IfNotPresent
+  repo: ""
+  pullPolicy: ""
 
 replicas: 1
 containerPort: 8080
@@ -53,7 +58,7 @@ probes:
 
 # Pod resource requests/limits. HPA needs a CPU *request* to compute utilization,
 # so every deployed service should declare at least requests.cpu. Kept {} by default
-# so nothing regresses; fill in per service via the child Application values.
+# so nothing regresses; fill in per service in services/<svc>.yaml.
 resources: {}
 # e.g.
 #   requests:
@@ -92,7 +97,7 @@ autoscaling:
 # renders an argoproj.io/v1alpha1 Rollout (canary strategy) in place of the
 # Deployment, plus an AnalysisTemplate that gates promotion on Prometheus RED
 # metrics; the HPA scaleTargetRef then points at the Rollout (the Rollout owns
-# replica count). Enabled only for the representative service in staging/prod.
+# replica count). Enabled only for team-gateway in staging.
 rollout:
   enabled: false
   canary:

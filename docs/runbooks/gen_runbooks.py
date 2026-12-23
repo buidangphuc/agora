@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate docs/runbooks/<service>.md for every service in platform-gitops/envs/services from
+"""Generate docs/runbooks/<service>.md for every service in platform-gitops/services from
 _template.md. Offline; needs `yq` (mikefarah). Run: python3 docs/runbooks/gen_runbooks.py"""
 import json, re, subprocess
 from pathlib import Path
@@ -16,9 +16,13 @@ def load(path):
 
 def main():
     tpl = Template((HERE / "_template.md").read_text())
-    staging_kind = {"team-gateway", "team-frontend"}
-    for f in sorted((GITOPS / "envs/services").glob("team-*.yaml")):
+    staging_kind = set(load(GITOPS / "envs/staging/values.yaml")["images"])
+    deployed = set(load(GITOPS / "envs/local.yaml")["images"])
+    shared = load(GITOPS / "envs/local.yaml")["global"]["env"]
+    for f in sorted((GITOPS / "services").glob("team-*.yaml")):
         name = f.stem
+        if name not in deployed:
+            continue
         v = load(f)
         env = v.get("env") or {}
         sec = v.get("secrets") or {}
@@ -33,8 +37,9 @@ def main():
                 deps.append(f"- upstream `{str(val).split(':')[0]}` (`{k}={val}`)")
         if "JWKS_URL" in env:
             deps.append(f"- identity JWKS `{env['JWKS_URL']}`")
-        if env.get("KAFKA_BROKERS"):
-            deps.append(f"- Kafka/Redpanda `{env['KAFKA_BROKERS']}`")
+        config = HERE.parents[1] / name / "internal/config/config.go"
+        if name == "team-ai" or (config.is_file() and re.search(r"^\s+Kafka\s+sdkconfig\.Kafka", config.read_text(), re.M)):
+            deps.append(f"- Kafka/Redpanda `{shared['KAFKA_BROKERS']}`")
         for k in ("REDIS_HOST", "RECS_QDRANT_URL"):
             if env.get(k):
                 deps.append(f"- `{k}={env[k]}`")
@@ -59,14 +64,16 @@ def main():
                         "- Durable (survives ArgoCD selfHeal): `scripts/rollback.sh team-gateway --env staging --to <good-tag> && make -C deploy gitops-push`\n"
                         "Details and drill: `docs/runbooks/rollback.md`.")
         else:
+            staging_hint = "; with `--env staging` for the staging overlay" if name in staging_kind else ""
             rollback = (f"Plain Deployment (no canary). Revert the tag in git, then publish:\n"
                         f"`scripts/rollback.sh {name} --env local --to <good-tag> && make -C deploy gitops-push`\n"
-                        f"(this edits `images.{name}`; with `--env staging` for the staging overlay). A bare `kubectl rollout undo` is reverted by ArgoCD selfHeal.")
-        note = " (edge only, with a kind overlay)" if name in staging_kind else " (not deployed in the kind staging overlay)"
+                        f"(this edits `images.{name}`{staging_hint}). A bare `kubectl rollout undo` is reverted by ArgoCD selfHeal.")
+        note = " (edge only)" if name in staging_kind else " (not deployed in the kind staging overlay)"
         (HERE / f"{name}.md").write_text(tpl.substitute(
             name=name, port=port, port_kind="gRPC" if grpc and port == grpc else "container port",
             health=health_s, deps="\n".join(deps), alerts="\n".join(alerts),
-            rollback=rollback, staging_note=note))
+            rollback=rollback, staging_note=note,
+            staging_tag=", staging in `platform-gitops/envs/staging/values.yaml`" if name in staging_kind else ""))
         print("wrote", f"{name}.md")
 
 if __name__ == "__main__":

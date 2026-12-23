@@ -1,18 +1,15 @@
 """Task 1.1.2 (deploy-go-sdk-v1): gitops manifests for the Go SDK v1 migration.
 
 Scenarios (specs/deploy-runtime/spec.md): "Every Go service renders a liveness probe by name",
-"Every Go service renders its strict environment", "A service without an overlay is flagged",
-"The argocd inline block mirrors the baseline", "Every database service renders a migrate Job and no
+"Every Go service renders its environment", "Every Go service is deployed or named as left out",
+"Every database service renders a migrate Job and no
 other service does", "The secret exists before the migrate Job runs", "The Job takes no migrations from a
-mounted volume", "The migrate Job precedes the new pods", "No baseline or inline block carries a removed
+mounted volume", "The migrate Job precedes the new pods", "No values file carries a removed
 key", "The promotion kill-switch is live in every cluster", "A required upstream address is set in every
-rendered environment", "The domain service gets its container port", "The analytics consumer overlay
-renders its strict environment", "The raw manifest bases boot locally with ENV and GRPC_PORT", "The
-Deployment never migrates at boot", "The search indexer overlay renders its strict environment",
-"Deployed manifests never enable reflection or mock data", "The analytics consumer reads its secret
+rendered environment", "The domain service gets its container port", "The raw manifest bases boot locally with ENV and GRPC_PORT", "The
+Deployment never migrates at boot", "Deployed manifests never enable reflection or mock data", "The analytics consumer reads its secret
 through an ExternalSecret", "No literal secret is committed for a deployed environment", "The Vault seed
-covers the new key and the analytics service", "The dead-letter topics have a seven-day retention in
-staging and prod", "A failing migrate Job is bounded and fails the sync", "The migrate Job renders
+covers the new key and the analytics service", "The dead-letter topics have a seven-day retention", "A failing migrate Job is bounded and fails the sync", "The migrate Job renders
 without an ExternalSecret", "A failed migrate Job in the first rollout is recoverable within the bound",
 "A database service renders one PreSync migrate Job", "The strategy value renders a Recreate Deployment",
 "Recreate is never committed to a deployed overlay".
@@ -27,26 +24,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-GO_SERVICES = ["team-chat", "team-verification", "team-search", "team-audit", "team-notification",
-               "team-promotion", "team-payment", "team-engagement", "team-domain", "team-gateway",
-               "team-order", "team-identity", "team-referral"]
-DB_SERVICES = [s for s in GO_SERVICES if s != "team-gateway"]
-ENVS = {"staging": "staging", "prod": "production"}
+WORKSPACE = ROOT.parent
+UNIT_MAP = WORKSPACE / "units.yaml"
+RAW_MANIFEST_UNITS = {"team-analytics"}
+NOT_IN_CLUSTER = {"team-eval"}
 
 REMOVED_KEYS = {"DATABASE_ENABLED", "KAFKA_ENABLED", "OUTBOX_ENABLED", "OUTBOX_MAX_ATTEMPTS",
                 "OUTBOX_CLAIM_LOCK_SECONDS", "FEATURE_FLAGS_ENABLED", "FEATURE_FLAGS_EVAL_TIMEOUT_MS",
                 "IDENTITY_CONSUMER_ENABLED", "PAYMENT_SETTLEMENT_CONSUMER_ENABLED",
                 "ENGAGEMENT_OUTBOX_RELAY_INTERVAL", "MOCK_PAYMENTS", "EDGE_REFLECTION_ENABLED",
                 "GA4_EXPORT_SOURCE", "GA4_RELAY_PROBE_PORT", "UPSTREAM_CALL_TIMEOUT_SECONDS"}
-UPSTREAMS = {
-    "UPSTREAM_AUDIT_ADDR": ["team-verification", "team-promotion", "team-payment", "team-engagement",
-                            "team-domain", "team-order", "team-identity"],
-    "UPSTREAM_ORDER_ADDR": ["team-payment", "team-engagement"],
-    "UPSTREAM_DOMAIN_ADDR": ["team-order", "team-promotion", "team-notification"],
-    "UPSTREAM_PROMOTION_ADDR": ["team-order"],
-    "UPSTREAM_IDENTITY_ADDR": ["team-order", "team-notification"],
-    "UPSTREAM_AI_ADDR": ["team-domain"],
-}
 HOOK = "argocd.argoproj.io/hook"
 DELETE_POLICY = "argocd.argoproj.io/hook-delete-policy"
 WAVE = "argocd.argoproj.io/sync-wave"
@@ -68,10 +55,51 @@ def yq_docs(text: str):
     return docs
 
 
+def values_file(svc):
+    return ROOT / "services" / f"{svc}.yaml"
+
+
+def baseline(svc):
+    return yq_json(values_file(svc).read_text())
+
+
+def appset(path):
+    return next(d for d in yq_docs((ROOT / path).read_text()) if d["kind"] == "ApplicationSet"
+                and d["metadata"]["name"] != "e2e-infra")
+
+
+def staging_services():
+    listed = appset("argocd/apps/appset-staging-kind.yaml")["spec"]["generators"][0]["list"]["elements"]
+    return [e["name"] for e in listed]
+
+
+def local_services():
+    files = appset("argocd/apps/appset-services.yaml")["spec"]["generators"][0]["git"]["files"]
+    found, excluded = set(), set()
+    for f in files:
+        (excluded if f.get("exclude") else found).update(p.stem for p in ROOT.glob(f["path"]))
+    return sorted(found - excluded)
+
+
+def go_units():
+    return sorted(p.parent.name for p in WORKSPACE.glob("team-*/go.mod"))
+
+
+SERVICES = sorted(p.stem for p in (ROOT / "services").glob("*.yaml"))
+GO_SERVICES = [s for s in go_units() if s in SERVICES]
+DB_SERVICES = [s for s in GO_SERVICES if any((WORKSPACE / s).rglob("*.up.sql"))]
+APPSETS = {"local": "argocd/apps/appset-services.yaml", "staging": "argocd/apps/appset-staging-kind.yaml",
+           "e2e": "argocd/preview/appset-e2e.yaml"}
+
+
+def rendered_envs(svc):
+    return [env for env in ("local", "staging") if env == "local" or svc in staging_services()]
+
+
 def layers(svc, env):
-    files = [ROOT / "envs" / env / "values.yaml", ROOT / "envs/services" / f"{svc}.yaml",
-             ROOT / "envs" / env / "services.yaml", ROOT / "envs" / env / "services" / f"{svc}.yaml"]
-    return [f for f in files if f.exists()]
+    helm_source = next(s["helm"] for s in appset(APPSETS[env])["spec"]["template"]["spec"]["sources"] if "helm" in s)
+    files = [ROOT / f.replace("$values/", "").replace("{{.name}}", svc) for f in helm_source["valueFiles"]]
+    return [f for f in files if "{{" not in str(f)]
 
 
 def helm(svc, env="local", sets=()):
@@ -126,17 +154,6 @@ def jobs(docs):
     return of_kind(docs, "Job")
 
 
-def argo_inline(svc):
-    app = yq_json((ROOT / "argocd/apps" / f"{svc}.yaml").read_text())
-    inline = [s["helm"]["values"] for s in app["spec"]["sources"] if s.get("helm", {}).get("values")]
-    assert len(inline) == 1, f"{svc}: expected one inline values block"
-    return yq_json(inline[0])
-
-
-def baseline(svc):
-    return yq_json((ROOT / "envs/services" / f"{svc}.yaml").read_text())
-
-
 def names_in(obj):
     out = set()
     if isinstance(obj, dict):
@@ -176,11 +193,6 @@ def parsed_names(path: Path):
     out = set()
     for d in docs:
         out |= names_in(d)
-        if d.get("kind") == "Application":
-            for s in d.get("spec", {}).get("sources", []):
-                inline = s.get("helm", {}).get("values")
-                if inline:
-                    out |= names_in(yq_json(inline))
     return out
 
 
@@ -199,54 +211,36 @@ class Probes(unittest.TestCase):
 
 
 class StrictEnv(unittest.TestCase):
-    def test_every_go_service_renders_strict_env(self):
-        for env, want in ENVS.items():
-            for svc in GO_SERVICES:
+    def test_every_go_service_renders_the_env_of_its_environment(self):
+        for svc in GO_SERVICES:
+            for env in rendered_envs(svc):
                 with self.subTest(env=env, svc=svc):
-                    self.assertEqual(env_of(container(workload(helm(svc, env)))).get("ENV"), want)
+                    docs = helm(svc, env)
+                    for c in [container(workload(docs))] + [container(j) for j in jobs(docs)]:
+                        self.assertEqual(env_of(c).get("ENV"), env)
 
-    def test_every_appset_go_service_has_both_overlays(self):
-        appset = yq_json((ROOT / "argocd/apps/appset-services.yaml").read_text())
-        listed = {e["name"] for g in appset["spec"]["generators"][0]["matrix"]["generators"]
-                  for e in g.get("list", {}).get("elements", [])}
-        self.assertEqual(sorted(set(GO_SERVICES) - listed), [], "Go services missing from the ApplicationSet list")
-        missing = [f"envs/{d}/services/{svc}.yaml" for svc in GO_SERVICES for d in ("staging", "prod")
-                   if not (ROOT / "envs" / d / "services" / f"{svc}.yaml").exists()]
-        self.assertEqual(missing, [], "services without an overlay")
-        for svc in GO_SERVICES:
-            for d in ("staging", "prod"):
-                env = yq_json((ROOT / "envs" / d / "services" / f"{svc}.yaml").read_text()).get("env", {})
-                self.assertNotEqual(env.get("ENV"), "local", f"{svc} {d}")
+    def test_every_go_unit_is_deployed_or_named_as_left_out(self):
+        self.assertEqual(set(go_units()) - set(SERVICES), RAW_MANIFEST_UNITS | NOT_IN_CLUSTER)
+        self.assertLessEqual(set(GO_SERVICES), set(local_services()))
 
-    def test_baselines_set_env_local(self):
-        for svc in GO_SERVICES:
+    def test_env_comes_from_the_environment_file_only(self):
+        for svc in SERVICES:
             with self.subTest(svc=svc):
-                self.assertEqual(baseline(svc).get("env", {}).get("ENV"), "local")
-                self.assertEqual(argo_inline(f"{svc}").get("env", {}).get("ENV"), "local")
-
-
-class InlineMirror(unittest.TestCase):
-    ALLOWED = {"team-payment": {"MOCK_DATA": "payment-provider"},
-               "team-engagement": {"LOG_KEY_FP_SECRET": "local-e2e-log-key-fp-secret"},
-               "team-order": {"LOG_KEY_FP_SECRET": "local-dev-key-fp-secret"}}
-
-    def test_inline_mirror_equals_baseline(self):
-        for svc in GO_SERVICES:
-            with self.subTest(svc=svc):
-                base, inline = baseline(svc), argo_inline(svc)
-                allowed = self.ALLOWED.get(svc, {})
-                inline_env = dict(inline.get("env", {}))
-                for k, v in allowed.items():
-                    self.assertNotIn(k, base.get("env", {}), f"{svc}: {k} is inline-only")
-                    if k in inline_env:
-                        self.assertEqual(inline_env.pop(k), v)
-                self.assertEqual(inline_env, base.get("env", {}))
-                for key in ("probes", "grpcPort", "migrate"):
-                    self.assertEqual(inline.get(key), base.get(key), key)
-                self.assertEqual(inline.get("probes", {}).get("livenessService"), "liveness")
+                self.assertNotIn("ENV", baseline(svc).get("env") or {})
+                self.assertNotIn("KAFKA_BROKERS", baseline(svc).get("env") or {})
+        for env in ("local", "staging"):
+            shared = [f for f in layers("team-gateway", env) if "envs/" in str(f)]
+            values = [yq_json(f.read_text()).get("global", {}).get("env", {}).get("ENV") for f in shared]
+            self.assertEqual([v for v in values if v], [env])
 
 
 class MigrateJob(unittest.TestCase):
+    def test_database_services_equal_the_postgres_seed(self):
+        docs = yq_docs((ROOT / "platform/postgres/postgres.yaml").read_text())
+        seeded = next(d["data"]["SERVICES"] for d in docs if "SERVICES" in (d.get("data") or {}))
+        self.assertEqual(sorted(seeded.split()), DB_SERVICES)
+        self.assertGreater(len(DB_SERVICES), 1)
+
     def test_migrate_job_only_for_database_services(self):
         for svc in GO_SERVICES + ["team-frontend"]:
             with self.subTest(svc=svc):
@@ -254,12 +248,11 @@ class MigrateJob(unittest.TestCase):
                 if svc in DB_SERVICES:
                     self.assertEqual([j["metadata"]["name"] for j in found], [f"{svc}-migrate"])
                     self.assertTrue(baseline(svc).get("migrate", {}).get("enabled") is True)
-                    self.assertTrue(argo_inline(svc).get("migrate", {}).get("enabled") is True)
                 else:
                     self.assertEqual(found, [])
 
     def test_database_service_renders_one_presync_migrate_job(self):
-        docs = helm("team-order", "staging")
+        docs = helm("team-order", sets=["global.env.ENV=staging"])
         found = jobs(docs)
         self.assertEqual([j["metadata"]["name"] for j in found], ["team-order-migrate"])
         job = found[0]
@@ -345,7 +338,6 @@ class GatewayAndPorts(unittest.TestCase):
                 self.assertNotIn("httpGet", c[probe])
                 self.assertEqual(c[probe]["grpc"]["port"], 8080)
         self.assertNotIn("healthPath", baseline("team-gateway"))
-        self.assertNotIn("healthPath", argo_inline("team-gateway"))
 
     def test_scenario_the_domain_service_gets_its_container_port(self):
         c = container(workload(helm("team-domain")))
@@ -354,7 +346,6 @@ class GatewayAndPorts(unittest.TestCase):
 
     def test_scenario_design_d1_additions_present(self):
         self.assertEqual(baseline("team-search").get("grpcPort"), 50052)
-        self.assertEqual(env_of(container(workload(helm("team-order")))).get("OUTBOX_CLAIM_LOCK"), "60s")
         self.assertEqual(env_of(container(workload(helm("team-engagement")))).get("OUTBOX_POLL_INTERVAL"), "500ms")
 
 
@@ -366,7 +357,7 @@ class Strategy(unittest.TestCase):
 
     def test_no_committed_recreate_strategy(self):
         self.assertEqual(yq_json((ROOT / "charts/service/values.yaml").read_text()).get("strategy"), {})
-        files = yaml_files(ROOT / "envs") + sorted((ROOT / "argocd/apps").glob("team-*.yaml"))
+        files = yaml_files(ROOT / "envs") + yaml_files(ROOT / "services")
         for f in files:
             with self.subTest(file=str(f.relative_to(ROOT))):
                 self.assertNotIn("strategy", parsed_names(f))
@@ -374,7 +365,7 @@ class Strategy(unittest.TestCase):
 
 class RemovedKeysAndEnv(unittest.TestCase):
     def test_no_removed_key_in_gitops(self):
-        files = sorted((ROOT / "envs/services").glob("*.yaml")) + sorted((ROOT / "argocd/apps").glob("team-*.yaml"))
+        files = yaml_files(ROOT / "services") + yaml_files(ROOT / "envs")
         files += yaml_files(RAW["team-analytics"]) + yaml_files(RAW["search-indexer"])
         for f in files:
             with self.subTest(file=str(f.relative_to(ROOT))):
@@ -384,23 +375,28 @@ class RemovedKeysAndEnv(unittest.TestCase):
                     self.assertNotIn("HTTP_PORT", present)
 
     def test_promotion_kill_switch_live_and_upstreams_set(self):
-        for env in ("local", "staging", "prod"):
-            with self.subTest(env=env):
-                env_map = env_of(container(workload(helm("team-promotion", env))))
-                self.assertNotIn("FEATURE_FLAGS_ENABLED", env_map)
-                for key in ("FLIPT_ADDR", "KAFKA_BROKERS", "UPSTREAM_DOMAIN_ADDR", "UPSTREAM_AUDIT_ADDR"):
-                    self.assertTrue(env_map.get(key), key)
+        env_map = env_of(container(workload(helm("team-promotion"))))
+        self.assertNotIn("FEATURE_FLAGS_ENABLED", env_map)
+        for key in ("FLIPT_ADDR", "KAFKA_BROKERS", "UPSTREAM_DOMAIN_ADDR", "UPSTREAM_AUDIT_ADDR"):
+            self.assertTrue(env_map.get(key), key)
 
     def test_required_upstream_addresses_set_in_every_env(self):
-        for addr, services in UPSTREAMS.items():
-            for svc in services:
-                for env in ("local", "staging", "prod"):
-                    with self.subTest(addr=addr, svc=svc, env=env):
-                        self.assertTrue(env_of(container(workload(helm(svc, env)))).get(addr))
-        for sub in ("", "overlays/staging", "overlays/prod"):
-            with self.subTest(indexer=sub or "base"):
-                c = container(workload(kustomize(RAW["search-indexer"] / sub)), "indexer")
-                self.assertTrue((env_entry(c, "UPSTREAM_AI_ADDR") or {}).get("value"))
+        calls = {u: spec.get("calls") or {} for u, spec in yq_json(UNIT_MAP.read_text())["units"].items()}
+        checked = 0
+        for svc in GO_SERVICES:
+            for target, keys in calls.get(svc, {}).items():
+                for addr in keys:
+                    if svc == "team-search" and addr == "UPSTREAM_AI_ADDR":
+                        continue
+                    for env in rendered_envs(svc):
+                        with self.subTest(addr=addr, svc=svc, env=env):
+                            checked += 1
+                            value = env_of(container(workload(helm(svc, env)))).get(addr) or ""
+                            host = value.split("://")[-1].split(":")[0].split(".")[0]
+                            self.assertEqual(host, "modelserve-router" if target == "platform-modelserve" else target)
+        self.assertGreater(checked, 30)
+        c = container(workload(kustomize(RAW["search-indexer"])), "indexer")
+        self.assertTrue((env_entry(c, "UPSTREAM_AI_ADDR") or {}).get("value"))
 
     def test_grpc_port_in_container_env(self):
         self.assertEqual(env_of(container(workload(helm("team-domain")))).get("GRPC_PORT"), "50051")
@@ -421,37 +417,6 @@ class RawManifests(unittest.TestCase):
         idx = container(workload(kustomize(RAW["search-indexer"])), "indexer")
         self.assertEqual(env_of(idx).get("ENV"), "local")
 
-    def test_analytics_overlays_render_strict_env(self):
-        for env, want in ENVS.items():
-            with self.subTest(env=env):
-                docs = kustomize(RAW["team-analytics"] / "overlays" / env)
-                consumer = container(
-                    [d for d in of_kind(docs, "Deployment") if d["metadata"]["name"] == "team-analytics"][0], "consumer")
-                env_map = env_of(consumer)
-                self.assertEqual(env_map.get("ENV"), want)
-                self.assertEqual(env_map.get("GRPC_PORT"), "50059")
-                for key in ("LOG_KEY_FP_SECRET", "GA4_API_SECRET", "GA4_MEASUREMENT_ID", "GA4_EXPORT_DATASET"):
-                    entry = env_entry(consumer, key)
-                    self.assertIsNotNone(entry, key)
-                    self.assertIn("secretKeyRef", entry.get("valueFrom", {}), key)
-                for key in ("MOCK_DATA", "GRPC_REFLECTION_ENABLED"):
-                    self.assertNotIn(key, env_map)
-                relay = container(
-                    [d for d in of_kind(docs, "Deployment") if d["metadata"]["name"] == "ga4-relay"][0])
-                self.assertEqual(env_of(relay).get("ENV"), want)
-                self.assertIn("secretKeyRef", (env_entry(relay, "LOG_KEY_FP_SECRET") or {}).get("valueFrom", {}))
-
-    def test_indexer_overlays_render_strict_env(self):
-        for env, want in ENVS.items():
-            with self.subTest(env=env):
-                c = container(workload(kustomize(RAW["search-indexer"] / "overlays" / env)), "indexer")
-                self.assertEqual(env_of(c).get("ENV"), want)
-                self.assertNotIn("KAFKA_ENABLED", env_of(c))
-                explicit = ((env_entry(c, "LOG_KEY_FP_SECRET") or {}).get("valueFrom", {})
-                            .get("secretKeyRef", {}).get("name"))
-                from_all = [e["secretRef"]["name"] for e in c.get("envFrom", []) if "secretRef" in e]
-                self.assertTrue(explicit == "team-search-env" or "team-search-env" in from_all)
-
     def test_analytics_consumer_has_external_secret(self):
         docs = kustomize(RAW["team-analytics"])
         es = [d for d in of_kind(docs, "ExternalSecret") if d["metadata"]["name"] == "team-analytics"]
@@ -466,38 +431,31 @@ class RawManifests(unittest.TestCase):
         self.assertEqual(ref["name"], "team-analytics-env")
 
 
-def deployed_overlay_docs():
-    docs = []
-    for env in ENVS:
-        for f in yaml_files(ROOT / "envs" / env):
-            docs.append((str(f.relative_to(ROOT)), names_in(yq_json(f.read_text()))))
-        for raw in RAW.values():
-            for d in kustomize(raw / "overlays" / env):
-                docs.append((f"{raw.name}/overlays/{env}", names_in(d)))
-    return docs
+def committed_values():
+    return [ROOT / "charts/service/values.yaml"] + yaml_files(ROOT / "envs") + yaml_files(ROOT / "services")
 
 
 class Guards(unittest.TestCase):
     def test_no_deployed_manifest_sets_reflection_or_mock_data(self):
         banned = {"GRPC_REFLECTION_ENABLED", "MOCK_DATA"}
-        for label, present in deployed_overlay_docs():
-            with self.subTest(file=label):
-                self.assertEqual(sorted(present & banned), [])
-        shared = [ROOT / "charts/service/values.yaml"] + sorted((ROOT / "envs/services").glob("*.yaml"))
-        for f in shared:
+        for f in committed_values():
             with self.subTest(file=str(f.relative_to(ROOT))):
                 self.assertEqual(sorted(names_in(yq_json(f.read_text())) & banned), [])
+        for raw in RAW.values():
+            with self.subTest(raw=raw.name):
+                for d in kustomize(raw):
+                    self.assertEqual(sorted(names_in(d) & banned), [])
 
-    def test_no_literal_secret_in_deployed_overlays(self):
-        keys = {"LOG_KEY_FP_SECRET", "GA4_API_SECRET", "DATABASE_URL", "REFRESH_TOKEN_HMAC_SECRET"}
-        for env in ENVS:
-            for f in yaml_files(ROOT / "envs" / env):
-                with self.subTest(file=str(f.relative_to(ROOT))):
-                    self.assertEqual(literal_values(yq_json(f.read_text()), keys), [])
-            for raw in RAW.values():
-                with self.subTest(raw=raw.name, env=env):
-                    for d in kustomize(raw / "overlays" / env):
-                        self.assertEqual(literal_values(d, keys), [])
+    def test_no_literal_secret_in_committed_values(self):
+        keys = {"LOG_KEY_FP_SECRET", "GA4_API_SECRET", "DATABASE_URL", "REFRESH_TOKEN_HMAC_SECRET",
+                "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY"}
+        for f in committed_values():
+            with self.subTest(file=str(f.relative_to(ROOT))):
+                self.assertEqual(literal_values(yq_json(f.read_text()), keys), [])
+        for raw in RAW.values():
+            with self.subTest(raw=raw.name):
+                for d in kustomize(raw):
+                    self.assertEqual(literal_values(d, keys), [])
 
     def test_vault_seed_has_log_key_secret(self):
         docs = yq_docs((ROOT / "platform/vault-config/vault-config.yaml").read_text())

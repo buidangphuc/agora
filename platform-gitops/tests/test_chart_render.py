@@ -16,7 +16,9 @@ def render_text(svc, sets=()):
         "--namespace",
         "marketplace",
         "-f",
-        str(ROOT / "envs/services" / f"{svc}.yaml"),
+        str(ROOT / "envs/local.yaml"),
+        "-f",
+        str(ROOT / "services" / f"{svc}.yaml"),
     ]
     for s in sets:
         cmd += ["--set", s]
@@ -26,7 +28,10 @@ def render_text(svc, sets=()):
 class ChartRender(unittest.TestCase):
     def test_default_render_matches_the_with_liveness_golden(self):
         golden = (ROOT / "tests/golden/team-verification.with-liveness.yaml").read_text()
-        raw = render_text("team-verification", ["migrate.enabled=false"])
+        raw = render_text(
+            "team-verification",
+            ["migrate.enabled=false", "networkPolicy.enabled=true", "images.team-verification=local"],
+        )
         self.assertEqual(raw, golden)
         docs = yq_docs(raw)
         self.assertEqual(of_kind(docs, "Job"), [])

@@ -9,10 +9,24 @@ Shared pod/container spec so the Deployment (default) and the canary Rollout
 
 The output is byte-identical to the pre-canary inline Deployment pod spec.
 */}}
+{{- define "service.image" -}}
+{{ .Values.image.repo | default (printf "%s/%s" .Values.global.registry .Values.name) }}:{{ index .Values.images .Values.name | default .Values.defaultTag }}
+{{- end -}}
+
+{{- define "service.pullPolicy" -}}
+{{ .Values.image.pullPolicy | default .Values.global.imagePullPolicy | default "IfNotPresent" }}
+{{- end -}}
+
+{{- define "service.env" -}}
+{{- $env := deepCopy (.Values.global.env | default dict) -}}
+{{- range $k, $v := .Values.env }}{{- $_ := set $env $k $v }}{{- end -}}
+{{- toYaml $env -}}
+{{- end -}}
+
 {{- define "service.container" -}}
 - name: {{ .Values.name }}
-  image: "{{ .Values.image.repo }}:{{ index .Values.images .Values.name | default .Values.defaultTag }}"
-  imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+  image: "{{ include "service.image" . }}"
+  imagePullPolicy: {{ include "service.pullPolicy" . }}
   ports:
     - containerPort: {{ .Values.containerPort }}
     {{- if .Values.jwksPort }}
@@ -28,7 +42,7 @@ The output is byte-identical to the pre-canary inline Deployment pod spec.
     - secretRef:
         name: {{ .Values.name }}-env
   {{- end }}
-  {{- with .Values.env }}
+  {{- with include "service.env" . | fromYaml }}
   env:
     {{- range $k, $v := . }}
     - name: {{ $k }}

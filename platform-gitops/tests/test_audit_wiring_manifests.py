@@ -1,49 +1,19 @@
-"""Static manifest checks: every service that reads UPSTREAM_AUDIT_ADDR is wired to team-audit.
+"""Static manifest checks: the synchronous calls of units.yaml are open in the network policies.
 
-Audited admin mutations fail closed (Unavailable) when UPSTREAM_AUDIT_ADDR is unset, and the
-team-audit NetworkPolicy (ADR-0010) drops callers missing from its allowFrom. Both the
-ApplicationSet baseline (envs/services/<svc>.yaml) and the local per-service Application
-(argocd/apps/<svc>.yaml, inline helm values) must carry the wiring. Also pins the synchronous
-gRPC peers of team-order (team-payment, team-engagement) and team-ai (team-domain).
-Same style as test_ga4_relay_manifests.py: stdlib unittest + `yq` (mikefarah).
+Every service that reads UPSTREAM_AUDIT_ADDR points at team-audit (audited admin mutations fail closed
+when it is unset), and the NetworkPolicy of a called service (ADR-0010) admits every declared caller.
 Run: python3 -m unittest discover -s platform-gitops/tests -v   (from the repo root)
 """
-import json
 import re
 import subprocess
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent          # platform-gitops/
-WORKSPACE = ROOT.parent                                 # agora polyrepo root
+from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, WORKSPACE, baseline, of_kind, yq_docs, yq_json
+
 AUDIT_ADDR = "team-audit:50066"
 AUDIT_READ = re.compile(r'env:"UPSTREAM_AUDIT_ADDR"|Getenv\("UPSTREAM_AUDIT_ADDR"\)|config\.Audit\b')
-# Known producers at the time of writing; discovery must find at least these, so the
-# test cannot pass vacuously if the config scan breaks.
-KNOWN_CALLERS = {"team-domain", "team-engagement", "team-identity", "team-order",
-                 "team-payment", "team-promotion", "team-verification"}
-
-
-def yq_json(text: str) -> dict:
-    out = subprocess.run(["yq", "-o=json", "-I=0", ".", "-"], input=text,
-                         capture_output=True, text=True, check=True).stdout.strip()
-    return json.loads(out) if out and out != "null" else {}
-
-
-def baseline_values(svc: str) -> dict:
-    path = ROOT / "envs/services" / f"{svc}.yaml"
-    assert path.exists(), f"{path} does not exist"
-    return yq_json(path.read_text())
-
-
-def local_app_values(svc: str) -> dict:
-    path = ROOT / "argocd/apps" / f"{svc}.yaml"
-    assert path.exists(), f"{path} does not exist"
-    app = yq_json(path.read_text())
-    inline = [s["helm"]["values"] for s in app["spec"]["sources"]
-              if s.get("helm", {}).get("values")]
-    assert len(inline) == 1, f"{path}: expected one source with inline helm values"
-    return yq_json(inline[0])
+OTHER_NAMESPACE = {"platform-langfuse"}
+POD_LABEL = {("team-search", "team-ai"): "team-search-indexer"}
 
 
 def audit_callers() -> set:
@@ -54,66 +24,61 @@ def audit_callers() -> set:
     return callers
 
 
-def both(svc: str):
-    return (("envs/services", baseline_values(svc)), ("argocd/apps", local_app_values(svc)))
-
-
 def allow_from(values: dict) -> list:
     return (values.get("networkPolicy") or {}).get("allowFrom") or []
 
 
-def policies(svc: str):
-    """The NetworkPolicy values to check for svc. The baseline must declare one (deployed
-    envs are default-deny). A local Application may omit it (local is exempt per ADR-0010),
-    but one that declares a policy must admit the same callers."""
-    base = baseline_values(svc)
-    assert (base.get("networkPolicy") or {}).get("enabled"), f"envs/services/{svc}.yaml: networkPolicy disabled"
-    yield "envs/services", base
-    local = local_app_values(svc)
-    if (local.get("networkPolicy") or {}).get("enabled"):
-        yield "argocd/apps", local
+def declared_callers() -> dict:
+    callers = {}
+    for caller, unit in yq_json(UNIT_MAP.read_text())["units"].items():
+        for target in unit.get("calls") or {}:
+            if target in SERVICES and caller not in OTHER_NAMESPACE:
+                callers.setdefault(target, set()).add(POD_LABEL.get((caller, target), caller))
+    return callers
+
+
+def render_policies(svc: str, *extra: str) -> list:
+    out = subprocess.run(["helm", "template", svc, str(ROOT / "charts/service"),
+                          "-f", str(ROOT / "services" / f"{svc}.yaml"), *extra],
+                         capture_output=True, text=True, check=True).stdout
+    return of_kind(yq_docs(out), "NetworkPolicy")
 
 
 class AuditWiring(unittest.TestCase):
-    def setUp(self):
-        self.callers = audit_callers()
-
-    def test_discovery_finds_known_audit_producers(self):
-        self.assertLessEqual(KNOWN_CALLERS, self.callers)
+    def test_config_scan_and_context_map_name_the_same_audit_callers(self):
+        self.assertEqual(audit_callers(), declared_callers()["team-audit"])
 
     def test_every_audit_caller_sets_upstream_audit_addr(self):
-        for svc in sorted(self.callers):
-            for where, values in both(svc):
-                with self.subTest(svc=svc, file=where):
-                    env = values.get("env") or {}
-                    self.assertEqual(env.get("UPSTREAM_AUDIT_ADDR"), AUDIT_ADDR)
-
-    def test_team_audit_network_policy_admits_every_caller(self):
-        for where, values in policies("team-audit"):
-            with self.subTest(file=where):
-                missing = self.callers - set(allow_from(values))
-                self.assertFalse(missing, f"team-audit allowFrom lacks {sorted(missing)}")
+        for svc in sorted(audit_callers()):
+            with self.subTest(svc=svc):
+                self.assertEqual((baseline(svc).get("env") or {}).get("UPSTREAM_AUDIT_ADDR"), AUDIT_ADDR)
 
 
 class SyncGrpcPeers(unittest.TestCase):
-    def assert_admits(self, target: str, peers: set):
-        for where, values in policies(target):
-            with self.subTest(target=target, file=where):
-                missing = peers - set(allow_from(values))
-                self.assertFalse(missing, f"{target} allowFrom lacks {sorted(missing)}")
+    def test_every_declared_caller_is_admitted(self):
+        callers = declared_callers()
+        guarded = [s for s in SERVICES if (baseline(s).get("networkPolicy") or {})]
+        for svc in set(callers) - set(guarded):
+            self.assertTrue(baseline(svc)["ingress"]["enabled"], f"{svc} is called but has neither a policy nor an ingress")
+        for svc in guarded:
+            with self.subTest(svc=svc):
+                missing = callers[svc] - set(allow_from(baseline(svc)))
+                self.assertFalse(missing, f"{svc} allowFrom lacks {sorted(missing)}")
 
-    def test_team_order_admits_payment_and_engagement(self):
-        self.assert_admits("team-order", {"team-payment", "team-engagement"})
-
-    def test_team_ai_admits_domain(self):
-        self.assert_admits("team-ai", {"team-domain"})
+    def test_the_environment_switch_turns_the_policies_on_and_off(self):
+        for svc in SERVICES:
+            allowed = allow_from(baseline(svc))
+            if not allowed:
+                continue
+            with self.subTest(svc=svc):
+                found = render_policies(svc, "--set", "networkPolicy.enabled=true")
+                self.assertEqual(len(found), 1)
+                peers = [p["podSelector"]["matchLabels"]["app"] for r in found[0]["spec"]["ingress"] for p in r["from"]]
+                self.assertEqual(peers, allowed)
+                self.assertEqual(render_policies(svc, "-f", str(ROOT / "envs/e2e.yaml")), [])
 
     def test_team_ai_renders_exactly_its_ingress_allow_list(self):
-        out = subprocess.run(["helm", "template", "team-ai", str(ROOT / "charts/service"),
-                              "-f", str(ROOT / "envs/services/team-ai.yaml")],
-                             capture_output=True, text=True, check=True).stdout
-        docs = [yq_json(d) for d in out.split("\n---")]
-        found = [d for d in docs if d.get("kind") == "NetworkPolicy"]
+        found = render_policies("team-ai")
         self.assertEqual(len(found), 1)
         spec = found[0]["spec"]
         self.assertEqual(spec["podSelector"]["matchLabels"], {"app": "team-ai"})

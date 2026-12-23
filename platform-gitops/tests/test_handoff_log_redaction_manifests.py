@@ -11,7 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 APPS = ("team-frontend", "team-frontend-seller")
-ENVS = ("local", "staging", "prod")
+VALUES = {"local": "envs/local.yaml", "staging": "envs/staging/values.yaml"}
+ENVS = tuple(VALUES)
 
 
 def yq_json(text: str):
@@ -21,8 +22,7 @@ def yq_json(text: str):
 
 
 def render_docs(app: str, env: str) -> list:
-    files = [ROOT / "envs" / env / "values.yaml", ROOT / "envs/services" / f"{app}.yaml",
-             ROOT / "envs" / env / "services.yaml", ROOT / "envs" / env / "services" / f"{app}.yaml"]
+    files = [ROOT / "services" / f"{app}.yaml", ROOT / VALUES[env], ROOT / "envs" / env / f"{app}.yaml"]
     cmd = ["helm", "template", app, str(ROOT / "charts/service"), "--namespace", "marketplace"]
     for f in files:
         if f.exists():

@@ -74,14 +74,9 @@ spec:
             releaseName: '{{.name}}'
             ignoreMissingValueFiles: true
             valueFiles:
-              - $values/envs/e2e/values.yaml
-              - $values/envs/services/{{.name}}.yaml
-              - $values/envs/e2e/services.yaml
+              - $values/services/{{.name}}.yaml
+              - $values/envs/e2e.yaml
               - $values/envs/e2e/initiatives/{{.id}}/{{.name}}.yaml
-            values: |
-              image:
-                repo: localhost:5001/{{.name}}
-                pullPolicy: IfNotPresent
       syncPolicy:
         automated: { prune: true, selfHeal: true }
         syncOptions: [CreateNamespace=true]

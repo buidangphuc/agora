@@ -349,7 +349,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
         },
     }
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
-    assert got == {"team-order", "team-sharing", "team-ai"}
+    assert got == {"team-order", "team-referral", "team-ai"}
 
 
 def _frontends(src):
@@ -372,7 +372,7 @@ def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tm
 def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path):
     services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}}}
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
-    assert got == {*_frontends(tmp_path), "team-sharing"}
+    assert got == {*_frontends(tmp_path), "team-referral"}
 
 
 def test_changed_builders_keeps_app_and_unrelated_platform_changes_narrow(tmp_path):

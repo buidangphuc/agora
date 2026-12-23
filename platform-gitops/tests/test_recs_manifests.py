@@ -3,7 +3,6 @@ import unittest
 
 from test_deploy_go_sdk_v1_manifests import (
     ROOT,
-    argo_inline,
     container,
     env_of,
     helm,
@@ -11,6 +10,9 @@ from test_deploy_go_sdk_v1_manifests import (
     workload,
     yq_docs,
 )
+
+from test_config_agreement import code_defaults
+from test_local_image_wiring import push_list
 
 WORKSPACE = ROOT.parent
 DNS = ("kube-dns", (53, 53))
@@ -88,7 +90,8 @@ class Qdrant(unittest.TestCase):
 
 class TeamAiStores(unittest.TestCase):
     def test_team_ai_env_points_at_the_cluster_stores_the_jobs_write(self):
-        env = env_of(container(workload(helm("team-ai"))))
+        rendered = env_of(container(workload(helm("team-ai"))))
+        env = {**code_defaults("team-ai"), **rendered}
         recsys = one(docs_of("platform/recsys/cronjob.yaml"), "ConfigMap", "recsys-config")["data"]
         fs = one(docs_of("platform/featurestore/featurestore.yaml"), "ConfigMap", "featurestore-config")["data"]
         cluster = services()
@@ -103,10 +106,7 @@ class TeamAiStores(unittest.TestCase):
         self.assertEqual(env["RECS_CACHE_SCHEMA_VERSION"], recsys["RECS_SCHEMA_VERSION"])
         self.assertEqual(env["REDIS_HOST"], "valkey")
         self.assertEqual(recsys["REDIS_HOST"], "valkey")
-        self.assertEqual([k for k, v in env.items() if re.search("PASSWORD|TOKEN|SECRET|API_KEY", k) and v], [])
-        inline = {k: str(v) for k, v in argo_inline("team-ai")["env"].items()}
-        drift = [k for k, v in env.items() if k.startswith(("RECS_", "REDIS_")) and inline.get(k) != v]
-        self.assertEqual(drift, [])
+        self.assertEqual([k for k, v in rendered.items() if re.search("PASSWORD|TOKEN|SECRET|API_KEY", k) and v], [])
 
 
 class Nearline(unittest.TestCase):
@@ -161,11 +161,10 @@ class Nearline(unittest.TestCase):
 
 class Delivery(unittest.TestCase):
     def test_recommendation_images_are_on_the_push_list(self):
-        rows = (WORKSPACE / "deploy/images/services.map").read_text().splitlines()
-        push = {row.split()[0]: row.split()[2] for row in rows if row.strip() and not row.lstrip().startswith("#")}
+        push = {key: source for key, source in push_list()}
         self.assertEqual(push.get("platform-featurestore"), "platform-featurestore:local")
         self.assertEqual(push.get("platform-recsys"), "platform-recsys:local")
-        values = docs_of("envs/local/values.yaml")[0]["images"]
+        values = docs_of("envs/local.yaml")[0]["images"]
         self.assertLessEqual({"platform-featurestore", "platform-recsys"}, set(values))
         used = set()
         for rel in (

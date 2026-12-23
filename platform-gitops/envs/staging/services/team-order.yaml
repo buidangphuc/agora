@@ -1,4 +1,0 @@
-# Per-service, per-env overlay for team-order in staging. Sets ENV so the service's strict-ENV boot
-# guards engage (config.Load reads ENV; "production" => IsProd()). Merged over the baseline env map.
-env:
-  ENV: "staging"

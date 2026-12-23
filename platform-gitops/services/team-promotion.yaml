@@ -1,0 +1,28 @@
+name: team-promotion
+containerPort: 50061
+service:
+  port: 50061
+grpcPort: 50061          # native gRPC health probes (grpc.health.v1.Health)
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+env:
+  GRPC_PORT: "50061"
+  FLIPT_ADDR: "flipt:9000"
+  UPSTREAM_DOMAIN_ADDR: "team-domain:50051"
+  # team-audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  UPSTREAM_ORDER_ADDR: "team-order:50055"
+  UPSTREAM_PAYMENT_ADDR: "team-payment:50056"
+probes:
+  livenessService: liveness
+migrate:
+  enabled: true
+secrets:
+  enabled: true
+networkPolicy:
+  allowFrom: [team-gateway, team-order, team-domain]

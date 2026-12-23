@@ -5,25 +5,6 @@ repo: platform-gitops
 owner: platform-team
 
 features:
-  - id: gitops.pear-rendered-gateway-knows-its-environment
-    title: "The rendered gateway knows its environment"
-    persona: admin
-    priority: P0
-    summary: "The rendered gateway knows its environment"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-      data: "None: static `helm template` render of platform-gitops/charts/service."
-    acceptance:
-      - "When `charts/service` is rendered for team-gateway against the staging overlay and again against the prod overlay"
-      - "Then the gateway container has `ENV` \"staging\" and \"production\" respectively"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_renders_strict_env"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.pear-team-ai-renders-an-ingress-allow-list
     title: "team-ai renders an ingress allow-list"
     persona: admin
@@ -647,7 +628,7 @@ features:
       login: admin
       data: "None: static parse of platform-gitops raw manifests and helm template of charts/service."
     acceptance:
-      - "When the image push script and the local values are read"
+      - "When the image script and the local values are read"
       - "Then the push list names platform-featurestore and platform-recsys, the local values carry both image keys, and every localhost:5001 image the recsys and featurestore manifests use is on the push list"
     tags: [ops]
     status: not-testable
@@ -723,7 +704,7 @@ features:
       login: admin
       data: "None: static kubectl kustomize render and parse of platform-gitops and deploy scripts."
     acceptance:
-      - "When the push script, the compose files and the local values are read"
+      - "When the image script, the compose files and the local values are read"
       - "Then every source image of the push list is an image of the compose files, every values image key is on the list, and every repo a gitops manifest pulls from localhost:5001 is on the list"
     tags: [ops]
     status: not-testable
@@ -1243,55 +1224,6 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: covered by the e2e scenario ops/gitops_render.feature \"No deployed overlay enables reflection or mock data\" (same spec scenario under another title); exempt here."
 
-  - id: gitops.dgsv1-every-go-service-renders-its-strict-environment
-    title: "Every Go service renders its strict environment"
-    persona: admin
-    priority: P1
-    summary: "Every Go service renders its strict environment"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-      data: "None: static render of platform-gitops, no stack."
-    acceptance:
-      - "Every Go service renders its strict environment"
-    tags: [ops]
-    status: not-testable
-    tests:
-      unit:
-        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_renders_strict_env"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
-  - id: gitops.dgsv1-a-service-without-an-overlay-is-flagged
-    title: "A service without an overlay is flagged"
-    persona: admin
-    priority: P2
-    summary: "A service without an overlay is flagged"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "A service without an overlay is flagged (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_appset_go_service_has_both_overlays`. Not producible end to end."
-
-  - id: gitops.dgsv1-the-argocd-inline-block-mirrors-the-baseline
-    title: "The argocd inline block mirrors the baseline"
-    persona: admin
-    priority: P2
-    summary: "The argocd inline block mirrors the baseline"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "The argocd inline block mirrors the baseline (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_inline_mirror_equals_baseline`. Not producible end to end."
-
   - id: gitops.dgsv1-a-database-service-renders-one-presync-migrate-job
     title: "A database service renders one PreSync migrate Job"
     persona: admin
@@ -1507,21 +1439,6 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`. Not producible end to end."
 
-  - id: gitops.dgsv1-no-baseline-or-inline-block-carries-a-removed-key
-    title: "No baseline or inline block carries a removed key"
-    persona: admin
-    priority: P2
-    summary: "No baseline or inline block carries a removed key"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "No baseline or inline block carries a removed key (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_removed_key_in_gitops`. Not producible end to end."
-
   - id: gitops.dgsv1-the-promotion-kill-switch-is-live-in-every-cluster
     title: "The promotion kill-switch is live in every cluster"
     persona: admin
@@ -1567,21 +1484,6 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_grpc_port_in_container_env`. Not producible end to end."
 
-  - id: gitops.dgsv1-the-analytics-consumer-overlay-renders-its-strict-environment
-    title: "The analytics consumer overlay renders its strict environment"
-    persona: admin
-    priority: P2
-    summary: "The analytics consumer overlay renders its strict environment"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "The analytics consumer overlay renders its strict environment (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_analytics_overlays_render_strict_env`. Not producible end to end."
-
   - id: gitops.dgsv1-the-raw-manifest-bases-boot-locally-with-env-and-grpc-port
     title: "The raw manifest bases boot locally with ENV and GRPC_PORT"
     persona: admin
@@ -1616,37 +1518,6 @@ features:
         - "team-analytics/internal/app/relay_test.go::TestRelaySecretUnsetIsDisabledAndServing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: gitops.dgsv1-the-search-indexer-overlay-renders-its-strict-environment
-    title: "The search indexer overlay renders its strict environment"
-    persona: admin
-    priority: P2
-    summary: "The search indexer overlay renders its strict environment"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "The search indexer overlay renders its strict environment (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_indexer_overlays_render_strict_env`. Not producible end to end."
-
-  - id: gitops.dgsv1-an-overlay-that-would-set-reflection-is-rejected
-    title: "An overlay that would set reflection is rejected"
-    persona: admin
-    priority: P1
-    summary: "An overlay that would set reflection is rejected"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-      data: "None: static render of platform-gitops, no stack."
-    acceptance:
-      - "An overlay that would set reflection is rejected"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: covered by the e2e scenario ops/gitops_render.feature \"No deployed overlay enables reflection or mock data\" (same spec scenario under another title); exempt here."
-
   - id: gitops.dgsv1-the-analytics-consumer-reads-its-secret-through-an-externalsecret
     title: "The analytics consumer reads its secret through an ExternalSecret"
     persona: admin
@@ -1675,7 +1546,7 @@ features:
       - "No literal secret is committed for a deployed environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_literal_secret_in_deployed_overlays`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_literal_secret_in_committed_values`. Not producible end to end."
 
   - id: gitops.dgsv1-the-vault-seed-covers-the-new-key-and-the-analytics-service
     title: "The Vault seed covers the new key and the analytics service"
@@ -1756,21 +1627,6 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_outbox_runbook_covers_autosync_and_failed_job`. Not producible end to end."
 
-  - id: gitops.dgsv1-the-dead-letter-topics-have-a-seven-day-retention-in-staging-and-prod
-    title: "The dead-letter topics have a seven-day retention in staging and prod"
-    persona: admin
-    priority: P2
-    summary: "The dead-letter topics have a seven-day retention in staging and prod"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "The dead-letter topics have a seven-day retention in staging and prod (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`. Not producible end to end."
-
   - id: gitops.dgsv1-a-dead-letter-topic-without-retention-is-rejected
     title: "A dead-letter topic without retention is rejected"
     persona: admin
@@ -1845,3 +1701,486 @@ features:
     tags: [ops, unit]
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`; `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_migrate_services_run_service_image`. Not producible end to end."
+
+  - id: gitops.cdc-the-applicationset-serves-every-service-file
+    title: "The ApplicationSet serves every service file"
+    persona: admin
+    priority: P1
+    summary: "The ApplicationSet serves every service file"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the files of `services/`, the ApplicationSets and the Applications of `argocd/apps` are read"
+      - "Then every file except the two excluded frontends yields an Application named after the service, and no `Application` renders `charts/service`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_service_layout.py::test_the_applicationset_serves_every_service_file"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-no-applicationset-carries-inline-values
+    title: "No ApplicationSet carries inline values"
+    persona: admin
+    priority: P1
+    summary: "No ApplicationSet carries inline values"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the Helm sources of the local, staging and e2e preview ApplicationSets are read"
+      - "Then none has `values`, `valuesObject` or `parameters`, each lists `services/<svc>.yaml`, and every listed file that is not written per preview exists"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_service_layout.py::test_no_applicationset_carries_inline_values_or_a_missing_file"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-every-go-unit-is-deployed-or-named-as-left-out
+    title: "Every Go unit is deployed or named as left out"
+    persona: admin
+    priority: P1
+    summary: "Every Go unit is deployed or named as left out"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the `team-*` directories with a `go.mod` are compared with `services/`"
+      - "Then each one has a file and is served by the ApplicationSet, except team-analytics (raw manifests) and team-eval (not in the cluster)"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_unit_is_deployed_or_named_as_left_out"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-registry-tag-and-environment-come-from-the-environment-file
+    title: "Registry, tag and environment come from the environment file"
+    persona: admin
+    priority: P1
+    summary: "Registry, tag and environment come from the environment file"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `charts/service` is rendered for every deployed service with the value files of its ApplicationSet"
+      - "Then the image of the container and of the migrate Job is the registry and tag of the environment file, and both have every key of its `global.env`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_service_layout.py::test_registry_tag_and_env_come_from_the_environment_file"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-a-service-value-overrides-the-shared-environment
+    title: "A service value overrides the shared environment"
+    persona: admin
+    priority: P1
+    summary: "A service value overrides the shared environment"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When team-order is rendered with its own `env.KAFKA_BROKERS`"
+      - "Then the container and the migrate Job have the value of the service, once"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_service_layout.py::test_a_service_value_overrides_the_shared_env_in_the_job_and_the_container"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-every-go-service-renders-its-environment
+    title: "Every Go service renders its environment"
+    persona: admin
+    priority: P1
+    summary: "Every Go service renders its environment"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `charts/service` is rendered for each Go service locally, and for team-gateway with the staging value files"
+      - "Then the container and the migrate Job have `ENV` \"local\" and \"staging\" respectively"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_every_go_service_renders_the_env_of_its_environment"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-env-is-set-by-the-environment-file-only
+    title: "ENV is set by the environment file only"
+    persona: admin
+    priority: P1
+    summary: "ENV is set by the environment file only"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the files of `services/` and `envs/` are read"
+      - "Then no service file sets `ENV` or `KAFKA_BROKERS`, exactly one file of each environment sets `ENV`, and the check fails naming a service that sets its own"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_env_comes_from_the_environment_file_only"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-a-required-key-that-no-manifest-sets-is-flagged
+    title: "A required key that no manifest sets is flagged"
+    persona: admin
+    priority: P1
+    summary: "A required key that no manifest sets is flagged"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the settings of each service in code and compose are compared with the keys that reach its pod"
+      - "Then no key is missing unless the local-only list names it, and the check fails naming the service and the key otherwise"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_config_agreement.py::test_every_required_and_compose_key_reaches_the_cluster_or_is_local_only"
+        - "platform-gitops/tests/test_config_agreement.py::test_the_scan_finds_the_known_required_keys"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-a-local-only-key-in-a-manifest-is-flagged
+    title: "A local-only key in a manifest is flagged"
+    persona: admin
+    priority: P1
+    summary: "A local-only key in a manifest is flagged"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the local-only list is compared with the keys that reach each pod"
+      - "Then none of them is set, among them `SEED_ADMIN_ENABLED` and `MOCK_DATA`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_config_agreement.py::test_a_local_only_key_is_in_no_manifest"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-a-repeated-code-default-is-flagged
+    title: "A repeated code default is flagged"
+    persona: admin
+    priority: P1
+    summary: "A repeated code default is flagged"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the `env` of each service file is compared with the defaults in the code"
+      - "Then no value equals its default, except upstream addresses and gateway observability URLs"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_config_agreement.py::test_no_value_repeats_a_code_default"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-a-secret-in-a-service-file-is-flagged
+    title: "A secret in a service file is flagged"
+    persona: admin
+    priority: P1
+    summary: "A secret in a service file is flagged"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the `env` of each service file is read"
+      - "Then none sets a database URL, a signing or HMAC key, an API key or an object storage credential"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_config_agreement.py::test_secrets_come_from_vault_not_from_values"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-compose-and-the-cluster-create-the-same-topics
+    title: "Compose and the cluster create the same topics"
+    persona: admin
+    priority: P1
+    summary: "Compose and the cluster create the same topics"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the topics created by `redpanda-init` in compose and in `platform/infra/redpanda.yaml` are compared"
+      - "Then the two sets are equal"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_config_agreement.py::test_compose_and_the_cluster_create_the_same_topics"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-the-database-list-equals-the-services-with-migrations
+    title: "The database list equals the services with migrations"
+    persona: admin
+    priority: P1
+    summary: "The database list equals the services with migrations"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `SERVICES` of `platform/postgres/postgres.yaml` is compared with the Go services that hold SQL migrations"
+      - "Then the two lists are equal"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_database_services_equal_the_postgres_seed"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-a-declared-caller-that-a-policy-misses-is-flagged
+    title: "A declared caller that a policy misses is flagged"
+    persona: admin
+    priority: P1
+    summary: "A declared caller that a policy misses is flagged"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the callers of each service in `units.yaml` are compared with its `allowFrom`"
+      - "Then none is missing, and the check fails naming the service and the caller otherwise"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_every_declared_caller_is_admitted"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-the-environment-switches-the-policies
+    title: "The environment switches the policies"
+    persona: admin
+    priority: P1
+    summary: "The environment switches the policies"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When each service is rendered with `networkPolicy.enabled=true` and again with `envs/e2e.yaml`"
+      - "Then the first render has one policy that admits exactly `allowFrom`, and the second has none"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_the_environment_switch_turns_the_policies_on_and_off"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-only-the-staging-gateway-is-a-rollout
+    title: "Only the staging gateway is a Rollout"
+    persona: admin
+    priority: P1
+    summary: "Only the staging gateway is a Rollout"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When every deployed service is rendered locally, and team-gateway and team-frontend with the staging value files"
+      - "Then team-gateway in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_service_layout.py::test_only_the_staging_gateway_is_a_rollout"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-the-rollouts-controller-is-declared-before-the-services
+    title: "The Rollouts controller is declared before the services"
+    persona: admin
+    priority: P1
+    summary: "The Rollouts controller is declared before the services"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `argocd/apps/argo-rollouts.yaml` and the two ApplicationSets are read"
+      - "Then the controller Application installs the CRDs and its sync wave is lower than the wave in the metadata of each ApplicationSet"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_service_layout.py::test_the_rollouts_controller_is_declared_before_the_services"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-no-values-file-carries-a-removed-key
+    title: "No values file carries a removed key"
+    persona: admin
+    priority: P1
+    summary: "No values file carries a removed key"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When every file of `services/` and `envs/` and the raw manifests of team-analytics and search-indexer are scanned for the removed keys"
+      - "Then no file contains one of them, and the check fails naming the file and the key otherwise"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_no_removed_key_in_gitops"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-the-dead-letter-topics-have-a-seven-day-retention
+    title: "The dead-letter topics have a seven-day retention"
+    persona: admin
+    priority: P1
+    summary: "The dead-letter topics have a seven-day retention"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `platform-gitops/platform/infra/redpanda.yaml` is read"
+      - "Then `analytics.events.dlq`, `listing.events.analytics.dlq` and `identity.events.dlq` are each created with `retention.ms=604800000` and altered to the same value"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_dlq_topics_have_seven_day_retention"
+    notes: "VERIFIED BY the tests above (deploy-runtime, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-removed-keys-in-an-env-file
+    title: "removed keys in an env file"
+    persona: admin
+    priority: P1
+    summary: "removed keys in an env file"
+    entry_route: /
+    services: [team-ai]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When a `.env` file passed to Settings contains any removed key"
+      - "Then Settings validation fails"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "team-ai/tests/unit/core/test_team_ai_runtime.py::test_removed_flags_are_rejected_in_env_files"
+    notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-gitops-environment-still-validates
+    title: "gitops environment still validates"
+    persona: admin
+    priority: P1
+    summary: "gitops environment still validates"
+    entry_route: /
+    services: [team-ai]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When Settings are built from the values in `platform-gitops/services/team-ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`"
+      - "Then validation passes"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "team-ai/tests/unit/core/test_team_ai_runtime.py::test_gitops_environment_validates"
+    notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-docs-default
+    title: "docs default"
+    persona: admin
+    priority: P1
+    summary: "docs default"
+    entry_route: /
+    services: [team-ai]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `ENVIRONMENT=production` and `DOCS_ENABLED` is unset"
+      - "Then the OpenAPI docs routes are not served"
+      - "And with `ENVIRONMENT=local` they are served"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "team-ai/tests/unit/core/test_flag_trim.py::test_docs_are_off_in_production_by_default"
+        - "team-ai/tests/unit/core/test_flag_trim.py::test_docs_are_on_locally_by_default"
+    notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-cookie-secure-staging-sets-it
+    title: "Cookie secure: staging sets it"
+    persona: admin
+    priority: P1
+    summary: "Cookie secure: staging sets it"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `team-frontend` is rendered with the staging value files"
+      - "Then the container env SHALL contain `COOKIE_SECURE: \"true\"` and every key of `services/team-frontend.yaml`, and a missing key SHALL fail the manifest test"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_frontend_cookie_secure_manifests.py::test_scenario_cookie_secure_staging_sets_it_and_keeps_the_base_env"
+    notes: "VERIFIED BY the tests above (frontend-cookie-secure, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.cdc-the-image-script-plans-exactly-the-list-of-the-values-file
+    title: "The image script plans exactly the list of the values file"
+    persona: admin
+    priority: P1
+    summary: "The image script plans exactly the list of the values file"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `images.sh push` and `images.sh release` run with `DRY_RUN=1`, and `release` runs with `RELEASE_ENV=prod`"
+      - "Then the first plans every entry of the list, the second only the images of `envs/staging/values.yaml`, and the third is rejected with exit code 2"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_local_image_wiring.py::test_image_script_plans_exactly_the_list_of_the_values_file"
+    notes: "VERIFIED BY the tests above (local-cluster-image-wiring, consolidate-deploy-config); no e2e scenario."

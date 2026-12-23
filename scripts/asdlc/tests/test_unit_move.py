@@ -20,7 +20,7 @@ E2E = REAL.path("e2e")
 NEW_PATH = OLD.target_path or "contexts/payment/order"
 TOOLS = ("scripts/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
-DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/")
+DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
 OPEN_CHANGE = "order-hold-recovery"
 SLICES = "plans/q10-order-lifecycle/slices.yaml"
 
@@ -61,7 +61,7 @@ def rewrite_references(root: Path) -> None:
             new = name.sub("order", image.sub("agora-order", new))
         if new != text:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
-    charts = root / REAL.path("gitops") / "envs/services"
+    charts = root / REAL.path("gitops") / "services"
     (charts / f"{OLD.name}.yaml").rename(charts / "order.yaml")
     up = "../" * len(Path(NEW_PATH).parts)
     for config in (root / NEW_PATH).glob("buf.gen*.yaml"):

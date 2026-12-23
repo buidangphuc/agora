@@ -56,8 +56,8 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
   pii:                   # personal data (PDPA / GDPR)
     - "**/address*"
     - "**/profile*"
-  release:               # deploy surface: prod overlays and image publishing
-    - "{gitops}/envs/prod/**"
+  release:               # deploy surface: staging tags and image publishing
+    - "{gitops}/envs/staging/**"
     - "{cluster}/images/**"
 paths:
   gates_dir: gates                      # versioned question sets: gates/<gate>.v<N>.yaml

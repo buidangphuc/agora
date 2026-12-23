@@ -1,5 +1,5 @@
 # app-of-apps: the single Application ArgoCD watches. It renders every child
-# Application under platform-gitops/argocd/apps (one per service + infra).
+# Application under platform-gitops/argocd/apps (one ApplicationSet for the services + infra).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

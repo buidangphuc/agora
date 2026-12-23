@@ -298,7 +298,7 @@ def check_database_list(m: "units.UnitMap") -> None:
 
 def check_cluster_matches_map(m: "units.UnitMap") -> None:
     gitops = m.root / m.path("gitops")
-    charts = {p.stem for p in (gitops / "envs/services").glob("*.yaml")}
+    charts = {p.stem for p in (gitops / "services").glob("*.yaml")}
     manifests = "\n".join(p.read_text(encoding="utf-8") for p in sorted((gitops / "platform").rglob("*.yaml")))
     deployed = set(re.findall(r"(?m)^\s*(?:- )?image:\s*[\"']?(?:[^\s\"']*/)?([a-z0-9-]+)", manifests))
     for unit in m.of_kind(*units.SERVICE_KINDS):
@@ -306,7 +306,7 @@ def check_cluster_matches_map(m: "units.UnitMap") -> None:
         if actual != unit.cluster:
             err(f"{CONTEXTS} gives {unit.id} cluster {unit.cluster}, but {m.path('gitops')} deploys it by {actual}.")
     for chart in sorted(charts - {u.name for u in m.of_kind(*units.SERVICE_KINDS)}):
-        err(f"{m.path('gitops')}/envs/services/{chart}.yaml belongs to no unit of {CONTEXTS}.")
+        err(f"{m.path('gitops')}/services/{chart}.yaml belongs to no unit of {CONTEXTS}.")
 
 
 def check_agents_table(agents: str, m: "units.UnitMap") -> None:

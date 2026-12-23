@@ -1,19 +1,10 @@
-# W4-2: the `staging` overlay running on the LOCAL kind cluster (namespace marketplace-staging).
-# marketplace-services (appset-services.yaml) only targets real clusters labelled envScoped=true,
-# so it generates nothing locally. This sibling ApplicationSet reuses the same value-file stack for
-# the staging overlay and adds one kind-only layer (envs/staging/kind/<svc>.yaml: localtest.me hosts,
-# upstreams pointing at the shared backends in ns `marketplace`, laptop-sized requests).
-# Scope: edge only (gateway canary + frontend). Everything behind the gateway is the existing local
-# `marketplace` stack, shared. To widen, add services to the list AND give each a kind overlay.
-#
-# Precedence (later wins): chart defaults, envs/staging/values.yaml (image tags, bumped by
-# `make -C deploy release-tag`), envs/services/<svc>.yaml, envs/staging/services.yaml,
-# envs/staging/services/<svc>.yaml, envs/staging/kind/<svc>.yaml, inline image.repo.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
   name: marketplace-staging-kind
   namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
@@ -26,8 +17,6 @@ spec:
     metadata:
       name: '{{.name}}-staging'
       namespace: argocd
-      annotations:
-        argocd.argoproj.io/sync-wave: "5"
     spec:
       project: default
       destination:
@@ -42,17 +31,10 @@ spec:
           path: charts/service
           helm:
             releaseName: "{{.name}}"
-            ignoreMissingValueFiles: true
             valueFiles:
+              - $values/services/{{.name}}.yaml
               - $values/envs/staging/values.yaml
-              - $values/envs/services/{{.name}}.yaml
-              - $values/envs/staging/services.yaml
-              - $values/envs/staging/services/{{.name}}.yaml
-              - $values/envs/staging/kind/{{.name}}.yaml
-            values: |
-              image:
-                repo: localhost:5001/{{.name}}
-                pullPolicy: IfNotPresent
+              - $values/envs/staging/{{.name}}.yaml
       syncPolicy:
         automated:
           prune: true
