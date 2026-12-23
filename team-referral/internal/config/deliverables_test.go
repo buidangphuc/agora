@@ -78,7 +78,7 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	}
 	anyEnabled := regexp.MustCompile(`[A-Z][A-Z0-9_]*_ENABLED`)
 	allowedEnabled := map[string]bool{"OTEL_ENABLED": true, "GRPC_REFLECTION_ENABLED": true}
-	for _, want := range []string{"ENV=", "GRPC_PORT="} {
+	for _, want := range []string{"<<: *go-kafka-env", "GRPC_PORT:"} {
 		if !strings.Contains(block, want) {
 			t.Errorf("compose team-referral lacks %s", want)
 		}
@@ -122,15 +122,8 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	}
 }
 
-var kafkaDeployKeys = []string{
-	"KAFKA_BROKERS", "IDENTITY_EVENTS_TOPIC", "ORDER_EVENTS_TOPIC", "REFERRAL_EVENTS_TOPIC",
-	"REFERRAL_IDENTITY_CONSUMER_GROUP", "REFERRAL_ORDER_CONSUMER_GROUP",
-	"REFERRAL_IDENTITY_DLQ_TOPIC", "REFERRAL_ORDER_DLQ_TOPIC",
-	"OUTBOX_POLL_INTERVAL", "OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK",
-}
-
 func composeValue(block, key string) (string, bool) {
-	m := regexp.MustCompile(`(?m)^\s*-\s*` + key + `=(.*)$`).FindStringSubmatch(block)
+	m := regexp.MustCompile(`(?m)^\s*` + key + `:\s*"?([^"\n]*)"?$`).FindStringSubmatch(block)
 	if m == nil {
 		return "", false
 	}
@@ -152,25 +145,11 @@ func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 	block := composeBlock(t, composeFile, "team-referral")
 	baseline := readFile(t, filepath.Join(repo, "platform-gitops", "services", "team-referral.yaml"))
 
-	for _, k := range kafkaDeployKeys {
-		if _, ok := composeValue(block, k); !ok {
-			t.Errorf("compose team-referral does not set %s", k)
-		}
-	}
 	if !regexp.MustCompile(`(?m)^\s+redpanda-init:\s*$`).MatchString(block) {
 		t.Error("compose team-referral does not list redpanda-init in depends_on")
 	}
 
-	var topicLine string
-	for _, l := range strings.Split(composeFile, "\n") {
-		if strings.Contains(l, "rpk topic create") {
-			topicLine = l
-		}
-	}
-	if topicLine == "" {
-		t.Fatal("compose has no rpk topic create line")
-	}
-	fields := strings.Fields(topicLine)
+	fields := strings.Fields(readFile(t, filepath.Join(repo, "platform-core", "infra", "topics.txt")))
 	has := func(topic string) bool {
 		for _, f := range fields {
 			if f == topic {
@@ -190,12 +169,12 @@ func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 	}
 	for _, topic := range []string{s.Referral.EventsTopic, s.Referral.IdentityDLQTopic, s.Referral.OrderDLQTopic} {
 		if !has(topic) {
-			t.Errorf("compose rpk topic create line does not create %s", topic)
+			t.Errorf("topics.txt does not list %s", topic)
 		}
 	}
 	for _, topic := range []string{"referral.events", "referral.events.dlq", "referral.identity.dlq", "referral.order.dlq"} {
 		if !has(topic) {
-			t.Errorf("compose rpk topic create line does not create %s", topic)
+			t.Errorf("topics.txt does not list %s", topic)
 		}
 	}
 	for key, want := range map[string]string{

@@ -52,7 +52,7 @@ func composeServiceBlock(t *testing.T, compose, name string) string {
 }
 
 func composeEnv(block, key string) (string, bool) {
-	m := regexp.MustCompile(`(?m)^\s*-\s*` + key + `=(.*)$`).FindStringSubmatch(block)
+	m := regexp.MustCompile(`(?m)^\s*` + key + `:\s*"?([^"\n]*)"?$`).FindStringSubmatch(block)
 	if m == nil {
 		return "", false
 	}
@@ -87,11 +87,6 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 	if v, ok := composeEnv(block, "UPSTREAM_ORDER_ADDR"); !ok || v != "team-order-svc:50055" {
 		t.Errorf("compose team-promotion UPSTREAM_ORDER_ADDR = %q (set=%v), want team-order-svc:50055", v, ok)
 	}
-	for _, k := range newUserDeployKeys {
-		if _, ok := composeEnv(block, k); !ok {
-			t.Errorf("compose team-promotion does not set %s", k)
-		}
-	}
 	for k, want := range map[string]string{
 		"NEW_USER_WELCOME_AMOUNT": "20000", "NEW_USER_INVITED_AMOUNT": "30000", "NEW_USER_MIN_SPEND": "100000",
 	} {
@@ -108,16 +103,7 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 		t.Error("compose team-promotion sets a retired enable flag")
 	}
 
-	var topicLine string
-	for _, l := range strings.Split(compose, "\n") {
-		if strings.Contains(l, "rpk topic create") {
-			topicLine = l
-		}
-	}
-	if topicLine == "" {
-		t.Fatal("compose has no rpk topic create line")
-	}
-	fields := strings.Fields(topicLine)
+	fields := strings.Fields(repoFile(t, "platform-core", "infra", "topics.txt"))
 	for _, topic := range []string{"identity.events", "referral.events", "identity.events.promotion.dlq", "referral.events.promotion.dlq"} {
 		found := false
 		for _, f := range fields {

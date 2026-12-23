@@ -10,6 +10,7 @@ import unittest
 from test_deploy_go_sdk_v1_manifests import GO_SERVICES, ROOT, SERVICES, WORKSPACE, baseline, yq_docs, yq_json
 
 COMPOSE_FILES = ("docker-compose.services.yaml", "docker-compose.yaml")
+TOPICS = WORKSPACE / "platform-core/infra/topics.txt"
 SDK_CONFIG = WORKSPACE / "platform-core/packages/go-sdk/pkg/config/groups.go"
 STRUCT = re.compile(r"(?ms)^type (\w+) struct \{\n(.*?)^\}")
 FIELD = re.compile(r'`env:"([A-Z0-9_]+)([^"]*)"(?:\s+default:"([^"]*)")?')
@@ -62,7 +63,7 @@ def code_defaults(svc):
     return found
 
 
-def compose_env(svc):
+def raw_compose_env(svc):
     for name in COMPOSE_FILES:
         for doc in yq_docs((WORKSPACE / name).read_text()):
             unit = (doc.get("services") or {}).get(svc)
@@ -70,9 +71,12 @@ def compose_env(svc):
                 env = unit.get("environment") or {}
                 if isinstance(env, list):
                     env = dict(item.partition("=")[::2] for item in env)
-                return {k: re.sub(r"^\$\{\w+:-(.*)\}$", r"\1", "" if v is None else str(v).lower()
-                                  if isinstance(v, bool) else str(v)) for k, v in env.items()}
+                return {k: "" if v is None else str(v).lower() if isinstance(v, bool) else str(v) for k, v in env.items()}
     raise AssertionError(f"{svc} is in no compose file")
+
+
+def compose_env(svc):
+    return {k: re.sub(r"^\$\{\w+:-(.*)\}$", r"\1", v) for k, v in raw_compose_env(svc).items()}
 
 
 def vault_keys(svc):
@@ -151,6 +155,14 @@ class Settings(unittest.TestCase):
                             if defaults.get(k) == str(v) and not KEPT_DEFAULTS.match(k)]
                 self.assertEqual(repeated, [])
 
+    def test_no_compose_value_of_a_go_service_repeats_a_code_default(self):
+        for svc in sorted(set(GO_SERVICES) - {"team-order"}):
+            with self.subTest(svc=svc):
+                defaults = code_defaults(svc)
+                repeated = [k for k, v in raw_compose_env(svc).items()
+                            if defaults.get(k) == v and not k.startswith("UPSTREAM_") and not KEPT_DEFAULTS.match(k)]
+                self.assertEqual(repeated, [])
+
     def test_secrets_come_from_vault_not_from_values(self):
         for svc in SERVICES:
             with self.subTest(svc=svc):
@@ -170,9 +182,7 @@ def topics_created(text):
 
 class Topics(unittest.TestCase):
     def test_compose_and_the_cluster_create_the_same_topics(self):
-        compose = set()
-        for name in COMPOSE_FILES:
-            compose |= topics_created((WORKSPACE / name).read_text())
+        compose = set(TOPICS.read_text().split())
         self.assertIn("order.events", compose)
         self.assertEqual(compose, topics_created((ROOT / "platform/infra/redpanda.yaml").read_text()))
 

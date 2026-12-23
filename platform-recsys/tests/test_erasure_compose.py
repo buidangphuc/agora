@@ -14,6 +14,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "docker-compose.services.yaml"
+TOPICS = ROOT / "platform-core/infra/topics.txt"
+ANALYTICS_CONFIG = ROOT / "team-analytics/internal/config/config.go"
 DLQS = ["identity.events.analytics.dlq", "identity.events.recsys.dlq", "identity.events.team-ai.dlq"]
 
 
@@ -34,18 +36,23 @@ def _depends(svc: dict) -> dict:
     return {d: {} for d in dep} if isinstance(dep, list) else dep
 
 
-def test_aue33_topic_init_creates_the_three_dlq_topics(services):
-    command = "\n".join(services["redpanda-init"]["command"])
-    created = re.search(r"rpk topic create (.*?) -X brokers", command, re.S).group(1).split()
+def test_aue33_topic_init_creates_the_three_dlq_topics():
+    created = TOPICS.read_text().split()
     for topic in DLQS:
         assert topic in created
 
 
-def test_aue33_analytics_consumer_env(services):
-    env = _env(services["team-analytics"])
-    assert env.get("IDENTITY_EVENTS_TOPIC") == "identity.events"
-    assert env.get("ERASURE_CONSUMER_GROUP") == "team-analytics.user-erasure"
-    assert env.get("ERASURE_DLQ_TOPIC") == "identity.events.analytics.dlq"
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("IDENTITY_EVENTS_TOPIC", "identity.events"),
+        ("ERASURE_CONSUMER_GROUP", "team-analytics.user-erasure"),
+        ("ERASURE_DLQ_TOPIC", "identity.events.analytics.dlq"),
+    ],
+)
+def test_aue33_analytics_consumer_env(services, key, value):
+    default = re.search(rf'`env:"{key}"\s+default:"([^"]*)"', ANALYTICS_CONFIG.read_text())[1]
+    assert _env(services["team-analytics"]).get(key, default) == value
 
 
 def test_aue33_team_ai_consumer_env(services):

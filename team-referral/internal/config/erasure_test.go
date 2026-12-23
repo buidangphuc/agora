@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -102,21 +103,8 @@ func composeService(t *testing.T, name string) string {
 
 func TestErasureComposeTopicsAreCreated(t *testing.T) {
 	// REF-6, PRO-5: the three new DLQ topics exist in the topic init
-	b, err := os.ReadFile("../../../docker-compose.services.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var create string
-	for _, line := range strings.Split(string(b), "\n") {
-		if strings.Contains(line, "rpk topic create") {
-			create = line
-		}
-	}
-	if create == "" {
-		t.Fatal("compose has no rpk topic create line")
-	}
 	have := map[string]bool{}
-	for _, f := range strings.Fields(create) {
+	for _, f := range strings.Fields(readFile(t, "../../../platform-core/infra/topics.txt")) {
 		have[f] = true
 	}
 	for _, topic := range []string{"identity.events.order.dlq", "identity.events.payment.dlq", "identity.events.referral.dlq", "identity.events.promotion.dlq"} {
@@ -127,7 +115,7 @@ func TestErasureComposeTopicsAreCreated(t *testing.T) {
 }
 
 func TestErasureComposeConsumerEnv(t *testing.T) {
-	// REF-4, REF-6: each service that consumes UserErased gets its group and DLQ in compose
+	// REF-4, REF-6: each service that consumes UserErased runs with its own group and DLQ: the code default, which compose does not change
 	want := map[string][]string{
 		"team-order":    {"ORDER_ERASURE_CONSUMER_GROUP=team-order.erasure", "ORDER_ERASURE_DLQ_TOPIC=identity.events.order.dlq"},
 		"team-payment":  {"PAYMENT_ERASURE_CONSUMER_GROUP=team-payment.erasure", "PAYMENT_ERASURE_DLQ_TOPIC=identity.events.payment.dlq"},
@@ -135,9 +123,14 @@ func TestErasureComposeConsumerEnv(t *testing.T) {
 	}
 	for svc, lines := range want {
 		block := composeService(t, svc)
+		code := readFile(t, filepath.Join("..", "..", "..", svc, "internal", "config", "config.go"))
 		for _, l := range lines {
-			if !strings.Contains(block, "- "+l) {
-				t.Errorf("compose service %s lacks env %s", svc, l)
+			key, value, _ := strings.Cut(l, "=")
+			if got, ok := composeValue(block, key); ok && got != value {
+				t.Errorf("compose service %s sets %s=%s, want %s", svc, key, got, value)
+			}
+			if tag := `env:"` + key + `" default:"` + value + `"`; !strings.Contains(code, tag) {
+				t.Errorf("%s has no setting %s", svc, tag)
 			}
 		}
 	}
