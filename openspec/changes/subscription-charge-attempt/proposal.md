@@ -11,8 +11,7 @@ already paid would lapse.
 ## What Changes
 
 - The subscription row id is committed before the locked transaction, so it survives a rollback.
-- Migration `0014_subscription_charge_attempt` adds `attempt_plan_id`, `attempt_period_seq` and `attempt_amount` to
-  `seller_subscriptions`. The attempt is committed before each charge.
+- `seller_subscriptions` gets the columns `attempt_plan_id`, `attempt_period_seq` and `attempt_amount`. The attempt is committed before each charge.
 - `Subscribe` and the renewal sweep resolve an open attempt first: a booked one starts the paid term, a free one is
   replaced, an unknown one is refused or retried later.
 - team-promotion learns the outcome from the existing `ChargeSellerFee` contract by sending an amount no wallet can hold.

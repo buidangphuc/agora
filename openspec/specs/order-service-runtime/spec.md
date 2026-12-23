@@ -315,6 +315,11 @@ Every first transition to PAID, every won claim to CANCELLED, every placement, p
 - **THEN** only the 8-day-old published row is deleted
 - **VERIFIED BY**: team-order `internal/events` `TestOutboxPurgeDeletesOnlyOldPublishedRows`
 
+#### Scenario: The outbox table has the SDK indexes and sequence
+- **WHEN** the initial migration has run on an empty database
+- **THEN** `order_outbox_events` has the indexes `order_outbox_events_status_idx`, `order_outbox_events_agg_idx` and `order_outbox_events_pending_idx`, no claim index, and a `seq` column that is NOT NULL with a sequence default
+- **VERIFIED BY**: team-order `internal/store` `TestOutboxTableHasSDKIndexesAndSequence`
+
 #### Scenario: The event envelope contract is unchanged
 - **WHEN** the paid envelope is built for an order with two line items
 - **THEN** it carries the same event type, `event_id`, aggregate id and line items as before the migration

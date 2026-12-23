@@ -17,7 +17,7 @@ reply was lost.
 - A failed checkout that placed no order frees its idempotency key even while a recorded release is owed, so the
   buyer's retry starts a new attempt instead of getting `CHECKOUT_IN_PROGRESS` until the reservation TTL.
 - `voucher_code` goes through the platform voucher slot. Vouchers are held after the flash holds of every group.
-- Migrations 0029 (saga column), 0030 (order column), 0031 (partial index, concurrent) and 0033 (`orders.flash_held`). No
+- New columns `order_sagas.flash_holds`, `orders.flash_release_owed` (with a partial index) and `orders.flash_held`. No
   backfill.
 - No proto change, no new RPC, no new configuration.
 
@@ -42,7 +42,7 @@ none
 
 ## Non-goals
 
-Releasing flash holds of orders cancelled before migration 0030; changing how long a voucher or flash hold lives.
+Releasing flash holds of orders cancelled before `orders.flash_release_owed` existed; changing how long a voucher or flash hold lives.
 
 ## Non-functional requirements
 

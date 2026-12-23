@@ -6411,6 +6411,18 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/events` `TestRelayerKeepsPerOrderSequence`. Not producible end to end through the gateway (unit level)."
+  - id: order.gosdk-the-outbox-table-has-the-sdk-indexes-and-sequence
+    title: "The outbox table has the SDK indexes and sequence"
+    persona: admin
+    priority: P2
+    summary: "Unit-verified scenario of capability order-service-runtime."
+    entry_route: /
+    services: [team-order]
+    acceptance:
+      - "The outbox table has the SDK indexes and sequence"
+    tags: [go-sdk, unit]
+    status: not-testable
+    notes: "VERIFIED BY team-order `internal/store` `TestOutboxTableHasSDKIndexesAndSequence`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-the-event-envelope-contract-is-unchanged
     title: "The event envelope contract is unchanged"
     persona: admin
