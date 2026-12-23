@@ -419,7 +419,7 @@ def main() -> int:
         check_cluster_matches_map(m)
         check_agents_table(agents, m)
         check_go_wiring(m)
-        packages = root / m.path("web") / "packages"
+        packages = root / m.path("web")
         for unit in m.units.values():
             check_documented_env(root / unit.path, unit.id, packages)
         check_one_proto_source(m)

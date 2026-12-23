@@ -282,11 +282,11 @@ describe("platform-neutral contract package", () => {
   it.each([
     "../../../gateway-server/src/index",
     "../../../session/src/server",
-    "../../../../templates/app/lib/session",
+    "../../../template/lib/session",
     "../../..",
   ])("flags the relative import %s that leaves the package", (spec) => {
     const text = `import { a } from "${spec}";\nimport type { B } from "${spec}";`;
-    for (const path of [file, `/repo/packages/web/${file}`]) {
+    for (const path of [file, `/repo/${file}`]) {
       expect(
         scanImports(path, text)
           .filter((h) => h.rule === "contract-imports-platform")

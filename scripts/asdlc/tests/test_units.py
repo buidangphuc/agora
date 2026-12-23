@@ -142,6 +142,15 @@ def test_a_required_input_that_matches_nothing_fails(tmp_path):
     assert units.load(tmp_path).input_errors() == ["units.yaml: input package.json of go matches nothing in the tree."]
 
 
+def test_every_shared_web_package_is_an_input_of_the_web_images():
+    web = REAL.path("web")
+    packages = {p.parent.name for p in (ROOT / web).glob("*/package.json")} - {"template"}
+    assert "ui" in packages
+    apps = {u.id for u in REAL.of_kind("web")}
+    for package in packages:
+        assert {u.id for u in REAL.affected([f"{web}/{package}/src/index.ts"], "web")} == apps, package
+
+
 def test_a_glob_that_matches_no_tracked_file_fails():
     cfg = asdlc_config.load()
     cfg["routing"] = {**cfg["routing"], "pii": [*cfg["routing"]["pii"], "team-ghost/**"]}

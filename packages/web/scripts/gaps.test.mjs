@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { repo } from "./lib.mjs";
 
-const text = readFileSync(join(process.cwd(), "docs/frontend/gaps.md"), "utf8");
+const text = readFileSync(join(repo, "docs/frontend/gaps.md"), "utf8");
 const lines = text.split("\n");
 const tableLines = lines.filter((l) => l.startsWith("|"));
 const rowIds = tableLines

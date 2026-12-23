@@ -1,10 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { root } from "./lib.mjs";
+import { members, repo } from "./lib.mjs";
 
-const repo = resolve(root, "..");
 const APPS = ["apps/buyer", "apps/seller", "apps/admin"];
 const json = (path) => JSON.parse(readFileSync(join(repo, path), "utf8"));
 const lock = json("package-lock.json").packages;
@@ -23,7 +22,6 @@ describe("npm workspace", () => {
       ...APPS,
       "packages/web",
       "packages/web/*",
-      "packages/web/template",
     ]);
   });
 
@@ -64,14 +62,10 @@ describe("npm workspace", () => {
   });
 
   it("typechecks every workspace that has a typecheck script", () => {
-    const names = ["packages", "templates"].flatMap((group) =>
-      readdirSync(join(root, group))
-        .map((dir) => `packages/web/${group}/${dir}/package.json`)
-        .filter((path) => existsSync(join(repo, path)))
-        .map(json)
-        .filter((pkg) => pkg.scripts?.typecheck)
-        .map((pkg) => pkg.name),
-    );
+    const names = members()
+      .map((dir) => json(`packages/web/${dir}/package.json`))
+      .filter((pkg) => pkg.scripts?.typecheck)
+      .map((pkg) => pkg.name);
     const script = json("packages/web/package.json").scripts.typecheck;
     expect([...script.matchAll(/-w (\S+)/g)].map((m) => m[1]).sort()).toEqual(
       names.sort(),

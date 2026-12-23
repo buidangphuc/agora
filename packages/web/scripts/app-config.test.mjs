@@ -1,9 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { root } from "./lib.mjs";
+import { repo } from "./lib.mjs";
 
-const repo = resolve(root, "..");
 const GOOGLE =
   "https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://region1.google-analytics.com";
 const SHOP_ROUTES = "/((?!auth/handoff).*)";

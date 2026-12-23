@@ -361,8 +361,8 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
 
 
 def _frontends(src):
-    names = ["team-frontend", "team-frontend-seller", "team-frontend-admin"]
-    return {n: {"image": f"{n}:local", "build": {"context": str(src), "dockerfile": f"{n}/Dockerfile"}} for n in names}
+    apps = {"team-frontend": "buyer", "team-frontend-seller": "seller", "team-frontend-admin": "admin"}
+    return {n: {"image": f"{n}:local", "build": {"context": str(src), "dockerfile": f"apps/{d}/Dockerfile"}} for n, d in apps.items()}
 
 
 @pytest.mark.parametrize("path", [
@@ -400,8 +400,8 @@ def test_gen_stubs_installs_the_workspace_once_at_the_root(monkeypatch, tmp_path
             (tmp_path / "node_modules" / ".bin").mkdir(parents=True)
 
     monkeypatch.setattr(ae, "run", fake_run)
-    ae.gen_stubs(tmp_path, "team-frontend")
-    ae.gen_stubs(tmp_path, "team-frontend")
+    ae.gen_stubs(tmp_path, "apps/buyer")
+    ae.gen_stubs(tmp_path, "apps/buyer")
     contract = tmp_path / "packages" / "web" / "contract"
     assert [(c, d) for c, d, _ in calls] == [
         (["npm", "ci"], tmp_path), (["buf", "generate"], contract), (["buf", "generate"], contract)]

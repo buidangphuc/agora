@@ -327,7 +327,7 @@ shared:
     risk: []
 inputs:
   go: ['{proto}/', '{go-sdk}/', go.mod, go.sum, '?infra/docker/go.Dockerfile', '?infra/docker/go.Dockerfile.dockerignore']
-  web: ['{proto}/', package.json, package-lock.json, '{web}/package.json', '{web}/packages/', '{web}/scripts/patch-']
+  web: ['{proto}/', package.json, package-lock.json, '{web}/package.json', '{web}/analytics/', '{web}/checks/', '{web}/config/', '{web}/contract/', '{web}/gateway-server/', '{web}/session/', '{web}/tokens/', '{web}/ui/', '{web}/scripts/patch-']
   web-packages: ['{proto}/', package.json, package-lock.json]
   ai: ['{proto}/']
   recsys: ['{modelregistry}/']

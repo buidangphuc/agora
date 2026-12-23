@@ -45,7 +45,7 @@ export function measureDir(dir) {
 }
 
 if (isMain(import.meta.url)) {
-  const dir = resolve(process.argv[2] ?? "packages/web/template/app/(public)/shop");
+  const dir = resolve(process.argv[2] ?? "template/app/(public)/shop");
   const result = measureDir(dir);
   console.log(JSON.stringify(result, null, 2));
   const union = (group) =>

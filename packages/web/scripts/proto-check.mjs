@@ -8,11 +8,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { isMain, root } from "./lib.mjs";
+import { isMain, repo, root } from "./lib.mjs";
 
-const pkg = join(root, "packages", "contract");
+const pkg = join(root, "contract");
 const local = join(pkg, "src", "generated");
-const protoDir = join(root, "..", "contracts");
+const protoDir = join(repo, "contracts");
 
 function tree(dir) {
   const out = new Map();

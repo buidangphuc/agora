@@ -455,7 +455,14 @@ inputs:
     - package.json
     - package-lock.json
     - "{web}/package.json"
-    - "{web}/packages/"
+    - "{web}/analytics/"
+    - "{web}/checks/"
+    - "{web}/config/"
+    - "{web}/contract/"
+    - "{web}/gateway-server/"
+    - "{web}/session/"
+    - "{web}/tokens/"
+    - "{web}/ui/"
     - "{web}/scripts/patch-"
   web-packages:
     - "{proto}/"

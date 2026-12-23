@@ -2,12 +2,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { primitives, semanticNames } from "@fe-platform/tokens";
 import ts from "typescript";
-import { isMain, root } from "./lib.mjs";
+import { isMain, repo, root } from "./lib.mjs";
 
-const uiRoot = join(root, "packages", "ui");
+const uiRoot = join(root, "ui");
 const entryFile = join(uiRoot, "src", "index.ts");
 const PLATFORMS = ["web", "wap"];
-const outFile = join(root, "docs", "agents", "catalog.json");
+const outFile = join(repo, "docs", "frontend", "agents", "catalog.json");
 
 function loadOptions(tsconfigPath) {
   const raw = ts.readConfigFile(tsconfigPath, ts.sys.readFile);

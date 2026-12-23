@@ -3,9 +3,8 @@ import { components } from "@fe-platform/tokens";
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import { describe, expect, it } from "vitest";
-import { root } from "./lib.mjs";
+import { repo } from "./lib.mjs";
 
-const repo = resolve(root, "..");
 const APPS = ["apps/buyer", "apps/seller", "apps/admin"];
 
 function classesOf(node) {

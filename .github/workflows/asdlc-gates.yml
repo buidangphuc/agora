@@ -262,7 +262,7 @@ jobs:
           [ -s ts.txt ] || { echo "- ts: no changed team-frontend files" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           npm ci
           cd apps/buyer
-          npx --yes @stryker-mutator/core@8 run --inPlace --mutate "$(cat ../ts.txt | sed 's#apps/buyer/##g')" --thresholds.break "$THRESHOLD" || true
+          npx --yes @stryker-mutator/core@8 run --inPlace --mutate "$(cat ../../ts.txt | sed 's#apps/buyer/##g')" --thresholds.break "$THRESHOLD" || true
           echo "- ts stryker: ran on changed files, break threshold ${THRESHOLD}%" >> "$GITHUB_STEP_SUMMARY"
 
   security-review:

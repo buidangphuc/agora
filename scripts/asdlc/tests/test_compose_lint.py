@@ -65,13 +65,13 @@ def test_forecast_job_reads_the_export_read_only_as_a_non_root_user():
 
 
 def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
-    for name in ("team-frontend", "team-frontend-seller", "team-frontend-admin"):
+    for name, app in (("team-frontend", "apps/buyer"), ("team-frontend-seller", "apps/seller"), ("team-frontend-admin", "apps/admin")):
         build = services(SERVICES)[name]["build"]
-        assert (build["context"], build["dockerfile"]) == (".", f"{name}/Dockerfile")
-        lines = (ROOT / name / "Dockerfile.dockerignore").read_text().split()
+        assert (build["context"], build["dockerfile"]) == (".", f"{app}/Dockerfile")
+        lines = (ROOT / app / "Dockerfile.dockerignore").read_text().split()
         assert lines[0] == "*"
         allowed = [line for line in lines if line.startswith("!")]
-        assert f"!{name}" in allowed
+        assert f"!{app}" in allowed
         denied = lines[lines.index(allowed[-1]) + 1:]
         assert {"**/node_modules", "**/.next", "**/.env*"} <= set(denied)
 

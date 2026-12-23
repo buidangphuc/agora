@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { root } from "./lib.mjs";
+import { repo, root } from "./lib.mjs";
 
 const dirs = [];
 afterEach(() => {
@@ -37,7 +37,7 @@ describe("patch-next", () => {
   it.each(["apps/buyer", "apps/seller", "apps/admin"])(
     "patches the next that %s resolves, and is idempotent",
     (app) => {
-      const cwd = resolve(root, "..", app);
+      const cwd = join(repo, app);
       expect(run("patch-next.mjs", cwd).status).toBe(0);
       const again = run("patch-next.mjs", cwd);
       expect(again.status).toBe(0);

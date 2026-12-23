@@ -134,11 +134,11 @@ export function scanImports(file, text) {
   const out = [];
   const path = file.replaceAll("\\", "/");
   const inPublic = path.includes("/(public)/");
-  const inPackage = /(^|\/)packages\//.test(path);
-  const inTemplate = /(^|\/)templates\//.test(path);
+  const inTemplate = /(^|\/)packages\/web\/template\//.test(path);
+  const inPackage = !inTemplate && /(^|\/)packages\/web\//.test(path);
   const isClient = /^\s*["']use client["']/.test(text);
   const isTest = /\.test\.[cm]?[jt]sx?$/.test(path);
-  const isContract = !isTest && /(?:^|\/)packages\/contract\//.test(path);
+  const isContract = !isTest && /(?:^|\/)packages\/web\/contract\//.test(path);
   const isView = !isTest && /View\.tsx$/.test(path);
   const isDomain = !isTest && /(?:^|\/)domain\//.test(path);
   for (const { spec, line, typeOnly } of importsOf(text, path)) {
@@ -150,7 +150,7 @@ export function scanImports(file, text) {
     }
     if (
       inPackage &&
-      (/(^|\/)templates\//.test(spec) || spec.startsWith("@fe-platform/app"))
+      (/(^|\/)template\//.test(spec) || spec.startsWith("@fe-platform/app"))
     ) {
       out.push({ line, rule: "package-imports-app", spec });
     }

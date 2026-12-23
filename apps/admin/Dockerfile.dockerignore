@@ -1,8 +1,9 @@
 *
 !package.json
 !package-lock.json
-!packages/web/package.json
 !packages/web
+packages/web/template
+packages/web/scripts/*
 !packages/web/scripts/patch-*.mjs
 !apps/admin
 **/node_modules
