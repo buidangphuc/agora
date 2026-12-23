@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -457,6 +458,32 @@ def test_plan_without_changes_or_names_exits(monkeypatch):
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
     with pytest.raises(SystemExit):
         ae.cmd_plan(_plan_args())
+
+
+def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monkeypatch, tmp_path):
+    monkeypatch.setattr(ae, "unit_map", LOAD_MAP)
+    monkeypatch.setattr(ae, "STATE_ROOT", tmp_path)
+    monkeypatch.setattr(ae, "ensure_cluster", lambda: None)
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
+    monkeypatch.setattr(ae, "image_id", lambda ref: None)
+    monkeypatch.setattr(ae, "push_image", lambda ref, repo: "sha-1")
+    monkeypatch.setattr(ae, "wait_apps", lambda *a: True)
+    written = {}
+    monkeypatch.setattr(ae, "gitea_write", lambda env, files: written.update(files))
+    base = ae.config(ae.REPO, [])
+    chart = {p.stem for p in (ae.REPO / ae.unit_map().path("gitops") / "services").glob("*.yaml")}
+    backends = sorted(n for n in chart & set(base) if not ae.is_frontend(n))
+    ae.cmd_preview_up(_plan_args(env="x1", src=str(ae.REPO), services=backends, ui=False, timeout=1))
+    env = {n: written[f"{n}.yaml"]["env"] for n in backends}
+    absent = set(ae.config(ae.REPO, ae.default_overlays())) - chart - set(ae.INFRA_FILES)
+    wrong = [f"{n}.{k}={v}" for n in backends for k, v in env[n].items()
+             if v != ae.k8s_value((base[n].get("environment") or {}).get(k), base, "", "")
+             and any(re.search(rf"(?<![\w.-]){re.escape(h)}(?=[:/,]|$)", v) for h in absent)]
+    assert wrong == []
+    assert env["team-ai"]["CHAT_BACKEND"] == "mock"
+    assert env["team-ai"]["RAG_ENABLED"] == "false"
+    assert env["team-order"]["PAYMENT_DEADLINE"] == "45s"
+    assert env["team-payment"]["PAYOUT_HOLD_WINDOW"] == "20s"
 
 
 def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
