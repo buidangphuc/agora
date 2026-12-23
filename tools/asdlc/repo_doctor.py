@@ -2,7 +2,7 @@
 """repo_doctor — static cross-repo drift checker for this polyrepo.
 
 Catches the coherence gaps NO existing gate covers: a unit of units.yaml that
-drifted out of docker-compose, the cluster manifests, the database list or the
+drifted out of the compose stack, the cluster manifests, the database list or the
 AGENTS.md §2 port table, port collisions, a host port that two compose services publish, and services
 missing the codegen/FEATURES wiring. Pure filesystem + text, no Go/buf/docker needed, so it runs anywhere
 with PyYAML and in CI.
@@ -303,9 +303,9 @@ def published_ports(service: dict) -> set[tuple[int, str]]:
 
 def check_host_ports(m: "units.UnitMap") -> None:
     overlays = sorted((m.root / m.path("e2e") / "compose").glob("*.yaml"))
-    infra = sorted((m.root / m.path("compose")).glob("infra/compose/*.yaml"))
+    stack = sorted((m.root / m.path("compose")).glob("*.yaml"))
     owners: dict[tuple[int, str], dict[str, str]] = {}
-    for path in (*sorted(m.root.glob("infra/compose/*.yaml")), *infra, *overlays):
+    for path in (*stack, *overlays):
         services = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("services") or {}
         for name, service in services.items():
             for port in published_ports(service or {}):

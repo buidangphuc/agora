@@ -45,7 +45,7 @@ done
 
 ROOT=$(git rev-parse --show-toplevel) || exit 2
 cd "$ROOT"
-unit_path() { bash "$(dirname "${BASH_SOURCE[0]}")/../unit_path.sh" "$1" "$ROOT"; }
+unit_path() { bash "$(dirname "${BASH_SOURCE[0]}")/unit_path.sh" "$1" "$ROOT"; }
 E2E_DIR=$(unit_path e2e) && PROTO_DIR=$(unit_path proto) && FE_CONTRACT=$(unit_path web-contract) &&
   MODELREGISTRY=$(unit_path modelregistry) || exit 2
 if [ -z "$BASE" ]; then

@@ -71,7 +71,7 @@ def test_route_release_and_case_insensitive():
     assert "release" in c.route(["infra/cluster/images/images.sh"])
     assert "auth" in c.route(["team-x/JWT_Verify.go"])
     assert "auth" in c.route(["team-x/ScopeGate.go"])
-    assert "release" in c.route(["./Deploy/Images/x.sh"])
+    assert "release" in c.route(["./Infra/Cluster/Images/x.sh"])
 
 
 def test_route_strips_only_literal_leading_dot_slash():

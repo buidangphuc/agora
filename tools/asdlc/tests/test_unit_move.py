@@ -19,7 +19,7 @@ OLD = REAL.unit("payment")
 E2E = REAL.path("e2e")
 NEW_PATH = "contexts/payment/ledger"
 NEW = "ledger"
-TOOLS = ("scripts/", f"{E2E}/scripts/", ".claude/")
+TOOLS = ("tools/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
 OPEN_CHANGE = "order-hold-recovery"
@@ -28,7 +28,7 @@ SLICES = "plans/q10-order-lifecycle/slices.yaml"
 
 def git(root: Path, *args: str) -> str:
     env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null"}
-    cmd = ["git", "-C", str(root), "-c", "user.email=t@t", "-c", "user.name=t", *args]
+    cmd = ["git", "-C", str(root), "-c", "user.email=t@t", "-c", "user.name=t", "-c", "gc.auto=0", *args]
     return subprocess.run(cmd, capture_output=True, text=True, check=True, env=env).stdout
 
 

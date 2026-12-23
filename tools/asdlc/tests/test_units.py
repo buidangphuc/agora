@@ -24,7 +24,7 @@ def small_tree(root: Path) -> units.UnitMap:
         "  contracts: {path: contracts, kind: contract, cluster: none}\n"
         "shared: {}\n"
         "inputs: {}\n"
-        "other: [docs, scripts]\n"
+        "other: [docs, tools]\n"
     )
     for path in ("contexts/ordering/order", "contracts", "docs"):
         (root / path).mkdir(parents=True)
@@ -184,7 +184,7 @@ def test_a_risk_tag_with_fewer_files_than_the_floor_fails():
     "{admin}/src/features/dispute/actions.ts",
     "{go-sdk}/pkg/upstream/upstream.go",
     "{ai}/app/core/middleware.py",
-    "{gitops}/charts/service/templates/networkpolicy.yaml",
+    "{gitops}/chart/templates/networkpolicy.yaml",
 ])
 def test_auth_code_the_globs_used_to_miss_is_routed(path):
     real = REAL.expand(path)

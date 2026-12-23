@@ -36,6 +36,7 @@ def edit_map(root: Path, change) -> None:
 
 def copy_shared_files(root: Path) -> None:
     for name in (COMPOSE, "AGENTS.md", CONTEXTS):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, root / name)
     entries = read_map(root)
     for entry in (*entries["units"].values(), *entries["shared"].values()):
@@ -68,9 +69,9 @@ def add_ai_setting(root: Path, line: str) -> None:
 
 
 def edit_hook(root: Path, edited: str, python_args: str = "") -> subprocess.CompletedProcess[str]:
-    (root / "scripts").mkdir()
+    (root / "tools/asdlc").mkdir(parents=True)
     for name in ("repo_doctor.py", "units.py", "unit_path.sh"):
-        shutil.copy(ROOT / "scripts" / name, root / "scripts" / name)
+        shutil.copy(ROOT / "tools/asdlc" / name, root / "tools/asdlc" / name)
     python = root / "e2e/.venv/bin/python"
     python.parent.mkdir(parents=True)
     python.write_text(f'#!/bin/sh\nexec "{sys.executable}" {python_args} "$@"\n', encoding="utf-8")
@@ -279,9 +280,10 @@ def test_edit_hook_reports_drift_after_a_context_map_edit(workspace):
     assert "platform-ghost" in run.stderr
 
 
-def test_edit_hook_stays_silent_without_pyyaml(workspace):
+def test_edit_hook_says_that_it_did_not_run_without_pyyaml(workspace):
     run = edit_hook(workspace, COMPOSE, python_args="-S")
-    assert (run.returncode, run.stdout, run.stderr) == (0, "", "")
+    assert (run.returncode, run.stdout) == (1, "")
+    assert "repo-doctor did not run" in run.stderr and "make -C e2e install" in run.stderr
 
 
 def add_unit_file(root: Path, name: str, text: str) -> None:

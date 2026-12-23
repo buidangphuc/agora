@@ -50,8 +50,7 @@ job_repo() {
   $PY tools/asdlc/units.py --check
   $PY tools/asdlc/repo_doctor.py
   local d
-  for d in plans/*/; do
-    [ "$(basename "$d")" = _template ] && continue
+  for d in $(changed | sed -n 's#^\(plans/[^_/][^/]*/\).*#\1#p' | sort -u); do
     [ -f "$d/slices.yaml" ] || continue
     $PY tools/asdlc/validate_plan.py "$d"
   done

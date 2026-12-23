@@ -26,7 +26,7 @@ def test_no_healthcheck_probes_dev_tcp_through_sh():
         if "healthcheck" in svc
     }
     assert [k for k, t in checks.items() if t[0] == "CMD-SHELL" and "/dev/tcp" in " ".join(t)] == []
-    assert checks["compose.yaml:qdrant"][:3] == ["CMD", "bash", "-c"]
+    assert checks["infra.yaml:qdrant"][:3] == ["CMD", "bash", "-c"]
 
 
 def test_every_map_form_qdrant_dependency_waits_for_health():
