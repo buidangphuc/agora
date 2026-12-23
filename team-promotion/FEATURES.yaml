@@ -689,7 +689,7 @@ features:
       - "Empty address yields no client"
     tags: [promotion, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/upstream` `TestNewAuditClientEmptyAddrNil`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-promotion `internal/config` `TestLoadRequiresDatabaseURLAndUpstreamAddrs`: an empty address is refused when settings load, so no client is built. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-audit-env-key-is-declared
     title: "Env key is declared"
@@ -702,7 +702,7 @@ features:
       - "Env key is declared"
     tags: [promotion, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/config` `TestDeclaredEnvKeysNoDrift`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-promotion `internal/config` `TestEnvExampleInSync`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-audit-seller-cannot-create-a-platform-voucher-with-audit-unconfigured
     title: "Seller cannot create a platform voucher with audit unconfigured"
@@ -5056,7 +5056,7 @@ features:
       - "Cancel an ended or unknown campaign"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestCancelCampaignErrors`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestCancelCampaignErrors`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-cancel-audit-outage-identification
     title: "Cancel audit outage identification"
@@ -5069,7 +5069,7 @@ features:
       - "Cancel audit outage identification"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestCampaignWritesAuditDownErrorInfo`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestCampaignWritesAuditDownErrorInfo`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-reserve-racing-a-cancel
     title: "Reserve racing a cancel"
@@ -5082,7 +5082,7 @@ features:
       - "Reserve racing a cancel"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestCancelRacesReserve`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-promotion `internal/store` `TestCancelRacesReserve`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-edit-validates-like-create
     title: "Edit validates like create"
@@ -5134,7 +5134,7 @@ features:
       - "Campaign starts between status check and write"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestUpdateCampaignStartRace`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-promotion `internal/store` `TestUpdateCampaignStartRace`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-seller-path-is-validated-too
     title: "Seller path is validated too"
@@ -5186,7 +5186,7 @@ features:
       - "Seller of another listing is denied"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/flashsale` `TestCreateCampaignSellerOwnershipDenied`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-promotion `internal/rpc` `TestCreateCampaignSellerOwnershipDenied`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-idempotency-lookup-precedes-validation
     title: "Idempotency lookup precedes validation"
