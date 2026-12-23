@@ -18,7 +18,7 @@
 ## Checks
 <!-- read by: pre-commit-ci. Mirror CI exactly. -->
 - Source: `.github/workflows/asdlc-gates.yml`, `.github/workflows/services-ci.yml`, `docs/asdlc/ci.md` (last read: 2026-10-12; services-ci re-read 2026-10-14)
-- `scripts/asdlc/ci_local.sh [specs features repo proto tests-asdlc tdd security]` — runs every asdlc-gates job locally; `BASE=<ref>` (default `origin/main`; an unknown ref fails), `ALLOW_DIRTY=1` for tdd with an untracked worktree, `--docker-tools` for gitleaks/trivy/semgrep.
+- `scripts/asdlc/ci_local.sh [specs features repo proto tests-asdlc tdd security]` — runs every asdlc-gates job locally; `BASE=<ref>` (default `origin/main`; an unknown ref exits 2), `ALLOW_DIRTY=1` for tdd with an untracked worktree, `--docker-tools` for gitleaks/trivy/semgrep.
   - specs: `scripts/asdlc/spec_job.sh <merge-base>` (openspec validate --strict, spec_lint, spec_sync, cross_change_check) — lint
   - features: `make -C platform-e2e features-check` — lint
   - repo: `repo_doctor.py`, `validate_plan.py plans/<id>`, `asdlc_config.py --check`, `check_gates.py` — lint
@@ -65,12 +65,7 @@
 
 ## Cleanup
 <!-- read by: dev-cleanup -->
-- `IMAGE_RE='team-[a-z-]+|agora-[a-z-]+|platform-[a-z-]+|modelserve-router|tei-fake'`
-- `KEEP_TAG_RE='^local$'`
-- Docker volumes are stack data: never removed by cleanup.
-
-## Cleanup
-<!-- read by: dev-cleanup -->
 - `IMAGE_RE='team-[a-z-]+|platform-[a-z-]+|agora-[a-z-]+|tei-fake|modelserve-router'`
 - `KEEP_TAG_RE='^local$'` (main env images; feature env images are tagged with the env id)
 - Feature envs: `platform-e2e/.venv/bin/python scripts/devenv/agora_env.py ls` / `down <id>`; `gc --apply` drops unused agora images with a non-`local`, non-live tag and build cache older than 72h.
+- Docker volumes are stack data: never removed by cleanup.
