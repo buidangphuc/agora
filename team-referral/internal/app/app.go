@@ -164,10 +164,18 @@ func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProdu
 }
 
 func newConsumerClient(s config.Settings, stack *lifecycle.Stack, group, topic string) (*kgo.Client, error) {
-	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation())
+	clientCtx, cancel := context.WithCancel(context.Background())
+	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation(), kgo.WithContext(clientCtx))
 	if err != nil {
+		cancel()
 		return nil, fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(func(ctx context.Context) error {
+		defer cancel()
+		stop := context.AfterFunc(ctx, cancel)
+		defer stop()
+		client.Close()
+		return nil
+	})
 	return client, nil
 }
