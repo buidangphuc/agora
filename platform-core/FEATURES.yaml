@@ -4963,22 +4963,6 @@ features:
     status: not-testable
     notes: "Obsolete: requirement removed by go-sdk-v1-0-1 (ADR-0018); sync-go-sdk.sh, check-go-sdk-vendor.sh and their tests are deleted. Superseded by the tagged-module scenarios (TestModulePathIsFetchable, TestTemplateRequiresTagWithoutReplace, TestVendoringToolingIsRemoved)."
 
-  - id: go-sdk.a-service-scaffolded-from-the-template-builds-without-platform-copies
-    title: A service scaffolded from the template builds without platform copies
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - platform-core
-    acceptance:
-    - When the template is copied to a scratch dir, renamed, and synced to the current tag
-    - Then go build ./... and go vet ./... pass and no internal/interceptor or internal/grpcserver exists
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/tools/template_smoke_test.sh.
-
   - id: go-sdk.requireservice-rejects-a-user-principal
     title: "RequireService rejects a user principal"
     persona: guest
@@ -6971,28 +6955,12 @@ features:
     - platform-core
     acceptance:
     - "When the first release heading of `CHANGELOG.md` and the version line of `README.md` are read"
-    - "Then both are `v1.0.1`"
+    - "Then both name the latest release"
     tags:
     - go-sdk
     - unit
     status: not-testable
     notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestReleaseVersionIsDocumented."
-
-  - id: go-sdk.the-service-template-requires-a-tag-and-does-not-vendor
-    title: "The service template requires a tag and does not vendor"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - platform-core
-    acceptance:
-    - "When `platform-core/templates/_service-go/go.mod` is read"
-    - "Then it has a `require` for the go-sdk module, does not contain a `replace` for it, and the template has no `third_party` directory"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestTemplateRequiresTagWithoutReplace."
 
   - id: go-sdk.vendoring-tooling-is-gone
     title: "Vendoring tooling is gone"
@@ -7041,22 +7009,6 @@ features:
     - unit
     status: not-testable
     notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestServiceExclusionsArePathScoped."
-
-  - id: go-sdk.the-template-references-the-shared-files
-    title: "The template references the shared files"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - platform-core
-    acceptance:
-    - "When the template `Makefile` is read"
-    - "Then it includes `../platform-core/make/go-service.mk`, passes the shared lint config path, and the template directory has no `.golangci.yml` and no copy of `go-service.mk`"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestTemplateReferencesSharedMakeAndLint."
 
   - id: go-sdk.no-config-group-declares-a-dependency-enable-variable
     title: "No config group declares a dependency enable variable"
@@ -13529,3 +13481,51 @@ features:
     tags: [proto-single-source, unit]
     status: not-testable
     notes: "one-proto-source: VERIFIED BY team-ai/tests/unit/test_gen_proto.py test_codegen_without_the_contract_fails. Repository rule, not producible end to end."
+
+  - id: repo-coherence.local-gate-unknown-base
+    title: "An unknown base stops the local gate"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the gate runs with `BASE=no-such-ref`"
+      - "Then it exits 2, names the ref on stderr and runs no job"
+    tags: [repo-coherence, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_ci_local.py::test_an_unknown_base_fails_before_any_job"
+    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
+
+  - id: repo-coherence.local-gate-default-base
+    title: "The local gate defaults to origin/main"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the gate runs without `BASE`, first in a clone without `origin/main` and then in one with it"
+      - "Then the first run exits 2 and names `origin/main`, and the second reports `base=origin/main`"
+    tags: [repo-coherence, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_ci_local.py::test_the_default_base_is_origin_main"
+    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
+
+  - id: repo-coherence.local-gate-proto-base
+    title: "The proto job finds a breaking change against origin/main"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When a field of a message is deleted after the commit that `origin/main` names, and the `proto` job runs"
+      - "Then the job fails and names the deleted field"
+    tags: [repo-coherence, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_ci_local.py::test_the_proto_job_compares_with_a_remote_tracking_base"
+    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."

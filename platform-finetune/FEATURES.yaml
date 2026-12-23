@@ -665,8 +665,7 @@ features:
   preconditions:
     login: guest
   acceptance:
-  - When `docker compose -f docker-compose.services.yaml config --services` is run without profiles, and
-    then with `--profile jobs`
+  - When `docker compose config --services` is run without profiles, and then with `--profile jobs`
   - Then `platform-finetune` is absent in the first output and present in the second, with `MLFLOW_TRACKING_URI`
     equal to `http://mlflow:5050`
   tags:
