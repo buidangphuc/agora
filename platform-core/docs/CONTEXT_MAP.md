@@ -35,7 +35,7 @@ seen.
 | Analytics | `analytics`, `platform-forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
 | Audit | `audit` (generic) | `audit_db`: audit events |
 
-Outside the contexts: `gateway` (edge), the three `team-frontend*` apps (delivery), and `platform-core`,
+Outside the contexts: `gateway` (edge), the three `team-frontend*` apps (delivery), and `contracts`,
 `platform-gitops`, `platform-e2e`, `fe-platform` (shared contract and tooling).
 
 No service call or event connects Engagement with Messaging, or Analytics with AI, so they are separate contexts. Analytics
@@ -67,7 +67,7 @@ run only where the setting is supplied.
 
 Two facts follow:
 
-- The 27 calls that `team-*` services make to each other while serving users or consuming events all cross a context
+- The 27 calls that services make to each other while serving users or consuming events all cross a context
   boundary. Merging services inside a context would remove none of them.
 - Identity & Trust, Catalog & Discovery, Ordering, Payment and Promotion & Growth call each other in a cycle, so they
   share one availability: if one is down, the flows that call it stop. The declared list keeps the cycle from growing.

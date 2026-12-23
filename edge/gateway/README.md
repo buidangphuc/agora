@@ -226,13 +226,13 @@ docker compose up -d --build gateway
 ```
 
 The gateway is not in the `jobs` profile. Generate code before building the image (see Gotchas):
-the Dockerfile `COPY`s the working tree and there is no `.dockerignore`.
+the image is built by `infra/docker/go.Dockerfile` with `UNIT=edge/gateway` and needs `packages/go/gen`.
 
 Standalone (needs reachable upstreams and a JWKS endpoint):
 
 ```bash
 cp edge/gateway/.env.example edge/gateway/.env     # gitignored; export its variables, `make` does not load it
-make proto UNIT=edge/gateway               # once after clone / proto change
+make proto   # writes packages/go/gen; once, and after a proto change
 make run UNIT=edge/gateway                 # go run ./cmd/server
 ```
 
@@ -240,13 +240,12 @@ make run UNIT=edge/gateway                 # go run ./cmd/server
 
 | Command | What it does |
 |---|---|
-| `make proto UNIT=edge/gateway` | `buf generate` into `generated/` (needs the `buf` binary and network access to buf.build for the remote plugins in `buf.gen.yaml`; no Docker) |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
 | `make test UNIT=edge/gateway` | `go test ./...` |
 | `make check UNIT=edge/gateway` | **Merge gate**: `check-env`, `gofmt -l .` must be empty, `go vet ./...`, `go test ./...` |
 | `make check-env UNIT=edge/gateway` | `.env.example` vs `internal/config` drift test |
 
-Go 1.26 (`go.mod`, Dockerfile builder `golang:1.26`); `go.mod` is the source for dependency
-versions. This repo has no CI workflow of its own; run `make check UNIT=edge/gateway` before opening a PR.
+Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). This repo has no CI workflow of its own; run `make check UNIT=edge/gateway` before opening a PR.
 
 ## Spec and verification
 
@@ -259,11 +258,9 @@ versions. This repo has no CI workflow of its own; run `make check UNIT=edge/gat
 
 ## Gotchas
 
-- `generated/` is gitignored. Regenerate with `make proto UNIT=edge/gateway` after a clone or a proto change, and
-  never hand-edit it (AGENTS.md rule 4). `buf.gen.local.yaml` uses absolute local plugin paths and
-  is not the default.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - `coverage.out` and `coverage.summary` in the repo root are test artifacts, not source.
 - Health: `grpc.health.v1.Health/Check` is served over Connect on the edge port, before auth and
   rate limiting. Overall status (`""`) is SERVING once the JWKS was fetched and the revocation

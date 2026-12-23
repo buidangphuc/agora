@@ -11,8 +11,8 @@
 | Logs | `kubectl -n marketplace logs deploy/notification --tail=200` |
 
 ## Dependencies
-- upstream `listing` (`UPSTREAM_LISTING_ADDR=listing:50051`)
 - upstream `identity` (`UPSTREAM_IDENTITY_ADDR=identity:50053`)
+- upstream `listing` (`UPSTREAM_LISTING_ADDR=listing:50051`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - Postgres (own database, `platform/postgres`; `DATABASE_URL` from Vault)
 - Vault via ExternalSecret (`svc/notification/config` -> Secret `notification-env`); a missing secret shows as `CreateContainerConfigError`

@@ -11,7 +11,7 @@ gates and the evidence that keep agent output correct as it scales.
 
 | | |
 |---|---|
-| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`team-*`, `contexts/*/*`, `platform-*`, `fe-platform`), one git repository |
+| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`contexts/*/*`, `edge/gateway`, `team-*`, `platform-*`, `fe-platform`), one git repository |
 | Commits | **2082**, of which **1672** are agent co-authored |
 | Requirement changes run through the lifecycle | **139** OpenSpec changes (96 archived) · **79** capability specs |
 | Capabilities with a machine-readable contract | `FEATURES.yaml` entries **1341/2770 `automated` (48%)**; 1422 `not-testable`, 7 `planned` |
@@ -135,14 +135,14 @@ Parallel agents are only useful if they do not collide:
 1. **Initiative → slices.** One slice is one OpenSpec change with an owner repo. `cross_change_check`
    proves the slices agree (every RPC/event used is provided by a contract slice, one owner per
    scenario, no two slices edit one requirement) and prints the build order.
-2. **Contract serialization.** Contract slices (`platform-core`) build first, sequentially; the
+2. **Contract serialization.** Contract slices (`contracts`) build first, sequentially; the
    rest build in waves with disjoint write-sets.
 3. **Workspace isolation.** Each feature runs in its own git worktree and branch (`asdlc/<change>`).
 4. **Track isolation.** Inside a change the e2e track and the code track are written by
    different agents from the same spec; the gate is the sync point.
 5. **Runtime isolation.** One initiative at a time gets its own compose project
    (`scripts/devenv/agora_env.py up <id>`): own infra, containers named `<id>-*`, host ports
-   +30000, images `team-x:<id>` only for the services it changes. Main runs as project `mainx`
+   +30000, images `agora-x:<id>` only for the services it changes. Main runs as project `mainx`
    with `:local` images, rebuilt only after a merge (`promote`). Slice workers run unit tests and
    red-first only, no containers.
 6. **Pre-merge preview.** `agora_env.py preview up <id>` deploys the initiative through ArgoCD
@@ -203,8 +203,8 @@ p90 477 h. `metrics.py` reports against it.
 
 ## 9. The testbed
 
-An AI-first marketplace (Shopee-like). `platform-core` owns the gRPC contract, infrastructure
-and ADRs; each service (`team-*` or `contexts/<context>/<unit>`) owns its own database and belongs to one of ten bounded contexts
+An AI-first marketplace (Shopee-like). `contracts` holds the gRPC contract, `platform-core` the infrastructure
+and ADRs; each service (`contexts/<context>/<unit>`) owns its own database and belongs to one of ten bounded contexts
 ([context map](platform-core/docs/CONTEXT_MAP.md)).
 Browsers reach services only through `gateway`. Write-side services publish Kafka events
 through a transactional outbox, and read-side services build projections (CQRS). The AI side is

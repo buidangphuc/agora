@@ -32,7 +32,7 @@ Events go to `metrics/runs/<id>.build.jsonl`; per-slice metrics stay in `metrics
 ## Steps
 Run every test/coverage/gate command below through the `gate-digest` skill (`scripts/asdlc/gate_digest.py`): decide from its JSON verdict; open logs only at a named failure.
 1. **Waves from the DAG.** Start from the LOCK.md build order.
-   - Wave 0: slices owned by `platform-core` (contracts), one at a time, in order.
+   - Wave 0: slices owned by `contracts`, one at a time, in order.
    - Next waves: DAG levels. For each slice write a packet
      `plans/<id>/wave<N>-task<M>-<slice>.md` with `## Write-set` (union of the write-sets in its
      `tasks.md`, e2e files included) and `## Verify` (its test + e2e commands), then:

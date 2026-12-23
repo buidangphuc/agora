@@ -1,0 +1,32 @@
+## ADDED Requirements
+
+### Requirement: engagement follows the ADR-0016 layout and keeps no runtime fallback
+
+`contexts/community/engagement` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/community/engagement` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
+
+#### Scenario: Engagement SDK: Old packages are gone
+- **WHEN** the packages under `internal/` are listed
+- **THEN** none of `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository`, `consumer` is present and `app`, `config`, `rpc`, `engagement`, `store`, `events`, `upstream` are
+- **VERIFIED BY**: `engagement` `internal/docs` `TestLayoutFollowsADR0016`
+
+#### Scenario: Engagement SDK: No fallback code in the binary
+- **WHEN** every non-test `.go` file under `cmd` and `internal` is scanned
+- **THEN** none contains `InMemory`, `Noop`, `RequireDurableStorage`, `DATABASE_ENABLED`, `KAFKA_ENABLED` or `_ENABLED` other than `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`, and none outside `internal/store/storetest` imports `internal/store/storetest`
+- **VERIFIED BY**: `engagement` `internal/docs` `TestNoRuntimeFallbacks`
+
+#### Scenario: Engagement SDK: A reintroduced enable flag fails the scan
+- **WHEN** the scan runs over a fixture tree whose non-test file declares `KAFKA_ENABLED` or constructs `NewInMemoryRepository`
+- **THEN** the scan reports a violation for that file and the layout gate fails
+- **VERIFIED BY**: `engagement` `internal/docs` `TestNoRuntimeFallbacksDetectsViolation`
+
+#### Scenario: Engagement SDK: Makefile uses the shared files
+- **WHEN** the files of `engagement` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `engagement` `internal/docs` `TestMakefileUsesSharedFiles`
+
+## REMOVED Requirements
+
+### Requirement: The service follows the SDK layout and keeps no runtime fallback
+
+**Reason**: The service has no `go.mod` of its own and uses the shared packages from source (ADR-0023).
+**Migration**: "engagement follows the ADR-0016 layout and keeps no runtime fallback" keeps the other rules and scenarios; `go-root-module` holds the module rules of every unit.

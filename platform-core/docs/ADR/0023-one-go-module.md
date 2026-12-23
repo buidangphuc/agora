@@ -13,25 +13,28 @@ The 16 Go services live in one repository but behaved as 16 separate ones:
   every dependency again.
 - Every service had four names: directory, compose service, container and image, with a `team-` prefix that names no team.
 
-`audit` and `order` are the pilot: the smallest service and one of the largest.
+`audit` and `order` were the pilot: the smallest service and one of the largest. The other 13 units followed the same day, after the
+measurements below.
 
 ## Decision
 
-1. **One module.** The root `go.mod` is `github.com/buidangphuc/agora`. It holds the shared packages and every moved unit, and
+1. **One module.** The root `go.mod` is `github.com/buidangphuc/agora`. It holds the shared packages, every Go unit and the tests of the contract, and
    the only list of Go dependency versions. There is no `go.work` and no `replace`.
 2. **Shared packages are source.** The former SDK is `packages/go`, imported as
    `github.com/buidangphuc/agora/packages/go/pkg/<package>`. No tag is made after `v1.2.0`.
-3. **One generated package.** `packages/go/buf.gen.yaml` generates the whole contract into `packages/go/gen` (gitignored).
-   The `.proto` source stays where ADR-0021 puts it.
+3. **One generated package.** The `.proto` source moves to `contracts/` and stays the only one (ADR-0021).
+   `contracts/buf.gen.yaml` is the only Go template and generates the whole contract into `packages/go/gen` (gitignored), with the
+   Connect handlers that the gateway serves.
 4. **One image recipe.** `infra/docker/go.Dockerfile` builds the unit named by `UNIT` from the repository root, with cache
    mounts for modules and compiled packages, and runs as a non-root user. `infra/docker/go.Dockerfile.dockerignore` is an
-   allow-list, so the build context is Go source only.
-5. **A unit is placed by its context and has one name.** The path is `contexts/<context>/<unit>`; the pilot units are
-   `contexts/audit/audit` and `contexts/ordering/order`. The id of the unit is its compose service, DNS name, Kubernetes name and
+   allow-list, so the build context is Go source only. `analytics` keeps its own Dockerfile under the same rules, because DuckDB needs CGO.
+5. **A unit is placed by its context and has one name.** The path is `contexts/<context>/<unit>`, and `edge/gateway` for the
+   gateway, which belongs to no context. `team-domain` is now `listing`. The id of the unit is its compose service, DNS name, Kubernetes name and
    error domain; the rest derives from it: database `<id>_db`, address `UPSTREAM_<ID>_ADDR`, consumer group `<id>.<purpose>`,
    dead-letter topic `identity.events.<id>.dlq`, principal `service-<id>`, image `agora-<id>`. No `container_name` is set.
-6. **Units move one group at a time.** A unit that has not moved keeps its own `go.mod`, templates and Dockerfile, and requires
-   the released SDK `v1.2.0`. Go leaves a directory with its own `go.mod` out of the root module.
+6. **The highest version wins.** Where units differed in a dependency version, the root `go.mod` takes the highest one. That changed
+   `golang.org/x/time` for `gateway`, three indirect dependencies of `eval` (`klauspost/cpuid`, `zeebo/xxh3`, `golang.org/x/xerrors`) and
+   two that only tests of other units use (`ebitengine/purego`, `shirou/gopsutil`).
 
 What changes in earlier decisions:
 
@@ -72,4 +75,6 @@ mounts gone: BuildKit deletes them when the whole build cache passes its limit (
   image of it. The compile cache keeps each rebuild to a few seconds while BuildKit keeps the cache mounts.
 - All units of the module share one version of each dependency. A unit cannot hold one back.
 - An image build needs `packages/go/gen`, so codegen runs before it.
-- Until the last unit has moved there are two layouts, and a fix in `packages/go` does not reach a unit that has not.
+- `buf breaking` against an older commit looks for the directory that holds `buf.yaml` there, so the move of the contract does not
+  switch the check off.
+- The images set no `GRPC_PORT`; compose and the chart values set it, and `migrate up` does not need it.

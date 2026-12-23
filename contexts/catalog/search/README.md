@@ -6,7 +6,7 @@ Search and discovery read-model for the Agora marketplace (Go). It owns the Open
 facets, prefix suggest, and per-user saved searches. Saved searches live in this service's own
 Postgres database (`search_db`).
 
-Two binaries ship in one image (`Dockerfile`):
+Two binaries ship in one image, built by `infra/docker/go.Dockerfile` with `UNIT=contexts/catalog/search`:
 
 | Binary | Entry | Role | Compose service |
 |---|---|---|---|
@@ -138,7 +138,7 @@ Handling (`internal/events/listing.go`):
 - `ListingStatusChanged`: delete on `REJECTED`, otherwise partial update of `status`.
 - Offsets are committed only after a record is handled or parked. Each consumer polls one record
   at a time and retries it with exponential backoff (100 ms base, 30 s cap) for at most 25 s
-  from its first failure (go-sdk `RetryBudget`), then the DLQ. If the DLQ write fails the
+  from its first failure (`RetryBudget` of `packages/go`), then the DLQ. If the DLQ write fails the
   indexer exits without committing.
 
 ## Data
@@ -211,7 +211,7 @@ Standalone:
 ```bash
 docker compose up -d opensearch redpanda
 cp contexts/catalog/search/.env.example contexts/catalog/search/.env
-make proto UNIT=contexts/catalog/search                                          # generated/ is gitignored
+make proto   # writes packages/go/gen; once, and after a proto change
 make run UNIT=contexts/catalog/search BIN=indexer                     # Kafka -> OpenSearch
 make run UNIT=contexts/catalog/search                                            # gRPC on :50052
 ```
@@ -228,7 +228,7 @@ grpcurl -plaintext localhost:50052 grpc.health.v1.Health/Check
 
 | Command | What it does |
 |---|---|
-| `make proto UNIT=contexts/catalog/search` | `buf generate` into `generated/` (needs `buf`); then `go mod tidy` |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
 | `make run UNIT=contexts/catalog/search` | `go run ./cmd/server` |
 | `make run UNIT=contexts/catalog/search BIN=indexer` | `go run ./cmd/indexer` |
 | `make build UNIT=contexts/catalog/search` | `go build ./...` |
@@ -237,8 +237,7 @@ grpcurl -plaintext localhost:50052 grpc.health.v1.Health/Check
 | `make check-env UNIT=contexts/catalog/search` | `.env.example` vs config drift gate |
 | `make check UNIT=contexts/catalog/search` | merge gate: `go vet`, `make lint UNIT=contexts/catalog/search`, `make test UNIT=contexts/catalog/search` (Docker tests must run), `make check-env UNIT=contexts/catalog/search` |
 
-`go.mod` is Go 1.26; `franz-go` is pinned at v1.18.0; do not bump without running the tests. The
-Docker build uses `golang:1.26`.
+Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared by every Go unit.
 
 ## Spec and verification
 
@@ -265,9 +264,9 @@ Docker build uses `golang:1.26`.
 
 ## Gotchas
 
-- `generated/` is gitignored; run `make proto UNIT=contexts/catalog/search` before building or testing, or the packages do not compile.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `search-indexer` service must receive `DATABASE_URL`.
 - The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
 - Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in team-ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` is golang-migrate for the saved-search Postgres only and plays no part.

@@ -125,7 +125,7 @@ This service has no `--profile jobs` component.
 Standalone, from the repository root with the shared Postgres on `:5432` (`make` does not load the file, export its variables first):
 
 ```bash
-make proto UNIT=contexts/community/engagement                                              # step 0: generated/ is gitignored
+make proto   # writes packages/go/gen; once, and after a proto change
 docker compose up -d postgres redpanda
 cp contexts/community/engagement/.env.example contexts/community/engagement/.env
 make migrate UNIT=contexts/community/engagement
@@ -138,13 +138,13 @@ make run UNIT=contexts/community/engagement                                     
 
 | Command | What |
 |---|---|
-| `make proto UNIT=contexts/community/engagement` | `buf generate` from `contracts` into `generated/` (needs `buf`; `buf.gen.yaml` uses remote plugins, so network access) |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
 | `make test UNIT=contexts/community/engagement` | `go test ./...` (plain `testing`, no testify) |
 | `make check UNIT=contexts/community/engagement` | Merge gate (root `Makefile`): vet, lint, tests and the `.env.example` check, plus the layout and README gates in `internal/docs` |
 | `make check-env UNIT=contexts/community/engagement` | `.env.example` drift test only |
 | `make migrate UNIT=contexts/community/engagement`, `make run UNIT=contexts/community/engagement` | See above |
 
-This repo has no CI workflow of its own; `make check UNIT=contexts/community/engagement` is the gate. Go 1.26 (`go.mod`; the Dockerfile builds on `golang:1.26` and runs on distroless nonroot).
+This repo has no CI workflow of its own; `make check UNIT=contexts/community/engagement` is the gate. Go 1.26 (root `go.mod`, ADR-0023); the image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/community/engagement`.
 
 ## 7. Spec and verification
 
@@ -155,9 +155,9 @@ This repo has no CI workflow of its own; `make check UNIT=contexts/community/eng
 
 ## 8. Gotchas
 
-- `generated/` is gitignored. `go build`, `go test` and `go run` fail on a fresh clone until `make proto UNIT=contexts/community/engagement` has run.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`. Never hand-edit `generated/`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - No in-memory fallback and no enable flags in the server binary; `internal/docs` scans `cmd` and `internal` for them.
 - Public RPCs (`RecordView`, `GetListingStats`, the list/summary reads) accept anonymous callers; `GetRecentlyViewed` returns empty for them.
 

@@ -201,7 +201,7 @@ Standalone, from the repository root with the shared Postgres on `:5432` (`make`
 ```bash
 docker compose up -d postgres redpanda
 cp contexts/identity/identity/.env.example contexts/identity/identity/.env     # then set JWT_PRIVATE_KEY, see below
-make proto UNIT=contexts/identity/identity               # generated/ is gitignored
+make proto   # writes packages/go/gen; once, and after a proto change
 make migrate UNIT=contexts/identity/identity             # runs `server migrate up`
 make run UNIT=contexts/identity/identity
 ```
@@ -223,7 +223,7 @@ grpcurl -plaintext -d '{"username":"seller_dan","password":"SecurePassword123","
 
 | Command | What it does |
 |---|---|
-| `make proto UNIT=contexts/identity/identity` | `buf generate` from `contracts` into `generated/` (needs `buf`; the plugins are remote on buf.build) |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
 | `make check UNIT=contexts/identity/identity` | The merge gate: `check-env`, format, lint (shared `.golangci.yml`), `go vet ./...`, `go test ./...` |
 | `make check-env UNIT=contexts/identity/identity` | `TestEnvExampleInSync` only |
 | `make test UNIT=contexts/identity/identity` | `go test ./...` |
@@ -242,11 +242,10 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
 
 ## Gotchas
 
-- `generated/` is gitignored; run `make proto UNIT=contexts/identity/identity` before building or testing.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
-- The Dockerfile sets `GRPC_PORT=50053` and `EXPOSE`s only `50053`, not the JWKS port. Compose does
-  not depend on `EXPOSE`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
+- The image sets no `GRPC_PORT`; compose and the chart set `50053`.
 - `RevokeSession` only records and relays an event. Enforcement happens at the gateway, which must
   consume `identity.events`; the refresh path also rejects revoked sessions (`NOT revoked` in the lookup), but nothing else reads `sessions.revoked` to gate requests.
 - With Kafka unreachable, outbox rows stay pending and are relayed once the broker is back; login and readiness are unaffected.

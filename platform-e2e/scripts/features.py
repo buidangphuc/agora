@@ -44,7 +44,7 @@ STEPS_DIR = ROOT / "tests" / "e2e" / "step_definitions"
 # kind -> evidence keys required. "e2e" = covered_by resolves; others are `tests:` keys.
 KIND_REQUIRES: dict[str, tuple[str, ...]] = {
     "user_behaviour": ("e2e", "unit"),
-    "contract": ("contract",),  # `buf breaking` runs separately in platform-core
+    "contract": ("contract",),  # `buf breaking` runs separately in contracts
     "authz": ("e2e",),  # attack probe: user A touches user B's resource
     "invariant": ("unit", "property"),
     "async_event": ("integration",),  # real broker: publish + consume

@@ -1,6 +1,6 @@
 ---
 name: new-go-service
-description: Scaffold a new Go gRPC service at contexts/<context>/<name> by copying contexts/audit/audit (ADR-0016 layout: app, config, rpc, domain package, store with migrations; auth, tracing and health from packages/go; codegen from the platform-core contract; one root Go module, ADR-0023). Use when adding a brand-new backend service. Pairs with the gitops-scaffold-service skill (Helm/ArgoCD infra) — this does the service code.
+description: Scaffold a new Go gRPC service at contexts/<context>/<name> by copying contexts/audit/audit (ADR-0016 layout: app, config, rpc, domain package, store with migrations; auth, tracing and health from packages/go; codegen from `contracts`; one root Go module, ADR-0023). Use when adding a brand-new backend service. Pairs with the gitops-scaffold-service skill (Helm/ArgoCD infra) — this does the service code.
 disable-model-invocation: true
 ---
 
@@ -9,9 +9,9 @@ disable-model-invocation: true
 Create `contexts/<context>/<name>/`, a package tree of the root Go module (`go.mod`, ADR-0023), in the shape of
 the existing ones (`contexts/audit/audit`, `contexts/ordering/order`). **Read `AGENTS.md` first** and obey §3
 (service owns its DB; talks to others only via gRPC; contract lives in
-platform-core). This skill scaffolds the **service code**; run
+`contracts`). This skill scaffolds the **service code**; run
 `gitops-scaffold-service` for the Helm/ArgoCD infra, and `proto-change` /
-platform-core for the contract.
+`contracts` for the contract.
 
 ## Inputs to confirm with the user
 - **Is a new service justified?** Apply the decision rule in `AGENTS.md` §6 (ADR-0020)
@@ -26,7 +26,7 @@ platform-core for the contract.
 - **gRPC port** — next free port after the highest one in use (see the port table in `AGENTS.md` §2; don't
   collide).
 - **proto package** — `platform/<name>/v1` (must already exist or be added in
-  platform-core via the `proto-change` skill first).
+  `contracts` via the `proto-change` skill first).
 - Does it **own a DB**? (→ `internal/store` with its `migrations/`) and does it
   **emit Kafka events** or **consume** any? (ADR-0002 / §5).
 
@@ -39,13 +39,13 @@ platform-core for the contract.
    - Replace the import path `agora/contexts/audit/audit` with `agora/contexts/<context>/<name>`, and `audit` / `50066`
      with the new name and port (next free in `AGENTS.md` §2) in `.env.example`, `internal/app` and the layout test.
    - Add no `go.mod`, `buf.gen.yaml` or Dockerfile: the root module, `packages/go/gen` and `infra/docker/go.Dockerfile` serve every unit.
-     Run `make proto UNIT=contexts/<context>/<name>`, then `go mod tidy` at the root if you added a dependency.
+     Run `make proto`, then `go mod tidy` at the root if you added a dependency.
    - Empty `FEATURES.yaml` and rewrite `README.md`; both describe the audit service.
    → verify: `git grep --untracked -n "audit\|50066" -- contexts/<context>/<name>` returns nothing;
      `go vet ./contexts/<context>/<name>/... && go test ./contexts/<context>/<name>/...` green.
 
 2. **Replace the audit RPCs with your contract.** Swap in your service's proto package
-   `platform/<name>/v1` (add it in platform-core first via the `proto-change`
+   `platform/<name>/v1` (add it in `contracts` first via the `proto-change`
    skill if it doesn't exist). Keep the layering: `internal/rpc` (wire adapter) →
    `internal/<domain>` (logic) → `internal/store` (Postgres). Never hand-edit `packages/go/gen`
    (the `guard-generated` hook blocks it).
@@ -86,4 +86,4 @@ platform-core for the contract.
 ## Then
 - Run `gitops-scaffold-service` to add the Helm sub-chart + ArgoCD wiring.
 - If this service introduced/changed any proto, that change belongs in
-  platform-core — use the `proto-change` skill.
+  `contracts` — use the `proto-change` skill.

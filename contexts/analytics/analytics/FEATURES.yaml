@@ -2620,7 +2620,7 @@ features:
       - "THEN it has exactly one require of the SDK module, at a version matching `^v\\d+\\.\\d+\\.\\d+$`, no `replace` directive and a `tool` directive for golangci-lint"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestGoModRequiresSDKTagWithoutReplace. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by the go-module scenarios in contracts/FEATURES.yaml."
 
   - id: analytics.runtime-a-vendored-sdk-copy-is-refused
     title: "A vendored SDK copy is refused"
@@ -6014,3 +6014,20 @@ features:
     tags: [analytics, ga4-relay, unit]
     status: not-testable
     notes: "engagement-side-integrity: VERIFIED BY analytics `internal/ga4relay` `TestStuckClaimGaugeFallsAfterPurge`. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
+
+  - id: analytics.runtime.the-image-builds-from-the-root-with-its-own-recipe
+    title: "The image builds from the root with its own recipe"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the compose file, `make -n docker UNIT=contexts/analytics/analytics` and the Dockerfile with its ignore file are read"
+      - "Then both services of the image and `make` use `contexts/analytics/analytics/Dockerfile` with the repository root as context, the last stage is non-root and the context is an allow-list"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_a_unit_with_cgo_is_built_by_its_own_dockerfile_from_the_root"
+        - "scripts/asdlc/tests/test_root_go_module.py::test_a_go_image_runs_as_non_root_on_an_allow_list_context"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."

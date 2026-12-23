@@ -17,8 +17,16 @@
 - [x] 3.3 Tests, specs, `FEATURES.yaml`, READMEs, runbooks and skills follow the names
 - [x] 3.4 Delete the one-off `cmd/resync-commits` of `order`, so the image holds one binary
 
-## 4. Verification
+## 4. The other units
 
-- [x] 4.1 Measure again with the same method
-- [x] 4.2 Suites of `packages/go`, `audit` and `order`; `scripts/asdlc/tests`; `ci_local.sh specs features repo`
-- [x] 4.3 No old name outside `plans/`, `metrics/`, archived changes and ADRs
+- [x] 4.1 Move the 12 other services to their contexts and the gateway to `edge/gateway`, then rename their runtime
+- [x] 4.2 Take the highest version of each dependency into the root `go.mod`; delete the per-unit modules, templates and Dockerfiles
+- [x] 4.3 Let `migrate up` of `eval` start without `GRPC_PORT`, and set `GRPC_PORT` in every chart value file of a Go unit
+- [x] 4.4 Move the contract to `contracts/` with one Go template; find the contract of the base commit by its `buf.yaml`
+- [x] 4.5 Delete `outbox.UpgradeSQL`
+
+## 5. Verification
+
+- [x] 5.1 Measure again with the same method
+- [x] 5.2 Suites of `packages/go` and every Go unit; `scripts/asdlc/tests`; `ci_local.sh specs features repo proto`
+- [x] 5.3 No old name outside `plans/`, `metrics/`, archived changes and ADRs

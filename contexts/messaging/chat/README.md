@@ -59,7 +59,7 @@ Delivery is **at-least-once**. `event_id` is deterministic (`events.ChatMessageE
 UUIDv5 of the message id), so consumers dedupe on it. Per-thread order holds because the key
 is `thread_id` and claimed rows come back oldest-first.
 
-The relayer is the go-sdk outbox relayer and always runs with the server; rows are written by `Store.EnqueueTx` in the message transaction.
+The relayer is the `packages/go` outbox relayer and always runs with the server; rows are written by `Store.EnqueueTx` in the message transaction.
 
 Known consumer: `notification` (group `notification.chat`, dead-letter topic
 `chat.events.dlq`), which creates a CHAT notification for the recipient.
@@ -74,7 +74,7 @@ one initial migration, `internal/store/migrations/0001_init.up.sql` (with a `.do
 | `chat_threads` | Thread with listing context, last message, `unread_count_buyer`, `unread_count_seller`. Unique `uq_chat_threads_parties`. |
 | `chat_messages` | Messages (FK to thread, cascade delete), with `message_type`, `listing_id`, `payload`. |
 | `quick_replies` | Seller canned replies, ordered by `sort_order`. Nothing in this service writes it. |
-| `chat_outbox_events` | Outbox (the go-sdk v1 schema): `event_id` PK, `aggregate_id` (thread id), `payload` (envelope bytes), `status` (`pending`/`published`/`failed`), `attempts`, `available_at`, `locked_until`, `error`. |
+| `chat_outbox_events` | Outbox (the `packages/go/pkg/outbox` schema): `event_id` PK, `aggregate_id` (thread id), `payload` (envelope bytes), `status` (`pending`/`published`/`failed`), `attempts`, `available_at`, `locked_until`, `error`. |
 
 ## Deploying the go-sdk v1 outbox
 
@@ -85,7 +85,7 @@ boot when Postgres is unreachable.
 
 ## 4. Configuration
 
-Loaded by the go-sdk config (`internal/config/config.go`); `.env.example` mirrors it.
+Loaded by the `packages/go` config (`internal/config/config.go`); `.env.example` mirrors it.
 
 | Variable | Meaning |
 |---|---|
@@ -130,7 +130,7 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 | Build | `go build ./cmd/server` (or `docker build .`, Go 1.26 alpine) |
 | Test | `go test -race ./...` |
 | Postgres tests | `internal/repository/*_pg_test.go` skip unless `TEST_DATABASE_URL` points at a disposable Postgres |
-| Regenerate stubs | `buf generate` (`buf.gen.yaml`, input `../../../contracts`, Go package prefix `github.com/buidangphuc/agora/contexts/messaging/chat/generated`) |
+| Regenerate stubs | `make proto` (writes `packages/go/gen`) |
 
 Other tests use in-memory repositories (`InMemoryChatRepository`, `InMemoryOutboxRepository`)
 and an ephemeral gRPC server. No
@@ -150,10 +150,9 @@ lint command is defined here.
 
 ## 8. Gotchas
 
-- `generated/` is gitignored output of `buf generate`; regenerate it after any proto change
-  and never hand-edit it.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - `recipient_id` and `seller_id` exist only on the event payload; RPC responses leave them empty.
 - Search is `ILIKE '%query%'` with no supporting index.
 - Authorization is only the handler and service participant checks; there are no scope checks

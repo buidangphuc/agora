@@ -13,7 +13,7 @@ convention), then the inputs below.
 - `plans/<initiative>/00-spec.md` and your slice entry in `plans/<initiative>/slices.yaml`
 - Your owning repo (the slice `owner`) and `contracts`
 - `openspec/specs/` and existing changes, for format and overlap
-- NEVER read other `team-*` repos' code. If you need another slice's interface, use the
+- NEVER read other units' code. If you need another slice's interface, use the
   `interface` / `uses` fields in `slices.yaml` and the proto.
 
 ## May write

@@ -2215,7 +2215,7 @@ features:
       - "go.mod requires the tag without a replace"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestGoModRequiresTaggedSDK` Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by the go-module scenarios in contracts/FEATURES.yaml."
 
   - id: runtime.sdk-a-vendored-sdk-copy-is-rejected
     title: "A vendored SDK copy is rejected"
@@ -2241,7 +2241,10 @@ features:
       - "The image builds both binaries"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestDockerfileBuildsBothBinaries` (reads the Dockerfile) and the `docker build` command of the last code task Not producible end to end through the gateway (unit level)."
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_every_service_of_a_go_image_starts_a_command_of_its_unit"
+    notes: "Not producible end to end through the gateway (unit level); verified by the named test."
 
   - id: runtime.sdk-an-invalid-tombstone-duration-refuses-boot
     title: "An invalid tombstone duration refuses boot"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import jsonschema
@@ -13,9 +14,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "contexts/growth/promotion" / "FEATURES.yaml"
 SCHEMA = ROOT / "platform-e2e" / "schemas" / "features.schema.json"
+sys.path.insert(0, str(ROOT / "scripts"))
+import units  # noqa: E402
+
+PLACES = {u.id: u.path for u in units.load(ROOT).of_kind("go")}
 OLD_PACKAGE = re.compile(r"internal/(service|handler|repository)\b")
 CITATION = re.compile(
-    r"(?:(?P<unit>team-[a-z]+)[ /]`?)?(?P<path>internal/[\w/]+(?:\.go)?)|\b(?P<test>Test[A-Z]\w*)"
+    rf"(?:\b(?P<unit>{'|'.join((*PLACES.values(), *PLACES))})`?[ /]`?)?"
+    r"(?P<path>internal/[\w/]+(?:\.go)?)|\b(?P<test>Test[A-Z]\w*)"
 )
 
 
@@ -90,7 +96,8 @@ def _cited_in(note: str) -> list[tuple[str, str]]:
     cited, where = [], ""
     for m in CITATION.finditer(note):
         if m["path"]:
-            where = f"{m['unit'] or 'promotion'}/{m['path']}"
+            unit = m["unit"] or "promotion"
+            where = f"{PLACES.get(unit, unit)}/{m['path']}"
         else:
             cited.append((where, m["test"]))
     return cited

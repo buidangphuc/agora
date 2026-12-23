@@ -260,7 +260,7 @@ go run ./cmd/server
 ## Build, test and lint
 
 ```bash
-make proto UNIT=contexts/ordering/order                  # buf generate into packages/go/gen
+make proto   # writes packages/go/gen; once, and after a proto change
 make build UNIT=contexts/ordering/order                  # go build ./...
 make check UNIT=contexts/ordering/order                  # vet + lint + test (-race, Docker required) + check-env
 GO_SDK_REQUIRE_DOCKER=1 make test UNIT=contexts/ordering/order
@@ -277,8 +277,9 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 
 ## Gotchas
 
-- The stubs in `packages/go/gen` are shared by every unit of the root module, gitignored, and must be produced with `make proto UNIT=contexts/ordering/order`. The image build copies them, so it fails when they are absent. Never hand-edit them.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate; `packages/go/buf.gen.yaml` covers every package.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - `coverage.out` and `coverage.summary` in the directory are stray test artifacts, not part of the build.
 
 ## Known gaps

@@ -92,7 +92,7 @@ baseline. The service always wires the Postgres stores.
 
 ## Configuration
 
-Read from the environment through `internal/config` (go-sdk groups plus the notification group). `.env.example`
+Read from the environment through `internal/config` (`packages/go` groups plus the notification group). `.env.example`
 is checked against `Settings` by a test.
 
 | Variable | Default | Notes |
@@ -133,10 +133,10 @@ names, and `UPSTREAM_LISTING_ADDR=listing:50051` / `UPSTREAM_IDENTITY_ADDR=ident
 publishes no host port; the gateway reaches it at `notification:50058`. There is no `--profile jobs`
 component.
 
-Standalone (needs a reachable Postgres with the migrations applied, and `generated/` present):
+Standalone (needs a reachable Postgres with the migrations applied, and `packages/go/gen` present):
 
 ```bash
-buf generate                                      # see Gotchas
+make proto                                        # see Gotchas
 export DATABASE_URL=postgres://notification_svc:notification_pass@localhost:<host-port>/notification_db?sslmode=disable
 go run ./cmd/server
 ```
@@ -147,7 +147,7 @@ exposes `19092` on the host per `AGENTS.md`).
 ## Build, test and lint
 
 ```bash
-buf generate                  # once, and after any proto change
+make proto                    # once, and after any proto change
 go build ./...
 go vet ./...
 gofmt -l .                    # must print nothing
@@ -157,8 +157,8 @@ TEST_DATABASE_URL=postgres://... go test ./internal/consumer/...   # also runs d
 
 Without `TEST_DATABASE_URL` the Postgres consumer-state test is skipped; apply `internal/store/migrations/0001_init.up.sql` to that
 database first. The root `Makefile` runs the gate (`make check UNIT=contexts/messaging/notification`); there is no CI config of its own, and the commands above are the
-local gate. `Dockerfile` builds `./cmd/server` into a distroless image (`golang:1.26`); it expects `generated/`
-to exist in the build context.
+local gate. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
+to exist.
 
 ## Spec and verification
 
@@ -170,10 +170,9 @@ to exist in the build context.
 
 ## Gotchas
 
-- `generated/` is gitignored (root `.gitignore`). Run `buf generate` (uses `buf.gen.yaml`, input `../../../contracts`, remote
-  plugins from buf.build, so it needs network access) before building or testing.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - The chat consumer ignores the event's `sender_name` and looks the name up itself.
 
 ## Known gaps

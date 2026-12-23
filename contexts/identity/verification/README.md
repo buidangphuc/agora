@@ -1,6 +1,6 @@
 # verification
 
-Seller/user KYC verification service (Go, gRPC), built on `packages/go` at a tagged release, currently `v1.2.0` (ADR-0016). Bounded context: **verification**. It
+Seller/user KYC verification service (Go, gRPC), built on `packages/go` in the root module (ADR-0016, ADR-0023). Bounded context: **verification**. It
 owns the `verification_db` database (database-per-service) and the
 `platform.verification.v1.VerificationService` gRPC API on port **50064**: users submit a
 document *reference*, an admin approves or rejects it, and anyone authorized can read the
@@ -72,7 +72,7 @@ The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and 
 
 ## Configuration
 
-`internal/config.Settings` is composed of the go-sdk config groups (`Runtime`, `GRPC`, `Postgres`, `OTel`, `MockData`) plus `UPSTREAM_AUDIT_ADDR`, loaded with `sdkconfig.Load`. `.env.example` lists these variables.
+`internal/config.Settings` is composed of the `packages/go` config groups (`Runtime`, `GRPC`, `Postgres`, `OTel`, `MockData`) plus `UPSTREAM_AUDIT_ADDR`, loaded with `sdkconfig.Load`. `.env.example` lists these variables.
 
 | Var | Default | Meaning |
 |---|---|---|
@@ -80,7 +80,7 @@ The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and 
 | `LOG_LEVEL` | `info` | Log level |
 | `LOG_JSON` | `true` | JSON log output |
 | `GRPC_HOST` | `0.0.0.0` | gRPC bind host |
-| `GRPC_PORT` | none | Required. gRPC listen port (`50064` in the Dockerfile and compose) |
+| `GRPC_PORT` | none | Required. gRPC listen port (`50064` in compose and the chart) |
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; only allowed when `ENV` is local or test |
 | `SHUTDOWN_GRACE` | `10s` | Graceful shutdown timeout |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between NOT_SERVING and stop |
@@ -91,7 +91,7 @@ The binary embeds it: `server migrate up` (reads `DATABASE_URL`) applies it and 
 | `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | none | Required. MinIO bucket holding KYC documents |
 | `STORAGE_REGION`, `STORAGE_USE_SSL` | `us-east-1`, `false` | Storage region and TLS |
 | `STORAGE_PUBLIC_ENDPOINT` | empty (= `STORAGE_ENDPOINT`) | Host the presigned upload and download URLs are signed for, reachable from the browser |
-| `KAFKA_BROKERS` | none | Kafka brokers (go-sdk `Kafka` group) |
+| `KAFKA_BROKERS` | none | Kafka brokers (`Kafka` group of `packages/go`) |
 | `KAFKA_IDENTITY_TOPIC` | `identity.events` | UserErased source topic |
 | `KAFKA_IDENTITY_DLQ_TOPIC` | `identity.events.verification.dlq` | Dead-letter topic |
 | `KAFKA_IDENTITY_GROUP` | `verification.identity` | Consumer group |
@@ -113,7 +113,7 @@ This starts Postgres, runs `verification-migrate`, then `verification` on
 Standalone (needs a migrated Postgres, e.g. the compose one):
 
 ```bash
-make proto UNIT=contexts/identity/verification   # first, see Gotchas
+make proto   # writes packages/go/gen; once, and after a proto change
 make migrate UNIT=contexts/identity/verification   # needs DATABASE_URL
 make run UNIT=contexts/identity/verification     # go run ./cmd/server
 ```
@@ -122,13 +122,13 @@ make run UNIT=contexts/identity/verification     # go run ./cmd/server
 
 | Command | Does |
 |---|---|
-| `make proto UNIT=contexts/identity/verification` | `buf generate` into `generated/` |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
 | `make build UNIT=contexts/identity/verification` | `go build ./...` |
 | `make check UNIT=contexts/identity/verification` | Local gate from the root `Makefile` (vet, lint, tests, `.env.example` check) |
 | `make test UNIT=contexts/identity/verification` | `go test ./...` (store and app tests use Docker Postgres via testkit) |
-| `make tidy UNIT=contexts/identity/verification` | `go mod tidy` |
+| `make tidy` | `go mod tidy` in the root module |
 
-Lint config comes from the go-sdk `.golangci.yml`.
+Lint config comes from `packages/go/.golangci.yml`.
 
 ## Spec and verification
 
@@ -142,10 +142,9 @@ Lint config comes from the go-sdk `.golangci.yml`.
 
 ## Gotchas
 
-- `generated/` is gitignored. Run `make proto UNIT=contexts/identity/verification` after cloning and after any proto change.
-  `buf.gen.yaml` uses remote buf.build plugins, so it needs network access.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - Without gateway-forwarded principal metadata every RPC returns `Unauthenticated`.
 
 ## Known gaps

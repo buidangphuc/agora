@@ -1,21 +1,20 @@
 # platform-core
 
 The shared foundation of the agora polyrepo. It is **not a service** and is not
-deployed. It owns four things that every `team-*` / `platform-*` repo consumes:
+deployed. The gRPC contract is not here: it is `contracts/` at the repository root. This directory owns:
 
 | Owns | Where |
 |---|---|
-| The gRPC / Protobuf **contract** (single source of truth) | `contracts/` |
 | The shared local **infra** (Postgres, Redis, Kafka-compatible broker, ...) | `infra/` |
 | **Architecture docs and ADRs** (the rules) | `docs/`, `docs/ADR/` |
 | The model registry library and the demo **seed tools** | `packages/py-modelregistry/`, `tools/` |
 
-Bounded context: the platform contract and local runtime. It holds no business logic
+Bounded context: the local runtime and the rules. It holds no business logic
 and no database of its own.
 
 ## Contract
 
-There are no RPCs served here. This repo defines them: 20 `.proto` files under
+`contracts/` defines the RPCs: 20 `.proto` files under
 `contracts/platform/<domain>/v1/`.
 
 | Proto package | Services defined |
@@ -127,30 +126,31 @@ Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are i
 | `make contract-breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=contracts` |
 | `make contract-check` | `contract-lint` + `contract-breaking` + `dashboards-check`. This is the merge gate |
 | `make dashboards-check` | `platform-core/infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd platform-core/infra/observability && python3 -m pytest tests -q` |
-| `make contract-proto` | lint, breaking, then `buf generate` into `platform-core/gen` (gitignored) |
+| `make contract-proto` | lint, breaking, then `buf generate`: Go into `packages/go/gen`, Python, JVM and TypeScript into `contracts/gen` (both gitignored) |
+| `make proto` | only the Go code, `packages/go/gen`, which every Go unit imports |
 
-`buf generate` uses **remote BSR plugins** (`buf.build/...` in `buf.gen.yaml`), so it
-needs network. Output goes only to `./gen/{go,python,jvm,ts}`, a verification artifact.
-The shared Go packages are not here: they are `packages/go` in the root Go module (ADR-0023).
+`buf generate` uses **remote BSR plugins** (`buf.build/...` in `contracts/buf.gen.yaml` and `buf.gen.languages.yaml`), so it
+needs network. `contracts/gen` is a verification artifact.
+The shared Go packages are `packages/go` in the root Go module (ADR-0023).
 
 ## Spec and verification
 
-This repo has a `FEATURES.yaml` manifest for its contract and SDK capabilities (schema in `platform-e2e/schemas/features.schema.json`).
+`contracts/FEATURES.yaml` is the manifest of the contract and SDK capabilities (schema in `platform-e2e/schemas/features.schema.json`).
 Contract changes ride along with the OpenSpec change of the feature that needs them
 (`openspec/changes/<id>` at the monorepo root, per the root README's ASDLC). Behaviour
 is verified in `platform-e2e`: `make -C platform-e2e features-check` and
 `make -C platform-e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
-Proto change recipe: edit `contracts` additively, `make contract-check`, then run
-`buf generate` in each affected consumer (`make proto` in `team-ai`).
+Proto change recipe: edit `contracts` additively, `make contract-check`, then
+`make proto` for the Go units, `npm run proto` in any app and `make proto` in `team-ai`.
 
 ## Gotchas
 
-- `gen/` is gitignored and absent until `make contract-proto`.
+- `packages/go/gen` and `contracts/gen` are gitignored and absent until `make proto` or `make contract-proto`.
 - **The git root is the monorepo, not this directory.** Run `make contract-check` at the root;
   it needs a git history to compare with.
 - `contracts` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
-  A consumer lists the packages it uses under `paths` in its `buf.gen.yaml` and gitignores its generated code.
+  The Go template covers every package; the web contract package lists what it uses under `paths` in its `buf.gen.yaml`.
 - `contracts/wire_gates_test.sh` checks lint, breaking changes and renumbering;
   `contracts/consumer_codegen_test.sh` generates and builds every consumer (run `npm ci` once at the repository root first).
 - Every compose image is pinned to a tag (`cgr.dev/chainguard/minio` to a digest, `mc` to `bitnamilegacy/minio-client`).

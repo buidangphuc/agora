@@ -2,11 +2,11 @@
 
 Go gRPC service that owns the **LLM evaluation and labeling** bounded context of the assistant (OpenSpec change `eval-labeling-service`, initiative `llm-eval-platform`): Langfuse trace snapshots, labeling batches and blind queues with controls, labeler reliability, judge agreement and score write-back, review items, buyer feedback, behaviour labels and L1 run history. It is a deployed service (compose: `eval`, gRPC `:50067`, Prometheus `/metrics` on HTTP `:9467` scraped by job `eval`, no host port published) with its own Postgres database `eval_db` (Rule 3, database per service).
 
-Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26` and runs distroless as `nonroot`), module `github.com/buidangphuc/agora/contexts/ai/eval`.
+Go 1.26, a package tree of the root module (`go.mod` at the repository root, ADR-0023). The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/ai/eval`.
 
 ## Contract
 
-`platform.eval.v1` (contract in `contracts`, stubs in `generated/`), pinned in `plans/llm-eval-platform/interfaces.md`:
+`platform.eval.v1` (contract in `contracts`, stubs in `packages/go/gen`), pinned in `plans/llm-eval-platform/interfaces.md`:
 
 | Service | RPCs | Authorization |
 |---|---|---|
@@ -37,7 +37,7 @@ Dashboard read contract: schema `eval_dash` with views `l1_pass_rate`, `judge_pa
 
 ## Configuration
 
-Loaded by the go-sdk config (`internal/config/config.go`); every key is listed in `.env.example` (`make check-env UNIT=contexts/ai/eval` runs `TestEnvExampleInSync`): `GRPC_PORT` (Dockerfile default `50067`), `METRICS_PORT` (default `9467`, HTTP `/metrics`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL`, the `ENV`, `LOG_*` and `OTEL_*` groups, `KAFKA_BROKERS`, `KAFKA_IDENTITY_TOPIC`, `KAFKA_ERASURE_GROUP`, `LOG_KEY_FP_SECRET`, `UPSTREAM_IDENTITY_ADDR` (default `localhost:50053`), `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and:
+Loaded by the `packages/go` config (`internal/config/config.go`); every key is listed in `.env.example` (`make check-env UNIT=contexts/ai/eval` runs `TestEnvExampleInSync`): `GRPC_PORT` (required; compose sets `50067`), `METRICS_PORT` (default `9467`, HTTP `/metrics`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL`, the `ENV`, `LOG_*` and `OTEL_*` groups, `KAFKA_BROKERS`, `KAFKA_IDENTITY_TOPIC`, `KAFKA_ERASURE_GROUP`, `LOG_KEY_FP_SECRET`, `UPSTREAM_IDENTITY_ADDR` (default `localhost:50053`), `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and:
 
 | Variable | Default |
 |---|---|
@@ -63,7 +63,7 @@ A Postgres volume created before `eval_db` was added to `postgres-init` lacks th
 Standalone, against a migrated Postgres:
 
 ```bash
-make proto UNIT=contexts/ai/eval                                   # once, writes generated/
+make proto   # writes packages/go/gen; once, and after a proto change
 DATABASE_URL=postgres://... make run UNIT=contexts/ai/eval         # go run ./cmd/server
 ```
 

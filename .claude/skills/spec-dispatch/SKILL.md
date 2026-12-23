@@ -26,7 +26,7 @@ This is where OpenSpec's isolation pays off: disjoint surfaces → no conflicts.
      tasks, obeying root `AGENTS.md` (gateway-only edge, proto is source of truth,
      per-service DB, right broker). Use one sibling worktree per subagent
      (`git worktree add ../agora-<change-id>-<repo> -b <change-id>/<repo>`) when repos are edited concurrently. Prefer `/opsx:apply` semantics inside each repo subagent.
-     - Contract change? A proto edit is a platform-core PR that affects everyone —
+     - Contract change? A proto edit is a `contracts` PR that affects everyone —
        do it FIRST and serially, then fan out the consumers.
    - E2e track: one subagent running the `spec-to-e2e` skill for this change.
 3. **Do NOT block e2e on code**: e2e is written from the spec; it may be red until the

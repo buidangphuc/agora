@@ -6,7 +6,7 @@ Go 1.26, package `github.com/buidangphuc/agora/contexts/audit/audit` of the root
 
 ## Contract
 
-Served from `contracts/platform/audit/v1/audit.proto`: `platform.audit.v1.AuditService`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`go-sdk` auth via `grpcx`). The `grpcx` auth interceptor only populates the principal; each handler authorizes as its first statement. `RequirePrincipal` rejects a missing, `anonymous` or ANONYMOUS-type principal with `Unauthenticated`.
+Served from `contracts/platform/audit/v1/audit.proto`: `platform.audit.v1.AuditService`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (auth via `grpcx`). The `grpcx` auth interceptor only populates the principal; each handler authorizes as its first statement. `RequirePrincipal` rejects a missing, `anonymous` or ANONYMOUS-type principal with `Unauthenticated`.
 
 | RPC | Authorization and behaviour |
 |---|---|
@@ -40,7 +40,7 @@ The binary embeds the migrations: `server migrate up` (needs only `ENV` and `DAT
 
 ## Configuration
 
-Loaded by the go-sdk config (`internal/config/config.go`): `GRPC_PORT` (required; compose and the chart set `50066`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL` and the `ENV`, `LOG_*` and `OTEL_*` groups. Health is served as `""` (readiness, follows Postgres) and `liveness`; shutdown drains health first.
+Loaded by the `packages/go` config (`internal/config/config.go`): `GRPC_PORT` (required; compose and the chart set `50066`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL` and the `ENV`, `LOG_*` and `OTEL_*` groups. Health is served as `""` (readiness, follows Postgres) and `liveness`; shutdown drains health first.
 
 ## Run locally
 
@@ -53,7 +53,7 @@ docker compose up -d --build audit      # runs audit-migrate first
 or the whole stack with `docker compose up -d --build`. Standalone, against a migrated Postgres:
 
 ```bash
-make proto UNIT=contexts/audit/audit                                    # once, writes packages/go/gen
+make proto   # writes packages/go/gen; once, and after a proto change
 DATABASE_URL=postgres://... make run UNIT=contexts/audit/audit          # go run ./cmd/server
 ```
 
@@ -62,10 +62,10 @@ Call it through the gateway (`POST /platform.audit.v1.AuditService/<Method>`), o
 ## Build, test and lint
 
 ```bash
-make proto UNIT=contexts/audit/audit      # buf generate (needs buf and network access to buf.build remote plugins)
+make proto   # writes packages/go/gen; once, and after a proto change
 make build UNIT=contexts/audit/audit      # go build ./...
 make test UNIT=contexts/audit/audit       # go test ./...
-make tidy UNIT=contexts/audit/audit       # go mod tidy
+make tidy       # go mod tidy
 go vet ./...
 gofmt -l .      # should list nothing
 ```
@@ -80,8 +80,9 @@ There is no lint target, no `.github/workflows` and no other CI config here; run
 
 ## Gotchas
 
-- The stubs in `packages/go/gen` are shared by every unit of the root module, gitignored (root `.gitignore`) and must be produced with `make proto UNIT=contexts/audit/audit`. The image build copies it, so the build fails when it is absent. Never hand-edit it.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate; `packages/go/buf.gen.yaml` covers every package.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - Pagination is an offset, so rows written between pages can shift results.
 - Principal metadata is trusted as forwarded; the service is meant to be reachable only through the gateway or from other services.
 - `coverage.out` and `coverage.summary` are gitignored test artifacts.

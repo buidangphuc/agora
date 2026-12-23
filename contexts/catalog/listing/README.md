@@ -119,7 +119,7 @@ Full stack (from the repo root; `docker-compose.yaml` includes `platform-core/in
 docker compose up -d --build listing
 ```
 
-This builds the image, runs `listing-migrate`, and starts `listing` with `KAFKA_BROKERS=redpanda:9092`. The Dockerfile needs `./generated` to exist, so run `make proto UNIT=contexts/catalog/listing` first. The image entrypoint is `/app`. There is no `--profile jobs` component.
+This builds the image, runs `listing-migrate`, and starts `listing` with `KAFKA_BROKERS=redpanda:9092`. The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/catalog/listing` and needs `packages/go/gen`, so run `make proto` first. There is no `--profile jobs` component.
 
 Standalone, from the repository root (`make` does not load the file, export its variables first):
 
@@ -136,10 +136,10 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpand
 
 | Command | What it does |
 |---|---|
-| `make proto UNIT=contexts/catalog/listing` | `buf generate` into `generated/` (needs `buf`; AGENTS.md says to run it in Docker) |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
 | `make test UNIT=contexts/catalog/listing` | `go test -race ./...` |
 | `make check-env UNIT=contexts/catalog/listing` | `.env.example` drift gate |
-| `make check UNIT=contexts/catalog/listing` | merge gate: `go vet`, `make lint UNIT=contexts/catalog/listing` (shared go-sdk `.golangci.yml`), `make test UNIT=contexts/catalog/listing`, `check-env` |
+| `make check UNIT=contexts/catalog/listing` | merge gate: `go vet`, `make lint UNIT=contexts/catalog/listing` (`packages/go/.golangci.yml`), `make test UNIT=contexts/catalog/listing`, `check-env` |
 
 `make check UNIT=contexts/catalog/listing` is the declared gate; run it before a PR. The repo has no `.github` workflows.
 
@@ -151,9 +151,9 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpand
 
 ## Gotchas
 
-- `generated/` is gitignored and produced by `make proto UNIT=contexts/catalog/listing`; never hand-edit or commit it. Build and tests fail until it exists.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - Postgres and Kafka are required; the service does not start without them.
 - `ListingChanged` carries the full listing; `ListingStockChanged` is the only other event emitted.
 

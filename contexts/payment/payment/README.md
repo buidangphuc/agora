@@ -2,8 +2,7 @@
 
 Go gRPC service for the **payment** bounded context of the Agora marketplace. It owns mock
 payment transactions, refunds, seller wallets and payouts, and publishes `PaymentSettled` via a
-transactional outbox. Deployed in the root compose as `payment` (container
-`payment`, gRPC `:50056`).
+transactional outbox. Deployed in the root compose as `payment` (gRPC `:50056`).
 
 **All money is MOCK** (root `AGENTS.md` §7, financial-safety policy): no real payment rail, bank
 or card is ever contacted. `method` values (COD, MoMo, bank, card) are labels only.
@@ -297,7 +296,7 @@ its 7-day default; the e2e overlay `platform-e2e/compose/standing.yaml` sets
 docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml up -d payment
 ```
 
-Standalone (needs your own Postgres, Kafka, `order` and `audit`, and `generated/` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
+Standalone (needs your own Postgres, Kafka, `order` and `audit`, and `packages/go/gen` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
 
 ```bash
 cp contexts/payment/payment/.env.example contexts/payment/payment/.env     # the service does not load .env itself; export the variables
@@ -327,7 +326,7 @@ grpcurl -plaintext localhost:50056 grpc.health.v1.Health/Check
 ## Build, test and lint
 
 ```bash
-make proto UNIT=contexts/payment/payment   # only if generated/ is missing or the contract changed
+make proto   # writes packages/go/gen; once, and after a proto change
 make check UNIT=contexts/payment/payment              # vet, lint, race tests, .env.example check (from the repository root)
 cd contexts/payment/payment && GO_SDK_REQUIRE_DOCKER=1 go test -race ./... -count=1   # Postgres-backed tests start a container; a skip fails
 ```
@@ -337,8 +336,8 @@ Layout (ADR-0016): `cmd/server` (`server` and `server migrate up`), `internal/ap
 (order-event consumer handler), `internal/store` (Postgres stores; `internal/store/fake` for tests),
 `internal/upstream` (order and audit clients), `internal/events` (envelope builder).
 
-Docker build: `Dockerfile` (Go 1.26, static binary, distroless nonroot, exposes 50056). It builds
-from `COPY . .`, so `generated/` must exist in the build context; the SDK module is fetched from the public proxy.
+Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` (Go 1.26, static binary, distroless nonroot). It needs
+`packages/go/gen` in the build context.
 
 ## Spec and verification
 
@@ -352,10 +351,9 @@ from `COPY . .`, so `generated/` must exist in the build context; the SDK module
 
 ## Gotchas
 
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
-- `generated/` is gitignored. Regenerate with `buf generate` (`buf.gen.yaml` uses remote plugins,
-  so it needs network access).
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
 - The seller credit lags the payment (outbox -> `order` -> outbox -> consumer). With the
   default 7-day hold a seller cannot withdraw a sale right after it settles.
 - `ProcessMockPayment`'s status write is not a compare-and-set: a racing failure call can

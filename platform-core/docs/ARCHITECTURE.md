@@ -1,7 +1,7 @@
 # Architecture
 
-The platform is a **polyrepo**: one `platform-core` (this repo) holds the contract,
-tooling, and rules; each `team-*` repo holds one service's business code.
+The platform is one repository of independent units: `contracts` holds the contract, `platform-core` the infra
+and rules, and each `contexts/<context>/<unit>` one service's business code (ADR-0023).
 Services talk over **gRPC**, defined once in `contracts`. The services form ten
 bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
@@ -82,7 +82,7 @@ order/domain/payment seam (SA review criticals):
 
 `contracts` is the only place a message or RPC is defined. Generated code is
 never hand-edited. Contract changes are **versioned** and consumed deliberately —
-see `ADR/0001-proto-distribution.md`.
+see `ADR/0021-one-proto-source.md`.
 
 ## Cross-cutting standards
 

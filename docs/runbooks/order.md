@@ -13,8 +13,8 @@
 ## Dependencies
 - upstream `flipt` (`FLIPT_ADDR=flipt:9000`)
 - upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
-- upstream `listing` (`UPSTREAM_LISTING_ADDR=listing:50051`)
 - upstream `identity` (`UPSTREAM_IDENTITY_ADDR=identity:50053`)
+- upstream `listing` (`UPSTREAM_LISTING_ADDR=listing:50051`)
 - upstream `promotion` (`UPSTREAM_PROMOTION_ADDR=promotion:50061`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - Postgres (own database, `platform/postgres`; `DATABASE_URL` from Vault)

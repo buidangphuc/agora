@@ -36,7 +36,7 @@ Append events to `metrics/runs/<id>.plan.jsonl` (`{"ts","initiative","event","sl
    - One slice = one OpenSpec change = one user-observable capability, buildable and e2e-testable
      once its `depends_on` have landed. `owner` = the repo whose `FEATURES.yaml` owns the
      capability (frontend is the UI shell, not the owner of a backend capability).
-   - Any proto change → a contract slice owned by `platform-core`, `depends_on: []`, with
+   - Any proto change → a contract slice owned by `contracts`, `depends_on: []`, with
      `provides:`; consumers list `uses:` (`Service.Rpc` or `<topic>/<Event>`).
    - No slice for work that changes no requirement (one-line bug fix, finishing a task of an
      existing change, pure infra values) — list it under `Out of initiative` in 00-spec.

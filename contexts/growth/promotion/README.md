@@ -208,7 +208,7 @@ Standalone, from the repository root:
 
 ```bash
 cp contexts/growth/promotion/.env.example contexts/growth/promotion/.env     # DATABASE_URL points at localhost:5438
-make proto UNIT=contexts/growth/promotion               # generated/ is gitignored; needs buf
+make proto   # writes packages/go/gen; once, and after a proto change
 (cd contexts/growth/promotion && go run ./cmd/server migrate up)   # needs a reachable Postgres
 make run UNIT=contexts/growth/promotion                 # go run ./cmd/server
 ```
@@ -227,7 +227,7 @@ grpcurl -plaintext localhost:50061 grpc.health.v1.Health/Check
 
 | Command | What it does |
 |---|---|
-| `make proto UNIT=contexts/growth/promotion` | `buf generate` into `generated/` |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
 | `make check UNIT=contexts/growth/promotion` | merge gate: `gofmt`, `go vet ./...`, golangci-lint with the SDK config, race tests with `GO_SDK_REQUIRE_DOCKER=1` |
 | `make test UNIT=contexts/growth/promotion` | `go test ./...` |
 
@@ -244,11 +244,10 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 
 ## Gotchas
 
-- `generated/` is gitignored (`buf generate`, ADR-0021). A fresh checkout does not compile until
-  `make proto UNIT=contexts/growth/promotion` has run. The Dockerfile does not run `buf`, so image builds need `generated/` present.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
-- `GRPC_PORT` has no code default; the Dockerfile sets `GRPC_PORT=50061`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
+- `GRPC_PORT` has no code default and the image sets none; compose and the chart set `50061`.
 
 ## Flash stock holds
 

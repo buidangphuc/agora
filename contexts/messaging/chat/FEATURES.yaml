@@ -1064,7 +1064,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/config` `TestGoModRequiresTagWithoutReplace`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by the go-module scenarios in contracts/FEATURES.yaml."
 
   - id: chat-runtime.make-and-lint-files-are-referenced-not-copied
     title: "Make and lint files are referenced, not copied"

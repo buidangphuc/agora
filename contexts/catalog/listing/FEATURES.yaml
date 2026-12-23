@@ -2368,7 +2368,7 @@ features:
       - "Domain SDK: go.mod pins the tag without replace"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY listing `internal/app` `TestGoModRequiresTaggedSDK`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by the go-module scenarios in contracts/FEATURES.yaml."
 
   - id: domain-go-sdk.makefile-references-the-shared-files
     title: "Domain SDK: Makefile references the shared files"

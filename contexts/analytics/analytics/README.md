@@ -163,14 +163,14 @@ The `analytics` service in `docker-compose.services.yaml` sets `KAFKA_BROKERS=re
 
 The `ga4-relay` service in `docker-compose.services.yaml` runs the GA4 purchase relay (`/ga4-relay`) with no `GA4_API_SECRET`, so it stays disabled; locally, `make run UNIT=contexts/analytics/analytics BIN=ga4-relay` runs it without Docker.
 
-Without Docker: `cp contexts/analytics/analytics/.env.example contexts/analytics/analytics/.env`, `make proto UNIT=contexts/analytics/analytics`, then `make run UNIT=contexts/analytics/analytics` (needs CGO and a C toolchain for DuckDB, and a writable `DUCKDB_PATH`; the default `/data/...` usually is not).
+Without Docker: `cp contexts/analytics/analytics/.env.example contexts/analytics/analytics/.env`, `make proto`, then `make run UNIT=contexts/analytics/analytics` (needs CGO and a C toolchain for DuckDB, and a writable `DUCKDB_PATH`; the default `/data/...` usually is not).
 
 ## 6. Build, test and lint
 
 | Command | What it does |
 |---|---|
-| `make proto UNIT=contexts/analytics/analytics` | `buf generate` into `generated/` (needs `buf`) |
-| `make tidy UNIT=contexts/analytics/analytics` | `go mod tidy` (the Dockerfile also runs it in the image) |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
+| `make tidy` | `go mod tidy` in the root module |
 | `make run UNIT=contexts/analytics/analytics` | Runs the analytics consumer (`go run ./cmd/consumer`) |
 | `make run UNIT=contexts/analytics/analytics BIN=ga4-relay` | Runs the GA4 purchase relay (`go run ./cmd/ga4-relay`) |
 | `make run UNIT=contexts/analytics/analytics BIN=listing-replay` | One-off replay of `listing.events` from the start up to the end offsets captured at start (`go run ./cmd/listing-replay`; in the image run `/listing-replay` with `--entrypoint`, the default entrypoint is `/consumer`); backfills `listing_sellers.status`. Stop the live consumer first (DuckDB lock), run once at deploy, then restart it |
@@ -179,7 +179,7 @@ Without Docker: `cp contexts/analytics/analytics/.env.example contexts/analytics
 | `make test UNIT=contexts/analytics/analytics` | `go test ./...` |
 | `docker build -t agora-analytics:latest .` | `golang:1.26`, `CGO_ENABLED=1`, runs on `distroless/cc-debian12:nonroot`; `/data` is pre-created and owned by nonroot |
 
-There is no CI workflow in this directory; `make check UNIT=contexts/analytics/analytics` is the gate. Go is 1.26 (`go.mod`).
+There is no CI workflow in this directory; `make check UNIT=contexts/analytics/analytics` is the gate. Go is 1.26 (root `go.mod`, ADR-0023). The image is built by `contexts/analytics/analytics/Dockerfile` from the repository root.
 
 ## 7. Spec and verification
 
@@ -189,9 +189,9 @@ There is no CI workflow in this directory; `make check UNIT=contexts/analytics/a
 
 ## 8. Gotchas
 
-- `generated/` is gitignored. Run `make proto UNIT=contexts/analytics/analytics` (then `go mod tidy`) before building or testing; builds fail without it.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - DuckDB needs CGO. The image is glibc-based distroless, not the static image the pure-Go services use. The data volume must be writable by `nonroot`.
 - Only one process can open the DuckDB file; read the Parquet export instead of opening `analytics.duckdb` from outside.
 - `*.duckdb` and `*.parquet` are gitignored.

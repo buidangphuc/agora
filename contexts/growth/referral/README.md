@@ -20,7 +20,7 @@ Also registers gRPC health (see Health) and gRPC reflection when `GRPC_REFLECTIO
 ### ReferralService
 
 Authorization rule (same for every `ReferralService` RPC): the handler resolves the caller from the `x-principal-id` gRPC
-metadata via the go-sdk auth interceptor (`auth.RequirePrincipal` in `internal/rpc`) and **never from the request body**.
+metadata via the `packages/go` auth interceptor (`auth.RequirePrincipal` in `internal/rpc`) and **never from the request body**.
 A missing or empty `x-principal-id` returns `Unauthenticated`, and so does the gateway's anonymous principal (`x-principal-id` equal to `anonymous` or `x-principal-type` equal to `anonymous`). Every RPC acts only on the caller's own
 data; there is no admin or cross-user path. There are no `RequireScopes` / scope checks (see Known gaps).
 
@@ -78,7 +78,7 @@ Database `referral_db` (role `referral_svc`), one initial migration, `internal/s
 | `referral_accounts` | `user_id` PK, `registered_at` from `UserRegistered`. |
 | `referral_buyer_orders` | `buyer_id` PK, `first_completed_at` from `OrderCompleted`. |
 | `referral_processed_events` | `event_id` PK, `processed_at`; consumer idempotency, purged after 7 days. |
-| `referral_outbox_events` | go-sdk outbox rows published to `referral.events`. |
+| `referral_outbox_events` | Outbox rows published to `referral.events`. |
 | `share_links` | One row per short code: `short_code` PK, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by` (`''` = anonymous); index `idx_share_links_target` on the target. |
 
 Migrations are applied by the `referral-migrate` job in the root `docker-compose.services.yaml`
@@ -86,7 +86,7 @@ Migrations are applied by the `referral-migrate` job in the root `docker-compose
 
 ## Configuration
 
-Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at a tagged release, currently `v1.2.0`). `.env.example` lists exactly the settings; `make check-env UNIT=contexts/growth/referral` verifies it.
+Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env.example` lists exactly the settings; `make check-env UNIT=contexts/growth/referral` verifies it.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -147,15 +147,15 @@ reachable at `DATABASE_URL` with the migrations applied and a Kafka broker at `K
 
 ## Build, test, lint
 
-Layout follows ADR-0016 on go-sdk at a tagged release (`vX.Y.Z`, no `replace`; currently `v1.2.0`): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (referral logic and sweeper), `internal/sharelink` (share link logic), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes).
+Layout follows ADR-0016 on `packages/go`, in the root module (ADR-0023): `cmd/server` (entry), `internal/app` (wiring), `internal/config` (settings), `internal/rpc` (gRPC handlers), `internal/referral` (referral logic and sweeper), `internal/sharelink` (share link logic), `internal/store` (Postgres store, `internal/store/fake` for tests), `internal/consumer` (Kafka consumers), `internal/events` (outbox envelopes).
 
 | Command | Does |
 |---|---|
-| `make proto UNIT=contexts/growth/referral` | `buf generate` into `generated/` (needs `buf` and network for the remote plugins in `buf.gen.yaml`). |
-| `make build UNIT=contexts/growth/referral` / `make test UNIT=contexts/growth/referral` / `make tidy UNIT=contexts/growth/referral` | `go build ./...` / `go test ./...` / `go mod tidy`. |
+| `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
+| `make build UNIT=contexts/growth/referral` / `make test UNIT=contexts/growth/referral` | `go build ./...` / `go test ./...`. |
 | `make check UNIT=contexts/growth/referral` | vet + lint + test + check-env. |
 
-The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
+Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/growth/referral`.
 
 ## Spec and verification
 
@@ -167,11 +167,9 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
 
 ## Gotchas
 
-- `generated/` is gitignored (root `.gitignore`: `**/generated/`). A fresh clone does not compile
-  (imports `.../contexts/growth/referral/generated/...`) and the Dockerfile `go build` also fails without it. Run
-  `make proto UNIT=contexts/growth/referral` first.
-- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
-  also goes in the `paths` of `buf.gen.yaml`.
+- The stubs in `packages/go/gen` are shared by every Go unit and gitignored. Run `make proto` after a clone and after a proto change;
+  the build, the tests and the image build fail without them. Never hand-edit them.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - Callers do not supply Open Graph data. `internal/sharelink` builds a Vietnamese placeholder title, description and
   image URL. The `utm` map is stored and returned as sent; it is not appended to any URL.
 

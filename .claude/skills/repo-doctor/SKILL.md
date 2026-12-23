@@ -1,6 +1,6 @@
 ---
 name: repo-doctor
-description: Detect when the layers of this polyrepo have drifted out of sync — a service directory missing from docker-compose or the AGENTS.md port table, a port collision, a unit or a synchronous call missing from units.yaml, a proto contract changed in platform-core but not regenerated in consumers, generated code hand-edited, or an OpenSpec change whose scenarios lack e2e coverage. Use before opening a PR, before archiving an OpenSpec change, after adding/removing a service, or whenever asked "is everything in sync / consistent / có bị lệch không". Composes the existing gates (spec-check, buf breaking, make check) with static cross-repo checks and the boundary reviewers into one drift report.
+description: Detect when the layers of this polyrepo have drifted out of sync — a service directory missing from docker-compose or the AGENTS.md port table, a port collision, a unit or a synchronous call missing from units.yaml, a proto contract changed in `contracts` but not regenerated in consumers, generated code hand-edited, or an OpenSpec change whose scenarios lack e2e coverage. Use before opening a PR, before archiving an OpenSpec change, after adding/removing a service, or whenever asked "is everything in sync / consistent / có bị lệch không". Composes the existing gates (spec-check, buf breaking, make check) with static cross-repo checks and the boundary reviewers into one drift report.
 ---
 
 # repo-doctor — keep the layers from drifting
@@ -27,8 +27,8 @@ it reports; you (or the right skill) fix.
    platform-e2e/.venv/bin/python scripts/repo_doctor.py --root .   # or any python3 with PyYAML
    ```
    Catches: a unit absent from compose (won't run) or from the AGENTS.md §2
-   port table (doc drift), a port, database, image or cluster kind that differs from `units.yaml` (❌), port collisions, a Go service with `buf.gen.yaml` but no
-   `generated/` (codegen not run), missing `FEATURES.yaml`.
+   port table (doc drift), a port, database, image or cluster kind that differs from `units.yaml` (❌), port collisions, no
+   `packages/go/gen` (codegen not run), missing `FEATURES.yaml`.
    Against ADR-0021: a `.proto` file outside `contracts`, or a `buf.gen*.yaml` that reads another input (❌).
    Against `units.yaml` (ADR-0020): a unit without a context or a directory, a directory or
    `FEATURES.yaml` outside the map, an address of another unit in compose or in `team-ai`
@@ -39,9 +39,9 @@ it reports; you (or the right skill) fix.
    every consumer. Find who consumes the changed package and confirm each regenerated:
    ```bash
    pkg=platform/<domain>/v1
-   git grep -l "$pkg" -- '*buf.gen.yaml'; grep -n -A10 "^PACKAGES" "$(scripts/unit_path.sh ai)/scripts/gen_proto.py"
+   git grep -l "gen/$pkg" -- '*.go'; git grep -l "$pkg" -- '*buf.gen.yaml'; grep -n -A10 "^PACKAGES" "$(scripts/unit_path.sh ai)/scripts/gen_proto.py"
    ```
-   For each consumer, its `generated/` must be newer than the contract change and
+   For each consumer, its generated code (`packages/go/gen` for all Go units) must be newer than the contract change and
    must NOT be hand-edited. The `guard-generated` hook blocks hand-edits live; here
    confirm none slipped in via `git -C <consumer> diff --stat -- generated/` (should
    be codegen-shaped only). Behind consumers → run the `proto-change` skill's
