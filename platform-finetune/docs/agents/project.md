@@ -24,7 +24,7 @@
 ## Hot paths
 <!-- read by: everyone. Things that look alike but must not be confused. -->
 - Artifact paths and `MLFLOW_URI` live only in `src/datascience/constants/paths.py`; never hardcode them.
-- `requirements.txt` is the torch-free serving runtime that `package.py` bundles; keep it in sync with `pyproject.toml`.
+- `[project].dependencies` in `pyproject.toml` is the torch-free serving runtime that `package.py` bundles; `uv.lock` pins every install.
 - Tests use the `tmp_artifacts` fixture in `tests/conftest.py`, never the real `artifacts/`.
 - Fine-tune methods (`finetune.method`, compared as `tune` variants) are not perf knobs (PTQ schemes in `perf tune infer`).
 - `quant_scheme.json` (QAT, read by `load_trained`) vs `train_stats.json` (trainer speed/memory, read by `perf report`).

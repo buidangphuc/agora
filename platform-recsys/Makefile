@@ -2,12 +2,13 @@
 # Spark/PySpark run in Docker/CI; the host targets (lint/compile/host-tests)
 # need only python3. `run-local` needs PySpark + local Qdrant/Redis.
 
-PY ?= python3
+PY ?= uv run --no-sync python
 IMAGE ?= localhost:5001/platform-recsys:local
 SAMPLE ?= ./data/datasets/als_interactions/v1
 
 .PHONY: help
 help:
+	@echo "install      - create .venv from uv.lock (Python 3.11, as the image)"
 	@echo "compile      - byte-compile all sources (syntax gate, no PySpark needed)"
 	@echo "lint         - ruff + black --check"
 	@echo "fmt          - black + ruff --fix"
@@ -19,19 +20,23 @@ help:
 	@echo "docker-build - build the Spark job image (context: monorepo root)"
 	@echo "docker-run   - run the job container on platform-core_default"
 
+.PHONY: install
+install:
+	uv sync --frozen --all-extras --python 3.11
+
 .PHONY: compile
 compile:
 	$(PY) -m py_compile $$(find recsys sample_data tests -name '*.py')
 
 .PHONY: lint
 lint:
-	ruff check recsys tests sample_data
-	black --check recsys tests sample_data
+	$(PY) -m ruff check recsys tests sample_data
+	$(PY) -m black --check recsys tests sample_data
 
 .PHONY: fmt
 fmt:
-	black recsys tests sample_data
-	ruff check --fix recsys tests sample_data
+	$(PY) -m black recsys tests sample_data
+	$(PY) -m ruff check --fix recsys tests sample_data
 
 .PHONY: test
 test:

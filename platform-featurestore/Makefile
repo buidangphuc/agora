@@ -1,12 +1,13 @@
-.PHONY: test lint
+.PHONY: install test lint format
 
-PYTHON ?= python3
+install:
+	uv sync --frozen --all-extras
 
 test:
-	pytest -v tests/
+	uv run --no-sync pytest -v tests/
 
 lint:
-	ruff check .
+	uv run --no-sync ruff check .
 
 format:
-	ruff format .
+	uv run --no-sync ruff format .

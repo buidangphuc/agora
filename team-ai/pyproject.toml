@@ -48,10 +48,11 @@ otel = [
 ]
 
 [dependency-groups]
+proto = ["grpcio-tools>=1.66,<2.0"]
 dev = [
+  {include-group = "proto"},
   "detect-secrets>=1.5.0,<2.0.0",
   "fakeredis[lua]>=2.26.0,<3.0.0",
-  "grpcio-tools>=1.66,<2.0",
   "pre-commit>=4.3.0,<5.0.0",
   "pyright>=1.1.390,<2.0.0",
   "pytest>=8.3.5,<9.0.0",

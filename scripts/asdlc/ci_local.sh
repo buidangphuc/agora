@@ -186,20 +186,20 @@ job_go() {
   each_unit check_go go
   return $UNIT_RC
 }
-py_env() { # py_env VERSION [ARGS...] : a throwaway venv first on PATH, with `uv pip install ARGS` done here
+py_env() { # py_env VERSION [ARGS...] : a throwaway venv first on PATH, filled from uv.lock with `uv sync --frozen ARGS`
   local version="$1"
   shift
   VENV_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ci-venv.XXXXXX")
   trap 'rm -r "$VENV_DIR"' EXIT
-  uv venv -q --allow-existing --python "$version" "$VENV_DIR"
-  export VIRTUAL_ENV="$VENV_DIR" PATH="$VENV_DIR/bin:$PATH"
-  [ $# -eq 0 ] || uv pip install -q "$@"
+  export UV_PYTHON="$version" UV_PROJECT_ENVIRONMENT="$VENV_DIR" PATH="$VENV_DIR/bin:$PATH"
+  uv venv -q --allow-existing "$VENV_DIR"
+  uv sync -q --frozen "$@"
 }
 check_python() {
   cd "$2"
   case "$1" in
     ai)
-      uv sync -q --dev --all-extras
+      uv sync -q --frozen --dev --all-extras
       uv run --all-extras python -m scripts.gen_proto
       uv run ruff format --check app tests scripts
       uv run ruff check app tests scripts
@@ -210,24 +210,22 @@ check_python() {
         uv run --all-extras pytest -q -p tests.plugins.real_redis tests/unit/modules/test_rate_limit.py tests/unit/modules/test_quota.py
       else echo "SKIP real Redis tests: REAL_REDIS_URL is not set"; fi
       uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8
-      py_env 3.12
-      export UV_PROJECT_ENVIRONMENT="$VENV_DIR"
-      uv sync -q --frozen --no-dev
+      py_env 3.12 --no-dev
       uv run --no-dev --env-file .env.example python -c "import main; print('boots on core dependencies only')" ;;
     recsys)
-      py_env 3.10 -r requirements-dev.txt -e .
+      py_env 3.10 --all-extras
       make compile lint check-env test-host eval PY=python ;;
     modelserve)
-      py_env 3.12 -r requirements-dev.txt -e .
+      py_env 3.12 --all-extras
       make lint test ;;
     finetune)
-      py_env 3.11 -e '.[dev,cpu]' 'mlflow>=3.18.2,<3.19'
+      py_env 3.11 --extra dev --extra cpu
       python -m pytest tests -q ;;
     forecast)
-      py_env 3.12 -e '.[dev]'
+      py_env 3.12 --extra dev
       python -m pytest tests -q ;;
     modelregistry)
-      py_env 3.10 -e '.[dev]'
+      py_env 3.10 --all-extras
       ruff check .
       mypy src
       pytest -q ;;

@@ -377,13 +377,18 @@ def test_judge_timeout_reports_unjudged(settings):
 
 
 def test_the_runner_image_installs_grpc_for_the_team_ai_caller():
-    """team_ai_caller imports grpc, so the image requirements must install it."""
+    """team_ai_caller imports grpc, so the locked runtime dependencies must include it."""
+    import tomllib
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    reqs = (root / "requirements.txt").read_text().splitlines()
-    assert any(line.strip().startswith("grpcio") for line in reqs), reqs
-    assert "grpcio" in (root / "pyproject.toml").read_text()
+    lock = tomllib.loads((root / "uv.lock").read_text())
+    project = next(p for p in lock["package"] if p["name"] == "platform-langfuse")
+    names = [d["name"] for d in project["dependencies"]]
+    assert "grpcio" in names, names
+    dockerfile = (root / "Dockerfile").read_text()
+    assert "COPY pyproject.toml uv.lock" in dockerfile
+    assert "uv sync --frozen" in dockerfile
 
 
 def test_runner_calls_team_ai_as_the_synthetic_service_principal():

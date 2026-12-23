@@ -14,7 +14,7 @@ How to run, configure and operate team-ai. For an overview of the repo see the [
 
 ```bash
 cp .env.example .env
-uv sync --dev --all-extras
+uv sync --frozen --dev --all-extras
 make test
 make dev
 ```

@@ -195,5 +195,7 @@ def test_ci_job_offline():
         assert not s.get("continue-on-error"), f"step {s.get('name')} continues on error"
         cmd = str(s.get("run", ""))
         assert "|| true" not in cmd and "--continue-on-collection-errors" not in cmd
-    install = " ".join(str(s.get("run", "")) for s in steps if "install" in str(s.get("run", "")))
-    assert "dev" in install, "CPU dev extras are not installed"
+    installs = [str(s["run"]) for s in steps if "uv sync" in str(s.get("run", ""))]
+    assert len(installs) == 1, f"expected one uv sync step, got {installs}"
+    for flag in ("--frozen", "--extra dev", "--extra cpu"):
+        assert flag in installs[0], f"{flag} missing from {installs[0]!r}"

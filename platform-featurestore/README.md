@@ -123,7 +123,7 @@ The compose `featurestore-job` service (profile `featurestore`) is owned by the 
 ## Build, test and lint
 
 `make test` runs pytest over pyarrow fixture Parquet files with fakeredis; `make lint` runs `ruff check .`
-(`pip install -r requirements.txt` first). There is no CI workflow for this repo.
+(`make install` first: `uv sync --frozen --all-extras`). There is no CI workflow for this repo.
 
 ## Gotchas
 

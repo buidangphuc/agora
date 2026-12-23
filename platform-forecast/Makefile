@@ -1,7 +1,7 @@
 .PHONY: test run
 
 test:
-	uv run --extra dev pytest
+	uv run --frozen --extra dev pytest
 
 run:
-	uv run python -m forecast run
+	uv run --frozen python -m forecast run

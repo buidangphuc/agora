@@ -31,11 +31,14 @@ FROM scratch AS contract
 # pass it as the named build context `contract`. A build without it fails here.
 FROM python:3.12-alpine AS protogen
 ENV UV_CACHE_DIR=/tmp/uv-cache \
-    UV_LINK_MODE=copy
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:${PATH}"
 WORKDIR /src
 COPY --from=ghcr.io/astral-sh/uv:0.5.4 /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/tmp/uv-cache \
-    uv pip install --system "grpcio-tools==1.84.0"
+    uv sync --frozen --only-group proto
 COPY --from=contract platform /platform-core/packages/proto/platform
 COPY scripts/gen_proto.py ./scripts/gen_proto.py
 RUN python -m scripts.gen_proto

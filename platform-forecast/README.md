@@ -61,7 +61,7 @@ Without the stack: `make run` (set `INPUT_DIR` and `REDIS_URL`).
 
 ```bash
 cd platform-forecast
-make test        # uv run --extra dev pytest
+make test        # uv run --frozen --extra dev pytest
 docker build --target test .
 ```
 

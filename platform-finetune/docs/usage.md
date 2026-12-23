@@ -15,7 +15,7 @@ serving:      torch (default)   or   optimize → package → serve / deploy  (T
 ## Run it
 
 ```bash
-pip install -e .[dev,cpu]                   # dev / training stack (+ [trt], [quant] on a GPU box)
+uv sync --frozen --extra dev --extra cpu && . .venv/bin/activate   # dev / training stack (+ trt, quant on a GPU box)
 
 python main.py run                            # full pipeline (downloads a sample dataset on first run)
 python main.py infer --text "Central bank raises interest rates"
@@ -66,9 +66,9 @@ endpoint (text in → `{label, score}`); it holds no model internals.
 
 | Use | Install |
 |---|---|
-| Dev / training / perf | `pip install -e .[dev,cpu]` (`[trt]` adds TensorRT, `[quant]` adds bitsandbytes + torchao; GPU box) |
+| Dev / training / perf | `uv sync --frozen --extra dev --extra cpu` (`--extra trt` adds TensorRT, `--extra quant` adds bitsandbytes + torchao; GPU box). The Triton client and model analyzer in `dev` install on Linux only |
 | Serving — torch (default) | the model stack (torch + transformers; = the dev install) |
-| Serving — ONNX (opt-in, torch-free) | `pip install -e .[cpu]` **or** `.[gpu]` |
+| Serving — ONNX (opt-in, torch-free) | `uv sync --frozen --extra cpu` **or** `--extra gpu` |
 
 ## Config (`config/`)
 
@@ -88,8 +88,7 @@ The runbook that verified the pipeline and perf platform on a 1x Tesla V100 (sm_
 
 ```bash
 git clone https://github.com/buidangphuc/MLOps.git && cd MLOps
-uv venv -p 3.11 .venv && . .venv/bin/activate
-uv pip install -e '.[dev,gpu,quant]'
+uv sync --frozen --python 3.11 --extra dev --extra gpu --extra quant && . .venv/bin/activate
 # V100 / sm_70 only: default torch wheels (cu128+) dropped Volta -> reinstall the cu126 build AFTER the extras
 uv pip install --reinstall-package torch "torch==2.14.1+cu126" \
   --index-url https://download.pytorch.org/whl/cu126 --extra-index-url https://pypi.org/simple \

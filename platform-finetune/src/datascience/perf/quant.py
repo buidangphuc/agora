@@ -39,7 +39,9 @@ def _import(module: str):
     try:
         return importlib.import_module(module)
     except ImportError as e:
-        raise Unsupported(f"{module} is not installed (pip install -e .[quant])") from e
+        raise Unsupported(
+            f"{module} is not installed (uv sync --frozen --extra dev --extra gpu --extra quant)"
+        ) from e
 
 
 def _need_cuda(scheme: str):

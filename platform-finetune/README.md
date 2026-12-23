@@ -28,7 +28,7 @@ openspec/          specs and change proposals
 ## Quickstart
 
 ```bash
-pip install -e .[dev,cpu]
+uv sync --frozen --extra dev --extra cpu && . .venv/bin/activate
 python main.py run                      # full pipeline (downloads a sample dataset on first run)
 python main.py infer --text "Central bank raises interest rates"
 make test                               # offline, no GPU

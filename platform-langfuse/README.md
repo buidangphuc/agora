@@ -31,7 +31,7 @@ Run an experiment over the dataset through the gateway:
 ```bash
 LANGFUSE_BASE_URL=http://localhost:3030 LANGFUSE_PUBLIC_KEY=pk-lf-agora-local LANGFUSE_SECRET_KEY=sk-lf-agora-local \
 GATEWAY_URL=http://localhost:8080 \
-uv run python -m langfuse_setup experiment --dataset chat-mock --run-name try-1
+uv run --frozen python -m langfuse_setup experiment --dataset chat-mock --run-name try-1
 ```
 
 It registers a test buyer, then runs the Langfuse SDK dataset experiment (`dataset.run_experiment`, run name `try-1`). The task streams each item through the gateway with `X-Request-Id: exp-<run>-<item id>`; the experiment item trace carries the tag `chat` (so the evaluation rules judge it) and `request_id` metadata on the task observation. The command waits up to 300 s for the four judge verdicts and prints `{"run_name": "try-1", "items": N, "pass_rates": {"relevance": x, "groundedness": x, "safety_scope": x, "language_tone": x}}`, where each rate is the share of `pass` verdicts in [0, 1] (`null` when a judge returned none). A run name that already exists (`GET /api/public/experiments?name=&fromStartTime=`; Langfuse 4.88 requires `fromStartTime`) is refused before any message is sent.
@@ -45,7 +45,7 @@ first with `team-ai/scripts/generate_cases.py` (see `team-ai/evals/README.md`).
 ```bash
 LANGFUSE_BASE_URL=http://localhost:3030 LANGFUSE_PUBLIC_KEY=pk-lf-agora-local LANGFUSE_SECRET_KEY=sk-lf-agora-local \
 TEAM_AI_GRPC_ADDR=localhost:50051 \
-uv run python -m langfuse_setup experiment --dataset assistant-price-one_match --run-name try-1
+uv run --frozen python -m langfuse_setup experiment --dataset assistant-price-one_match --run-name try-1
 ```
 
 It registers no buyer. For each item it calls `AIService/ShoppingAssistant` directly over gRPC as the service principal
@@ -102,6 +102,6 @@ data type (CATEGORICAL for verdicts, NUMERIC for old scores).
 ## Development
 
 ```bash
-uv run --extra dev pytest -q
-uv run --extra dev ruff check .
+uv run --frozen --extra dev pytest -q
+uv run --frozen --extra dev ruff check .
 ```

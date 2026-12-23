@@ -1,6 +1,7 @@
 # Build context is platform-finetune/: ship only what the Dockerfile COPYs.
 *
 !pyproject.toml
+!uv.lock
 !README.md
 !main.py
 !src

@@ -94,7 +94,7 @@ Then:
 
 ```bash
 cd platform-e2e
-make install        # pip install -e ".[dev]" + Playwright Chromium
+make install        # uv sync --frozen --all-extras + Playwright Chromium
 make collect
 make smoke
 ```

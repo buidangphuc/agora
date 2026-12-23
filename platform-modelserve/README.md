@@ -109,14 +109,14 @@ Docker image: `Dockerfile` (python:3.12-alpine, `EXPOSE 8100`, `HEALTHCHECK` on 
 
 | Command | What |
 |---|---|
-| `make install` | `pip install -r requirements-dev.txt` and `pip install -e .` |
+| `make install` | `uv sync --frozen --all-extras` |
 | `make lint` | `ruff check .` (line length 110, rules E, F, I, UP, B) |
 | `make format` | `ruff format .` |
 | `make test` | `pytest -v tests/` |
 
 CI (root `.github/workflows/services-ci.yml`, job `platform-modelserve`, Python 3.12) runs
-`make lint` then `make test`. `pyproject.toml` declares `requires-python >=3.10`. Dependencies are pip
-based; there is no `uv.lock`.
+`make lint` then `make test`. `pyproject.toml` declares `requires-python >=3.10`. Dependencies are
+declared in `pyproject.toml` and locked in `uv.lock`; the image installs from the lock.
 
 Tests: `test_admission`, `test_cache`, `test_config`, `test_contract_conformance` (native and OpenAI
 shapes), `test_env_drift`, `test_router` (mock upstreams).
