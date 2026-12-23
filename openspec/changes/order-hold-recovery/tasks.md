@@ -16,4 +16,4 @@
 
 - [x] 2.1 `gofmt`, `go vet ./...` and `go test ./...` green in `order`
 - [x] 2.2 `openspec validate order-hold-recovery --strict` and `spec_sync.py order-hold-recovery --strict`
-- [ ] 2.3 e2e green in the full run at the end of the agora next plan
+- [x] 2.3 e2e green in the full run at the end of the agora next plan (2026-12-23, full run of track D)
