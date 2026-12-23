@@ -23,6 +23,9 @@ def ci(tmp_path):
         fake.parent.mkdir(exist_ok=True)
         fake.write_text(f'#!/bin/sh\necho "$(basename "$PWD"): {tool} $*" >> "{log}"\n')
         fake.chmod(0o755)
+    python = tmp_path / "bin/python3"
+    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    python.chmod(0o755)
 
     def run(selected: str, *jobs: str, **extra: str) -> tuple[subprocess.CompletedProcess[str], str]:
         env = {**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "HOME": str(tmp_path), "TMPDIR": str(tmp_path),
