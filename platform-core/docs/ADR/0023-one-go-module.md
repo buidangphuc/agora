@@ -14,7 +14,7 @@ the merge of sharing into referral left 15:
   every dependency again.
 - Every service had four names: directory, compose service, container and image, with a `team-` prefix that names no team.
 
-`audit` and `order` were the pilot: the smallest service and one of the largest. The other 13 units followed the same day, after the
+`contexts/audit/audit` and `contexts/ordering/order` were the pilot: the smallest service and one of the largest. The other 13 units followed the same day, after the
 measurements below.
 
 ## Decision
