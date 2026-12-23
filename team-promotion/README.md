@@ -207,12 +207,12 @@ docker compose up --build team-promotion
 This runs `team-promotion-migrate` first, then the server on `:50061` with `DATABASE_URL` pointing
 at the shared `postgres:5432`. There is no `--profile jobs` component.
 
-Standalone (from `team-promotion/`):
+Standalone, from the repository root:
 
 ```bash
 cp team-promotion/.env.example team-promotion/.env     # DATABASE_URL points at localhost:5438
 make proto UNIT=team-promotion               # generated/ is gitignored; needs buf
-make migrate UNIT=team-promotion   # needs a reachable Postgres
+(cd team-promotion && go run ./cmd/server migrate up)   # needs a reachable Postgres
 make run UNIT=team-promotion                 # go run ./cmd/server
 ```
 
