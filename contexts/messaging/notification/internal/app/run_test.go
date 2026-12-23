@@ -150,8 +150,9 @@ func TestConsumerErrorStopsRun(t *testing.T) {
 	url := migratedURL(t)
 	brokers := testkit.Redpanda(t)
 	s := notifSettings(testkit.FreePort(t), url, brokers)
-	s.Notification.ChatDLQTopic = "invalid topic name!"
-	testkit.Produce(t, brokers, s.Notification.ChatTopic, "buyer-1", []byte("not a protobuf envelope"))
+	testkit.Produce(t, brokers, s.Notification.ChatDLQTopic, "topic exists", []byte("x"))
+	const producerLimit = 1000012
+	testkit.Produce(t, brokers, s.Notification.ChatTopic, "buyer-1", make([]byte, producerLimit-120))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()

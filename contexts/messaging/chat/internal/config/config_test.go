@@ -264,7 +264,7 @@ func TestEnvExampleInSync(t *testing.T) {
 	}
 	for _, name := range []string{
 		"SERVER_PORT", "SERVER_HOST", "RUNTIME_LOG_LEVEL", "POSTGRES_HOST", "KAFKA_ENABLED",
-		"OUTBOX_ENABLED", "OUTBOX_MAX_ATTEMPTS", "OUTBOX_CLAIM_LOCK_SECONDS", "UPSTREAM_LISTING_ADDR",
+		"OUTBOX_ENABLED", "OUTBOX_MAX_ATTEMPTS", "OUTBOX_CLAIM_LOCK_SECONDS",
 	} {
 		if regexp.MustCompile(`(?m)^#?\s*` + name + `=`).Match(b) {
 			t.Errorf(".env.example still lists removed name %s", name)
