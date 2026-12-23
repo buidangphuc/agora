@@ -71,11 +71,14 @@ platform-core for the contract.
 
 5. **Register in the stack.** Add the service to `docker-compose.services.yaml`
    (its port + env, and its DB if it owns one) and to the port table in `AGENTS.md` §2.
-   In `platform-core/docs/contexts.yaml`, add the unit to its context and, under `calls`,
-   every synchronous call it makes or receives with the setting that carries the address;
-   update the tables in `CONTEXT_MAP.md` to match.
+   In `units.yaml`, add the unit: path under its context, runtime name, kind, port, db,
+   cluster, risk tags, specs, and under `calls` every synchronous call it makes (and, in its
+   callers, every call it receives) with the setting that carries the address. Add its database
+   to the `SERVICES` line of `postgres-init`; update the tables in `CONTEXT_MAP.md` to match.
+   Raise the floor: `platform-e2e/.venv/bin/python scripts/units.py --update-floor`.
    → verify: `docker compose -f docker-compose.services.yaml config` is valid;
-     `platform-e2e/.venv/bin/python scripts/repo_doctor.py` reports no error.
+     `platform-e2e/.venv/bin/python scripts/units.py --check` and
+     `platform-e2e/.venv/bin/python scripts/repo_doctor.py` report no error.
 
 6. **FEATURES.yaml + gateway route.** Add the capability to
    `team-<name>/FEATURES.yaml`; if browser-facing, add a route in `team-gateway`

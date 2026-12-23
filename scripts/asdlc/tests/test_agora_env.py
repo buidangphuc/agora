@@ -9,6 +9,16 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "devenv"))
 import agora_env as ae  # noqa: E402
 
+LOAD_MAP = ae.unit_map
+SAMPLE_MAP = ae.units.UnitMap(
+    yaml.safe_load((Path(__file__).parent / "fixtures/units.yaml").read_text(encoding="utf-8")), Path("/r"))
+
+
+@pytest.fixture(autouse=True)
+def sample_map(monkeypatch):
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: SAMPLE_MAP)
+
+
 SERVICES = {
     "postgres": {"image": "postgres:16-alpine", "ports": [{"published": "5432", "target": 5432}]},
     "redpanda": {
@@ -290,8 +300,8 @@ def test_promote_records_deployed_on_success(monkeypatch, tmp_path):
 
 
 def test_merge_overlays_keeps_recorded_and_appends_new():
-    assert ae.merge_overlays(None, None) == ae.FEATURE_OVERLAYS
-    prev = [*ae.FEATURE_OVERLAYS, "platform-e2e/compose/modelserve.override.yaml"]
+    assert ae.merge_overlays(None, None) == ae.default_overlays()
+    prev = [*ae.default_overlays(), "platform-e2e/compose/modelserve.override.yaml"]
     got = ae.merge_overlays(prev, ["platform-e2e/compose/recs.override.yaml", "platform-e2e/compose/modelserve.override.yaml"])
     assert got == [*prev, "platform-e2e/compose/recs.override.yaml"]
 
@@ -339,7 +349,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
         },
     }
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
-    assert got == {"team-order", "team-ai"}
+    assert got == {"team-order", "team-sharing", "team-ai"}
 
 
 def _frontends(src):
@@ -362,7 +372,7 @@ def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tm
 def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path):
     services = {**_frontends(tmp_path), "team-sharing": {"image": "team-sharing:local", "build": {"context": str(tmp_path / "team-sharing")}}}
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
-    assert got == set(_frontends(tmp_path))
+    assert got == {*_frontends(tmp_path), "team-sharing"}
 
 
 def test_changed_builders_keeps_app_and_unrelated_platform_changes_narrow(tmp_path):
@@ -472,11 +482,11 @@ def _up_args(**kw):
 
 def test_up_keeps_recorded_overlays_and_adds_new_ones(monkeypatch, tmp_path):
     extra = "platform-e2e/compose/modelserve.override.yaml"
-    prev = {"env": "feat", "slot": 3, "owners": [], "services": [], "overlays": [*ae.FEATURE_OVERLAYS, extra]}
+    prev = {"env": "feat", "slot": 3, "owners": [], "services": [], "overlays": [*ae.default_overlays(), extra]}
     seen = _up_env(monkeypatch, tmp_path, prev)
     ae.cmd_up(_up_args(overlay=["platform-e2e/compose/recs.override.yaml"]))
     st = json.loads((tmp_path / "feat" / "state.json").read_text())
-    assert st["overlays"] == [*ae.FEATURE_OVERLAYS, extra, "platform-e2e/compose/recs.override.yaml"]
+    assert st["overlays"] == [*ae.default_overlays(), extra, "platform-e2e/compose/recs.override.yaml"]
     assert seen["config"] == [st["overlays"]]
     assert st["owners"] == ["team-sharing"]
 
@@ -756,3 +766,66 @@ def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
     monkeypatch.setattr(ae, "compose", lambda st, *a, **kw: calls.append(a) or types.SimpleNamespace(returncode=0, stdout=""))
     ae.compose_up({"env": "feat"}, ["postgres"])
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("path", [
+    "platform-core/packages/go-sdk/pkg/outbox/relayer.go",
+    "platform-core/packages/proto/platform/order/v1/order.proto",
+    "go.mod",
+    "go.sum",
+    "infra/docker/go.Dockerfile",
+])
+def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path, path):
+    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path / n)}} for n in ("team-order", "team-gateway", "platform-forecast")}
+    assert ae.changed_builders(services, tmp_path, [path]) == {"team-order", "team-gateway"}
+
+
+def test_changed_builders_rebuilds_the_images_that_copy_the_shared_python_package(tmp_path):
+    names = ("platform-recsys", "platform-forecast")
+    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path), "dockerfile": f"{n}/Dockerfile"}} for n in names}
+    assert ae.changed_builders(services, tmp_path, ["platform-core/packages/py-modelregistry/src/x.py"]) == {"platform-recsys"}
+
+
+def test_a_shared_dockerfile_builds_the_unit_named_by_its_argument():
+    svc = {"build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "team-order"}}}
+    assert ae.build_dir("/r", svc) == "team-order"
+
+
+def _renamed(monkeypatch):
+    data = yaml.safe_load((Path(__file__).parent / "fixtures/units.yaml").read_text(encoding="utf-8"))
+    entry = {k: v for k, v in data["units"].pop("team-order").items() if k not in ("target_path", "target_id")}
+    data["units"]["order"] = {**entry, "path": "contexts/ordering/order", "name": "order"}
+    moved = ae.units.UnitMap(data, Path("/r"))
+    monkeypatch.setattr(ae, "unit_map", lambda src=None: moved)
+    services = {k: v for k, v in SERVICES.items() if k != "team-order"}
+    services["order"] = {"image": "agora-order:local", "build": {"context": "/r/contexts/ordering/order"}}
+    services["order-migrate"] = {"image": "agora-order:local"}
+    return services
+
+
+def test_a_moved_and_renamed_unit_is_still_found(monkeypatch, tmp_path):
+    services = _renamed(monkeypatch)
+    monkeypatch.setattr(ae, "config", lambda src, overlays: services)
+    monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)
+    assert ae.changed_builders(services, "/r", ["contexts/ordering/order/main.go"]) == {"order"}
+    assert ae.resolve_builders(services, ["order"], "/r") == ["order"]
+    assert ae.one_per_image(services, {"order"}, "/r") == ["order"]
+    e = ae.e2e_exports({"env": "q7", "project": "q7", "src": str(tmp_path), "ports": {}, "owners": ["order"]})
+    assert e["ORDER_CONTAINER"] == "q7-order-1"
+    assert e["PLP_ORDER_IMAGE"] == "agora-order:q7"
+    monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "agora-order:q7\nteam-identity:q7\npostgres:q7\n")
+    assert ae.env_images("q7") == ["agora-order:q7", "team-identity:q7"]
+
+
+def test_every_name_the_tool_asks_for_is_a_unit_of_the_real_map():
+    real = ae.units.load(ae.REPO)
+    names = {"gateway", "recsys", "contracts", "e2e", "gitops", *ae.FRONTEND_ARGS, *ae.FRONTEND_ORIGINS, *ae.CODE_DEFAULTS,
+             *ae.E2E_CONTAINERS.values(), *ae.E2E_IMAGES.values()}
+    assert not [n for n in names if real.find(n) is None]
+    assert real.path("web-contract") and real.path("cluster")
+
+
+def test_a_tree_without_a_map_stops_the_tool(tmp_path):
+    with pytest.raises(SystemExit) as e:
+        LOAD_MAP(tmp_path)
+    assert "units.yaml" in str(e.value)

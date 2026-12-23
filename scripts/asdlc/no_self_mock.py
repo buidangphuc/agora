@@ -17,6 +17,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import units  # noqa: E402
+
 ALLOW = re.compile(r"asdlc:\s*allow-mock\b")
 OWN_PY_ROOTS = ("app", "team_ai", "internal", "src.api")
 SKIP_PARTS = {".venv", "node_modules", "__pycache__", ".git"}
@@ -28,15 +31,13 @@ def repo_root() -> Path:
     return Path(out.stdout.strip()) if out.returncode == 0 else Path.cwd()
 
 
-def in_scope(rel: str) -> bool:
+def in_scope(rel: str, e2e: str) -> bool:
     if rel.startswith(FIXTURE_PREFIX):
         return False
     name = rel.rsplit("/", 1)[-1]
-    if rel.startswith("platform-e2e/") and name.endswith((".py", ".ts")):
+    if rel.startswith(f"{e2e}/") and name.endswith((".py", ".ts")):
         return True
     if name.endswith("_integration_test.go") or ("/integration/" in "/" + rel and rel.endswith(".go")):
-        return True
-    if rel.startswith("team-ai/tests/integration/") and name.endswith(".py"):
         return True
     if "/integration/" in "/" + rel and name.endswith((".py", ".ts")):
         return True
@@ -52,12 +53,13 @@ GO_GOMOCK = re.compile(r'"(github\.com/golang/mock|go\.uber\.org/mock)[^"]*"|\bg
 GO_CALLOPT = re.compile(r"^func\s*\(\s*\w*\s*\*?\w+\s*\)\s*\w+\(.*\.\.\.\s*grpc\.CallOption")
 GO_EMBED_CLIENT = re.compile(r"^\s+\*?(?:\w+\.)\w+Client\s*$")
 GO_FAKE_TYPE = re.compile(r"^type\s+((?:[Ff]ake|[Mm]ock|[Ss]tub)\w*)\s+struct\b")
-GO_OWN_IMPORT = re.compile(r'"[^"]*(platform-core/packages/proto|/internal/)[^"]*"')
+GO_INTERNAL_IMPORT = r"/internal/"
 
 
-def scan_go(rel: str, lines: list[str]) -> list[tuple[int, str, str]]:
+def scan_go(rel: str, lines: list[str], proto: str) -> list[tuple[int, str, str]]:
     res = []
-    own_import = any(GO_OWN_IMPORT.search(l) for l in lines if l.lstrip().startswith(('"', 'import', '_ "')) or re.match(r'\s*\w*\s*"', l))
+    own = re.compile(rf'"[^"]*({re.escape(proto)}|{GO_INTERNAL_IMPORT})[^"]*"')
+    own_import = any(own.search(l) for l in lines if l.lstrip().startswith(('"', 'import', '_ "')) or re.match(r'\s*\w*\s*"', l))
     in_struct = None
     for i, l in enumerate(lines):
         if allowed(lines, i):
@@ -151,7 +153,7 @@ def scan_ts(rel: str, lines: list[str]) -> list[tuple[int, str, str]]:
     return res
 
 
-# page.route in python Playwright (platform-e2e step definitions)
+# page.route in python Playwright (e2e step definitions)
 PY_ROUTE = re.compile(r"\.route\(")
 
 
@@ -167,13 +169,13 @@ def scan_py_route(rel: str, lines: list[str]) -> list[tuple[int, str, str]]:
     return res
 
 
-def scan_file(path: Path, rel: str) -> list[tuple[int, str, str]]:
+def scan_file(path: Path, rel: str, proto: str) -> list[tuple[int, str, str]]:
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return []
     if rel.endswith(".go"):
-        return scan_go(rel, lines)
+        return scan_go(rel, lines, proto)
     if rel.endswith(".py"):
         return sorted(scan_py(rel, lines) + scan_py_route(rel, lines))
     if rel.endswith((".ts", ".tsx")):
@@ -192,6 +194,8 @@ def main() -> int:
     ap.add_argument("--base")
     a = ap.parse_args()
     root = repo_root()
+    unit_map = units.load(root)
+    e2e, proto = unit_map.path("e2e"), unit_map.path("proto")
     files: list[tuple[Path, str]] = []
     if a.paths:
         for p in a.paths:
@@ -212,10 +216,10 @@ def main() -> int:
             rels = sorted(set(rels))
         else:
             rels = git(root, "ls-files")
-        files = [(root / r, r) for r in rels if in_scope(r) and (root / r).is_file()]
+        files = [(root / r, r) for r in rels if in_scope(r, e2e) and (root / r).is_file()]
     n = 0
     for f, rel in files:
-        for line, rule, msg in scan_file(f, rel):
+        for line, rule, msg in scan_file(f, rel, proto):
             print(f"{rel}:{line} {rule} {msg}")
             n += 1
     print(f"no_self_mock: {n} finding(s) in {len(files)} file(s)", file=sys.stderr)

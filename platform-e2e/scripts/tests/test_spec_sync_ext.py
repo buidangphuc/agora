@@ -13,12 +13,24 @@ SPEC = """# cap
 """
 
 
+UNITS = """contexts: {x: X}
+outside: [e2e]
+units:
+  team-x: {path: team-x, target_path: contexts/x/x, target_id: x, kind: go, subdomain: core, cluster: chart}
+  platform-e2e: {path: platform-e2e, target_path: e2e, target_id: e2e, kind: e2e, cluster: none}
+shared: {}
+inputs: {}
+other: [openspec, plans, metrics]
+"""
+
+
 def build(tmp_path, monkeypatch, tasks, features_yaml, feature_files):
     poly = tmp_path / "poly"
     spec = poly / "openspec/changes/chg/specs/pay"
     spec.mkdir(parents=True)
     (spec / "spec.md").write_text(SPEC)
     (poly / "openspec/changes/chg/tasks.md").write_text(textwrap.dedent(tasks))
+    (poly / "units.yaml").write_text(UNITS)
     (poly / "team-x").mkdir()
     (poly / "team-x/FEATURES.yaml").write_text(textwrap.dedent(features_yaml))
     fdir = poly / "platform-e2e/tests/e2e/features"

@@ -6,7 +6,7 @@ Checks:
   2. Task packets parse (wave number, write-set section present, verify command present)
   3. Write-sets are disjoint WITHIN each wave (the core invariant)
   4. No packet writes a file that another same-wave packet reads-only via glob overlap warning
-  5. Same-wave packets may share MARKER_ONLY_FILES (platform-e2e/pyproject.toml): a warning, and
+  5. Same-wave packets may share MARKER_ONLY_FILES (pyproject.toml of the e2e unit): a warning, and
      --audit then accepts only pytest marker additions there
 
 Also supports post-implementation audit:
@@ -26,11 +26,15 @@ import sys
 from fnmatch import fnmatch
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import units  # noqa: E402
+
 PACKET_RE = re.compile(r"wave(\d+)-task(\d+)-(.+)\.md$")
 
 
 WIDENED_HEADER_RE = re.compile(r"widened\b(\s*\([^)]*\))?\s*:?$", re.I)
-MARKER_ONLY_FILES = frozenset({"platform-e2e/pyproject.toml"})
+MARKER_ONLY_FILES = frozenset({f"{units.load(ROOT).path('e2e')}/pyproject.toml"})
 
 
 def parse_write_entry(line: str):

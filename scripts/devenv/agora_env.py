@@ -18,41 +18,88 @@ from pathlib import Path
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "scripts"))
+import units  # noqa: E402
+
 STATE_ROOT = Path(os.environ.get("AGORA_ENV_HOME", Path.home() / ".cache" / "agora-env"))
 MAIN = "main"
 MAIN_PROJECT = "mainx"
 MAIN_TAG = "local"
-MAIN_OVERLAYS = ["platform-e2e/compose/order-inventory.override.yaml", "platform-e2e/compose/rag-off.override.yaml"]
-FEATURE_OVERLAYS = list(MAIN_OVERLAYS)
-ENTRY = ["team-gateway"]
-TEST_RUNNERS = {"platform-e2e"}
+OVERLAYS = ["order-inventory.override.yaml", "rag-off.override.yaml"]
 BASE_REF = "origin/main"
-PROTO_SOURCE = "platform-core/packages/proto"
-FRONTEND_CONTRACT = "fe-platform/packages/contract"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
 NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
 OPTIONAL_HOSTS = {"otel-collector", "jaeger", "prometheus", "grafana", "kafka-ui"}
 GATEWAY_FANOUT = re.compile(r"^UPSTREAM_")
 FRONTEND_ARGS = {
-    "team-frontend": {"NEXT_PUBLIC_GTM_ID": "GTM-E2E0001", "NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media", "NEXT_PUBLIC_SELLER_APP_URL": "seller", "NEXT_PUBLIC_SITE_URL": "buyer"},
-    "team-frontend-seller": {"NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media", "NEXT_PUBLIC_BUYER_APP_URL": "buyer"},
-    "team-frontend-admin": {"NEXT_PUBLIC_GATEWAY_URL": "gw"},
+    "buyer": {"NEXT_PUBLIC_GTM_ID": "GTM-E2E0001", "NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media", "NEXT_PUBLIC_SELLER_APP_URL": "seller", "NEXT_PUBLIC_SITE_URL": "buyer"},
+    "seller": {"NEXT_PUBLIC_GATEWAY_URL": "gw", "NEXT_PUBLIC_MEDIA_BASE_URL": "media", "NEXT_PUBLIC_BUYER_APP_URL": "buyer"},
+    "admin": {"NEXT_PUBLIC_GATEWAY_URL": "gw"},
 }
 FRONTEND_ORIGINS = {
-    "team-frontend": {"NEXT_PUBLIC_BUYER_APP_URL": 3000},
-    "team-frontend-seller": {"NEXT_PUBLIC_SELLER_APP_URL": 3001},
+    "buyer": {"NEXT_PUBLIC_BUYER_APP_URL": 3000},
+    "seller": {"NEXT_PUBLIC_SELLER_APP_URL": 3001},
 }
-FRONTEND_SHARED = ("package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/", "fe-platform/scripts/patch-")
-IMAGE_RE = re.compile(r"^(team-[a-z0-9-]+|platform-[a-z0-9-]+|agora-[a-z0-9-]+|tei-fake|modelserve-router)$")
 CODE_DEFAULTS = {
-    "team-domain": {"STORAGE_ENDPOINT": "localhost:9000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:9000/listing-images"},
+    "listing": {"STORAGE_ENDPOINT": "localhost:9000", "STORAGE_PUBLIC_BASE_URL": "http://localhost:9000/listing-images"},
 }
 RPK_BROKERS = "127.0.0.1:9092"
 UP_RETRY_WAIT = 10
-RECSYS_SERVICES = ["platform-recsys", "mlflow"]
-OWNER_EXTRAS = {"platform-recsys": RECSYS_SERVICES}
-E2E_EXTRAS = {"*rgp*": RECSYS_SERVICES, "*recsys*": RECSYS_SERVICES, "*recommend*": RECSYS_SERVICES}
-E2E_REF = re.compile(r"platform-e2e/tests/e2e/[\w./-]+")
+RECSYS_E2E = ("*rgp*", "*recsys*", "*recommend*")
+E2E_CONTAINERS = {
+    "GATEWAY": "gateway", "IDENTITY": "identity", "DOMAIN": "listing", "PAYMENT": "payment", "FRONTEND": "buyer", "AUDIT": "audit",
+    "AI": "ai", "NOTIFICATION": "notification", "SEARCH": "search", "ORDER": "order", "VERIFICATION": "verification",
+    "TEAM_ANALYTICS": "analytics", "SELLER": "seller",
+}
+E2E_IMAGES = {
+    "IDENTITY": "identity", "IDENTITY_BOOT": "identity", "GATEWAY_BOOT": "gateway", "PAYMENT_BOOT": "payment", "SEARCH_BOOT": "search",
+    "TS": "search", "ANALYTICS": "analytics", "RECSYS": "recsys", "FEATURESTORE": "featurestore",
+}
+_MAPS = {}
+_TREE = REPO
+
+
+def unit_map(src=None):
+    global _TREE
+    if src is not None:
+        _TREE = Path(src).resolve()
+    if _TREE not in _MAPS:
+        try:
+            _MAPS[_TREE] = units.load(_TREE)
+        except units.UnitMapError as e:
+            sys.exit(f"agora-env: {e}")
+    return _MAPS[_TREE]
+
+
+def runtime(uid):
+    return unit_map().unit(uid).name
+
+
+def e2e_runners():
+    return {runtime("e2e")}
+
+
+def default_overlays():
+    return [f"{unit_map().path('e2e')}/compose/{o}" for o in OVERLAYS]
+
+
+def recsys_services():
+    return [runtime("recsys"), "mlflow"]
+
+
+def image_re():
+    images = "|".join(re.escape(i) for u in unit_map().units.values() for i in u.images)
+    return re.compile(rf"^(?:agora-[a-z0-9-]+|(?:{images})(?:-[a-z0-9-]+)?)$")
+
+
+def for_service(table, name):
+    unit = unit_map().by_name(name)
+    return table.get(unit.final_id, {}) if unit else {}
+
+
+def is_frontend(name):
+    unit = unit_map().by_name(name)
+    return unit is not None and unit.kind == "web"
 
 
 class Tagged:
@@ -134,6 +181,9 @@ def build_dir(src, svc):
     b = svc.get("build")
     if not b:
         return None
+    unit_dir = (b.get("args") or {}).get("UNIT")
+    if unit_dir:
+        return unit_dir
     ctx = Path(b["context"]).resolve()
     df = Path(b.get("dockerfile", "Dockerfile"))
     target = (ctx / df).parent if ctx == Path(src).resolve() else ctx
@@ -173,11 +223,11 @@ def publishers(services):
 def deps_of(name, svc, hostmap, with_optional, published=None):
     found = set((svc.get("depends_on") or {}).keys())
     names = sorted(hostmap, key=len, reverse=True)
-    env = {**CODE_DEFAULTS.get(name, {}), **(svc.get("environment") or {})}
+    env = {**for_service(CODE_DEFAULTS, name), **(svc.get("environment") or {})}
     for k, v in env.items():
         if k in NOT_DEPS or v is None:
             continue
-        if name == "team-gateway" and GATEWAY_FANOUT.match(k):
+        if name == runtime("gateway") and GATEWAY_FANOUT.match(k):
             continue
         for h in names:
             if re.search(rf"(?<![\w.-]){re.escape(h)}(?=[:/,]|$)", str(v)):
@@ -208,59 +258,67 @@ def closure(services, start, with_optional=False):
 
 def owners_from_slices(path):
     doc = yaml.safe_load(Path(path).read_text())
-    return sorted({s["owner"] for s in doc.get("slices", []) if s.get("owner") and s["owner"] != "platform-core"})
+    contracts = unit_map().unit("contracts")
+    return sorted({s["owner"] for s in doc.get("slices", []) if s.get("owner") and unit_map().find(s["owner"]) is not contracts})
 
 
 def slice_e2e_refs(src, sid):
     if not sid:
         return set()
     dirs = [Path(src) / "openspec" / "changes" / sid, *(Path(src) / "openspec" / "changes" / "archive").glob(f"*-{sid}")]
-    return {m for d in dirs for f in d.rglob("*.md") for m in E2E_REF.findall(f.read_text())}
+    ref = re.compile(re.escape(unit_map(src).path("e2e")) + r"/tests/e2e/[\w./-]+")
+    return {m for d in dirs for f in d.rglob("*.md") for m in ref.findall(f.read_text())}
 
 
 def slice_extras(path, src):
     extra = set()
     for s in yaml.safe_load(Path(path).read_text()).get("slices", []):
-        extra.update(OWNER_EXTRAS.get(s.get("owner"), []))
         keys = {s.get("id", ""), *s.get("e2e", []), *slice_e2e_refs(src, s.get("id", ""))}
-        for pat, svcs in E2E_EXTRAS.items():
-            if any(fnmatch.fnmatch(k, pat) for k in keys):
-                extra.update(svcs)
+        owned = unit_map().find(s.get("owner") or "") is unit_map().unit("recsys")
+        if owned or any(fnmatch.fnmatch(k, pat) for k in keys for pat in RECSYS_E2E):
+            extra.update(recsys_services())
     return extra
 
 
 def merge_overlays(prev, extra):
     merged = []
-    for o in [*(FEATURE_OVERLAYS if prev is None else prev), *(extra or [])]:
+    for o in [*(default_overlays() if prev is None else prev), *(extra or [])]:
         if o not in merged:
             merged.append(o)
     return merged
 
 
-def uses_contract(src, svc):
-    contexts = (svc["build"].get("additional_contexts") or {}).values()
-    if any(Path(src, c).resolve() == Path(src, PROTO_SOURCE).resolve() for c in contexts):
-        return True
-    d = build_dir(src, svc) or "-"
-    return d in FRONTEND_ARGS or (Path(src) / d / "buf.gen.yaml").exists()
+def named_contexts(src, svc):
+    found = []
+    for c in (svc["build"].get("additional_contexts") or {}).values():
+        try:
+            found.append(Path(src, c).resolve().relative_to(Path(src).resolve()).as_posix())
+        except ValueError:
+            continue
+    return found
 
 
 def changed_builders(services, src, files):
+    affected = {u.path for u in unit_map(src).affected(files)}
     owners = set()
     for n, s in services.items():
-        d = build_dir(src, s) if s.get("build") and n not in TEST_RUNNERS else None
-        if d and any(f.startswith(d + "/") for f in files):
+        if not s.get("build") or n in e2e_runners():
+            continue
+        d = build_dir(src, s)
+        inputs = [*([d] if d else []), *named_contexts(src, s)]
+        if d in affected or any(f.startswith(i + "/") for f in files for i in inputs):
             owners.add(n)
-    if any(f.startswith(PROTO_SOURCE + "/") for f in files):
-        owners.update(n for n, s in services.items() if s.get("build") and uses_contract(src, s))
-    if any(f == p or (p.endswith(("/", "-")) and f.startswith(p)) for f in files for p in FRONTEND_SHARED):
-        owners.update(n for n, s in services.items() if s.get("build") and build_dir(src, s) in FRONTEND_ARGS)
     return owners
+
+
+def is_main_service(src, services, name):
+    unit = unit_map(src).by_path(build_dir(src, services[name]))
+    return unit is not None and unit.name == name
 
 
 def one_per_image(services, names, src):
     by_image = {}
-    for n in sorted(names, key=lambda n: (build_dir(src, services[n]) != n, n)):
+    for n in sorted(names, key=lambda n: (not is_main_service(src, services, n), n)):
         by_image.setdefault(base_image(services[n]), n)
     return sorted(by_image.values())
 
@@ -283,10 +341,13 @@ def resolve_builders(services, names, src):
             by_dir.setdefault(d, []).append(n)
     res = set()
     for n in names:
+        unit = unit_map(src).find(n)
         if n in services and services[n].get("build"):
             res.add(n)
         elif n in by_dir:
             res.update(by_dir[n])
+        elif unit and unit.path in by_dir:
+            res.update(by_dir[unit.path])
         else:
             sys.exit(f"agora-env: {n!r} is not a buildable compose service or repo dir")
     return sorted(res)
@@ -330,7 +391,7 @@ def frontend_args(name, pm):
         "buyer": f"http://localhost:{pm.get(3000, 3000)}",
         "seller": f"http://localhost:{pm.get(3001, 3001)}",
     }
-    return {k: url.get(v, v) for k, v in FRONTEND_ARGS.get(name, {}).items()}
+    return {k: url.get(v, v) for k, v in for_service(FRONTEND_ARGS, name).items()}
 
 
 def make_override(env, services, owners, pm):
@@ -347,9 +408,9 @@ def make_override(env, services, owners, pm):
                 for p in s["ports"] if p.get("published")
             ])
         declared = {k: str(v) for k, v in (s.get("environment") or {}).items() if v is not None}
-        current = {**{k: v for k, v in CODE_DEFAULTS.get(name, {}).items() if k not in (s.get("environment") or {})}, **declared}
+        current = {**{k: v for k, v in for_service(CODE_DEFAULTS, name).items() if k not in (s.get("environment") or {})}, **declared}
         changed = {k: rewrite_local(v, pm) for k, v in current.items() if rewrite_local(v, pm) != v}
-        changed.update({k: f"http://localhost:{pm.get(port, port)}" for k, port in FRONTEND_ORIGINS.get(name, {}).items()})
+        changed.update({k: f"http://localhost:{pm.get(port, port)}" for k, port in for_service(FRONTEND_ORIGINS, name).items()})
         if name == "redpanda":
             changed["RPK_BROKERS"] = RPK_BROKERS
         if changed:
@@ -358,7 +419,7 @@ def make_override(env, services, owners, pm):
             o["command"] = [rewrite_local(c, pm).replace("external://localhost:", "external://127.0.0.1:") for c in s["command"]]
         if base_image(s) in built:
             o["image"] = f"{base_image(s)}:{env}"
-            if s.get("build") and name in FRONTEND_ARGS:
+            if s.get("build") and is_frontend(name):
                 o["build"] = {"args": frontend_args(name, pm)}
         if o:
             out_services[name] = o
@@ -369,11 +430,12 @@ def gen_stubs(src, name):
     if not name:
         return
     d = Path(src) / name
-    if name.startswith("team-frontend"):
+    unit = unit_map(src).by_path(name)
+    if unit and unit.kind == "web":
         modules = Path(src) / "node_modules"
         if not modules.is_dir() or modules.is_symlink():
             run(["npm", "ci", "--no-audit", "--no-fund"], cwd=src)
-        run(["buf", "generate"], cwd=Path(src) / FRONTEND_CONTRACT, env={**os.environ, "PATH": f"{modules}/.bin:{os.environ['PATH']}"})
+        run(["buf", "generate"], cwd=Path(src) / unit_map().path("web-contract"), env={**os.environ, "PATH": f"{modules}/.bin:{os.environ['PATH']}"})
         return
     gen = d / "buf.gen.yaml"
     if not gen.exists():
@@ -495,7 +557,8 @@ def seed_recsys(st):
     if not wait_http(f"{url}/healthz"):
         print(f"agora-env: recsys seed skipped: gateway {url} not healthy", file=sys.stderr)
         return None
-    res = compose(st, "exec", "-T", "postgres", "psql", "-U", "listing_svc", "-d", "listing_db", "-tAc",
+    db = unit_map().unit("listing").db
+    res = compose(st, "exec", "-T", "postgres", "psql", "-U", f"{db.removesuffix('_db')}_svc", "-d", db, "-tAc",
                   PUBLISHED_LISTINGS.format(n=RECSYS_SEED_CLUSTERS * RECSYS_SEED_ITEMS), check=False, capture=True)
     real = [x.strip() for x in res.stdout.splitlines() if x.strip()] if res.returncode == 0 else []
     listings = recsys_seed_listings(real)
@@ -518,7 +581,7 @@ def seed_recsys(st):
 
 
 def seeded_in_export(st, services, run_id):
-    img = image_ref(st, services, "featurestore-job") if "featurestore-job" in services else f"platform-featurestore:{MAIN_TAG}"
+    img = unit_image(st, services, "featurestore")
     q = (f"import duckdb; print(duckdb.execute(\"select count(distinct anonymous_id) from read_parquet('{RECSYS_EXPORT_FILE}') "
          f"where anonymous_id like 'envseed-{run_id}-%'\").fetchone()[0])")
     res = run(["docker", "run", "--rm", "-v", f"{st['project']}_analytics_data:/data:ro", "--entrypoint", "python", img, "-c", q],
@@ -558,20 +621,21 @@ def write_dc_wrapper(st):
 
 def cmd_plan(a, overlays=None):
     src = Path(a.src or REPO).resolve()
-    services = config(src, overlays or FEATURE_OVERLAYS)
+    unit_map(src)
+    services = config(src, overlays or default_overlays())
     names = list(a.services or [])
     if a.slices:
         names += owners_from_slices(a.slices)
     changed = changed_builders(services, src, branch_changed_files(src))
     if not names and not changed:
         sys.exit(f"agora-env: give --slices or --services (no service differs from {BASE_REF})")
-    owners = one_per_image(services, (set(resolve_builders(services, names, src)) | changed) - TEST_RUNNERS, src)
-    start = set(ENTRY) | set(owners) | set(a.with_ or [])
+    owners = one_per_image(services, (set(resolve_builders(services, names, src)) | changed) - e2e_runners(), src)
+    start = {runtime("gateway")} | set(owners) | set(a.with_ or [])
     if a.slices:
         start |= slice_extras(a.slices, src)
     for o in owners:
         start.update(image_users(services, o))
-    run_set = sorted(closure(services, start - TEST_RUNNERS, a.with_optional) - TEST_RUNNERS)
+    run_set = sorted(closure(services, start - e2e_runners(), a.with_optional) - e2e_runners())
     return src, services, owners, run_set
 
 
@@ -586,6 +650,7 @@ def cmd_up(a):
     if env == MAIN:
         sys.exit("agora-env: main is updated with `promote`")
     prev = json.loads((state_dir(env) / "state.json").read_text()) if (state_dir(env) / "state.json").exists() else {}
+    unit_map(a.src or REPO)
     overlays = merge_overlays(prev.get("overlays"), a.overlay)
     src, services, owners, run_set = cmd_plan(a, overlays)
     slot = prev.get("slot")
@@ -611,10 +676,10 @@ def cmd_up(a):
     check_images(services, st["services"], st["owners"], env)
     old = [] if a.no_build else build(st, services, owners)
     compose_up(st, st["services"])
-    if "team-gateway" in st["services"]:
-        compose(st, "restart", "team-gateway", capture=True)
+    if runtime("gateway") in st["services"]:
+        compose(st, "restart", runtime("gateway"), capture=True)
     drop_unused(old)
-    if "platform-recsys" in st["services"] and not st.get("recsys_seeded"):
+    if runtime("recsys") in st["services"] and not st.get("recsys_seeded"):
         run_id = seed_recsys(st)
         if run_id:
             st["recsys_seeded"] = run_id
@@ -628,7 +693,8 @@ def cmd_wait_seed(a):
     st = load_state(slug(a.env))
     run_id = st.get("recsys_seeded")
     if not isinstance(run_id, str):
-        sys.exit(f"agora-env: env {st['env']} has no recorded recsys seed run (up seeds it when platform-recsys is in the env)")
+        sys.exit(f"agora-env: env {st['env']} has no recorded recsys seed run (up seeds it when the recsys unit is in the env)")
+    unit_map(st["src"])
     services = config(st["src"], st.get("overlays", []))
     sys.exit(0 if wait_recsys_export(st, services, run_id, a.timeout) else 1)
 
@@ -648,7 +714,18 @@ def image_ref(st, services, name):
     return f"{base_image(s)}:{tag}"
 
 
+def unit_image(st, services, uid):
+    unit = unit_map().unit(uid)
+    return image_ref(st, services, unit.name) if unit.name in services else f"{unit.images[0]}:{MAIN_TAG}"
+
+
+def unit_services(services):
+    names = [u.name for u in unit_map().of_kind(*units.SERVICE_KINDS)]
+    return [n for n in services if not n.endswith("-migrate") and any(n == u or n.startswith(f"{u}-") for u in names)]
+
+
 def e2e_exports(st):
+    unit_map(st["src"])
     services = config(st["src"], st.get("overlays", []))
     pm = {int(k): v for k, v in st.get("ports", {}).items()}
     port = lambda p: pm.get(p, p)
@@ -676,22 +753,16 @@ def e2e_exports(st):
     for k in ("REDPANDA", "PLP_REDPANDA"):
         e[f"{k}_CONTAINER"] = c("redpanda")
     e.update({"REDIS_CONTAINER": c("redis"), "JAEGER_CONTAINER": c("jaeger"), "MS_ROUTER_CONTAINER": c("modelserve-router"),
-              "MLFLOW_CONTAINER": c("mlflow"), "GA4_RELAY_CONTAINER": c("ga4-relay"), "TEAM_ANALYTICS_CONTAINER": c("team-analytics"),
-              "FLIPT_CONTAINER": c("flipt"), "KYC_MINIO_CONTAINER": c("minio"), "SELLER_CONTAINER": c("team-frontend-seller")})
-    for short in ("gateway", "identity", "domain", "payment", "frontend", "audit", "ai", "notification", "search", "order", "verification"):
-        e[f"{short.upper()}_CONTAINER"] = c(f"team-{short}")
-    img = lambda n: image_ref(st, services, n)
-    e.update({"IDENTITY_IMAGE": img("team-identity"), "IDENTITY_BOOT_IMAGE": img("team-identity"), "GATEWAY_BOOT_IMAGE": img("team-gateway"),
-              "PAYMENT_BOOT_IMAGE": img("team-payment"), "SEARCH_BOOT_IMAGE": img("team-search"), "TS_IMAGE": img("team-search"),
-              "ANALYTICS_IMAGE": img("team-analytics"), "RECSYS_IMAGE": img("platform-recsys-nearline"),
-              "FEATURESTORE_IMAGE": img("featurestore-job") if "featurestore-job" in services else "platform-featurestore:local"})
-    for n in services:
-        if n.startswith("team-") and not n.endswith("-migrate"):
-            k = n.upper().replace("-", "_")
-            for pre in ("PLP", "OIC_INV"):
-                e[f"{pre}_{k}_CONTAINER"] = c(n)
-                e[f"{pre}_{k}_IMAGE"] = img(n)
-            e[f"UIF_{k}_CONTAINER"] = c(n)
+              "MLFLOW_CONTAINER": c("mlflow"), "GA4_RELAY_CONTAINER": c("ga4-relay"),
+              "FLIPT_CONTAINER": c("flipt"), "KYC_MINIO_CONTAINER": c("minio")})
+    e.update({f"{knob}_CONTAINER": c(runtime(uid)) for knob, uid in E2E_CONTAINERS.items()})
+    e.update({f"{knob}_IMAGE": unit_image(st, services, uid) for knob, uid in E2E_IMAGES.items()})
+    for n in unit_services(services):
+        k = n.upper().replace("-", "_")
+        for pre in ("PLP", "OIC_INV"):
+            e[f"{pre}_{k}_CONTAINER"] = c(n)
+            e[f"{pre}_{k}_IMAGE"] = image_ref(st, services, n)
+        e[f"UIF_{k}_CONTAINER"] = c(n)
     return e
 
 
@@ -709,18 +780,24 @@ def cmd_e2e(a):
     if not args and not a.all:
         sys.exit("agora-env: give test paths, or --all for the full suite")
     wt = Path(a.wt or st["src"]).resolve()
+    py = e2e_python(wt)
+    env = {**os.environ, **e2e_exports(st)}
+    e2e = wt / unit_map(wt).path("e2e")
+    sys.exit(subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *e2e_paths(args)], cwd=e2e, env=env).returncode)
+
+
+def e2e_python(wt):
     main_tree = Path(out(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=REPO).strip()).parent
     cands = [Path(os.environ["AGORA_E2E_PYTHON"])] if os.environ.get("AGORA_E2E_PYTHON") else []
-    cands += [r / "platform-e2e" / ".venv" / "bin" / "python" for r in (wt, REPO, main_tree)]
+    cands += [r / unit_map(wt).path("e2e") / ".venv" / "bin" / "python" for r in (wt, REPO, main_tree)]
     py = next((c for c in cands if c.exists()), None)
     if not py:
-        sys.exit("agora-env: no platform-e2e venv found (set AGORA_E2E_PYTHON)")
-    env = {**os.environ, **e2e_exports(st)}
-    sys.exit(subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *e2e_paths(args)], cwd=wt / "platform-e2e", env=env).returncode)
+        sys.exit("agora-env: no venv found in the e2e unit (set AGORA_E2E_PYTHON)")
+    return py
 
 
 def e2e_paths(args):
-    return [x.removeprefix("platform-e2e/") for x in args]
+    return [x.removeprefix(f"{unit_map().path('e2e')}/") for x in args]
 
 
 def cmd_dc(a):
@@ -730,8 +807,9 @@ def cmd_dc(a):
 
 
 def env_images(env):
+    names = image_re()
     res = out(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}"])
-    return sorted(r for r in res.split() if r.endswith(f":{env}") and IMAGE_RE.match(r.rsplit(":", 1)[0]))
+    return sorted(r for r in res.split() if r.endswith(f":{env}") and names.match(r.rsplit(":", 1)[0]))
 
 
 def cmd_down(a):
@@ -776,7 +854,7 @@ def changed_files(old, new):
 
 def deployed_owners(services, owners, existing, has_image, src=None):
     by_image = {}
-    key = (lambda n: (build_dir(src, services[n]) != n, n)) if src else (lambda n: n)
+    key = (lambda n: (not is_main_service(src, services, n), n)) if src else (lambda n: n)
     for o in sorted(owners, key=key):
         img = base_image(services[o])
         if set(image_users(services, o)) & existing or has_image(img):
@@ -793,8 +871,9 @@ def cmd_promote(a):
     if not old:
         sys.exit("agora-env: first promote needs --since <sha the running main was built from>")
     src = export_main(new)
+    unit_map(src)
     st = {"env": MAIN, "project": MAIN_PROJECT, "src": str(src), "branch": "main", "slot": None,
-          "overlays": prev.get("overlays", MAIN_OVERLAYS) if not a.overlay else MAIN_OVERLAYS + a.overlay, "ports": {}, "owners": []}
+          "overlays": prev.get("overlays", default_overlays()) if not a.overlay else default_overlays() + a.overlay, "ports": {}, "owners": []}
     services = config(src, st["overlays"])
     files = changed_files(old, new)
     owners = changed_builders(services, src, files)
@@ -802,7 +881,7 @@ def cmd_promote(a):
     existing = set(out(["docker", "ps", "-a", "--filter", f"label=com.docker.compose.project={MAIN_PROJECT}", "--format", '{{.Label "com.docker.compose.service"}}']).split())
     running = set(out(["docker", "ps", "--filter", f"label=com.docker.compose.project={MAIN_PROJECT}", "--format", '{{.Label "com.docker.compose.service"}}']).split())
     owners = deployed_owners(services, owners, existing, lambda img: image_id(f"{img}:{MAIN_TAG}") is not None, src)
-    compose_changed = any(f.endswith((".yaml", ".yml")) and ("docker-compose" in f or f.startswith("platform-e2e/compose/")) for f in files)
+    compose_changed = any(f.endswith((".yaml", ".yml")) and ("docker-compose" in f or f.startswith(f"{unit_map().path('e2e')}/compose/")) for f in files)
     print(f"promote {old[:8]}..{new[:8]}: build {' '.join(owners) or '-'}{'; compose changed' if compose_changed else ''}")
     if a.dry_run:
         return
@@ -825,8 +904,8 @@ def cmd_promote(a):
         rest = sorted(running - set(up) - {"redpanda-init"})
         if rest:
             compose(st, "up", "-d", "--no-build", "--no-deps", *rest)
-    if (up or compose_changed) and "team-gateway" in running and "team-gateway" not in up:
-        run(["docker", "restart", container(st, services, "team-gateway")], capture=True)
+    if (up or compose_changed) and runtime("gateway") in running and runtime("gateway") not in up:
+        run(["docker", "restart", container(st, services, runtime("gateway"))], capture=True)
     drop_unused(olds)
     st["deployed"] = new
     save_state(st)
@@ -836,11 +915,12 @@ def cmd_promote(a):
 def cmd_gc(a):
     live = {p.parent.name for p in STATE_ROOT.glob("*/state.json")}
     used = ids_in_use()
+    names = image_re()
     removed = []
     for line in out(["docker", "images", "--format", "{{.Repository}}:{{.Tag}} {{.ID}}"]).splitlines():
         ref, iid = line.split()
         repo, tag = ref.rsplit(":", 1)
-        if not IMAGE_RE.match(repo) or tag == MAIN_TAG or tag in live or tag == "<none>":
+        if not names.match(repo) or tag == MAIN_TAG or tag in live or tag == "<none>":
             continue
         full = image_id(ref)
         if full in used:
@@ -871,7 +951,6 @@ def cmd_ls(a):
         print(f"{st['env']:<24} project={st['project']:<20} branch={st.get('branch')} gateway=:{pm.get('8080', 8080)} owners={','.join(st.get('owners', [])) or '-'}")
 
 
-GITOPS = REPO / "platform-gitops"
 GITEA = "http://ci:ci-pass-123@gitea.localtest.me/ci/platform-gitops.git"
 REGISTRY = "localhost:5001"
 INFRA_FILES = {
@@ -890,12 +969,13 @@ def kube(*args, check=True, capture=True):
 
 
 def ensure_cluster():
+    cluster = REPO / unit_map().path("cluster")
     if "marketplace" not in out(["kind", "get", "clusters"]).split():
-        print("kind cluster missing: running make -C deploy preview-cluster-up (several minutes)")
-        run(["make", "-C", str(REPO / "deploy"), "preview-cluster-up"])
+        print(f"kind cluster missing: running make -C {cluster} preview-cluster-up (several minutes)")
+        run(["make", "-C", str(cluster), "preview-cluster-up"])
     else:
-        run(["bash", str(REPO / "deploy" / "gitea" / "publish-gitops.sh")], capture=True)
-        kube("apply", "-f", str(REPO / "deploy" / "argocd" / "preview-root-app.yaml"))
+        run(["bash", str(cluster / "gitea" / "publish-gitops.sh")], capture=True)
+        kube("apply", "-f", str(cluster / "argocd" / "preview-root-app.yaml"))
 
 
 def k8s_value(v, services, fe, api):
@@ -923,12 +1003,13 @@ def push_image(ref, repo):
 
 
 def preview_frontend(src, env, fe, api):
-    gen_stubs(src, "team-frontend")
-    ref = f"team-frontend:{env}-preview"
+    buyer = unit_map(src).unit("buyer")
+    gen_stubs(src, buyer.path)
+    ref = f"{buyer.images[0]}:{env}-preview"
     old = image_id(ref)
     args = {"NEXT_PUBLIC_GTM_ID": "GTM-E2E0001", "NEXT_PUBLIC_GATEWAY_URL": f"http://{api}",
             "NEXT_PUBLIC_MEDIA_BASE_URL": f"http://{api}/listing-images", "NEXT_PUBLIC_SELLER_APP_URL": ""}
-    cmd = ["docker", "build", "-q", "-t", ref, "-f", str(Path(src) / "team-frontend" / "Dockerfile")]
+    cmd = ["docker", "build", "-q", "-t", ref, "-f", str(Path(src) / buyer.path / "Dockerfile")]
     for k, v in args.items():
         cmd += ["--build-arg", f"{k}={v}"]
     run(cmd + [str(src)], capture=True)
@@ -981,16 +1062,18 @@ def wait_apps(env, want, timeout):
 def cmd_preview_up(a):
     env = slug(a.env)
     src, services, owners, run_set = cmd_plan(a)
-    chart = {p.stem for p in (GITOPS / "envs" / "services").glob("*.yaml")}
-    svcs = sorted((set(run_set) & chart) | ({"team-frontend"} if a.ui else set()))
-    skipped = sorted(n for n in run_set if n.startswith(("team-", "platform-")) and not n.endswith("-migrate") and n not in chart)
+    gitops = REPO / unit_map().path("gitops")
+    buyer, gateway = runtime("buyer"), runtime("gateway")
+    chart = {p.stem for p in (gitops / "envs" / "services").glob("*.yaml")}
+    svcs = sorted((set(run_set) & chart) | ({buyer} if a.ui else set()))
+    skipped = sorted(n for n in unit_services(run_set) if n not in chart)
     infra = sorted({INFRA_FILES[n] for n in run_set if n in INFRA_FILES} | {INFRA_FILES["postgres"], INFRA_FILES["redpanda"]})
     fe, api = preview_hosts(env)
     ensure_cluster()
     built = {base_image(services[o]) for o in owners}
     files = {"env.yaml": {"id": env, "infraInclude": "{" + ",".join(infra) + "}", "services": [{"name": n} for n in svcs]}}
     for n in svcs:
-        if n == "team-frontend":
+        if n == buyer:
             ref = preview_frontend(src, env, fe, api)
         else:
             local = f"{base_image(services[n])}:{env}"
@@ -1000,14 +1083,14 @@ def cmd_preview_up(a):
         u = n.replace("-", "_")
         for k, v in envmap.items():
             envmap[k] = re.sub(r"postgres://\w+_svc:\w+_pass@postgres:5432/\w+_db", f"postgres://{u}_svc:{u}_pass@postgres:5432/{u}_db", v)
-        base = yaml.safe_load((GITOPS / "envs" / "services" / f"{n}.yaml").read_text()) or {}
+        base = yaml.safe_load((gitops / "envs" / "services" / f"{n}.yaml").read_text()) or {}
         for k, v in (base.get("env") or {}).items():
             if k not in envmap and isinstance(v, str) and ".marketplace.svc" in v:
                 envmap[k] = k8s_value(v, services, fe, api)
         doc = {"images": {n: tag}, "env": envmap}
-        if n == "team-gateway":
+        if n == gateway:
             doc["ingress"] = {"enabled": True, "host": api, "path": "/"}
-        if n == "team-frontend":
+        if n == buyer:
             doc["ingress"] = {"enabled": True, "host": fe, "path": "/", "annotations": None}
         files[f"{n}.yaml"] = doc
         print(f"{n}: {ref} -> {REGISTRY}/{n}:{tag}")
@@ -1032,12 +1115,9 @@ def cmd_preview_e2e(a):
     if not args:
         args = ["-m", "smoke"]
     wt = Path(a.wt or REPO).resolve()
-    main_tree = Path(out(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=REPO).strip()).parent
-    py = next((c for c in [r / "platform-e2e" / ".venv" / "bin" / "python" for r in (wt, REPO, main_tree)] if c.exists()), None)
-    if not py:
-        sys.exit("agora-env: no platform-e2e venv found")
+    py = e2e_python(wt)
     e = {**os.environ, "HEADLESS": "true", "BASE_URL": f"http://{fe}", "GATEWAY_URL": f"http://{api}"}
-    sys.exit(subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], cwd=wt / "platform-e2e", env=e).returncode)
+    sys.exit(subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], cwd=wt / unit_map(wt).path("e2e"), env=e).returncode)
 
 
 def cmd_preview_down(a):

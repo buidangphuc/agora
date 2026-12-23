@@ -13,6 +13,7 @@ bad()  { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 new_repo() { # new_repo <dir>: main has go.mod + Add
   rm -rf "$1"; mkdir -p "$1"; cd "$1" || exit 1
   git init -q -b main . && git config user.email t@t && git config user.name t
+  cp "$FX/units.yaml" units.yaml
   cp "$FX/go.mod" go.mod; cp "$FX/calc_base.go" calc.go
   git add -A && git commit -q -m base
   git checkout -q -b feat

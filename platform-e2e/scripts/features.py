@@ -1,8 +1,9 @@
 """Feature-manifest aggregator + validator (the auto-pipeline entry point).
 
-Discovers every `<repo>/FEATURES.yaml` across the polyrepo, validates each against
+Discovers the FEATURES.yaml of every unit of `units.yaml`, validates each against
 `schemas/features.schema.json`, cross-checks `covered_by` pointers against the
-scenarios platform-e2e actually contains, and prints a coverage report.
+scenarios platform-e2e actually contains, and prints a coverage report. A manifest outside the map, a unit
+without its directory, or a count under `scripts/asdlc/floor.yaml` is an error.
 
 Usage:
     python scripts/features.py            # report + validation
@@ -33,6 +34,9 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parent.parent
 POLYREPO = ROOT.parent
+sys.path.insert(0, str(POLYREPO / "scripts"))
+import units  # noqa: E402
+
 SCHEMA_PATH = ROOT / "schemas" / "features.schema.json"
 FEATURES_DIR = ROOT / "tests" / "e2e" / "features"
 STEPS_DIR = ROOT / "tests" / "e2e" / "step_definitions"
@@ -51,8 +55,8 @@ DEFAULT_KIND = "user_behaviour"
 STATUS_ORDER = ["automated", "planned", "manual", "not-testable"]
 
 
-def discover_manifests() -> list[Path]:
-    return sorted(POLYREPO.glob("*/FEATURES.yaml"))
+def discover_manifests() -> list[tuple[str, Path]]:
+    return [(unit.id, path) for unit, path in units.load(POLYREPO).manifests()]
 
 
 def load_schema_validator() -> Draft202012Validator:
@@ -171,19 +175,19 @@ def main() -> int:
     args = parser.parse_args()
 
     validator = load_schema_validator()
-    manifests = discover_manifests()
-    if not manifests:
-        print(f"No FEATURES.yaml found under {POLYREPO}")
-        return 0
+    try:
+        manifests = discover_manifests()
+        errors = units.floor_errors(units.load(POLYREPO))
+    except units.UnitMapError as exc:
+        print(f"✗ {exc}")
+        return 1
 
-    errors: list[str] = []
     level_errors: list[str] = []
     totals: dict[str, int] = dict.fromkeys(STATUS_ORDER, 0)
     grand_total = 0
 
     print(f"Feature manifests under {POLYREPO}\n")
-    for path in manifests:
-        repo = path.parent.name
+    for repo, path in manifests:
         try:
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
         except yaml.YAMLError as exc:

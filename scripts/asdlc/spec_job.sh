@@ -12,6 +12,7 @@ BASE="${1:?usage: spec_job.sh <base-ref-or-sha>}"
 ROOT=$(git rev-parse --show-toplevel) || exit 2
 cd "$ROOT"
 PY="${PY:-python3}"
+E2E=$(bash scripts/unit_path.sh e2e "$ROOT") || exit 2
 NAME_RE='^[a-z0-9][a-z0-9-]*$'
 
 files=$({ git diff --name-only "$BASE" HEAD 2>/dev/null || git diff --name-only "$BASE" 2>/dev/null; \
@@ -43,7 +44,7 @@ while IFS= read -r c; do
   fi
   "$PY" scripts/asdlc/spec_lint.py "openspec/changes/$c" || rc=1
   if all_checked "$c"; then mode=--strict; else mode=""; echo "tasks not all checked: spec_sync runs non-strict"; fi
-  "$PY" platform-e2e/scripts/spec_sync.py "$c" $mode || rc=1
+  "$PY" "$E2E/scripts/spec_sync.py" "$c" $mode || rc=1
   echo "::endgroup::"
 done <<< "$changes"
 
@@ -52,7 +53,7 @@ while IFS= read -r a; do
   safe "$a" || continue
   [ -d "openspec/changes/archive/$a/specs" ] || continue
   echo "::group::archive/$a (moved to archive: strict)"
-  "$PY" platform-e2e/scripts/spec_sync.py "archive/$a" --strict || rc=1
+  "$PY" "$E2E/scripts/spec_sync.py" "archive/$a" --strict || rc=1
   echo "::endgroup::"
 done <<< "$archived"
 

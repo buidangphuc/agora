@@ -116,6 +116,16 @@ def test_pytest_without_paths_is_error(monkeypatch):
 
 
 # ------------------------------------------------------------- python resolution
+MAP = """contexts: {}
+outside: [e2e]
+units:
+  platform-e2e: {path: platform-e2e, target_path: e2e, target_id: e2e, kind: e2e, cluster: none}
+shared: {}
+inputs: {}
+other: [openspec, plans, metrics]
+"""
+
+
 def _venv(root):
     p = root / "platform-e2e/.venv/bin/python"
     p.parent.mkdir(parents=True)
@@ -131,6 +141,7 @@ def test_py_prefers_gate_python(monkeypatch, tmp_path):
 def test_py_uses_the_worktree_venv_when_present(monkeypatch, tmp_path):
     monkeypatch.delenv("GATE_PYTHON", raising=False)
     own = _venv(tmp_path / "wt")
+    (tmp_path / "wt/units.yaml").write_text(MAP)
     monkeypatch.setattr(g, "ROOT", tmp_path / "wt")
     monkeypatch.setattr(g, "main_checkout", lambda root=None: tmp_path / "main")
     assert g.py() == str(own)
@@ -140,6 +151,7 @@ def test_py_falls_back_to_the_main_checkout_venv(monkeypatch, tmp_path):
     monkeypatch.delenv("GATE_PYTHON", raising=False)
     main = _venv(tmp_path / "main")
     (tmp_path / "wt").mkdir()
+    (tmp_path / "wt/units.yaml").write_text(MAP)
     monkeypatch.setattr(g, "ROOT", tmp_path / "wt")
     monkeypatch.setattr(g, "main_checkout", lambda root=None: tmp_path / "main")
     assert g.py() == str(main)

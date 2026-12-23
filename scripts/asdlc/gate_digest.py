@@ -17,7 +17,7 @@ Agents read the JSON, not the raw log. The full log is written to a file
   gate_digest.py run [--cwd DIR] -- <command...>             any command: exit + tail
 
 Exit: 0 pass, 1 fail, 2 tooling error. Env: GATE_LOG_DIR (default $TMPDIR/gate-digest),
-GATE_PYTHON (default platform-e2e/.venv/bin/python of the repo root, else of the main checkout).
+GATE_PYTHON (default <e2e unit>/.venv/bin/python of the repo root, else of the main checkout).
 Known non-defects are encoded here, not left to reviewers: packet edits made only by
 `chore(plans): widen` / `Revert` commits are not write-set violations; biome errors are
 compared with the base count; skipped tests are counted and listed, never treated as passed.
@@ -36,6 +36,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import units  # noqa: E402
+
 MAX_ITEMS = 10
 
 
@@ -73,7 +76,7 @@ def main_checkout(root: Path = ROOT) -> Path | None:
 def py() -> str:
     if os.environ.get("GATE_PYTHON"):
         return os.environ["GATE_PYTHON"]
-    venv = "platform-e2e/.venv/bin/python"
+    venv = f"{units.load(ROOT).path('e2e')}/.venv/bin/python"
     own = ROOT / venv
     if own.exists():
         return str(own)
@@ -192,7 +195,7 @@ def biome(a) -> dict:
 
 # ---------------------------------------------------------------- asdlc gates
 def spec_sync(a) -> dict:
-    rc, txt, lp = run([py(), "platform-e2e/scripts/spec_sync.py", a.change, "--strict"], cwd=a.wt, check="spec-sync")
+    rc, txt, lp = run([py(), f"{units.load(a.wt).path('e2e')}/scripts/spec_sync.py", a.change, "--strict"], cwd=a.wt, check="spec-sync")
     unc = [l.strip()[2:] for l in txt.splitlines() if l.strip().startswith("✗ [")]
     issues = [l.strip()[2:] for l in txt.splitlines() if l.strip().startswith("✗ ") and not l.strip().startswith("✗ [")]
     m = re.search(r"(\d+)/(\d+) scenarios have an automated e2e", txt)
@@ -205,7 +208,7 @@ def spec_sync(a) -> dict:
 
 def features_check(a) -> dict:
     venv = str(Path(py()).parent) + "/"
-    rc, txt, lp = run(["make", "-C", "platform-e2e", "features-check", f"VENV={venv}"], cwd=a.wt, check="features-check")
+    rc, txt, lp = run(["make", "-C", units.load(a.wt).path("e2e"), "features-check", f"VENV={venv}"], cwd=a.wt, check="features-check")
     errs = [l.strip() for l in txt.splitlines() if re.search(r"error|✗|❌|invalid|does not resolve", l, re.I)]
     return {"check": "features-check", "log": lp, "exit": rc, "errors": errs[:MAX_ITEMS],
             "verdict": "pass" if rc == 0 else "fail"}
@@ -317,7 +320,7 @@ def main(argv=None) -> int:
           "run": generic}[a.cmd]
     try:
         return emit(fn(a))
-    except (OSError, subprocess.SubprocessError) as e:
+    except (OSError, subprocess.SubprocessError, units.UnitMapError) as e:
         return emit({"check": a.cmd, "verdict": "error", "error": str(e)})
 
 

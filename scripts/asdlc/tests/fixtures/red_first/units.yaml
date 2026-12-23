@@ -1,0 +1,11 @@
+units:
+  platform-e2e:
+    path: platform-e2e
+    target_id: e2e
+shared:
+  proto:
+    path: platform-core/packages/proto
+  web-contract:
+    path: fe-platform/packages/contract
+  modelregistry:
+    path: platform-core/packages/py-modelregistry

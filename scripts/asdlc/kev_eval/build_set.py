@@ -60,7 +60,8 @@ def format_steps(defs: list[dict]) -> str:
 def candidates(root: Path, require_assertions: bool, impl: str) -> tuple[list[dict], dict]:
     """All mappable units from archived changes. -> (units, exclusion counters)."""
     from kev_eval.seed import then_assertions_count  # local import: avoids a cycle at module load
-    e2e = root / c.E2E_REL
+    e2e_rel = c.e2e_rel(root)
+    e2e = root / e2e_rel
     cov = c.load_covered_by(root)
     by_title: dict[str, list[str]] = {}
     for key in cov:
@@ -122,9 +123,9 @@ def candidates(root: Path, require_assertions: bool, impl: str) -> tuple[list[di
                 units.append({
                     "id": uid, "change": ch.name, "requirement": c.requirement_of(md, sc["name"]),
                     "scenario": sc["name"], "feature_id": info["feature_id"], "feature_status": info["status"],
-                    "feature_file": f"{c.E2E_REL}/features/{rel}", "covered_by": key,
+                    "feature_file": f"{e2e_rel}/features/{rel}", "covered_by": key,
                     "step_files": sorted({d["file"] for d in matched}),
-                    "paths": [f"{c.E2E_REL}/features/{rel}"] + [f"{c.E2E_REL}/step_definitions/{d['file']}" for d in matched],
+                    "paths": [f"{e2e_rel}/features/{rel}"] + [f"{e2e_rel}/step_definitions/{d['file']}" for d in matched],
                     "impl_origin": "synthetic" if impl == "synthetic" else None,
                     "parts": parts,
                 })

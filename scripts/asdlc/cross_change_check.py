@@ -3,7 +3,7 @@
 
 Usage:
   python scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
-         [--changes-dir openspec/changes] [--proto-dir platform-core/packages/proto]
+         [--changes-dir openspec/changes] [--proto-dir <proto of units.yaml>]
          [--root <polyrepo root>] [--json]
 
 Rules (each violation prints `rule: message`; exit 1 if any):
@@ -11,7 +11,7 @@ Rules (each violation prints `rule: message`; exit 1 if any):
              archived openspec/changes/archive/YYYY-MM-DD-<id>/) and its
              proposal.md contains `initiative: <initiative>`.
   dag        depends_on ids exist; no cycles. Prints a build order (info, not a
-             violation): topological, platform-core-owned contract slices first.
+             violation): topological, slices owned by the contracts unit first.
   contract   every `uses` (`Service.Rpc` or `<topic>/<Event>`) exists in the
              current proto tree, or in `provides` of a transitive dependency, or
              in the proto delta of a transitive dependency's change.
@@ -19,7 +19,7 @@ Rules (each violation prints `rule: message`; exit 1 if any):
              `service Y {`) and `message X {` found in ANY .md/.proto file of the
              change (fenced snippets included). Event topics are not verifiable;
              only the Event message name is checked.
-  ownership  capability C -> repos whose FEATURES.yaml mention it (`capability: C`
+  ownership  capability C -> units of units.yaml whose FEATURES.yaml mention it (`capability: C`
              field, a tag equal to C, or "capability C" in the summary). A slice
              touching C whose owner is not among them is flagged. A delta scenario
              whose title matches features in >1 FEATURES.yaml (or repeated in two
@@ -41,7 +41,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTRACT_OWNER = "platform-core"
+sys.path.insert(0, str(ROOT / "scripts"))
+import units  # noqa: E402
+
+CONTRACTS = "contracts"
 OPS = ("ADDED", "MODIFIED", "REMOVED")
 
 
@@ -114,12 +117,12 @@ def change_specs(change_dir: Path) -> dict[str, dict]:
 
 
 def features_index(root: Path) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    """(capability -> repos, normalised feature title -> repos) from <root>/*/FEATURES.yaml."""
+    """(capability -> repos, normalised feature title -> repos) from the manifests of the map."""
     cap_repos: dict[str, set[str]] = defaultdict(set)
     title_repos: dict[str, set[str]] = defaultdict(set)
-    for manifest in sorted(root.glob("*/FEATURES.yaml")):
+    for unit, manifest in units.load(root).manifests():
         data = yaml.safe_load(manifest.read_text("utf-8")) or {}
-        repo = data.get("repo") or manifest.parent.name
+        repo = unit.id
         for feat in data.get("features") or []:
             if feat.get("title"):
                 title_repos[_norm(feat["title"])].add(repo)
@@ -161,14 +164,14 @@ def find_cycle(deps: dict[str, list[str]]) -> list[str] | None:
     return None
 
 
-def build_order(slices: dict[str, dict]) -> list[str]:
-    """Kahn; among ready slices, contract owner (platform-core) first, then id."""
+def build_order(slices: dict[str, dict], contract_owner: str) -> list[str]:
+    """Kahn; among ready slices, the contract owner first, then id."""
     deps = {i: set(s["depends_on"]) & set(slices) for i, s in slices.items()}
     done: list[str] = []
     while len(done) < len(slices):
         ready = sorted(
             (i for i in slices if i not in done and deps[i] <= set(done)),
-            key=lambda i: (slices[i]["owner"] != CONTRACT_OWNER, i),
+            key=lambda i: (slices[i]["owner"] != contract_owner, i),
         )
         if not ready:
             break
@@ -214,6 +217,7 @@ def check(slices_path: Path, changes_dir: Path, proto_dir: Path, root: Path) -> 
         bad("schema", "`slices` must be a non-empty list")
         return v, []
 
+    unit_map = units.load(root)
     slices: dict[str, dict] = {}
     for i, s in enumerate(raw):
         if not isinstance(s, dict) or not isinstance(s.get("id"), str):
@@ -229,7 +233,7 @@ def check(slices_path: Path, changes_dir: Path, proto_dir: Path, root: Path) -> 
             if not isinstance(s.get(key, []), list):
                 bad("schema", f"{sid}: `{key}` must be a list")
         slices[sid] = {
-            "owner": s.get("owner") or "",
+            "owner": owner.id if (owner := unit_map.find(s.get("owner") or "")) else s.get("owner") or "",
             "depends_on": list(s.get("depends_on") or []),
             "uses": list(s.get("uses") or []),
             "provides": list(s.get("provides") or []),
@@ -255,7 +259,7 @@ def check(slices_path: Path, changes_dir: Path, proto_dir: Path, root: Path) -> 
     cyc = find_cycle(deps)
     if cyc:
         bad("dag", "cycle: " + " -> ".join(cyc))
-    order = [] if cyc else build_order(slices)
+    order = [] if cyc else build_order(slices, unit_map.unit(CONTRACTS).id)
 
     # contract
     cur_rpcs, cur_msgs = proto_tree(proto_dir)
@@ -308,8 +312,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     changes = a.changes_dir or a.root / "openspec" / "changes"
-    proto = a.proto_dir or a.root / "platform-core" / "packages" / "proto"
-    viol, order = check(a.slices, changes, proto, a.root)
+    try:
+        proto = a.proto_dir or a.root / units.load(a.root).path("proto")
+        viol, order = check(a.slices, changes, proto, a.root)
+    except units.UnitMapError as e:
+        viol, order = [("map", str(e))], []
     if a.json:
         print(json.dumps({"ok": not viol, "build_order": order,
                           "violations": [{"rule": r, "message": m} for r, m in viol]}, indent=2))
