@@ -126,12 +126,14 @@ units_of() {
        done ;;
   esac
 }
-shared_selected() { # shared_selected ID : a shared path of the map is named, changed, or UNITS=all
-  local path wanted
+shared_selected() { # shared_selected ID [FILE...] : a shared path of the map is named, it or a FILE changed, or UNITS=all
+  local path wanted files
   path=$($PY scripts/units.py --path "$1") || exit 1
+  shift
   case "${UNITS:-changed}" in
     all) return 0 ;;
-    changed) changed | grep "^$path/" >/dev/null ;;
+    changed) files=$(changed)
+       grep -q "^$path/" <<< "$files" || { [ $# -gt 0 ] && grep -qxF "$(printf '%s\n' "$@")" <<< "$files"; } ;;
     *) wanted=$(wanted_paths) || exit 1
        grep -qxF "$path" <<< "$wanted" ;;
   esac
@@ -183,7 +185,7 @@ job_go() {
     DOCKER_HOST=$(docker context inspect --format '{{.Endpoints.docker.Host}}'); export DOCKER_HOST
   fi
   export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock GO_SDK_REQUIRE_DOCKER=1
-  if shared_selected go-sdk; then check_unit check_go go-sdk "$($PY scripts/units.py --path go-sdk)"; fi
+  if shared_selected go-sdk go.mod go.sum; then check_unit check_go go-sdk "$($PY scripts/units.py --path go-sdk)"; fi
   each_unit check_go go
   return $UNIT_RC
 }
