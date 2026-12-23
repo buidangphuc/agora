@@ -296,7 +296,7 @@ services:
   # ── OBSERVABILITY & TOOLS ─────────────────────────────────────────────
   # Complete Enterprise Observability: Tracing (Jaeger), Metrics (Prometheus + Grafana),
   # Kafka Inspection (Kafka UI), and Multi-protocol Ingestion (OTel Collector).
-  # Off by default: docker compose --profile observability up -d
+  # Off by default: OTEL_ENABLED=true docker compose --profile observability up -d
 
   kafka-ui:
     profiles: ["observability"]

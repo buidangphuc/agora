@@ -523,7 +523,7 @@ services:
       # re-resolved) may supply X-Forwarded-For. Everything else (e.g. the e2e
       # runner on the same network) is untrusted: its XFF is ignored.
       - TRUSTED_PROXIES=buyer,seller,admin
-      - OTEL_ENABLED=true
+      - OTEL_ENABLED=${OTEL_ENABLED:-false}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=gateway
       # Local only: export metrics every 10 s (SDK default 60 s) so the admin cockpit

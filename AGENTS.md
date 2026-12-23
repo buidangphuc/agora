@@ -145,7 +145,7 @@ Infra and services run as the compose project `agora`, on the network `agora_def
 # 0. everything at once, from the repo root (compose.yaml includes infra/compose/infra.yaml and services.yaml)
 docker compose up -d --build
 #    traces, metrics and the Kafka UI are off by default:
-docker compose --profile observability up -d
+OTEL_ENABLED=true docker compose --profile observability up -d
 
 # 1. infra only: name what you need
 docker compose up -d postgres redis qdrant redpanda opensearch
