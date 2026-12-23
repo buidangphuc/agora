@@ -1,6 +1,6 @@
 # Feature manifest for platform-core (capability tracking-consent: shared analytics proto contract; Go platform SDK).
 # Schema: platform-e2e/schemas/features.schema.json
-repo: platform-core
+repo: contracts
 owner: platform-team
 
 features:
@@ -167,7 +167,7 @@ features:
       - "ConsentState fields present with stable numbers (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsent_ConsentStateFieldsPresentWithStableNumbers in platform-core/packages/proto/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsent_ConsentStateFieldsPresentWithStableNumbers in contracts/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-version-zero-with-granted-flags-is-not-trusted
     title: "Version zero with granted flags is not trusted"
@@ -182,7 +182,7 @@ features:
       - "Version zero with granted flags is not trusted (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsentComments_VersionZeroWithGrantedFlagsIsNotTrusted in platform-core/packages/proto/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsentComments_VersionZeroWithGrantedFlagsIsNotTrusted in contracts/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-unknown-or-negative-version-is-denied
     title: "Unknown or negative version is denied"
@@ -197,7 +197,7 @@ features:
       - "Unknown or negative version is denied (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsentComments_UnknownOrNegativeVersionIsDenied in platform-core/packages/proto/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsentComments_UnknownOrNegativeVersionIsDenied in contracts/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-new-fields-round-trip
     title: "New fields round trip"
@@ -212,7 +212,7 @@ features:
       - "New fields round trip (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsent_NewFieldsRoundTrip in platform-core/packages/proto/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsent_NewFieldsRoundTrip in contracts/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-new-payload-readable-by-old-schema
     title: "New payload readable by old schema"
@@ -227,7 +227,7 @@ features:
       - "New payload readable by old schema (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsent_NewPayloadReadableByOldSchema in platform-core/packages/proto/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsent_NewPayloadReadableByOldSchema in contracts/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-client-id-comment-states-format-and-blanking
     title: "Client id comment states format and blanking"
@@ -242,7 +242,7 @@ features:
       - "Client id comment states format and blanking (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsentComments_ClientIdStatesFormatAndBlanking in platform-core/packages/proto/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsentComments_ClientIdStatesFormatAndBlanking in contracts/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-client-id-without-analytics-consent-is-blanked-event-kept
     title: "Client id without analytics consent is blanked, event kept"
@@ -257,7 +257,7 @@ features:
       - "Client id without analytics consent is blanked, event kept (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsentComments_ClientIdBlankedEventKept in platform-core/packages/proto/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsentComments_ClientIdBlankedEventKept in contracts/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-channel-funnel-messages-present
     title: "Channel funnel messages present"
@@ -272,7 +272,7 @@ features:
       - "Channel funnel messages present (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsent_ChannelFunnelMessagesPresent in platform-core/packages/proto/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsent_ChannelFunnelMessagesPresent in contracts/platform/analytics/v1/consent_compat_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-scope-documented
     title: "Scope documented"
@@ -287,7 +287,7 @@ features:
       - "Scope documented (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: TestConsentComments_ScopeDocumented in platform-core/packages/proto/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: TestConsentComments_ScopeDocumented in contracts/platform/analytics/v1/consent_comments_test.go. Not producible end to end."
 
   - id: tracking-consent.unit-field-numbers-do-not-collide
     title: "Field numbers do not collide"
@@ -2214,7 +2214,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `platform-core/packages/proto` descriptor check run by `make contract-check`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `contracts` descriptor check run by `make contract-check`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)"
 
   - id: identity-auth-contract.change-is-backward-compatible
     title: "Change is backward compatible"
@@ -2244,7 +2244,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go round-trip test `platform-core/packages/proto/platform/identity/v1/authresult_roundtrip_test.go` (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go round-trip test `contracts/platform/identity/v1/authresult_roundtrip_test.go` (tasks 2.1)"
 
   - id: identity-auth-contract.service-and-messages-exist-in-every-generated-language
     title: "Service and messages exist in every generated language"
@@ -2289,7 +2289,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `platform-core/packages/proto/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `contracts/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh"
 
   - id: identity-auth-contract.existing-rpcs-are-untouched
     title: "Existing RPCs are untouched"
@@ -2334,7 +2334,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `platform-core/packages/proto/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `contracts/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh"
 
   - id: engagement-review-contract.service-and-messages-exist-in-every-generated-language
     title: "Service and messages exist in every generated language"
@@ -2364,7 +2364,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor/round-trip test `platform-core/packages/proto/platform/engagement/v1/hidereview_roundtrip_test.go` (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor/round-trip test `contracts/platform/engagement/v1/hidereview_roundtrip_test.go` (tasks 2.1)"
 
   - id: engagement-review-contract.round-trip-of-a-boundary-reason
     title: "Round-trip of a boundary reason"
@@ -2529,7 +2529,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `contracts/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.1)"
 
   - id: audit-query-contract.filters-in-every-generated-language
     title: "Filters in every generated language"
@@ -2889,7 +2889,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/analytics/v1/loopevents_compat_test.go` (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `contracts/platform/analytics/v1/loopevents_compat_test.go` (tasks 2.1)"
 
   - id: loop-events-contract.existing-values-keep-their-numbers
     title: "Loop events contract: Existing values keep their numbers"
@@ -3114,7 +3114,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/promotion/v1/flashstock_compat_test.go` (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `contracts/platform/promotion/v1/flashstock_compat_test.go` (tasks 2.1)"
 
   - id: flash-stock-contract.message-fields-have-fixed-names-and-numbers
     title: "Flash stock contract: Message fields have fixed names and numbers"
@@ -3446,7 +3446,7 @@ features:
       - "Trust contract: New listing statuses have fixed numbers (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/listing/v1/moderation_compat_test.go` (tasks 2.1)"
+    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `contracts/platform/listing/v1/moderation_compat_test.go` (tasks 2.1)"
 
   - id: q6-trust-contract.unit-trust-contract-moderationinfo-fields-are-fixed
     title: "Trust contract: ModerationInfo fields are fixed"
@@ -3626,7 +3626,7 @@ features:
       - "Trust contract: ScreenListing exists on AIService (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/ai/v1/screen_compat_test.go` (tasks 2.1)"
+    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `contracts/platform/ai/v1/screen_compat_test.go` (tasks 2.1)"
 
   - id: q6-trust-contract.unit-trust-contract-screen-messages-have-fixed-numbers
     title: "Trust contract: Screen messages have fixed numbers"
@@ -3701,7 +3701,7 @@ features:
       - "Trust contract: AccountAdminService exists (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/identity/v1/userstatus_compat_test.go` (tasks 2.1)"
+    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `contracts/platform/identity/v1/userstatus_compat_test.go` (tasks 2.1)"
 
   - id: q6-trust-contract.unit-trust-contract-user-status-messages-have-fixed-numbers
     title: "Trust contract: User status messages have fixed numbers"
@@ -3821,7 +3821,7 @@ features:
       - "Trust contract: Report RPCs exist on EngagementService (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/engagement/v1/trust_compat_test.go` (tasks 2.1)"
+    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go descriptor test `contracts/platform/engagement/v1/trust_compat_test.go` (tasks 2.1)"
 
   - id: q6-trust-contract.unit-trust-contract-report-messages-have-fixed-numbers
     title: "Trust contract: Report messages have fixed numbers"
@@ -4076,7 +4076,7 @@ features:
       - "Trust contract: Catalogue lists the new actions (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.2)"
+    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: Go test `contracts/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.2)"
 
   - id: q6-trust-contract.unit-trust-contract-audit-wire-is-unchanged
     title: "Trust contract: Audit wire is unchanged"
@@ -4211,7 +4211,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `platform-core/packages/proto/platform/order/v1/lifecycle_compat_test.go` (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor test `contracts/platform/order/v1/lifecycle_compat_test.go` (tasks 2.1)"
 
   - id: order-lifecycle-contract.enums-have-fixed-names-and-numbers
     title: "Order lifecycle contract: Enums have fixed names and numbers"
@@ -6373,7 +6373,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-reviewhidden-carries-no-user-data
     title: "Hardening contract: ReviewHidden carries no user data"
@@ -6388,7 +6388,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-change-is-backward-compatible-guard
     title: "Hardening contract: Change is backward compatible (guard)"
@@ -6403,7 +6403,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-removing-a-reviewhidden-field-is-rejected
     title: "Hardening contract: Removing a ReviewHidden field is rejected"
@@ -6418,7 +6418,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-source-protos-lint-clean
     title: "Hardening contract: Source protos lint clean"
@@ -6433,7 +6433,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-catalogue-has-18-actions
     title: "Hardening contract: Catalogue has 18 actions"
@@ -6448,7 +6448,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-audit-wire-format-is-unchanged-guard
     title: "Hardening contract: Audit wire format is unchanged (guard)"
@@ -6463,7 +6463,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-catalogue-count-mismatch-is-rejected
     title: "Hardening contract: Catalogue count mismatch is rejected"
@@ -6478,7 +6478,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: hardening-contract.unit-copies-match-the-source
     title: "Hardening contract: Copies match the source"
@@ -6538,7 +6538,7 @@ features:
     - hardening-contract
     - unit
     status: not-testable
-    notes: "pah-contract: unit-verified by platform-core/packages/proto/pah_contract_test.sh. Proto contract only, not producible end to end."
+    notes: "pah-contract: unit-verified by contracts/pah_contract_test.sh. Proto contract only, not producible end to end."
 
   - id: checkout-contract.unit-previewcheckout-exists-on-orderservice
     title: "Checkout contract: PreviewCheckout exists on OrderService"
@@ -6553,7 +6553,7 @@ features:
       - "Checkout contract: PreviewCheckout exists on OrderService (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: Go descriptor test `platform-core/packages/proto/platform/order/v1/checkout_compat_test.go` (tasks 2.1). Not producible end to end."
+    notes: "q11-checkout-contract: verified by: Go descriptor test `contracts/platform/order/v1/checkout_compat_test.go` (tasks 2.1). Not producible end to end."
 
   - id: checkout-contract.unit-quote-messages-have-fixed-names-numbers-and-types
     title: "Checkout contract: Quote messages have fixed names, numbers and types"
@@ -7934,7 +7934,7 @@ features:
       - "Hand-off RPCs and messages exist (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_HandoffRPCs in platform-core/packages/proto/platform/identity/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_HandoffRPCs in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-becomeseller-and-event-exist
     title: "BecomeSeller and event exist"
@@ -7949,7 +7949,7 @@ features:
       - "BecomeSeller and event exist (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_BecomeSellerAndEvent in platform-core/packages/proto/platform/identity/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_BecomeSellerAndEvent in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-existing-identity-contract-is-untouched
     title: "Existing identity contract is untouched"
@@ -7964,7 +7964,7 @@ features:
       - "Existing identity contract is untouched (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_IdentityBreakingClean in platform-core/packages/proto/platform/identity/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_IdentityBreakingClean in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-old-authresult-round-trip-still-passes
     title: "Old AuthResult round trip still passes"
@@ -7979,7 +7979,7 @@ features:
       - "Old AuthResult round trip still passes (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestAuthResult_FieldsExistWithAgreedNumbers_Scenario_FieldsExist, TestAuthResult_RoundTripRefreshUnset_Scenario_BoundarySessionsDisabled in platform-core/packages/proto/platform/identity/v1/authresult_roundtrip_test.go. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestAuthResult_FieldsExistWithAgreedNumbers_Scenario_FieldsExist, TestAuthResult_RoundTripRefreshUnset_Scenario_BoundarySessionsDisabled in contracts/platform/identity/v1/authresult_roundtrip_test.go. Not producible end to end."
 
   - id: p10-gaps-contract.unit-unspecified-target-is-the-zero-value
     title: "Unspecified target is the zero value"
@@ -7994,7 +7994,7 @@ features:
       - "Unspecified target is the zero value (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_UnspecifiedTargetIsZero in platform-core/packages/proto/platform/identity/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_UnspecifiedTargetIsZero in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-removing-an-existing-identity-rpc-is-rejected
     title: "Removing an existing identity RPC is rejected"
@@ -8009,7 +8009,7 @@ features:
       - "Removing an existing identity RPC is rejected (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_RemovedRPCDetected in platform-core/packages/proto/platform/identity/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_RemovedRPCDetected in contracts/platform/identity/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-comments-carry-the-authz-and-secrecy-rules
     title: "Comments carry the authz and secrecy rules"
@@ -8024,7 +8024,7 @@ features:
       - "Comments carry the authz and secrecy rules (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_IdentityRPCsDocumented in platform-core/packages/proto. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_IdentityRPCsDocumented in contracts. Not producible end to end."
 
   - id: p10-gaps-contract.unit-missing-secrecy-comment-is-rejected
     title: "Missing secrecy comment is rejected"
@@ -8039,7 +8039,7 @@ features:
       - "Missing secrecy comment is rejected (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_IdentityRPCsDocumented in platform-core/packages/proto. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_IdentityRPCsDocumented in contracts. Not producible end to end."
 
   - id: p10-gaps-contract.unit-identity-copies-match-the-source
     title: "Identity copies match the source"
@@ -8084,7 +8084,7 @@ features:
       - "Generated code compiles in Go and TypeScript consumers (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check identity-builds. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check identity-builds. Not producible end to end."
 
   - id: p10-gaps-contract.unit-lint-and-breaking-pass
     title: "Lint and breaking pass"
@@ -8099,7 +8099,7 @@ features:
       - "Lint and breaking pass (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: p10-gaps-contract.unit-regeneration-is-reproducible
     title: "Regeneration is reproducible"
@@ -8114,7 +8114,7 @@ features:
       - "Regeneration is reproducible (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check regen-reproducible. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check regen-reproducible. Not producible end to end."
 
   - id: p10-gaps-contract.unit-voucher-rpcs-and-fields-exist
     title: "Voucher RPCs and fields exist"
@@ -8129,7 +8129,7 @@ features:
       - "Voucher RPCs and fields exist (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_VoucherRPCsAndFields in platform-core/packages/proto/platform/promotion/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_VoucherRPCsAndFields in contracts/platform/promotion/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-campaign-rpcs-enum-and-fields-exist
     title: "Campaign RPCs, enum and fields exist"
@@ -8144,7 +8144,7 @@ features:
       - "Campaign RPCs, enum and fields exist (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_CampaignRPCsEnumAndFields in platform-core/packages/proto/platform/promotion/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_CampaignRPCsEnumAndFields in contracts/platform/promotion/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-existing-promotion-fields-are-untouched
     title: "Existing promotion fields are untouched"
@@ -8159,7 +8159,7 @@ features:
       - "Existing promotion fields are untouched (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_PromotionBreakingClean in platform-core/packages/proto/platform/promotion/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_PromotionBreakingClean in contracts/platform/promotion/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-old-payload-decodes-under-the-new-schema
     title: "Old payload decodes under the new schema"
@@ -8174,7 +8174,7 @@ features:
       - "Old payload decodes under the new schema (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_OldPayloadDecodes in platform-core/packages/proto/platform/promotion/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_OldPayloadDecodes in contracts/platform/promotion/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-renumbering-an-existing-promotion-field-is-rejected
     title: "Renumbering an existing promotion field is rejected"
@@ -8189,7 +8189,7 @@ features:
       - "Renumbering an existing promotion field is rejected (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_RenumberDetected in platform-core/packages/proto/platform/promotion/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_RenumberDetected in contracts/platform/promotion/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-pagination-reuses-the-common-message
     title: "Pagination reuses the common message"
@@ -8204,7 +8204,7 @@ features:
       - "Pagination reuses the common message (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_ListCampaignsShape in platform-core/packages/proto/platform/promotion/v1. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_ListCampaignsShape in contracts/platform/promotion/v1. Not producible end to end."
 
   - id: p10-gaps-contract.unit-comments-name-the-authz-rule-and-audit-action
     title: "Comments name the authz rule and audit action"
@@ -8219,7 +8219,7 @@ features:
       - "Comments name the authz rule and audit action (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_AdminRPCsDocumented in platform-core/packages/proto. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_AdminRPCsDocumented in contracts. Not producible end to end."
 
   - id: p10-gaps-contract.unit-missing-authz-comment-is-rejected
     title: "Missing authz comment is rejected"
@@ -8234,7 +8234,7 @@ features:
       - "Missing authz comment is rejected (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "p10-gaps-contract: unit-verified: TestGapsContract_AdminRPCsDocumented in platform-core/packages/proto. Not producible end to end."
+    notes: "p10-gaps-contract: unit-verified: TestGapsContract_AdminRPCsDocumented in contracts. Not producible end to end."
 
   - id: p10-gaps-contract.unit-promotion-copies-match-the-source
     title: "Promotion copies match the source"
@@ -8279,7 +8279,7 @@ features:
       - "Generated code compiles in Go consumers (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check promotion-builds. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check promotion-builds. Not producible end to end."
 
   - id: p10-gaps-contract.unit-generated-typescript-compiles-in-frontend-consumers
     title: "Generated TypeScript compiles in frontend consumers"
@@ -8294,7 +8294,7 @@ features:
       - "Generated TypeScript compiles in frontend consumers (unit-verified)"
     tags: [p10-gaps-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check promotion-builds. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check promotion-builds. Not producible end to end."
 
   - id: p10-gaps-contract.unit-audit-copies-match-the-source
     title: "Audit copies match the source"
@@ -8341,7 +8341,7 @@ features:
       - "Q7 referral welcome contract: RegisterRequest carries an optional referral code (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-userregistered-message-is-fixed
     title: "Q7 referral welcome contract: UserRegistered message is fixed"
@@ -8356,7 +8356,7 @@ features:
       - "Q7 referral welcome contract: UserRegistered message is fixed (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-userregistered-without-a-code-round-trips
     title: "Q7 referral welcome contract: UserRegistered without a code round-trips"
@@ -8371,7 +8371,7 @@ features:
       - "Q7 referral welcome contract: UserRegistered without a code round-trips (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-old-readers-skip-the-referral-code
     title: "Q7 referral welcome contract: Old readers skip the referral code"
@@ -8386,7 +8386,7 @@ features:
       - "Q7 referral welcome contract: Old readers skip the referral code (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-userregistered-semantics-are-documented
     title: "Q7 referral welcome contract: UserRegistered semantics are documented"
@@ -8401,7 +8401,7 @@ features:
       - "Q7 referral welcome contract: UserRegistered semantics are documented (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-missing-never-fails-note-is-caught
     title: "Q7 referral welcome contract: Missing never-fails note is caught"
@@ -8416,7 +8416,7 @@ features:
       - "Q7 referral welcome contract: Missing never-fails note is caught (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-getmyaccount-exists-on-authservice
     title: "Q7 referral welcome contract: GetMyAccount exists on AuthService"
@@ -8431,7 +8431,7 @@ features:
       - "Q7 referral welcome contract: GetMyAccount exists on AuthService (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-getmyaccount-scope-is-documented
     title: "Q7 referral welcome contract: GetMyAccount scope is documented"
@@ -8491,7 +8491,7 @@ features:
       - "Q7 referral welcome contract: Referral enums have fixed names and numbers (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-referral-event-messages-have-fixed-fields
     title: "Q7 referral welcome contract: Referral event messages have fixed fields"
@@ -8506,7 +8506,7 @@ features:
       - "Q7 referral welcome contract: Referral event messages have fixed fields (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-reward-and-summary-additions-are-fixed
     title: "Q7 referral welcome contract: Reward and summary additions are fixed"
@@ -8521,7 +8521,7 @@ features:
       - "Q7 referral welcome contract: Reward and summary additions are fixed (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-released-event-round-trips-with-a-large-amount
     title: "Q7 referral welcome contract: Released event round-trips with a large amount"
@@ -8536,7 +8536,7 @@ features:
       - "Q7 referral welcome contract: Released event round-trips with a large amount (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-rejected-event-round-trips-and-tolerates-an-unknown-reason
     title: "Q7 referral welcome contract: Rejected event round-trips and tolerates an unknown reason"
@@ -8551,7 +8551,7 @@ features:
       - "Q7 referral welcome contract: Rejected event round-trips and tolerates an unknown reason (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-old-readers-skip-the-reward-additions
     title: "Q7 referral welcome contract: Old readers skip the reward additions"
@@ -8566,7 +8566,7 @@ features:
       - "Q7 referral welcome contract: Old readers skip the reward additions (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-referral-event-semantics-are-documented
     title: "Q7 referral welcome contract: Referral event semantics are documented"
@@ -8581,7 +8581,7 @@ features:
       - "Q7 referral welcome contract: Referral event semantics are documented (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-referral-events-are-documented-as-internal-only
     title: "Q7 referral welcome contract: Referral events are documented as internal-only"
@@ -8596,7 +8596,7 @@ features:
       - "Q7 referral welcome contract: Referral events are documented as internal-only (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: comment-text assertion in `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: comment-text assertion in `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-missing-xu-note-is-caught
     title: "Q7 referral welcome contract: Missing xu note is caught"
@@ -8611,7 +8611,7 @@ features:
       - "Q7 referral welcome contract: Missing xu note is caught (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-voucherkind-has-fixed-names-and-numbers
     title: "Q7 referral welcome contract: VoucherKind has fixed names and numbers"
@@ -8626,7 +8626,7 @@ features:
       - "Q7 referral welcome contract: VoucherKind has fixed names and numbers (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-voucher-user-bound-fields-have-fixed-numbers
     title: "Q7 referral welcome contract: Voucher user-bound fields have fixed numbers"
@@ -8641,7 +8641,7 @@ features:
       - "Q7 referral welcome contract: Voucher user-bound fields have fixed numbers (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-listmyvouchers-exists-on-voucherservice
     title: "Q7 referral welcome contract: ListMyVouchers exists on VoucherService"
@@ -8656,7 +8656,7 @@ features:
       - "Q7 referral welcome contract: ListMyVouchers exists on VoucherService (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-voucher-with-user-bound-fields-round-trips
     title: "Q7 referral welcome contract: Voucher with user-bound fields round-trips"
@@ -8671,7 +8671,7 @@ features:
       - "Q7 referral welcome contract: Voucher with user-bound fields round-trips (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-old-readers-skip-the-voucher-additions-and-tolerate-an-unknown-kind
     title: "Q7 referral welcome contract: Old readers skip the voucher additions and tolerate an unknown kind"
@@ -8686,7 +8686,7 @@ features:
       - "Q7 referral welcome contract: Old readers skip the voucher additions and tolerate an unknown kind (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-update-distinguishes-unset-from-zero
     title: "Q7 referral welcome contract: Update distinguishes unset from zero"
@@ -8701,7 +8701,7 @@ features:
       - "Q7 referral welcome contract: Update distinguishes unset from zero (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-listmyvouchers-authz-and-scope-are-documented
     title: "Q7 referral welcome contract: ListMyVouchers authz and scope are documented"
@@ -8716,7 +8716,7 @@ features:
       - "Q7 referral welcome contract: ListMyVouchers authz and scope are documented (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-server-owned-voucher-fields-are-documented
     title: "Q7 referral welcome contract: Server-owned voucher fields are documented"
@@ -8731,7 +8731,7 @@ features:
       - "Q7 referral welcome contract: Server-owned voucher fields are documented (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-voucher-refusal-reasons-are-documented
     title: "Q7 referral welcome contract: Voucher refusal reasons are documented"
@@ -8746,7 +8746,7 @@ features:
       - "Q7 referral welcome contract: Voucher refusal reasons are documented (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-missing-server-owned-note-is-caught
     title: "Q7 referral welcome contract: Missing server-owned note is caught"
@@ -8761,7 +8761,7 @@ features:
       - "Q7 referral welcome contract: Missing server-owned note is caught (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-hascompletedorder-rpc-exists
     title: "Q7 referral welcome contract: HasCompletedOrder RPC exists"
@@ -8776,7 +8776,7 @@ features:
       - "Q7 referral welcome contract: HasCompletedOrder RPC exists (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-hascompletedorder-response-round-trips-both-values
     title: "Q7 referral welcome contract: HasCompletedOrder response round-trips both values"
@@ -8791,7 +8791,7 @@ features:
       - "Q7 referral welcome contract: HasCompletedOrder response round-trips both values (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-hascompletedorder-is-documented-as-internal
     title: "Q7 referral welcome contract: HasCompletedOrder is documented as internal"
@@ -8806,7 +8806,7 @@ features:
       - "Q7 referral welcome contract: HasCompletedOrder is documented as internal (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-missing-internal-note-is-caught
     title: "Q7 referral welcome contract: Missing internal note is caught"
@@ -8821,7 +8821,7 @@ features:
       - "Q7 referral welcome contract: Missing internal note is caught (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `platform-core/packages/proto/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: Go test `contracts/platform/referral/v1/q7_contract_compat_test.go` (tasks 2.1)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-change-is-backward-compatible
     title: "Q7 referral welcome contract: Change is backward compatible"
@@ -8971,7 +8971,7 @@ features:
       - "Enum value present with stable numbers (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_SortByBestSellingIsFive' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_SortByBestSellingIsFive' (tasks 2.1)"
 
   - id: discovery.contract-ordering-is-documented
     title: "Ordering is documented"
@@ -8986,7 +8986,7 @@ features:
       - "Ordering is documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_BestSellingOrderingDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_BestSellingOrderingDocumented' (tasks 2.1)"
 
   - id: discovery.contract-old-consumer-meets-the-new-value
     title: "Old consumer meets the new value"
@@ -9001,7 +9001,7 @@ features:
       - "Old consumer meets the new value (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_OldSchemaParsesBestSelling' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_OldSchemaParsesBestSelling' (tasks 2.1)"
 
   - id: discovery.contract-undefined-sort-number-is-not-a-defined-value
     title: "Undefined sort number is not a defined value"
@@ -9016,7 +9016,7 @@ features:
       - "Undefined sort number is not a defined value (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_NoUndefinedSortNumbers' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_NoUndefinedSortNumbers' (tasks 2.1)"
 
   - id: discovery.contract-both-responses-expose-the-same-two-fields-at-the-same-numbers
     title: "Both responses expose the same two fields at the same numbers"
@@ -9031,7 +9031,7 @@ features:
       - "Both responses expose the same two fields at the same numbers (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_ResponsesCarryAttributionFields' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_ResponsesCarryAttributionFields' (tasks 2.1)"
 
   - id: discovery.contract-attribution-round-trip-and-empty-default
     title: "Attribution round trip and empty default"
@@ -9046,7 +9046,7 @@ features:
       - "Attribution round trip and empty default (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_AttributionRoundTrip' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_AttributionRoundTrip' (tasks 2.1)"
 
   - id: discovery.contract-old-payload-stays-readable-and-new-payload-is-readable-by-the-old-schema
     title: "Old payload stays readable and new payload is readable by the old schema"
@@ -9061,7 +9061,7 @@ features:
       - "Old payload stays readable and new payload is readable by the old schema (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_AttributionWireCompatible' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_AttributionWireCompatible' (tasks 2.1)"
 
   - id: discovery.contract-model-version-format-is-documented
     title: "model_version format is documented"
@@ -9076,7 +9076,7 @@ features:
       - "model_version format is documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_ModelVersionFormatDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_ModelVersionFormatDocumented' (tasks 2.1)"
 
   - id: discovery.contract-hit-fields-present-with-stable-numbers
     title: "Hit fields present with stable numbers"
@@ -9091,7 +9091,7 @@ features:
       - "Hit fields present with stable numbers (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_SearchHitFieldsStable' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_SearchHitFieldsStable' (tasks 2.1)"
 
   - id: discovery.contract-unprojected-listing-reads-as-zero
     title: "Unprojected listing reads as zero"
@@ -9106,7 +9106,7 @@ features:
       - "Unprojected listing reads as zero (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_OldHitReadsZeroes' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_OldHitReadsZeroes' (tasks 2.1)"
 
   - id: discovery.contract-maximum-count-round-trips
     title: "Maximum count round trips"
@@ -9121,7 +9121,7 @@ features:
       - "Maximum count round trips (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_HitBoundaryValuesRoundTrip' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_HitBoundaryValuesRoundTrip' (tasks 2.1)"
 
   - id: discovery.contract-rating-semantics-are-documented
     title: "Rating semantics are documented"
@@ -9136,7 +9136,7 @@ features:
       - "Rating semantics are documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_RatingSemanticsDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_RatingSemanticsDocumented' (tasks 2.1)"
 
   - id: discovery.contract-existing-hit-fields-are-not-renumbered
     title: "Existing hit fields are not renumbered"
@@ -9151,7 +9151,7 @@ features:
       - "Existing hit fields are not renumbered (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_ExistingHitFieldsNotRenumbered' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_ExistingHitFieldsNotRenumbered' (tasks 2.1)"
 
   - id: discovery.contract-seller-id-round-trips
     title: "Seller id round trips"
@@ -9166,7 +9166,7 @@ features:
       - "Seller id round trips (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_SellerIdRoundTrip' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_SellerIdRoundTrip' (tasks 2.1)"
 
   - id: discovery.contract-hit-exposes-no-private-data
     title: "Hit exposes no private data"
@@ -9181,7 +9181,7 @@ features:
       - "Hit exposes no private data (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_HitHasNoPrivateFields' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/discovery_compat_test.go` 'TestDiscovery_HitHasNoPrivateFields' (tasks 2.1)"
 
   - id: discovery.contract-order-message-shape-is-fixed
     title: "Message shape is fixed"
@@ -9196,7 +9196,7 @@ features:
       - "Message shape is fixed (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedShape' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedShape' (tasks 2.1)"
 
   - id: discovery.contract-no-personal-or-order-fields
     title: "No personal or order fields"
@@ -9211,7 +9211,7 @@ features:
       - "No personal or order fields (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedHasNoForbiddenFields' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedHasNoForbiddenFields' (tasks 2.1)"
 
   - id: discovery.contract-round-trip-and-absolute-value-documentation
     title: "Round trip and absolute-value documentation"
@@ -9226,7 +9226,7 @@ features:
       - "Round trip and absolute-value documentation (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedRoundTrip' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedRoundTrip' (tasks 2.1)"
 
   - id: discovery.contract-order-topic-key-and-envelope-type-are-documented
     title: "Topic, key and envelope type are documented"
@@ -9241,7 +9241,7 @@ features:
       - "Topic, key and envelope type are documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedTopicKeyTypeDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_ListingSalesChangedTopicKeyTypeDocumented' (tasks 2.1)"
 
   - id: discovery.contract-existing-order-messages-are-untouched
     title: "Existing order messages are untouched"
@@ -9256,7 +9256,7 @@ features:
       - "Existing order messages are untouched (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_OrderEventsUnchanged' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/order/v1/discovery_compat_test.go` 'TestDiscovery_OrderEventsUnchanged' (tasks 2.1)"
 
   - id: discovery.contract-engagement-message-shape-is-fixed
     title: "Message shape is fixed"
@@ -9271,7 +9271,7 @@ features:
       - "Message shape is fixed (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedShape' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedShape' (tasks 2.1)"
 
   - id: discovery.contract-no-reviewer-or-text-fields
     title: "No reviewer or text fields"
@@ -9286,7 +9286,7 @@ features:
       - "No reviewer or text fields (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedHasNoForbiddenFields' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedHasNoForbiddenFields' (tasks 2.1)"
 
   - id: discovery.contract-last-review-hidden-leaves-zero
     title: "Last review hidden leaves zero"
@@ -9301,7 +9301,7 @@ features:
       - "Last review hidden leaves zero (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedZeroReviews' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedZeroReviews' (tasks 2.1)"
 
   - id: discovery.contract-engagement-topic-key-and-envelope-type-are-documented
     title: "Topic, key and envelope type are documented"
@@ -9316,7 +9316,7 @@ features:
       - "Topic, key and envelope type are documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedTopicKeyTypeDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ListingRatingChangedTopicKeyTypeDocumented' (tasks 2.1)"
 
   - id: discovery.contract-existing-review-events-are-untouched
     title: "Existing review events are untouched"
@@ -9331,7 +9331,7 @@ features:
       - "Existing review events are untouched (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ReviewEventsUnchanged' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/engagement/v1/discovery_compat_test.go` 'TestDiscovery_ReviewEventsUnchanged' (tasks 2.1)"
 
   - id: discovery.contract-field-present-with-stable-number
     title: "Field present with stable number"
@@ -9346,7 +9346,7 @@ features:
       - "Field present with stable number (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/recommendation/v1/discovery_compat_test.go` 'TestDiscovery_ContextListingIdsIsSix' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/recommendation/v1/discovery_compat_test.go` 'TestDiscovery_ContextListingIdsIsSix' (tasks 2.1)"
 
   - id: discovery.contract-old-request-reads-an-empty-context
     title: "Old request reads an empty context"
@@ -9361,7 +9361,7 @@ features:
       - "Old request reads an empty context (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/recommendation/v1/discovery_compat_test.go` 'TestDiscovery_RecommendRequestWireCompatible' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/recommendation/v1/discovery_compat_test.go` 'TestDiscovery_RecommendRequestWireCompatible' (tasks 2.1)"
 
   - id: discovery.contract-the-50-id-cap-is-documented
     title: "The 50-id cap is documented"
@@ -9376,7 +9376,7 @@ features:
       - "The 50-id cap is documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/recommendation/v1/discovery_compat_test.go` 'TestDiscovery_ContextCapDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/recommendation/v1/discovery_compat_test.go` 'TestDiscovery_ContextCapDocumented' (tasks 2.1)"
 
   - id: discovery.contract-rpc-and-messages-present
     title: "RPC and messages present"
@@ -9391,7 +9391,7 @@ features:
       - "RPC and messages present (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/discovery_compat_test.go` 'TestDiscovery_GetSearchPerformanceShape' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/discovery_compat_test.go` 'TestDiscovery_GetSearchPerformanceShape' (tasks 2.1)"
 
   - id: discovery.contract-window-and-admin-semantics-are-documented
     title: "Window and admin semantics are documented"
@@ -9406,7 +9406,7 @@ features:
       - "Window and admin semantics are documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/discovery_compat_test.go` 'TestDiscovery_GetSearchPerformanceDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/discovery_compat_test.go` 'TestDiscovery_GetSearchPerformanceDocumented' (tasks 2.1)"
 
   - id: discovery.contract-non-admin-caller-is-denied-at-the-gateway
     title: "Non-admin caller is denied at the gateway"
@@ -9451,7 +9451,7 @@ features:
       - "Response semantics are documented (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/discovery_compat_test.go` 'TestDiscovery_GetSearchPerformanceResponseDocumented' (tasks 2.1)"
+    notes: "discovery-seo-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/discovery_compat_test.go` 'TestDiscovery_GetSearchPerformanceResponseDocumented' (tasks 2.1)"
 
   - id: discovery.contract-lint-and-breaking-check-pass
     title: "Lint and breaking check pass"
@@ -9466,7 +9466,7 @@ features:
       - "Lint and breaking check pass (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: discovery.contract-copies-match-the-source
     title: "Copies match the source"
@@ -9511,7 +9511,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [discovery-seo-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check renumbering SearchHit.stock. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh check renumbering SearchHit.stock. Not producible end to end."
 
   - id: discovery.contract-consumer-protos-still-build
     title: "Consumer protos still build"
@@ -9541,7 +9541,7 @@ features:
       - "Deleted value present at 7 (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/listing/v1/followups_compat_test.go` 'TestFollowups_ListingStatusDeletedIsSeven' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/listing/v1/followups_compat_test.go` 'TestFollowups_ListingStatusDeletedIsSeven' (tasks 2.1)"
 
   - id: followups.contract-semantics-are-documented
     title: "Semantics are documented"
@@ -9556,7 +9556,7 @@ features:
       - "Semantics are documented (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/listing/v1/followups_compat_test.go` 'TestFollowups_DeletedStatusDocumented' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/listing/v1/followups_compat_test.go` 'TestFollowups_DeletedStatusDocumented' (tasks 2.1)"
 
   - id: followups.contract-old-consumer-meets-the-new-value
     title: "Old consumer meets the new value"
@@ -9571,7 +9571,7 @@ features:
       - "Old consumer meets the new value (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/listing/v1/followups_compat_test.go` 'TestFollowups_OldSchemaParsesDeleted' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/listing/v1/followups_compat_test.go` 'TestFollowups_OldSchemaParsesDeleted' (tasks 2.1)"
 
   - id: followups.contract-undefined-status-number-is-not-a-defined-value
     title: "Undefined status number is not a defined value"
@@ -9586,7 +9586,7 @@ features:
       - "Undefined status number is not a defined value (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/listing/v1/followups_compat_test.go` 'TestFollowups_NoUndefinedStatusNumbers' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/listing/v1/followups_compat_test.go` 'TestFollowups_NoUndefinedStatusNumbers' (tasks 2.1)"
 
   - id: followups.contract-values-0-to-6-keep-their-numbers
     title: "Values 0 to 6 keep their numbers"
@@ -9601,7 +9601,7 @@ features:
       - "Values 0 to 6 keep their numbers (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/listing/v1/followups_compat_test.go` 'TestFollowups_ExistingStatusValuesUnchanged' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/listing/v1/followups_compat_test.go` 'TestFollowups_ExistingStatusValuesUnchanged' (tasks 2.1)"
 
   - id: followups.contract-rpc-and-messages-present-at-the-specified-numbers
     title: "RPC and messages present at the specified numbers"
@@ -9616,7 +9616,7 @@ features:
       - "RPC and messages present at the specified numbers (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_GetListingStockShape' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_GetListingStockShape' (tasks 2.1)"
 
   - id: followups.contract-existing-search-surface-is-untouched
     title: "Existing search surface is untouched"
@@ -9631,7 +9631,7 @@ features:
       - "Existing search surface is untouched (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_ExistingSearchSurfaceUntouched' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_ExistingSearchSurfaceUntouched' (tasks 2.1)"
 
   - id: followups.contract-absent-stock-is-distinct-from-zero-stock
     title: "Absent stock is distinct from zero stock"
@@ -9646,7 +9646,7 @@ features:
       - "Absent stock is distinct from zero stock (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_StockPresenceRoundTrip' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_StockPresenceRoundTrip' (tasks 2.1)"
 
   - id: followups.contract-ten-id-request-round-trips-at-the-schema-level
     title: "Ten-id request round trips at the schema level"
@@ -9661,7 +9661,7 @@ features:
       - "Ten-id request round trips at the schema level (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_RequestRoundTrip' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_RequestRoundTrip' (tasks 2.1)"
 
   - id: followups.contract-id-bound-and-ordering-are-documented
     title: "Id bound and ordering are documented"
@@ -9676,7 +9676,7 @@ features:
       - "Id bound and ordering are documented (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_BoundAndOrderingDocumented' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_BoundAndOrderingDocumented' (tasks 2.1)"
 
   - id: followups.contract-stock-semantics-and-internal-use-are-documented
     title: "Stock semantics and internal use are documented"
@@ -9691,7 +9691,7 @@ features:
       - "Stock semantics and internal use are documented (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_StockSemanticsDocumented' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_StockSemanticsDocumented' (tasks 2.1)"
 
   - id: followups.contract-wire-compatible-both-ways
     title: "Wire compatible both ways"
@@ -9706,7 +9706,7 @@ features:
       - "Wire compatible both ways (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_WireCompatible' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_WireCompatible' (tasks 2.1)"
 
   - id: followups.contract-the-rpc-carries-no-personal-data
     title: "The RPC carries no personal data"
@@ -9721,7 +9721,7 @@ features:
       - "The RPC carries no personal data (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/search/v1/followups_compat_test.go` 'TestFollowups_NoPersonalFields' (tasks 2.1)"
+    notes: "discovery-followups-contract: pure contract, not producible end to end. Verified by: `contracts/platform/search/v1/followups_compat_test.go` 'TestFollowups_NoPersonalFields' (tasks 2.1)"
 
   - id: followups.contract-copies-match-the-source
     title: "Copies match the source"
@@ -9766,7 +9766,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks renumbering DELETED, listing_ids, ListingStock.listing_id, ListingStock.stock, listings. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks renumbering DELETED, listing_ids, ListingStock.listing_id, ListingStock.stock, listings. Not producible end to end."
 
   - id: followups.contract-consumer-protos-still-build
     title: "Consumer protos still build"
@@ -9796,7 +9796,7 @@ features:
       - "Lint and breaking check pass (unit-verified)"
     tags: [discovery-followups-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: monetization.contract-breakdown-fields-present-at-9-to-12
     title: "Breakdown fields present at 9 to 12"
@@ -9811,7 +9811,7 @@ features:
       - "Breakdown fields present at 9 to 12 (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/order/v1/monetization_compat_test.go` \"TestMonetization_OrderPaidBreakdownShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/order/v1/monetization_compat_test.go` \"TestMonetization_OrderPaidBreakdownShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-missing-breakdown-is-distinct-from-zero
     title: "Missing breakdown is distinct from zero"
@@ -9826,7 +9826,7 @@ features:
       - "Missing breakdown is distinct from zero (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/order/v1/monetization_compat_test.go` \"TestMonetization_BreakdownPresenceRoundTrip\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/order/v1/monetization_compat_test.go` \"TestMonetization_BreakdownPresenceRoundTrip\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-event-published-before-deploy-still-parses
     title: "Event published before deploy still parses"
@@ -9841,7 +9841,7 @@ features:
       - "Event published before deploy still parses (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/order/v1/monetization_compat_test.go` \"TestMonetization_OldOrderPaidParses\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/order/v1/monetization_compat_test.go` \"TestMonetization_OldOrderPaidParses\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-breakdown-semantics-are-documented
     title: "Breakdown semantics are documented"
@@ -9856,7 +9856,7 @@ features:
       - "Breakdown semantics are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/order/v1/monetization_compat_test.go` \"TestMonetization_BreakdownDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/order/v1/monetization_compat_test.go` \"TestMonetization_BreakdownDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-four-new-types-at-4-to-7
     title: "Four new types at 4 to 7"
@@ -9871,7 +9871,7 @@ features:
       - "Four new types at 4 to 7 (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_WalletTypesShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_WalletTypesShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-old-consumer-meets-a-new-type
     title: "Old consumer meets a new type"
@@ -9886,7 +9886,7 @@ features:
       - "Old consumer meets a new type (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_OldSchemaParsesNewType\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_OldSchemaParsesNewType\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-ad-spend-is-documented-as-reserved
     title: "AD_SPEND is documented as reserved"
@@ -9901,7 +9901,7 @@ features:
       - "AD_SPEND is documented as reserved (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_AdSpendDocumentedReserved\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_AdSpendDocumentedReserved\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-rpc-and-messages-present-at-the-specified-numbers
     title: "RPC and messages present at the specified numbers"
@@ -9916,7 +9916,7 @@ features:
       - "RPC and messages present at the specified numbers (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_GetOrderSettlementShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_GetOrderSettlementShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-net-formula-and-access-rule-are-documented
     title: "Net formula and access rule are documented"
@@ -9931,7 +9931,7 @@ features:
       - "Net formula and access rule are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_SettlementSemanticsDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_SettlementSemanticsDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-another-seller-and-an-unsettled-order-are-denied-as-not-found
     title: "Another seller and an unsettled order are denied as not found"
@@ -9946,7 +9946,7 @@ features:
       - "Another seller and an unsettled order are denied as not found (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_SettlementNotFoundDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_SettlementNotFoundDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-amount-fields-are-integer-vnd
     title: "Amount fields are integer VND"
@@ -9961,7 +9961,7 @@ features:
       - "Amount fields are integer VND (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_NoFloatMoney\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_NoFloatMoney\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-rpc-enum-and-messages-present-at-the-specified-numbers
     title: "RPC, enum and messages present at the specified numbers"
@@ -9976,7 +9976,7 @@ features:
       - "RPC, enum and messages present at the specified numbers (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-idempotency-and-error-rules-are-documented
     title: "Idempotency and error rules are documented"
@@ -9991,7 +9991,7 @@ features:
       - "Idempotency and error rules are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeSemanticsDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeSemanticsDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-the-rpc-is-documented-as-internal-and-ad-spend-as-reserved
     title: "The RPC is documented as internal and ad spend as reserved"
@@ -10006,7 +10006,7 @@ features:
       - "The RPC is documented as internal and ad spend as reserved (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeInternalOnlyDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeInternalOnlyDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-fee-charge-is-not-reachable-by-a-seller-through-the-edge
     title: "Fee charge is not reachable by a seller through the edge"
@@ -10021,7 +10021,7 @@ features:
       - "Fee charge is not reachable by a seller through the edge (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeNoUserScopeDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ChargeSellerFeeNoUserScopeDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-existing-payment-surface-is-untouched
     title: "Existing payment surface is untouched"
@@ -10036,7 +10036,7 @@ features:
       - "Existing payment surface is untouched (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ExistingPaymentSurfaceUntouched\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/payment/v1/monetization_compat_test.go` \"TestMonetization_ExistingPaymentSurfaceUntouched\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-term-and-period-fields-present-at-the-specified-numbers
     title: "Term and period fields present at the specified numbers"
@@ -10051,7 +10051,7 @@ features:
       - "Term and period fields present at the specified numbers (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_PlanTermShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_PlanTermShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-subscription-rpcs-present-with-empty-requests
     title: "Subscription RPCs present with empty requests"
@@ -10066,7 +10066,7 @@ features:
       - "Subscription RPCs present with empty requests (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SubscriptionRpcShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SubscriptionRpcShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-price-unit-and-cancel-semantics-are-documented
     title: "Price unit and cancel semantics are documented"
@@ -10081,7 +10081,7 @@ features:
       - "Price unit and cancel semantics are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SubscriptionSemanticsDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SubscriptionSemanticsDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-subscription-reads-take-no-seller-id
     title: "Subscription reads take no seller id"
@@ -10096,7 +10096,7 @@ features:
       - "Subscription reads take no seller id (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SubscriptionRequestsCarryNoSellerId\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SubscriptionRequestsCarryNoSellerId\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-status-and-counters-present-at-the-specified-numbers
     title: "Status and counters present at the specified numbers"
@@ -10111,7 +10111,7 @@ features:
       - "Status and counters present at the specified numbers (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_AdCampaignShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_AdCampaignShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-old-consumer-meets-the-new-status
     title: "Old consumer meets the new status"
@@ -10126,7 +10126,7 @@ features:
       - "Old consumer meets the new status (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_OldSchemaParsesPausedBudget\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_OldSchemaParsesPausedBudget\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-minimum-bid-and-budget-status-are-documented
     title: "Minimum bid and budget status are documented"
@@ -10141,7 +10141,7 @@ features:
       - "Minimum bid and budget status are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_AdCampaignSemanticsDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_AdCampaignSemanticsDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-request-and-response-fields-present-at-the-specified-numbers
     title: "Request and response fields present at the specified numbers"
@@ -10156,7 +10156,7 @@ features:
       - "Request and response fields present at the specified numbers (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SponsoredSlotsShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SponsoredSlotsShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-limit-bound-and-token-semantics-are-documented
     title: "Limit bound and token semantics are documented"
@@ -10171,7 +10171,7 @@ features:
       - "Limit bound and token semantics are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SlotBoundAndTokenDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_SlotBoundAndTokenDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-a-request-without-the-new-fields-still-parses
     title: "A request without the new fields still parses"
@@ -10186,7 +10186,7 @@ features:
       - "A request without the new fields still parses (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_OldSponsoredSlotsParse\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_OldSponsoredSlotsParse\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-the-slot-carries-no-buyer-identifier
     title: "The slot carries no buyer identifier"
@@ -10201,7 +10201,7 @@ features:
       - "The slot carries no buyer identifier (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_NoBuyerIdentifiers\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_NoBuyerIdentifiers\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-four-rpcs-and-their-messages-present-at-the-specified-numbers
     title: "Four RPCs and their messages present at the specified numbers"
@@ -10216,7 +10216,7 @@ features:
       - "Four RPCs and their messages present at the specified numbers (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_AdRpcsShape\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_AdRpcsShape\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-ownership-and-error-rules-are-documented
     title: "Ownership and error rules are documented"
@@ -10231,7 +10231,7 @@ features:
       - "Ownership and error rules are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_CampaignRulesDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_CampaignRulesDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-click-rules-are-documented
     title: "Click rules are documented"
@@ -10246,7 +10246,7 @@ features:
       - "Click rules are documented (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_ClickRulesDocumented\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_ClickRulesDocumented\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-existing-promotion-surface-is-untouched
     title: "Existing promotion surface is untouched"
@@ -10261,7 +10261,7 @@ features:
       - "Existing promotion surface is untouched (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_ExistingPromotionSurfaceUntouched\". monetization-contract: not producible end to end."
+    notes: "VERIFIED BY `contracts/platform/promotion/v1/monetization_compat_test.go` \"TestMonetization_ExistingPromotionSurfaceUntouched\". monetization-contract: not producible end to end."
 
   - id: monetization.contract-copies-match-the-source
     title: "Copies match the source"
@@ -10306,7 +10306,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks renumbering items_subtotal, COMMISSION, ChargeSellerFeeRequest.amount, term_days, impression_token, PAUSED_BUDGET. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks renumbering items_subtotal, COMMISSION, ChargeSellerFeeRequest.amount, term_days, impression_token, PAUSED_BUDGET. Not producible end to end."
 
   - id: monetization.contract-lint-and-breaking-check-pass
     title: "Lint and breaking check pass"
@@ -10321,7 +10321,7 @@ features:
       - "Lint and breaking check pass (unit-verified)"
     tags: [monetization-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: sellercentre.contract-seller-promotion-rpcs-exist
     title: "Seller centre contract: Seller promotion RPCs exist"
@@ -10336,7 +10336,7 @@ features:
       - "Seller centre contract: Seller promotion RPCs exist (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_SellerPromotionRPCsExist`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_SellerPromotionRPCsExist`."
 
   - id: sellercentre.contract-flashsalecampaign-carries-seller-id
     title: "Seller centre contract: FlashSaleCampaign carries seller_id"
@@ -10351,7 +10351,7 @@ features:
       - "Seller centre contract: FlashSaleCampaign carries seller_id (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_FlashSaleCampaignCarriesSellerID`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_FlashSaleCampaignCarriesSellerID`."
 
   - id: sellercentre.contract-seller-promotion-authz-and-preconditions-are-documented
     title: "Seller centre contract: Seller promotion authz and preconditions are documented"
@@ -10366,7 +10366,7 @@ features:
       - "Seller centre contract: Seller promotion authz and preconditions are documented (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_SellerPromotionAuthzAndPreconditionsDocumented`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_SellerPromotionAuthzAndPreconditionsDocumented`."
 
   - id: sellercentre.contract-missing-authz-note-is-caught
     title: "Seller centre contract: Missing authz note is caught"
@@ -10381,7 +10381,7 @@ features:
       - "Seller centre contract: Missing authz note is caught (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_MissingAuthzNoteIsCaught`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_MissingAuthzNoteIsCaught`."
 
   - id: sellercentre.contract-campaign-and-voucher-lists-round-trip
     title: "Seller centre contract: Campaign and voucher lists round-trip"
@@ -10396,7 +10396,7 @@ features:
       - "Seller centre contract: Campaign and voucher lists round-trip (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_CampaignAndVoucherListsRoundTrip`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_CampaignAndVoucherListsRoundTrip`."
 
   - id: sellercentre.contract-old-readers-skip-seller-id
     title: "Seller centre contract: Old readers skip seller_id"
@@ -10411,7 +10411,7 @@ features:
       - "Seller centre contract: Old readers skip seller_id (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_OldReadersSkipSellerID`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/promotion/v1/sellercentre_compat_test.go` `TestSellerCentre_OldReadersSkipSellerID`."
 
   - id: sellercentre.contract-addbundletocart-rpc-exists
     title: "Seller centre contract: AddBundleToCart RPC exists"
@@ -10426,7 +10426,7 @@ features:
       - "Seller centre contract: AddBundleToCart RPC exists (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_AddBundleToCartRPCExists`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_AddBundleToCartRPCExists`."
 
   - id: sellercentre.contract-bundle-fields-have-fixed-numbers
     title: "Seller centre contract: Bundle fields have fixed numbers"
@@ -10441,7 +10441,7 @@ features:
       - "Seller centre contract: Bundle fields have fixed numbers (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_BundleFieldsHaveFixedNumbers`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_BundleFieldsHaveFixedNumbers`."
 
   - id: sellercentre.contract-addbundletocart-failures-are-documented
     title: "Seller centre contract: AddBundleToCart failures are documented"
@@ -10456,7 +10456,7 @@ features:
       - "Seller centre contract: AddBundleToCart failures are documented (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_AddBundleToCartFailuresAreDocumented`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_AddBundleToCartFailuresAreDocumented`."
 
   - id: sellercentre.contract-bundle-fields-are-documented-server-owned
     title: "Seller centre contract: Bundle fields are documented server-owned"
@@ -10471,7 +10471,7 @@ features:
       - "Seller centre contract: Bundle fields are documented server-owned (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_BundleFieldsAreDocumentedServerOwned`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_BundleFieldsAreDocumentedServerOwned`."
 
   - id: sellercentre.contract-cart-with-bundle-lines-round-trips
     title: "Seller centre contract: Cart with bundle lines round-trips"
@@ -10486,7 +10486,7 @@ features:
       - "Seller centre contract: Cart with bundle lines round-trips (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_CartWithBundleLinesRoundTrips`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_CartWithBundleLinesRoundTrips`."
 
   - id: sellercentre.contract-old-readers-skip-bundle-fields
     title: "Seller centre contract: Old readers skip bundle fields"
@@ -10501,7 +10501,7 @@ features:
       - "Seller centre contract: Old readers skip bundle fields (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_OldReadersSkipBundleFields`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_OldReadersSkipBundleFields`."
 
   - id: sellercentre.contract-listsellerorders-fields-have-fixed-numbers
     title: "Seller centre contract: ListSellerOrders fields have fixed numbers"
@@ -10516,7 +10516,7 @@ features:
       - "Seller centre contract: ListSellerOrders fields have fixed numbers (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_ListSellerOrdersFieldsHaveFixedNumbers`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_ListSellerOrdersFieldsHaveFixedNumbers`."
 
   - id: sellercentre.contract-listsellerorders-semantics-are-documented
     title: "Seller centre contract: ListSellerOrders semantics are documented"
@@ -10531,7 +10531,7 @@ features:
       - "Seller centre contract: ListSellerOrders semantics are documented (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_ListSellerOrdersSemanticsAreDocumented`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_ListSellerOrdersSemanticsAreDocumented`."
 
   - id: sellercentre.contract-unpaged-request-keeps-the-old-wire-form
     title: "Seller centre contract: Unpaged request keeps the old wire form"
@@ -10546,7 +10546,7 @@ features:
       - "Seller centre contract: Unpaged request keeps the old wire form (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_UnpagedRequestKeepsTheOldWireForm`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_UnpagedRequestKeepsTheOldWireForm`."
 
   - id: sellercentre.contract-paged-response-round-trips
     title: "Seller centre contract: Paged response round-trips"
@@ -10561,7 +10561,7 @@ features:
       - "Seller centre contract: Paged response round-trips (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_PagedResponseRoundTrips`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/order/v1/sellercentre_compat_test.go` `TestSellerCentreContract_PagedResponseRoundTrips`."
 
   - id: sellercentre.contract-listmylistings-filter-fields-exist
     title: "Seller centre contract: ListMyListings filter fields exist"
@@ -10576,7 +10576,7 @@ features:
       - "Seller centre contract: ListMyListings filter fields exist (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_ListMyListingsFilterFieldsExist`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_ListMyListingsFilterFieldsExist`."
 
   - id: sellercentre.contract-listmylistings-filter-semantics-are-documented
     title: "Seller centre contract: ListMyListings filter semantics are documented"
@@ -10591,7 +10591,7 @@ features:
       - "Seller centre contract: ListMyListings filter semantics are documented (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_ListMyListingsFilterSemanticsAreDocumented`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_ListMyListingsFilterSemanticsAreDocumented`."
 
   - id: sellercentre.contract-empty-filter-request-keeps-the-old-wire-form
     title: "Seller centre contract: Empty filter request keeps the old wire form"
@@ -10606,7 +10606,7 @@ features:
       - "Seller centre contract: Empty filter request keeps the old wire form (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_EmptyFilterRequestKeepsTheOldWireForm`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_EmptyFilterRequestKeepsTheOldWireForm`."
 
   - id: sellercentre.contract-storefront-fields-are-unchanged
     title: "Seller centre contract: Storefront fields are unchanged"
@@ -10621,7 +10621,7 @@ features:
       - "Seller centre contract: Storefront fields are unchanged (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontFieldsAreUnchanged`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontFieldsAreUnchanged`."
 
   - id: sellercentre.contract-storefront-rules-are-documented
     title: "Seller centre contract: Storefront rules are documented"
@@ -10636,7 +10636,7 @@ features:
       - "Seller centre contract: Storefront rules are documented (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `platform-core/packages/proto/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontRulesAreDocumented`."
+    notes: "seller-centre-contract: pure contract, not producible end to end. VERIFIED BY `contracts/platform/listing/v1/sellercentre_compat_test.go` `TestSellerCentre_StorefrontRulesAreDocumented`."
 
   - id: sellercentre.contract-change-is-backward-compatible
     title: "Seller centre contract: Change is backward compatible"
@@ -10651,7 +10651,7 @@ features:
       - "Seller centre contract: Change is backward compatible (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks buf lint and buf breaking vs $BASE_REF. Not producible end to end."
 
   - id: sellercentre.contract-wire-breaking-edit-is-rejected
     title: "Seller centre contract: Wire-breaking edit is rejected"
@@ -10666,7 +10666,7 @@ features:
       - "Seller centre contract: Wire-breaking edit is rejected (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh checks renumbering FlashSaleCampaign.seller_id, ListMyListingsRequest.statuses, ListMyListingsRequest.query. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh checks renumbering FlashSaleCampaign.seller_id, ListMyListingsRequest.statuses, ListMyListingsRequest.query. Not producible end to end."
 
   - id: sellercentre.contract-new-contract-in-every-generated-language
     title: "Seller centre contract: New contract in every generated language"
@@ -10681,7 +10681,7 @@ features:
       - "Seller centre contract: New contract in every generated language (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check fe-platform contract. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh check fe-platform contract. Not producible end to end."
 
   - id: sellercentre.contract-copies-match-the-source
     title: "Seller centre contract: Copies match the source"
@@ -11416,7 +11416,7 @@ features:
       - "Exposure value present at 22 (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExposureEventTypeIsTwentyTwo' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExposureEventTypeIsTwentyTwo' (tasks 2.1)"
 
   - id: aidata.contract-existing-event-types-keep-their-numbers
     title: "Existing event types keep their numbers"
@@ -11431,7 +11431,7 @@ features:
       - "Existing event types keep their numbers (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExistingEventTypesUnchanged' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExistingEventTypesUnchanged' (tasks 2.1)"
 
   - id: aidata.contract-exposure-properties-are-documented-as-allowlisted
     title: "Exposure properties are documented as allowlisted"
@@ -11446,7 +11446,7 @@ features:
       - "Exposure properties are documented as allowlisted (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExposureDocumented' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExposureDocumented' (tasks 2.1)"
 
   - id: aidata.contract-old-consumer-meets-the-new-event-type
     title: "Old consumer meets the new event type"
@@ -11461,7 +11461,7 @@ features:
       - "Old consumer meets the new event type (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_OldSchemaParsesExposure' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_OldSchemaParsesExposure' (tasks 2.1)"
 
   - id: aidata.contract-undefined-event-number-is-not-a-defined-value
     title: "Undefined event number is not a defined value"
@@ -11476,7 +11476,7 @@ features:
       - "Undefined event number is not a defined value (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_NoUndefinedEventNumbers' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_NoUndefinedEventNumbers' (tasks 2.1)"
 
   - id: aidata.contract-generated-at-present-at-8
     title: "generated_at present at 8"
@@ -11491,7 +11491,7 @@ features:
       - "generated_at present at 8 (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ForecastGeneratedAtShape' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ForecastGeneratedAtShape' (tasks 2.1)"
 
   - id: aidata.contract-unset-run-time-on-a-cold-start-is-distinct-from-a-set-one
     title: "Unset run time on a cold start is distinct from a set one"
@@ -11506,7 +11506,7 @@ features:
       - "Unset run time on a cold start is distinct from a set one (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_GeneratedAtPresenceRoundTrip' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_GeneratedAtPresenceRoundTrip' (tasks 2.1)"
 
   - id: aidata.contract-cold-start-semantics-are-documented
     title: "Cold-start semantics are documented"
@@ -11521,7 +11521,7 @@ features:
       - "Cold-start semantics are documented (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_GeneratedAtDocumented' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_GeneratedAtDocumented' (tasks 2.1)"
 
   - id: aidata.contract-forecast-fields-1-to-7-are-not-renumbered
     title: "Forecast fields 1 to 7 are not renumbered"
@@ -11536,7 +11536,7 @@ features:
       - "Forecast fields 1 to 7 are not renumbered (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ForecastExistingFieldsUnchanged' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ForecastExistingFieldsUnchanged' (tasks 2.1)"
 
   - id: aidata.contract-three-rpcs-present-with-their-message-types
     title: "Three RPCs present with their message types"
@@ -11551,7 +11551,7 @@ features:
       - "Three RPCs present with their message types (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportRpcsShape' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportRpcsShape' (tasks 2.1)"
 
   - id: aidata.contract-message-fields-sit-at-the-specified-numbers
     title: "Message fields sit at the specified numbers"
@@ -11566,7 +11566,7 @@ features:
       - "Message fields sit at the specified numbers (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportMessagesShape' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportMessagesShape' (tasks 2.1)"
 
   - id: aidata.contract-existing-query-surface-is-untouched
     title: "Existing query surface is untouched"
@@ -11581,7 +11581,7 @@ features:
       - "Existing query surface is untouched (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExistingQuerySurfaceUntouched' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ExistingQuerySurfaceUntouched' (tasks 2.1)"
 
   - id: aidata.contract-admin-only-and-aggregate-only-are-documented
     title: "Admin-only and aggregate-only are documented"
@@ -11596,7 +11596,7 @@ features:
       - "Admin-only and aggregate-only are documented (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportRpcsDocumentedAdminOnly' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportRpcsDocumentedAdminOnly' (tasks 2.1)"
 
   - id: aidata.contract-window-and-interval-semantics-are-documented
     title: "Window and interval semantics are documented"
@@ -11611,7 +11611,7 @@ features:
       - "Window and interval semantics are documented (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportSemanticsDocumented' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportSemanticsDocumented' (tasks 2.1)"
 
   - id: aidata.contract-empty-report-is-a-valid-response
     title: "Empty report is a valid response"
@@ -11626,7 +11626,7 @@ features:
       - "Empty report is a valid response (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_EmptyReportsRoundTrip' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_EmptyReportsRoundTrip' (tasks 2.1)"
 
   - id: aidata.contract-wire-compatible-both-ways
     title: "Wire compatible both ways"
@@ -11641,7 +11641,7 @@ features:
       - "Wire compatible both ways (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_WireCompatible' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_WireCompatible' (tasks 2.1)"
 
   - id: aidata.contract-the-report-messages-carry-no-personal-data
     title: "The report messages carry no personal data"
@@ -11656,7 +11656,7 @@ features:
       - "The report messages carry no personal data (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportsCarryNoPersonalData' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/analytics/v1/aidata_compat_test.go` 'TestAiData_ReportsCarryNoPersonalData' (tasks 2.1)"
 
   - id: aidata.contract-provenance-fields-present-at-the-specified-numbers
     title: "Provenance fields present at the specified numbers"
@@ -11671,7 +11671,7 @@ features:
       - "Provenance fields present at the specified numbers (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/ai/v1/aidata_compat_test.go` 'TestAiData_ProvenanceFieldsShape' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/ai/v1/aidata_compat_test.go` 'TestAiData_ProvenanceFieldsShape' (tasks 2.1)"
 
   - id: aidata.contract-existing-ai-surface-is-untouched
     title: "Existing AI surface is untouched"
@@ -11686,7 +11686,7 @@ features:
       - "Existing AI surface is untouched (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/ai/v1/aidata_compat_test.go` 'TestAiData_ExistingAiSurfaceUntouched' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/ai/v1/aidata_compat_test.go` 'TestAiData_ExistingAiSurfaceUntouched' (tasks 2.1)"
 
   - id: aidata.contract-provenance-format-is-documented
     title: "Provenance format is documented"
@@ -11701,7 +11701,7 @@ features:
       - "Provenance format is documented (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/ai/v1/aidata_compat_test.go` 'TestAiData_ProvenanceDocumented' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/ai/v1/aidata_compat_test.go` 'TestAiData_ProvenanceDocumented' (tasks 2.1)"
 
   - id: aidata.contract-old-client-reads-a-new-response
     title: "Old client reads a new response"
@@ -11716,7 +11716,7 @@ features:
       - "Old client reads a new response (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/ai/v1/aidata_compat_test.go` 'TestAiData_WireCompatible' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/ai/v1/aidata_compat_test.go` 'TestAiData_WireCompatible' (tasks 2.1)"
 
   - id: aidata.contract-unset-provenance-is-an-empty-string-never-a-placeholder
     title: "Unset provenance is an empty string, never a placeholder"
@@ -11731,7 +11731,7 @@ features:
       - "Unset provenance is an empty string, never a placeholder (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `platform-core/packages/proto/platform/ai/v1/aidata_compat_test.go` 'TestAiData_UnsetProvenanceIsEmpty' (tasks 2.1)"
+    notes: "docs-ai-data-contract: pure contract, not producible end to end. Verified by: `contracts/platform/ai/v1/aidata_compat_test.go` 'TestAiData_UnsetProvenanceIsEmpty' (tasks 2.1)"
 
   - id: aidata.contract-copies-match-the-source
     title: "Copies match the source"
@@ -11776,7 +11776,7 @@ features:
       - "Renumbering is rejected (unit-verified)"
     tags: [docs-ai-data-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/wire_gates_test.sh check renumbering GetDemandForecastResponse.generated_at. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh check renumbering GetDemandForecastResponse.generated_at. Not producible end to end."
 
   - id: aidata.contract-consumer-protos-still-build-and-lint
     title: "Consumer protos still build and lint"
@@ -11806,7 +11806,7 @@ features:
       - "The package builds and is backward compatible (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestEvalContractShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestEvalContractShape in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-a-breaking-edit-is-rejected
     title: "A breaking edit is rejected"
@@ -11821,7 +11821,7 @@ features:
       - "A breaking edit is rejected (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestBreakingGateRejectsRenumber in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestBreakingGateRejectsRenumber in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-blindtask-has-only-the-allowed-fields
     title: "BlindTask has only the allowed fields"
@@ -11836,7 +11836,7 @@ features:
       - "BlindTask has only the allowed fields (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestBlindTaskFields in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestBlindTaskFields in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-card-has-only-the-display-fields
     title: "Card has only the display fields"
@@ -11851,7 +11851,7 @@ features:
       - "Card has only the display fields (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCardShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCardShape in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-blindtask-and-reviewitem-use-the-same-card
     title: "BlindTask and ReviewItem use the same Card"
@@ -11866,7 +11866,7 @@ features:
       - "BlindTask and ReviewItem use the same Card (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCardUsedByBlindTaskAndReviewItem in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCardUsedByBlindTaskAndReviewItem in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-nexttaskresponse-shape
     title: "NextTaskResponse shape"
@@ -11881,7 +11881,7 @@ features:
       - "NextTaskResponse shape (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestNextTaskResponseShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestNextTaskResponseShape in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-no-forbidden-field-name-reaches-a-labeller-facing-message
     title: "No forbidden field name reaches a labeller-facing message"
@@ -11896,7 +11896,7 @@ features:
       - "No forbidden field name reaches a labeller-facing message (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestLabelerFacingMessagesAreBlind in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestLabelerFacingMessagesAreBlind in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-verdict-enum-values
     title: "Verdict enum values"
@@ -11911,7 +11911,7 @@ features:
       - "Verdict enum values (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestVerdictEnum in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestVerdictEnum in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-submitlabelrequest-shape-and-limits
     title: "SubmitLabelRequest shape and limits"
@@ -11926,7 +11926,7 @@ features:
       - "SubmitLabelRequest shape and limits (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestSubmitLabelRequestShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestSubmitLabelRequestShape in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-verdict-has-no-value-beyond-pass-and-fail
     title: "Verdict has no value beyond pass and fail"
@@ -11941,7 +11941,7 @@ features:
       - "Verdict has no value beyond pass and fail (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestVerdictEnumHasNoExtraValues in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestVerdictEnumHasNoExtraValues in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-createbatchrequest-shape
     title: "CreateBatchRequest shape"
@@ -11956,7 +11956,7 @@ features:
       - "CreateBatchRequest shape (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCreateBatchRequestShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCreateBatchRequestShape in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-batch-limits-are-documented
     title: "Batch limits are documented"
@@ -11971,7 +11971,7 @@ features:
       - "Batch limits are documented (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCreateBatchLimitsDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCreateBatchLimitsDocumented in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-createbatchresponse-and-getbatchreport-shapes
     title: "CreateBatchResponse and GetBatchReport shapes"
@@ -11986,7 +11986,7 @@ features:
       - "CreateBatchResponse and GetBatchReport shapes (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestBatchReportShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestBatchReportShapes in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-listlabelerstats-shape-exposes-a-pseudonym-only
     title: "ListLabelerStats shape exposes a pseudonym only"
@@ -12001,7 +12001,7 @@ features:
       - "ListLabelerStats shape exposes a pseudonym only (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestLabelerStatsShapeIsPseudonymous in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestLabelerStatsShapeIsPseudonymous in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-getjudgeagreement-shape
     title: "GetJudgeAgreement shape"
@@ -12016,7 +12016,7 @@ features:
       - "GetJudgeAgreement shape (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestJudgeAgreementShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestJudgeAgreementShape in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-a-list-or-report-request-with-a-page-size-over-100-is-documented-as-invalid
     title: "A list or report request with a page size over 100 is documented as invalid"
@@ -12031,7 +12031,7 @@ features:
       - "A list or report request with a page size over 100 is documented as invalid (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestPageSizeBoundDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestPageSizeBoundDocumented in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-report-rpcs-document-the-admin-scope
     title: "Report RPCs document the admin scope"
@@ -12046,7 +12046,7 @@ features:
       - "Report RPCs document the admin scope (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestReportRpcsDocumentAdminScope in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestReportRpcsDocumentAdminScope in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-recordevalrunrequest-shape
     title: "RecordEvalRunRequest shape"
@@ -12061,7 +12061,7 @@ features:
       - "RecordEvalRunRequest shape (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestRecordEvalRunShape in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestRecordEvalRunShape in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-feedback-message-shapes
     title: "Feedback message shapes"
@@ -12076,7 +12076,7 @@ features:
       - "Feedback message shapes (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestFeedbackShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestFeedbackShapes in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-limits-documented
     title: "Limits documented"
@@ -12091,7 +12091,7 @@ features:
       - "Limits documented (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestPagingAndSizeLimitsDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestPagingAndSizeLimitsDocumented in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-a-feedback-request-carries-no-user-identity
     title: "A feedback request carries no user identity"
@@ -12106,7 +12106,7 @@ features:
       - "A feedback request carries no user identity (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestFeedbackRequestHasNoUserId in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestFeedbackRequestHasNoUserId in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-review-item-shapes
     title: "Review item shapes"
@@ -12121,7 +12121,7 @@ features:
       - "Review item shapes (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestReviewItemShapes in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestReviewItemShapes in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-reviewitem-hides-guard-information
     title: "ReviewItem hides guard information"
@@ -12136,7 +12136,7 @@ features:
       - "ReviewItem hides guard information (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestReviewItemIsBlind in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestReviewItemIsBlind in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-resolve-rules-are-documented
     title: "Resolve rules are documented"
@@ -12151,7 +12151,7 @@ features:
       - "Resolve rules are documented (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestResolveRulesDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestResolveRulesDocumented in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-scopes-appear-in-the-descriptors
     title: "Scopes appear in the descriptors"
@@ -12166,7 +12166,7 @@ features:
       - "Scopes appear in the descriptors (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestScopesDocumented in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestScopesDocumented in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-a-scope-is-not-granted-to-a-role-where-documented-otherwise
     title: "A scope is not granted to a role where documented otherwise"
@@ -12181,7 +12181,7 @@ features:
       - "A scope is not granted to a role where documented otherwise (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestEvalRunScopeNotRoleGranted in platform-core/packages/proto/platform/eval/v1/eval_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestEvalRunScopeNotRoleGranted in contracts/platform/eval/v1/eval_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-createlabeler-shape
     title: "CreateLabeler shape"
@@ -12196,7 +12196,7 @@ features:
       - "CreateLabeler shape (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCreateLabelerShape in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCreateLabelerShape in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-createlabeler-documentation
     title: "CreateLabeler documentation"
@@ -12211,7 +12211,7 @@ features:
       - "CreateLabeler documentation (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCreateLabelerDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCreateLabelerDocumented in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-audit-catalogue-gains-labeler-create
     title: "Audit catalogue gains labeler.create"
@@ -12226,7 +12226,7 @@ features:
       - "Audit catalogue gains labeler.create (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestAuditCatalogueHasLabelerCreate in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestAuditCatalogueHasLabelerCreate in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-createlabelerrequest-has-no-password-field
     title: "CreateLabelerRequest has no password field"
@@ -12241,7 +12241,7 @@ features:
       - "CreateLabelerRequest has no password field (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCreateLabelerRequestHasNoPassword in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCreateLabelerRequestHasNoPassword in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-authresult-carries-must-change-password
     title: "AuthResult carries must_change_password"
@@ -12256,7 +12256,7 @@ features:
       - "AuthResult carries must_change_password (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestAuthResultMustChangePassword in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestAuthResultMustChangePassword in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-createlabeler-documents-admin-only-scope
     title: "CreateLabeler documents admin-only scope"
@@ -12271,7 +12271,7 @@ features:
       - "CreateLabeler documents admin-only scope (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestCreateLabelerScopeDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestCreateLabelerScopeDocumented in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-getuserconsent-shape
     title: "GetUserConsent shape"
@@ -12286,7 +12286,7 @@ features:
       - "GetUserConsent shape (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestConsentLookupShape in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestConsentLookupShape in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-unspecified-purpose-is-documented-as-invalid
     title: "Unspecified purpose is documented as invalid"
@@ -12301,7 +12301,7 @@ features:
       - "Unspecified purpose is documented as invalid (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestConsentLookupUnspecifiedDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestConsentLookupUnspecifiedDocumented in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-consent-scope-documented
     title: "Consent scope documented"
@@ -12316,7 +12316,7 @@ features:
       - "Consent scope documented (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestConsentLookupScopeDocumented in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestConsentLookupScopeDocumented in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-identity-and-audit-protos-pass-the-gates
     title: "Identity and audit protos pass the gates"
@@ -12331,7 +12331,7 @@ features:
       - "Identity and audit protos pass the gates (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestIdentityAdditionsAreAdditive in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestIdentityAdditionsAreAdditive in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-contract.unit-a-breaking-identity-edit-is-rejected
     title: "A breaking identity edit is rejected"
@@ -12346,7 +12346,7 @@ features:
       - "A breaking identity edit is rejected (unit-verified)"
     tags: [eval-contract, unit]
     status: not-testable
-    notes: "eval-contract: unit-verified: TestIdentityBreakingEditRejected in platform-core/packages/proto/platform/identity/v1/identity_contract_test.go. Not producible end to end."
+    notes: "eval-contract: unit-verified: TestIdentityBreakingEditRejected in contracts/platform/identity/v1/identity_contract_test.go. Not producible end to end."
 
   - id: eval-dashboards.a-fresh-stack-loads-every-dashboard
     title: "A fresh stack loads every dashboard"
@@ -13341,7 +13341,7 @@ features:
       - "Consumer code is generated from the source and builds (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check consumers-build. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check consumers-build. Repository rule, not producible end to end."
 
   - id: protosource.team-ai
     title: "team-ai generates from the source"
@@ -13386,7 +13386,7 @@ features:
       - "A promotion consumer without the generated RPCs is rejected (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check promotion-builds missing symbol rejected. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check promotion-builds missing symbol rejected. Repository rule, not producible end to end."
 
   - id: protosource.identity-missing
     title: "An identity consumer without the generated RPCs is rejected"
@@ -13401,7 +13401,7 @@ features:
       - "An identity consumer without the generated RPCs is rejected (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check identity-builds missing symbol rejected. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check identity-builds missing symbol rejected. Repository rule, not producible end to end."
 
   - id: protosource.reviewhidden-missing
     title: "Hardening contract: A consumer without the generated ReviewHidden is rejected"
@@ -13416,7 +13416,7 @@ features:
       - "Hardening contract: A consumer without the generated ReviewHidden is rejected (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY platform-core/packages/proto/consumer_codegen_test.sh check reviewhidden-builds missing symbol rejected. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check reviewhidden-builds missing symbol rejected. Repository rule, not producible end to end."
 
   - id: protosource.team-ai-missing
     title: "team-ai codegen without the contract fails"
@@ -13907,7 +13907,7 @@ features:
     services: [platform-core]
     acceptance:
       - "When `packages/go/buf.gen.yaml` and the tracked files of `packages/go/gen` are read"
-      - "Then the only input is `platform-core/packages/proto`, the import prefix is `github.com/buidangphuc/agora/packages/go/gen`, and no generated file is tracked"
+      - "Then the only input is `contracts`, the import prefix is `github.com/buidangphuc/agora/packages/go/gen`, and no generated file is tracked"
     tags: [go-module, unit]
     status: not-testable
     tests:

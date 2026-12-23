@@ -71,7 +71,7 @@ npm run dev          # http://localhost:3001
 
 | Command | Does |
 |---|---|
-| `npm run proto` | Generates the client of all frontends from `platform-core/packages/proto` into `fe-platform/packages/contract/src/generated/` |
+| `npm run proto` | Generates the client of all frontends from `contracts` into `fe-platform/packages/contract/src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server on 3001 / production build / serve on 3001 |
 | `npm test` | `vitest run` |
 | `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `vitest run` |

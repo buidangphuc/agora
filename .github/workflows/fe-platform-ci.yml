@@ -3,9 +3,9 @@ name: fe-platform-ci
 on:
   push:
     branches: [main]
-    paths: ["fe-platform/**", "package.json", "package-lock.json", "team-frontend*/package.json", "team-frontend*/tailwind.config.ts", "team-frontend*/next.config.mjs", "platform-core/packages/proto/**", ".github/workflows/fe-platform-ci.yml"]
+    paths: ["fe-platform/**", "package.json", "package-lock.json", "team-frontend*/package.json", "team-frontend*/tailwind.config.ts", "team-frontend*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
   pull_request:
-    paths: ["fe-platform/**", "package.json", "package-lock.json", "team-frontend*/package.json", "team-frontend*/tailwind.config.ts", "team-frontend*/next.config.mjs", "platform-core/packages/proto/**", ".github/workflows/fe-platform-ci.yml"]
+    paths: ["fe-platform/**", "package.json", "package-lock.json", "team-frontend*/package.json", "team-frontend*/tailwind.config.ts", "team-frontend*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
   workflow_dispatch:
 
 permissions:

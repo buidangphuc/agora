@@ -12,7 +12,7 @@ The buyer, seller and admin apps each generated the same Connect client and held
 
 ## Decision
 
-- `@fe-platform/contract` SHALL hold the only generated TypeScript client, for every proto package a frontend uses (`@fe-platform/contract/platform/<domain>/v1/<domain>_pb` and `_connect`). It is generated from `platform-core/packages/proto` into the gitignored `src/generated`; the apps have no `buf.gen.yaml` and their `npm run proto` runs the one of this package.
+- `@fe-platform/contract` SHALL hold the only generated TypeScript client, for every proto package a frontend uses (`@fe-platform/contract/platform/<domain>/v1/<domain>_pb` and `_connect`). It is generated from `contracts` into the gitignored `src/generated`; the apps have no `buf.gen.yaml` and their `npm run proto` runs the one of this package.
 - It also holds `createClients(services, transport)`, `ApiError` and the `ErrorInfo` reason readers, `ActionResult`, Vietnam-time formatting, and the view types and mappers that at least two apps share (`@fe-platform/contract/views/*`).
 - The contract package SHALL run outside a browser, Next and Node, so that a mobile app can use it: it imports only `@bufbuild/protobuf`, `@connectrpc/connect` and its own files, and the caller passes in the transport and the media URL resolver.
 - `@fe-platform/gateway-server` SHALL hold the server-only helpers: bearer and client IP forwarding, the transport, refresh, revoke, the session token reader, gateway config and the request cache. The app passes in what differs, such as the cookie name.
@@ -42,7 +42,7 @@ The buyer, seller and admin apps each generated the same Connect client and held
 - `packages/contract/src/date-time-usage.test.ts`: only `date-time.ts` formats a date.
 - `packages/gateway-server/src/transport.test.ts`: the anonymous fallback, its place in the interceptor chain and the timeout, against a local HTTP server.
 - `scripts/proto-check.mjs`: the local generated code is current.
-- `platform-core/packages/proto/consumer_codegen_test.sh`: generates once and type-checks the package and the three apps.
+- `contracts/consumer_codegen_test.sh`: generates once and type-checks the package and the three apps.
 - `scripts/asdlc/tests/test_agora_env.py` and `test_red_first.sh` case (s): the tools generate in this package.
 
 ## Consequences

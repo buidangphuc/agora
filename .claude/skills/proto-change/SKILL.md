@@ -1,6 +1,6 @@
 ---
 name: proto-change
-description: Make a change to the gRPC/proto contract the right way — edit it once in platform-core/packages/proto, lint + breaking-check, regenerate, then regenerate in every consuming team-* service. Use whenever an RPC or message needs to be added or changed. Enforces AGENTS.md rule #4 (contract is the single source of truth; never fork it, never hand-edit generated code).
+description: Make a change to the gRPC/proto contract the right way — edit it once in contracts, lint + breaking-check, regenerate, then regenerate in every consuming team-* service. Use whenever an RPC or message needs to be added or changed. Enforces AGENTS.md rule #4 (contract is the single source of truth; never fork it, never hand-edit generated code).
 disable-model-invocation: true
 ---
 
@@ -11,7 +11,7 @@ consumer regenerates. Read `AGENTS.md` §3 rule #4 first. Never hand-edit genera
 code and never fork/duplicate a message into a service to "fix it locally".
 
 ## 0. Scope the change
-- Which package? `platform-core/packages/proto/platform/<domain>/v1/`.
+- Which package? `contracts/platform/<domain>/v1/`.
 - Is it **breaking** (removed/renumbered field, changed type, removed RPC)? Breaking
   changes hit every consumer and need a coordinated rollout — call it out explicitly.
 - Which services **consume** this message/RPC? Grep the workspace:
@@ -21,9 +21,9 @@ code and never fork/duplicate a message into a service to "fix it locally".
 ## Steps → verify
 
 1. **Edit the source of truth only.** Change the `.proto` under
-   `platform-core/packages/proto/platform/<domain>/v1/`. Add new fields with **new
+   `contracts/platform/<domain>/v1/`. Add new fields with **new
    field numbers** (never reuse/renumber). Keep it additive when you can.
-   → verify: the edit is under `platform-core/packages/proto`, nowhere else.
+   → verify: the edit is under `contracts`, nowhere else.
 
 2. **Lint + breaking-check + generate in platform-core.**
    ```bash
@@ -34,7 +34,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
    → verify: lint passes; if `buf breaking` flags something, either make it additive
    or confirm the coordinated breaking rollout with the user.
 
-3. **Regenerate in each consuming unit.** Every consumer reads `platform-core/packages/proto` in place (ADR-0021);
+3. **Regenerate in each consuming unit.** Every consumer reads `contracts` in place (ADR-0021);
    there are no copies to update. For every consumer found in step 0:
    ```bash
    make proto UNIT=contexts/audit/audit   # the one shared Go package, packages/go/gen, for every unit of the root module
@@ -43,7 +43,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
    A unit that starts to use a package needs it, and the packages it imports, under `paths` in its `buf.gen.yaml`
    (and `buf.gen.local.yaml`); for an app that is `fe-platform/packages/contract/buf.gen.yaml`.
    → verify: `platform-e2e/.venv/bin/python scripts/repo_doctor.py` reports no second `.proto` copy;
-   `platform-core/packages/proto/consumer_codegen_test.sh` builds every consumer.
+   `contracts/consumer_codegen_test.sh` builds every consumer.
 
 4. **Update call sites.** Adjust handlers/clients that use the new/changed field or
    RPC. New RPCs that expose or mutate protected data need a `RequireScopes` gate in

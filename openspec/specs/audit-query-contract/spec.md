@@ -12,7 +12,7 @@ Proto contract and workspace rules for querying the audit log by target, action 
 #### Scenario: New filter fields exist with fixed numbers
 - **WHEN** the compiled `QueryAuditLogRequest` descriptor is inspected
 - **THEN** `target_id` is field 4 and `action` is field 5 (both string, proto3 optional), `created_after` is field 6 and `created_before` is field 7 (both `google.protobuf.Timestamp`), and `actor_id = 1`, `target_type = 2`, `page = 3` keep their names and types
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.1)
 
 #### Scenario: Filters in every generated language
 - **WHEN** `buf generate` runs on the proto

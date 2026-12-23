@@ -1,4 +1,4 @@
-PROTO_DIR := platform-core/packages/proto
+PROTO_DIR := contracts
 GO_SHARED := packages/go
 LINT_CONFIG := $(CURDIR)/packages/go/.golangci.yml
 PYTHON ?= python3

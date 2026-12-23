@@ -308,10 +308,8 @@ units:
     risk: []
     calls: {}
     specs: []
-  platform-core:
-    path: platform-core
-    target_path: contracts
-    target_id: contracts
+  contracts:
+    path: contracts
     kind: contract
     cluster: none
     risk: []
@@ -348,8 +346,7 @@ units:
     specs: []
 shared:
   proto:
-    path: platform-core/packages/proto
-    target_path: contracts
+    path: contracts
     risk: [proto]
   go-sdk:
     path: packages/go

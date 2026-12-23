@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-PROTO_ROOT = Path(__file__).resolve().parents[4] / "platform-core" / "packages" / "proto"
+PROTO_ROOT = Path(__file__).resolve().parents[4] / "contracts"
 PROTO_FILE = "platform/eval/v1/eval.proto"
 LABELING = "platform.eval.v1.LabelingService"
 ADMIN = "platform.eval.v1.EvalAdminService"

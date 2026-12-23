@@ -30,7 +30,7 @@ Tài liệu hướng dẫn quy chuẩn quản lý vòng đời và tiến hóa h
 Khi có yêu cầu tái cấu trúc lớn không thể duy trì tương thích trong `v1`, ta áp dụng chiến lược **Song Hành Đa Phiên Bản (Dual-Stack Versioning)**:
 
 ```
-platform-core/packages/proto/platform/listing/
+contracts/platform/listing/
 ├── v1/
 │   └── listing.proto   # package platform.listing.v1; (Đang phục vụ clients cũ)
 └── v2/
@@ -71,7 +71,7 @@ listingv2.RegisterListingServiceServer(grpcServer, v2Handler)
 
 ## 🛠️ 3. SINH LẠI MÃ SAU KHI ĐỔI PROTO
 
-Contract chỉ có một nguồn: `platform-core/packages/proto` (ADR-0021). Không copy file `.proto` sang service khác.
+Contract chỉ có một nguồn: `contracts` (ADR-0021). Không copy file `.proto` sang service khác.
 1. `make contract-check`: `buf lint` và `buf breaking`.
 2. Ở mỗi consumer dùng package vừa đổi: `buf generate` (`npm run proto` ở một app bất kỳ cho cả ba frontend, `make proto` với `team-ai`).
-3. `platform-core/packages/proto/consumer_codegen_test.sh` sinh mã và build mọi consumer.
+3. `contracts/consumer_codegen_test.sh` sinh mã và build mọi consumer.

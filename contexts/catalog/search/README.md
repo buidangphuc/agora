@@ -18,7 +18,7 @@ The gateway reaches it through `UPSTREAM_SEARCH_ADDR=team-search-svc:50052`; tea
 
 ## Contract
 
-Source: `platform-core/packages/proto/platform/search/v1/search.proto`. Authorization is read from the
+Source: `contracts/platform/search/v1/search.proto`. Authorization is read from the
 gateway-forwarded `x-principal-id` / `x-principal-type` / `x-principal-scopes` metadata
 (ADR-0003); this service does not verify JWTs. A missing principal gives `Unauthenticated`, a
 missing scope gives `PermissionDenied`.
@@ -266,7 +266,7 @@ Docker build uses `golang:1.26`.
 ## Gotchas
 
 - `generated/` is gitignored; run `make proto UNIT=contexts/catalog/search` before building or testing, or the packages do not compile.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `team-search-indexer` service must receive `DATABASE_URL`.
 - The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.

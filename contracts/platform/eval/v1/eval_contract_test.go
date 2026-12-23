@@ -21,7 +21,7 @@ import (
 const (
 	evalProto = "platform/eval/v1/eval.proto"
 	evalPkg   = "platform.eval.v1"
-	protoRel  = "platform-core/packages/proto"
+	protoRel  = "contracts"
 	card      = "repeated message:platform.eval.v1.Card"
 )
 

@@ -13,7 +13,7 @@ Layout: `cmd/server` (config load, `migrate up` subcommand) -> `internal/app` (w
 
 ## Contract
 
-Served: `platform.verification.v1.VerificationService` (contract in `platform-core/packages/proto/platform/verification/v1/`).
+Served: `platform.verification.v1.VerificationService` (contract in `contracts/platform/verification/v1/`).
 Identity comes from gateway-forwarded metadata (`x-principal-id`, `x-principal-type`,
 `x-principal-scopes`, ADR-0003); the service does no JWT handling. The caller is
 `team-gateway` (`UPSTREAM_VERIFICATION_ADDR`, default `team-verification-svc:50064`).
@@ -144,7 +144,7 @@ Lint config comes from the go-sdk `.golangci.yml`.
 
 - `generated/` is gitignored. Run `make proto UNIT=contexts/identity/verification` after cloning and after any proto change.
   `buf.gen.yaml` uses remote buf.build plugins, so it needs network access.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - Without gateway-forwarded principal metadata every RPC returns `Unauthenticated`.
 

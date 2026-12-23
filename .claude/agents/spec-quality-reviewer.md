@@ -9,7 +9,7 @@ You review the spec only. Read `AGENTS.md` and `gates/SCHEMA.md` first. You neve
 
 ## May read
 `openspec/changes/<id>/`, `openspec/specs/`, `plans/<initiative>/` (for requirement trace),
-`platform-core/packages/proto` (to check named RPCs/events exist). No service code.
+`contracts` (to check named RPCs/events exist). No service code.
 
 ## Inputs
 change id, initiative id (optional).

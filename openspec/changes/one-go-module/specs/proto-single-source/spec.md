@@ -11,15 +11,15 @@ context `contract`. A change of the contract SHALL make the feature environment 
 #### Scenario: Consumer code is generated from the source and builds
 - **WHEN** codegen and then `go build ./...` run in every Go service
 - **THEN** every service builds with the current contract
-- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `consumers-build`
+- **VERIFIED BY**: `contracts/consumer_codegen_test.sh` check `consumers-build`
 
 #### Scenario: team-ai generates from the source
 - **WHEN** `scripts/gen_proto.py` collects its input
-- **THEN** every file comes from `platform-core/packages/proto`, and each package that a collected file imports is collected too
+- **THEN** every file comes from `contracts`, and each package that a collected file imports is collected too
 - **VERIFIED BY**: `team-ai/tests/unit/test_gen_proto.py` `test_protos_come_from_the_platform_core_contract`, `test_collected_protos_include_every_package_they_import`
 
 #### Scenario: A contract change rebuilds its consumers
-- **WHEN** a file under `platform-core/packages/proto` changes
+- **WHEN** a file under `contracts` changes
 - **THEN** the feature environment rebuilds each service that has a `buf.gen.yaml`, each frontend app and each service whose image takes the contract as a build context, and no other service
 - **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_changed_builders_rebuilds_proto_consumers_on_contract_change`, `test_changed_builders_rebuilds_every_frontend_on_a_contract_change`
 
@@ -30,5 +30,5 @@ context `contract`. A change of the contract SHALL make the feature environment 
 
 #### Scenario: The units of the root module share one generated package
 - **WHEN** `packages/go/buf.gen.yaml` and the tracked files of `packages/go/gen` are read
-- **THEN** the only input is `platform-core/packages/proto`, the import prefix is `github.com/buidangphuc/agora/packages/go/gen`, and no generated file is tracked
+- **THEN** the only input is `contracts`, the import prefix is `github.com/buidangphuc/agora/packages/go/gen`, and no generated file is tracked
 - **VERIFIED BY**: `scripts/asdlc/tests/test_root_go_module.py` `test_one_template_generates_the_shared_stubs_from_the_contract_source`

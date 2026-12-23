@@ -2,7 +2,7 @@
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 ROOT="${REPO_ROOT:-$(cd "$here/../../.." && pwd)}"
-SRC_MOD="$ROOT/platform-core/packages/proto"
+SRC_MOD="$ROOT/contracts"
 BASE_REF="${BASE_REF:-origin/main}"
 FE_CONTRACT="$ROOT/fe-platform/packages/contract"
 FE_GEN="$FE_CONTRACT/src/generated/platform"
@@ -56,6 +56,6 @@ fe_has listing/v1/listing_pb.ts query
 if (cd "$SRC_MOD" && buf lint) >"$tmp/lint.out" 2>&1; then echo "ok   buf lint"; else echo "FAIL buf lint: $(head -3 "$tmp/lint.out" | tr '\n' ' ')"; fail=1; fi
 gitdir="$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)"
 base_sha="$(git -C "$ROOT" rev-parse -q --verify "$BASE_REF^{commit}")"
-if [ -n "$base_sha" ] && (cd "$SRC_MOD" && buf breaking --against "$gitdir#ref=$base_sha,subdir=platform-core/packages/proto") >"$tmp/brk.out" 2>&1; then echo "ok   buf breaking vs $BASE_REF"
+if [ -n "$base_sha" ] && (cd "$SRC_MOD" && buf breaking --against "$gitdir#ref=$base_sha,subdir=contracts") >"$tmp/brk.out" 2>&1; then echo "ok   buf breaking vs $BASE_REF"
 else echo "FAIL buf breaking vs $BASE_REF: $(head -3 "$tmp/brk.out" 2>/dev/null | tr '\n' ' ')"; fail=1; fi
 exit $fail

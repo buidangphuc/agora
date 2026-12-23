@@ -4,7 +4,7 @@ Read this before working in any repo of the platform. Read `ARCHITECTURE.md` for
 
 ## What this repo is
 
-`platform-core` — the contract (`packages/proto`), infra (`infra/`)
+`platform-core` — the contract (`contracts`), infra (`infra/`)
 and rules (`docs/`). You generate code from the contract; you do not
 invent contracts.
 
@@ -25,7 +25,7 @@ make contract-check   # the merge gate: proto lint, breaking check, dashboards. 
 ## How a unit consumes the contract
 
 1. List the packages you use, and the ones they import, under `paths` in your `buf.gen.yaml`; its input is
-   `../platform-core/packages/proto`. Never copy a `.proto` file into your unit.
+   `../contracts`. Never copy a `.proto` file into your unit.
 2. Run `buf generate` **in your own unit** — generated code lands in your tree and is gitignored.
 3. `platform-core` never writes into your unit. See `ADR/0021`.
 

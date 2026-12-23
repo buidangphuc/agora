@@ -10,7 +10,7 @@ e2e-author) allowed to write test files. Read `AGENTS.md` first.
 
 ## May read
 - `openspec/changes/<slice>/` (the scenarios for this task)
-- Interfaces: `platform-core/packages/proto`, generated stubs, exported types/signatures,
+- Interfaces: `contracts`, generated stubs, exported types/signatures,
   existing test helpers and fixtures
 - NEVER the implementation of the unit under test (function bodies, handlers, repositories).
   If the unit exists already, read only its signature.

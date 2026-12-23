@@ -413,10 +413,8 @@ units:
     calls:
       team-gateway: [GATEWAY_URL]
     specs: []
-  platform-core:
-    path: platform-core
-    target_path: contracts
-    target_id: contracts
+  contracts:
+    path: contracts
     kind: contract
     cluster: none
     risk: []
@@ -461,8 +459,7 @@ units:
 
 shared:
   proto:
-    path: platform-core/packages/proto
-    target_path: contracts
+    path: contracts
     risk: [proto]
   go-sdk:
     path: packages/go

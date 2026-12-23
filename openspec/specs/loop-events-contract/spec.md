@@ -12,7 +12,7 @@ Analytics EventType proto contract carrying the loop and AI interaction event va
 #### Scenario: Loop events contract: Loop event types exist with fixed numbers
 - **WHEN** the compiled `EventType` descriptor is inspected
 - **THEN** the seven names above are values 15 to 21 in that order and values 0 to 14 keep their current names and numbers
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/analytics/v1/loopevents_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/analytics/v1/loopevents_compat_test.go` (tasks 2.1)
 
 #### Scenario: Loop events contract: Existing values keep their numbers
 - **WHEN** the descriptor test compares values 0-14 with the committed expectations (`EVENT_TYPE_SHARE = 10`, `EVENT_TYPE_FAVORITE = 9`, `EVENT_TYPE_PURCHASE = 14`)

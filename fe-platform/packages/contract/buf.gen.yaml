@@ -10,23 +10,23 @@ plugins:
     opt:
       - target=ts
 inputs:
-  - directory: ../../../platform-core/packages/proto
+  - directory: ../../../contracts
     paths:
-      - ../../../platform-core/packages/proto/platform/ai/v1
-      - ../../../platform-core/packages/proto/platform/analytics/v1
-      - ../../../platform-core/packages/proto/platform/audit/v1
-      - ../../../platform-core/packages/proto/platform/chat/v1
-      - ../../../platform-core/packages/proto/platform/common/v1
-      - ../../../platform-core/packages/proto/platform/engagement/v1
-      - ../../../platform-core/packages/proto/platform/eval/v1
-      - ../../../platform-core/packages/proto/platform/identity/v1
-      - ../../../platform-core/packages/proto/platform/listing/v1
-      - ../../../platform-core/packages/proto/platform/notification/v1
-      - ../../../platform-core/packages/proto/platform/order/v1
-      - ../../../platform-core/packages/proto/platform/payment/v1
-      - ../../../platform-core/packages/proto/platform/promotion/v1
-      - ../../../platform-core/packages/proto/platform/recommendation/v1
-      - ../../../platform-core/packages/proto/platform/referral/v1
-      - ../../../platform-core/packages/proto/platform/search/v1
-      - ../../../platform-core/packages/proto/platform/sharing/v1
-      - ../../../platform-core/packages/proto/platform/verification/v1
+      - ../../../contracts/platform/ai/v1
+      - ../../../contracts/platform/analytics/v1
+      - ../../../contracts/platform/audit/v1
+      - ../../../contracts/platform/chat/v1
+      - ../../../contracts/platform/common/v1
+      - ../../../contracts/platform/engagement/v1
+      - ../../../contracts/platform/eval/v1
+      - ../../../contracts/platform/identity/v1
+      - ../../../contracts/platform/listing/v1
+      - ../../../contracts/platform/notification/v1
+      - ../../../contracts/platform/order/v1
+      - ../../../contracts/platform/payment/v1
+      - ../../../contracts/platform/promotion/v1
+      - ../../../contracts/platform/recommendation/v1
+      - ../../../contracts/platform/referral/v1
+      - ../../../contracts/platform/search/v1
+      - ../../../contracts/platform/sharing/v1
+      - ../../../contracts/platform/verification/v1

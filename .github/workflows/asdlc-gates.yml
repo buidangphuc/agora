@@ -71,14 +71,14 @@ jobs:
       - uses: bufbuild/buf-setup-action@v1
         with: { github_token: "${{ github.token }}" }
       - run: buf lint
-        working-directory: platform-core/packages/proto
+        working-directory: contracts
       - name: buf breaking against base
-        working-directory: platform-core/packages/proto
+        working-directory: contracts
         # actions/checkout (fetch-depth 0) fetches origin/* as remote-tracking refs, not local branches,
         # so address the base as a ref: `.git#ref=origin/<base>` (buf resolves refs/remotes/origin/...).
         run: |
           git fetch origin "$BASE_REF" --depth=1000 || true
-          buf breaking --against "../../../.git#ref=origin/${BASE_REF},subdir=platform-core/packages/proto"
+          buf breaking --against "../../../.git#ref=origin/${BASE_REF},subdir=contracts"
 
   tests-asdlc:
     runs-on: ubuntu-latest

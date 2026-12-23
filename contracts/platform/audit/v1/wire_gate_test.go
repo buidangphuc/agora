@@ -17,7 +17,7 @@ import (
 	"testing"
 )
 
-const protoRel = "platform-core/packages/proto"
+const protoRel = "contracts"
 
 func run(t *testing.T, dir string, name string, args ...string) (string, error) {
 	t.Helper()

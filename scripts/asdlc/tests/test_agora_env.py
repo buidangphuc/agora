@@ -347,7 +347,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
     (tmp_path / "contexts/ordering/order").mkdir(parents=True)
     (tmp_path / "contexts/ordering/order" / "buf.gen.yaml").write_text("version: v2\n")
     (tmp_path / "contexts/growth/referral").mkdir()
-    contract = str(tmp_path / "platform-core" / "packages" / "proto")
+    contract = str(tmp_path / "contracts")
     services = {
         "order": {"image": "agora-order:local", "build": {"context": str(tmp_path / "contexts/ordering/order")}},
         "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}},
@@ -360,7 +360,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
             "build": {"context": str(tmp_path / "platform-finetune"), "additional_contexts": {"modelregistry": str(tmp_path / "registry")}},
         },
     }
-    got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
+    got = ae.changed_builders(services, tmp_path, ["contracts/platform/order/v1/order.proto"])
     assert got == {"order", "team-referral", "team-ai"}
 
 
@@ -383,7 +383,7 @@ def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tm
 
 def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path):
     services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "contexts/growth/referral")}}}
-    got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
+    got = ae.changed_builders(services, tmp_path, ["contracts/platform/order/v1/order.proto"])
     assert got == {*_frontends(tmp_path), "team-referral"}
 
 
@@ -809,7 +809,7 @@ def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
 
 @pytest.mark.parametrize("path", [
     "packages/go/pkg/outbox/relayer.go",
-    "platform-core/packages/proto/platform/order/v1/order.proto",
+    "contracts/platform/order/v1/order.proto",
     "go.mod",
     "go.sum",
     "infra/docker/go.Dockerfile",

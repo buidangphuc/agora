@@ -33,7 +33,7 @@ There is no `/admin` route and no link to one (ADR-0006): the admin screens live
 
 **Consumes**: only `team-gateway` (`GATEWAY_URL`), through `@connectrpc/connect-node` clients over HTTP/1.1. All RPC code lives in `src/lib/gateway/*` (`server-only`); pages and `src/features/*` import from there. Clients are built per request with the caller's token (`makeClients(token)`), so the bearer is never a process singleton and never reaches the browser. Public reads retry once without the bearer (`anonymousFallback`) so a stale session degrades to anonymous browsing. `src/middleware.ts` refreshes an unusable `session` cookie once via the `agora_refresh` cookie before render; if the refresh fails with `Unauthenticated` or `PermissionDenied` both cookies are cleared, and a transient failure renders anonymous while keeping the refresh cookie.
 
-Generated services in use (`@fe-platform/contract/platform/*`, from `platform-core/packages/proto`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. `@fe-platform/contract` also holds the audit and analytics clients; this app does not use them (the admin and seller apps do). The gateway forwards each RPC to the owning service.
+Generated services in use (`@fe-platform/contract/platform/*`, from `contracts`): search, listing, identity (Auth, Address), engagement, order (Cart, Order), payment, chat, ai, eval (Feedback: the assistant reply thumbs, sent only for a signed-in buyer with analytics consent through `recordAssistantFeedbackAction` in `src/features/assistant/actions.ts`), recommendation, promotion (Voucher, FlashSale, Sponsored), notification, plus referral, sharing, verification and follow in their own `src/lib/gateway/*.ts` modules. `@fe-platform/contract` also holds the audit and analytics clients; this app does not use them (the admin and seller apps do). The gateway forwards each RPC to the owning service.
 
 `/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
 
@@ -112,7 +112,7 @@ npm run dev          # http://localhost:3000
 
 | Command | Does |
 |---|---|
-| `npm run proto` | Generates the client of all frontends from `platform-core/packages/proto` into `fe-platform/packages/contract/src/generated/` |
+| `npm run proto` | Generates the client of all frontends from `contracts` into `fe-platform/packages/contract/src/generated/` |
 | `npm run dev` / `build` / `start` | Next dev server / production build / serve the build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | `vitest run` (jsdom; base config and setup from `@fe-platform/config`) |
@@ -133,7 +133,7 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 ## 8. Gotchas
 
 - `fe-platform/packages/contract/src/generated/` is gitignored; run `npm run proto` after clone and after every contract change. Never hand-edit it.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `fe-platform/packages/contract/buf.gen.yaml`.
 - `src/lib/gateway/*` and `@fe-platform/gateway-server` are `server-only`; do not import them from client components. Shared view types and mappers are in `@fe-platform/contract/views/*` (`fe-platform/docs/ADR/0010-contract-and-gateway-server-packages.md`).
 - The gateway answers Unauthenticated to any invalid bearer, even on public RPCs; use `anonymousFallback` for public reads.

@@ -1,4 +1,4 @@
-module platform-core/packages/proto
+module contracts
 
 go 1.23
 

@@ -176,8 +176,8 @@ features:
     entry_route: "/product/{listing_id}"
     services: [platform-core]
     acceptance:
-      - Given platform/recommendation/v1/recommendation.proto is added to packages/proto
-      - When buf lint and buf breaking run over packages/proto
+      - Given platform/recommendation/v1/recommendation.proto is added to contracts
+      - When buf lint and buf breaking run over contracts
       - Then lint passes under STANDARD rules and the breaking check passes
     tags: [recommendations, contract]
     status: not-testable

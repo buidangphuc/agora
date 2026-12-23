@@ -5,9 +5,9 @@ name: services-ci
 on:
   push:
     branches: [main]
-    paths: ["team-ai/**", "platform-core/packages/proto/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
+    paths: ["team-ai/**", "contracts/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
   pull_request:
-    paths: ["team-ai/**", "platform-core/packages/proto/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
+    paths: ["team-ai/**", "contracts/**", "platform-recsys/**", "platform-modelserve/**", "platform-finetune/**", "platform-forecast/**", "platform-core/packages/py-modelregistry/**", ".github/workflows/services-ci.yml"]
   workflow_dispatch:
 
 permissions:

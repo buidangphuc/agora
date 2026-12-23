@@ -28,7 +28,7 @@ const timestampFullName = "google.protobuf.Timestamp"
 func loadFile(t *testing.T) protoreflect.FileDescriptor {
 	t.Helper()
 	cmd := exec.Command("buf", "build", "-o", "-#format=binpb")
-	cmd.Dir = "../../.." // packages/proto (buf module root)
+	cmd.Dir = "../../.." // contracts (buf module root)
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	if err := cmd.Run(); err != nil {

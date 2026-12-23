@@ -31,7 +31,7 @@ consumers() {
   done
 }
 
-uses() { ! grep -q "^ *paths:" "$1/buf.gen.yaml" && [ "$1" = "$ROOT/packages/go" ] || grep -q "platform-core/packages/proto/platform/$2/v1\$" "$1/buf.gen.yaml"; }
+uses() { ! grep -q "^ *paths:" "$1/buf.gen.yaml" && [ "$1" = "$ROOT/packages/go" ] || grep -q "contracts/platform/$2/v1\$" "$1/buf.gen.yaml"; }
 
 stubs() { if [ "$1" = "$ROOT/packages/go" ]; then echo gen; else echo "$2"; fi; }
 
@@ -88,7 +88,7 @@ rejects() {
   local check="$1" dom="$2" sym="$3" out
   mkdir -p "$tmp/$dom/team-a/generated/platform/$dom/v1"
   touch "$tmp/$dom/team-a/go.mod"
-  echo "      - ../platform-core/packages/proto/platform/$dom/v1" > "$tmp/$dom/team-a/buf.gen.yaml"
+  echo "      - ../contracts/platform/$dom/v1" > "$tmp/$dom/team-a/buf.gen.yaml"
   echo "type Other struct{}" > "$tmp/$dom/team-a/generated/platform/$dom/v1/$dom.pb.go"
   out="$(ROOT="$tmp/$dom"; exposes "$check" "$dom" go.mod generated "$sym")"
   if [ "$out" = "FAIL $check: team-a lacks $sym" ]; then echo "ok   $check: missing symbol rejected"

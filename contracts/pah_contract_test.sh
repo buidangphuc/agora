@@ -14,7 +14,7 @@ set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 ROOT="${REPO_ROOT:-$(cd "$here/../../.." && pwd)}"
 PY="${PY:-python3}"
-PROTO_REL="platform-core/packages/proto"
+PROTO_REL="contracts"
 SRC="$ROOT/$PROTO_REL"
 EV="platform/engagement/v1/events.proto"
 AU="platform/audit/v1/audit.proto"

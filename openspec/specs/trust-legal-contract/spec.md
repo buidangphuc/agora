@@ -12,57 +12,57 @@ TBD - created by archiving change trust-legal-contract. Update Purpose after arc
 #### Scenario: Trust legal contract: RegisterRequest carries both legal versions
 - **WHEN** the descriptor test reads `RegisterRequest`
 - **THEN** fields 1 to 4 equal the committed expectations and `terms_version`=5 and `privacy_version`=6 are strings
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: UserStatus gains DELETED without moving values
 - **WHEN** the descriptor test reads `UserStatus`
 - **THEN** values 0 to 4 are unchanged and `USER_STATUS_DELETED` equals 5
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: PrivacyService has six RPCs and fixed messages
 - **WHEN** the descriptor test reads `PrivacyService` and its messages
 - **THEN** it lists exactly the six RPCs with the named request and response types and every message field has the stated name, type and number
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: ConsentPurpose has fixed names and numbers
 - **WHEN** the descriptor test reads `ConsentPurpose`
 - **THEN** it has exactly the seven values with numbers 0 to 6
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: ConsentRecord round-trips with a 32-character version
 - **WHEN** a `ConsentRecord` with `granted` false, a 32-character `version` and a `recorded_at` is serialised and parsed
 - **THEN** every field parses back equal, and an unset `recorded_at` parses back unset
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: ExportMyData response round-trips a 1 MiB payload
 - **WHEN** an `ExportMyDataResponse` with 1048576 bytes of data is serialised and parsed
 - **THEN** `data` parses back byte-equal with its `content_type` and `generated_at`
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Old readers skip the register versions
 - **WHEN** bytes of a `RegisterRequest` carrying fields 5 and 6 are parsed with a schema that knows only fields 1-4
 - **THEN** parsing succeeds, fields 1-4 are intact and fields 5 and 6 are skipped without error
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Old readers parse an unknown status as a number
 - **WHEN** bytes carrying `UserStatus` value 5 are parsed with a schema that stops at 4
 - **THEN** parsing succeeds and the value is kept as the number 5
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Privacy principal rules are documented
 - **WHEN** a reader opens the comments of `PrivacyService`, `RequestAccountDeletion` and `ExportMyData` to learn who may call them
 - **THEN** they contain "USER principal", "UNAUTHENTICATED", "PERMISSION_DENIED", "no request field", "FAILED_PRECONDITION", "password" and "1 MiB"
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Register and DELETED semantics are documented
 - **WHEN** a reader opens the comments of `RegisterRequest.terms_version`, `privacy_version` and `USER_STATUS_DELETED`
 - **THEN** they contain "INVALID_ARGUMENT", "current configured version", "erasure sweeper" and "unknown user"
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Missing principal note is caught
 - **WHEN** the comment helper runs against a fixture `PrivacyService` comment lacking "USER principal"
 - **THEN** the helper reports failure (the test expects it), proving a missing note is caught
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 ### Requirement: Identity defines the UserErased event
 
@@ -71,32 +71,32 @@ TBD - created by archiving change trust-legal-contract. Update Purpose after arc
 #### Scenario: Trust legal contract: UserErased message is fixed
 - **WHEN** the descriptor test reads `UserErased`
 - **THEN** it has exactly `user_id`=1 string, `roles`=2 repeated string, `erased_at`=3 `google.protobuf.Timestamp`
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: UserErased round-trips with several roles
 - **WHEN** a `UserErased` with a 26-character `user_id`, roles `buyer` and `seller` and an `erased_at` is serialised and parsed
 - **THEN** every field parses back equal with the roles in order
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: UserErased without roles round-trips
 - **WHEN** a `UserErased` with an empty `roles` list is serialised and parsed
 - **THEN** `roles` parses back empty and `user_id` is intact
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: UserErased semantics are documented
 - **WHEN** a reader opens the comment of `UserErased`
 - **THEN** it contains `identity.events`, "platform.identity.v1.UserErased", "outbox", "same transaction", "idempotent" and "internal-only"
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: UserErased is documented as not exposed to any principal at the edge
 - **WHEN** a reader opens the comment of `UserErased` to learn whether a user principal may receive it
 - **THEN** it contains "never exposed at the gateway"
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Missing idempotency note is caught
 - **WHEN** the comment helper runs against a fixture `UserErased` comment lacking "idempotent"
 - **THEN** the helper reports failure (the test expects it)
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 ### Requirement: Order and payment expose internal obligation RPCs
 
@@ -105,37 +105,37 @@ TBD - created by archiving change trust-legal-contract. Update Purpose after arc
 #### Scenario: Trust legal contract: GetUserObligations exists with fixed messages
 - **WHEN** the descriptor test reads `OrderService`
 - **THEN** every existing RPC is unchanged and `GetUserObligations` has request `user_id`=1 string and response fields 1 to 3 of type int32
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: GetPayoutObligations exists with fixed messages
 - **WHEN** the descriptor test reads `PaymentService`
 - **THEN** every existing RPC is unchanged and `GetPayoutObligations` has request `user_id`=1 string and response `available_balance`=1 int64, `held_balance`=2 int64, `pending_payouts`=3 int32
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Obligation responses round-trip extreme values
 - **WHEN** a `GetPayoutObligationsResponse` with `available_balance` 9223372036854775807 and a `GetUserObligationsResponse` with all counts zero are serialised and parsed
 - **THEN** the first parses back equal and the second parses back as the empty message
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Obligation RPCs are documented as internal
 - **WHEN** a reader opens the comments of both RPCs to learn who may call them
 - **THEN** they contain "service principal", the scope name, "PERMISSION_DENIED" and "NOT routed at the gateway"
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Payout gate wording is documented
 - **WHEN** a reader opens the comments of `RequestPayout` and `RequestWalletPayout`
 - **THEN** they contain "seller verification required", "VERIFIED", "FAILED_PRECONDITION" and "UNAVAILABLE"
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Payout request fields are unchanged
 - **WHEN** the descriptor test reads `RequestPayoutRequest` and `RequestWalletPayoutRequest`
 - **THEN** their fields equal the committed pre-change expectations
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Missing internal note is caught
 - **WHEN** the comment helper runs against a fixture `GetUserObligations` comment lacking "NOT routed at the gateway"
 - **THEN** the helper reports failure (the test expects it)
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 ### Requirement: Verification gains KYC document RPCs and NOT_SUBMITTED
 
@@ -144,66 +144,66 @@ TBD - created by archiving change trust-legal-contract. Update Purpose after arc
 #### Scenario: Trust legal contract: NOT_SUBMITTED joins the status enum
 - **WHEN** the descriptor test reads `VerificationStatus`
 - **THEN** values 0 to 3 are unchanged and `VERIFICATION_STATUS_NOT_SUBMITTED` equals 4
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Verification service lists four new RPCs
 - **WHEN** the descriptor test reads `VerificationService`
 - **THEN** the three existing RPCs are unchanged and the four new RPCs exist with the named request and response types
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: KYC messages have fixed fields
 - **WHEN** the descriptor test reads the new KYC messages
 - **THEN** every field has the stated name, type and number and `KycSubmission` has exactly eight fields
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Existing KYC messages only gain fields
 - **WHEN** the descriptor test reads `SubmitKycRequest`, `ReviewKycRequest` and `GetVerificationStatusResponse`
 - **THEN** existing fields keep their numbers and the three new fields equal 3
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: KycSubmission round-trips with unset review time
 - **WHEN** a `KycSubmission` with `document_count` 3 and unset `reviewed_at` is serialised and parsed
 - **THEN** it parses back equal with `reviewed_at` unset
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Status response round-trips NOT_SUBMITTED and a long reason code
 - **WHEN** a `GetVerificationStatusResponse` with status 4 and a 64-character `reject_reason_code` is serialised and parsed
 - **THEN** both parse back equal
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Old readers skip KYC additions and tolerate status 4
 - **WHEN** bytes of a `SubmitKycRequest` with three `additional_doc_refs` and a status value 4 are parsed with the pre-change schema
 - **THEN** parsing succeeds, existing fields are intact, field 3 is skipped and the status is kept as the number 4
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: KYC access rules are documented
 - **WHEN** a reader opens the comments of the four new RPCs and `GetVerificationStatus`
 - **THEN** they contain "USER principal", "admin", "kyc.document_view", "fail closed", "anonymous", "verification.read", "INVALID_ARGUMENT" and "5 MiB"
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust legal contract: Missing audit-first note is caught
 - **WHEN** the comment helper runs against a fixture `GetKycDocumentUrl` comment lacking "kyc.document_view"
 - **THEN** the helper reports failure (the test expects it)
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 ### Requirement: Audit catalogue lists kyc.document_view
 
-The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL carry the header "Action catalogue (26)" and list `kyc.document_view` in addition to the 25 existing actions. `platform-core/packages/proto/gaps_contract_docs_test.go` SHALL pin the header at 26. No field of `WriteAuditEventRequest` changes.
+The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL carry the header "Action catalogue (26)" and list `kyc.document_view` in addition to the 25 existing actions. `contracts/gaps_contract_docs_test.go` SHALL pin the header at 26. No field of `WriteAuditEventRequest` changes.
 
 #### Scenario: Trust legal contract: Catalogue header counts 26 actions
 - **WHEN** the docs test reads the `WriteAuditEventRequest` comment
 - **THEN** it contains "Action catalogue (26)" and all 26 action names including `kyc.document_view`
-- **VERIFIED BY**: Go test `platform-core/packages/proto/gaps_contract_docs_test.go` (tasks 1.5)
+- **VERIFIED BY**: Go test `contracts/gaps_contract_docs_test.go` (tasks 1.5)
 
 #### Scenario: Trust legal contract: Stale catalogue header is rejected
 - **WHEN** the docs helper runs against a fixture comment with "Action catalogue (25)"
 - **THEN** the helper reports a problem, proving a stale count is caught
-- **VERIFIED BY**: Go test `platform-core/packages/proto/gaps_contract_docs_test.go` (tasks 1.5)
+- **VERIFIED BY**: Go test `contracts/gaps_contract_docs_test.go` (tasks 1.5)
 
 #### Scenario: Trust legal contract: Audit request fields are unchanged
 - **WHEN** the descriptor test reads `WriteAuditEventRequest`
 - **THEN** fields 1 to 5 equal the pre-change expectations
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go test `contracts/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
 ### Requirement: The change is backward compatible and generated
 

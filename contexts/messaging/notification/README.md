@@ -9,7 +9,7 @@ It sends nothing outside the inbox: no email, push or SMS exists in the code.
 
 ## Contract
 
-Service `platform.notification.v1.NotificationService` (contract in `platform-core/packages/proto/platform/notification/v1/`).
+Service `platform.notification.v1.NotificationService` (contract in `contracts/platform/notification/v1/`).
 The service is reached through `team-gateway`, which forwards a resolved Principal as
 `x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata (ADR-0003).
 
@@ -170,9 +170,9 @@ to exist in the build context.
 
 ## Gotchas
 
-- `generated/` is gitignored (root `.gitignore`). Run `buf generate` (uses `buf.gen.yaml`, input `../../../platform-core/packages/proto`, remote
+- `generated/` is gitignored (root `.gitignore`). Run `buf generate` (uses `buf.gen.yaml`, input `../../../contracts`, remote
   plugins from buf.build, so it needs network access) before building or testing.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - The chat consumer ignores the event's `sender_name` and looks the name up itself.
 

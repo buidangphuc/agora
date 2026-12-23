@@ -134,7 +134,7 @@ The system SHALL answer `Recommend` within a serve-path budget of under 15ms (p9
 ### Requirement: A recommendation serving contract exists in platform-core
 
 The platform SHALL define a `platform.recommendation.v1.RecommendationService` gRPC service in
-`platform-core/packages/proto` with a single `Recommend(RecommendRequest) returns (RecommendResponse)`
+`contracts` with a single `Recommend(RecommendRequest) returns (RecommendResponse)`
 RPC, additively (a new package/file) so no existing contract is renumbered, removed, or otherwise
 broken. The contract SHALL follow the platform's proto conventions (buf v2, STANDARD lint with the
 enum-value-prefix rule, reuse of `platform.common.v1`) and SHALL be the single source of truth for
@@ -142,7 +142,7 @@ the online recommendation RPC (Rule 4).
 
 #### Scenario: The recommendation proto lints and stays non-breaking
 
-- **WHEN** `buf lint` and `buf breaking` run over `packages/proto` after adding
+- **WHEN** `buf lint` and `buf breaking` run over `contracts` after adding
   `platform/recommendation/v1/recommendation.proto`
 - **THEN** lint passes (STANDARD rules, enum values prefixed `RECOMMENDATION_CONTEXT_*`) and the
   breaking check passes because the change only adds a new package and touches no existing message,

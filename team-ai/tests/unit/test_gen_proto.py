@@ -7,7 +7,7 @@ import yaml
 from scripts import gen_proto
 
 UNIT = Path(__file__).resolve().parents[2]
-CONTRACT = UNIT.parent / "platform-core" / "packages" / "proto"
+CONTRACT = UNIT.parent / "contracts"
 
 
 def test_protos_come_from_the_platform_core_contract() -> None:

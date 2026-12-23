@@ -3,9 +3,9 @@ name: team-frontend-ci
 on:
   push:
     branches: [main]
-    paths: ["team-frontend/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "platform-core/packages/proto/**", ".github/workflows/team-frontend-ci.yml"]
+    paths: ["team-frontend/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-ci.yml"]
   pull_request:
-    paths: ["team-frontend/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "platform-core/packages/proto/**", ".github/workflows/team-frontend-ci.yml"]
+    paths: ["team-frontend/**", "package.json", "package-lock.json", "fe-platform/package.json", "fe-platform/packages/**", "fe-platform/scripts/patch-*.mjs", "contracts/**", ".github/workflows/team-frontend-ci.yml"]
   workflow_dispatch:
 
 permissions:

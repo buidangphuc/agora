@@ -44,7 +44,7 @@ context: |
        forwards x-principal-{id,type,scopes} downstream.
     3. Each service owns its DB; need another service's data -> call its gRPC.
     4. Contract is source of truth: a message/RPC is defined ONLY in
-       platform-core/packages/proto. Never hand-edit generated code.
+       contracts. Never hand-edit generated code.
     5. Kafka is the only broker: state-change events -> `<domain>.events`; scheduled work is a
        batch job or a ticker in the owning service.
 

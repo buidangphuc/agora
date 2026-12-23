@@ -12,7 +12,7 @@ Order checkout contract: read-only checkout quote, scoped vouchers and confirmed
 #### Scenario: Checkout contract: PreviewCheckout exists on OrderService
 - **WHEN** the compiled `OrderService` descriptor is inspected
 - **THEN** it lists every existing RPC unchanged plus `PreviewCheckout` with input `PreviewCheckoutRequest` and output `PreviewCheckoutResponse`
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/order/v1/checkout_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/order/v1/checkout_compat_test.go` (tasks 2.1)
 
 #### Scenario: Checkout contract: Quote messages have fixed names, numbers and types
 - **WHEN** the descriptor test reads `ShopVoucher`, `PreviewCheckoutRequest`, `CheckoutGroupQuote`, `VoucherQuote` and `PreviewCheckoutResponse`

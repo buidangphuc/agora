@@ -579,7 +579,7 @@ services:
       context: ./team-ai
       dockerfile: Dockerfile
       additional_contexts:
-        contract: ./platform-core/packages/proto
+        contract: ./contracts
       args:
         # qdrant-client is core (trained-recommendations reader + RAG store).
         # ai: llama-index + the qdrant vector store. kafka: aiokafka (+ snappy) for the listing indexer.

@@ -5,7 +5,7 @@ deployed. It owns four things that every `team-*` / `platform-*` repo consumes:
 
 | Owns | Where |
 |---|---|
-| The gRPC / Protobuf **contract** (single source of truth) | `packages/proto/` |
+| The gRPC / Protobuf **contract** (single source of truth) | `contracts/` |
 | The shared local **infra** (Postgres, Redis, Kafka-compatible broker, ...) | `infra/` |
 | **Architecture docs and ADRs** (the rules) | `docs/`, `docs/ADR/` |
 | The model registry library and the demo **seed tools** | `packages/py-modelregistry/`, `tools/` |
@@ -16,7 +16,7 @@ and no database of its own.
 ## Contract
 
 There are no RPCs served here. This repo defines them: 20 `.proto` files under
-`packages/proto/platform/<domain>/v1/`.
+`contracts/platform/<domain>/v1/`.
 
 | Proto package | Services defined |
 |---|---|
@@ -42,16 +42,16 @@ There are no RPCs served here. This repo defines them: 20 `.proto` files under
 
 Authorization is **not** declared in the proto. Each serving repo enforces scopes
 (`RequireScopes`) on the `Principal` forwarded as `x-principal-*` gRPC metadata
-(ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `packages/proto` (ADR-0021).
+(ADR-0003, ADR-0006). Consumers are all other units; each generates its own code from `contracts` (ADR-0021).
 
-Lint and breaking rules (`packages/proto/buf.yaml`): `STANDARD` lint with
+Lint and breaking rules (`contracts/buf.yaml`): `STANDARD` lint with
 `ENUM_ZERO_VALUE_SUFFIX` excepted; `FILE` breaking. Evolution is additive only: never
 remove or renumber a field (`docs/CONTRACT_VERSIONING_GUIDE.md`, written in Vietnamese).
 
 ## Events
 
 This repo defines only the wire envelope, `platform.events.v1.EventEnvelope`
-(`packages/proto/platform/events/v1/events.proto`): `event_id`, `type` (fully qualified
+(`contracts/platform/events/v1/events.proto`): `event_id`, `type` (fully qualified
 proto name of the payload), `occurred_at`, `principal`, `traceparent`, `request_id`,
 `payload` (bytes). Topic and key conventions are in ADR-0002 and ADR-0005 (for example
 `listing.events`). It produces and consumes no events itself.
@@ -123,8 +123,8 @@ Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are i
 
 | Command | What it does |
 |---|---|
-| `make contract-lint` | `buf lint` in `packages/proto` |
-| `make contract-breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=platform-core/packages/proto` |
+| `make contract-lint` | `buf lint` in `contracts` |
+| `make contract-breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=contracts` |
 | `make contract-check` | `contract-lint` + `contract-breaking` + `dashboards-check`. This is the merge gate |
 | `make dashboards-check` | `platform-core/infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd platform-core/infra/observability && python3 -m pytest tests -q` |
 | `make contract-proto` | lint, breaking, then `buf generate` into `platform-core/gen` (gitignored) |
@@ -141,7 +141,7 @@ Contract changes ride along with the OpenSpec change of the feature that needs t
 is verified in `platform-e2e`: `make -C platform-e2e features-check` and
 `make -C platform-e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
-Proto change recipe: edit `packages/proto` additively, `make contract-check`, then run
+Proto change recipe: edit `contracts` additively, `make contract-check`, then run
 `buf generate` in each affected consumer (`make proto` in `team-ai`).
 
 ## Gotchas
@@ -149,10 +149,10 @@ Proto change recipe: edit `packages/proto` additively, `make contract-check`, th
 - `gen/` is gitignored and absent until `make contract-proto`.
 - **The git root is the monorepo, not this directory.** Run `make contract-check` at the root;
   it needs a git history to compare with.
-- `packages/proto` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
+- `contracts` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
   A consumer lists the packages it uses under `paths` in its `buf.gen.yaml` and gitignores its generated code.
-- `packages/proto/wire_gates_test.sh` checks lint, breaking changes and renumbering;
-  `packages/proto/consumer_codegen_test.sh` generates and builds every consumer (run `npm ci` once at the repository root first).
+- `contracts/wire_gates_test.sh` checks lint, breaking changes and renumbering;
+  `contracts/consumer_codegen_test.sh` generates and builds every consumer (run `npm ci` once at the repository root first).
 - Every compose image is pinned to a tag (`cgr.dev/chainguard/minio` to a digest, `mc` to `bitnamilegacy/minio-client`).
 - Postgres, MinIO and Grafana use default dev credentials; local only.
 - Docs mix languages: `CONTRACT_VERSIONING_GUIDE.md` is Vietnamese.

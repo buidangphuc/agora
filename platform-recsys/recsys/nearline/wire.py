@@ -4,7 +4,7 @@ A Kafka message is a ``platform.events.v1.EventEnvelope`` whose ``payload`` is a
 ``platform.analytics.v1.TrackingEvent`` (spec ``tracking``). The nearline consumer needs six fields of
 the event and three of the envelope, so it reads the protobuf wire format directly instead of vendoring
 the contract and a protobuf runtime into a Spark image. The field numbers below are copied from
-``platform-core/packages/proto`` and are additive-only there; ``tests/test_nearline_wire.py`` pins them.
+``contracts`` and are additive-only there; ``tests/test_nearline_wire.py`` pins them.
 
   EventEnvelope  1 event_id (string)  2 type (string)  3 occurred_at (Timestamp: 1 seconds, 2 nanos)
                  4 principal (Principal: 1 id, 2 type enum)  7 payload (bytes)

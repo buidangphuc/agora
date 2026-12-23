@@ -12,7 +12,7 @@ FlashSaleService proto contract for service-only flash stock hold RPCs and their
 #### Scenario: Flash stock contract: Hold RPCs exist on FlashSaleService
 - **WHEN** the compiled `FlashSaleService` descriptor is inspected
 - **THEN** it lists the existing four RPCs unchanged plus `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlashSaleStock` with the request and response types above
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/promotion/v1/flashstock_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/promotion/v1/flashstock_compat_test.go` (tasks 2.1)
 
 #### Scenario: Flash stock contract: Message fields have fixed names and numbers
 - **WHEN** the descriptor test reads the six new messages

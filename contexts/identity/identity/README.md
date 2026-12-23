@@ -223,7 +223,7 @@ grpcurl -plaintext -d '{"username":"seller_dan","password":"SecurePassword123","
 
 | Command | What it does |
 |---|---|
-| `make proto UNIT=contexts/identity/identity` | `buf generate` from `platform-core/packages/proto` into `generated/` (needs `buf`; the plugins are remote on buf.build) |
+| `make proto UNIT=contexts/identity/identity` | `buf generate` from `contracts` into `generated/` (needs `buf`; the plugins are remote on buf.build) |
 | `make check UNIT=contexts/identity/identity` | The merge gate: `check-env`, format, lint (shared `.golangci.yml`), `go vet ./...`, `go test ./...` |
 | `make check-env UNIT=contexts/identity/identity` | `TestEnvExampleInSync` only |
 | `make test UNIT=contexts/identity/identity` | `go test ./...` |
@@ -243,7 +243,7 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
 ## Gotchas
 
 - `generated/` is gitignored; run `make proto UNIT=contexts/identity/identity` before building or testing.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - The Dockerfile sets `GRPC_PORT=50053` and `EXPOSE`s only `50053`, not the JWKS port. Compose does
   not depend on `EXPOSE`.

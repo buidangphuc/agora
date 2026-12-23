@@ -4,7 +4,7 @@
 
 The tracking capability defines the platform's analytics event contract: behavioral events
 (product view, click, add-to-cart, search-result impression) modeled once in
-`platform-core/packages/proto` and carried on a dedicated Kafka stream, separate from the
+`contracts` and carried on a dedicated Kafka stream, separate from the
 transactional per-service databases. Tracking events reuse `platform.events.v1.EventEnvelope`
 (the domain payload wrapped and switched on its fully-qualified `type`) and ride the
 `analytics.events` topic. This stream is the source for the data warehouse (DuckDB local /
@@ -16,7 +16,7 @@ later changes; this capability is the contract they depend on.
 ### Requirement: Analytics tracking events are defined in the contract
 
 The platform contract SHALL define a `platform.analytics.v1.TrackingEvent` message in
-`platform-core/packages/proto/platform/analytics/v1/analytics.proto`, distinguishing at least the
+`contracts/platform/analytics/v1/analytics.proto`, distinguishing at least the
 event types VIEW, CLICK, ADD_TO_CART, and IMPRESSION via an `EventType` enum whose zero value is
 `EVENT_TYPE_UNSPECIFIED` (values prefixed `EVENT_TYPE_*` per buf `ENUM_VALUE_PREFIX`). The message
 SHALL carry the behavioral context needed for warehousing and recommendation (listing id, session
@@ -46,7 +46,7 @@ transactional database. The contract change SHALL be additive and non-breaking.
 
 #### Scenario: Contract passes lint and breaking-change checks
 
-- **WHEN** `buf lint` and `buf breaking` run against `platform-core/packages/proto`
+- **WHEN** `buf lint` and `buf breaking` run against `contracts`
 - **THEN** both pass — the new `platform.analytics.v1` package introduces no lint violations and no
   breaking change to any existing package
 

@@ -59,7 +59,7 @@ job_repo() {
   $PY scripts/asdlc/check_gates.py
 }
 job_proto() {
-  local dir=platform-core/packages/proto
+  local dir=contracts
   buf lint "$dir" \
     && git archive --format=tar "$BASE_SHA" "$dir" | buf breaking "$dir" --against "-#format=tar,subdir=$dir"
 }

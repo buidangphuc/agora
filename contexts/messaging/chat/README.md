@@ -10,7 +10,7 @@ Status: deployed service, wired in the root `docker-compose.services.yaml`.
 
 ## 1. Contract
 
-Proto: `platform-core/packages/proto/platform/chat/v1/chat.proto`.
+Proto: `contracts/platform/chat/v1/chat.proto`.
 Every RPC calls `interceptor.RequirePrincipal`, which rejects a missing, empty or
 `anonymous`/ANONYMOUS principal with `Unauthenticated`. The principal comes from the gateway's
 `x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata. The only server
@@ -130,7 +130,7 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 | Build | `go build ./cmd/server` (or `docker build .`, Go 1.26 alpine) |
 | Test | `go test -race ./...` |
 | Postgres tests | `internal/repository/*_pg_test.go` skip unless `TEST_DATABASE_URL` points at a disposable Postgres |
-| Regenerate stubs | `buf generate` (`buf.gen.yaml`, input `../../../platform-core/packages/proto`, Go package prefix `github.com/buidangphuc/agora/contexts/messaging/chat/generated`) |
+| Regenerate stubs | `buf generate` (`buf.gen.yaml`, input `../../../contracts`, Go package prefix `github.com/buidangphuc/agora/contexts/messaging/chat/generated`) |
 
 Other tests use in-memory repositories (`InMemoryChatRepository`, `InMemoryOutboxRepository`)
 and an ephemeral gRPC server. No
@@ -152,7 +152,7 @@ lint command is defined here.
 
 - `generated/` is gitignored output of `buf generate`; regenerate it after any proto change
   and never hand-edit it.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - `recipient_id` and `seller_id` exist only on the event payload; RPC responses leave them empty.
 - Search is `ILIKE '%query%'` with no supporting index.

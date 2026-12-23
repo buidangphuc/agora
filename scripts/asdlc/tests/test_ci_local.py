@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "ci_local.sh"
-PROTO = "platform-core/packages/proto"
+PROTO = "contracts"
 MESSAGE = 'syntax = "proto3";\npackage demo.v1;\nmessage Demo {\n  string a = 1;\n%s}\n'
 
 

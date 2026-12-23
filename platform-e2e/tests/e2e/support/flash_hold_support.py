@@ -11,7 +11,7 @@ Names come from the environment with the compose defaults (see `plp_stack`):
     FLASH_HOLD_PROMOTION_ADDR       gRPC address on that network (default team-promotion-svc:50061)
     FLASH_HOLD_GRPCURL_IMAGE        default fullstorydev/grpcurl:latest
     FLASH_HOLD_PROTO_DIR            proto root holding platform/promotion/v1/promotion.proto
-                                    (default platform-core/packages/proto of this checkout)
+                                    (default contracts of this checkout)
     PLP_POSTGRES_CONTAINER          postgres container (promotion_db is read/backdated through psql)
 """
 
@@ -56,7 +56,7 @@ def proto_dir() -> Path:
     env = os.getenv("FLASH_HOLD_PROTO_DIR")
     if env:
         return Path(env)
-    return Path(__file__).resolve().parents[4] / "platform-core" / "packages" / "proto"
+    return Path(__file__).resolve().parents[4] / "contracts"
 
 
 def _snake(grpc_code: str) -> str:

@@ -12,7 +12,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: New listing statuses have fixed numbers
 - **WHEN** the compiled `ListingStatus` enum is inspected
 - **THEN** values 0 to 3 keep their names and numbers and `PENDING_REVIEW=4`, `BANNED=5`, `HELD=6` exist
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/listing/v1/moderation_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/listing/v1/moderation_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: ModerationInfo fields are fixed
 - **WHEN** the descriptor test reads `ModerationInfo` and `Listing`
@@ -80,7 +80,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: ScreenListing exists on AIService
 - **WHEN** the compiled `AIService` descriptor is inspected
 - **THEN** the existing five RPCs are unchanged and `ScreenListing` exists with the request and response types above
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/ai/v1/screen_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/ai/v1/screen_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: Screen messages have fixed numbers
 - **WHEN** the descriptor test reads `ScreenListingRequest`, `ScreenListingResponse` and `ScreenVerdict`
@@ -109,7 +109,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: AccountAdminService exists
 - **WHEN** the compiled identity descriptor is inspected
 - **THEN** `AccountAdminService` has exactly `ListUsers` and `SetUserStatus` with the types above, and the existing services keep their RPCs
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/identity/v1/userstatus_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/identity/v1/userstatus_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: User status messages have fixed numbers
 - **WHEN** the descriptor test reads `AdminUser`, the four request and response messages, `UserStatusChanged` and `UserStatus`
@@ -153,7 +153,7 @@ Proto contract for Q6 trust and enforcement: listing moderation, ScreenListing, 
 #### Scenario: Trust contract: Report RPCs exist on EngagementService
 - **WHEN** the compiled `EngagementService` descriptor is inspected
 - **THEN** every pre-existing RPC is unchanged and `CreateReport`, `ListReports`, `ResolveReport` exist with the types above
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/engagement/v1/trust_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/engagement/v1/trust_compat_test.go` (tasks 2.1)
 
 #### Scenario: Trust contract: Report messages have fixed numbers
 - **WHEN** the descriptor test reads `Report`, the six request and response messages and the two enums
@@ -246,7 +246,7 @@ The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL li
 #### Scenario: Trust contract: Catalogue lists the new actions
 - **WHEN** the extended catalogue test reads the `WriteAuditEventRequest` comment
 - **THEN** it contains all 17 action names and the heading says 17
-- **VERIFIED BY**: Go test `platform-core/packages/proto/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.2)
+- **VERIFIED BY**: Go test `contracts/platform/audit/v1/auditquery_roundtrip_test.go` (tasks 2.2)
 
 #### Scenario: Trust contract: Audit wire is unchanged
 - **WHEN** the existing wire-unchanged test runs

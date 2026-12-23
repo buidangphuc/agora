@@ -31,7 +31,7 @@ def _proto_dir() -> Path:
     env = os.getenv("Q7_ORDER_PROTO_DIR")
     if env:
         return Path(env)
-    return Path(__file__).resolve().parents[4] / "platform-core" / "packages" / "proto"
+    return Path(__file__).resolve().parents[4] / "contracts"
 
 
 def _snake(grpc_code: str) -> str:

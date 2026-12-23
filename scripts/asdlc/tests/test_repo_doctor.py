@@ -293,7 +293,7 @@ def add_unit_file(root: Path, name: str, text: str) -> None:
 
 
 def test_proto_file_outside_the_source_fails_the_doctor(workspace):
-    add_unit_file(workspace, "platform-core/packages/proto/platform/order/v1/order.proto", 'syntax = "proto3";\n')
+    add_unit_file(workspace, "contracts/platform/order/v1/order.proto", 'syntax = "proto3";\n')
     add_unit_file(workspace, "team-ai/.venv/lib/google/any.proto", 'syntax = "proto3";\n')
     add_unit_file(workspace, "team-frontend/node_modules/google/any.proto", 'syntax = "proto3";\n')
     clean = doctor(workspace)
@@ -301,27 +301,27 @@ def test_proto_file_outside_the_source_fails_the_doctor(workspace):
     add_unit_file(workspace, "contexts/ordering/order/proto/platform/order/v1/order.proto", 'syntax = "proto3";\n')
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "contexts/ordering/order/proto/platform/order/v1/order.proto", "platform-core/packages/proto")
+    assert lines_with(run, "❌", "contexts/ordering/order/proto/platform/order/v1/order.proto", "contracts")
 
 
 @pytest.mark.parametrize("name", ["buf.gen.yaml", "buf.gen.local.yaml"])
 def test_codegen_input_that_is_not_the_source_fails_the_doctor(workspace, name):
-    source = "version: v2\ninputs:\n  - directory: ../platform-core/packages/proto\n"
+    source = "version: v2\ninputs:\n  - directory: ../contracts\n"
     add_unit_file(workspace, "contexts/growth/referral/generated/keep", "")
     add_unit_file(workspace, f"contexts/growth/referral/{name}", source)
     clean = doctor(workspace)
     assert clean.returncode == 0, clean.stdout
-    for other in (source.replace("../platform-core/packages/proto", "proto"), "version: v2\n"):
+    for other in (source.replace("../contracts", "proto"), "version: v2\n"):
         add_unit_file(workspace, f"contexts/growth/referral/{name}", other)
         run = doctor(workspace)
         assert run.returncode != 0, run.stdout
-        assert lines_with(run, "❌", f"contexts/growth/referral/{name}", "platform-core/packages/proto")
+        assert lines_with(run, "❌", f"contexts/growth/referral/{name}", "contracts")
 
 
 def test_real_workspace_has_one_proto_source():
     run = doctor(ROOT)
     assert run.returncode == 0, run.stdout
-    assert not lines_with(run, "platform-core/packages/proto"), run.stdout
+    assert not lines_with(run, "contracts"), run.stdout
 
 
 def add_compose_file(root: Path, name: str, services: dict) -> None:

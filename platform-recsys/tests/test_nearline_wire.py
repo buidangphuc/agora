@@ -1,7 +1,7 @@
 """The analytics.events wire decoder (recsys.nearline.wire) against real protobuf bytes.
 
 The GOLDEN_* hex strings were produced by the protobuf runtime from the contract in
-``platform-core/packages/proto`` (``grpc_tools.protoc`` over analytics.proto, events.proto and
+``contracts`` (``grpc_tools.protoc`` over analytics.proto, events.proto and
 common.proto), so they pin the field numbers the decoder relies on.
 """
 

@@ -12,7 +12,7 @@ import { isMain, root } from "./lib.mjs";
 
 const pkg = join(root, "packages", "contract");
 const local = join(pkg, "src", "generated");
-const protoDir = join(root, "..", "platform-core", "packages", "proto");
+const protoDir = join(root, "..", "contracts");
 
 function tree(dir) {
   const out = new Map();

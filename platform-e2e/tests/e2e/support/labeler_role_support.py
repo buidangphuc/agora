@@ -31,7 +31,7 @@ def proto_dir() -> Path:
     env = os.getenv("LABELER_PROTO_DIR")
     if env:
         return Path(env)
-    return Path(__file__).resolve().parents[4] / "platform-core" / "packages" / "proto"
+    return Path(__file__).resolve().parents[4] / "contracts"
 
 
 def identity_addr() -> str:

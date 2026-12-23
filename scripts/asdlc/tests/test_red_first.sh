@@ -181,11 +181,11 @@ echo "$OUT" | sed 's/^/    /'; sed 's/^/    tmpl| /' "$T/l-template.log"
   ! grep -qE 'remote: buf.build/(protocolbuffers|grpc|connectrpc)/go' "$T/l-template.log" &&
   ok "(l) remote plugins rewritten to local" || bad "(l) expected local plugins in template, got $RC"
 
-# (m) contract-only impl commits (platform-core/packages/proto/** only) may precede the first e2e commit
+# (m) contract-only impl commits (contracts/** only) may precede the first e2e commit
 new_repo "$T/m"
 cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
-mkdir -p platform-core/packages/proto/platform/calc/v1
-printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > platform-core/packages/proto/platform/calc/v1/calc.proto
+mkdir -p contracts/platform/calc/v1
+printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > contracts/platform/calc/v1/calc.proto
 commit "contract"
 mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
 cp "$FX/calc_impl.go" calc.go; commit "impl"
@@ -197,8 +197,8 @@ echo "$OUT" | sed 's/^/    /'
 # (n) a commit mixing proto and non-contract impl before the first e2e commit is still caught
 new_repo "$T/n"
 cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
-mkdir -p platform-core/packages/proto/platform/calc/v1
-printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > platform-core/packages/proto/platform/calc/v1/calc.proto
+mkdir -p contracts/platform/calc/v1
+printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > contracts/platform/calc/v1/calc.proto
 cp "$FX/calc_impl.go" calc.go; commit "contract and impl"
 mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
 OUT=$("$RF" 2>&1); RC=$?

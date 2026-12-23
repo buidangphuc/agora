@@ -1,6 +1,6 @@
 """Generate gRPC Python stubs from the platform-core proto contract.
 
-The contract has one source, ``platform-core/packages/proto`` (ADR-0021), read in
+The contract has one source, ``contracts`` (ADR-0021), read in
 place; ``PACKAGES`` lists the packages this service uses. Generated code lands under
 ``app/transport/grpc/_pb/`` and is git-ignored: run this (or ``make proto``) after
 checkout; the Dockerfile does it in its ``protogen`` stage.
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PROTO_DIR = REPO.parent / "platform-core" / "packages" / "proto"
+PROTO_DIR = REPO.parent / "contracts"
 PACKAGES = (
     "ai",
     "chat",

@@ -262,7 +262,7 @@ versions. This repo has no CI workflow of its own; run `make check UNIT=edge/gat
 - `generated/` is gitignored. Regenerate with `make proto UNIT=edge/gateway` after a clone or a proto change, and
   never hand-edit it (AGENTS.md rule 4). `buf.gen.local.yaml` uses absolute local plugin paths and
   is not the default.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - `coverage.out` and `coverage.summary` in the repo root are test artifacts, not source.
 - Health: `grpc.health.v1.Health/Check` is served over Connect on the edge port, before auth and

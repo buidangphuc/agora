@@ -6,7 +6,7 @@ Go 1.26, package `github.com/buidangphuc/agora/contexts/audit/audit` of the root
 
 ## Contract
 
-Served from `platform-core/packages/proto/platform/audit/v1/audit.proto`: `platform.audit.v1.AuditService`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`go-sdk` auth via `grpcx`). The `grpcx` auth interceptor only populates the principal; each handler authorizes as its first statement. `RequirePrincipal` rejects a missing, `anonymous` or ANONYMOUS-type principal with `Unauthenticated`.
+Served from `contracts/platform/audit/v1/audit.proto`: `platform.audit.v1.AuditService`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`go-sdk` auth via `grpcx`). The `grpcx` auth interceptor only populates the principal; each handler authorizes as its first statement. `RequirePrincipal` rejects a missing, `anonymous` or ANONYMOUS-type principal with `Unauthenticated`.
 
 | RPC | Authorization and behaviour |
 |---|---|
@@ -81,7 +81,7 @@ There is no lint target, no `.github/workflows` and no other CI config here; run
 ## Gotchas
 
 - The stubs in `packages/go/gen` are shared by every unit of the root module, gitignored (root `.gitignore`) and must be produced with `make proto UNIT=contexts/audit/audit`. The image build copies it, so the build fails when it is absent. Never hand-edit it.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate; `packages/go/buf.gen.yaml` covers every package.
+- The contract is `contracts` (ADR-0021). Change it there and regenerate; `packages/go/buf.gen.yaml` covers every package.
 - Pagination is an offset, so rows written between pages can shift results.
 - Principal metadata is trusted as forwarded; the service is meant to be reachable only through the gateway or from other services.
 - `coverage.out` and `coverage.summary` are gitignored test artifacts.

@@ -22,7 +22,7 @@
   - specs: `scripts/asdlc/spec_job.sh <merge-base>` (openspec validate --strict, spec_lint, spec_sync, cross_change_check) — lint
   - features: `make -C platform-e2e features-check` (every `FEATURES.yaml` of `units.yaml`; fails under the counts of `scripts/asdlc/floor.yaml`) — lint
   - repo: `units.py --check`, `repo_doctor.py`, `validate_plan.py plans/<id>`, `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor), `check_gates.py` — lint
-  - proto: `buf lint` + `buf breaking` vs base in `platform-core/packages/proto` — lint
+  - proto: `buf lint` + `buf breaking` vs base in `contracts` — lint
   - tests-asdlc: pytest `scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests platform-core/infra/observability/tests` (the dashboard tests start Postgres and Grafana containers), `.claude/hooks/tests/test_guard_tests.sh`, `scripts/asdlc/tests/test_red_first.sh` — test
   - tdd: `red_first.sh --only go,python --base <merge-base>`, `no_self_mock.py --base origin/<base>` — test (needs `Red-First-Exempt:` trailer for guard tests green at base)
   - security: gitleaks, trivy fs (HIGH/CRITICAL), semgrep (advisory) — security
@@ -64,7 +64,7 @@
 - The three frontend images also build from the monorepo root, each with its own `<app>/Dockerfile.dockerignore` allow-list; the root `.dockerignore` is only for platform-recsys. They copy `fe-platform/packages/contract/src/generated`, so run `npm run proto` first.
 - Images of the Go units of the root module build from the monorepo root with `infra/docker/go.Dockerfile` and `UNIT=<unit directory>`; its context is the allow-list `infra/docker/go.Dockerfile.dockerignore`, so a new Go directory outside `packages/go` and `contexts/` needs a line there. They copy `packages/go/gen`, so run `make proto UNIT=<unit>` first.
 - The platform-finetune image builds from `platform-finetune/` and gets py-modelregistry only through the compose `additional_contexts` entry `modelregistry`; a plain `docker build` still succeeds but has no registry library, and `python main.py run` fails closed on import.
-- `.proto` files live only in `platform-core/packages/proto` (ADR-0021). The team-ai image gets them through the compose `additional_contexts` entry `contract`; a plain `docker build team-ai` fails, use `make -C team-ai docker-build`.
+- `.proto` files live only in `contracts` (ADR-0021). The team-ai image gets them through the compose `additional_contexts` entry `contract`; a plain `docker build team-ai` fails, use `make -C team-ai docker-build`.
 - MLflow stores metric names with `@` encoded as `_at_` (`ndcg@10` → `ndcg_at_10`); py-modelregistry decodes on read, so callers use `@` and never put `_at_` in a metric name.
 
 ## Cleanup

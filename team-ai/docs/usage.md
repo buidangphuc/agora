@@ -23,7 +23,7 @@ make dev
 
 ## gRPC services
 
-Served by the platform-core contract (`platform-core/packages/proto`), always started once the app opens its resources. Interceptors run Tracing, then Auth, then RateLimit.
+Served by the platform-core contract (`contracts`), always started once the app opens its resources. Interceptors run Tracing, then Auth, then RateLimit.
 
 | Service | RPCs served |
 | --- | --- |
@@ -105,7 +105,7 @@ Run `make help` for every target. The main ones:
 
 ```bash
 make dev                    # run local API with uvicorn reload
-make proto                  # generate the gRPC stubs from platform-core/packages/proto
+make proto                  # generate the gRPC stubs from contracts
 make test                   # run full pytest suite
 make eval                   # run the eval gate, then the assistant L1 suite (evals/README.md)
 make smoke-langfuse         # exercise the Langfuse callback against the local stack

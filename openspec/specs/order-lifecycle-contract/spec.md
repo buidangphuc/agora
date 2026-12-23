@@ -12,7 +12,7 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 #### Scenario: Order lifecycle contract: ConfirmReceipt RPC exists
 - **WHEN** the compiled `OrderService` descriptor is inspected
 - **THEN** it lists every existing RPC unchanged plus `ConfirmReceipt` with request type `ConfirmReceiptRequest` (`id`=1 string) and response type `ConfirmReceiptResponse` (`order`=1 `Order`)
-- **VERIFIED BY**: Go descriptor test `platform-core/packages/proto/platform/order/v1/lifecycle_compat_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor test `contracts/platform/order/v1/lifecycle_compat_test.go` (tasks 2.1)
 
 #### Scenario: Order lifecycle contract: Enums have fixed names and numbers
 - **WHEN** the descriptor test reads `CancelReason` and `CompletedBy`

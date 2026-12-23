@@ -29,7 +29,7 @@ it reports; you (or the right skill) fix.
    Catches: a unit absent from compose (won't run) or from the AGENTS.md §2
    port table (doc drift), a port, database, image or cluster kind that differs from `units.yaml` (❌), port collisions, a Go service with `buf.gen.yaml` but no
    `generated/` (codegen not run), missing `FEATURES.yaml`.
-   Against ADR-0021: a `.proto` file outside `platform-core/packages/proto`, or a `buf.gen*.yaml` that reads another input (❌).
+   Against ADR-0021: a `.proto` file outside `contracts`, or a `buf.gen*.yaml` that reads another input (❌).
    Against `units.yaml` (ADR-0020): a unit without a context or a directory, a directory or
    `FEATURES.yaml` outside the map, an address of another unit in compose or in `team-ai`
    settings with no declared call, a map entry that names an unknown unit or spec (❌), a declared call nobody uses (⚠️).

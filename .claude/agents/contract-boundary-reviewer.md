@@ -23,7 +23,7 @@ truth. Your job is ONLY to find boundary violations. Do not review style or logi
    holds another service's connection string, or joins across DBs. Cross-service
    data must go through gRPC.
 4. **Contract is source of truth.** Messages/RPCs are defined only in
-   `platform-core/packages/proto`. Flag hand-edited generated code, forked/duplicated
+   `contracts`. Flag hand-edited generated code, forked/duplicated
    proto, or a service defining its own copy of a shared message.
 5. **Kafka only (ADR-0002).** State-change **events** → Kafka `<domain>.events`
    (key = aggregate id), wrapped in `platform.events.v1.EventEnvelope`. Flag

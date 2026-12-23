@@ -59,7 +59,7 @@ def test_gate_without_reviewers(raw):
 
 def test_route_hits():
     assert c.route(["contexts/payment/payment/svc/pay.go"]) == {"payment"}
-    assert c.route(["platform-core/packages/proto/a/v1/a.proto"]) == {"proto"}
+    assert c.route(["contracts/a/v1/a.proto"]) == {"proto"}
     assert {"auth", "pii"} <= c.route(["contexts/identity/identity/main.go"])
     assert "auth" in c.route(["team-x/internal/interceptor/jwt.go"])
     assert "pii" in c.route(["web/src/address_form.ts"])

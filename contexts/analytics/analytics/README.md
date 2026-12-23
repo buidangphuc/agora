@@ -4,7 +4,7 @@ Analytics bounded context: a Go worker that consumes `analytics.events`, `order.
 
 ## 1. Contract
 
-Served: `platform.analytics.v1.AnalyticsQueryService` (`platform-core/packages/proto/platform/analytics/v1/analytics.proto`), plus the standard gRPC Health service and optional reflection. The query service is registered only when `WAREHOUSE_DRIVER=duckdb`; with `bigquery` only Health is served (`cmd/consumer/main.go`).
+Served: `platform.analytics.v1.AnalyticsQueryService` (`contracts/platform/analytics/v1/analytics.proto`), plus the standard gRPC Health service and optional reflection. The query service is registered only when `WAREHOUSE_DRIVER=duckdb`; with `bigquery` only Health is served (`cmd/consumer/main.go`).
 
 | RPC | Authorization (`internal/query/service.go`) |
 |---|---|
@@ -190,7 +190,7 @@ There is no CI workflow in this directory; `make check UNIT=contexts/analytics/a
 ## 8. Gotchas
 
 - `generated/` is gitignored. Run `make proto UNIT=contexts/analytics/analytics` (then `go mod tidy`) before building or testing; builds fail without it.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - DuckDB needs CGO. The image is glibc-based distroless, not the static image the pure-Go services use. The data volume must be writable by `nonroot`.
 - Only one process can open the DuckDB file; read the Parquet export instead of opening `analytics.duckdb` from outside.

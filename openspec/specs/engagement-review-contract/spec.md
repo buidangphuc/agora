@@ -17,7 +17,7 @@ EngagementService proto contract for review integrity, including HideReview, kep
 #### Scenario: Request field numbers are fixed
 - **WHEN** the compiled `HideReviewRequest` descriptor is inspected
 - **THEN** `review_id` is field 1 and `reason` is field 2, both of type string, and `HideReviewResponse` has zero fields
-- **VERIFIED BY**: Go descriptor/round-trip test `platform-core/packages/proto/platform/engagement/v1/hidereview_roundtrip_test.go` (tasks 2.1)
+- **VERIFIED BY**: Go descriptor/round-trip test `contracts/platform/engagement/v1/hidereview_roundtrip_test.go` (tasks 2.1)
 
 #### Scenario: Round-trip of a boundary reason
 - **WHEN** a `HideReviewRequest` with a 500-char reason and a `HideReviewRequest` with an empty reason are each serialised and parsed

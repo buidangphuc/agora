@@ -302,7 +302,7 @@ func TestTrustContract_DisputeResolvedDeliveryIsDocumented(t *testing.T) {
 func tcFile(t *testing.T, path string) (protoreflect.FileDescriptor, *protoregistry.Files) {
 	t.Helper()
 	cmd := exec.Command("buf", "build", "-o", "-#format=binpb")
-	cmd.Dir = "../../.." // packages/proto (buf module root)
+	cmd.Dir = "../../.." // contracts (buf module root)
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	if err := cmd.Run(); err != nil {

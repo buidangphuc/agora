@@ -13,8 +13,8 @@ default `team-referral-svc:50062`).
 
 ## Contract
 
-Services on one port: `platform.referral.v1.ReferralService` (`platform-core/packages/proto/platform/referral/v1/referral.proto`)
-and `platform.sharing.v1.SharingService` (`platform-core/packages/proto/platform/sharing/v1/sharing.proto`).
+Services on one port: `platform.referral.v1.ReferralService` (`contracts/platform/referral/v1/referral.proto`)
+and `platform.sharing.v1.SharingService` (`contracts/platform/sharing/v1/sharing.proto`).
 Also registers gRPC health (see Health) and gRPC reflection when `GRPC_REFLECTION_ENABLED=true` (refused in staging and production).
 
 ### ReferralService
@@ -170,7 +170,7 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
 - `generated/` is gitignored (root `.gitignore`: `**/generated/`). A fresh clone does not compile
   (imports `.../contexts/growth/referral/generated/...`) and the Dockerfile `go build` also fails without it. Run
   `make proto UNIT=contexts/growth/referral` first.
-- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+- The contract is `contracts` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - Callers do not supply Open Graph data. `internal/sharelink` builds a Vietnamese placeholder title, description and
   image URL. The `utm` map is stored and returned as sent; it is not appended to any URL.

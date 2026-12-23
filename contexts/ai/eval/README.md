@@ -6,7 +6,7 @@ Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26` and runs distroless 
 
 ## Contract
 
-`platform.eval.v1` (contract in `platform-core/packages/proto`, stubs in `generated/`), pinned in `plans/llm-eval-platform/interfaces.md`:
+`platform.eval.v1` (contract in `contracts`, stubs in `generated/`), pinned in `plans/llm-eval-platform/interfaces.md`:
 
 | Service | RPCs | Authorization |
 |---|---|---|
