@@ -1,4 +1,4 @@
-@eval @overlay_eval_labeling @eval_covert
+@eval @overlay_eval_labeling @needs_langfuse @eval_covert
 Feature: Moderator review items come from guard failures
 
   Scenario: ER-01 A guard_fail trace becomes a review item (Guard-failed trace becomes a review item)

@@ -922,13 +922,22 @@ def _overlay_run(monkeypatch, tmp_path, needed, codes=None):
 
     def pytest_run(st, wt, args, quiet=False):
         if "--collect-only" in args:
-            return 0 if args[-1].endswith(needed + ")") else ae.NO_TESTS
+            return 0 if any(args[-1].endswith(m + ")") for m in needed.split()) else ae.NO_TESTS
         log.append(("pytest", args[-1], len(st["overlays"])))
         return (codes or {}).get(len(log), 0)
 
     monkeypatch.setattr(ae, "overlay_marks", lambda src: files)
     monkeypatch.setattr(ae, "run_pytest", pytest_run)
-    monkeypatch.setattr(ae, "compose", lambda st, *a, **kw: types.SimpleNamespace(returncode=0, stdout="identity\norder\n"))
+    up = {"identity", "order"}
+
+    def compose(st, *a, **kw):
+        if "up" in a:
+            up.update(a[a.index("--wait") + 1:])
+        if a[0] != "ps":
+            log.append(("compose", a))
+        return types.SimpleNamespace(returncode=0, stdout="\n".join(up))
+
+    monkeypatch.setattr(ae, "compose", compose)
     monkeypatch.setattr(ae, "recreate", lambda st, services: log.append(("recreate", services, len(st["overlays"]))))
     st = {"env": "feat", "src": str(tmp_path), "overlays": ["e2e/compose/standing.yaml"]}
     return ae.e2e_with_overlays(st, tmp_path, ["tests/e2e", "-m", "not langfuse"]), log
@@ -948,3 +957,9 @@ def test_overlay_scenarios_run_on_the_recreated_service_which_is_then_restored(m
 def test_an_overlay_failure_fails_the_run(monkeypatch, tmp_path):
     code, _ = _overlay_run(monkeypatch, tmp_path, "overlay_referral_reward", codes={3: 1})
     assert code == 1
+
+
+def test_a_scenario_that_needs_langfuse_gets_the_profile_which_is_stopped_after(monkeypatch, tmp_path):
+    _, log = _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion needs_langfuse")
+    assert log[1] == ("compose", ("--profile", "langfuse", "up", "-d", "--wait", "langfuse-web", "langfuse-worker"))
+    assert log[-1] == ("compose", ("--profile", "*", "stop", "langfuse-web", "langfuse-worker"))

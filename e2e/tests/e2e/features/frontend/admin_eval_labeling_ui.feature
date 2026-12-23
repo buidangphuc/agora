@@ -5,7 +5,7 @@ Feature: Blind labelling, labeler accounts and assistant review items in the adm
   arm, model, gold, control (labelling screen) and eval, label, judge, guard, "AI quality", pass, fail
   (moderation queue) as whole words, case-insensitively, in visible page text only.
 
-  @overlay_eval_labeling
+  @overlay_eval_labeling @needs_langfuse
   Scenario: Labeling UI: A labeler works through the queue in the browser
     Given a labeler with a permanent password
     And a synthetic labelling batch with tasks for that labeler

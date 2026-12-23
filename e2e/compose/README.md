@@ -57,7 +57,8 @@ its file.
 scenario, and no scenario uses `handoff-ttl` today. `assistant-guard`, `llm-fake-langfuse` and `langfuse-local` all set
 `ai`, conflict with each other and are applied by their own scenarios.
 
-Two more tags name a mode that no overlay gives: `@needs_next_dev` (the buyer app under `next dev`, see the UI catalogue
+`@needs_langfuse` marks the eval scenarios that post traces to the local Langfuse: the same run starts the `langfuse`
+profile for them and stops it afterwards. Two more tags name a mode the run does not give: `@needs_next_dev` (the buyer app under `next dev`, see the UI catalogue
 row below) and `@needs_git` (the test tree is a git checkout).
 
 | Overlay | Used by | Effect |

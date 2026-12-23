@@ -28,6 +28,7 @@ MAIN_TAG = "local"
 OVERLAYS = ["standing.yaml"]
 PREVIEW_OVERLAYS = ["preview.yaml"]
 OVERLAY_SUFFIX = ".override.yaml"
+PROFILE_MARKS = {"needs_langfuse": ("langfuse", ["langfuse-web", "langfuse-worker"])}
 NO_TESTS = 5
 BASE_REF = "origin/main"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
@@ -839,12 +840,28 @@ def e2e_with_overlays(st, wt, args):
     paths, expr = split_marker(args)
     files = overlay_marks(st["src"])
     codes = [run_pytest(st, wt, [*paths, "-m", both(expr, f"not ({' or '.join(files)})")])]
-    running = set(compose(st, "ps", "--services", capture=True).stdout.split())
-    needed = {}
-    for mark, file in files.items():
-        if run_pytest(st, wt, [*paths, "--collect-only", "-m", both(expr, mark)], quiet=True) == NO_TESTS:
-            continue
-        needed[mark] = set(yaml.safe_load((Path(st["src"]) / file).read_text())["services"]) & running
+    selects = lambda mark: run_pytest(st, wt, [*paths, "--collect-only", "-m", both(expr, mark)], quiet=True) != NO_TESTS
+    before = running_services(st)
+    for mark, (profile, services) in PROFILE_MARKS.items():
+        if selects(mark) and not set(services) <= before:
+            compose(st, "--profile", profile, "up", "-d", "--wait", *services)
+    try:
+        codes += run_overlay_stages(st, wt, paths, expr, {m: f for m, f in files.items() if selects(m)})
+    finally:
+        started = sorted(running_services(st) - before)
+        if started:
+            compose(st, "--profile", "*", "stop", *started)
+    ran = [c for c in codes if c != NO_TESTS]
+    return max(ran) if ran else NO_TESTS
+
+
+def running_services(st):
+    return set(compose(st, "ps", "--services", capture=True).stdout.split())
+
+
+def run_overlay_stages(st, wt, paths, expr, files):
+    running, codes = running_services(st), []
+    needed = {m: set(yaml.safe_load((Path(st["src"]) / f).read_text())["services"]) & running for m, f in files.items()}
     for stage in overlay_stages(needed):
         services = sorted(set().union(*stage.values()))
         layered = {**st, "overlays": merge_overlays(st.get("overlays"), [files[m] for m in stage])}
@@ -854,8 +871,7 @@ def e2e_with_overlays(st, wt, args):
             codes.append(run_pytest(layered, wt, [*paths, "-m", both(expr, " or ".join(stage))]))
         finally:
             recreate(dict(st), services)
-    ran = [c for c in codes if c != NO_TESTS]
-    return max(ran) if ran else NO_TESTS
+    return codes
 
 
 def e2e_python(wt):
