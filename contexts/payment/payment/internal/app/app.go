@@ -172,7 +172,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(kafkax.Closer(client))
 	consumer, err := consume.NewConsumer(client, settlement.NewHandler(svc, logger).Handle, producer,
 		consumerOptions(s.Events.DLQTopic, logger, fp))
 	if err != nil {
@@ -190,7 +190,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
+	stack.Push(kafkax.Closer(erasureClient))
 	erasureConsumer, err := consume.NewConsumer(erasureClient, events.NewErasureConsumer(store.NewPostgresWalletRepository(pool), logger).Handle, producer,
 		consumerOptions(erasureDLQ, logger, fp))
 	if err != nil {

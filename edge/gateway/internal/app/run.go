@@ -16,6 +16,7 @@ import (
 	"github.com/buidangphuc/agora/edge/gateway/internal/revocation"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
@@ -53,7 +54,7 @@ func Run(ctx context.Context, s config.Settings) error {
 		return fail(fmt.Errorf("log key fingerprinter: %w", err))
 	}
 
-	health, err := newHealth(logger)
+	health, err := healthx.New(healthx.DefaultInterval, logger)
 	if err != nil {
 		return fail(fmt.Errorf("init health: %w", err))
 	}

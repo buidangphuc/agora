@@ -29,6 +29,7 @@ import (
 
 const (
 	serviceName        = "referral"
+	closeGrace         = 2 * time.Second
 	consumeRetryBudget = 25 * time.Second
 )
 
@@ -114,19 +115,19 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 
 	handlerCfg := consumer.Config{RewardXU: cfg.RewardXU, LifetimeCap: cfg.LifetimeCap, Logger: logger}
-	identity, err := newConsumer(ctx, s, &stack, producer, fp, logger,
+	identity, err := newConsumer(s, &stack, producer, fp, logger,
 		s.Referral.IdentityGroup, s.Referral.IdentityTopic, s.Referral.IdentityDLQTopic,
 		consumer.NewIdentityHandler(repo, handlerCfg))
 	if err != nil {
 		return err
 	}
-	orders, err := newConsumer(ctx, s, &stack, producer, fp, logger,
+	orders, err := newConsumer(s, &stack, producer, fp, logger,
 		s.Referral.OrderGroup, s.Referral.OrderTopic, s.Referral.OrderDLQTopic,
 		consumer.NewOrderHandler(repo, handlerCfg))
 	if err != nil {
 		return err
 	}
-	erasure, err := newConsumer(ctx, s, &stack, producer, fp, logger,
+	erasure, err := newConsumer(s, &stack, producer, fp, logger,
 		s.Referral.ErasureGroup, s.Referral.IdentityTopic, s.Referral.ErasureDLQTopic,
 		consumer.NewErasureHandler(repo, handlerCfg))
 	if err != nil {
@@ -139,7 +140,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	rpc.RegisterSharing(srv, sharing)
 
 	return lifecycle.Run(ctx, lifecycle.Options{
-		ShutdownGrace: s.ShutdownGrace,
+		ShutdownGrace: s.ShutdownGrace + 2*closeGrace,
+		CloseGrace:    closeGrace,
 		DrainDelay:    s.DrainDelay,
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
@@ -151,31 +153,15 @@ func consumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Log
 	return consume.Options{DLQTopic: dlqTopic, RetryBudget: consumeRetryBudget, MaxPollRecords: 1, Logger: logger, KeyFP: fp}
 }
 
-func newConsumer(ctx context.Context, s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, fp *kafkax.Fingerprinter, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
-	client, err := newConsumerClient(ctx, s, stack, group, topic)
+func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, fp *kafkax.Fingerprinter, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
+	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation())
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("kafka: %w", err)
 	}
+	stack.Push(kafkax.Closer(client))
 	c, err := consume.NewConsumer(client, handler, dlq, consumerOptions(dlqTopic, fp, logger))
 	if err != nil {
 		return nil, fmt.Errorf("kafka consumer %s: %w", group, err)
 	}
 	return c, nil
-}
-
-func newConsumerClient(ctx context.Context, s config.Settings, stack *lifecycle.Stack, group, topic string) (*kgo.Client, error) {
-	clientCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation(), kgo.WithContext(clientCtx))
-	if err != nil {
-		cancel()
-		return nil, fmt.Errorf("kafka: %w", err)
-	}
-	stack.Push(func(ctx context.Context) error {
-		defer cancel()
-		stop := context.AfterFunc(ctx, cancel)
-		defer stop()
-		client.Close()
-		return nil
-	})
-	return client, nil
 }

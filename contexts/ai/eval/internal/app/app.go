@@ -187,7 +187,7 @@ func newErasureConsumer(s config.Settings, pool *pgxpool.Pool, lf langfuse.API, 
 	if err != nil {
 		return nil, err
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(kafkax.Closer(client))
 	handler := erasure.New(erasure.Config{Pool: pool, Scores: lf, UserHMACKey: s.Eval.UserHMACKey, Metrics: m})
 	return consume.NewConsumer(client, handler.Handle, dlq, consume.Options{
 		DLQTopic:       s.Events.IdentityTopic + ".eval.dlq",

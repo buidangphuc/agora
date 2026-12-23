@@ -174,7 +174,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(kafkax.Closer(client))
 	identity := events.NewIdentityConsumer(store.NewPgTxWriter(pool, outStore), logger)
 	consumer, err := consume.NewConsumer(client, identity.Handle, wrapDLQ(pub), consumerOptions(s.Events.IdentityTopic+".dlq", fp, logger))
 	if err != nil {
@@ -189,7 +189,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
-	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
+	stack.Push(kafkax.Closer(erasureClient))
 	erasure := events.NewErasureConsumer(store.NewPgTxWriter(pool, outStore), logger)
 	erasureConsumer, err := consume.NewConsumer(erasureClient, erasure.Handle, wrapDLQ(pub), consumerOptions(s.Events.IdentityTopic+".listing.dlq", fp, logger))
 	if err != nil {

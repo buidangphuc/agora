@@ -48,11 +48,7 @@ func newGroupClient(s config.Settings, stack *lifecycle.Stack, group string, top
 	if err != nil {
 		return nil, fmt.Errorf("kafka client for group %s: %w", group, err)
 	}
-	stack.Push(func(context.Context) error {
-		client.AllowRebalance()
-		client.Close()
-		return nil
-	})
+	stack.Push(kafkax.Closer(client))
 	return client, nil
 }
 

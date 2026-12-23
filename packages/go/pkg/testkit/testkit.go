@@ -3,10 +3,13 @@ package testkit
 import (
 	"context"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredpanda "github.com/testcontainers/testcontainers-go/modules/redpanda"
@@ -20,6 +23,7 @@ const requireDockerEnv = "GO_SDK_REQUIRE_DOCKER"
 const (
 	postgresImage = "postgres:17-alpine"
 	redpandaImage = "docker.redpanda.com/redpandadata/redpanda:v24.3.1"
+	kafkaPort     = "9092/tcp"
 )
 
 // Postgres starts a dedicated Postgres container for the test and returns its
@@ -70,11 +74,61 @@ func Postgres(t testing.TB) string {
 // use. The container is terminated when the test ends. Docker handling matches Postgres.
 func Redpanda(t testing.TB) (brokers string) {
 	t.Helper()
+	_, brokers = startRedpanda(t)
+	return brokers
+}
+
+// RestartableBroker is a Redpanda container that a test can stop and start again.
+type RestartableBroker struct {
+	// Brokers is the seed address. It stays the same after a restart.
+	Brokers string
+
+	ctr *tcredpanda.Container
+}
+
+// RestartableRedpanda is Redpanda on a fixed host port, for tests of a broker
+// outage. Topics, records and committed offsets survive Stop and Start.
+func RestartableRedpanda(t testing.TB) *RestartableBroker {
+	t.Helper()
+	hostPort := strconv.Itoa(FreePort(t))
+	ctr, brokers := startRedpanda(t, testcontainers.WithHostConfigModifier(func(c *container.HostConfig) {
+		c.PortBindings = network.PortMap{network.MustParsePort(kafkaPort): {{HostPort: hostPort}}}
+	}))
+	return &RestartableBroker{Brokers: brokers, ctr: ctr}
+}
+
+// Stop stops the broker process; clients then get connection errors.
+func (b *RestartableBroker) Stop(t testing.TB) {
+	t.Helper()
+	grace := 10 * time.Second
+	if err := b.ctr.Stop(context.Background(), &grace); err != nil {
+		t.Fatalf("stop redpanda container: %v", err)
+	}
+}
+
+// Start starts a stopped broker and waits until it accepts records.
+func (b *RestartableBroker) Start(t testing.TB) {
+	t.Helper()
+	ctx := context.Background()
+	if err := b.ctr.Start(ctx); err != nil {
+		t.Fatalf("start redpanda container again: %v", err)
+	}
+	// The entrypoint of the testcontainers module waits for this line, which
+	// Redpanda removes when it rewrites its configuration at the first start.
+	code, _, err := b.ctr.Exec(ctx, []string{"sh", "-c", "echo '# Injected by testcontainers' >> /etc/redpanda/redpanda.yaml"})
+	if err != nil || code != 0 {
+		t.Fatalf("release the redpanda entrypoint: exit %d, %v", code, err)
+	}
+	waitProducible(t, b.Brokers)
+}
+
+func startRedpanda(t testing.TB, opts ...testcontainers.ContainerCustomizer) (*tcredpanda.Container, string) {
+	t.Helper()
 	ctx := context.Background()
 
 	requireDocker(t)
 
-	ctr, err := tcredpanda.Run(ctx, redpandaImage, tcredpanda.WithAutoCreateTopics())
+	ctr, err := tcredpanda.Run(ctx, redpandaImage, append(opts, tcredpanda.WithAutoCreateTopics())...)
 	if ctr != nil {
 		t.Cleanup(func() {
 			if err := testcontainers.TerminateContainer(ctr); err != nil {
@@ -86,12 +140,12 @@ func Redpanda(t testing.TB) (brokers string) {
 		t.Fatalf("start redpanda container: %v", err)
 	}
 
-	brokers, err = ctr.KafkaSeedBroker(ctx)
+	brokers, err := ctr.KafkaSeedBroker(ctx)
 	if err != nil {
 		t.Fatalf("redpanda seed broker: %v", err)
 	}
 	waitProducible(t, brokers)
-	return brokers
+	return ctr, brokers
 }
 
 // waitPingable retries a connect and ping briefly, as a backstop for the window in

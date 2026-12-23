@@ -219,7 +219,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { paymentClient.Close(); return nil })
+	stack.Push(kafkax.Closer(paymentClient))
 	paymentHandler := events.NewPaymentHandler(orderRepo, pool, logger, events.WithVoucherCommitter(clients.Voucher))
 	paymentConsumer, err := events.NewPaymentConsumer(paymentClient, paymentHandler.Handle, pub, fp, s)
 	if err != nil {
@@ -230,7 +230,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { disputeClient.Close(); return nil })
+	stack.Push(kafkax.Closer(disputeClient))
 	disputeHandler, err := events.NewDisputeHandler(orderRepo, returnRepo, gate, pool, logger)
 	if err != nil {
 		return err
@@ -252,7 +252,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
+	stack.Push(kafkax.Closer(erasureClient))
 	erasureHandler := events.NewErasureConsumer(orderRepo, logger)
 	erasureConsumer, err := events.NewErasureKafkaConsumer(erasureClient, erasureHandler.Handle, pub, fp, erasureSettings)
 	if err != nil {

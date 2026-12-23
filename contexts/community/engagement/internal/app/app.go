@@ -187,7 +187,7 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(kafkax.Closer(client))
 	var consumerOpts []events.ConsumerOption
 	if o.ConsumerRetryBudget > 0 {
 		consumerOpts = append(consumerOpts, events.WithRetryBudget(o.ConsumerRetryBudget))
@@ -206,7 +206,7 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { identityClient.Close(); return nil })
+	stack.Push(kafkax.Closer(identityClient))
 	erasureConsumer, err := events.NewIdentityConsumer(identityClient, repo, dlq, s.Events.IdentityTopic, fp, logger, consumerOpts...)
 	if err != nil {
 		return fmt.Errorf("consumer %s: %w", s.Events.ErasureConsumerGroup, err)

@@ -106,7 +106,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if err != nil {
 		return err
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(kafkax.Closer(client))
 	erased := events.NewUserErasedConsumer(pool, objs, logger)
 	consumer, err := consume.NewConsumer(client, erased.Handle, pub, consumerOptions(s.Events.IdentityDLQTopic, logger))
 	if err != nil {

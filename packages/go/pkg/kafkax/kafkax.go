@@ -157,8 +157,9 @@ func Checker(c Pinger) func(ctx context.Context) error {
 // caller commits offsets only after a record is handled or dead-lettered, and
 // with kgo.BlockRebalanceOnPoll, so a rebalance cannot revoke a partition
 // between a poll and its commit. The caller must call Client.AllowRebalance
-// after committing each fetch (and before Close, which waits for rebalances to
-// be allowed); consume.Consumer and consume.BatchConsumer do.
+// after committing each fetch; consume.Consumer and consume.BatchConsumer do.
+// Close the client with Closer: Client.Close waits for rebalances to be allowed
+// and for the group to be left, however long a broker takes.
 // Handle each fetch within the group's rebalance timeout. opts are applied
 // after the defaults, for example kgo.AllowAutoTopicCreation.
 //
@@ -166,7 +167,9 @@ func Checker(c Pinger) func(ctx context.Context) error {
 // partition of topics from the start, and nothing is committed, so no consumer
 // group appears on the broker.
 func NewConsumerClient(c config.Kafka, group string, topics []string, opts ...kgo.Opt) (*kgo.Client, error) {
+	ctx, stop := context.WithCancel(context.Background())
 	base := []kgo.Opt{
+		kgo.WithContext(context.WithValue(ctx, stopKey{}, stop)),
 		kgo.SeedBrokers(c.BrokerList()...),
 		kgo.ConsumeTopics(topics...),
 		kgo.WithHooks(hooks(group)...),
@@ -178,9 +181,45 @@ func NewConsumerClient(c config.Kafka, group string, topics []string, opts ...kg
 	}
 	client, err := kgo.NewClient(append(base, opts...)...)
 	if err != nil {
+		stop()
 		return nil, fmt.Errorf("kafkax: consumer client: %w", err)
 	}
 	return client, nil
+}
+
+// CloseTimeout bounds a Closer whose context has no earlier deadline, such as
+// the one that releases what a failed boot had opened.
+const CloseTimeout = 10 * time.Second
+
+type stopKey struct{}
+
+// Closer returns a lifecycle closer for a client of NewConsumerClient, for
+// example stack.Push(kafkax.Closer(client)). It allows rebalances, leaves the
+// group and closes the client. When its context or CloseTimeout ends first, it
+// cancels the client's requests and returns nil without waiting further: the
+// broker then drops the member at its session timeout, and records that were
+// not committed are redelivered. Call it after the poll loop has ended or has
+// used up its time to stop.
+func Closer(client *kgo.Client) func(ctx context.Context) error {
+	return func(ctx context.Context) error {
+		ctx, cancel := context.WithTimeout(ctx, CloseTimeout)
+		defer cancel()
+		closed := make(chan struct{})
+		go func() {
+			defer close(closed)
+			client.CloseAllowingRebalance()
+		}()
+		select {
+		case <-closed:
+		case <-ctx.Done():
+			if clientCtx, ok := client.OptValue(kgo.WithContext).(context.Context); ok {
+				if stop, ok := clientCtx.Value(stopKey{}).(context.CancelFunc); ok {
+					stop()
+				}
+			}
+		}
+		return nil
+	}
 }
 
 var errKeyOmitted = errors.New("kafkax: record key omitted from span")

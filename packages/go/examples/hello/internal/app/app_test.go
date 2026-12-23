@@ -19,6 +19,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/examples/hello/internal/app"
 	"github.com/buidangphuc/agora/packages/go/examples/hello/internal/config"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 type running struct {
@@ -89,6 +90,9 @@ func TestShutdownDrainsHealthFirst(t *testing.T) {
 
 	watchCtx, stopWatch := context.WithTimeout(context.Background(), 15*time.Second)
 	defer stopWatch()
+	if _, err := testkit.WaitServing(watchCtx, r.conn); err != nil {
+		t.Fatalf("health: %v", err)
+	}
 	stream, err := grpc_health_v1.NewHealthClient(r.conn).Watch(watchCtx, &grpc_health_v1.HealthCheckRequest{}, grpc.WaitForReady(true))
 	if err != nil {
 		t.Fatalf("watch: %v", err)

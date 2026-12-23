@@ -153,7 +153,7 @@ func (c *Consumer) Stats() Stats {
 
 // Run consumes until ctx is cancelled and then returns nil.
 func (c *Consumer) Run(ctx context.Context) error {
-	defer c.client.Close()
+	defer func() { _ = kafkax.Closer(c.client)(ctx) }()
 
 	go c.probeLoop(ctx)
 	go c.pruneLoop(ctx)
