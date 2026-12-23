@@ -20,7 +20,7 @@ Workflows live at the repo root (`.github/workflows/`); the old nested per-repo 
 
 ## Run locally
 
-- Default (no act): `scripts/asdlc/ci_local.sh [job...]` (jobs: specs features repo proto tests-asdlc tdd security). Prints a PASS/FAIL/SKIP table; `BASE=<ref>` sets the PR base (default `main`).
+- Default (no act): `scripts/asdlc/ci_local.sh [job...]` (jobs: specs features repo proto tests-asdlc tdd security). Prints a PASS/FAIL/SKIP table; `BASE=<ref>` sets the PR base (default `origin/main`); an unknown ref fails with exit code 2.
 - Missing tools are SKIPped with a message. gitleaks/trivy/semgrep via official images: `ci_local.sh --docker-tools security`.
 - Known limit (tdd): red_first runs base and head in temp worktrees with no compose stack, so tests that need Postgres, Redis or Kafka (Python fixtures or Go tests without testcontainers) can fail at head as well as base and show as "red at head". Run them against a dev env (`agora_env.py`) and record the result; a red-at-head verdict on such a test is not proof the change is wrong.
 - act: `act -l` lists jobs; `act pull_request -j features --container-architecture linux/amd64`. Jobs needing `fetch-depth` history (tdd, proto, specs) are better run with `ci_local.sh`.

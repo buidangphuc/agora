@@ -2,11 +2,11 @@
 # Run the asdlc-gates jobs locally, without act (mirrors .github/workflows/asdlc-gates.yml).
 #   ci_local.sh [--docker-tools] [job...]      jobs: specs features repo proto tests-asdlc tdd security
 # Default: all jobs except mutation/security-review (CI-only, advisory/optional).
-# env: BASE (default main; PR base ref), ALLOW_DIRTY=1 (let the tdd job ignore uncommitted changes). --docker-tools runs gitleaks/trivy/semgrep via official images.
+# env: BASE (default origin/main; PR base ref, an unknown ref fails), ALLOW_DIRTY=1 (let the tdd job ignore uncommitted changes). --docker-tools runs gitleaks/trivy/semgrep via official images.
 set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel) || exit 2
 cd "$ROOT"
-BASE="${BASE:-main}"
+BASE="${BASE:-origin/main}"
 DOCKER_TOOLS=0
 JOBS=()
 for a in "$@"; do
@@ -17,6 +17,8 @@ for a in "$@"; do
   esac
 done
 [ ${#JOBS[@]} -eq 0 ] && JOBS=(specs features repo proto tests-asdlc tdd security)
+
+git rev-parse --verify -q "$BASE^{commit}" >/dev/null || { echo "unknown base ref: $BASE" >&2; exit 2; }
 
 PY=python3
 [ -x platform-e2e/.venv/bin/python ] && PY="$ROOT/platform-e2e/.venv/bin/python"
@@ -53,8 +55,9 @@ job_repo() {
   $PY scripts/asdlc/check_gates.py
 }
 job_proto() {
-  ( cd platform-core/packages/proto && buf lint \
-    && buf breaking --against "$ROOT/.git#branch=$BASE,subdir=platform-core/packages/proto" )
+  local dir=platform-core/packages/proto
+  buf lint "$dir" \
+    && git archive --format=tar "$BASE_SHA" "$dir" | buf breaking "$dir" --against "-#format=tar,subdir=$dir"
 }
 job_tests_asdlc() {
   local dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests platform-core/infra/observability/tests"

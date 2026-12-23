@@ -18,7 +18,7 @@
 ## Checks
 <!-- read by: pre-commit-ci. Mirror CI exactly. -->
 - Source: `.github/workflows/asdlc-gates.yml`, `.github/workflows/services-ci.yml`, `docs/asdlc/ci.md` (last read: 2026-10-12; services-ci re-read 2026-10-14)
-- `scripts/asdlc/ci_local.sh [specs features repo proto tests-asdlc tdd security]` — runs every asdlc-gates job locally; `BASE=<ref>` (default `main`), `ALLOW_DIRTY=1` for tdd with an untracked worktree, `--docker-tools` for gitleaks/trivy/semgrep.
+- `scripts/asdlc/ci_local.sh [specs features repo proto tests-asdlc tdd security]` — runs every asdlc-gates job locally; `BASE=<ref>` (default `origin/main`; an unknown ref fails), `ALLOW_DIRTY=1` for tdd with an untracked worktree, `--docker-tools` for gitleaks/trivy/semgrep.
   - specs: `scripts/asdlc/spec_job.sh <merge-base>` (openspec validate --strict, spec_lint, spec_sync, cross_change_check) — lint
   - features: `make -C platform-e2e features-check` — lint
   - repo: `repo_doctor.py`, `validate_plan.py plans/<id>`, `asdlc_config.py --check`, `check_gates.py` — lint
