@@ -57,8 +57,9 @@ def add_env(root: Path, container: str, entry: str) -> None:
     path = root / COMPOSE
     head, tail = path.read_text(encoding="utf-8").split(f"    container_name: {container}\n", 1)
     before, after = tail.split("    environment:\n", 1)
+    line = f"- {entry}" if after.lstrip().startswith("- ") else entry.replace("=", ": ", 1)
     path.write_text(
-        f"{head}    container_name: {container}\n{before}    environment:\n      - {entry}\n{after}", encoding="utf-8"
+        f"{head}    container_name: {container}\n{before}    environment:\n      {line}\n{after}", encoding="utf-8"
     )
 
 
@@ -321,3 +322,42 @@ def test_real_workspace_has_one_proto_source():
     run = doctor(ROOT)
     assert run.returncode == 0, run.stdout
     assert not lines_with(run, "platform-core/packages/proto"), run.stdout
+
+
+def add_compose_file(root: Path, name: str, services: dict) -> None:
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump({"services": services}), encoding="utf-8")
+
+
+INFRA_COMPOSE = "platform-core/infra/docker-compose.yaml"
+
+
+@pytest.mark.parametrize(
+    ("name", "ports"),
+    [
+        (INFRA_COMPOSE, ["3001:3000"]),
+        (INFRA_COMPOSE, ["127.0.0.1:3001:3000/tcp"]),
+        (INFRA_COMPOSE, ["${GRAFANA_PORT:-3001}:3000"]),
+        (INFRA_COMPOSE, ["3000-3001:3000-3001"]),
+        (INFRA_COMPOSE, [{"published": 3001, "target": 3000}]),
+        ("platform-e2e/compose/some.override.yaml", ["3001:3000"]),
+    ],
+)
+def test_a_host_port_published_twice_fails_the_doctor(workspace, name, ports):
+    add_compose_file(workspace, name, {"grafana": {"profiles": ["observability"], "ports": ports}})
+    run = doctor(workspace)
+    assert run.returncode != 0, run.stdout
+    assert lines_with(run, "❌", "3001", "grafana", "team-frontend-seller"), run.stdout
+
+
+def test_an_overlay_may_repeat_the_port_of_its_own_service(workspace):
+    add_compose_file(workspace, "platform-e2e/compose/some.override.yaml", {"team-frontend-seller": {"ports": ["3001:3001"]}})
+    run = doctor(workspace)
+    assert run.returncode == 0, run.stdout
+
+
+def test_container_only_and_udp_ports_do_not_collide(workspace):
+    add_compose_file(workspace, INFRA_COMPOSE, {"grafana": {"ports": ["3001", "3001:3001/udp"]}})
+    run = doctor(workspace)
+    assert run.returncode == 0, run.stdout
