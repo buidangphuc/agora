@@ -2536,7 +2536,7 @@ features:
       data: "None: static or scripted check, no cluster."
     acceptance:
       - "When the smoke script runs for local, then for staging"
-      - "Then the suite gets the forwarded qdrant and valkey, the gateway of that environment is on port 8080, and no forward is left"
+      - "Then the suite gets the https address of the buyer app and the forwarded qdrant and valkey, the gateway of that environment is on port 8080, and no forward is left"
     tags: [ops, unit]
     status: not-testable
     tests:

@@ -48,9 +48,13 @@ bootstrap script. To add a service, see `infra/gitops/README.md`.
 `smoke` and `smoke-staging` run the `@smoke` scenarios of `e2e` through `smoke.sh`. They need:
 
 - the kube context `kind-marketplace` with its API server on this machine; any other cluster is refused;
-- the applications Healthy (`status`); `smoke-staging` also needs `gateway` and `buyer` in `marketplace-staging`, and uses the stores and backends of `marketplace`;
+- the applications Healthy (`status`);
+- for `smoke-staging`, also `gateway` and `buyer` Healthy in `marketplace-staging`, with images from `release-tag`; it uses the stores and backends of `marketplace`. The staging gateway does not start without `LOG_KEY_FP_SECRET`, which no manifest sets yet, so `smoke-staging` stops at its wait until an operator provides it;
 - `localhost:8080` free: stop the compose gateway first. The script forwards the gateway there, because the buyer image sends its tracking to that address;
 - `e2e/.venv` with Chromium (`make -C e2e install`).
+
+The browser opens the buyer app over `https`, with the default certificate of ingress-nginx: over plain `http` the checkout
+has no `crypto.randomUUID` and the browser drops the `Secure` cookies of staging.
 
 The script also forwards `qdrant` (is a recommendation model served) and `valkey` (the seller journey stores a forecast, because
 the cluster has no payment provider and so no paid order the nightly job could read) to free loopback ports, and closes every
