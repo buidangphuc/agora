@@ -41,6 +41,8 @@ spec:
               value: "/tmp"
             - name: MLFLOW_S3_ENDPOINT_URL
               value: "http://minio.marketplace.svc:9000"
+            - name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION
+              value: "false"
             - name: POSTGRES_USER
               valueFrom: { secretKeyRef: { name: mlflow-env, key: POSTGRES_USER } }
             - name: POSTGRES_PASSWORD

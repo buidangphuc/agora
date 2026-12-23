@@ -44,6 +44,8 @@ class ClusterRun(unittest.TestCase):
         deployment = next(d for d in platform_docs("Deployment") if d["metadata"]["name"] == "mlflow")
         container = deployment["spec"]["template"]["spec"]["containers"][0]
         self.assertRegex(" ".join(container["args"]), r"mlflow server .*--workers 1\b")
+        env = {e["name"]: e.get("value") for e in container["env"]}
+        self.assertEqual(env.get("MLFLOW_SERVER_ENABLE_JOB_EXECUTION"), "false")
 
     def test_a_claim_only_a_scheduled_job_binds_does_not_hold_the_application_health(self):
         served, scheduled = set(), set()
