@@ -4,7 +4,7 @@ features:
   automated: 764
   automated_or_planned: 776
   manual: 0
-  not-testable: 7112
+  not-testable: 7136
 compose_services: 47
 codegen_files: 3
 routed_files:

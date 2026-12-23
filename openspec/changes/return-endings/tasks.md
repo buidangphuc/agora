@@ -1,18 +1,18 @@
 ## 1. Contract
 
-- [ ] 1.1 Red descriptor tests, then `RETURN_STATUS_SETTLED_OUTSIDE` and `OrderReturn.auto_refund_at`
+- [x] 1.1 Red descriptor tests, then `RETURN_STATUS_SETTLED_OUTSIDE` and `OrderReturn.auto_refund_at`
 
 ## 2. Order
 
-- [ ] 2.1 `RETURN_AUTO_REFUND_AFTER`: config test, setting, README, e2e overlay value
-- [ ] 2.2 Migration 0002 and the deadline stamp in both writes that approve, cleared by every other move
-- [ ] 2.3 Transition table: the system refund and the outside settlement
-- [ ] 2.4 Refund pass in the lifecycle sweep, with the race test against seller answers
-- [ ] 2.5 Paid check in the store, `UpdateReturnStatus` to SETTLED_OUTSIDE, date on the wire, admin audit
-- [ ] 2.6 Sold count for outside settlements, before and after completion
-- [ ] 2.7 Obligations per party
-- [ ] 2.8 Dispute consumer treats an outside settlement as closed
-- [ ] 2.9 README and FEATURES.yaml
+- [x] 2.1 `RETURN_AUTO_REFUND_AFTER`: config test, setting, README, e2e overlay value
+- [x] 2.2 Migration 0002 and the deadline stamp in both writes that approve, cleared by every other move
+- [x] 2.3 Transition table: the system refund and the outside settlement
+- [x] 2.4 Refund pass in the lifecycle sweep, with the race test against seller answers
+- [x] 2.5 Paid check in the store, `UpdateReturnStatus` to SETTLED_OUTSIDE, date on the wire, admin audit
+- [x] 2.6 Sold count for outside settlements, before and after completion
+- [x] 2.7 Obligations per party
+- [x] 2.8 Dispute consumer treats an outside settlement as closed
+- [x] 2.9 README and FEATURES.yaml
 
 ## 3. Web
 
