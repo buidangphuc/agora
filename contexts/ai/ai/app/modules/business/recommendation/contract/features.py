@@ -1,6 +1,6 @@
 """Feature names shared with featurestore and the recsys GBDT trainer.
 
-``ITEM_POPULARITY_FEATURES`` mirrors ``item_popularity@v1`` in
+``ITEM_POPULARITY_FEATURES`` mirrors ``item_popularity@v2`` in
 ``contexts/ai/featurestore/registry/features.yaml``: the online rows at
 ``fs:item_popularity:v<N>:<listing_id>``. Each name maps to the default used when a row
 lacks it or holds a non-number.

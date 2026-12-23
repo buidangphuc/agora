@@ -1,7 +1,7 @@
 """Training data of the GBDT ranker: governed impressions joined point in time to featurestore snapshots.
 
-Rows come from the ``rank_training@v1`` dataset. For each row the features are those of the latest
-``item_popularity@v1`` (and ``item_attributes@v1``) snapshot whose ``as_of`` is not after the row's impression
+Rows come from the ``rank_training@v2`` dataset. For each row the features are those of the latest
+``item_popularity@v2`` (and ``item_attributes@v1``) snapshot whose ``as_of`` is not after the row's impression
 time, in the order of ``contract.RANKING_FEATURES``. The ``item_popularity.ctr_7d`` slot is then replaced, as
 serving does with the nearline CTR, by an offline position-debiased CTR when the item has enough other
 impressions in the TRAIN rows (never from held-out rows): ``ctr_source`` says which one each row got.

@@ -35,7 +35,7 @@ def test_feature_extraction_and_ips() -> None:
     assert features.category_match == 0.8
     assert features.historical_ctr == 0.08
     assert features.conversion_rate == 0.03
-    assert len(features.to_vector()) == 10
+    assert len(features.to_vector()) == 7
     # IPS weight for pos=4 with gamma=0.5 is 2.0
     assert abs(features.position_weight - 2.0) < 1e-4
 

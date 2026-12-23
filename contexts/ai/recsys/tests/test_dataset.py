@@ -80,7 +80,7 @@ def test_lineage_is_copied_from_the_manifest(tmp_path):
     ds = resolve_dataset(Settings(dataset_dir=str(tmp_path)))
     assert ds.lineage == {
         "name": "als_interactions",
-        "version": 1,
+        "version": 3,
         "as_of": "2026-10-05T02:00:00Z",
         "sha256": ds.manifest["file_sha256"],
     }

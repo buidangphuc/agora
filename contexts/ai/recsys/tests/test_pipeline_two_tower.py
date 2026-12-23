@@ -184,13 +184,13 @@ def test_the_run_records_the_attribute_snapshots_it_trained_on(tmp_path, reg):
     )
 
     recorded = summary["two_tower"]["features"]
-    for key, view, path in (
-        ("attributes", "item_attributes", attributes),
-        ("preferences", "user_preferences", preferences),
+    for key, view, version, path in (
+        ("attributes", "item_attributes", 1, attributes),
+        ("preferences", "user_preferences", 2, preferences),
     ):
         assert recorded[key] == {
             "view": view,
-            "version": 1,
+            "version": version,
             "snapshot": path.name,
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }

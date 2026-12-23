@@ -42,12 +42,12 @@ def test_the_latest_snapshot_is_used_and_its_lineage_recorded(tmp_path):
     _write(tmp_path / "as_of=20261001T000000Z.parquet", [["a", 1, 0, 0, 0, 0, None, 0.0]], ITEM_COLS)
     newest = _write(tmp_path / "as_of=20261005T000000Z.parquet", [["b", 2, 0, 0, 0, 0, None, 0.0]], ITEM_COLS)
 
-    snap = features.resolve_snapshot(str(tmp_path), "", "item_popularity", 1, "ITEM_FEATURES")
+    snap = features.resolve_snapshot(str(tmp_path), "", "item_popularity", 2, "ITEM_FEATURES")
 
     assert snap.path == str(newest)
     assert snap.lineage == {
         "view": "item_popularity",
-        "version": 1,
+        "version": 2,
         "snapshot": "as_of=20261005T000000Z.parquet",
         "sha256": hashlib.sha256(newest.read_bytes()).hexdigest(),
     }
@@ -57,17 +57,17 @@ def test_the_latest_snapshot_is_used_and_its_lineage_recorded(tmp_path):
 def test_an_explicit_path_wins_over_the_directory(tmp_path):
     _write(tmp_path / "as_of=20261005T000000Z.parquet", [["b", 2, 0, 0, 0, 0, None, 0.0]], ITEM_COLS)
     explicit = _write(tmp_path / "other" / "mine.parquet", [["z", 1, 0, 0, 0, 0, None, 0.0]], ITEM_COLS)
-    snap = features.resolve_snapshot(str(tmp_path), str(explicit), "item_popularity", 1, "ITEM_FEATURES")
+    snap = features.resolve_snapshot(str(tmp_path), str(explicit), "item_popularity", 2, "ITEM_FEATURES")
     assert set(features.read_rows(snap, "listing_id")) == {"z"}
 
 
 def test_no_snapshot_refuses_to_run_naming_the_setting(tmp_path):
     with pytest.raises(ConfigError, match="ITEM_FEATURES_DIR=") as exc:
-        features.resolve_snapshot(str(tmp_path), "", "item_popularity", 1, "ITEM_FEATURES")
-    assert "item_popularity@v1" in str(exc.value)
+        features.resolve_snapshot(str(tmp_path), "", "item_popularity", 2, "ITEM_FEATURES")
+    assert "item_popularity@v2" in str(exc.value)
     with pytest.raises(ConfigError, match="USER_FEATURES_PATH="):
         features.resolve_snapshot(
-            str(tmp_path), str(tmp_path / "x.parquet"), "user_activity", 2, "USER_FEATURES"
+            str(tmp_path), str(tmp_path / "x.parquet"), "user_activity", 3, "USER_FEATURES"
         )
 
 
@@ -76,12 +76,12 @@ def test_stage_resolves_both_snapshots_or_refuses(tmp_path):
     with pytest.raises(ConfigError):
         stage.resolve_inputs(settings)
     _write(tmp_path / "item" / "as_of=20261005T000000Z.parquet", [["a", 1, 0, 0, 0, 0, None, 0.0]], ITEM_COLS)
-    with pytest.raises(ConfigError, match="user_activity@v2"):
+    with pytest.raises(ConfigError, match="user_activity@v3"):
         stage.resolve_inputs(settings)
     _write(tmp_path / "user" / "as_of=20261005T000000Z.parquet", [["u", 1, 0, 0, 0, 0, 0]], USER_COLS)
     inputs = stage.resolve_inputs(settings)
     assert inputs.lineage["items"]["view"] == "item_popularity"
-    assert inputs.lineage["users"]["version"] == 2
+    assert inputs.lineage["users"]["version"] == 3
 
 
 def test_item_features_map_the_view_and_are_bounded():

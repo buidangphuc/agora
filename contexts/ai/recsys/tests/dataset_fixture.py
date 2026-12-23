@@ -29,7 +29,7 @@ def write_dataset(
     sha = hashlib.sha256(parquet.read_bytes()).hexdigest()
     manifest = {
         "name": DATASET_NAME,
-        "version": 1,
+        "version": 3,
         "as_of": as_of if compact_manifest else featurestore_as_of(as_of),
         "window_days": 30,
         "rows": len(df),

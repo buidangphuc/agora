@@ -56,7 +56,7 @@ def test_pipeline_evaluates_and_promotes_initial_model(tmp_path, reg):
     assert manifest["file_sha256"] in lineage and manifest["as_of"] in lineage
     assert summary["dataset"] == {
         "name": "als_interactions",
-        "version": 1,
+        "version": 3,
         "as_of": "2026-10-05T02:00:00Z",
         "sha256": manifest["file_sha256"],
     }
