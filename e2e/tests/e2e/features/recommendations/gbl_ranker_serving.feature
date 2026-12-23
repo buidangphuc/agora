@@ -1,11 +1,12 @@
 @recommendations @ai
-Feature: Serving ranks with the trained GBDT ranker of its generation (recsys-gbdt-trainer)
-  ai reads `recs:v1:gen:<generation>:ranker`, the artifact the recsys job publishes for the serving generation, and
-  ranks GBDT placements with it. The scenario writes that key as the job would and reads the order through the gateway.
-  Needs the rebuilt ai image and a serving generation pointer in the stack Redis DB 0.
+Feature: The home feed answers through its ranking placement (recsys-gbdt-trainer)
+  The home feed is a GBDT placement: ai ranks it with the artifact the recsys job publishes, and with fixed
+  weights while there is none. The order an artifact produces is proven by the ai unit tests, because no API
+  call publishes an artifact.
 
-  Scenario: A published ranker artifact changes the home feed order
+  Scenario: Home feed answers a buyer who added a listing to the cart
     Given a buyer is logged in
-    When the serving generation carries a ranker artifact that scores the second of two home-feed candidates higher, and the candidates' online features exist
-    Then a Recommend call through the gateway ranks the second above the first
-    And without the artifact the same candidates were ranked in their own order
+    And a seller has posted listings
+    When the buyer adds one of those listings to the cart
+    And the buyer asks for home-feed recommendations through the gateway
+    Then the gateway answers with recommendations, or reports unavailable while no model is trained

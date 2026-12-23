@@ -18,6 +18,7 @@ import uuid
 import httpx
 from pytest_bdd import given, parsers, then, when
 
+from src.constants import PageName
 from tests.e2e.flows import srm_events_flow as ev
 from tests.e2e.flows.stack_flow import stop_container
 from tests.e2e.support import hrp_support as h
@@ -80,6 +81,18 @@ def stop_router(world: World) -> None:
 
 
 # ── whens: searches ──────────────────────────────────────────────────────
+@when("the buyer searches for the seeded listing by its title")
+def search_seeded_listing(world: World) -> None:
+    listing = world.state.listing
+    s.eventually(
+        lambda: listing.listing_id in h.ids(h.search(listing.title)),
+        "the seeded listing to be searchable",
+        90.0,
+    )
+    world.state.search_term = listing.title
+    world.navigate_to(PageName.HOME).search_for(listing.title)  # type: ignore[attr-defined]
+
+
 @when("a buyer searches for that keyword in SEARCH_MODE_HYBRID through the gateway")
 def search_keyword_hybrid(world: World) -> None:
     h.bag(world)["resp"] = h.search(_kw(world), mode=h.HYBRID)

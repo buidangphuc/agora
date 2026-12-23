@@ -13,7 +13,7 @@ Feature: Multi-strategy Hybrid Retrieval Platform
   @needsBuyer @needsListing
   Scenario: Buyer searches catalog with multi-strategy hybrid retrieval
     Given a buyer is logged in
-    When the buyer searches for "sneakers"
+    When the buyer searches for the seeded listing by its title
     Then the search results page displays matching products
 
   @destructive @needsModelserveOverlay

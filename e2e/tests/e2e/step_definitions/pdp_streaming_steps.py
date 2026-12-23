@@ -8,10 +8,9 @@ The browser batches tracking beacons to `${gateway}/api/track` as a JSON array o
 from __future__ import annotations
 
 import json
-import time
 
 from playwright.sync_api import expect
-from pytest_bdd import then, when
+from pytest_bdd import when
 
 from src.constants import PageName, timeouts
 from src.pages import ListingDetailPage
@@ -80,35 +79,6 @@ def _open_listing_recording(world: World) -> None:
 @when("the buyer opens the seeded listing while recording tracking beacons")
 def open_seeded_listing_recording(world: World) -> None:
     _open_listing_recording(world)
-
-
-# ── Recommendations streaming ────────────────────────────────────────────
-@then("the similar-items Skeleton is gone and the row shows product cards")
-def skeleton_gone_cards_shown(world: World) -> None:
-    detail = _detail(world)
-    expect(detail.recommendations.heading).to_be_visible(timeout=timeouts.LONG)
-    expect(detail.recommendations.cards.first).to_be_visible(timeout=timeouts.LONG)
-    # The streamed Skeleton (a busy <section>) is replaced, not left behind.
-    expect(world.page.locator("section[aria-busy='true']")).to_have_count(0)
-
-
-@then("a similar_items impression beacon was sent for position 1")
-def similar_items_impression_sent(world: World) -> None:
-    # Impressions are viewability-gated and the row sits below the fold, so bring
-    # the first card into view (as the home-row journey step does).
-    _detail(world).recommendations.cards.first.scroll_into_view_if_needed()
-    beacons: list[dict] = world.state.extra["beacons"]
-    deadline = time.monotonic() + _FLUSH_WAIT_S + 6
-    while time.monotonic() < deadline:
-        if any(
-            b.get("type") == "impression"
-            and b.get("placementId") == "similar_items"
-            and b.get("position") == 1
-            for b in beacons
-        ):
-            return
-        world.page.wait_for_timeout(500)
-    raise AssertionError(f"no similar_items impression for position 1 in {beacons}")
 
 
 # ── Tracking ─────────────────────────────────────────────────────────────

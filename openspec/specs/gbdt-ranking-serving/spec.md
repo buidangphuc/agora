@@ -20,6 +20,7 @@ SHALL rank with the built-in fixed weights, never fail or degrade the request, a
 
 - **WHEN** the serving generation carries a ranker artifact that scores the second of two home-feed candidates higher, and the candidates' online features exist
 - **THEN** a Recommend call through the gateway ranks the second above the first, and without the artifact the same candidates were ranked in their own order
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_artifact.py` `test_ranking_orders_by_model_score_then_retrieval_similarity` and `test_loads_the_ranker_of_the_serving_generation`
 
 #### Scenario: A ranker with another feature list is ignored
 

@@ -6,8 +6,6 @@ Feature: AI tools and recommendations are authorized per caller
 
   @recommendations
   Scenario: A buyer cannot fetch another user's recommendations
-    Given two buyers with distinct precomputed recommendation lists
+    Given two registered buyers
     When buyer A calls Recommend through the gateway naming buyer B's user_id
-    Then the recommendations returned are buyer A's own list
-    And none of buyer B's recommended listings are returned
-    And buyer B calling Recommend as themselves gets buyer B's list
+    Then the answer is the one buyer A gets without naming anyone

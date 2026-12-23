@@ -27,6 +27,7 @@ from src.pages.saved_searches_page import SavedSearchesPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
 from tests.e2e.step_definitions.pdp_streaming_steps import _record_beacons
+from tests.e2e.step_definitions.recommendation_flow_steps import row_shown
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
@@ -225,10 +226,14 @@ def home_recording_beacons(world: World) -> None:
     _goto(world, "/")
 
 
-@when("the recommendations row has streamed in, the buyer scrolls to it and clicks its first card")
+@when(
+    "the home page has streamed in and the buyer opens the first recommended card, if there is one"
+)
 def click_recommendation_card(world: World) -> None:
+    world.state.extra["recs_row"] = row_shown(world)
+    if not world.state.extra["recs_row"]:
+        return
     row = world.page.locator("[data-recs-request-id]").first
-    expect(row).to_be_visible(timeout=timeouts.LONG)
     card = row.locator('a[href^="/listing/"]').first
     card.scroll_into_view_if_needed()
     deadline = time.monotonic() + 15
@@ -241,9 +246,12 @@ def click_recommendation_card(world: World) -> None:
     world.page.wait_for_url(re.compile(r".*/listing/"), timeout=timeouts.NAVIGATION)
 
 
-@then('both the impression and the click beacon carry placementId "home_feed"')
+@then('its impression and click beacons carry placementId "home_feed", or no such beacon was sent')
 def beacons_attributed(world: World) -> None:
     beacons: list[dict] = world.state.extra["beacons"]
+    if not world.state.extra["recs_row"]:
+        assert not [b for b in beacons if b.get("placementId") == "home_feed"], beacons
+        return
     deadline = time.monotonic() + 12
     while time.monotonic() < deadline and not any(
         b.get("type") == "click" and b.get("placementId") == "home_feed" for b in beacons

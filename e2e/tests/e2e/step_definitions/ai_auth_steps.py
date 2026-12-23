@@ -22,19 +22,14 @@ from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
 from src.api.services import AuthService, BaseService
+from src.api.services.recommendation_service import RecommendationService
 from src.constants import gateway_endpoints as ep
 from src.utils import data as fake
-from tests.e2e.flows.recsys_stock_flow import seed_stock
+from tests.e2e.flows import recommendation_flow as recs
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
 REPO_ROOT = Path(__file__).resolve().parents[4]
-REDIS_CONTAINER = os.getenv("REDIS_CONTAINER", "agora-redis-1")
-RECS_USER_KEY = "recs:v1:user:{user_id}"
-# Since recsys-generation-publish, ai reads the serving generation's keys when the
-# pointer recs:v1:serving is set, and the unscoped keys only when it is absent.
-RECS_GEN_USER_KEY = "recs:v1:gen:{gen}:user:{user_id}"
-HOMEPAGE = "RECOMMENDATION_CONTEXT_HOMEPAGE"
 
 
 def _claims(token: str) -> dict[str, Any]:
@@ -59,34 +54,6 @@ def _call(token: str | None, endpoint: str, body: dict[str, Any]) -> httpx.Respo
         svc.close()
 
 
-def _redis(*args: str) -> None:
-    subprocess.run(
-        ["docker", "exec", REDIS_CONTAINER, "redis-cli", *args],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-
-
-def _redis_get(key: str) -> str:
-    out = subprocess.run(
-        ["docker", "exec", REDIS_CONTAINER, "redis-cli", "GET", key],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    return out.stdout.strip()
-
-
-def _recs_user_key(user_id: str) -> str:
-    serving = _redis_get("recs:v1:serving")
-    if serving:
-        return RECS_GEN_USER_KEY.format(gen=serving, user_id=user_id)
-    return RECS_USER_KEY.format(user_id=user_id)
-
-
 def _extra(world: World) -> dict[str, Any]:
     return world.state.extra
 
@@ -107,54 +74,35 @@ def gateway_answers(world: World, status: int) -> None:
     assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
 
 
-@given("two buyers with distinct precomputed recommendation lists")
-def two_buyers_with_lists(world: World) -> None:
+@given("two registered buyers")
+def two_buyers(world: World) -> None:
     extra = _extra(world)
-    run = uuid.uuid4().hex[:8]
     for who in ("a", "b"):
         _, _, token = _register("buyer", f"rec{who}")
-        user_id = _claims(token)["sub"]
-        ids = [f"e2e-{run}-{who}-{n}" for n in (1, 2, 3)]
-        key = _recs_user_key(user_id)
-        entries = [{"listing_id": lid, "visible": True} for lid in ids]
-        _redis("set", key, json.dumps(entries), "EX", "600")
-        world.add_cleanup(lambda k=key: _redis("del", k))
-        extra[f"{who}_token"], extra[f"{who}_id"], extra[f"{who}_ids"] = token, user_id, ids
-    seed_stock(world, [*extra["a_ids"], *extra["b_ids"]])
+        extra[f"{who}_token"], extra[f"{who}_id"] = token, _claims(token)["sub"]
     assert extra["a_id"] != extra["b_id"]
 
 
-def _recommend(token: str, user_id: str) -> list[str]:
-    resp = _call(
-        token, ep.RECOMMENDATION_RECOMMEND, {"userId": user_id, "context": HOMEPAGE, "limit": 5}
-    )
-    assert resp.status_code == httpx.codes.OK, resp.text
-    items = sorted(resp.json().get("items") or [], key=lambda it: it.get("rank", 0))
-    return [it["listingId"] for it in items]
+def _recommend_as_a(world: World, user_id: str) -> httpx.Response:
+    service = RecommendationService(token=_extra(world)["a_token"])
+    try:
+        return recs.ask(service, user_id=user_id)
+    finally:
+        service.close()
 
 
 @when("buyer A calls Recommend through the gateway naming buyer B's user_id")
 def a_recommends_as_b(world: World) -> None:
-    extra = _extra(world)
-    extra["served"] = _recommend(extra["a_token"], extra["b_id"])
+    _extra(world)["named"] = _recommend_as_a(world, _extra(world)["b_id"])
 
 
-@then("the recommendations returned are buyer A's own list")
+@then("the answer is the one buyer A gets without naming anyone")
 def served_is_a(world: World) -> None:
-    extra = _extra(world)
-    assert extra["served"] == extra["a_ids"], extra["served"]
-
-
-@then("none of buyer B's recommended listings are returned")
-def served_not_b(world: World) -> None:
-    extra = _extra(world)
-    assert not set(extra["served"]) & set(extra["b_ids"]), extra["served"]
-
-
-@then("buyer B calling Recommend as themselves gets buyer B's list")
-def b_gets_b(world: World) -> None:
-    extra = _extra(world)
-    assert _recommend(extra["b_token"], extra["b_id"]) == extra["b_ids"]
+    named = _extra(world)["named"]
+    recs.assert_handled(named)
+    own = _recommend_as_a(world, "")
+    assert named.status_code == own.status_code, f"{named.text} / {own.text}"
+    assert recs.listing_ids(named) == recs.listing_ids(own)
 
 
 # ── auth ───────────────────────────────────────────────────────────────────

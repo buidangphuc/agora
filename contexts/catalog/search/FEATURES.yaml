@@ -136,7 +136,7 @@ features:
       exercised: [search.v1.SearchListings]
     acceptance:
       - Given a buyer is logged in
-      - When the buyer searches for "sneakers"
+      - When the buyer searches for a posted listing by its title
       - Then the search results page displays matching products
     tags: [buyer, search, hybrid]
     status: automated
