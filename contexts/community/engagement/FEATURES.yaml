@@ -2465,7 +2465,7 @@ features:
   # ---- engagement-dispute-escalation (initiative q6-trust-enforcement)
 
   - id: engagement.dispute-escalation.escalation-refused
-    title: Escalation of a return that cannot be escalated is refused
+    title: "Dispute escalation: Return that cannot be escalated is refused"
     persona: buyer
     priority: P2
     summary: Escalation of a return that cannot be escalated is refused.
@@ -2485,7 +2485,7 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.escalation-duplicate
-    title: One open dispute per return
+    title: "Dispute escalation: Second dispute on the same return is refused while one is open"
     persona: buyer
     priority: P2
     summary: One open dispute per return.
@@ -2709,36 +2709,6 @@ features:
     tags: [engagement, unit]
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: platform-e2e `engagement/dispute_escalation.feature` \"Dispute escalation: Buyer escalates a return the seller never answered\" (q10 compose overlay shortens the seller answer time). Not producible end to end."
-
-  - id: engagement.dispute-escalation.unit-return-that-cannot-be-escalated-is-refused
-    title: "Dispute escalation: Return that cannot be escalated is refused"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: Return that cannot be escalated is refused"
-    entry_route: /account/orders
-    services: [engagement]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Dispute escalation: Return that cannot be escalated is refused (unit-verified)"
-    tags: [engagement, unit]
-    status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeReturnNotEscalatable`. Not producible end to end."
-
-  - id: engagement.dispute-escalation.unit-second-dispute-on-the-same-return-is-refused
-    title: "Dispute escalation: Second dispute on the same return is refused while one is open"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: Second dispute on the same return is refused while one is open"
-    entry_route: /account/orders
-    services: [engagement]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Dispute escalation: Second dispute on the same return is refused while one is open (unit-verified)"
-    tags: [engagement, unit]
-    status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeDuplicateOpenOnReturn`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-concurrent-creates-leave-one-dispute
     title: "Dispute escalation: Concurrent creates leave one dispute"
