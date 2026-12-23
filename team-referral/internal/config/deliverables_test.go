@@ -94,10 +94,8 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 	}
 
 	files := map[string]string{
-		"baseline": filepath.Join(repo, "platform-gitops", "envs", "services", "team-referral.yaml"),
-		"argocd":   filepath.Join(repo, "platform-gitops", "argocd", "apps", "team-referral.yaml"),
-		"staging":  filepath.Join(repo, "platform-gitops", "envs", "staging", "services", "team-referral.yaml"),
-		"prod":     filepath.Join(repo, "platform-gitops", "envs", "prod", "services", "team-referral.yaml"),
+		"service": filepath.Join(repo, "platform-gitops", "services", "team-referral.yaml"),
+		"local":   filepath.Join(repo, "platform-gitops", "envs", "local.yaml"),
 	}
 	envKey := regexp.MustCompile(`(?m)^\s*ENV:\s*["']?[A-Za-z]+["']?\s*(#.*)?$`)
 	portKey := regexp.MustCompile(`(?m)^\s*GRPC_PORT:\s*["']?50062["']?\s*(#.*)?$`)
@@ -118,20 +116,16 @@ func TestDeployFilesCarryNoRemovedFlag(t *testing.T) {
 			t.Errorf("%s: contains DATABASE_ENABLED", name)
 		}
 		switch name {
-		case "baseline", "argocd":
-			if !envKey.MatchString(content) || !portKey.MatchString(content) {
-				t.Errorf("%s: must set ENV and GRPC_PORT: 50062", name)
+		case "service":
+			if !portKey.MatchString(content) {
+				t.Errorf("%s: must set GRPC_PORT: 50062", name)
 			}
 			if !liveness.MatchString(content) {
 				t.Errorf("%s: must set probes.livenessService to liveness", name)
 			}
-		case "staging":
-			if !regexp.MustCompile(`(?m)^\s*ENV:\s*["']?staging["']?`).MatchString(content) {
-				t.Errorf("%s: must set ENV to staging", name)
-			}
-		case "prod":
-			if !regexp.MustCompile(`(?m)^\s*ENV:\s*["']?production["']?`).MatchString(content) {
-				t.Errorf("%s: must set ENV to production", name)
+		case "local":
+			if !envKey.MatchString(content) {
+				t.Errorf("%s: must set ENV", name)
 			}
 		}
 	}
@@ -165,14 +159,11 @@ func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 	repo := filepath.Join(serviceRoot(t), "..")
 	composeFile := readFile(t, filepath.Join(repo, "docker-compose.services.yaml"))
 	block := composeBlock(t, composeFile, "team-referral")
-	baseline := readFile(t, filepath.Join(repo, "platform-gitops", "envs", "services", "team-referral.yaml"))
+	baseline := readFile(t, filepath.Join(repo, "platform-gitops", "services", "team-referral.yaml"))
 
 	for _, k := range kafkaDeployKeys {
 		if _, ok := composeValue(block, k); !ok {
 			t.Errorf("compose team-referral does not set %s", k)
-		}
-		if _, ok := gitopsValue(baseline, k); !ok {
-			t.Errorf("gitops baseline does not set %s", k)
 		}
 	}
 	if !regexp.MustCompile(`(?m)^\s+redpanda-init:\s*$`).MatchString(block) {

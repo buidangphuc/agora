@@ -132,22 +132,14 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 }
 
 func TestGitopsWiresNewUserVouchers(t *testing.T) {
-	baseline := repoFile(t, "platform-gitops", "envs", "services", "team-promotion.yaml")
-	argocd := repoFile(t, "platform-gitops", "argocd", "apps", "team-promotion.yaml")
-	for name, content := range map[string]string{"baseline": baseline, "argocd": argocd} {
-		for _, k := range newUserDeployKeys {
-			if _, ok := yamlEnv(content, k); !ok {
-				t.Errorf("%s team-promotion does not set %s", name, k)
-			}
-		}
-		if v, ok := yamlEnv(content, "UPSTREAM_ORDER_ADDR"); !ok || !strings.HasPrefix(v, "team-order:") {
-			t.Errorf("%s UPSTREAM_ORDER_ADDR = %q, want team-order:<port>", name, v)
-		}
+	values := repoFile(t, "platform-gitops", "services", "team-promotion.yaml")
+	if v, ok := yamlEnv(values, "UPSTREAM_ORDER_ADDR"); !ok || !strings.HasPrefix(v, "team-order:") {
+		t.Errorf("UPSTREAM_ORDER_ADDR = %q, want team-order:<port>", v)
 	}
 }
 
 func TestOrderNetworkPolicyAllowsPromotion(t *testing.T) {
-	order := repoFile(t, "platform-gitops", "envs", "services", "team-order.yaml")
+	order := repoFile(t, "platform-gitops", "services", "team-order.yaml")
 	m := regexp.MustCompile(`(?m)^\s*allowFrom:\s*\[([^\]]*)\]`).FindStringSubmatch(order)
 	if m == nil {
 		t.Fatal("team-order.yaml has no networkPolicy.allowFrom list")

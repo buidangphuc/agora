@@ -981,7 +981,7 @@ def wait_apps(env, want, timeout):
 def cmd_preview_up(a):
     env = slug(a.env)
     src, services, owners, run_set = cmd_plan(a)
-    chart = {p.stem for p in (GITOPS / "envs" / "services").glob("*.yaml")}
+    chart = {p.stem for p in (GITOPS / "services").glob("*.yaml")}
     svcs = sorted((set(run_set) & chart) | ({"team-frontend"} if a.ui else set()))
     skipped = sorted(n for n in run_set if n.startswith(("team-", "platform-")) and not n.endswith("-migrate") and n not in chart)
     infra = sorted({INFRA_FILES[n] for n in run_set if n in INFRA_FILES} | {INFRA_FILES["postgres"], INFRA_FILES["redpanda"]})
@@ -1000,7 +1000,7 @@ def cmd_preview_up(a):
         u = n.replace("-", "_")
         for k, v in envmap.items():
             envmap[k] = re.sub(r"postgres://\w+_svc:\w+_pass@postgres:5432/\w+_db", f"postgres://{u}_svc:{u}_pass@postgres:5432/{u}_db", v)
-        base = yaml.safe_load((GITOPS / "envs" / "services" / f"{n}.yaml").read_text()) or {}
+        base = yaml.safe_load((GITOPS / "services" / f"{n}.yaml").read_text()) or {}
         for k, v in (base.get("env") or {}).items():
             if k not in envmap and isinstance(v, str) and ".marketplace.svc" in v:
                 envmap[k] = k8s_value(v, services, fe, api)

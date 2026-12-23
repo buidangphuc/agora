@@ -13,8 +13,7 @@ COMPOSE = ROOT / "docker-compose.services.yaml"
 ENV_EXAMPLE = ROOT / "team-gateway" / ".env.example"
 README = ROOT / "team-gateway" / "README.md"
 VAULT = ROOT / "platform-gitops" / "platform" / "vault-config" / "vault-config.yaml"
-ENV_VALUES = ROOT / "platform-gitops" / "envs" / "services" / "team-gateway.yaml"
-APP = ROOT / "platform-gitops" / "argocd" / "apps" / "team-gateway.yaml"
+ENV_VALUES = ROOT / "platform-gitops" / "services" / "team-gateway.yaml"
 
 
 def _compose_gateway_env() -> dict:
@@ -61,18 +60,14 @@ def test_GW_FP_12c_vault_seeds_key_into_gateway_bag():
 
 def test_GW_FP_12c_gitops_secrets_enabled_for_gateway():
     assert yaml.safe_load(ENV_VALUES.read_text())["secrets"]["enabled"] is True
-    app = yaml.safe_load(APP.read_text())
-    values = yaml.safe_load(app["spec"]["sources"][1]["helm"]["values"])
-    assert values["secrets"]["enabled"] is True
 
 
 def test_GW_FP_12c_no_literal_secret_in_gitops_gateway_files():
-    for path in (VAULT, ENV_VALUES, APP):
+    for path in (VAULT, ENV_VALUES):
         for ln in path.read_text().splitlines():
             if KEY not in ln:
                 continue
             m = re.search(rf'{KEY}["\']?\s*[:=]\s*(\S+)', ln)
             if m:
                 assert m.group(1).strip("\"'").startswith("$"), f"{path.name}: literal {KEY}"
-    for path in (ENV_VALUES, APP):
-        assert f"{KEY}:" not in path.read_text()
+    assert f"{KEY}:" not in ENV_VALUES.read_text()

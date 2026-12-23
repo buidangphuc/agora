@@ -64,7 +64,7 @@ def test_job_noop_when_unconfigured__ga4_settings_declared_on_consumer_deploymen
 
 
 @pytest.mark.parametrize("path", [
-    "envs/local/values.yaml", "envs/staging/values.yaml", "envs/staging/services.yaml",
+    "envs/local.yaml", "envs/e2e.yaml", "envs/staging/values.yaml",
 ])
 def test_job_noop_when_unconfigured__local_and_staging_never_set_dataset(path):
     text = (GITOPS / path).read_text()
@@ -83,7 +83,7 @@ def test_trigger_not_exposed__no_ingress_or_public_service_for_team_analytics():
     svc = _by_kind("Service", "team-analytics")
     assert svc["spec"].get("type", "ClusterIP") == "ClusterIP"
     assert not any(p.get("nodePort") for p in svc["spec"]["ports"])
-    for path in sorted((GITOPS / "envs").rglob("*.y*ml")):
+    for path in sorted([*(GITOPS / "envs").rglob("*.y*ml"), *(GITOPS / "services").glob("*.yaml")]):
         for d in yaml.safe_load_all(path.read_text()):
             if not isinstance(d, dict):
                 continue
