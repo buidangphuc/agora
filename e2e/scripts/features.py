@@ -2,7 +2,7 @@
 
 Discovers the FEATURES.yaml of every unit of `units.yaml`, validates each against
 `schemas/features.schema.json`, cross-checks `covered_by` pointers against the
-scenarios platform-e2e actually contains, and prints a coverage report. A manifest outside the map, a unit
+scenarios e2e actually contains, and prints a coverage report. A manifest outside the map, a unit
 without its directory, or a count under `tools/asdlc/floor.yaml` is an error.
 
 Usage:
@@ -160,7 +160,7 @@ def unbound_scenarios(features_dir: Path = FEATURES_DIR, steps_dir: Path = STEPS
         text = path.read_text(encoding="utf-8")
         for title in re.findall(r"^\s*Scenario(?: Outline)?:\s*(.+?)\s*$", text, re.MULTILINE):
             if (rel.as_posix(), title) not in single:
-                out.append(f"platform-e2e: no test module runs {rel.as_posix()}::{title}")
+                out.append(f"e2e: no test module runs {rel.as_posix()}::{title}")
     return out
 
 

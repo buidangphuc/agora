@@ -38,7 +38,7 @@ none
   README, FEATURES.yaml.
 - API clients that sent a shop code in `voucher_code` are now refused, as the contract already says. The buyer web app
   does not send the field; the e2e helpers send platform vouchers.
-- `platform-e2e`: no step asserted the old behaviour.
+- `e2e`: no step asserted the old behaviour.
 
 ## Non-goals
 

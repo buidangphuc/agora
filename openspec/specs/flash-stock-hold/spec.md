@@ -242,7 +242,7 @@ The three RPCs `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlash
 #### Scenario: The order service principal is served
 - **WHEN** a service principal `service-order` with scope `promotion.reserve` calls reserve, commit and release in turn
 - **THEN** each call returns OK
-- **VERIFIED BY**: platform-e2e `features/promo/flash_sale_stock_hold.feature` "The order service principal is served"
+- **VERIFIED BY**: e2e `features/promo/flash_sale_stock_hold.feature` "The order service principal is served"
 
 ### Requirement: Holds are persisted in a migration-managed table
 

@@ -37,7 +37,7 @@ The `order` dispute consumer SHALL, on a `DisputeResolved` event with `status=RE
 #### Scenario: Dispute refund: Ruling reaches the refund end to end
 - **WHEN** an admin resolves a dispute linked to a REJECTED return of a Paid-online order with ruling BUYER_FAVOUR through the gateway
 - **THEN** within 15 s the buyer's `GetReturnRequest` shows REFUNDED and the order's payment shows one refund of the return amount
-- **VERIFIED BY**: platform-e2e `features/order/dispute_refund.feature` "Dispute refund: Ruling reaches the refund end to end"
+- **VERIFIED BY**: e2e `features/order/dispute_refund.feature` "Dispute refund: Ruling reaches the refund end to end"
 
 ### Requirement: The dispute refund is audited before any change
 

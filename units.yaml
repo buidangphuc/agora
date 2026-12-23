@@ -373,9 +373,8 @@ units:
     risk: []
     calls: {}
     specs: []
-  platform-gitops:
+  gitops:
     path: infra/gitops
-    target_id: gitops
     kind: gitops
     cluster: none
     risk: []
@@ -384,11 +383,9 @@ units:
       - backup-dr
       - deploy-runtime
       - local-cluster-image-wiring
-  platform-e2e:
+  e2e:
     path: e2e
-    target_id: e2e
-    name: platform-e2e
-    images: [platform-e2e, tei-fake]
+    images: [tei-fake]
     kind: e2e
     cluster: none
     risk: []

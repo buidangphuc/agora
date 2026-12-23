@@ -61,19 +61,19 @@ With the e2e stack running, an admin hide through the gateway SHALL produce one 
 #### Scenario: Review hidden event: admin hide appears on engagement.events
 - **WHEN** an admin hides a buyer's review through the gateway
 - **THEN** within 30 s exactly one `ReviewHidden` envelope for that review id and its listing id appears on `engagement.events`, keyed by the listing id, and its payload does not contain the hide reason
-- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"
+- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"
 
 #### Scenario: Review hidden event: repeated hide publishes nothing new
 - **WHEN** an admin hides the same review twice through the gateway
 - **THEN** exactly one `ReviewHidden` envelope for that review appears on `engagement.events`
-- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "A repeated hide publishes nothing new"
+- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "A repeated hide publishes nothing new"
 
 #### Scenario: Review hidden event: a buyer cannot hide a review
 - **WHEN** a buyer calls HideReview through the gateway
 - **THEN** the gateway returns 403 permission_denied (not an admin, missing scope) and no `ReviewHidden` envelope for that review appears on `engagement.events` within 10 s
-- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "A buyer cannot hide a review"
+- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "A buyer cannot hide a review"
 
 #### Scenario: Review hidden event: analytics records review_hidden
 - **WHEN** an admin hides a review through the gateway
 - **THEN** within 30 s `analytics` holds one `review_hidden` record for that review id and listing id, using the query surface defined by `analytics-review-hidden`
-- **VERIFIED BY**: platform-e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"
+- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "Review hidden event: analytics records review_hidden"

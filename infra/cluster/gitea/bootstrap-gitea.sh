@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy Gitea, create the platform-gitops repo, push it, register it in ArgoCD,
+# Deploy Gitea, create the gitops repo, push it, register it in ArgoCD,
 # and apply the app-of-apps. Idempotent-ish. Run after infra/cluster/kind/bootstrap.sh.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -7,7 +7,7 @@ ROOT="$(cd "${HERE}/../../.." && pwd)"
 GITEA_URL="http://gitea.localtest.me"
 GIT_USER="ci"
 GIT_PASS="ci-pass-123"
-REPO="platform-gitops"
+REPO="gitops"
 
 log() { printf '\n\033[1;35m== %s\033[0m\n' "$*"; }
 
@@ -32,7 +32,7 @@ curl -s -H "Authorization: token ${TOKEN}" -X POST "${GITEA_URL}/api/v1/user/rep
   -H 'Content-Type: application/json' \
   -d "{\"name\":\"${REPO}\",\"private\":false,\"default_branch\":\"main\",\"auto_init\":false}" >/dev/null || true
 
-log "4/6 publish platform-gitops to Gitea (scratch clone; never touches the agora repo)"
+log "4/6 publish gitops to Gitea (scratch clone; never touches the agora repo)"
 GIT_USER="${GIT_USER}" GIT_PASS="${GIT_PASS}" bash "${HERE}/publish-gitops.sh"
 
 log "5/6 register repo creds in ArgoCD"

@@ -174,7 +174,7 @@ features:
     priority: P1
     summary: buf lint and buf breaking pass after adding the recommendation proto additively.
     entry_route: "/product/{listing_id}"
-    services: [platform-core]
+    services: [contracts]
     acceptance:
       - Given platform/recommendation/v1/recommendation.proto is added to contracts
       - When buf lint and buf breaking run over contracts
@@ -192,7 +192,7 @@ features:
     priority: P1
     summary: RecommendRequest can express an anonymous item-item similar-items request.
     entry_route: "/product/{listing_id}"
-    services: [platform-core]
+    services: [contracts]
     acceptance:
       - Given a RecommendRequest with anonymous_id, seed_listing_id, SIMILAR_ITEMS context, and limit 12
       - When the message is validated against the contract
@@ -210,7 +210,7 @@ features:
     priority: P1
     summary: RecommendResponse expresses ordered ranked items with scores and a model_version.
     entry_route: "/product/{listing_id}"
-    services: [platform-core]
+    services: [contracts]
     acceptance:
       - Given a RecommendResponse filled with ordered RecommendedItems and a model_version
       - When a consumer reads the response

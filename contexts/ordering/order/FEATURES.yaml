@@ -2359,7 +2359,7 @@ features:
     tags: [buyer, promotion, pricing]
     status: automated
     covered_by: "order/advertised_price.feature::Advertised price: Flash price is visible end to end after add-to-cart"
-    notes: "Feature scenario: Advertised price: Flash price is visible end to end after add-to-cart (order/advertised_price.feature). Spec: platform-e2e `features/order/advertised_price.feature` 'Flash price is the cart price'"
+    notes: "Feature scenario: Advertised price: Flash price is visible end to end after add-to-cart (order/advertised_price.feature). Spec: e2e `features/order/advertised_price.feature` 'Flash price is the cart price'"
 
   - id: order.adv-ended-sale-refuses-checkout-and-re-prices-the-cart
     title: "Advertised price: Ended sale refuses checkout and re-prices the cart"
@@ -2482,7 +2482,7 @@ features:
     tags: [buyer, promotion, pricing]
     status: automated
     covered_by: "order/advertised_price.feature::Advertised price: Ended sale is refused end to end and the retry is charged the regular price"
-    notes: "Feature scenario: Advertised price: Ended sale is refused end to end and the retry is charged the regular price (order/advertised_price.feature). Spec: platform-e2e `features/order/advertised_price.feature` 'An ended sale is refused and re-priced'"
+    notes: "Feature scenario: Advertised price: Ended sale is refused end to end and the retry is charged the regular price (order/advertised_price.feature). Spec: e2e `features/order/advertised_price.feature` 'An ended sale is refused and re-priced'"
 
   - id: order.adv-promotion-outage-blocks-a-flash-priced-line
     title: "Advertised price: Promotion outage blocks a flash-priced line"
@@ -2758,7 +2758,7 @@ features:
     tags: [buyer, promotion, pricing]
     status: automated
     covered_by: "order/advertised_price.feature::Advertised price: Flash price is visible end to end after add-to-cart"
-    notes: "Feature scenario: Advertised price: Placing a flash-priced order grows stock_sold end to end (order/advertised_price.feature). Spec: platform-e2e `features/order/advertised_price.feature` 'A placed flash order counts as sold'"
+    notes: "Feature scenario: Advertised price: Placing a flash-priced order grows stock_sold end to end (order/advertised_price.feature). Spec: e2e `features/order/advertised_price.feature` 'A placed flash order counts as sold'"
 
   - id: order.adv-failed-checkout-returns-its-flash-holds
     title: "Advertised price: Failed checkout returns its flash holds"
@@ -2868,7 +2868,7 @@ features:
     tags: [buyer, promotion, pricing]
     status: automated
     covered_by: "order/advertised_price.feature::Advertised price: Cancelled placed order returns flash units end to end"
-    notes: "Feature scenario: Advertised price: Cancelled placed order returns flash units end to end (order/advertised_price.feature). Spec: platform-e2e `features/order/advertised_price.feature` 'A cancelled order returns its flash units'"
+    notes: "Feature scenario: Advertised price: Cancelled placed order returns flash units end to end (order/advertised_price.feature). Spec: e2e `features/order/advertised_price.feature` 'A cancelled order returns its flash units'"
 
   - id: order.adv-hold-rpcs-carry-the-service-principal
     title: "Advertised price: Hold RPCs carry the service principal"
@@ -6806,7 +6806,7 @@ features:
       - "Advertised price: A buyer token cannot reserve flash stock end to end"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY platform-e2e `features/order/advertised_price.feature` \"Advertised price: A buyer token cannot reserve flash stock end to end\". Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY e2e `features/order/advertised_price.feature` \"Advertised price: A buyer token cannot reserve flash stock end to end\". Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-advertised-price-a-cart-service-without-a-promotion-client-is-refused
     title: "Advertised price: A cart service without a promotion client is refused"
     persona: admin
@@ -6830,7 +6830,7 @@ features:
       - "Advertised price: Flash price is visible end to end after add-to-cart"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY platform-e2e `features/order/advertised_price.feature` \"Advertised price: Flash price is visible end to end after add-to-cart\". Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY e2e `features/order/advertised_price.feature` \"Advertised price: Flash price is visible end to end after add-to-cart\". Not producible end to end through the gateway (unit level)."
 
   - id: ops.order-boot-guard-database
     title: "order refuses to start without a database in production"

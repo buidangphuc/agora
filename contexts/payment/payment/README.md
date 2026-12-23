@@ -343,7 +343,7 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 
 - Feature manifest: `FEATURES.yaml` (347 features: 36 `automated`, 1 `planned`, 310 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
-  authz features. Automated entries carry a `covered_by` pointing at a scenario in `platform-e2e`.
+  authz features. Automated entries carry a `covered_by` pointing at a scenario in `e2e`.
 - Verify e2e coverage with `make -C e2e features-check`, and for an OpenSpec change with
   `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC; do

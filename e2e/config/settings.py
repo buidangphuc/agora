@@ -72,7 +72,7 @@ class Settings(BaseSettings):
     # Offline recsys job (tests/e2e/flows/recsys_job_flow.py): the recsys image
     # is run with `docker run` on the compose stack's network.
     recsys_image: str = Field(default="agora-recsys:local")
-    stack_network: str = Field(default="platform-core_default")
+    stack_network: str = Field(default="agora_default")
 
     # Timeouts (ms) — keep close to Playwright defaults; do not hardcode long sleeps.
     action_timeout_ms: int = Field(default=10_000)
@@ -102,7 +102,7 @@ def get_settings() -> Settings:
         gateway_container=os.getenv("GATEWAY_CONTAINER", "agora-gateway-1"),
         notification_container=os.getenv("NOTIFICATION_CONTAINER", "agora-notification-1"),
         recsys_image=os.getenv("RECSYS_IMAGE", "agora-recsys:local"),
-        stack_network=os.getenv("STACK_NETWORK", "platform-core_default"),
+        stack_network=os.getenv("STACK_NETWORK", "agora_default"),
     )
 
 

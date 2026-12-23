@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish the platform-gitops tree to the LOCAL Gitea repo that ArgoCD watches.
+# Publish the gitops tree to the LOCAL Gitea repo that ArgoCD watches.
 #
 # infra/gitops/ is a directory of the agora monorepo (origin = GitHub), not a repo of its own.
 # So this never runs git add/commit/push inside the agora checkout: it clones the Gitea repo into
@@ -11,7 +11,7 @@ SRC="${ROOT}/infra/gitops"
 GITEA_HOST="${GITEA_HOST:-gitea.localtest.me}"
 GIT_USER="${GIT_USER:-ci}"
 GIT_PASS="${GIT_PASS:-ci-pass-123}" # local-only Gitea admin (see bootstrap-gitea.sh); no real secret
-REPO="${GITEA_REPO:-platform-gitops}"
+REPO="${GITEA_REPO:-gitops}"
 REMOTE="http://${GIT_USER}:${GIT_PASS}@${GITEA_HOST}/${GIT_USER}/${REPO}.git"
 
 case "${GITEA_HOST}" in

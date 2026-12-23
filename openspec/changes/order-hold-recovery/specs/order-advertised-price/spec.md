@@ -120,7 +120,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 #### Scenario: Advertised price: Cancelled placed order returns flash units end to end
 - **WHEN** a buyer places a flash-priced order for quantity 2 of a campaign with stock_cap 2 (the hold is already committed) and cancels it
 - **THEN** `stock_sold` decreases by 2, `GetFlashSaleStock.remaining` is 2 again and a second buyer's flash-priced checkout of quantity 2 succeeds
-- **VERIFIED BY**: platform-e2e `features/order/advertised_price.feature` "Advertised price: Cancelled placed order returns flash units end to end"
+- **VERIFIED BY**: e2e `features/order/advertised_price.feature` "Advertised price: Cancelled placed order returns flash units end to end"
 
 #### Scenario: Advertised price: A crash after the flash commit is recovered by the sweep
 - **WHEN** `order` stops after `CommitFlashSaleStock` succeeded and before the orders are placed, and the sweep runs after the reservation TTL

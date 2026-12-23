@@ -1,4 +1,4 @@
-# Gitea = local git host for the `platform-gitops` desired-state repo (GitHub stand-in).
+# Gitea = local git host for the `gitops` desired-state repo (GitHub stand-in).
 # ArgoCD (in-cluster) pulls from gitea-http.gitea.svc; the host pushes via ingress.
 apiVersion: v1
 kind: Namespace

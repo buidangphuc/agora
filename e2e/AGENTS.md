@@ -1,4 +1,4 @@
-# AGENTS.md — platform-e2e
+# AGENTS.md — e2e
 
 Working guide for this Python E2E platform. Read before adding or changing tests.
 Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.

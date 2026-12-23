@@ -12,7 +12,7 @@
 #### Scenario: Order receipt: Buyer confirms a shipped order
 - **WHEN** the buyer calls `ConfirmReceipt` on their SHIPPED order
 - **THEN** the order reads COMPLETED through the gateway with `completed_at` set, `return_window_ends_at` equal to `completed_at` plus the configured window, and no `auto_complete_at`
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Buyer confirms a shipped order"
+- **VERIFIED BY**: e2e `features/order/order_receipt_completion.feature` "Order receipt: Buyer confirms a shipped order"
 
 #### Scenario: Order receipt: Another user cannot confirm receipt
 - **WHEN** the seller, then a different buyer, calls `ConfirmReceipt` on a SHIPPED order
@@ -61,7 +61,7 @@ When an order moves to SHIPPED, `order` SHALL set `shipped_at` to that time and 
 #### Scenario: Order receipt: Unconfirmed shipped order completes after the window
 - **WHEN** a SHIPPED order passes its `auto_complete_at` with no confirm and the sweep runs
 - **THEN** the order reads COMPLETED with `completed_at` set and no `auto_complete_at`, and `order.events` carries exactly one `OrderCompleted` for it with `completed_by` SYSTEM
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Unconfirmed shipped order completes after the window"
+- **VERIFIED BY**: e2e `features/order/order_receipt_completion.feature` "Order receipt: Unconfirmed shipped order completes after the window"
 
 #### Scenario: Order receipt: A shipped order inside its window is not completed
 - **WHEN** the sweep runs while a SHIPPED order's `auto_complete_at` is still in the future
@@ -149,7 +149,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Return on a shipped order is accepted and announced
 - **WHEN** the buyer creates a return of 200000 on their SHIPPED order
 - **THEN** the return reads PENDING and `order.events` carries exactly one `ReturnRequested` for it with the buyer, the seller and `refund_amount` 200000
-- **VERIFIED BY**: platform-e2e `features/order/order_receipt_completion.feature` "Order receipt: Return on a shipped order is accepted and announced"
+- **VERIFIED BY**: e2e `features/order/order_receipt_completion.feature` "Order receipt: Return on a shipped order is accepted and announced"
 
 #### Scenario: Order receipt: Return inside the window after completion is accepted
 - **WHEN** the buyer creates a return on a COMPLETED order before its `return_window_ends_at`

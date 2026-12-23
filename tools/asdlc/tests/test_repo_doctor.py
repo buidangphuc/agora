@@ -41,7 +41,7 @@ def copy_shared_files(root: Path) -> None:
     entries = read_map(root)
     for entry in (*entries["units"].values(), *entries["shared"].values()):
         (root / entry["path"]).mkdir(parents=True, exist_ok=True)
-    gitops, compose = entries["units"]["platform-gitops"]["path"], entries["shared"]["compose"]["path"]
+    gitops, compose = entries["units"]["gitops"]["path"], entries["shared"]["compose"]["path"]
     for name in (f"{gitops}/services", f"{gitops}/platform", f"{compose}/postgres-init"):
         shutil.copytree(ROOT / name, root / name)
 

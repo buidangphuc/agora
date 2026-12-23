@@ -1,6 +1,6 @@
 # EXAMPLE manifest (proposal) — would live at contexts/ordering/order/FEATURES.yaml
 # Grounded in order's real RPCs/routes
-# and the actual frontend selectors used by platform-e2e today.
+# and the actual frontend selectors used by e2e today.
 # Validate against: e2e/schemas/features.schema.json
 repo: order
 owner: order-team

@@ -31,7 +31,7 @@ features:
     tags: [recsys, integration]
     status: not-testable
     notes: >
-      Backend batch job (no UI). Verified at the data layer by a platform-e2e
+      Backend batch job (no UI). Verified at the data layer by a e2e
       integration test (train from sample warehouse → assert Qdrant collections
       populated + Redis cache written), wired into `make collect` as a non-UI test.
 

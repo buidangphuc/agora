@@ -119,7 +119,7 @@ def test_pytest_without_paths_is_error(monkeypatch):
 MAP = """contexts: {}
 outside: [e2e]
 units:
-  platform-e2e: {path: platform-e2e, target_path: e2e, target_id: e2e, kind: e2e, cluster: none}
+  e2e: {path: e2e, target_path: e2e, target_id: e2e, kind: e2e, cluster: none}
 shared: {}
 inputs: {}
 other: [openspec, plans, metrics]

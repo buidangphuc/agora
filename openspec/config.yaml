@@ -10,7 +10,7 @@ context: |
   Units (owner of a capability = where its FEATURES.yaml lives; bounded contexts and allowed
   calls: units.yaml; full table with ports: AGENTS.md section 2):
     contracts       — proto contract and its compatibility tests
-    platform-e2e    — Python pytest-bdd + Playwright E2E platform (drives the three apps via gateway :8080)
+    e2e    — Python pytest-bdd + Playwright E2E platform (drives the three apps via gateway :8080)
     gateway         — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
     apps/buyer      — Next.js 15 SSR buyer app :3000 (UI shell only; talks ONLY to the gateway)
     apps/seller     — Next.js 15 seller app :3001 (same rule, own session)
@@ -73,7 +73,7 @@ rules:
     - "Frontend only (a change that touches packages/web or an apps/* app and adds a screen or a client flow): use docs/frontend/design-template.md, its seven sections in order, 'N/A' where a section does not apply. Design explains HOW for confirmed requirements and adds no behaviour: a screenshot shows visible states and layout only, and unrequested focus, scroll, validation or unseen states are open questions, not constraints, tasks or tests."
     - "Frontend only: state ownership is a table (Data / State, Owner, Type, Lifecycle / Invalidation) with one owner per state; the error matrix covers 400, 409, 5xx, timeout, double submit and a late result; every testable invariant (INV-n) names the test or task that checks it; hard constraints (HC-n) cite their ADR in docs/frontend/adr. Follow the layers of FE-0007 (page and actions orchestrate, *View.tsx renders from props, domain/ is pure, lib/ loads)."
   tasks:
-    - "Split into two parallel tracks - code (per repo) and e2e (platform-e2e)."
+    - "Split into two parallel tracks - code (per repo) and e2e (e2e)."
     - "Every scenario names its test level (unit, component, integration, e2e): the lowest one that can prove it. The e2e track updates the owning repo FEATURES.yaml for all of them and adds a .feature + steps + page objects only for the e2e ones."
   spec:
     - "Write requirements as testable '#### Scenario:' WHEN/THEN blocks (Gherkin-adjacent)."

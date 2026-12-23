@@ -86,7 +86,7 @@ The `ValidateAndReserve` handler SHALL copy the service result's scope and shop 
 #### Scenario: A buyer preview receives the scope
 - **WHEN** a buyer reserves a valid platform voucher with reservation id `preview:<buyer id>:abc`
 - **THEN** the response has `valid=true`, `scope=VOUCHER_SCOPE_PLATFORM` and no hold exists for that reservation id; the discount is computed for the buyer id of the principal, not the request's `buyer_id`
-- **VERIFIED BY**: `promotion` `internal/rpc` `TestValidateAndReservePreviewEchoesScope`; platform-e2e `features/promo/voucher_scope.feature` "A buyer preview receives the scope"
+- **VERIFIED BY**: `promotion` `internal/rpc` `TestValidateAndReservePreviewEchoesScope`; e2e `features/promo/voucher_scope.feature` "A buyer preview receives the scope"
 
 #### Scenario: A buyer outside the preview namespace is denied
 - **WHEN** a buyer reserves with reservation id `preview:<another user id>:abc`, or with an id that has no `preview:` prefix

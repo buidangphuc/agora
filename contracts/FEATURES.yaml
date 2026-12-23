@@ -4151,7 +4151,7 @@ features:
       - "Trust contract: New symbols in every generated language (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: grep over `platform-core/gen` outputs, recorded in tasks 2.3"
+    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: grep over `contracts/gen` outputs, recorded in tasks 2.3"
 
   - id: q6-trust-contract.unit-trust-contract-copies-match-the-source
     title: "Trust contract: Copies match the source"

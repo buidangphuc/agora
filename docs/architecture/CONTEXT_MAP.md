@@ -10,7 +10,7 @@ differs. Tools read it through `tools/asdlc/units.py`. `tools/asdlc/repo_doctor.
 
 - fails when a directory is not in the map, when a unit of the map has no directory, or when a `FEATURES.yaml` lies
   outside the units;
-- fails when the port, database, image or cluster kind of a unit differs from compose, `postgres-init` or `platform-gitops`;
+- fails when the port, database, image or cluster kind of a unit differs from compose, `postgres-init` or `gitops`;
 - fails when `infra/compose/services.yaml` gives a unit the address of another unit and the call is not declared, or
   sets an `UPSTREAM_*_ADDR` that names no unit;
 - fails when `ai` code reads an `*_ADDR` setting that no declared `ai` call names (a bind address such as
@@ -36,7 +36,7 @@ seen.
 | Audit | `audit` (generic) | `audit_db`: audit events |
 
 Outside the contexts: `gateway` (edge), the three apps in `apps/` (delivery), and `contracts`,
-`platform-gitops`, `platform-e2e`, `packages/web` (shared contract and tooling).
+`gitops`, `e2e`, `packages/web` (shared contract and tooling).
 
 No service call or event connects Engagement with Messaging, or Analytics with AI, so they are separate contexts. Analytics
 and AI are still linked by a batch file export: `featurestore` reads the Parquet files that `analytics` writes to the
@@ -60,7 +60,7 @@ shared `analytics_data` volume and builds the datasets `recsys` trains on.
 | ai | domain (listing), search (listings, stock), modelserve (embeddings), eval (run history, from an offline script) |
 | langfuse | gateway and ai (offline experiments) |
 
-The gateway calls every service, the web apps call only the gateway, and `platform-e2e` calls the web apps and the gateway.
+The gateway calls every service, the web apps call only the gateway, and `e2e` calls the web apps and the gateway.
 
 The root compose does not set the address for search to modelserve, ai to eval, or the langfuse experiments; those calls
 run only where the setting is supplied.

@@ -1,6 +1,6 @@
 """Static manifest checks for change add-ga4-purchase-relay (task gitops).
 
-No manifest-test convention exists in platform-gitops (only tests/check_identity_seed.py),
+No manifest-test convention exists in gitops (only tests/check_identity_seed.py),
 so this is the smallest check: stdlib unittest + `yq` (mikefarah) to parse multi-doc YAML.
 Run: python3 -m unittest discover -s infra/gitops/tests -v   (from the repo root)
 """

@@ -1,7 +1,7 @@
 # docs-ai-data-contract Specification
 
 ## Purpose
-Defines the additive platform-core proto surface of the docs-ai-data initiative: the three admin report RPCs (retention cohorts, experiment readout, AI-surface report), the flag-exposure tracking event, provenance fields on AI responses and the forecast run time.
+Defines the additive proto surface of the docs-ai-data initiative: the three admin report RPCs (retention cohorts, experiment readout, AI-surface report), the flag-exposure tracking event, provenance fields on AI responses and the forecast run time.
 
 ## Requirements
 

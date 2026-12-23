@@ -439,11 +439,11 @@ features:
     persona: admin
     priority: P1
     summary: >-
-      helm-rendered identity manifests for every environment contain no SEED_ADMIN_ENABLED=true and no admin password; the platform-gitops check passes on them and fails on a crafted bad sample.
+      helm-rendered identity manifests for every environment contain no SEED_ADMIN_ENABLED=true and no admin password; the gitops check passes on them and fails on a crafted bad sample.
     entry_route: /login
-    services: [identity, platform-gitops]
+    services: [identity, gitops]
     acceptance:
-      - When the platform-gitops manifests for identity are rendered
+      - When the gitops manifests for identity are rendered
       - Then they contain no SEED_ADMIN_ENABLED=true and no admin password literal
     tags: [auth, admin, security]
     status: not-testable
@@ -1222,7 +1222,7 @@ features:
     priority: P1
     summary: "The Vault seed generates the refresh token key once (change refresh-replay-and-token-generations)"
     entry_route: /
-    services: [identity, platform-gitops]
+    services: [identity, gitops]
     preconditions:
       login: guest
     acceptance:

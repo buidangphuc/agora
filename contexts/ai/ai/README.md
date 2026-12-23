@@ -1,6 +1,6 @@
 # ai
 
-The AI service of the agora platform. It serves the platform-core gRPC contract on `GRPC_PORT` (production `50060`) and a small FastAPI surface on `:8000`.
+The AI service of the agora platform. It serves the gRPC contract on `GRPC_PORT` (production `50060`) and a small FastAPI surface on `:8000`.
 
 ## Scope
 
@@ -15,7 +15,7 @@ The AI service of the agora platform. It serves the platform-core gRPC contract 
 - **Four switches**: `CHAT_BACKEND` (`mock` or `llm_router`), `RAG_ENABLED` (Qdrant, model_server embeddings and the Kafka listing indexer), `AI_USE_SCOPE_REQUIRED` and `DOCS_ENABLED`. OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, Langfuse when both Langfuse keys are set.
 - API-key Bearer auth for HTTP, gateway-forwarded principal metadata for gRPC, and the app shell: request IDs, error envelope, graceful drain.
 
-Deployment manifests live in `platform-gitops`, not here.
+Deployment manifests live in `gitops`, not here.
 
 ## Project layout
 

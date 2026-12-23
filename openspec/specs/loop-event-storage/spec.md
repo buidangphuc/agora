@@ -17,7 +17,7 @@ The tracking consumer SHALL store a TrackingEvent whose EventType is `EVENT_TYPE
 #### Scenario: Loop storage: a produced event of each new type reaches the warehouse
 - **WHEN** one TrackingEvent envelope of each new type, each with a unique event id and session id, is produced to analytics.events
 - **THEN** the warehouse holds exactly one row per event id whose `event_type` is the matching lowercase name
-- **VERIFIED BY**: platform-e2e `features/tracking/loop_event_storage.feature` "Loop storage: a produced event of each new type reaches the warehouse"
+- **VERIFIED BY**: e2e `features/tracking/loop_event_storage.feature` "Loop storage: a produced event of each new type reaches the warehouse"
 
 #### Scenario: Loop storage: existing types keep their names
 - **WHEN** a TrackingEvent of each existing EventType value 1 to 14 is mapped

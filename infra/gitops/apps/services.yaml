@@ -13,7 +13,7 @@ spec:
         - /spec/syncPolicy
   generators:
     - git:
-        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
         revision: main
         files:
           - path: services/*.yaml
@@ -31,10 +31,10 @@ spec:
         server: https://kubernetes.default.svc
         namespace: marketplace
       sources:
-        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
           targetRevision: main
           ref: values
-        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
           targetRevision: main
           path: chart
           helm:

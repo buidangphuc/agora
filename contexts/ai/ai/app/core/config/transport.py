@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 
 class TransportSettingsMixin(BaseModel):
-    # gRPC server (implements the platform-core proto contract).
+    # gRPC server (implements the proto contract).
     # Always served once the app opens its resources. Port 0 binds an ephemeral
     # port (tests).
     GRPC_HOST: str = "0.0.0.0"

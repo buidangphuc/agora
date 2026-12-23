@@ -23,7 +23,7 @@ import units  # noqa: E402
 
 STATE_ROOT = Path(os.environ.get("AGORA_ENV_HOME", Path.home() / ".cache" / "agora-env"))
 MAIN = "main"
-MAIN_PROJECT = "mainx"
+MAIN_PROJECT = "agora"
 MAIN_TAG = "local"
 OVERLAYS = ["standing.yaml"]
 PREVIEW_OVERLAYS = ["preview.yaml"]
@@ -906,7 +906,7 @@ def cmd_promote(a):
         return
     down = [x for x in MAIN_INFRA if x in services and x not in running]
     if down:
-        sys.exit(f"agora-env: mainx infra not running: {' '.join(down)}; start it first: {state_dir(MAIN) / 'dc.sh'} up -d {' '.join(down)}")
+        sys.exit(f"agora-env: agora infra not running: {' '.join(down)}; start it first: {state_dir(MAIN) / 'dc.sh'} up -d {' '.join(down)}")
     write_dc_wrapper(st)
     olds = build(st, services, owners) if owners else []
     touched = sorted({u for o in owners for u in image_users(services, o)} & existing)
@@ -970,7 +970,7 @@ def cmd_ls(a):
         print(f"{st['env']:<24} project={st['project']:<20} branch={st.get('branch')} gateway=:{pm.get('8080', 8080)} owners={','.join(st.get('owners', [])) or '-'}")
 
 
-GITEA = "http://ci:ci-pass-123@gitea.localtest.me/ci/platform-gitops.git"
+GITEA = "http://ci:ci-pass-123@gitea.localtest.me/ci/gitops.git"
 REGISTRY = "localhost:5001"
 INFRA_FILES = {
     "postgres": "postgres/postgres.yaml", "redpanda": "infra/redpanda.yaml", "redis": "infra/valkey.yaml",

@@ -87,7 +87,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    feature-reviewer tables, privacy verdicts, `NEEDS_HUMAN` tags (auth/payment/pii/proto routing),
    and the archive order (= build order). The human decides merge of `asdlc/<id>`, push, and
    `openspec archive <slice>` per slice. Never do these yourself. Log `run_done`.
-7. **After the human merged** (main env = compose project `mainx`, like prod):
+7. **After the human merged** (main env = compose project `agora`, like prod):
    ```bash
    $PY tools/devenv/agora_env.py promote                 # rebuild only services changed since the last promote, recreate them, drop old images
    $PY tools/devenv/agora_env.py e2e main --all          # full regression on main

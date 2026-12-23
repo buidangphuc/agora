@@ -17,7 +17,7 @@ The engagement consumer SHALL map an `engagement.events` envelope of type `platf
 #### Scenario: Analytics review hidden: a produced ReviewHidden reaches the warehouse
 - **WHEN** a ReviewCreated and then a ReviewHidden envelope for the same review, each with a unique event id, are produced to engagement.events
 - **THEN** within 30 seconds the warehouse holds one `review_created` row and one `review_hidden` row (with that review id and listing id, NULL rating), and the DLQ topic holds no record for either event id
-- **VERIFIED BY**: platform-e2e `features/analytics/review_hidden.feature` "Analytics review hidden: a produced ReviewHidden reaches the warehouse"
+- **VERIFIED BY**: e2e `features/analytics/review_hidden.feature` "Analytics review hidden: a produced ReviewHidden reaches the warehouse"
 
 #### Scenario: Analytics review hidden: the review_created row is kept
 - **WHEN** a `review_hidden` fact is written for a review that already has a `review_created` row

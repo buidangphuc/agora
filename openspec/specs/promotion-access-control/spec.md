@@ -29,7 +29,7 @@ id>:`, otherwise the call SHALL fail with `permission_denied`. An anonymous call
 
 - **WHEN** a buyer places an order with a valid voucher and pays
 - **THEN** the order is paid with the voucher discount applied and the voucher redemption is committed
-- **VERIFIED BY**: platform-e2e `security/promotion_access.feature` `A voucher checkout still completes through the saga`
+- **VERIFIED BY**: e2e `security/promotion_access.feature` `A voucher checkout still completes through the saga`
 
 #### Scenario: A user or admin token cannot bind a reservation
 - **WHEN** a principal of type `user` with scope `promotion.reserve`, and an admin principal, each call `BindReservation` for an existing hold

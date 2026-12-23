@@ -22,7 +22,7 @@ feature-centric layer next to it.
 
 - **One file per repo**: `<repo>/FEATURES.yaml`, owned by that repo's team, so it
   stays in sync with the code (unlike a central file that drifts).
-- **platform-e2e aggregates** all `*/FEATURES.yaml`, validates each against
+- **e2e aggregates** all `*/FEATURES.yaml`, validates each against
   [`schemas/features.schema.json`](../schemas/features.schema.json), and feeds the
   auto-generator. (The aggregator/loader is `scripts/features.py`.)
 - A feature is owned by the repo that **owns the capability**, even when the UI
@@ -49,7 +49,7 @@ feature-centric layer next to it.
 ## How `auto` will consume it (target pipeline — not built yet)
 
 ```
-<repo>/FEATURES.yaml ──▶ platform-e2e loader
+<repo>/FEATURES.yaml ──▶ e2e loader
                           ├─ validate vs features.schema.json
                           ├─ for each feature status: planned
                           │    ├─ emit tests/e2e/features/<persona>/<id>.feature   (from acceptance + tags)

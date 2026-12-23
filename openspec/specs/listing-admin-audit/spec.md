@@ -163,19 +163,19 @@ Through the gateway, an admin update and an admin delete of another seller's lis
 #### Scenario: Listing audit: Admin update and delete are audited end to end
 - **WHEN** an admin updates then deletes a seeded seller's listing through the gateway
 - **THEN** `assert_one_event` finds, for `target_type` `listing` and that `target_id`, one event of each action, `listing.admin_update` and `listing.admin_delete`, each with the admin's user id as `actor_id` and `seller_id` = the seller's id
-- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Listing audit: Admin update and delete are audited end to end"
+- **VERIFIED BY**: e2e `features/seller/listing_admin_audit.feature` "Listing audit: Admin update and delete are audited end to end"
 
 #### Scenario: Listing audit: Owner update is not audited end to end
 - **WHEN** the seller updates their own listing through the gateway
 - **THEN** the update succeeds and `assert_no_event` finds none for that `target_id`
-- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Listing audit: Admin update and delete are audited end to end"
+- **VERIFIED BY**: e2e `features/seller/listing_admin_audit.feature` "Listing audit: Admin update and delete are audited end to end"
 
 #### Scenario: Listing audit: Admin edit is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin updates or deletes another seller's listing through the gateway
 - **THEN** each call returns `unavailable` and GetListing still returns the original title, and after `audit` restarts `assert_no_event` finds none for that listing
-- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Admin edit is refused while audit is down"
+- **VERIFIED BY**: e2e `features/seller/listing_admin_audit.feature` "Admin edit is refused while audit is down"
 
 #### Scenario: Listing audit: Seller cannot edit another seller's listing end to end
 - **WHEN** a seller without the `admin` scope updates another seller's listing through the gateway
 - **THEN** the call returns `permission_denied`, the listing is unchanged, and `assert_no_event` finds none for that listing
-- **VERIFIED BY**: platform-e2e `features/seller/listing_admin_audit.feature` "Listing audit: Seller cannot edit another seller's listing end to end"
+- **VERIFIED BY**: e2e `features/seller/listing_admin_audit.feature` "Listing audit: Seller cannot edit another seller's listing end to end"

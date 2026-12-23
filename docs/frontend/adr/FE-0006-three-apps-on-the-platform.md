@@ -8,7 +8,7 @@ Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no
 - `packages/web` holds only what is shared and important: `tokens`, the core `ui` components (more only when two apps use them), `api-client`, and a `session` package (cookie handling, refresh, guards, scope checks). Business features (`features/*`), single-app components and pages stay in the apps. Apps never import each other's code.
 - Package delivery is vendored tarballs. `npm run vendor` in `packages/web` packs `tokens`, `ui`, `api-client` and `session` into each app's `vendor/` under stable names and the apps depend on `file:./vendor/*.tgz`. The tarballs are committed. `npm run vendor:check` fails the platform gate when a tarball differs from a fresh pack of the sources.
 - Sessions are per app. Each app keeps its own httpOnly cookies, never sets `Domain`, and uses distinct names: the buyer app keeps `session` and `agora_refresh`; seller uses `seller_session` and `seller_refresh`; admin uses `admin_session` and `admin_refresh`. Over HTTPS the `__Host-` prefix applies. Admin cookies are `sameSite=strict` with a short lifetime. Each app checks the scopes it needs after sign-in; the gateway stays the real authority.
-- The admin app lives on its own host. The buyer and seller apps carry no `/admin` route and no link to it (404, no redirect). Admin serves `robots.txt` disallowing everything and `X-Robots-Tag: noindex, nofollow`, has no self sign-up, and signs in only on its own host. Limiting its ingress to a VPN or an IP allow-list belongs to platform-gitops and is deferred; until then it is an open risk.
+- The admin app lives on its own host. The buyer and seller apps carry no `/admin` route and no link to it (404, no redirect). Admin serves `robots.txt` disallowing everything and `X-Robots-Tag: noindex, nofollow`, has no self sign-up, and signs in only on its own host. Limiting its ingress to a VPN or an IP allow-list belongs to gitops and is deferred; until then it is an open risk.
 - Merge order: `packages/web` first, then the buyer app, then seller and admin.
 
 ## Why
@@ -35,7 +35,7 @@ Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no
 - Buyer app: `/seller*`, `/sell` and `/admin` are a 404 with tests that fail on a reintroduced route; cross-app links go through `src/lib/apps.ts` (`NEXT_PUBLIC_SELLER_APP_URL` in the buyer app, `NEXT_PUBLIC_BUYER_APP_URL` in the seller app; the admin app links to neither).
 - Layout passes on `@fe-platform/ui` for the buyer, seller and admin pages, keeping `data-testid`s, roles and accessible names.
 - Infrastructure: three compose services; the gateway `CORS_ORIGINS` and `TRUSTED_PROXIES` in compose list all three apps; one CI workflow per app (`check`, `build`, `docker build` from the app directory); gitops baselines and staging/prod overlays per app with `COOKIE_SECURE: "true"`.
-- Tests and specs: platform-e2e routes seller pages to `SELLER_BASE_URL` and admin pages to `ADMIN_BASE_URL`; the feature manifest is split into `buyer`, `seller` and `admin` `FEATURES.yaml`, and `openspec/specs` point at the tests in their new app.
+- Tests and specs: e2e routes seller pages to `SELLER_BASE_URL` and admin pages to `ADMIN_BASE_URL`; the feature manifest is split into `buyer`, `seller` and `admin` `FEATURES.yaml`, and `openspec/specs` point at the tests in their new app.
 
 ## Open risks
 

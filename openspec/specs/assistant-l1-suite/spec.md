@@ -114,7 +114,7 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 - **WHEN** the suite runs against a reachable `eval` as `service-ai`
 - **THEN** `RecordEvalRun` SHALL be called once
 - **AND** the stored run SHALL carry the per-feature pass rates printed by the run
-- **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `L1-POST-1 a run is recorded in eval`
+- **VERIFIED BY**: e2e `e2e` feature `eval_l1` scenario `L1-POST-1 a run is recorded in eval`
 
 #### Scenario: L1-POST-2 an unreachable eval does not fail the gate
 - **WHEN** `UPSTREAM_EVAL_ADDR` points at a closed port and every threshold holds

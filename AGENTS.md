@@ -35,7 +35,7 @@ browser ─▶ {buyer,seller,admin} (Next.js SSR) ─▶ gateway (Connect edge) 
 | Repo | Lang | Role | gRPC port |
 |---|---|---|---|
 | **contracts** | — | The gRPC contract: `.proto` files, `buf.yaml`, the one Go codegen template, compatibility tests | — |
-| **platform-e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives buyer :3000, seller :3001 and admin :3002 via the gateway :8080 | — |
+| **e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives buyer :3000, seller :3001 and admin :3002 via the gateway :8080 | — |
 | **identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
 | **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
 | **search** | Go | Consumes `listing.events` → OpenSearch; search/suggest (read-model) | :50052 |
@@ -134,7 +134,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 ## 5. Local run
 
 Go tests and `buf` run on the host (commands in `docs/agents/project.md`).
-Infra + services run on the compose network `platform-core_default` (compose
+Infra + services run on the compose network `agora_default` (compose
 project name `platform-core`).
 
 ```bash
@@ -144,9 +144,9 @@ docker compose up -d --build
 docker compose --profile observability up -d
 
 # 1. infra only (from infra/compose)
-docker compose -p platform-core up -d      # postgres redis qdrant redpanda opensearch
+docker compose -p agora up -d      # postgres redis qdrant redpanda opensearch
 
-# 2. each Go service: build + run its container on the platform-core_default network
+# 2. each Go service: build + run its container on the agora_default network
 #    (from the repo root: docker compose up -d --build <id>, e.g. listing)
 
 # 3. frontend
@@ -273,7 +273,7 @@ so many changes/agents run in parallel (each change is an isolated
 `openspec/changes/<id>/`).
 
 - Propose: `/opsx:propose "<idea>"` (or author `openspec/changes/<id>/{proposal,tasks}.md` + `specs/<capability>/spec.md`); `openspec validate <id> --strict`.
-- Build in parallel with the **`spec-dispatch`** skill: code track (per repo, obey rules §3) ∥ e2e track (**`spec-to-e2e`** skill → updates the owning repo's `FEATURES.yaml`, plus a `.feature` in `platform-e2e` for the scenarios only a running stack can prove).
+- Build in parallel with the **`spec-dispatch`** skill: code track (per repo, obey rules §3) ∥ e2e track (**`spec-to-e2e`** skill → updates the owning repo's `FEATURES.yaml`, plus a `.feature` in `e2e` for the scenarios only a running stack can prove).
 - Before any commit/PR that touches code or config, run the **`docs-sync`** skill: every changed RPC, migration, env var, topic, port, route or target is reflected in the owner README (or listed under its Known gaps).
 - Every `#### Scenario:` is proven at the lowest level that can prove it: e2e only for a capability's main journey, effects across services and real browser behaviour; everything else in a unit, component or integration test (levels in `openspec/config.yaml`). Gate before archive: `make -C e2e spec-check CHANGE=<id>` (manifests valid + every change scenario has a green e2e, or names its lower test in a `**VERIFIED BY**:` line and its FEATURES entry is `not-testable` with that test under `tests:`) + `pytest` green + lint.
 - Archive: `openspec archive <id>` folds the delta into `openspec/specs/`.

@@ -26,7 +26,7 @@ check "implementer writes test_a.py"         2 implementer Write '{"file_path":"
 check "implementer writes a_test.py"         2 implementer Write '{"file_path":"svc/a_test.py"}'
 check "implementer writes tests/dir file"    2 implementer Write '{"file_path":"svc/tests/conftest.py"}'
 check "implementer writes .feature"          2 implementer Write '{"file_path":"x/login.feature"}'
-check "implementer writes platform-e2e"      2 implementer Write '{"file_path":"e2e/steps/a.ts"}'
+check "implementer writes e2e"      2 implementer Write '{"file_path":"e2e/steps/a.ts"}'
 check "implementer notebook in tests"        2 implementer NotebookEdit '{"notebook_path":"svc/tests/n.ipynb"}'
 check "implementer bash > tests path"        2 implementer Bash  '{"command":"echo x > a/tests/b.py"}'
 check "implementer bash >> _test.go"         2 implementer Bash  '{"command":"echo x >> pkg/a_test.go"}'

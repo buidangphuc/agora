@@ -17,7 +17,7 @@ Escalating a return to a dispute, its persistence and its state machine in `enga
 #### Scenario: Dispute escalation: Buyer escalates a return the seller never answered
 - **WHEN** the buyer calls CreateDispute with the return_id of a PENDING return for which `order` reports can_escalate true
 - **THEN** the call returns OK with a dispute in status OPEN linked to that return
-- **VERIFIED BY**: platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Buyer escalates a return the seller never answered" (q10 compose overlay shortens the seller answer time)
+- **VERIFIED BY**: e2e `engagement/dispute_escalation.feature` "Dispute escalation: Buyer escalates a return the seller never answered" (q10 compose overlay shortens the seller answer time)
 
 #### Scenario: Dispute escalation: Return that cannot be escalated is refused
 - **WHEN** the buyer calls CreateDispute with the return_id of a return for which `order` reports can_escalate false
@@ -180,7 +180,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 #### Scenario: Dispute escalation: Audit down blocks the ruling
 - **WHEN** `audit` is down or `UPSTREAM_AUDIT_ADDR` is unset during ResolveDispute on an INVESTIGATING dispute
 - **THEN** the call returns `UNAVAILABLE`, the status stays INVESTIGATING and 0 DisputeResolved rows are written
-- **VERIFIED BY**: `engagement` `internal/engagement` `TestResolveDisputeAuditDownNoEvent`; platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Audit down blocks the ruling"
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestResolveDisputeAuditDownNoEvent`; e2e `engagement/dispute_escalation.feature` "Dispute escalation: Audit down blocks the ruling"
 
 #### Scenario: Dispute escalation: A failed update leaves no event
 - **WHEN** the audit write succeeds and the status update fails
@@ -272,7 +272,7 @@ With the q10 compose overlay (short seller answer time) and the e2e stack runnin
 #### Scenario: Dispute escalation: Rejected return to resolved dispute end to end
 - **WHEN** a buyer's return is rejected by the seller, the buyer escalates it, and an admin moves the dispute to INVESTIGATING and then to RESOLVED with ruling BUYER_FAVOUR through the gateway
 - **THEN** GetDispute shows RESOLVED with ruling BUYER_FAVOUR and the return_id, and QueryAuditLog for the dispute returns 2 `dispute.resolve` events, the last with metadata ruling "buyer_favour"
-- **VERIFIED BY**: platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Rejected return to resolved dispute end to end"
+- **VERIFIED BY**: e2e `engagement/dispute_escalation.feature` "Dispute escalation: Rejected return to resolved dispute end to end"
 
 #### Scenario: Dispute escalation: Return keeps its status until the refund consumer acts
 - **WHEN** a dispute is moved to INVESTIGATING
@@ -282,4 +282,4 @@ With the q10 compose overlay (short seller answer time) and the e2e stack runnin
 #### Scenario: Dispute escalation: A buyer cannot rule on their own dispute end to end
 - **WHEN** the buyer who opened a return-linked dispute calls ResolveDispute with ruling BUYER_FAVOUR through the gateway without the admin scope
 - **THEN** the call is denied with `PERMISSION_DENIED`, the dispute stays unchanged and QueryAuditLog for the dispute returns 0 events
-- **VERIFIED BY**: platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: A buyer cannot rule on their own dispute end to end"
+- **VERIFIED BY**: e2e `engagement/dispute_escalation.feature` "Dispute escalation: A buyer cannot rule on their own dispute end to end"

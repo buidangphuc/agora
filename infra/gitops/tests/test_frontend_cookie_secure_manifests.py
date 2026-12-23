@@ -1,6 +1,6 @@
 """Manifest checks for change frontend-cookie-secure, task 1.6.
 
-stdlib unittest + `yq` (mikefarah), like the other platform-gitops manifest tests.
+stdlib unittest + `yq` (mikefarah), like the other gitops manifest tests.
 Run: python3 -m unittest discover -s infra/gitops/tests -v   (from the repo root)
 """
 import json

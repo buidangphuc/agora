@@ -87,17 +87,17 @@ Signed-in users report a listing to `engagement` without the reporter's identity
 #### Scenario: Listing reports: Report created end to end
 - **WHEN** a buyer reports a published listing through the gateway with reason `scam`
 - **THEN** the gateway returns 200 with a report whose status is `OPEN`, and the same call repeated returns the same report id
-- **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "A buyer reports a listing once"
+- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "A buyer reports a listing once"
 
 #### Scenario: Listing reports: Anonymous report is refused end to end
 - **WHEN** an anonymous client calls CreateReport through the gateway
 - **THEN** the gateway returns HTTP 401 and no report is stored
-- **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "An anonymous visitor cannot report"
+- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "An anonymous visitor cannot report"
 
 #### Scenario: Listing reports: Seller self-report is refused end to end
 - **WHEN** a seller reports their own published listing through the gateway
 - **THEN** the gateway returns a `failed_precondition` error and no report is stored
-- **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "A seller cannot report their own listing"
+- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "A seller cannot report their own listing"
 
 ### Requirement: Reporter identity is never exposed to the reported seller
 
@@ -111,4 +111,4 @@ No RPC reachable by a non-admin SHALL return another user's `Report`. `ListRepor
 #### Scenario: Listing reports: Seller cannot read reports end to end
 - **WHEN** the seller of a reported listing calls ListReports through the gateway
 - **THEN** the gateway returns `permission_denied` and the body contains neither the reporter id nor the note
-- **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "The seller cannot see who reported"
+- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "The seller cannot see who reported"

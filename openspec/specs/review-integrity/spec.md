@@ -137,29 +137,29 @@ The e2e suite SHALL cover the review rules through the gateway using a shared co
 #### Scenario: Review from a completed order, end to end
 - **WHEN** a buyer completes an order through the gateway and reviews the listing with that order id
 - **THEN** ListReviews shows the review with `verified_purchase=true` and the listing summary `review_count` is 1
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "Review from a completed order, end to end"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "Review from a completed order, end to end"
 
 #### Scenario: Second review for the same order is refused, end to end
 - **WHEN** the same buyer submits a second review for the same order and listing through the gateway
 - **THEN** the gateway returns `already_exists`
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "A completed order can be reviewed once"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A completed order can be reviewed once"
 
 #### Scenario: Review without an order is refused, end to end
 - **WHEN** a buyer submits a review with an empty order id through the gateway
 - **THEN** the gateway returns `invalid_argument`
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "A review without an order is refused"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A review without an order is refused"
 
 #### Scenario: Review of an order that is not completed is refused, end to end
 - **WHEN** a buyer submits a review with an order still in a non-COMPLETED status
 - **THEN** the gateway returns `failed_precondition`
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "An order that is not completed cannot be reviewed"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "An order that is not completed cannot be reviewed"
 
 #### Scenario: Summary reflects verified reviews, end to end
 - **WHEN** two buyers review one listing with 5 and 3 stars from their own COMPLETED orders through the gateway
 - **THEN** GetListingRatingSummary through the gateway returns `average_rating` 4.0 and `review_count` 2
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "Stars count verified reviews only"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "Stars count verified reviews only"
 
 #### Scenario: Legacy unverified review is listed but excluded from stars, end to end
 - **WHEN** a listing has 1 verified review of 5 stars and 1 legacy unverified review of 1 star (seeded by direct SQL)
 - **THEN** ListReviews through the gateway returns both with `page.total` 2, and the listing summary returns `average_rating` 5.0 and `review_count` 1
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "A legacy unverified review is listed but not counted"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A legacy unverified review is listed but not counted"

@@ -8,7 +8,7 @@
 # Brings up the SHARED infra once (a single Postgres with a logical DB per service,
 # plus Redpanda, Redis, OpenSearch, MinIO, Flipt, Qdrant) and then
 # every marketplace service + its migrate job, all on one project network.
-name: platform-core
+name: agora
 include:
   - infra/compose/infra.yaml
   - path: infra/compose/services.yaml

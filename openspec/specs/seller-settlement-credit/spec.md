@@ -22,7 +22,7 @@ more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT wr
   the order becomes `Paid`
 - **THEN** within the settle window the seller's `ListLedgerEntries` through the gateway shows exactly one new
   `ORDER_SETTLEMENT` entry of +500000 with status `COMPLETED`
-- **VERIFIED BY**: platform-e2e `payment/plp_settlement_credit.feature::Paying an order credits its seller with the paid amount`
+- **VERIFIED BY**: e2e `payment/plp_settlement_credit.feature::Paying an order credits its seller with the paid amount`
 
 #### Scenario: A platform voucher is credited to the seller on top of the paid amount
 

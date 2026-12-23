@@ -83,7 +83,7 @@ CI: `.github/workflows/seller-ci.yml` (check, build, `docker build -f apps/selle
 ## 7. Spec and verification
 
 - OpenSpec change `openspec/changes/archive/2026-11-02-team-frontend-seller-app`.
-- E2E: `platform-e2e` drives this app at `SELLER_BASE_URL` (default `http://localhost:3001`); seller page objects set `app = "seller"` and `tests/e2e/support/apps.py` routes `/seller*` and `/sell` here.
+- E2E: `e2e` drives this app at `SELLER_BASE_URL` (default `http://localhost:3001`); seller page objects set `app = "seller"` and `tests/e2e/support/apps.py` routes `/seller*` and `/sell` here.
 - Feature manifest: `FEATURES.yaml` in this directory (364 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/seller` or `/sell` or verified by a test in this app, plus the SSO hand-off and seller onboarding entries). Gate: `make -C e2e features-check`.
 
 ## 8. Shared platform packages

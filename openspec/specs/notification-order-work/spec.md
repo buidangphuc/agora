@@ -57,7 +57,7 @@
 #### Scenario: Order work: A paid online order reaches the seller feed once end to end
 - **WHEN** a buyer places an online-pay order and pays it through `ProcessMockPayment`
 - **THEN** the seller's `ListNotifications` returns exactly one "Đơn hàng mới" notification for that order, and only after the payment, not at placement
-- **VERIFIED BY**: platform-e2e `features/notification/order_work.feature` "Order work: A paid online order reaches the seller feed once end to end"
+- **VERIFIED BY**: e2e `features/notification/order_work.feature` "Order work: A paid online order reaches the seller feed once end to end"
 
 ### Requirement: A buyer is notified of the payment reminder and the expiry cancel
 
@@ -91,7 +91,7 @@
 #### Scenario: Order work: An unpaid order reminds and then expires its buyer end to end
 - **WHEN** a buyer places an online-pay order and does not pay it while the e2e overlay's shortened payment timers elapse
 - **THEN** the buyer's `ListNotifications` returns one payment-reminder notification linking to `/checkout/pay/{order_id}`, and later one expiry-cancel notification for the same order
-- **VERIFIED BY**: platform-e2e `features/notification/order_work.feature` "Order work: An unpaid order reminds and then expires its buyer end to end"
+- **VERIFIED BY**: e2e `features/notification/order_work.feature` "Order work: An unpaid order reminds and then expires its buyer end to end"
 
 ### Requirement: A buyer is notified of completion and refund; a seller of a return request
 
@@ -135,7 +135,7 @@
 #### Scenario: Order work: A completed order reaches the buyer feed end to end
 - **WHEN** a buyer confirms receipt of a shipped order through `ConfirmReceipt`
 - **THEN** the buyer's `ListNotifications` returns one "Đơn hàng đã hoàn tất" notification for that order, and another user's list does not contain it
-- **VERIFIED BY**: platform-e2e `features/notification/order_work.feature` "Order work: A completed order reaches the buyer feed end to end"
+- **VERIFIED BY**: e2e `features/notification/order_work.feature` "Order work: A completed order reaches the buyer feed end to end"
 
 ### Requirement: A seller is notified once per downward crossing of the low-stock threshold
 

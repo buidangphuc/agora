@@ -8468,7 +8468,7 @@ features:
       - "Then the response has `active=false`"
     tags: [promotion, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/flashsale` `TestCancelledCampaignNotActive`; platform-e2e `features/promo/promotion_admin_campaigns.feature` `Cancel stops new holds, keeps existing holds and sold`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY promotion `internal/flashsale` `TestCancelledCampaignNotActive`; e2e `features/promo/promotion_admin_campaigns.feature` `Cancel stops new holds, keeps existing holds and sold`. Service-level only, no e2e scenario."
 
   - id: promotion.flash-sale-admin.cancelled-campaigns-are-not-listed-as-active
     title: "Cancelled campaigns are not listed as active"
@@ -8958,7 +8958,7 @@ features:
       - "Then every call returns `valid=true` with the same discount, no row exists in `voucher_reservations`, and a later service reserve on the voucher is valid"
     tags: [promotion, unit]
     status: not-testable
-    notes: "VERIFIED BY promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; platform-e2e `security/promotion_access.feature` `A buyer previews a voucher under their own namespace`. Service-level only, no e2e scenario."
+    notes: "VERIFIED BY promotion `internal/rpc` `TestValidateAndReservePreviewWritesNothing`; e2e `security/promotion_access.feature` `A buyer previews a voucher under their own namespace`. Service-level only, no e2e scenario."
 
   - id: promotion.voucher-reservation-integrity.a-preview-of-an-exhausted-voucher-is-refused
     title: "A preview of an exhausted voucher is refused"

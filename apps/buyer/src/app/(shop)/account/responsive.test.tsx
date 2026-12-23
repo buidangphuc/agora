@@ -8,7 +8,7 @@ import {
 
 // jsdom has no layout engine, so this checks the responsive contract of the
 // markup (class structure) for every account route. Measured layout at 375px
-// and 1280px is covered in the browser (see platform-e2e account.feature).
+// and 1280px is covered in the browser (see e2e account.feature).
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),

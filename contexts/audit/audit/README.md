@@ -44,7 +44,7 @@ Loaded by the `packages/go` config (`internal/config/config.go`): `GRPC_PORT` (r
 
 ## Run locally
 
-From the repo root (Postgres and the `platform-core_default` network come from the shared stack):
+From the repo root (Postgres and the `agora_default` network come from the shared stack):
 
 ```bash
 docker compose up -d --build audit      # runs audit-migrate first

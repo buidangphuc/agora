@@ -25,7 +25,7 @@ RECS_KEYS = (
     "RECS_EXPERIMENT_SALT",
 )
 
-# The RECS_* and REDIS_* values platform-gitops sets for ai in production,
+# The RECS_* and REDIS_* values gitops sets for ai in production,
 # minus RECS_CACHE_TTL_SECONDS (dropped).
 GITOPS_VALUES = {
     "ENVIRONMENT": "production",

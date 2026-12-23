@@ -1,17 +1,17 @@
 ---
 name: spec-to-e2e
-description: Turn an OpenSpec change into platform-e2e coverage. Reads the change's spec scenarios, updates the owning repo's FEATURES.yaml, scaffolds the .feature + steps + page objects in platform-e2e, runs them against the local stack, and flips the feature status to automated. Use after /opsx:propose (to plan e2e early) or during /opsx:apply (to build the e2e track), or whenever a change's user-facing scenarios need tests.
+description: Turn an OpenSpec change into e2e coverage. Reads the change's spec scenarios, updates the owning repo's FEATURES.yaml, scaffolds the .feature + steps + page objects in e2e, runs them against the local stack, and flips the feature status to automated. Use after /opsx:propose (to plan e2e early) or during /opsx:apply (to build the e2e track), or whenever a change's user-facing scenarios need tests.
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep
 license: MIT
-compatibility: Requires the local marketplace stack running (frontend :3000, gateway :8080) and platform-e2e set up.
+compatibility: Requires the local marketplace stack running (frontend :3000, gateway :8080) and e2e set up.
 metadata:
-  author: platform-e2e
+  author: e2e
   version: "1.0"
 ---
 
 # spec-to-e2e — the e2e track of a spec-driven change
 
-You are wiring an OpenSpec change into the **platform-e2e** test platform so the
+You are wiring an OpenSpec change into the **e2e** test platform so the
 change's `#### Scenario:` blocks that need a running stack become runnable e2e tests. One
 spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feature` scenario
 (`covered_by`) or to the lower-level test that proves it (`tests:`).
@@ -39,7 +39,7 @@ spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feat
    not-testable`, `tests: {unit|integration: "<path>::<test>"}`, a `**VERIFIED BY**:` line in
    the spec scenario, and no `.feature`. Keep e2e for the capability's main journey, effects
    across services and real browser behaviour.
-2. **Scaffold** in platform-e2e using the standard loop:
+2. **Scaffold** in e2e using the standard loop:
    - `.feature` under `tests/e2e/features/<area>/` (tags = markers; register any new
      marker in `pyproject.toml`).
    - Steps in a NEW `<area>_steps.py` (reuse `common_steps`:

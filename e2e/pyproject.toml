@@ -1,5 +1,5 @@
 [project]
-name = "platform-e2e"
+name = "e2e"
 version = "0.1.0"
 description = "Python E2E platform (pytest-bdd + Playwright) for the marketplace polyrepo"
 requires-python = ">=3.10"

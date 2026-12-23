@@ -184,7 +184,7 @@ For each slot returned, `ListSponsoredSlots` SHALL persist one `ad_impressions` 
 #### Scenario: Click and budget burn end to end
 - **WHEN** a buyer clicks a served sponsored slot twice through the gateway (e2e, real stack)
 - **THEN** the first RecordAdClick is charged, the second is not, and the seller's campaign shows spent equal to one bid
-- **VERIFIED BY**: platform-e2e `ads/sponsored_click.feature::Click and budget burn end to end`
+- **VERIFIED BY**: e2e `ads/sponsored_click.feature::Click and budget burn end to end`
 
 #### Scenario: Budget exhaustion stops serving end to end
 - **WHEN** clicks burn a campaign's budget below its bid (e2e, real stack)

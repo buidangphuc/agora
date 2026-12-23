@@ -35,6 +35,6 @@ admin out of band, or enables it once with a secret).
 
 #### Scenario: Deployment manifests never enable seeding
 
-- **WHEN** the platform-gitops manifests for `identity` are rendered
+- **WHEN** the gitops manifests for `identity` are rendered
 - **THEN** they contain no `SEED_ADMIN_ENABLED=true` and no admin password literal
 - **VERIFIED BY**: `infra/gitops/tests/test_identity_seed.py` `test_no_manifest_or_render_enables_the_admin_seed`

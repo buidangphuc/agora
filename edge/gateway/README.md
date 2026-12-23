@@ -250,8 +250,8 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). Thi
 ## Spec and verification
 
 - Feature manifest: `FEATURES.yaml` (279 features: 18 `automated`, 261 `not-testable`). Session
-  revocation and client-IP behaviour are covered by `platform-e2e` (`auth/session_revocation.feature`).
-- E2E coverage is verified in `platform-e2e`: `make -C e2e features-check` and
+  revocation and client-IP behaviour are covered by `e2e` (`auth/session_revocation.feature`).
+- E2E coverage is verified in `e2e`: `make -C e2e features-check` and
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC
   (propose, apply with the `spec-dispatch` / `spec-to-e2e` skills, e2e, archive).

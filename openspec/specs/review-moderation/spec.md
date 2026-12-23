@@ -107,19 +107,19 @@ Admins hide a review with an audited reason, which removes it from review lists 
 #### Scenario: Hide a review end to end
 - **WHEN** an admin hides a review through the gateway with reason "spam link"
 - **THEN** ListReviews through the gateway no longer returns it, the listing summary excludes it, and QueryAuditLog (admin) returns one event with action `review.hide`, target_id the review id, actor_id the admin's id and the reason in metadata
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "Hide a review end to end"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "Hide a review end to end"
 
 #### Scenario: Re-hide writes no second audit event, end to end
 - **WHEN** the admin hides the same review a second time through the gateway
 - **THEN** the call succeeds and QueryAuditLog still returns exactly one `review.hide` event for that review
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "An admin hides a review with an audited reason"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "An admin hides a review with an audited reason"
 
 #### Scenario: Buyer cannot hide a review, end to end
 - **WHEN** a buyer calls HideReview through the gateway
 - **THEN** the gateway returns `permission_denied` and the review stays listed
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "A non-admin cannot hide a review"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A non-admin cannot hide a review"
 
 #### Scenario: Anonymous caller cannot hide a review, end to end
 - **WHEN** an anonymous client calls HideReview through the gateway
 - **THEN** the gateway returns `unauthenticated`
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "A non-admin cannot hide a review"
+- **VERIFIED BY**: e2e `features/engagement/review_integrity.feature` "A non-admin cannot hide a review"

@@ -191,12 +191,12 @@ The stack SHALL charge a real wallet through `payment` for a plan subscribed thr
 #### Scenario: Seller upgrades to PRO and the wallet is debited
 - **WHEN** a seller with a withdrawable balance of at least 199000 calls `Subscribe(plan_pro)` through the gateway
 - **THEN** `GetMySubscription` shows PRO ACTIVE with a period end 30 days ahead and the wallet shows one SUBSCRIPTION_FEE of -199000
-- **VERIFIED BY**: platform-e2e `features/promotion/seller_plan_billing.feature` "Seller upgrades to PRO and the wallet is debited"
+- **VERIFIED BY**: e2e `features/promotion/seller_plan_billing.feature` "Seller upgrades to PRO and the wallet is debited"
 
 #### Scenario: Seller without funds cannot upgrade
 - **WHEN** a seller with a zero wallet calls `Subscribe(plan_pro)` through the gateway
 - **THEN** the call fails with FAILED_PRECONDITION and `GetMySubscription` is still empty
-- **VERIFIED BY**: platform-e2e `features/promotion/seller_plan_billing.feature` "Seller without funds cannot upgrade"
+- **VERIFIED BY**: e2e `features/promotion/seller_plan_billing.feature` "Seller without funds cannot upgrade"
 
 #### Scenario: Cancelled plan lapses at period end
 - **WHEN** a PRO seller cancels and the period end is brought forward by the test hook of the stack and the sweep runs

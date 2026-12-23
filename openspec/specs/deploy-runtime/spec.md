@@ -20,31 +20,31 @@ The shared `infra/gitops/chart` chart SHALL, when a service declares a `grpcPort
 
 - **WHEN** `helm template` renders `infra/gitops/chart` for a service with `grpcPort` set (`listing`, port 50051) against its baseline values
 - **THEN** the Deployment container has a `readinessProbe`, a `livenessProbe` and a `startupProbe`, each a `grpc:` probe on port 50051, and only the `livenessProbe` has `service: liveness`
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
 
 #### Scenario: HTTP service also gets liveness and startup
 
 - **WHEN** `helm template` renders `infra/gitops/chart` for a service with `healthPath` set (`buyer`)
 - **THEN** the container includes an HTTP `readinessProbe` (as today) plus HTTP `livenessProbe` and `startupProbe` on the same path and port
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_chart_render.py` `test_http_service_ignores_the_liveness_service_value`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_chart_render.py` `test_http_service_ignores_the_liveness_service_value`
 
 #### Scenario: Every Go service renders a liveness probe by name
 
 - **WHEN** `helm template` renders `infra/gitops/chart` for each of the thirteen chart-based Go services against its baseline values
 - **THEN** each Deployment's `livenessProbe.grpc.service` equals `liveness` and each `readinessProbe.grpc` and `startupProbe.grpc` has no `service` key
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`; `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`; `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_service_probes_liveness_by_name`
 
 #### Scenario: The gateway renders no HTTP probe
 
 - **WHEN** `helm template` renders `infra/gitops/chart` for `gateway` against its baseline values
 - **THEN** the container has `grpc:` probes on port 8080 and the output contains no `httpGet` probe and no `healthPath`
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_scenario_the_gateway_renders_no_http_probe`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_scenario_the_gateway_renders_no_http_probe`
 
 #### Scenario: Disabling migrate renders the with-liveness golden
 
 - **WHEN** `helm template verification infra/gitops/chart --namespace marketplace -f infra/gitops/envs/local.yaml -f infra/gitops/services/verification.yaml` runs with `migrate.enabled=false`, `networkPolicy.enabled=true` and the image tag `local`
 - **THEN** the output is byte-identical to the golden render `infra/gitops/tests/golden/verification.with-liveness.yaml`
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_chart_render.py` `test_default_render_matches_the_with_liveness_golden`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_chart_render.py` `test_default_render_matches_the_with_liveness_golden`
 
 ### Requirement: Services declare resource requests so autoscaling works
 
@@ -150,7 +150,7 @@ For each Go service that owns a Postgres database (`chat`, `verification`, `sear
 
 - **WHEN** `infra/gitops/chart` is rendered for `order` with `global.env.ENV` set to "staging"
 - **THEN** exactly one `Job` named `order-migrate` is rendered with hook `PreSync`, delete policy `BeforeHookCreation`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `args` `migrate` and `up`, the Deployment's image, `ENV` "staging" and `envFrom` secret `order-env`
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`
 
 #### Scenario: Every database service renders a migrate Job and no other service does
 
@@ -162,7 +162,7 @@ For each Go service that owns a Postgres database (`chat`, `verification`, `sear
 
 - **WHEN** `infra/gitops/chart` is rendered for `verification` with `migrate.enabled=false`
 - **THEN** no `Job` is rendered
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_absent_when_disabled`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_absent_when_disabled`
 
 #### Scenario: The secret exists before the migrate Job runs
 
@@ -266,7 +266,7 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 
 - **WHEN** `helm template` renders `infra/gitops/chart` for `order` with the value `strategy.type=Recreate` (passed with `--set` in the render test only; the runbook sets it in the service file)
 - **THEN** the Deployment has `spec.strategy.type` equal to `Recreate`
-- **VERIFIED BY**: `platform-e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_strategy_value_renders_recreate_deployment`
+- **VERIFIED BY**: `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_strategy_value_renders_recreate_deployment`
 
 #### Scenario: Recreate is never committed to a deployed overlay
 
@@ -332,7 +332,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the `payment` image is started with `ENV=production` and `MOCK_DATA=payment-provider`
 - **THEN** the process exits non-zero and its log names `MOCK_DATA`
-- **VERIFIED BY**: `contexts/payment/payment/internal/config` `TestMockDataRefusedBeforeValidation`; `platform-e2e` `features/ops/boot_guard_payment.feature` "`payment` refuses mock payments in production"
+- **VERIFIED BY**: `contexts/payment/payment/internal/config` `TestMockDataRefusedBeforeValidation`; `e2e` `features/ops/boot_guard_payment.feature` "`payment` refuses mock payments in production"
 
 #### Scenario: gateway refuses mock data in staging
 
@@ -344,13 +344,13 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the `identity` image is started with `ENV=production` and the development signing key from the local compose file
 - **THEN** the process exits non-zero and its log names the signing key
-- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestStrictEnvRefusesDevSigningKey`; `contexts/identity/identity/internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`; `platform-e2e` `features/ops/boot_guard_identity.feature` "`identity` refuses the development signing key in production"
+- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestStrictEnvRefusesDevSigningKey`; `contexts/identity/identity/internal/app` `TestRunRefusesDevSigningKeyBeforeConnecting`; `e2e` `features/ops/boot_guard_identity.feature` "`identity` refuses the development signing key in production"
 
 #### Scenario: identity refuses an exposed reset token in staging
 
 - **WHEN** the `identity` image is started with `ENV=staging`, its own non-development signing key and `PASSWORD_RESET_EXPOSE_TOKEN=true`
 - **THEN** the process exits non-zero and its log names `PASSWORD_RESET_EXPOSE_TOKEN`
-- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`; `platform-e2e` `contexts/identity/identity/internal/config/config_test.go` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`
+- **VERIFIED BY**: `contexts/identity/identity/internal/config` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`; `e2e` `contexts/identity/identity/internal/config/config_test.go` `TestPasswordResetExposeTokenDefaultsOffAndRefusedInProd`
 
 #### Scenario: Strict environments refuse missing brokers and log key secret
 
@@ -392,19 +392,19 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the `order` image is started with `ENV=production` and no `DATABASE_URL`
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`
-- **VERIFIED BY**: `contexts/ordering/order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `platform-e2e` `features/ops/boot_guard_order.feature` "`order` refuses to start without a database in production"
+- **VERIFIED BY**: `contexts/ordering/order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `e2e` `features/ops/boot_guard_order.feature` "`order` refuses to start without a database in production"
 
 #### Scenario: search refuses in-memory storage in production
 
 - **WHEN** the `search` image is started with `ENV=production` and `DATABASE_URL` empty
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`, because `search` has no durable-storage switch and no in-memory mode
-- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestServerLoadRequiresDatabaseURL`; `platform-e2e` `contexts/catalog/search/internal/config/config_test.go` `TestServerLoadRequiresDatabaseURL`
+- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestServerLoadRequiresDatabaseURL`; `e2e` `contexts/catalog/search/internal/config/config_test.go` `TestServerLoadRequiresDatabaseURL`
 
 #### Scenario: search refuses to boot without a reachable database
 
 - **WHEN** the `search` image is started with `ENV=production` and an unreachable `DATABASE_URL`
 - **THEN** the process exits non-zero within the 5 s database open bound and its log names the database setting
-- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `platform-e2e` `features/ops/boot_guard_search.feature` "`search` refuses to boot without a reachable database in production"
+- **VERIFIED BY**: `contexts/catalog/search/internal/app` `TestRunFailsOnUnreachableDatabase` (subtest `production`); `e2e` `features/ops/boot_guard_search.feature` "`search` refuses to boot without a reachable database in production"
 
 #### Scenario: A required upstream address is refused when empty in every environment
 
@@ -416,7 +416,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** `services/`, `envs/`, the chart defaults and the raw manifests of `analytics` and search-indexer are scanned for `GRPC_REFLECTION_ENABLED` and `MOCK_DATA`
 - **THEN** no file sets either key
-- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`; `platform-e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`
+- **VERIFIED BY**: `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`; `e2e` `infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_no_deployed_manifest_sets_reflection_or_mock_data`
 
 ### Requirement: referral migrates through a migrate up subcommand
 

@@ -1203,7 +1203,7 @@ wheels = [
 ]
 
 [[package]]
-name = "platform-e2e"
+name = "e2e"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

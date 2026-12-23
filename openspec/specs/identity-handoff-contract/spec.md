@@ -69,7 +69,7 @@ The proto comments SHALL state: `CreateHandoffCode` and `BecomeSeller` need an a
 
 ### Requirement: Identity consumers generate from the source
 
-Every unit whose `buf.gen.yaml` lists `platform/identity/v1` SHALL generate code from the platform-core source that builds. Enforcement and authz tests are owned by identity-sso-handoff and identity-seller-onboarding.
+Every unit whose `buf.gen.yaml` lists `platform/identity/v1` SHALL generate code from the contract source that builds. Enforcement and authz tests are owned by identity-sso-handoff and identity-seller-onboarding.
 
 #### Scenario: Generated code compiles in Go and TypeScript consumers
 - **WHEN** `go build ./...` runs in every Go consumer and `npm run typecheck` in every frontend consumer whose `buf.gen.yaml` lists `platform/identity/v1`, after regeneration

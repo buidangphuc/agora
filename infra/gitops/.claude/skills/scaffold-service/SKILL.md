@@ -1,7 +1,7 @@
 ---
 name: scaffold-service
 description: >-
-  Scaffold a new service into the platform-gitops repo (ArgoCD + the generic
+  Scaffold a new service into the gitops repo (ArgoCD + the generic
   chart Helm chart). Use when adding GitOps/deployment for a new
   marketplace service on the local kind stack — it generates services/<svc>.yaml,
   registers the image tag in envs/local.yaml, and (when the service needs
@@ -11,7 +11,7 @@ description: >-
   mới lên kind", "đăng ký service với argocd/vault".
 ---
 
-# Scaffold a platform-gitops service
+# Scaffold a gitops service
 
 This repo deploys via **ArgoCD + one generic Helm chart** (`chart`). A new
 service is NOT a new chart and NOT a new Application: the ApplicationSet `apps/services.yaml`

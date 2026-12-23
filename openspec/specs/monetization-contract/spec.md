@@ -1,7 +1,7 @@
 # monetization-contract Specification
 
 ## Purpose
-Defines the platform-core proto contract for monetization: the price breakdown on the order paid event, the fee and commission ledger types, the settlement and seller fee RPCs, plan subscription reads, ad campaign counters, sponsored slot serving and ad click and campaign management RPCs, and the rule that consumer proto copies stay identical.
+Defines the proto contract for monetization: the price breakdown on the order paid event, the fee and commission ledger types, the settlement and seller fee RPCs, plan subscription reads, ad campaign counters, sponsored slot serving and ad click and campaign management RPCs, and the rule that consumer proto copies stay identical.
 
 ## Requirements
 

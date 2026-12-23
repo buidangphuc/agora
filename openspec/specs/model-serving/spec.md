@@ -64,7 +64,7 @@ The model server router SHALL track pending in-flight requests and enforce a max
 
 ### Requirement: GitOps deployment and network isolation
 
-The platform model serving capability SHALL be deployable via GitOps manifests in `platform-gitops` with separate Deployments per role (router, embed, rerank, vLLM), explicit resource limits / node affinities, and a Kubernetes NetworkPolicy ensuring only the model-consuming platform services (`ai`, and `search` for query/index-time embedding and reranking) and prometheus can access the router port `:8100`.
+The platform model serving capability SHALL be deployable via GitOps manifests in `gitops` with separate Deployments per role (router, embed, rerank, vLLM), explicit resource limits / node affinities, and a Kubernetes NetworkPolicy ensuring only the model-consuming platform services (`ai`, and `search` for query/index-time embedding and reranking) and prometheus can access the router port `:8100`.
 
 #### Scenario: NetworkPolicy admits only ai, search and prometheus
 

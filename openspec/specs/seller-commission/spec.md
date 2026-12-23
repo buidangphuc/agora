@@ -26,7 +26,7 @@ rate applied.
 - **THEN** the seller's ledger has one `ORDER_SETTLEMENT` of +310000 and one `COMMISSION` of -14000 referencing the
   same payment, written in one transaction
 - **AND** the seller's balance grew by 296000
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A paid order books 5% on subtotal minus shop voucher`
+- **VERIFIED BY**: e2e `payment/psc_commission.feature::A paid order books 5% on subtotal minus shop voucher`
 
 #### Scenario: The platform voucher and shipping are outside the base
 
@@ -119,7 +119,7 @@ refund of the remainder keyed `cancel:<order_id>`) and a return refund SHALL bot
 - **THEN** the ledger has a `REFUND_DEDUCTION` of -124000 and a `COMMISSION_REVERSAL` of +5600 referencing the same
   refund key
 - **AND** `GetOrderSettlement` reports `net` 177600
-- **VERIFIED BY**: platform-e2e `payment/psc_commission.feature::A 40% partial refund returns 40% of the commission`
+- **VERIFIED BY**: e2e `payment/psc_commission.feature::A 40% partial refund returns 40% of the commission`
 
 #### Scenario: A full refund returns exactly the commission
 

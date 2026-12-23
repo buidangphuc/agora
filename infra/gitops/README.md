@@ -1,4 +1,4 @@
-# platform-gitops
+# gitops
 
 Desired-state (GitOps) repo for the marketplace: ArgoCD pulls from here and converges the
 cluster (auto-sync, prune, self-heal on every Application). It is the **deployment plane
@@ -25,8 +25,8 @@ manifests. It is not a deployed service; it is read by ArgoCD in the local kind 
 
 The root app-of-apps (`marketplace-root`, path `apps`, recursive) is **not in this
 repo**: it is `infra/cluster/argocd/root-app.yaml`. Gitea (`gitea.localtest.me`, repo
-`ci/platform-gitops`) is created by `infra/cluster/gitea/`; Applications read it in-cluster at
-`http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git`, branch `main`.
+`ci/gitops`) is created by `infra/cluster/gitea/`; Applications read it in-cluster at
+`http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git`, branch `main`.
 
 ## Deployed apps
 
@@ -123,7 +123,7 @@ make -C infra/cluster images         # retag local images (agora-<name> or <name
 make -C infra/cluster gitops-push    # publish this directory to LOCAL Gitea via a scratch clone (no commit/push in the agora repo); ArgoCD syncs
 make -C infra/cluster status         # ArgoCD apps + marketplace pods
 make -C infra/cluster argocd-ui      # https://localhost:8083
-make -C infra/cluster smoke          # platform-e2e against the cluster ingress
+make -C infra/cluster smoke          # e2e against the cluster ingress
 make -C infra/cluster cluster-down
 ```
 

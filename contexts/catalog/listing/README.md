@@ -130,7 +130,7 @@ make migrate UNIT=contexts/catalog/listing    # go run ./cmd/server migrate up, 
 make run UNIT=contexts/catalog/listing        # go run ./cmd/server (set KAFKA_BROKERS to a reachable broker)
 ```
 
-Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpanda exposes host port 19092).
+Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda exposes host port 19092).
 
 ## Build, test and lint
 
@@ -146,7 +146,7 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpand
 ## Spec and verification
 
 - `FEATURES.yaml` (repo root): 355 features, 33 `automated`, 2 `planned`, 320 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`). For example `listing.create`, `listing.edit`, `listing.delete`, `listing.shop-display-name` are `automated`; `listing.stock-reservation` and `listing.event-durability` are `not-testable` (no e2e).
-- E2E coverage lives in `platform-e2e`: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
+- E2E coverage lives in `e2e`: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
 
 ## Gotchas

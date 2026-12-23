@@ -14,8 +14,8 @@ script: `e2e/.venv/bin/python` (`$PY` below). Agents and humans follow the same 
 | 5 | Verify | `make -C e2e features-check`; `make -C e2e spec-check CHANGE=<id>`; `$PY tools/asdlc/repo_doctor.py`; `$PY tools/asdlc/no_self_mock.py` | `.github/workflows/asdlc-gates.yml` (run locally via `act` or the same commands) |
 | 6 | Review | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) | Feature gate: no veto |
 | 7 | Integrate | merge the branch `asdlc/<change>`; `openspec archive <change>` after features-check is green | converge check |
-| 8 | Release | image tag bump in `platform-gitops`, sync staging overlay on kind, smoke | Release gate; rollback tried once |
-| 9 | Operate | health, logs, alerts, runbooks (`platform-gitops`) | alert reaches the local channel |
+| 8 | Release | image tag bump in `gitops`, sync staging overlay on kind, smoke | Release gate; rollback tried once |
+| 9 | Operate | health, logs, alerts, runbooks (`gitops`) | alert reaches the local channel |
 | 10 | Learn | propose `AGENTS.md` / ADR diffs from incidents | human approves |
 
 Decision rule (no averaging): veto -> block; normal question -> pass above threshold; uncertain -> LLM reviewer;

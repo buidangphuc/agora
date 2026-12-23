@@ -30,7 +30,7 @@ and SHALL exit non-zero when it finds one. Generated, vendored and dependency di
 `tools/asdlc/repo_doctor.py` SHALL compare the workspace with `units.yaml` and SHALL exit non-zero when a directory is not
 listed, when a listed unit has no directory, when a `FEATURES.yaml` lies outside the listed units, when a unit is listed
 twice, when the file is missing, when a call or a spec in it names an unknown unit or spec, or when the port, database,
-image or cluster kind of a unit differs from compose, the database list or `platform-gitops`.
+image or cluster kind of a unit differs from compose, the database list or `gitops`.
 
 #### Scenario: A unit without a context fails the doctor
 
@@ -70,7 +70,7 @@ image or cluster kind of a unit differs from compose, the database list or `plat
 
 #### Scenario: A map that disagrees with the deployment fails the doctor
 
-- **WHEN** `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use
+- **WHEN** `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `gitops` does not use
 - **THEN** `repo_doctor` exits non-zero and names `order` and the wrong value
 - **VERIFIED BY**: `tools/asdlc/tests/test_repo_doctor.py` `test_map_that_disagrees_with_the_deployment_fails_the_doctor`
 

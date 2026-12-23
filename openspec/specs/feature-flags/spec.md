@@ -8,16 +8,16 @@ Defines the self-hosted feature-flag server (Flipt), its GitOps deployment, the 
 ### Requirement: A self-hosted flag server runs in local infra
 
 The system SHALL run a Flipt flag server as part of the shared local infra stack
-(`infra/compose/infra.yaml`), on the `platform-core_default` network,
+(`infra/compose/infra.yaml`), on the `agora_default` network,
 exposing a gRPC evaluation endpoint and an HTTP/UI endpoint, with a **persisted flag
 store** so flag definitions and toggle state survive a container restart.
 
 #### Scenario: Flipt starts with the local stack and is reachable in-network
 
-- **WHEN** an operator brings up the local infra (`docker compose -p platform-core up -d`)
+- **WHEN** an operator brings up the local infra (`docker compose -p agora up -d`)
 - **THEN** a `flipt` container is running and healthy, its gRPC endpoint is reachable at
   `flipt:9000` and its HTTP/UI at `flipt:8080` from other containers on
-  `platform-core_default`, and its flag store is backed by a named volume
+  `agora_default`, and its flag store is backed by a named volume
 
 #### Scenario: Toggle state survives a restart
 

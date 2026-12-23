@@ -3,9 +3,9 @@ name: spec-dispatch
 description: Orchestrate parallel implementation of an approved OpenSpec change. Fans out the code track (per affected repo) and the e2e track (spec-to-e2e) concurrently, then runs the convergence gate before archiving. Use when a change is proposed and you want to build it with maximum parallelism across repos and the test platform.
 allowed-tools: Agent, Bash, Read, Edit, Write, Glob, Grep
 license: MIT
-compatibility: Requires openspec CLI, the local stack running, and platform-e2e set up.
+compatibility: Requires openspec CLI, the local stack running, and e2e set up.
 metadata:
-  author: platform-e2e
+  author: e2e
   version: "1.0"
 ---
 
@@ -35,7 +35,7 @@ This is where OpenSpec's isolation pays off: disjoint surfaces → no conflicts.
    - `openspec validate <change-id> --strict`
    - `make -C e2e features-check`
    - `cd e2e && HEADLESS=true python -m pytest -q` (the change's scenarios green)
-   - `ruff check e2e && black --check platform-e2e`
+   - `ruff check e2e && black --check e2e`
 5. **Archive**: when green, `openspec archive <change-id>` (folds the spec delta into
    `openspec/specs/`). The `<repo>/FEATURES.yaml` is already updated by the e2e track.
 

@@ -28,7 +28,7 @@ included.
   100000
 - **THEN** the call fails with `FAILED_PRECONDITION` and the ledger has no `PAYOUT` entry
 - **AND** both `GetWalletBalance` and `GetSellerWallet` still return 500000
-- **VERIFIED BY**: platform-e2e `payment/plp_payout_holdback.feature::Fresh sale proceeds cannot be paid out`
+- **VERIFIED BY**: e2e `payment/plp_payout_holdback.feature::Fresh sale proceeds cannot be paid out`
 
 #### Scenario: Proceeds can be paid out once the hold window passes
 

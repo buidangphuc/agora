@@ -122,17 +122,17 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 #### Scenario: Moderation: Decision flows end to end with audit
 - **WHEN** an admin rejects a seller's `pending_review` listing with reason `counterfeit` and note `Fake logo` through the gateway
 - **THEN** `audit` holds exactly 1 event with `action` `listing.moderate`, the admin id as `actor_id`, the listing id as `target_id` and metadata `decision` `reject`, and the seller's ListMyListings shows status `rejected` with reason `counterfeit`
-- **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation: Decision flows end to end with audit"
+- **VERIFIED BY**: e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation: Decision flows end to end with audit"
 
 #### Scenario: Moderation: Moderation is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin calls ModerateListing through the gateway
 - **THEN** the call returns `unavailable`, and after `audit` restarts the listing is still `pending_review` and `audit` holds 0 `listing.moderate` events for it
-- **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation is refused while audit is down" (tagged `@destructive`)
+- **VERIFIED BY**: e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation is refused while audit is down" (tagged `@destructive`)
 
 #### Scenario: Moderation: Rejected listing leaves search end to end
 - **WHEN** an admin approves a flagged listing and later bans it
 - **THEN** a `search` query returns the listing after the approval and returns no hit for it within 60 s of the ban
-- **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation: Rejected listing leaves search end to end"
+- **VERIFIED BY**: e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation: Rejected listing leaves search end to end"
 
 ### Requirement: Admin reads the moderation queue
 

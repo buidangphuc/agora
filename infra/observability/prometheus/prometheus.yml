@@ -15,7 +15,7 @@ scrape_configs:
 
   # ai already serves a Prometheus-text /metrics (ai_grpc_requests_total,
   # used by KEDA); scrape it directly. ai is its network alias on the
-  # shared platform-core_default network (matches UPSTREAM_AI_ADDR=ai).
+  # shared agora_default network (matches UPSTREAM_AI_ADDR=ai).
   - job_name: "ai"
     metrics_path: /metrics
     static_configs:

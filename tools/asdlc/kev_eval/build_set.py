@@ -4,7 +4,7 @@
   build_set.py [--root DIR] [--limit N] [--seed S] [--out metrics/kev-eval/states/clean]
                [--no-require-assertions] [--impl synthetic|none]
 
-Unit = ONE spec scenario that an archived change added and that platform-e2e covers:
+Unit = ONE spec scenario that an archived change added and that e2e covers:
   SPEC    the `#### Scenario:` block from openspec/changes/archive/*/specs/*/spec.md
   FEATURE the gherkin Scenario (same title; FEATURES.yaml `covered_by` confirms the mapping)
   STEPS   source of the pytest-bdd step functions the scenario's steps resolve to

@@ -47,7 +47,7 @@ Estimated delivery date on shipping quotes and fail-closed shipping address reso
 #### Scenario: Address and ETA: The delivery date is quoted through the gateway
 - **WHEN** a signed-in buyer calls `CalculateShippingFee` through the gateway with city "Đà Nẵng" and items_subtotal 300000
 - **THEN** the response has `shipping_fee` 35000 and an `estimated_delivery_at` that is 4 calendar days after today in Asia/Ho_Chi_Minh
-- **VERIFIED BY**: platform-e2e `features/order/address_eta.feature` "Address and ETA: An edited address is refused end to end and a retry succeeds"
+- **VERIFIED BY**: e2e `features/order/address_eta.feature` "Address and ETA: An edited address is refused end to end and a retry succeeds"
 
 ### Requirement: CreateOrder resolves the shipping address fail closed
 
@@ -86,7 +86,7 @@ Estimated delivery date on shipping quotes and fail-closed shipping address reso
 #### Scenario: Address and ETA: Another buyer's address id is refused
 - **WHEN** buyer 1 calls `CreateOrder` with the `address_id` of an address owned by buyer 2
 - **THEN** the call fails `FAILED_PRECONDITION` with the same message "address not found" as an unknown id and no order exists
-- **VERIFIED BY**: platform-e2e `features/order/address_eta.feature` "A buyer cannot place an order at another buyer's address"
+- **VERIFIED BY**: e2e `features/order/address_eta.feature` "A buyer cannot place an order at another buyer's address"
 
 #### Scenario: Address and ETA: An identity outage never places an order
 - **WHEN** a buyer calls `CreateOrder` while `ListAddresses` returns an error
@@ -140,4 +140,4 @@ When `CreateOrderRequest.confirmed_address` is set, `CreateOrder` SHALL compare 
 #### Scenario: Address and ETA: An edited address is refused end to end and a retry succeeds
 - **WHEN** a buyer confirms address X, edits X through `AddressService`, places the order with the old `confirmed_address`, then places it again with the refreshed address
 - **THEN** the first call fails `FAILED_PRECONDITION` "address changed" with no order created, and the second creates the order with the edited address as its snapshot
-- **VERIFIED BY**: platform-e2e `features/order/address_eta.feature` "Address and ETA: An edited address is refused end to end and a retry succeeds"
+- **VERIFIED BY**: e2e `features/order/address_eta.feature` "Address and ETA: An edited address is refused end to end and a retry succeeds"

@@ -21,7 +21,7 @@ A new `modelserve` repo. By the §6 decision rule it is not a `team-*` service: 
 - **Never scale to zero on a serving path.** `minReplicas` ≥ 1; model weights on a PVC warmed by an initContainer, not pulled from Hugging Face per pod start. Scale up early, scale down late — the asymmetry is deliberate and bounds cold-start exposure.
 - **Backpressure before collapse.** Past a queue threshold the router returns 429 + Retry-After rather than accumulating doomed requests. That same signal drives capacity overflow to a third-party API through `ai`'s existing `ModelRouter` — which extends it from failure-handling to capacity-handling.
 - **Redis embedding cache, keyed hash(model_version + text).** Embedding is a pure function of its inputs, so it is fully cacheable; catalog re-indexing is highly repetitive. The cheapest scale lever, applied before adding replicas.
-- **GPU scheduling is explicit.** `nvidia.com/gpu` limits, node selector + toleration for the GPU pool; a Helm sub-chart per role in `platform-gitops`.
+- **GPU scheduling is explicit.** `nvidia.com/gpu` limits, node selector + toleration for the GPU pool; a Helm sub-chart per role in `gitops`.
 - **Ports (free against §5 of AGENTS.md):** router `:8100`, TEI embed `:8101`, TEI rerank `:8102`, vLLM `:8103`.
 - **Delivered in four independently shippable stages:** 0 compose + TEI CPU + router + Redis, flipping `ai` off mock; 1 per-role Deployments + HPA; 2 KEDA queue-depth scaling, PVC cache, admission control; 3 overflow routing + metrics federation.
 

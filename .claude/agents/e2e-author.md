@@ -1,6 +1,6 @@
 ---
 name: e2e-author
-description: Turns a locked OpenSpec change into platform-e2e coverage (FEATURES.yaml entries, .feature files, steps, page objects) that is RED before implementation. Use at the start of Build (phase 4), before test-author. Never sees service code.
+description: Turns a locked OpenSpec change into e2e coverage (FEATURES.yaml entries, .feature files, steps, page objects) that is RED before implementation. Use at the start of Build (phase 4), before test-author. Never sees service code.
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: sonnet
 ---

@@ -96,7 +96,7 @@ Defines how a seller lists, pauses and resumes only their own ad campaigns in `p
 #### Scenario: Seller pauses a campaign through the gateway
 - **WHEN** seller S pauses an ACTIVE campaign through the gateway and lists campaigns again
 - **THEN** the listed campaign shows status PAUSED
-- **VERIFIED BY**: platform-e2e `promotion/ad_campaign_management.feature::Seller pauses a campaign through the gateway`
+- **VERIFIED BY**: e2e `promotion/ad_campaign_management.feature::Seller pauses a campaign through the gateway`
 
 ### Requirement: A seller resumes their own campaign only while budget remains
 
@@ -207,4 +207,4 @@ On `identity.events/UserErased` `promotion` SHALL, in the same transaction as th
 - **GIVEN** an ads seller with an ACTIVE campaign that a buyer is served in a fresh category
 - **WHEN** a `UserErased` event for that seller is consumed
 - **THEN** the slots for that category no longer contain the listing, a click on the earlier token is not charged, and the seller's listed campaign reads status ENDED and spent 0
-- **VERIFIED BY**: platform-e2e `features/promotion/seller_erasure_monetization.feature` "An erased seller's ads stop serving"
+- **VERIFIED BY**: e2e `features/promotion/seller_erasure_monetization.feature` "An erased seller's ads stop serving"

@@ -8,7 +8,7 @@ spec:
   goTemplateOptions: ["missingkey=error"]
   generators:
     - git:
-        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
         revision: main
         files:
           - path: envs/e2e/initiatives/*/env.yaml
@@ -24,7 +24,7 @@ spec:
         server: https://kubernetes.default.svc
         namespace: 'e2e-{{.id}}'
       source:
-        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
         targetRevision: main
         path: platform
         directory:
@@ -46,7 +46,7 @@ spec:
     - matrix:
         generators:
           - git:
-              repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+              repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
               revision: main
               files:
                 - path: envs/e2e/initiatives/*/env.yaml
@@ -64,10 +64,10 @@ spec:
         server: https://kubernetes.default.svc
         namespace: 'e2e-{{.id}}'
       sources:
-        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
           targetRevision: main
           ref: values
-        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
           targetRevision: main
           path: chart
           helm:

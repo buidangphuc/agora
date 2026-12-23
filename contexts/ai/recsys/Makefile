@@ -18,7 +18,7 @@ help:
 	@echo "sample       - generate a tiny governed dataset (parquet + manifest) in the SAMPLE dir"
 	@echo "run-local    - run the batch in local[*] (needs PySpark + Qdrant/Redis)"
 	@echo "docker-build - build the Spark job image (context: monorepo root)"
-	@echo "docker-run   - run the job container on platform-core_default"
+	@echo "docker-run   - run the job container on agora_default"
 
 .PHONY: install
 install:
@@ -68,7 +68,7 @@ docker-build:
 
 .PHONY: docker-run
 docker-run:
-	docker run --rm --network platform-core_default \
+	docker run --rm --network agora_default \
 		-e DATASET_DIR=/data/datasets/als_interactions/v1 \
 		-e QDRANT_URL=http://qdrant:6333 \
 		-e REDIS_HOST=redis -e REDIS_PORT=6379 \

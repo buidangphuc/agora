@@ -79,7 +79,7 @@ TBD - created by archiving change referral-go-sdk-v1. Update Purpose after archi
 - **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestProductionCodeDoesNotImportFake`
 
 #### Scenario: Compose and gitops carry no removed flag
-- **WHEN** the `referral` service in `infra/compose/services.yaml` and every `platform-gitops` values file for `referral` are read
+- **WHEN** the `referral` service in `infra/compose/services.yaml` and every `gitops` values file for `referral` are read
 - **THEN** none contains `DATABASE_ENABLED`, and each sets `ENV` and `GRPC_PORT`, and the baseline values set `probes.livenessService` to `liveness`
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestDeployFilesCarryNoRemovedFlag`
 

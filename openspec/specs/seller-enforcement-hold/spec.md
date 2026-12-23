@@ -42,7 +42,7 @@ WHEN `listing` consumes `UserStatusChanged` with `status` SUSPENDED or BANNED fr
 #### Scenario: Seller hold: Held listings leave the store
 - **WHEN** a seller is suspended and the hold is applied
 - **THEN** within 60 s a search for the listing title returns 0 results and GetListing by a non-owner returns `NotFound`
-- **VERIFIED BY**: platform-e2e `seller_enforcement_hold.feature` "Seller hold: Held listings leave the store"
+- **VERIFIED BY**: e2e `seller_enforcement_hold.feature` "Seller hold: Held listings leave the store"
 
 #### Scenario: Seller hold: Other sellers' listings are not touched
 - **WHEN** seller A is suspended while seller B owns published listings
@@ -66,7 +66,7 @@ WHEN `listing` consumes `UserStatusChanged` with `status` ACTIVE or RESTRICTED, 
 #### Scenario: Seller hold: Restored listing is visible again
 - **WHEN** an admin sets a suspended seller back to `active`
 - **THEN** within 60 s the seller's previously published listing is returned by search and by GetListing for a non-owner
-- **VERIFIED BY**: platform-e2e `seller_enforcement_hold.feature` "Seller hold: Held listings leave the store"
+- **VERIFIED BY**: e2e `seller_enforcement_hold.feature` "Seller hold: Held listings leave the store"
 
 #### Scenario: Seller hold: Admin-banned listing is not resurrected
 - **WHEN** a seller owning a `banned` listing and a held listing is reinstated
@@ -86,7 +86,7 @@ WHEN `listing` consumes `UserStatusChanged` with `status` ACTIVE or RESTRICTED, 
 #### Scenario: Seller hold: Suspension lifted at login restores listings
 - **WHEN** a suspension passes its end time and the seller logs in, so `identity` emits `UserStatusChanged(ACTIVE)`
 - **THEN** within 60 s of that login the seller's held listing is `published` again
-- **VERIFIED BY**: platform-e2e `seller_enforcement_hold.feature` "Expired suspension lifts the hold at login"
+- **VERIFIED BY**: e2e `seller_enforcement_hold.feature` "Expired suspension lifts the hold at login"
 
 #### Scenario: Seller hold: Restore does not touch other sellers' listings
 - **WHEN** seller A is reinstated while seller B's listing is `held`

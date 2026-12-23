@@ -11,7 +11,7 @@ the cluster. CI only builds images + bumps tags in `infra/gitops`.
 | Registry | ECR | **registry:2** `localhost:5001` |
 | Edge / LB | ALB | **ingress-nginx** (host `*.localtest.me`) |
 | CD engine | ArgoCD | **ArgoCD** (ns `argocd`) |
-| Git host (desired state) | GitHub / CodeCommit | **Gitea** (`gitea.localtest.me`, repo `ci/platform-gitops`) |
+| Git host (desired state) | GitHub / CodeCommit | **Gitea** (`gitea.localtest.me`, repo `ci/gitops`) |
 | Data infra | RDS / MSK / OpenSearch / S3 | Postgres / Redpanda / OpenSearch / MinIO (in-cluster) |
 
 ## Bring it up
@@ -22,10 +22,10 @@ make -C infra/cluster images         # retag local images (agora-<name>:local or
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
 make -C infra/cluster status         # argocd apps + pods
 make -C infra/cluster argocd-ui      # ArgoCD UI (admin / printed password)
-make -C infra/cluster smoke          # platform-e2e against the cluster ingress
+make -C infra/cluster smoke          # e2e against the cluster ingress
 make -C infra/cluster release-tag    # retag with the commit sha + bump the tags of envs/staging/values.yaml or envs/local.yaml (TAG=<sha> RELEASE_ENV=staging|local DRY_RUN=1)
 make -C infra/cluster status-staging # staging overlay on kind (ns marketplace-staging)
-make -C infra/cluster smoke-staging  # wait for the staging overlay to be Healthy, then platform-e2e smoke
+make -C infra/cluster smoke-staging  # wait for the staging overlay to be Healthy, then e2e smoke
 make -C infra/cluster cluster-down
 ```
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://marketplace.local/schemas/features.schema.json",
   "title": "Repo Feature Manifest",
-  "description": "Machine-readable, feature-centric description of a repo's user-facing capabilities. Consumed by the platform-e2e auto-generator to author Gherkin + steps + page objects. One file per repo at <repo>/FEATURES.yaml.",
+  "description": "Machine-readable, feature-centric description of a repo's user-facing capabilities. Consumed by the e2e auto-generator to author Gherkin + steps + page objects. One file per repo at <repo>/FEATURES.yaml.",
   "type": "object",
   "required": ["repo", "features"],
   "additionalProperties": false,
@@ -66,7 +66,7 @@
             },
             "seed_tag": {
               "type": ["string", "null"],
-              "description": "Marker in platform-e2e config/tags.py::TAG_PAYLOAD_MAP that seeds required state (e.g. needsListing)."
+              "description": "Marker in e2e config/tags.py::TAG_PAYLOAD_MAP that seeds required state (e.g. needsListing)."
             },
             "data": { "type": "string", "description": "Free-text notes on other preconditions." }
           }
@@ -94,7 +94,7 @@
             "key_elements": {
               "type": "object",
               "additionalProperties": { "type": "string" },
-              "description": "name -> platform-e2e semantic-locator string (role:/label:/text:/placeholder:/testid: or CSS). Feeds page-object generation."
+              "description": "name -> e2e semantic-locator string (role:/label:/text:/placeholder:/testid: or CSS). Feeds page-object generation."
             }
           }
         },

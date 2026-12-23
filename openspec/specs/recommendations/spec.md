@@ -227,7 +227,7 @@ SHALL hold listing ids and scores only (no hydrated listing content, Rule 3).
 ### Requirement: The job runs locally without a Spark cluster
 
 The job SHALL run in Spark local mode (no cluster) reading the DuckDB-exported Parquet warehouse and
-writing to local Qdrant/Redis from `platform-core`'s compose, so the full train→load loop is
+writing to local Qdrant/Redis from the local compose stack, so the full train→load loop is
 runnable on a developer laptop and in CI on a small sample dataset.
 
 #### Scenario: A developer runs the job end-to-end locally

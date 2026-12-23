@@ -42,12 +42,12 @@ KYC review decisions in `verification` are audited before they are applied and f
 #### Scenario: Audited approve is visible end to end
 - **WHEN** an admin approves a seller's pending KYC through the gateway
 - **THEN** the gateway returns 200, the seller's status is verified, and QueryAuditLog as admin for target_type `kyc_submission` and the submission id returns exactly 1 event with action `kyc.review`, the admin's user id as actor, and metadata `decision`="approve" and `user_id`=the seller's id
-- **VERIFIED BY**: platform-e2e `features/services/verification_kyc_audit.feature` "An audited KYC approval leaves one audit event"
+- **VERIFIED BY**: e2e `features/services/verification_kyc_audit.feature` "An audited KYC approval leaves one audit event"
 
 #### Scenario: Audited reject is visible end to end
 - **WHEN** an admin rejects a seller's pending KYC through the gateway
 - **THEN** the gateway returns 200, the seller's status is rejected (not verified), and QueryAuditLog for that submission returns exactly 1 `kyc.review` event with metadata `decision`="reject"
-- **VERIFIED BY**: platform-e2e `features/services/verification_kyc_audit.feature` "An audited KYC rejection leaves one audit event"
+- **VERIFIED BY**: e2e `features/services/verification_kyc_audit.feature` "An audited KYC rejection leaves one audit event"
 
 ### Requirement: KYC review fails closed when audit is unavailable
 
@@ -81,7 +81,7 @@ If the audit write returns an error, or takes longer than the fixed 2 s bound of
 #### Scenario: Audit down blocks approval end to end
 - **WHEN** `audit` is stopped and an admin approves a seller's pending KYC through the gateway (tagged @destructive)
 - **THEN** the gateway returns HTTP 503 with Connect code `unavailable` and the seller's status is still not verified; after `audit` is started again the same approval returns 200 and exactly 1 `kyc.review` event exists for the submission
-- **VERIFIED BY**: platform-e2e `features/services/verification_kyc_audit.feature` "KYC approval is refused while the audit service is down"
+- **VERIFIED BY**: e2e `features/services/verification_kyc_audit.feature` "KYC approval is refused while the audit service is down"
 
 #### Scenario: Non-positive call timeout is rejected
 - **WHEN** config loads with `UPSTREAM_CALL_TIMEOUT_SECONDS` of 0 and then of -1
@@ -130,7 +130,7 @@ ReviewKyc SHALL write no audit event when the call is refused before the audit s
 #### Scenario: Non-admin approval writes no event end to end
 - **WHEN** a buyer approves their own pending KYC through the gateway
 - **THEN** the gateway returns 403 and QueryAuditLog as admin for that submission id returns 0 events
-- **VERIFIED BY**: platform-e2e `features/services/verification_kyc_audit.feature` "A refused KYC review writes no audit event"
+- **VERIFIED BY**: e2e `features/services/verification_kyc_audit.feature` "A refused KYC review writes no audit event"
 
 ### Requirement: Failure after audit is retryable
 

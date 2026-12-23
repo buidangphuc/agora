@@ -179,7 +179,7 @@ WHEN a model has no `champion`, THE SYSTEM SHALL mark a candidate `promotable` o
 #### Scenario: Submit against a real MLflow server
 - **WHEN** two versions of `e2e-gate-probe` are submitted to `http://localhost:5050`, the second better than the first by more than the policy minimum
 - **THEN** the registry shows alias `champion` on version 2 and alias `previous` on version 1
-- **VERIFIED BY**: e2e `platform-e2e` feature `model_registry` scenario `gate_against_real_server`
+- **VERIFIED BY**: e2e `e2e` feature `model_registry` scenario `gate_against_real_server`
 
 ### Requirement: Policies are validated, resolved by a fixed order, and a model without a policy is never decided
 

@@ -135,7 +135,7 @@ SHALL be a principal of type `service` (go-sdk `auth.PrincipalType`, carried in 
 get `UNAUTHENTICATED`, user principals `PERMISSION_DENIED`). The RPC SHALL NOT be routed by `gateway`. The index read
 SHALL have a server-side deadline of 200 ms; when the index cannot be read or the deadline passes the call SHALL fail
 with `UNAVAILABLE` and SHALL NOT return partial entries. The call SHALL NOT log listing ids, only their count. A 10-id
-call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the OpenSearch overlay).
+call SHALL complete within 20 ms at p95 on the reference stack (`agora` with the OpenSearch overlay).
 
 #### Scenario: Stock is returned in request order
 
@@ -223,6 +223,6 @@ call SHALL complete within 20 ms at p95 on the reference stack (`mainx` with the
 
 #### Scenario: A 10-id lookup is fast
 
-- **GIVEN** the `mainx` stack with the OpenSearch overlay and 10 indexed listings
+- **GIVEN** the `agora` stack with the OpenSearch overlay and 10 indexed listings
 - **WHEN** a service makes 200 sequential `GetListingStock` calls with those 10 ids
 - **THEN** the p95 latency is at most 20 ms

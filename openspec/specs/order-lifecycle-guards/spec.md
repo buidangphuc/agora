@@ -118,7 +118,7 @@ commit together or not at all. The database SHALL reject any `orders.status` out
 
 - **WHEN** a buyer sends two `CancelOrder` calls for the same `Pending` order (quantity 2, listing stock 8) at the same time
 - **THEN** exactly one succeeds, the other fails with `failed_precondition`, and the listing's stock is 10
-- **VERIFIED BY**: platform-e2e `features/order/oic_lifecycle_guards.feature` "Concurrent cancels restore stock once"
+- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Concurrent cancels restore stock once"
 
 #### Scenario: A cancel racing a shipment applies exactly one of them
 
@@ -155,7 +155,7 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
 
 - **WHEN** a buyer cancels their `Paid` order for quantity 2 of a listing with stock 8
 - **THEN** the order is `Cancelled` and the listing's stock is 10
-- **VERIFIED BY**: platform-e2e `features/order/oic_lifecycle_guards.feature` "Cancelling a paid order restores its stock once"
+- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Cancelling a paid order restores its stock once"
 
 #### Scenario: Cancelling a shipped order is refused and keeps its stock
 
@@ -169,7 +169,7 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
   `listing` is then started again
 - **THEN** the cancel succeeds with the order `Cancelled`, and within the configured reservation TTL plus two sweep
   intervals the listing's stock is 10, and stays 10
-- **VERIFIED BY**: platform-e2e `features/order/oic_lifecycle_guards.feature` "A cancel whose stock release fails is retried until the stock returns"
+- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "A cancel whose stock release fails is retried until the stock returns"
 
 #### Scenario: Fulfilment: Cancelling an order releases its bound voucher hold
 - **WHEN** a buyer cancels a `Pending` order whose shop voucher hold was bound to it at placement
@@ -201,7 +201,7 @@ the order is `Cancelled` SHALL be refused by `payment` (see `unpaid-order-paymen
 
 - **WHEN** a buyer's online payment succeeds while the buyer cancels the same `Pending` order at the same time
 - **THEN** the order ends `Cancelled` and its listing's stock is restored once
-- **VERIFIED BY**: platform-e2e `features/order/oic_lifecycle_guards.feature` "Payment racing cancel ends cancelled with stock restored once"
+- **VERIFIED BY**: e2e `features/order/oic_lifecycle_guards.feature` "Payment racing cancel ends cancelled with stock restored once"
 
 #### Scenario: A late payment of a cancelled voucher order leaves the voucher unused
 

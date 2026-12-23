@@ -188,7 +188,7 @@ UNITS = """contexts: {x: X}
 outside: [e2e]
 units:
   team-x: {path: team-x, target_path: contexts/x/x, target_id: x, kind: go, subdomain: core, cluster: chart}
-  platform-e2e: {path: platform-e2e, target_path: e2e, target_id: e2e, kind: e2e, cluster: none}
+  e2e: {path: e2e, target_path: e2e, target_id: e2e, kind: e2e, cluster: none}
 shared: {}
 inputs: {}
 other: [openspec, plans, metrics]

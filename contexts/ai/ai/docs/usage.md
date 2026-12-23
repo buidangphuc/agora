@@ -23,7 +23,7 @@ make dev
 
 ## gRPC services
 
-Served by the platform-core contract (`contracts`), always started once the app opens its resources. Interceptors run Tracing, then Auth, then RateLimit.
+Served by the contract (`contracts`), always started once the app opens its resources. Interceptors run Tracing, then Auth, then RateLimit.
 
 | Service | RPCs served |
 | --- | --- |

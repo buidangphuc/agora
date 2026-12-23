@@ -271,7 +271,7 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 
 ## Spec and verification
 
-- `FEATURES.yaml` (this repo) lists the user-facing features and their e2e coverage in `platform-e2e`.
+- `FEATURES.yaml` (this repo) lists the user-facing features and their e2e coverage in `e2e`.
 - Verify from the repo root: `make -C e2e features-check` (manifests and coverage) and `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change is green).
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root): propose, implement code and e2e together, verify, archive. See the root `README.md` (ASDLC).
 

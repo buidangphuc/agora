@@ -94,7 +94,7 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: Order unpaid past its deadline is cancelled and its stock released
 - **WHEN** a MOCK_MOMO order stays unpaid past `payment_due_at` and the sweep runs
 - **THEN** within one sweep interval `GetOrder` returns status Cancelled with `cancel_reason` PAYMENT_EXPIRED, and the listing's available stock is back to its pre-checkout value
-- **VERIFIED BY**: platform-e2e `features/order/unpaid_expiry.feature` "Order expiry: Order unpaid past its deadline is cancelled and its stock released"
+- **VERIFIED BY**: e2e `features/order/unpaid_expiry.feature` "Order expiry: Order unpaid past its deadline is cancelled and its stock released"
 
 #### Scenario: Order expiry: Expiry emits OrderCancelled with the expiry reason
 - **WHEN** an unpaid online order is expired

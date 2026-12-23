@@ -4,7 +4,7 @@
 # analytics has NO user-facing UI: its capabilities are a backend
 # consumer/integration assertion (produce → consume → warehouse), not a
 # Playwright journey. These features are therefore marked `not-testable` for the
-# UI auto-generator; the pipeline is verified by a platform-e2e *integration*
+# UI auto-generator; the pipeline is verified by a e2e *integration*
 # (non-UI) test that produces to analytics.events and asserts the DuckDB row.
 repo: analytics
 owner: analytics-team
@@ -29,7 +29,7 @@ features:
     status: not-testable
     notes: >
       Backend consumer assertion (no UI). Verified at the data layer by a
-      platform-e2e integration test (produce → consume → assert DuckDB row),
+      e2e integration test (produce → consume → assert DuckDB row),
       wired into `make collect` as a non-UI test. Deferred to the e2e track.
 
   - id: analytics.warehouse-driver-swap
@@ -2244,7 +2244,7 @@ features:
     priority: P2
     summary: "Forged OrderPaidEvent from another principal is rejected"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: guest
     acceptance:
@@ -2636,7 +2636,7 @@ features:
       - "THEN none exists"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNoVendoredSDKOrLocalLintCopy. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNoVendoredSDKOrLocalLintCopy. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-makefile-references-the-shared-files
     title: "The Makefile references the shared files"
@@ -2652,7 +2652,7 @@ features:
       - "THEN the service holds no `Makefile`, the root one sets `BIN_analytics := consumer`, and `cmd/` has `consumer`, `ga4-relay`, `ga4import` and `listing-replay`, otherwise the test fails and names what is missing"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestMakefileReferencesSharedFiles. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestMakefileReferencesSharedFiles. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-binary-that-imports-a-warehouse-query-events-or-franz-go-p
     title: "A binary that imports a warehouse, query, events or franz-go package is not accepted"
@@ -2668,7 +2668,7 @@ features:
       - "THEN none imports `internal/warehouse`, `internal/query`, `internal/events` or franz-go"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestCmdMainsOnlyCallApp. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestCmdMainsOnlyCallApp. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-broker-address
     title: "A strict ENV requires the broker address"
@@ -2684,7 +2684,7 @@ features:
       - "THEN it returns an error naming `KAFKA_BROKERS`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresKafkaBrokers. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresKafkaBrokers. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-key-fingerprint-secret
     title: "A strict ENV requires the key fingerprint secret"
@@ -2700,7 +2700,7 @@ features:
       - "THEN it returns an error naming `LOG_KEY_FP_SECRET`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresLogKeyFPSecret. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresLogKeyFPSecret. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-local-env-fills-the-defaults
     title: "A local ENV fills the defaults"
@@ -2716,7 +2716,7 @@ features:
       - "THEN `Kafka.Brokers` is `localhost:9092` and the secret is non-empty"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestLocalEnvFillsBrokerAndSecretDefaults. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestLocalEnvFillsBrokerAndSecretDefaults. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-shutdown-timing-is-a-go-duration
     title: "Shutdown timing is a Go duration"
@@ -2732,7 +2732,7 @@ features:
       - "THEN `ShutdownGrace` is 15 s, `DrainDelay` is 2 s and the stale key has no effect"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestShutdownTimingIsGoDuration. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestShutdownTimingIsGoDuration. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-non-positive-batch-size-is-rejected
     title: "A non-positive batch size is rejected"
@@ -2748,7 +2748,7 @@ features:
       - "THEN it returns an error naming `BATCH_MAX_SIZE`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestValidateRejectsNonPositiveBatchSize. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestValidateRejectsNonPositiveBatchSize. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-missing-duckdb-path-is-rejected
     title: "A missing DuckDB path is rejected"
@@ -2764,7 +2764,7 @@ features:
       - "THEN it returns an error naming `DUCKDB_PATH`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestValidateRejectsEmptyDuckDBPath. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestValidateRejectsEmptyDuckDBPath. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-ga4-relay-credentials
     title: "A strict ENV requires the GA4 relay credentials"
@@ -2780,7 +2780,7 @@ features:
       - "THEN it returns an error naming the unset key"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresGA4Credentials. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresGA4Credentials. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-requires-the-ga4-export-dataset
     title: "A strict ENV requires the GA4 export dataset"
@@ -2796,7 +2796,7 @@ features:
       - "THEN it returns an error naming `GA4_EXPORT_DATASET`, while the same settings under `ENV=local` load without error"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresGA4ExportDataset. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRequiresGA4ExportDataset. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-otel-service-name-is-an-accepted-key
     title: "OTEL_SERVICE_NAME is an accepted key"
@@ -2812,7 +2812,7 @@ features:
       - "THEN `OTel.ServiceName` is `analytics-eu` and `.env.example` declares `OTEL_SERVICE_NAME`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestOTelServiceNameIsAcceptedKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestOTelServiceNameIsAcceptedKey. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-env-example-documents-exactly-the-declared-keys
     title: ".env.example documents exactly the declared keys"
@@ -2828,7 +2828,7 @@ features:
       - "THEN it reports no missing and no stale key"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestEnvExampleInSync. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestEnvExampleInSync. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-only-the-allowed-enable-flags-are-declared
     title: "Only the allowed enable flags are declared"
@@ -2844,7 +2844,7 @@ features:
       - "THEN the keys ending in `_ENABLED` are exactly `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestNoDependencyEnableFlags. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestNoDependencyEnableFlags. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-removed-kafka-enabled-value-is-ignored
     title: "A removed KAFKA_ENABLED value is ignored"
@@ -2860,7 +2860,7 @@ features:
       - "THEN it succeeds and the settings expose no field that reads that value"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestRemovedKafkaEnabledIsIgnored. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestRemovedKafkaEnabledIsIgnored. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-binaries-link-no-in-memory-implementation
     title: "Binaries link no in-memory implementation"
@@ -2876,7 +2876,7 @@ features:
       - "THEN the scan finds none"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBinariesLinkNoInMemoryImplementation. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBinariesLinkNoInMemoryImplementation. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-unopenable-warehouse-fails-boot-in-a-local-env
     title: "An unopenable warehouse fails boot in a local ENV"
@@ -2892,7 +2892,7 @@ features:
       - "THEN it returns an error that wraps `open warehouse` before any listener or consumer starts"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBootFailsWhenWarehouseCannotOpen. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBootFailsWhenWarehouseCannotOpen. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-reflection-setting-defaults-to-off
     title: "Reflection setting defaults to off"
@@ -2908,7 +2908,7 @@ features:
       - "THEN `ReflectionEnabled` is false"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestReflectionDefaultsToOff. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestReflectionDefaultsToOff. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-server-built-from-default-settings-does-not-serve-reflecti
     title: "A server built from default settings does not serve reflection"
@@ -2924,7 +2924,7 @@ features:
       - "THEN the call returns `Unimplemented`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestReflectionOffByDefault. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestReflectionOffByDefault. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-refuses-reflection
     title: "A strict ENV refuses reflection"
@@ -2940,7 +2940,7 @@ features:
       - "THEN it returns an error naming `GRPC_REFLECTION_ENABLED`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRefusesReflection. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRefusesReflection. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-mock-data-runs-the-real-importer-on-fixtures
     title: "Mock data runs the real importer on fixtures"
@@ -2956,7 +2956,7 @@ features:
       - "THEN `ga4_sessions` holds 3 rows for that date and one import run is recorded through the real importer"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestMockDataGA4ExportRunsRealImporterOnFixtures. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestMockDataGA4ExportRunsRealImporterOnFixtures. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-strict-env-refuses-mock-data-before-other-validation
     title: "A strict ENV refuses mock data before other validation"
@@ -2972,7 +2972,7 @@ features:
       - "THEN the returned error names `MOCK_DATA` and ends before the ratio error is reported"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRefusesMockDataBeforeValidation. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestStrictEnvRefusesMockDataBeforeValidation. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-unknown-mock-adapter-is-refused
     title: "An unknown mock adapter is refused"
@@ -2988,7 +2988,7 @@ features:
       - "THEN it returns an error naming `bigquery` and listing `ga4export`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestUnknownMockAdapterRefused. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestUnknownMockAdapterRefused. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-mock-data-without-a-fixture-directory-fails-the-import
     title: "Mock data without a fixture directory fails the import"
@@ -3004,7 +3004,7 @@ features:
       - "THEN the response is a 5xx whose body names `GA4_EXPORT_FIXTURE_DIR`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestMockDataWithoutFixtureDirFailsNamingTheSetting. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestMockDataWithoutFixtureDirFailsNamingTheSetting. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-fixture-directory-is-ignored-without-mock-data
     title: "A fixture directory is ignored without mock data"
@@ -3020,7 +3020,7 @@ features:
       - "THEN the import returns 200 with 0 rows and `ga4_sessions` is unchanged"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestFixtureDirIgnoredWithoutMockData. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestFixtureDirIgnoredWithoutMockData. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-removed-ga4-export-source-has-no-effect
     title: "The removed GA4_EXPORT_SOURCE has no effect"
@@ -3036,7 +3036,7 @@ features:
       - "THEN the import source is BigQuery and the settings expose no field that reads that value"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestRemovedGA4ExportSourceIsIgnored. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/config TestRemovedGA4ExportSourceIsIgnored. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-poison-batch-is-dead-lettered-after-5-attempts-and-the-gro
     title: "A poison batch is dead-lettered within the retry budget and the group moves on"
@@ -3052,7 +3052,7 @@ features:
       - "THEN both records appear on `analytics.events.dlq` within 30 s with the same keys, the writer was called at least 2 times within a 500 ms retry budget and the group offset is past them"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-decoded-batch-is-written-and-acknowledged
     title: "A decoded batch is written and acknowledged"
@@ -3068,7 +3068,7 @@ features:
       - "THEN the writer holds 3 tracking rows and the order-fact rows of the 2 records and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-write-failure-is-returned-for-retry-not-skipped
     title: "A write failure is returned for retry, not skipped"
@@ -3084,7 +3084,7 @@ features:
       - "THEN the handler returns that error and it does not wrap `events.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestWriteFailureIsReturnedForRetry. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestWriteFailureIsReturnedForRetry. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-non-tracking-envelope-is-skipped-without-a-row
     title: "A non-tracking envelope is skipped without a row"
@@ -3100,7 +3100,7 @@ features:
       - "THEN the writer holds 0 rows and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestNonTrackingEnvelopeIsSkipped. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestNonTrackingEnvelopeIsSkipped. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-undecodable-tracking-payload-is-counted-and-the-rest-of-t
     title: "An undecodable tracking payload is counted and the rest of the batch is written"
@@ -3116,7 +3116,7 @@ features:
       - "THEN the writer holds 2 rows, the decode-failure counter increases by 1 and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUndecodableRecordIsCountedAndTheRestIsWritten. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUndecodableRecordIsCountedAndTheRestIsWritten. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-failing-decode-counter-does-not-block-the-batch
     title: "A failing decode counter does not block the batch"
@@ -3132,7 +3132,7 @@ features:
       - "THEN the error is logged with `key_fp`, the writer holds 2 rows and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestDecodeCounterFailureDoesNotFailTheBatch. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestDecodeCounterFailureDoesNotFailTheBatch. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-record-with-an-empty-key-does-not-fail-the-batch
     title: "A record with an empty key does not fail the batch"
@@ -3148,7 +3148,7 @@ features:
       - "THEN the handler returns nil and the log line carries the `key_fp` of the empty key"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEmptyKeyRecordIsHandled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEmptyKeyRecordIsHandled. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-maximum-size-batch-is-handled-well-inside-the-rebalance-ti
     title: "A maximum-size batch is handled well inside the rebalance timeout"
@@ -3164,7 +3164,7 @@ features:
       - "THEN one write completes in under 5 s and the options carry `MaxPollRecords` 500 and a `RetryBudget` of 25 s, so one poll takes at most the first write (5 s), the 25 s budget counted from the first failure and the last write (5 s), 35 s in all, under the 60 s group rebalance timeout"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMaxSizeBatchWriteFitsRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMaxSizeBatchWriteFitsRebalanceBudget. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-batch-bounds-come-from-the-settings
     title: "The batch bounds come from the settings"
@@ -3180,7 +3180,7 @@ features:
       - "THEN `MaxPollRecords` is 500, `RetryBudget` is 25 s with no `MaxAttempts`, the fetch max wait is 2 s and the dead-letter topic is `analytics.events.dlq`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMainConsumerOptionsFromSettings. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMainConsumerOptionsFromSettings. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-listing-consumer-starts-at-the-earliest-offset-in-its-ow
     title: "The listing consumer starts at the earliest offset in its own group"
@@ -3196,7 +3196,7 @@ features:
       - "THEN it has group `analytics.listing-attrs`, topic `listing.events`, start-at-earliest true and dead-letter topic `listing.events.analytics.dlq`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestListingConsumerSpecFromSettings. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestListingConsumerSpecFromSettings. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-poison-listing-batch-is-dead-lettered-and-the-group-moves
     title: "A poison listing batch is dead-lettered and the group moves on"
@@ -3212,7 +3212,7 @@ features:
       - "THEN both records appear on `listing.events.analytics.dlq` within 30 s with the same keys, the writer was called at least 2 times within a 500 ms retry budget and the group offset is past them"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonListingBatchIsDeadLettered. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonListingBatchIsDeadLettered. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-undecodable-listing-record-is-skipped-and-the-batch-is-up
     title: "An undecodable listing record is skipped and the batch is upserted"
@@ -3228,7 +3228,7 @@ features:
       - "THEN the writer upserts 2 listing rows and the handler returns nil"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestListingBatchSkipsUndecodableRecord. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestListingBatchSkipsUndecodableRecord. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-engagement-polls-fit-the-rebalance-timeout
     title: "Engagement polls fit the rebalance timeout"
@@ -3244,7 +3244,7 @@ features:
       - "THEN `MaxPollRecords` is 1 and `RetryBudget` is 25 s with no `MaxAttempts`, `1 x (25 s + 2 x 5 s)` is 35 s, under 60 s, and the erasure consumer options carry the same values"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEngagementOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEngagementOptionsFitRebalanceBudget. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-malformed-engagement-record-is-permanent
     title: "A malformed engagement record is permanent"
@@ -3260,7 +3260,7 @@ features:
       - "THEN it returns an error that wraps `events.ErrDeadLetter` (returned through `consume.Permanent`) and writes no row"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMalformedEngagementRecordIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestMalformedEngagementRecordIsPermanent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-unknown-engagement-type-is-permanent
     title: "An unknown engagement type is permanent"
@@ -3276,7 +3276,7 @@ features:
       - "THEN it returns an error that wraps both `ErrUnknownEngagementType` and `events.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUnknownEngagementTypeIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestUnknownEngagementTypeIsPermanent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-valid-engagement-record-reaches-engagement-facts
     title: "A valid engagement record reaches engagement_facts"
@@ -3292,7 +3292,7 @@ features:
       - "THEN the writer holds one `favorite_added` fact for that user and listing"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestValidEngagementRecordIsWritten. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestValidEngagementRecordIsWritten. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-failing-engagement-write-is-returned-for-retry
     title: "A failing engagement write is returned for retry"
@@ -3308,7 +3308,7 @@ features:
       - "THEN the handler returns that error and it does not wrap `events.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEngagementWriteFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestEngagementWriteFailureIsTransient. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-malformed-engagement-record-lands-on-the-dead-letter-topic
     title: "A malformed engagement record lands on the dead-letter topic and the group moves on"
@@ -3324,7 +3324,7 @@ features:
       - "THEN a record with the same key and the headers `dlq-source-topic` and `dlq-error` appears on `engagement.events.analytics.dlq` within 30 s and the favourite reaches `engagement_facts`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestMalformedEngagementRecordIsDeadLetteredAndGroupMovesOn. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-dead-letter-copy-blanks-the-client-id-without-consent
     title: "A dead-letter copy blanks the client id without consent"
@@ -3340,7 +3340,7 @@ features:
       - "THEN the published record decodes to a `TrackingEvent` with `ga_client_id` empty and the same user id, listing id, key and headers"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQBlanksGAClientIDWithoutConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQBlanksGAClientIDWithoutConsent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-dead-letter-copy-keeps-the-client-id-with-consent
     title: "A dead-letter copy keeps the client id with consent"
@@ -3356,7 +3356,7 @@ features:
       - "THEN the published record is byte-identical to the input value"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQKeepsGAClientIDWithConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQKeepsGAClientIDWithConsent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-absent-or-version-0-consent-is-treated-as-denied
     title: "Absent or version-0 consent is treated as denied"
@@ -3372,7 +3372,7 @@ features:
       - "THEN the published record has `ga_client_id` empty in both cases"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQTreatsMissingOrVersionZeroConsentAsDenied. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQTreatsMissingOrVersionZeroConsentAsDenied. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-undecodable-or-non-tracking-record-is-published-unchanged
     title: "An undecodable or non-tracking record is published unchanged"
@@ -3388,7 +3388,7 @@ features:
       - "THEN both are published with the original value, and the publish error of the wrapped producer is returned unchanged"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQPassesOtherRecordsUnchanged. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQPassesOtherRecordsUnchanged. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-tracking-record-with-an-undecodable-payload-is-published-without-its-payload
     title: "A tracking record with an undecodable payload is published without its payload"
@@ -3404,7 +3404,7 @@ features:
       - "THEN the published record decodes to the same envelope with an empty payload, the same key and headers, and its value does not contain `123.456`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQDropsUndecodableTrackingPayload. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestRedactingDLQDropsUndecodableTrackingPayload. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-parked-tracking-batch-on-the-broker-carries-no-client-id-w
     title: "A parked tracking batch on the broker carries no client id without consent"
@@ -3420,7 +3420,7 @@ features:
       - "THEN the record appears on `analytics.events.dlq` within 30 s with the same key and `ga_client_id` empty"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchDLQCarriesNoGAClientIDWithoutConsent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchDLQCarriesNoGAClientIDWithoutConsent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-both-consumers-are-wired-to-the-redacting-producer
     title: "Both consumers are wired to the redacting producer"
@@ -3436,7 +3436,7 @@ features:
       - "THEN the dead-letter producer given to the main consumer and to the relay consumer is an `events.RedactingDLQ`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestDLQProducersAreRedacting. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestDLQProducersAreRedacting. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-decode-failure-logs-the-fingerprint-and-not-the-key
     title: "A decode failure logs the fingerprint and not the key"
@@ -3452,7 +3452,7 @@ features:
       - "THEN the captured log output has `key_fp` equal to `Fingerprinter(s1).Of(\"user-123\")` and contains no occurrence of `user-123`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestNoConsumerLogContainsRawKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestNoConsumerLogContainsRawKey. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-relay-logs-the-fingerprint-and-not-the-buyer-key
     title: "The relay logs the fingerprint and not the buyer key"
@@ -3468,7 +3468,7 @@ features:
       - "THEN the captured log output has `key_fp` and contains no occurrence of `buyer-9`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayLogsNeverContainRawKey. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayLogsNeverContainRawKey. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-empty-fingerprint-secret-is-refused-at-boot
     title: "An empty fingerprint secret is refused at boot"
@@ -3484,7 +3484,7 @@ features:
       - "THEN construction returns an error and no consumer starts"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestEmptyLogKeyFPSecretRefusesBoot. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestEmptyLogKeyFPSecretRefusesBoot. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-warehouse-outage-flips-readiness-and-not-liveness
     title: "A warehouse outage flips readiness and not liveness"
@@ -3500,7 +3500,7 @@ features:
       - "THEN the overall health status becomes NOT_SERVING within one health interval plus 1 s (6 s with `healthx.DefaultInterval`; the test injects a 200 ms interval through the `app` test seam and asserts NOT_SERVING within 1.2 s) and `liveness` stays SERVING"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestWarehouseOutageFlipsReadinessNotLiveness. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestWarehouseOutageFlipsReadinessNotLiveness. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-kafka-outage-does-not-flip-readiness
     title: "A Kafka outage does not flip readiness"
@@ -3516,7 +3516,7 @@ features:
       - "THEN the overall health status stays SERVING for 10 s (two health intervals) and the registered check names are exactly `duckdb`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestKafkaOutageDoesNotFlipReadiness. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestKafkaOutageDoesNotFlipReadiness. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-shutdown-drains-health-before-the-server-stops
     title: "Shutdown drains health before the server stops"
@@ -3532,7 +3532,7 @@ features:
       - "THEN the watch receives NOT_SERVING for the overall service before the server stops"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestShutdownDrainsHealthBeforeServerStops. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestShutdownDrainsHealthBeforeServerStops. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-workers-outlive-the-server-and-flush-on-the-way-out
     title: "Workers outlive the server and flush on the way out"
@@ -3548,7 +3548,7 @@ features:
       - "THEN the batch is written before the warehouse closer runs"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestWorkersStopAfterServerAndBeforeWarehouseClose. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestWorkersStopAfterServerAndBeforeWarehouseClose. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-bigquery-warehouse-serves-health-only
     title: "A BigQuery warehouse serves health only"
@@ -3564,7 +3564,7 @@ features:
       - "THEN a call to `GetSellerFunnel` returns `Unimplemented` and the health service `liveness` answers SERVING"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNonDuckDBWarehouseServesHealthOnly. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNonDuckDBWarehouseServesHealthOnly. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-admin-reads-any-seller
     title: "An admin reads any seller"
@@ -3580,7 +3580,7 @@ features:
       - "THEN the response is the funnel for `s9`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestAdminReadsAnySeller. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestAdminReadsAnySeller. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-service-principal-without-admin-is-denied
     title: "A service principal without admin is denied"
@@ -3596,7 +3596,7 @@ features:
       - "THEN the call returns `PermissionDenied`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestServicePrincipalWithoutAdminIsDenied. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestServicePrincipalWithoutAdminIsDenied. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-admin-rpc-requires-the-exact-admin-scope
     title: "An admin RPC requires the exact admin scope"
@@ -3612,7 +3612,7 @@ features:
       - "THEN the call returns `PermissionDenied`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestAdminRPCsRequireExactAdminScope. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestAdminRPCsRequireExactAdminScope. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-repository-error-does-not-leak-driver-text
     title: "A repository error does not leak driver text"
@@ -3628,7 +3628,7 @@ features:
       - "THEN the caller gets `Internal` with the message `internal error`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestRepositoryErrorDoesNotLeak. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestRepositoryErrorDoesNotLeak. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-cancelled-caller-gets-canceled
     title: "A cancelled caller gets Canceled"
@@ -3644,7 +3644,7 @@ features:
       - "THEN the call returns `Canceled`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestCancelledContextMapsToCanceled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestCancelledContextMapsToCanceled. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-unsupported-capability-is-unavailable
     title: "An unsupported capability is unavailable"
@@ -3660,7 +3660,7 @@ features:
       - "THEN the call returns `Unavailable` with the message `not available on this warehouse`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestUnsupportedCapabilityIsUnavailable. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/rpc TestUnsupportedCapabilityIsUnavailable. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-processed-order-returns-nil
     title: "A processed order returns nil"
@@ -3676,7 +3676,7 @@ features:
       - "THEN it returns nil and the ledger contains `o1`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleSentOrderReturnsNil. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleSentOrderReturnsNil. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-permanent-4xx-is-dead-lettered-by-the-sdk
     title: "A permanent 4xx is dead-lettered by the SDK"
@@ -3692,7 +3692,7 @@ features:
       - "THEN it returns an error that wraps `ga4relay.ErrDeadLetter` (returned through `consume.Permanent`), `ga4_relay_failed_total{reason=\"4xx\"}` increases by 1 and the ledger does not contain `o2`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandle4xxIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandle4xxIsPermanent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-exhausted-retries-are-permanent
     title: "Exhausted retries are permanent"
@@ -3708,7 +3708,7 @@ features:
       - "THEN it returns an error that wraps `ga4relay.ErrDeadLetter` and `ga4_relay_failed_total{reason=\"exhausted\"}` increases by 1"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleExhaustedRetriesIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleExhaustedRetriesIsPermanent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-an-invalid-envelope-is-permanent
     title: "An invalid envelope is permanent"
@@ -3724,7 +3724,7 @@ features:
       - "THEN it returns an error that wraps `ga4relay.ErrDeadLetter` and `ga4_relay_failed_total{reason=\"invalid\"}` increases by 1"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleInvalidEnvelopeIsPermanent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleInvalidEnvelopeIsPermanent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-ledger-failure-is-transient
     title: "A ledger failure is transient"
@@ -3740,7 +3740,7 @@ features:
       - "THEN it returns that error, it does not wrap `ga4relay.ErrDeadLetter` and the GA4 stub receives 0 requests"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleLedgerFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleLedgerFailureIsTransient. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-mapping-store-failure-is-transient
     title: "A mapping store failure is transient"
@@ -3756,7 +3756,7 @@ features:
       - "THEN it returns that error and it does not wrap `ga4relay.ErrDeadLetter`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestMappingStoreFailureIsTransient. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestMappingStoreFailureIsTransient. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-rejected-paid-order-lands-on-the-relay-dead-letter-topic
     title: "A rejected paid order lands on the relay dead-letter topic"
@@ -3772,7 +3772,7 @@ features:
       - "THEN the first record appears on `analytics.ga4-relay.dlq` within 30 s with header `dlq-source-topic=order.events` and the second order is sent once"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRejectedOrderIsDeadLetteredAndNextOrderSent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRejectedOrderIsDeadLetteredAndNextOrderSent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-redelivered-order-is-sent-once
     title: "A redelivered order is sent once"
@@ -3788,7 +3788,7 @@ features:
       - "THEN the GA4 stub receives exactly 1 request"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleRedeliveryIsIdempotent. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestHandleRedeliveryIsIdempotent. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-relay-polls-one-record-at-a-time
     title: "The relay polls one record at a time"
@@ -3804,7 +3804,7 @@ features:
       - "THEN `MaxPollRecords` is 1, `RetryBudget` is 25 s with no `MaxAttempts`, one record handled at the worst case of 40 s fits the 60 s group rebalance timeout and a store outage on one record takes at most 35 s, under 60 s"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-relay-health-reflects-the-relay-duckdb-file-only-when-en
     title: "The relay health reflects the relay DuckDB file only when enabled"
@@ -3820,7 +3820,7 @@ features:
       - "THEN the overall health status becomes NOT_SERVING within one health interval plus 1 s (the test injects a 200 ms interval and asserts within 1.2 s) and `liveness` stays SERVING"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayReadinessFollowsDuckDBWhenEnabled. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayReadinessFollowsDuckDBWhenEnabled. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-kafka-outage-does-not-flip-relay-readiness
     title: "A Kafka outage does not flip relay readiness"
@@ -3852,7 +3852,7 @@ features:
       - "THEN the stub receives one POST and the CLI exits 0"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4import TestCLICallsTriggerAndExitsZeroOn200_TheImportRunsInsideTheConsumer. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-the-deployed-manifest-does-not-set-mock-data
     title: "The deployed manifest does not set mock data"
@@ -3868,7 +3868,7 @@ features:
       - "THEN no container env entry is named `MOCK_DATA` or `GA4_EXPORT_SOURCE`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, e2e/scripts/tests/test_gitops_ga4.py. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, e2e/scripts/tests/test_gitops_ga4.py. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-plain-http-is-not-served
     title: "Plain HTTP is not served"
@@ -3884,7 +3884,7 @@ features:
       - "THEN the connection yields no HTTP 200 response"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayDoesNotServeHTTPProbes. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayDoesNotServeHTTPProbes. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-no-inbound-endpoint-beyond-probes
     title: "No inbound endpoint beyond probes"
@@ -3900,7 +3900,7 @@ features:
       - "THEN the call returns `Unimplemented` and 0 requests reach the GA4 mock"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayServesOnlyHealth. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayServesOnlyHealth. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-ga4-outage-does-not-exceed-the-rebalance-timeout
     title: "A GA4 outage does not exceed the rebalance timeout"
@@ -3916,7 +3916,7 @@ features:
       - "THEN `MaxPollRecords` is 1, `MaxPollRecords x (5 x RequestTimeout + 1 s + 2 s + 4 s + 8 s)` is 40 s, strictly under the 60 s group rebalance timeout, and a store outage on one record, `MaxPollRecords x (RetryBudget + 2 x 5 s)` with `RetryBudget` 25 s, is 35 s, under the same timeout"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/ga4relay TestRelayConsumerOptionsFitRebalanceBudget. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-store-outage-beyond-the-delivery-attempts-is-dead-lettered
     title: "A store outage beyond the retry budget is dead-lettered and counted"
@@ -3932,7 +3932,7 @@ features:
       - "THEN the record appears on `analytics.ga4-relay.dlq` within 30 s with its original key and the SDK `dlq-*` headers, `ga4_relay_failed_total{reason=\"store\"}` increases by at least 2 within a 500 ms retry budget, the GA4 stub receives 0 requests, and after the ledger recovers replaying that dead-letter record sends exactly 1 request for `o4`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestStoreOutageIsDeadLetteredWithinTheRetryBudgetAndReplaySends. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-burst-of-events-is-written-as-batches
     title: "A burst of events is written as batches"
@@ -3948,7 +3948,7 @@ features:
       - "THEN the batch handler returns nil only after the writer holds the tracking rows of the batch, and returns the writer's error unchanged when a write fails, so the SDK does not commit a batch that was neither written nor parked (the broker-side commit is proven by \"A batch that cannot be written is parked, not dropped\" and \"A 1000-event burst is written at 100 events/s or faster\")"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/events TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-batch-that-cannot-be-written-is-parked-not-dropped
     title: "A batch that cannot be written is parked, not dropped"
@@ -3964,7 +3964,7 @@ features:
       - "THEN every record of the batch is on `KAFKA_DLQ_TOPIC` with its original key and value (`ga_client_id` blanked when the record has no analytics consent) before its offset is committed, and the next batch is processed"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestPoisonBatchIsDeadLetteredWithinTheRetryBudget. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.runtime-a-1000-event-burst-is-written-at-100-events-s-or-faster
     title: "A 1000-event burst is written at 100 events/s or faster"
@@ -3980,7 +3980,7 @@ features:
       - "THEN the warehouse holds 1000 tracking rows within 10 s of the first produce (at least 100 events/s) and the group offset on `analytics.events` equals the produced end offset"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBurstOf1000EventsIsWrittenAtOrAbove100PerSecond. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestBurstOf1000EventsIsWrittenAtOrAbove100PerSecond. Not producible end to end; the migration runs the e2e suite once at the end."
 
   - id: analytics.sa-ctr-per-model-version
     title: "CTR per model version"
@@ -5046,7 +5046,7 @@ features:
       - Then no warehouse table contains the user id and the consumer group has no lag
     tags: [analytics, integration]
     status: not-testable
-    notes: "analytics-user-erasure: backend consumer capability (no UI); asserted by the platform-e2e integration scenarios in analytics/user_erasure.feature, one FEATURES entry per spec scenario (analytics.aue-*)."
+    notes: "analytics-user-erasure: backend consumer capability (no UI); asserted by the e2e integration scenarios in analytics/user_erasure.feature, one FEATURES entry per spec scenario (analytics.aue-*)."
 
   - id: analytics.demand-forecast-horizon
     title: "The horizon truncates and never pads"

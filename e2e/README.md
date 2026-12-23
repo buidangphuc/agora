@@ -1,4 +1,4 @@
-# platform-e2e
+# e2e
 
 Python end-to-end test **platform** for the marketplace polyrepo, built on **pytest-bdd +
 Playwright** (sync API). It is a test runner, not a service: it owns no database, serves no
@@ -72,7 +72,7 @@ shell env, then `.env`, then `env/.env.<ENV>` (`ENV` defaults to `local`; files 
 | `GATEWAY_CONTAINER` | `agora-gateway-1` | Restarted by session revocation |
 | `NOTIFICATION_CONTAINER` | `agora-notification-1` | Restarted by notification hardening |
 | `RECSYS_IMAGE` | `agora-recsys:local` | Image run by the recsys job scenarios |
-| `STACK_NETWORK` | `platform-core_default` | Docker network for the job container |
+| `STACK_NETWORK` | `agora_default` | Docker network for the job container |
 
 The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 `expect_timeout_ms`) are not read from the environment by `get_settings()`.
@@ -95,7 +95,7 @@ tools/seed/seed-marketplace.sh                              # seed accounts + ca
 Then:
 
 ```bash
-cd platform-e2e
+cd e2e
 make install        # uv sync --frozen --all-extras + Playwright Chromium
 make collect
 make smoke
@@ -168,7 +168,7 @@ Ruff and black use line length 100, Python 3.10+. There is no CI workflow in thi
 
 ## Spec and verification
 
-- `platform-e2e` has no `FEATURES.yaml` of its own. Each owning repo ships
+- `e2e` has no `FEATURES.yaml` of its own. Each owning repo ships
   `<repo>/FEATURES.yaml` (21 today); `scripts/features.py` globs `*/FEATURES.yaml`, validates
   against `schemas/features.schema.json`, checks that each `covered_by`
   (`<path under tests/e2e/features>::<Scenario name>`) resolves to a real scenario, and prints
@@ -234,7 +234,7 @@ env/        .env.local / .env.staging
 - The `session` cookie is the raw gateway JWT (`login_via_api`); if the frontend wraps it,
   switch the default to UI login.
 - `docker run` / `docker stop` scenarios need the docker CLI and the stack on
-  `platform-core_default`.
+  `agora_default`.
 
 ## Known gaps
 

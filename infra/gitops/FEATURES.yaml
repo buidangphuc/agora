@@ -1,7 +1,7 @@
-# Feature manifest for platform-gitops (deployment plane) and repo-wide coherence checks (repo_doctor).
+# Feature manifest for gitops (deployment plane) and repo-wide coherence checks (repo_doctor).
 # Schema: e2e/schemas/features.schema.json
 
-repo: platform-gitops
+repo: gitops
 owner: platform-team
 
 features:
@@ -11,7 +11,7 @@ features:
     priority: P0
     summary: "ai renders an ingress allow-list"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static `helm template` render of infra/gitops/chart."
@@ -30,7 +30,7 @@ features:
     priority: P1
     summary: "An undocumented-in-code env var fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp copy of the workspace (repo-coherence)."
@@ -49,7 +49,7 @@ features:
     priority: P1
     summary: "The real workspace passes the env check"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on the workspace (repo-coherence)."
@@ -68,7 +68,7 @@ features:
     priority: P1
     summary: "A unit without a context fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -87,7 +87,7 @@ features:
     priority: P1
     summary: "A missing context map fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -106,7 +106,7 @@ features:
     priority: P1
     summary: "A map entry that names something unknown fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -127,7 +127,7 @@ features:
     priority: P1
     summary: "The real workspace matches the context map"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -146,7 +146,7 @@ features:
     priority: P1
     summary: "A listed unit without a directory fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -165,7 +165,7 @@ features:
     priority: P1
     summary: "A manifest outside the listed units fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -184,12 +184,12 @@ features:
     priority: P1
     summary: "A map that disagrees with the deployment fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use"
+      - "When `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `gitops` does not use"
       - "Then `repo_doctor` exits non-zero and names `order` and the wrong value"
     tags: [ops]
     status: not-testable
@@ -203,7 +203,7 @@ features:
     priority: P1
     summary: "A count under the floor fails the check"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/units.py --check on a temp workspace or the real one (repo-coherence)."
@@ -223,7 +223,7 @@ features:
     priority: P1
     summary: "A missing floor fails the check"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/units.py --check on a temp workspace or the real one (repo-coherence)."
@@ -242,7 +242,7 @@ features:
     priority: P1
     summary: "An undeclared upstream in compose fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -261,7 +261,7 @@ features:
     priority: P1
     summary: "An upstream that names no unit fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -280,7 +280,7 @@ features:
     priority: P1
     summary: "An undeclared ai upstream fails the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -300,7 +300,7 @@ features:
     priority: P1
     summary: "A ai bind address passes the doctor"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -319,7 +319,7 @@ features:
     priority: P1
     summary: "A declared call nobody uses is reported"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: runs tools/asdlc/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
@@ -338,10 +338,10 @@ features:
     priority: P1
     summary: "The three steps run in order"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the featurestore CronJob manifest is rendered"
       - "Then its init containers run materialize then parity, its main container runs dataset, and concurrencyPolicy is Forbid"
@@ -357,10 +357,10 @@ features:
     priority: P1
     summary: "The featurestore is scheduled before recsys"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the featurestore and recsys CronJobs are rendered"
       - "Then the featurestore schedule fires earlier in the day than recsys and an Application syncs platform/featurestore"
@@ -376,10 +376,10 @@ features:
     priority: P1
     summary: "The dataset volume is shared"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the featurestore volume manifests are rendered"
       - "Then the featurestore writes claim featurestore-data and recsys mounts it read-only under DATASET_DIR with no emptyDir"
@@ -395,10 +395,10 @@ features:
     priority: P1
     summary: "The analytics export reaches the featurestore"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the analytics export manifests are rendered"
       - "Then analytics exports to claim analytics-data and the featurestore mounts it read-only at its input dir"
@@ -414,10 +414,10 @@ features:
     priority: P1
     summary: "Absent dataset blocks training"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the recsys freshness guard runs against a missing directory and an empty one"
       - "Then it exits non-zero both times"
@@ -433,10 +433,10 @@ features:
     priority: P1
     summary: "Stale dataset blocks training"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the recsys freshness guard runs against a directory with only an old snapshot"
       - "Then it exits non-zero"
@@ -452,10 +452,10 @@ features:
     priority: P1
     summary: "Fresh dataset passes the guard"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the recsys freshness guard runs against a directory with a new snapshot"
       - "Then it exits zero"
@@ -471,10 +471,10 @@ features:
     priority: P1
     summary: "The job is hardened and isolated"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests."
+      data: "None: static parse of gitops raw manifests."
     acceptance:
       - "When the featurestore security manifests are rendered"
       - "Then every container is locked down with resources, the NetworkPolicy allows no ingress and only DNS and valkey egress, and no secret is in Git"
@@ -490,10 +490,10 @@ features:
     priority: P1
     summary: "Qdrant is pinned to the compose version"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When the Qdrant manifest and the compose infra file are read"
       - "Then the Qdrant StatefulSet image tag equals the compose qdrant image tag and is not latest"
@@ -509,10 +509,10 @@ features:
     priority: P1
     summary: "Qdrant is persistent and hardened"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When the Qdrant manifest is rendered"
       - "Then it has a volume claim template mounted at /qdrant/storage, resource requests and limits, and a non-root, read-only-root-filesystem security context with all capabilities dropped, and a Service qdrant exposes 6333 and 6334"
@@ -528,10 +528,10 @@ features:
     priority: P1
     summary: "Qdrant accepts only its recommendation clients"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When the Qdrant NetworkPolicy is rendered"
       - "Then its only ingress sources are app ai and app recsys"
@@ -547,10 +547,10 @@ features:
     priority: P1
     summary: "ai points at the cluster stores"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When chart is rendered for ai with its recs service values"
       - "Then the container env enables the qdrant backend on Service qdrant and the recsys collection, reads featurestore features from valkey DB 2 and nearline signals from valkey DB 0, and the cache prefix, schema and Redis host match the recsys job config"
@@ -566,10 +566,10 @@ features:
     priority: P1
     summary: "ai keeps its ingress allow-list"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When chart is rendered for ai with its recs service values"
       - "Then its NetworkPolicy ingress sources are exactly gateway, search-indexer, listing and prometheus"
@@ -585,10 +585,10 @@ features:
     priority: P1
     summary: "The nearline consumer is wired to the cluster brokers"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When the nearline manifest is rendered"
       - "Then the Deployment has one replica, runs python -m recsys.nearline from the recsys image, and its env names the redpanda broker, topic analytics.events and Redis host valkey, which exist as Services in the cluster"
@@ -604,10 +604,10 @@ features:
     priority: P1
     summary: "The recsys job and nearline egress is limited to their stores"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When the recsys and nearline NetworkPolicies are rendered"
       - "Then each allows no ingress, and its egress targets are DNS plus exactly the store pods and ports named above"
@@ -623,10 +623,10 @@ features:
     priority: P1
     summary: "The recommendation images are on the push list"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When the image script and the local values are read"
       - "Then the push list names featurestore and recsys, the local values carry both image keys, and every localhost:5001 image the recsys and featurestore manifests use is on the push list"
@@ -642,10 +642,10 @@ features:
     priority: P1
     summary: "Qdrant and nearline are synced by an Application"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops raw manifests and helm template of chart."
+      data: "None: static parse of gitops raw manifests and helm template of chart."
     acceptance:
       - "When the manifest paths and the Applications are read"
       - "Then an Application syncs the directory holding the Qdrant manifest and one syncs the directory holding the nearline manifest"
@@ -661,10 +661,10 @@ features:
     priority: P1
     summary: "No recsys manifest hardcodes a local tag"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static kubectl kustomize render and parse of platform-gitops and deploy scripts."
+      data: "None: static kubectl kustomize render and parse of gitops and deploy scripts."
     acceptance:
       - "When the manifests of the raw-manifest apps are rendered with kustomize"
       - "Then no manifest file carries a localhost:5001 image with a tag, and every rendered image is localhost:5001/<repo> with the newTag of its kustomization"
@@ -680,10 +680,10 @@ features:
     priority: P1
     summary: "Kustomize tags follow the local values"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static kubectl kustomize render and parse of platform-gitops and deploy scripts."
+      data: "None: static kubectl kustomize render and parse of gitops and deploy scripts."
     acceptance:
       - "When the local values and the kustomizations of the raw-manifest apps are read"
       - "Then each kustomization image tag equals the images value of its image key, and their Applications set no directory"
@@ -699,10 +699,10 @@ features:
     priority: P1
     summary: "The push list names real compose images"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static kubectl kustomize render and parse of platform-gitops and deploy scripts."
+      data: "None: static kubectl kustomize render and parse of gitops and deploy scripts."
     acceptance:
       - "When the image script, the compose files and the local values are read"
       - "Then every source image of the push list is an image of the compose files, every values image key is on the list, and every repo a gitops manifest pulls from localhost:5001 is on the list"
@@ -718,10 +718,10 @@ features:
     priority: P1
     summary: "gitops-push does not target origin"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static kubectl kustomize render and parse of platform-gitops and deploy scripts."
+      data: "None: static kubectl kustomize render and parse of gitops and deploy scripts."
     acceptance:
       - "When the Makefile target, the bootstrap script and the publish script are read"
       - "Then none runs git add, git commit or git push origin inside the agora checkout, the target calls publish-gitops.sh, and the publish script pushes to a Gitea remote from a temporary clone"
@@ -737,12 +737,12 @@ features:
     priority: P1
     summary: "A single-writer volume is replaced, not surged"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops manifests."
+      data: "None: static parse of gitops manifests."
     acceptance:
-      - "When the Deployments of platform-gitops that mount a ReadWriteOnce claim are read"
+      - "When the Deployments of gitops that mount a ReadWriteOnce claim are read"
       - "Then each one with a single replica uses the Recreate strategy, so a rollout never runs two pods on one volume"
     tags: [ops]
     status: not-testable
@@ -756,12 +756,12 @@ features:
     priority: P1
     summary: "The broker data dir is on a claim"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops manifests."
+      data: "None: static parse of gitops manifests."
     acceptance:
-      - "When the redpanda Deployment of platform-gitops is read"
+      - "When the redpanda Deployment of gitops is read"
       - "Then its data directory /var/lib/redpanda/data is mounted from a PersistentVolumeClaim, so topics survive a pod restart"
     tags: [ops]
     status: not-testable
@@ -775,12 +775,12 @@ features:
     priority: P1
     summary: "The modelserve images come from the local registry"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops manifests."
+      data: "None: static parse of gitops manifests."
     acceptance:
-      - "When the platform-gitops manifests are read"
+      - "When the gitops manifests are read"
       - "Then the modelserve router and the tei-embed and tei-rerank runtimes use localhost:5001 images, with no docker.io, ghcr.io or agora/ reference"
     tags: [ops]
     status: not-testable
@@ -794,12 +794,12 @@ features:
     priority: P1
     summary: "No two Applications sync the same path"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops manifests."
+      data: "None: static parse of gitops manifests."
     acceptance:
-      - "When the platform-gitops manifests are read"
+      - "When the gitops manifests are read"
       - "Then every Application under apps has a distinct source path, and modelserve syncs platform/modelserve"
     tags: [ops]
     status: not-testable
@@ -813,10 +813,10 @@ features:
     priority: P1
     summary: "No third-party image floats on latest"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static parse of platform-gitops manifests."
+      data: "None: static parse of gitops manifests."
     acceptance:
       - "When every manifest under infra/gitops/platform is read"
       - "Then each container and init container image outside localhost:5001 has a tag, the tag is not latest, and no image is minio/mc"
@@ -832,7 +832,7 @@ features:
     priority: P1
     summary: "No healthcheck probes /dev/tcp through sh"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static parse of the compose files."
@@ -851,7 +851,7 @@ features:
     priority: P1
     summary: "The qdrant dependency waits for health"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static parse of the compose files."
@@ -870,7 +870,7 @@ features:
     priority: P1
     summary: "No compose infra image floats on latest"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static parse of the compose files."
@@ -889,7 +889,7 @@ features:
     priority: P1
     summary: "A gRPC service with the value set probes liveness by name"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static `helm template` render of infra/gitops/chart."
@@ -908,7 +908,7 @@ features:
     priority: P1
     summary: "The default render matches the with-liveness golden"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static `helm template` render of infra/gitops/chart."
@@ -927,7 +927,7 @@ features:
     priority: P1
     summary: "An HTTP service ignores the value"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static `helm template` render of infra/gitops/chart."
@@ -946,7 +946,7 @@ features:
     priority: P1
     summary: "The canary Rollout renders the same liveness probe"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static `helm template` render of infra/gitops/chart."
@@ -966,10 +966,10 @@ features:
     priority: P1
     summary: "gRPC service renders all three probes"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "gRPC service renders all three probes"
     tags: [ops, unit]
@@ -982,10 +982,10 @@ features:
     priority: P1
     summary: "HTTP service also gets liveness and startup"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "HTTP service also gets liveness and startup"
     tags: [ops, unit]
@@ -998,10 +998,10 @@ features:
     priority: P1
     summary: "Every Go service renders a liveness probe by name"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "Every Go service renders a liveness probe by name"
     tags: [ops]
@@ -1017,10 +1017,10 @@ features:
     priority: P1
     summary: "The gateway renders no HTTP probe"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "The gateway renders no HTTP probe"
     tags: [ops, unit]
@@ -1033,10 +1033,10 @@ features:
     priority: P1
     summary: "Disabling migrate renders the with-liveness golden"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "Disabling migrate renders the with-liveness golden"
     tags: [ops, unit]
@@ -1049,7 +1049,7 @@ features:
     priority: P2
     summary: "Reflection is refused in every strict environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1064,7 +1064,7 @@ features:
     priority: P2
     summary: "An unrecognised environment fails at load"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1079,7 +1079,7 @@ features:
     priority: P2
     summary: "Local and test environments allow reflection"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1094,7 +1094,7 @@ features:
     priority: P2
     summary: "gateway refuses mock data in staging"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1109,7 +1109,7 @@ features:
     priority: P2
     summary: "Strict environments refuse missing brokers and log key secret"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1124,7 +1124,7 @@ features:
     priority: P2
     summary: "promotion and identity refuse an empty broker list in a strict environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1139,7 +1139,7 @@ features:
     priority: P2
     summary: "listing refuses default storage keys in a strict environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1154,7 +1154,7 @@ features:
     priority: P2
     summary: "Strict environment spellings match in any case"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1169,7 +1169,7 @@ features:
     priority: P2
     summary: "ENV and GRPC_PORT have no default"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1184,7 +1184,7 @@ features:
     priority: P2
     summary: "analytics refuses missing GA4 credentials in a strict environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1199,7 +1199,7 @@ features:
     priority: P2
     summary: "A required upstream address is refused when empty in every environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1214,10 +1214,10 @@ features:
     priority: P1
     summary: "Deployed manifests never enable reflection or mock data"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "Deployed manifests never enable reflection or mock data"
     tags: [ops, unit]
@@ -1230,10 +1230,10 @@ features:
     priority: P1
     summary: "A database service renders one PreSync migrate Job"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "A database service renders one PreSync migrate Job"
     tags: [ops, unit]
@@ -1246,7 +1246,7 @@ features:
     priority: P2
     summary: "Every database service renders a migrate Job and no other service does"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1261,10 +1261,10 @@ features:
     priority: P1
     summary: "The migrate Job is absent when disabled"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "The migrate Job is absent when disabled"
     tags: [ops]
@@ -1280,7 +1280,7 @@ features:
     priority: P2
     summary: "The secret exists before the migrate Job runs"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1295,7 +1295,7 @@ features:
     priority: P2
     summary: "A failing migrate Job is bounded and fails the sync"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1310,7 +1310,7 @@ features:
     priority: P2
     summary: "The migrate Job renders without an ExternalSecret"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1325,7 +1325,7 @@ features:
     priority: P2
     summary: "The Deployment never migrates at boot"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1340,7 +1340,7 @@ features:
     priority: P2
     summary: "The Job takes no migrations from a mounted volume"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1355,7 +1355,7 @@ features:
     priority: P2
     summary: "A migrate service runs the service image"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1370,7 +1370,7 @@ features:
     priority: P2
     summary: "A Go service waits for its migration and no removed key remains"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1385,7 +1385,7 @@ features:
     priority: P2
     summary: "The relay block sets its gRPC port and environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1400,7 +1400,7 @@ features:
     priority: P2
     summary: "The gateway listens on GRPC_PORT"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1415,7 +1415,7 @@ features:
     priority: P2
     summary: "The new dead-letter topics are created locally"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1430,7 +1430,7 @@ features:
     priority: P2
     summary: "The compose file parses"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1445,7 +1445,7 @@ features:
     priority: P2
     summary: "The promotion kill-switch is live in every cluster"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1460,7 +1460,7 @@ features:
     priority: P2
     summary: "A required upstream address is set in every rendered environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1475,7 +1475,7 @@ features:
     priority: P2
     summary: "The domain service gets its container port"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1490,7 +1490,7 @@ features:
     priority: P2
     summary: "The raw manifest bases boot locally with ENV and GRPC_PORT"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1505,10 +1505,10 @@ features:
     priority: P1
     summary: "The relay is probed over gRPC"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "The relay is probed over gRPC"
     tags: [ops]
@@ -1524,7 +1524,7 @@ features:
     priority: P2
     summary: "The analytics consumer reads its secret through an ExternalSecret"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1539,7 +1539,7 @@ features:
     priority: P2
     summary: "No literal secret is committed for a deployed environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1554,7 +1554,7 @@ features:
     priority: P2
     summary: "The Vault seed covers the new key and the analytics service"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1569,10 +1569,10 @@ features:
     priority: P1
     summary: "The strategy value renders a Recreate Deployment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
-      data: "None: static render of platform-gitops, no stack."
+      data: "None: static render of gitops, no stack."
     acceptance:
       - "The strategy value renders a Recreate Deployment"
     tags: [ops]
@@ -1588,7 +1588,7 @@ features:
     priority: P2
     summary: "Recreate is never committed to a deployed overlay"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1603,7 +1603,7 @@ features:
     priority: P2
     summary: "The migrate Job precedes the new pods"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1618,7 +1618,7 @@ features:
     priority: P2
     summary: "A failed migrate Job in the first rollout is recoverable within the bound"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1633,7 +1633,7 @@ features:
     priority: P2
     summary: "A dead-letter topic without retention is rejected"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1648,7 +1648,7 @@ features:
     priority: P2
     summary: "referral migrate up applies the embedded migrations"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1663,7 +1663,7 @@ features:
     priority: P2
     summary: "migrate up fails on an unreachable database or an empty DATABASE_URL"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1678,7 +1678,7 @@ features:
     priority: P2
     summary: "Server boot never migrates"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1693,7 +1693,7 @@ features:
     priority: P2
     summary: "The migrate Job and compose job run the service image"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
     acceptance:
@@ -1708,7 +1708,7 @@ features:
     priority: P1
     summary: "The ApplicationSet serves every service file"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1728,7 +1728,7 @@ features:
     priority: P1
     summary: "No ApplicationSet carries inline values"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1748,7 +1748,7 @@ features:
     priority: P1
     summary: "Every Go unit is deployed or named as left out"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1768,7 +1768,7 @@ features:
     priority: P1
     summary: "Registry, tag and environment come from the environment file"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1788,7 +1788,7 @@ features:
     priority: P1
     summary: "A service value overrides the shared environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1808,7 +1808,7 @@ features:
     priority: P1
     summary: "Every Go service renders its environment"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1828,7 +1828,7 @@ features:
     priority: P1
     summary: "ENV is set by the environment file only"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1848,7 +1848,7 @@ features:
     priority: P1
     summary: "A required key that no manifest sets is flagged"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1869,7 +1869,7 @@ features:
     priority: P1
     summary: "A local-only key in a manifest is flagged"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1889,7 +1889,7 @@ features:
     priority: P1
     summary: "A repeated code default is flagged"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1909,7 +1909,7 @@ features:
     priority: P1
     summary: "A secret in a service file is flagged"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1929,7 +1929,7 @@ features:
     priority: P1
     summary: "Compose and the cluster create the same topics"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1949,7 +1949,7 @@ features:
     priority: P1
     summary: "The database list equals the services with migrations"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1969,7 +1969,7 @@ features:
     priority: P1
     summary: "A declared caller that a policy misses is flagged"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -1989,7 +1989,7 @@ features:
     priority: P1
     summary: "The environment switches the policies"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2009,7 +2009,7 @@ features:
     priority: P1
     summary: "Only the staging gateway is a Rollout"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2029,7 +2029,7 @@ features:
     priority: P1
     summary: "The Rollouts controller is declared before the services"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2049,7 +2049,7 @@ features:
     priority: P1
     summary: "No values file carries a removed key"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2069,7 +2069,7 @@ features:
     priority: P1
     summary: "The dead-letter topics have a seven-day retention"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2151,7 +2151,7 @@ features:
     priority: P1
     summary: "Cookie secure: staging sets it"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2171,7 +2171,7 @@ features:
     priority: P1
     summary: "The image script plans exactly the list of the values file"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2191,7 +2191,7 @@ features:
     priority: P1
     summary: "A plain up needs no profile service"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2212,7 +2212,7 @@ features:
     priority: P1
     summary: "A host port published twice fails the gate"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2232,7 +2232,7 @@ features:
     priority: P1
     summary: "The topic job reads the topic list"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2252,7 +2252,7 @@ features:
     priority: P1
     summary: "A repeated default fails the test"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2272,7 +2272,7 @@ features:
     priority: P1
     summary: "Every environment uses the standing overlay"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2293,7 +2293,7 @@ features:
     priority: P1
     summary: "A preview does not depend on the fakes"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2313,7 +2313,7 @@ features:
     priority: P2
     summary: "The indexer is probed over gRPC (change consumer-process-lifecycle)"
     entry_route: /
-    services: [platform-gitops]
+    services: [gitops]
     acceptance:
       - "When `kustomize build` renders `platform/search-indexer`"
       - "Then the indexer container has one port `grpc` 50052 and gRPC readiness and liveness probes on it, and only liveness names the service `liveness`"

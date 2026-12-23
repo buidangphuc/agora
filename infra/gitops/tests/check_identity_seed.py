@@ -6,7 +6,7 @@ manifests SHALL NOT set SEED_ADMIN_ENABLED to a truthy value and SHALL NOT conta
 SEED_ADMIN_PASSWORD literal. A first admin is created out of band, or by enabling the
 seed once with a secret that never lands in git.
 
-Usage: check_identity_seed.py [ROOT]   (default: the platform-gitops dir next to scripts/)
+Usage: check_identity_seed.py [ROOT]   (default: the gitops dir next to scripts/)
 Exit 0 = clean, 1 = violations (printed as path:line: message). Stdlib only.
 """
 

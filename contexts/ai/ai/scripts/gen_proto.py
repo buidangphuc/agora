@@ -1,4 +1,4 @@
-"""Generate gRPC Python stubs from the platform-core proto contract.
+"""Generate gRPC Python stubs from the proto contract.
 
 The contract has one source, ``contracts`` (ADR-0021), read in
 place; ``PACKAGES`` lists the packages this service uses. Generated code lands under

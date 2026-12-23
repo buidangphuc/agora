@@ -1,6 +1,6 @@
 """Manifest checks for change identity-sso-handoff, task 1.6.2 (ingress access-log redaction).
 
-stdlib unittest + `helm` + `yq`, like the other platform-gitops manifest tests.
+stdlib unittest + `helm` + `yq`, like the other gitops manifest tests.
 Run: python3 -m unittest discover -s infra/gitops/tests -v   (from the repo root)
 """
 import json

@@ -1,7 +1,6 @@
 units:
-  platform-e2e:
+  e2e:
     path: e2e
-    target_id: e2e
 shared:
   proto:
     path: contracts

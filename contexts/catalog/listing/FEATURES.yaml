@@ -125,8 +125,8 @@ features:
     covered_by: null
     notes: >
       Delivery is at-least-once; consumers dedupe on the stable EventEnvelope.event_id
-      (== outbox row id). platform-e2e integration test (broker-down create → restore →
-      assert delivered once) is a follow-up in the platform-e2e repo.
+      (== outbox row id). e2e integration test (broker-down create → restore →
+      assert delivered once) is a follow-up in the e2e repo.
 
   - id: listing.shop-display-name
     title: Seller shop display name and batch lookup

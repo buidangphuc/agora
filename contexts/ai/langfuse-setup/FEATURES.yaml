@@ -245,7 +245,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, langfuse-setup]
+    services: [contracts, langfuse-setup]
     acceptance:
       - "The profile is off by default"
     tags: [ai, langfuse, unit]
@@ -258,7 +258,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, langfuse-setup]
+    services: [contracts, langfuse-setup]
     acceptance:
       - "Langfuse stores are dedicated"
     tags: [ai, langfuse, unit]
@@ -375,7 +375,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, langfuse-setup]
+    services: [contracts, langfuse-setup]
     acceptance:
       - "The split and the exception are recorded"
     tags: [ai, langfuse, unit]
@@ -388,7 +388,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, langfuse-setup]
+    services: [contracts, langfuse-setup]
     acceptance:
       - "An ADR without the privacy rule fails the check"
     tags: [ai, langfuse, unit]

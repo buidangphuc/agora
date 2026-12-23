@@ -275,4 +275,4 @@ All edits SHALL be additive: `buf lint` and `buf breaking` (FILE) against the ba
 #### Scenario: Trust contract: New symbols in every generated language
 - **WHEN** `make contract-proto` completes
 - **THEN** the Go, Python, JVM and TypeScript outputs each expose `ModerateListing`, `ListModerationQueue`, `ScreenListing`, `AccountAdminService`, `UserStatusChanged`, `CreateReport`, `ListReports`, `ResolveReport`, `ListOrderDisputes`, `ListDisputes` and `DisputeResolved`
-- **VERIFIED BY**: grep over `platform-core/gen` outputs, recorded in tasks 2.3
+- **VERIFIED BY**: grep over `contracts/gen` outputs, recorded in tasks 2.3

@@ -131,14 +131,14 @@ Admins list listing reports oldest first and close them with an audited note.
 #### Scenario: Listing reports: Admin works a report end to end
 - **WHEN** a buyer reports a listing, an admin lists open reports through the gateway and closes the report as `ACTIONED` with a note
 - **THEN** the list contains the report, the close returns status `ACTIONED`, the report leaves the `OPEN` list, and QueryAuditLog returns one `report.resolve` event with the admin as actor and the report id as target
-- **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "Listing reports: Admin works a report end to end"
+- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "Listing reports: Admin works a report end to end"
 
 #### Scenario: Listing reports: Audit outage blocks closing end to end
 - **WHEN** `audit` is stopped and an admin closes a report through the gateway, then `audit` is started and the admin retries
 - **THEN** the first call returns `unavailable` and the report is still `OPEN`; the retry returns `ACTIONED`
-- **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "Closing a report fails closed when audit is down"
+- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "Closing a report fails closed when audit is down"
 
 #### Scenario: Listing reports: Buyer cannot work the queue end to end
 - **WHEN** a buyer calls ListReports and ResolveReport through the gateway
 - **THEN** both return `permission_denied`
-- **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "Listing reports: Buyer cannot work the queue end to end"
+- **VERIFIED BY**: e2e `features/engagement/listing_reports.feature` "Listing reports: Buyer cannot work the queue end to end"

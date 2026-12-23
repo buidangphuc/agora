@@ -27,14 +27,14 @@ and a commit refused because the reservation was already released SHALL fail wit
   quantity exceeds B's stock
 - **THEN** the call fails with `resource_exhausted`, the buyer has no new order from either seller, seller A's listing
   stock is back to its value before the checkout, and the cart still holds both items
-- **VERIFIED BY**: platform-e2e `features/order/oic_checkout_correctness.feature` "One seller out of stock fails the whole two-seller checkout"
+- **VERIFIED BY**: e2e `features/order/oic_checkout_correctness.feature` "One seller out of stock fails the whole two-seller checkout"
 
 #### Scenario: A two-seller checkout places one order per seller
 
 - **WHEN** a buyer checks out a cart with in-stock items from two sellers
 - **THEN** exactly two `Pending` orders are returned, one per seller, each listing's stock is reduced by its quantity, and
   the checked-out items are removed from the cart
-- **VERIFIED BY**: platform-e2e `features/order/oic_checkout_correctness.feature` "A two-seller checkout places one order per seller"
+- **VERIFIED BY**: e2e `features/order/oic_checkout_correctness.feature` "A two-seller checkout places one order per seller"
 
 #### Scenario: Fulfilment: A reservation left PENDING is released by compensation
 - **WHEN** `ReserveStock` succeeds for a seller group but the local write of its status `RESERVED` fails, and the checkout then fails

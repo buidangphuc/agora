@@ -1,7 +1,7 @@
 # local-cluster-image-wiring Specification
 
 ## Purpose
-How images built by the local compose stack and the platform-gitops tree reach the local kind cluster: which image
+How images built by the local compose stack and the gitops tree reach the local kind cluster: which image
 and tag each app runs, how gitops content is published to the local Gitea without touching the agora repository, and
 how single-writer volumes are rolled out.
 
@@ -39,13 +39,13 @@ entries name every such image, and its Application SHALL NOT force `directory` m
 
 ### Requirement: A single-writer volume is never mounted by two pods
 
-A Deployment in `platform-gitops` that mounts a `ReadWriteOnce` claim with one replica (analytics: DuckDB holds a
+A Deployment in `gitops` that mounts a `ReadWriteOnce` claim with one replica (analytics: DuckDB holds a
 file lock on `analytics-data`) SHALL use the `Recreate` strategy, so a rolling update never starts a second pod that
 cannot open the volume.
 
 #### Scenario: A single-writer volume is replaced, not surged
 
-- **WHEN** the Deployments of platform-gitops that mount a `ReadWriteOnce` claim are read
+- **WHEN** the Deployments of gitops that mount a `ReadWriteOnce` claim are read
 - **THEN** each one with a single replica uses the `Recreate` strategy, so a rollout never runs two pods on one volume
 - **VERIFIED BY**: `infra/gitops/tests/test_local_image_wiring.py` `test_single_replica_deployment_on_a_single_writer_claim_is_recreated`
 
@@ -57,19 +57,19 @@ topic provisioning by the `redpanda-init` hook alone is not enough because the h
 
 #### Scenario: The broker data dir is on a claim
 
-- **WHEN** the Redpanda manifest of platform-gitops is read
+- **WHEN** the Redpanda manifest of gitops is read
 - **THEN** the redpanda container mounts a volume at `/var/lib/redpanda/data` that is backed by a `PersistentVolumeClaim` declared in the same manifest, and the pod's `fsGroup` lets the `redpanda` user (gid 101) write it
 - **VERIFIED BY**: `infra/gitops/tests/test_local_image_wiring.py` `test_redpanda_data_dir_is_on_a_claim_its_user_can_write`
 
 ### Requirement: Every cluster workload pulls an image the local registry can serve
 
-The model-serving Deployments of `platform-gitops` (`modelserve`, `tei-embed`, `tei-rerank`) SHALL pull from
+The model-serving Deployments of `gitops` (`modelserve`, `tei-embed`, `tei-rerank`) SHALL pull from
 `localhost:5001` an image that `infra/cluster/images/images.sh` pushes, with the tag set by the kustomization of their
 app; the TEI pods run the compose stand-in `tei-fake`, which is built for the node's architecture.
 
 #### Scenario: The modelserve images come from the local registry
 
-- **WHEN** the modelserve app of platform-gitops is rendered with kustomize and the image list is read
+- **WHEN** the modelserve app of gitops is rendered with kustomize and the image list is read
 - **THEN** every container image of modelserve, tei-embed and tei-rerank is a localhost:5001 repo that the push list ships, tei-embed and tei-rerank run tei-fake, and no image is pulled from ghcr.io or carries the `agora/` prefix
 - **VERIFIED BY**: `infra/gitops/tests/test_local_image_wiring.py` `test_modelserve_runs_only_pushed_local_images`
 
@@ -80,13 +80,13 @@ owner and one app's unhealthy workload cannot hold another app's sync hooks.
 
 #### Scenario: No two Applications sync the same path
 
-- **WHEN** the Applications of platform-gitops are read
+- **WHEN** the Applications of gitops are read
 - **THEN** their source paths are pairwise distinct, and no path is a parent of another app's path when the parent app recurses into directories
 - **VERIFIED BY**: `infra/gitops/tests/test_local_image_wiring.py` `test_no_two_applications_sync_the_same_path`
 
 ### Requirement: Third-party images are pinned
 
-Every container and init container image in `platform-gitops` that is not built by the stack (not `localhost:5001`)
+Every container and init container image in `gitops` that is not built by the stack (not `localhost:5001`)
 SHALL carry an explicit tag other than `latest`, so a withdrawn or moved upstream tag cannot turn a cached image into
 an ImagePullBackOff and hold an ArgoCD sync hook.
 

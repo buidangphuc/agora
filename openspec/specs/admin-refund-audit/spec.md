@@ -22,7 +22,7 @@ When `PaymentService.RefundPayment` is called by a principal holding the `admin`
 #### Scenario: Admin refund is audited end to end
 - **WHEN** an admin refunds 200000 of a PAID payment through the gateway
 - **THEN** the call succeeds and QueryAuditLog by target_type `payment` and the payment id returns exactly one event with action `payment.admin_refund`, the admin's user id as actor and metadata `amount`="200000"
-- **VERIFIED BY**: platform-e2e `features/payment/admin_refund_audit.feature` `Admin refund is audited`
+- **VERIFIED BY**: e2e `features/payment/admin_refund_audit.feature` `Admin refund is audited`
 
 #### Scenario: Admin who is the order's seller is audited
 - **WHEN** a user holding the `admin` scope who is also the seller of the order refunds 200000 of a PAID payment
@@ -66,7 +66,7 @@ If the audit event cannot be written (`audit` returns an error or times out afte
 #### Scenario: Audit down refuses the admin refund end to end
 - **WHEN** `audit` is stopped and an admin refunds 200000 of a PAID payment through the gateway (the gateway forwards writes once, no retry)
 - **THEN** the call fails with connect code `unavailable`, and after `audit` is started again the payment read by the buyer reads PAID with refunded amount 0 and `assert_no_event` for the payment passes
-- **VERIFIED BY**: platform-e2e `features/payment/admin_refund_audit.feature` `Audit down refuses the admin refund end to end`
+- **VERIFIED BY**: e2e `features/payment/admin_refund_audit.feature` `Audit down refuses the admin refund end to end`
 
 #### Scenario: Payment audit: no audit upstream configured
 - **WHEN** `config.Load()` runs with `ENV=local` and `UPSTREAM_AUDIT_ADDR` empty, and again with `ENV=production`
@@ -99,7 +99,7 @@ A refund by the order's seller (no `admin` scope) SHALL make no audit call and S
 #### Scenario: Seller refund writes no audit event
 - **WHEN** the order's seller refunds 200000 of a PAID payment
 - **THEN** the call returns success, the payment reads PARTIALLY_REFUNDED, and zero audit events exist for the payment
-- **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundWritesNoAudit`; platform-e2e `features/payment/admin_refund_audit.feature` `Seller refund is not audited`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundWritesNoAudit`; e2e `features/payment/admin_refund_audit.feature` `Seller refund is not audited`
 
 #### Scenario: Seller refund succeeds while audit is down
 - **WHEN** `audit` errors and the order's seller refunds 200000 of a PAID payment
@@ -114,4 +114,4 @@ A refund by the order's seller (no `admin` scope) SHALL make no audit call and S
 #### Scenario: Non-admin buyer cannot trigger an admin audit
 - **WHEN** the buyer of the payment calls RefundPayment
 - **THEN** the call fails with connect code `permission_denied`, the payment is unchanged and `assert_no_event` for the payment passes
-- **VERIFIED BY**: platform-e2e `features/payment/admin_refund_audit.feature` `Buyer cannot refund and leaves no audit event`
+- **VERIFIED BY**: e2e `features/payment/admin_refund_audit.feature` `Buyer cannot refund and leaves no audit event`

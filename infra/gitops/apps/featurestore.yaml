@@ -9,7 +9,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/platform-gitops.git
+    repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
     targetRevision: main
     path: platform/featurestore
     kustomize: {}   # path holds a kustomization.yaml: images[].newTag carries the tag

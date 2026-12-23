@@ -55,7 +55,7 @@ The proto comments of the five new promotion RPCs and of the existing `CreateVou
 
 ### Requirement: Promotion consumers generate from the source
 
-Every unit whose `buf.gen.yaml` lists `platform/promotion/v1` SHALL generate code from the platform-core source that builds.
+Every unit whose `buf.gen.yaml` lists `platform/promotion/v1` SHALL generate code from the contract source that builds.
 
 #### Scenario: Generated code compiles in Go consumers
 - **WHEN** `go build ./...` runs in every Go consumer whose `buf.gen.yaml` lists `platform/promotion/v1`, after regeneration

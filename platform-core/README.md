@@ -114,7 +114,7 @@ docker compose -f infra/compose/infra.yaml down      # keep volumes
 docker compose -f infra/compose/infra.yaml down -v   # DESTROYS all local data
 ```
 
-Both paths use the same compose project network, `platform-core_default`.
+Both paths use the same compose project network, `agora_default`.
 
 ## Build, test and lint
 
@@ -138,7 +138,7 @@ The shared Go packages are `packages/go` in the root Go module (ADR-0023).
 `contracts/FEATURES.yaml` is the manifest of the contract and SDK capabilities (schema in `e2e/schemas/features.schema.json`).
 Contract changes ride along with the OpenSpec change of the feature that needs them
 (`openspec/changes/<id>` at the monorepo root, per the root README's ASDLC). Behaviour
-is verified in `platform-e2e`: `make -C e2e features-check` and
+is verified in `e2e`: `make -C e2e features-check` and
 `make -C e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
 Proto change recipe: edit `contracts` additively, `make contract-check`, then

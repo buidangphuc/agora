@@ -2,7 +2,7 @@
 
 Runnable via ``python -m recsys`` (in-process local[*] SparkSession) or under
 ``spark-submit recsys/__main__.py``. No request-serving surface — this is a
-scheduled batch job (a platform-gitops CronJob), not a long-running server.
+scheduled batch job (a gitops CronJob), not a long-running server.
 
 Exit codes (round-2 decision D4): 0 = completed, including a ``rejected`` decision; 1 = the registry is
 unavailable or an unexpected failure; 2 = usage or configuration error, policy, gate or rollback error,

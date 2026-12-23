@@ -139,7 +139,7 @@ lint command is defined here.
 ## 7. Spec and verification
 
 - `FEATURES.yaml` at the repo root declares `chat.buyer-seller-thread`, `automated` and covered by
-  `chat/chat_thread.feature` in `platform-e2e`, and `chat.thread-list`, `not-testable` and covered
+  `chat/chat_thread.feature` in `e2e`, and `chat.thread-list`, `not-testable` and covered
   by the tests its entry lists.
 - Gates: `make -C e2e features-check` (manifest and coverage) and
   `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change has a

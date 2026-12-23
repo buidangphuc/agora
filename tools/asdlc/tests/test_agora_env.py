@@ -324,21 +324,21 @@ def test_changed_builders_maps_files_to_build_dirs():
 
 
 def test_changed_builders_never_picks_the_in_stack_e2e_runner():
-    services = {**SERVICES, "platform-e2e": {"image": "platform-e2e:local", "build": {"context": "/r/platform-e2e"},
+    services = {**SERVICES, "e2e": {"image": "e2e:local", "build": {"context": "/r/e2e"},
                                              "container_name": "platform-e2e-runner"}}
     files = ["e2e/tests/e2e/step_definitions/x_steps.py", "contexts/growth/referral/main.go"]
     assert ae.changed_builders(services, "/r", files) == {"referral"}
 
 
 def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
-    services = {**SERVICES, "platform-e2e": {"image": "platform-e2e:local", "build": {"context": "/r/platform-e2e"},
+    services = {**SERVICES, "e2e": {"image": "e2e:local", "build": {"context": "/r/e2e"},
                                              "container_name": "platform-e2e-runner",
                                              "environment": {"GATEWAY_URL": "http://gateway:8080"}}}
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["e2e/tests/e2e/x.py"])
     _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["e2e", "referral"]))
-    assert "platform-e2e" not in owners
-    assert "platform-e2e" not in run_set
+    assert "e2e" not in owners
+    assert "e2e" not in run_set
     assert "referral" in run_set
 
 
@@ -692,9 +692,9 @@ def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_pa
     monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)
     e = ae.e2e_exports({"env": ae.MAIN, "project": ae.MAIN_PROJECT, "src": str(tmp_path), "ports": {}, "owners": []})
     assert e["KYC_S3_ENDPOINT"] == "http://localhost:9000" and e["AUE_REDIS_PORT"] == "6379"
-    assert e["KYC_MINIO_CONTAINER"] == "mainx-minio-1"
-    assert e["VERIFICATION_CONTAINER"] == "mainx-verification-1"
-    assert e["SELLER_CONTAINER"] == "mainx-seller-1"
+    assert e["KYC_MINIO_CONTAINER"] == "agora-minio-1"
+    assert e["VERIFICATION_CONTAINER"] == "agora-verification-1"
+    assert e["SELLER_CONTAINER"] == "agora-seller-1"
 
 
 def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_code_defaults():
@@ -729,9 +729,9 @@ def test_override_points_rpk_at_the_internal_listener():
 
 
 def test_env_images_include_names_with_digits(monkeypatch):
-    listing = "platform-e2e:q7\nagora-identity:q7\nagora-identity:local\nredis:q7\nagora-recsys:q7\n"
+    listing = "e2e:q7\nagora-identity:q7\nagora-identity:local\nredis:q7\nagora-recsys:q7\n"
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: listing)
-    assert ae.env_images("q7") == ["agora-identity:q7", "agora-recsys:q7", "platform-e2e:q7"]
+    assert ae.env_images("q7") == ["agora-identity:q7", "agora-recsys:q7", "e2e:q7"]
 
 
 def test_with_is_repeatable_and_accepts_commas():

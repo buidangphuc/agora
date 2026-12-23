@@ -12,7 +12,7 @@
 #### Scenario: Dispute escalation: Buyer escalates a return the seller never answered
 - **WHEN** the buyer calls CreateDispute with the return_id of a PENDING return for which `order` reports can_escalate true
 - **THEN** the call returns OK with a dispute in status OPEN linked to that return
-- **VERIFIED BY**: platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Buyer escalates a return the seller never answered" (q10 compose overlay shortens the seller answer time)
+- **VERIFIED BY**: e2e `engagement/dispute_escalation.feature` "Dispute escalation: Buyer escalates a return the seller never answered" (q10 compose overlay shortens the seller answer time)
 
 #### Scenario: Dispute escalation: Return that cannot be escalated is refused
 - **WHEN** the buyer calls CreateDispute with the return_id of a return for which `order` reports can_escalate false

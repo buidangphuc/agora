@@ -146,7 +146,7 @@ jobs:
           done | sort -u | while IFS= read -r m; do
             echo "go mod download: $m"; (cd "$m" && go mod download)
           done
-          # Python (outside platform-e2e): projects (nearest uv.lock) with a changed test
+          # Python (outside e2e): projects (nearest uv.lock) with a changed test
           printf '%s\n' "$changed" | grep -E '(^|/)(test_[^/]*|[^/]*_test)\.py$' | grep -v '^e2e/' | while IFS= read -r f; do
             d=$(dirname "$f")
             while [ ! -f "$d/uv.lock" ] && [ "$d" != "." ]; do d=$(dirname "$d"); done

@@ -95,7 +95,7 @@ def test_non_marker_edits_are_rejected():
 def test_audit_tolerates_marker_only_shared_pyproject(tmp_path, monkeypatch, capsys):
     import subprocess
     repo = tmp_path / "repo"
-    (repo / "platform-e2e").mkdir(parents=True)
+    (repo / "e2e").mkdir(parents=True)
     (repo / "e2e" / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
     git = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)

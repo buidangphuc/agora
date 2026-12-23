@@ -66,7 +66,7 @@ Choosing a non-current plan SHALL open a confirm dialog before any write. The di
 #### Scenario: Paying subscription end to end
 - **WHEN** a seller with a withdrawable balance of at least 199000 VND confirms the PRO upgrade
 - **THEN** after reload PRO is the current plan with `Hết hạn ngày` 30 days ahead, and the wallet ledger shows one subscription debit of 199000
-- **VERIFIED BY**: platform-e2e `seller/seller_plans.feature::Paying subscription end to end`
+- **VERIFIED BY**: e2e `seller/seller_plans.feature::Paying subscription end to end`
 
 ### Requirement: The seller can stop auto-renew
 
@@ -124,7 +124,7 @@ When `CreateListing` fails with RESOURCE_EXHAUSTED and `ErrorInfo.reason` `PLAN_
 #### Scenario: Eleventh listing on FREE shows the upgrade CTA
 - **WHEN** a FREE seller who owns 10 listings submits a new listing in the running stack
 - **THEN** the form shows `Bạn đã đạt giới hạn số tin đăng của gói hiện tại.` and a `Nâng cấp gói` link that opens `/seller/plans`, and the seller's listing count stays 10
-- **VERIFIED BY**: platform-e2e `seller/create-listing.feature::Eleventh listing on FREE shows the upgrade CTA`
+- **VERIFIED BY**: e2e `seller/create-listing.feature::Eleventh listing on FREE shows the upgrade CTA`
 
 #### Scenario: Boundary, the tenth listing is accepted
 - **WHEN** a FREE seller who owns 9 listings submits a valid new listing in the running stack
