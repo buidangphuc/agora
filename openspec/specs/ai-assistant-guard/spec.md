@@ -109,9 +109,13 @@ THE SYSTEM SHALL read `ASSISTANT_GUARD_CONFIG` as a JSON map from feature to `{m
 A feature absent from the map SHALL use the default: `hold` for `price`, `stock`, `returns`, `cod`, and `flag` for
 `general`. IF the value is not valid JSON, has a mode other than `hold` or `flag`, or has an empty `safe_answer` for a
 `hold` feature, THEN ai SHALL refuse to start and name `ASSISTANT_GUARD_CONFIG`. WHEN `ASSISTANT_GUARD_ENABLED` is
-`false`, THE SYSTEM SHALL skip the guard for every feature. The defaults for `safe_answer` SHALL be the four Vietnamese
-texts pinned in `plans/llm-eval-platform/interfaces.md` for `price`, `stock`, `returns` and `cod`; `general` has no safe
-answer.
+`false`, THE SYSTEM SHALL skip the guard for every feature. `general` has no safe answer. The other defaults for
+`safe_answer` SHALL be these texts:
+
+- `price`: "Mình chưa chắc chắn về giá chính xác của sản phẩm này. Bạn vui lòng xem giá hiện tại trên trang sản phẩm nhé."
+- `stock`: "Mình chưa xác nhận được tình trạng còn hàng. Bạn vui lòng kiểm tra trên trang sản phẩm hoặc nhắn người bán nhé."
+- `returns`: "Để chắc chắn về điều kiện đổi trả, bạn vui lòng xem trang Chính sách đổi trả hoặc liên hệ người bán nhé."
+- `cod`: "Để biết sản phẩm có hỗ trợ thanh toán khi nhận hàng (COD) không, bạn vui lòng xem ở bước thanh toán nhé."
 
 #### Scenario: An invalid mode stops startup
 - **WHEN** ai settings load with `ASSISTANT_GUARD_CONFIG={"price":{"mode":"stream","safe_answer":"x"}}`

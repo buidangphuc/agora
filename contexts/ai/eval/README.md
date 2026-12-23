@@ -6,7 +6,7 @@ Go 1.26, a package tree of the root module (`go.mod` at the repository root, ADR
 
 ## Contract
 
-`platform.eval.v1` (contract in `contracts`, stubs in `packages/go/gen`), pinned in `plans/llm-eval-platform/interfaces.md`:
+`platform.eval.v1` (contract in `contracts`, stubs in `packages/go/gen`):
 
 | Service | RPCs | Authorization |
 |---|---|---|
