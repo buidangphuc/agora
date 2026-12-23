@@ -69,7 +69,7 @@
 
 ## Cleanup
 <!-- read by: dev-cleanup -->
-- `IMAGE_RE='team-[a-z-]+|platform-[a-z-]+|agora-[a-z-]+|tei-fake|modelserve'`
+- `IMAGE_RE='team-[a-z-]+|platform-[a-z-]+|agora-[a-z-]+|tei-fake'`
 - `KEEP_TAG_RE='^local$'` (main env images; feature env images are tagged with the env id)
 - Feature envs: `platform-e2e/.venv/bin/python scripts/devenv/agora_env.py ls` / `down <id>`; `gc --apply` drops unused agora images with a non-`local`, non-live tag and build cache older than 72h.
 - Docker volumes are stack data: never removed by cleanup.

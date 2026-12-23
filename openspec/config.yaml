@@ -3,8 +3,9 @@ schema: spec-driven
 # Shown to AI when creating/applying artifacts. Keep changes inside these rails.
 context: |
   AI-first marketplace (Shopee-like) in ONE git repository of independently built units, one
-  directory each ("repo" below means such a directory). `contracts` holds the gRPC contract; each
-  `contexts/<context>/<unit>` and `edge/gateway` holds one Go service; `platform-core` holds infra + rules.
+  directory each ("repo" below means such a directory; paths: units.yaml). `contracts` holds the gRPC
+  contract; each `contexts/<context>/<unit>` and `edge/gateway` holds one service or job; `platform-core`
+  holds infra + rules.
 
   Units (owner of a capability = where its FEATURES.yaml lives; bounded contexts and allowed
   calls: units.yaml; full table with ports: AGENTS.md section 2):

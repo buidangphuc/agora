@@ -15,8 +15,9 @@ you must not break, and the recipe for adding features. Read this first.
 An **AI-first marketplace** (Shopee-like) in **one git repository** of
 independently built units, one directory each: `contracts` holds the gRPC contract;
 each `contexts/<context>/<unit>` and `edge/gateway` hold one Go service of the root Go module
-(ADR-0023); each `team-*` directory holds one web app or `ai`; `platform-core` holds the infra,
-the ADRs and the seed tools. "Repo" below means such a directory. The units form **ten bounded contexts**: read
+(ADR-0023); the other `contexts/<context>/<unit>` directories hold the Python units and each
+`team-*` directory one web app; `platform-core` holds the infra, the ADRs and the seed tools.
+`units.yaml` gives the directory of every unit. "Repo" below means such a directory. The units form **ten bounded contexts**: read
 [`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
 a unit or a call between units. Services talk **gRPC**, defined once in
 `contracts`. Browsers reach services only through one edge

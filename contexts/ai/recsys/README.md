@@ -245,7 +245,7 @@ job trains again on the previous one while it is within `MAX_DATASET_AGE_MINUTES
 make sample SAMPLE=./data/datasets/als_interactions/v1      # tiny governed dataset (parquet + manifest)
 make run-local SAMPLE=./data/datasets/als_interactions/v1   # needs PySpark, Java, local Qdrant + Redis
 make docker-build && make docker-run   # both build from the monorepo root
-# by hand, from the monorepo root: docker build -f contexts/ai/recsys/Dockerfile -t recsys .
+# by hand, from the monorepo root: docker build -f contexts/ai/recsys/Dockerfile -t agora-recsys .
 ```
 
 ## 7. Build, test and lint
