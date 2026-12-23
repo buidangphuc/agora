@@ -31,7 +31,8 @@ repo**: it is `deploy/argocd/root-app.yaml`. Gitea (`gitea.localtest.me`, repo
 ## Deployed apps
 
 Sync waves: 0 infra, 1 operators (vault, external-secrets, keda, argo-rollouts), 2 vault-config
-/ prometheus / postgres backup, 4 services.
+/ prometheus / postgres backup, 4 services, 5 the staging pair. The wave of the services is on the
+ApplicationSet, because the root app orders only its direct children.
 
 | Group | Applications |
 |---|---|

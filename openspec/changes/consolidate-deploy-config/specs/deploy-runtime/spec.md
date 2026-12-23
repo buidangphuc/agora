@@ -108,7 +108,7 @@ The `networkPolicy.allowFrom` of each service SHALL contain every caller that `c
 
 ### Requirement: Progressive delivery runs in the staging overlay
 
-Canary delivery SHALL be enabled for team-gateway in `envs/staging/team-gateway.yaml` only; every other render SHALL be a plain `Deployment` without an `AnalysisTemplate`. The Argo Rollouts controller SHALL be an ArgoCD `Application` with its CRDs installed, at an earlier sync wave than the services.
+Canary delivery SHALL be enabled for team-gateway in `envs/staging/team-gateway.yaml` only; every other render SHALL be a plain `Deployment` without an `AnalysisTemplate`. The Argo Rollouts controller SHALL be an ArgoCD `Application` with its CRDs installed, at an earlier sync wave than the two ApplicationSets in `argocd/apps`, which SHALL carry their wave in their own metadata.
 
 #### Scenario: Only the staging gateway is a Rollout
 
@@ -118,8 +118,8 @@ Canary delivery SHALL be enabled for team-gateway in `envs/staging/team-gateway.
 
 #### Scenario: The Rollouts controller is declared before the services
 
-- **WHEN** `argocd/apps/argo-rollouts.yaml` and the ApplicationSet are read
-- **THEN** the controller Application installs the CRDs and its sync wave is lower than the wave of the services
+- **WHEN** `argocd/apps/argo-rollouts.yaml` and the two ApplicationSets are read
+- **THEN** the controller Application installs the CRDs and its sync wave is lower than the wave in the metadata of each ApplicationSet
 - **VERIFIED BY**: `platform-gitops/tests/test_service_layout.py` `test_the_rollouts_controller_is_declared_before_the_services`
 
 ### Requirement: Raw manifests set ENV and gRPC probes

@@ -3,6 +3,8 @@ kind: ApplicationSet
 metadata:
   name: marketplace-services
   namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
@@ -23,8 +25,6 @@ spec:
     metadata:
       name: '{{.name}}'
       namespace: argocd
-      annotations:
-        argocd.argoproj.io/sync-wave: "4"
     spec:
       project: default
       destination:

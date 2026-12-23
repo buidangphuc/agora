@@ -1953,8 +1953,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `argocd/apps/argo-rollouts.yaml` and the ApplicationSet are read"
-      - "Then the controller Application installs the CRDs and its sync wave is lower than the wave of the services"
+      - "When `argocd/apps/argo-rollouts.yaml` and the two ApplicationSets are read"
+      - "Then the controller Application installs the CRDs and its sync wave is lower than the wave in the metadata of each ApplicationSet"
     tags: [ops, unit]
     status: not-testable
     tests:
