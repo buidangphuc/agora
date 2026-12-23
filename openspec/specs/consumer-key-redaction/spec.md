@@ -20,7 +20,7 @@ Every log record emitted by team-engagement Kafka consumers about a consumed rec
 - **VERIFIED BY**: team-engagement `internal/events` `TestDLQParkLogsFingerprintKeepsDLQKey`
 
 #### Scenario: Engagement key redaction: DLQ produce failure logs fingerprint
-- **WHEN** the handler exhausts retries for key "seller-123" and the DLQ produce fails
+- **WHEN** the handler exhausts retries for key "seller-123" and the DLQ produce fails with an error that is not a transient broker error
 - **THEN** the "consume: dead-letter failed" record has `key_fp` and no "seller-123", and the consumer returns a non-nil error so the offset does not advance
 - **VERIFIED BY**: team-engagement `internal/events` `TestDLQProduceFailureLogsFingerprintOffsetHeld`
 
