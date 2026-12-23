@@ -112,7 +112,7 @@ SSE room rules (`SSEHandler.authorizeRoom`, `realtime.go`):
 |---|---|
 | `global`, `listing:<id>` | anyone |
 | `user:<id>` | the verified user whose id equals `<id>` |
-| `chat:<id>` | any authenticated (non-anonymous) principal |
+| `chat:<id>` | the buyer or the seller of thread `<id>`, as `chat` answers one `GetThreadMessages` call made as the caller at open. A stranger and an unknown thread get the same `403`; `503` when `chat` cannot answer |
 | `ops:<id>` | principal with the `admin` scope |
 | anything else, or an empty id | `403` |
 
@@ -270,14 +270,12 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). Thi
   NOT_SERVING until then.
 - The gateway only verifies tokens. Never assume it enforces an RPC's scope; check the service.
 - Request size and idle limits are constants, not settings: every service handler refuses a request message over 4 MiB (`resource_exhausted`, chat keeps `STREAM_MAX_REQUEST_BYTES`), and the HTTP server has `ReadHeaderTimeout` 10 s and `IdleTimeout` 120 s with no `ReadTimeout` or `WriteTimeout` (they would cut streams and SSE).
+- `StreamChat` has no limit on its total length and `CALL_TIMEOUT_SECONDS` does not apply to it. It ends with `deadline_exceeded` when `ai` sends nothing for 45 s (a constant, `defaultStreamIdle`; time spent sending to the client does not count), and with `unauthenticated` when its session is revoked or its token expires (`STREAM_REVOCATION_CHECK_SECONDS`).
+- The cockpit roster (`cockpitRoster` in `cockpit.go`) is a fixed list; `TestCockpitRosterCoversEveryServedService` fails when a served RPC service has no row or a row differs from `units.yaml`.
 - State is per replica: rate-limit buckets, the denylist and the SSE registry are in memory.
 
 ## Known gaps
 
-- **`StreamChat` has no call timeout.** The interceptor chain covers streaming handlers too
-  (`edgeInterceptor` in `interceptors.go`), so streams get the request id, auth, logging and rate
-  limit; `CALL_TIMEOUT_SECONDS` is not applied to `StreamChat`. An open stream ends when its session is
-  revoked or its token expires (`STREAM_REVOCATION_CHECK_SECONDS`).
 - **Nothing publishes into `GlobalBroker`.** `RealtimeBroker.Broadcast` has no caller, so
   `/api/events/live` currently delivers only the `connected` handshake and heartbeats, for every
   room. The room list in the code comments (flash-sale stock, chat, notifications, `ops:orders`)
@@ -290,8 +288,6 @@ Go 1.26; the root `go.mod` is the source for dependency versions (ADR-0023). Thi
   `AccountAdmin` `ListUsers` / `SetUserStatus` / `CreateLabeler`, seven analytics reports, promotion
   `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
-- The cockpit roster (`cockpitRoster` in `cockpit.go`) hardcodes ten services and their ports; the
-  newer services (promotion, analytics, referral, verification, audit) have no row.
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at
   this hop).
 
