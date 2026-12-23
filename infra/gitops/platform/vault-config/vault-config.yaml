@@ -119,7 +119,14 @@ data:
             refresh_key="$(head -c 48 /dev/urandom | base64 | tr -d '/+=\n')"
           fi
         fi
-        vault kv put "svc/${svc}/config" ${refresh_key:+REFRESH_TOKEN_HMAC_SECRET="$refresh_key"} \
+        if [ "$svc" = "ga4-relay" ]; then
+          ga4_secret="$(vault kv get -field=GA4_API_SECRET "svc/${svc}/config" 2>/dev/null || true)"
+          ga4_id="$(vault kv get -field=GA4_MEASUREMENT_ID "svc/${svc}/config" 2>/dev/null || true)"
+          set -- GA4_API_SECRET="$ga4_secret" GA4_MEASUREMENT_ID="$ga4_id"
+        else
+          set --
+        fi
+        vault kv put "svc/${svc}/config" "$@" ${refresh_key:+REFRESH_TOKEN_HMAC_SECRET="$refresh_key"} \
           ${storage_user:+STORAGE_ACCESS_KEY="$storage_user"} ${storage_user:+STORAGE_SECRET_KEY="$storage_user"} \
           LOG_KEY_FP_SECRET="$log_key" \
           DATABASE_URL="postgres://${u}_svc:${u}_pass@postgres.marketplace.svc:5432/${u}_db?sslmode=disable" \
