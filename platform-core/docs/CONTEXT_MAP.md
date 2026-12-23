@@ -25,7 +25,7 @@ seen.
 | Catalog & Discovery | `team-domain`, `team-search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
 | Ordering | `team-order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
 | Payment | `team-payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
-| Promotion & Growth | `team-promotion`, `team-referral`, `team-sharing` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards. `sharing_db`: share links |
+| Promotion & Growth | `team-promotion`, `team-referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
 | Community | `team-engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
 | Messaging | `team-chat`, `team-notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
 | AI | `team-ai`, `team-eval`, `platform-modelserve`, `platform-langfuse`, `platform-finetune`, `platform-recsys`, `platform-featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
@@ -80,7 +80,7 @@ Two facts follow:
 | `engagement.events` | engagement | order, search, analytics |
 | `referral.events` | referral | promotion |
 | `chat.events` | chat | notification |
-| `identity.events` | identity | `UserErased`: ai, analytics, chat, domain, engagement, eval, notification, order, payment, promotion, referral, search, sharing, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: domain. `SessionRevoked`: gateway |
+| `identity.events` | identity | `UserErased`: ai, analytics, chat, domain, engagement, eval, notification, order, payment, promotion, referral, search, verification and recsys. `UserRegistered`: promotion, referral. `UserStatusChanged`: domain. `SessionRevoked`: gateway |
 | `analytics.events` | gateway | analytics, recsys (nearline) |
 | `promotion.events` | promotion | none |
 
@@ -114,5 +114,5 @@ One side is missing for these event types:
 - `team-engagement` is the least cohesive unit: disputes lean to Ordering, loyalty and check-ins to Promotion & Growth.
 - `team-promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
 - `team-verification` has no direct call to or from `team-identity`; the grouping is by language.
-- `team-sharing` has no backend link to `team-promotion` or `team-referral`; its links serve referral invites.
+- Share links live in `team-referral` ([ADR-0022](ADR/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.
 - `chat.proto` carries both buyer-seller chat and AI token streaming, which the gateway routes to `team-ai`.

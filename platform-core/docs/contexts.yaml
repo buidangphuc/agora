@@ -24,7 +24,6 @@ contexts:
     units:
       team-promotion: core
       team-referral: core
-      team-sharing: core
   community:
     name: Community
     units:
@@ -120,7 +119,6 @@ calls:
     team-promotion: [UPSTREAM_PROMOTION_ADDR]
     team-referral: [UPSTREAM_REFERRAL_ADDR]
     team-search: [UPSTREAM_SEARCH_ADDR]
-    team-sharing: [UPSTREAM_SHARING_ADDR]
     team-verification: [UPSTREAM_VERIFICATION_ADDR]
   team-frontend:
     team-gateway: [GATEWAY_URL]
@@ -183,6 +181,7 @@ specs:
   seller-refund-deduction: team-payment
   seller-return-refund-ui: team-frontend-seller
   seller-settlement-credit: team-payment
+  sharing-service: team-referral
   tag-taxonomy-enrichment: team-ai
   tracking: team-analytics
   tracking-data-quality: team-analytics

@@ -7,7 +7,7 @@ import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { createShareLinkAction } from "./actions";
 
 /**
- * Create + copy a short share link for a listing. Wired to team-sharing
+ * Create + copy a short share link for a listing. Wired to team-referral
  * SharingService through the gateway via a server action. Tiny by design.
  */
 export function ShareButton({ id }: { id: string }) {

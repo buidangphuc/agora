@@ -5,7 +5,7 @@ import { createShareLink } from "@/lib/gateway/sharing";
 
 /**
  * Server Action: mint a short share link for a target (e.g. a listing). Wired to
- * team-sharing SharingService through the gateway. Returns the short code.
+ * team-referral SharingService through the gateway. Returns the short code.
  */
 export async function createShareLinkAction(
   targetType: string,
