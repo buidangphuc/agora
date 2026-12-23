@@ -154,8 +154,8 @@ func TestPayoutRefusalsCarryTheirReason(t *testing.T) {
 					got = append(got, info.GetDomain()+"/"+info.GetReason())
 				}
 			}
-			if len(got) != 1 || got[0] != "contexts/payment/payment/"+tc.want {
-				t.Errorf("%s of %d: error info = %v, want one contexts/payment/payment/%s", name, tc.amount, got, tc.want)
+			if len(got) != 1 || got[0] != "payment/"+tc.want {
+				t.Errorf("%s of %d: error info = %v, want one payment/%s", name, tc.amount, got, tc.want)
 			}
 		}
 	}
