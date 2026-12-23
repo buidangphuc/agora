@@ -263,9 +263,7 @@ async def test_sa_store_failure_returns_no_attribution_fields() -> None:
 
     assert error.code() == grpc.StatusCode.UNAVAILABLE
     assert error.details() == "service unavailable"
-    assert not any(
-        key in ("request_id", "model_version") for key, _ in error.trailing_metadata()
-    )
+    assert not {"request_id", "model_version"} & set(error.trailing_metadata().keys())
 
 
 async def test_sa_denied_scope_returns_no_attribution_fields() -> None:
@@ -278,6 +276,4 @@ async def test_sa_denied_scope_returns_no_attribution_fields() -> None:
         )
 
     assert error.code() == grpc.StatusCode.PERMISSION_DENIED
-    assert not any(
-        key in ("request_id", "model_version") for key, _ in error.trailing_metadata()
-    )
+    assert not {"request_id", "model_version"} & set(error.trailing_metadata().keys())

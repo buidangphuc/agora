@@ -47,6 +47,8 @@ async def test_guard_disabled_by_settings_returns_the_reply_without_calling_the_
             ASSISTANT_GUARD_ENABLED=False,
         )
     )
+    guard = deps.guard
+    assert guard is not None
     judged = []
 
     class _Judge:
@@ -60,8 +62,8 @@ async def test_guard_disabled_by_settings_returns_the_reply_without_calling_the_
         return AssistantReply("second reply", "llm_router")
 
     try:
-        deps.guard._judge = _Judge()
-        outcome = await deps.guard.hold(
+        guard._judge = _Judge()
+        outcome = await guard.hold(
             feature="price",
             question="giá bao nhiêu",
             reply=reply,
