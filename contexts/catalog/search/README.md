@@ -165,7 +165,7 @@ if `.env.example` and the config structs drift in either direction.
 | `LOG_LEVEL` | `info` | |
 | `LOG_JSON` | `true` | |
 | `GRPC_HOST` | `0.0.0.0` | |
-| `GRPC_PORT` | `50052` | required |
+| `GRPC_PORT` | `50052` | required by both binaries; the indexer serves only the health service on it |
 | `GRPC_REFLECTION_ENABLED` | `false` | refused in staging and prod |
 | `SHUTDOWN_GRACE` | `10s` | |
 | `OPENSEARCH_URL` | `http://localhost:9200` | required non-empty |
@@ -212,7 +212,7 @@ Standalone:
 docker compose up -d opensearch redpanda
 cp contexts/catalog/search/.env.example contexts/catalog/search/.env
 make proto   # writes packages/go/gen; once, and after a proto change
-make run UNIT=contexts/catalog/search BIN=indexer                     # Kafka -> OpenSearch
+GRPC_PORT=50053 make run UNIT=contexts/catalog/search BIN=indexer     # Kafka -> OpenSearch; health on :50053
 make run UNIT=contexts/catalog/search                                            # gRPC on :50052
 ```
 
@@ -268,6 +268,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `search-indexer` service must receive `DATABASE_URL`.
+- The indexer is ready (health service name `""`) only while each of its consumers reaches Kafka and can commit; `liveness` does not depend on Kafka, so an outage never restarts it. The query server has no Kafka check.
 - The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
 - Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in team-ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` is golang-migrate for the saved-search Postgres only and plays no part.
 - A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once team-ai is back.

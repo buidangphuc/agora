@@ -196,6 +196,7 @@ def replay(world: World) -> None:
     image = os.getenv("TS_IMAGE", "agora-search:local")
     env = {
         "ENV": "local",
+        "GRPC_PORT": "50052",
         "KAFKA_BROKERS": os.getenv("HRP_KAFKA_INTERNAL", "redpanda:9092"),
         "KAFKA_CONSUMER_GROUP": f"hrp-replay-{tag}",
         "OPENSEARCH_URL": os.getenv("HRP_OPENSEARCH_INTERNAL", "http://opensearch:9200"),
