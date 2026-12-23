@@ -61,10 +61,7 @@ describe("removed seller notice text", () => {
   });
 
   it("[Seller onboarding UI: no source file shows the removed text] the scan sees the e2e step definitions and the seller app", () => {
-    const steps = walk(
-      join(repoRoot, "e2e/tests/e2e/step_definitions"),
-      [],
-    );
+    const steps = walk(join(repoRoot, "e2e/tests/e2e/step_definitions"), []);
     expect(steps.some((f) => f.endsWith("seller_cockpit_steps.py"))).toBe(true);
     expect(walk(appRoot, []).some((f) => f.endsWith("FEATURES.yaml"))).toBe(
       true,
