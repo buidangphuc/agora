@@ -50,6 +50,7 @@ its file.
 | `@overlay_eval_labeling` | `eval` (`langfuse-worker` when it runs) | every overlay here |
 | `@overlay_ga4_fixture` | `analytics` | every overlay here |
 | `@overlay_ga4_relay_e2e` | `ga4-relay` | every overlay here |
+| `@overlay_ga4_user_id` | `buyer` | every overlay here |
 | `@overlay_referral_reward` | `referral`, `order` | every overlay here; not the return-window scenarios, which need the standing 20 s |
 | `@overlay_eval_dashboards` | `prometheus` | every overlay here; not the metrics scenarios, because it drops the `ai` scrape job |
 
@@ -58,8 +59,9 @@ scenario, and no scenario uses `handoff-ttl` today. `assistant-guard`, `llm-fake
 `ai`, conflict with each other and are applied by their own scenarios.
 
 `@needs_langfuse` marks the eval scenarios that post traces to the local Langfuse: the same run starts the `langfuse`
-profile for them and stops it afterwards. Two more tags name a mode the run does not give: `@needs_next_dev` (the buyer app under `next dev`, see the UI catalogue
-row below) and `@needs_git` (the test tree is a git checkout).
+profile for them and stops it afterwards. For `@needs_next_dev` it starts the buyer app of the test tree under `next dev` on
+a free port, points `BASE_URL` at it and stops it (log: `next-dev.log` in the state directory of the env); the first run
+installs the npm workspace. `@needs_git` names a mode the run does not give: the test tree is a git checkout.
 
 | Overlay | Used by | Effect |
 |---|---|---|
@@ -71,6 +73,7 @@ row below) and `@needs_git` (the test tree is a git checkout).
 | `assistant-guard.override.yaml` | `ai/assistant_guard.feature`, `ai/assistant_arms.feature`, `ai/assistant_metrics.feature` (change eval-inline-guard) | ai `ASSISTANT_BACKEND=llm_router`, `JUDGE_CHAT_MODEL=openai:guard-judge`, `ASSISTANT_GUARD_*` from `E2E_GUARD_*`, Langfuse keys pointed at `E2E_LANGFUSE_URL` (default the llm-fake ingestion endpoint); applied by the scenarios themselves (`tests/e2e/support/assistant_guard_support.py:388`), restored when the test process exits |
 | `eval-dashboards.override.yaml` | `ops/eval_dashboards.feature` | Prometheus scrapes a fixture target on the host (`EVAL_FIXTURE_PORT`, default 18123); needs the `observability` services |
 | `ga4-fixture.override.yaml` | `test_ga4_export_import.py` | `analytics` `MOCK_DATA=ga4export` with the fixture dataset |
+| `ga4-user-id.override.yaml` | `tracking/ga4_destination.feature` (`@overlay_ga4_user_id`) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
 | `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
 | `handoff-ttl.override.yaml` | the hand-off TTL scenario | `identity` `ENV=test`, `HANDOFF_TTL_OVERRIDE=5s`; the other hand-off scenarios need the 60 s default |
 | `referral-reward.override.yaml` | `referral/referral_reward.feature` | `referral` 1 s sweep and a daily cap of 2, `order` `RETURN_WINDOW=3s` (replaces the standing 20 s) |

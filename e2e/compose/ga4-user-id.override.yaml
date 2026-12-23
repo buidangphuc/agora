@@ -1,0 +1,4 @@
+services:
+  buyer:
+    environment:
+      GA4_USER_ID_HMAC_KEY: ${E2E_GA4_USER_ID_HMAC_KEY:-}
