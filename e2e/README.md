@@ -38,7 +38,7 @@ fails collection). Select with `pytest -m <marker>`.
 | Full, serial | `make test` | Everything, including `destructive`, one worker, with report |
 | Parallel lane | `pytest -n 4 -m "not destructive"` | No Make target; pytest-xdist |
 | Destructive lane | `pytest -m destructive` | No Make target; serial, run after the parallel lane |
-| With overlays | `tools/devenv/agora_env.py e2e <env> --with-overlays tests/e2e` | Brings up the overlay of every `@overlay_<name>` scenario, then restores the services (`compose/README.md`) |
+| With overlays | `tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e` | Brings up the overlay of every `@overlay_<name>` scenario, then restores the services (`compose/README.md`) |
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
 (`checkout-enabled`) or need an idle stack (`frontend/seo` posts 5000 listings, which keeps the search indexer busy

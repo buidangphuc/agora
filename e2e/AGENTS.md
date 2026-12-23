@@ -54,7 +54,7 @@ Gherkin tags become pytest markers (register new ones in `pyproject.toml`).
   (payload in `config/tags.py::TAG_PAYLOAD_MAP`). Seeding runs via `seed_by_tags`
   before steps — never seed heavy data inside `@smoke`.
 
-- `@overlay_<name>` needs `compose/<name>.override.yaml`; `agora_env.py e2e <env> --with-overlays` brings it up
+- `@overlay_<name>` needs `compose/<name>.override.yaml`; `agora_env.py e2e --with-overlays <env>` brings it up
   (`compose/README.md`). `@needs_next_dev` and `@needs_git` name a mode the runner does not provide.
 
 ## Validate before a PR
