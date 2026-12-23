@@ -361,3 +361,30 @@ func TestUnknownHealthServiceNotFound(t *testing.T) {
 		t.Fatalf("Check(nope) code = %v, want NotFound (err=%v)", status.Code(err), err)
 	}
 }
+
+func TestMigrateUpNeedsOnlyEnvAndDatabaseURL(t *testing.T) {
+	// scenario: The migrate job of compose sets only ENV and DATABASE_URL
+	bin := filepath.Join(t.TempDir(), "server")
+	build := exec.Command("go", "build", "-o", bin, "./cmd/server")
+	build.Dir = serviceRoot(t)
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build ./cmd/server: %v\n%s", err, out)
+	}
+	run := func(env ...string) string {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, bin, "migrate", "up")
+		cmd.Env = env
+		out, err := cmd.CombinedOutput()
+		if err == nil || ctx.Err() != nil {
+			t.Fatalf("migrate up with %v: err = %v, want a non-zero exit within 10s\n%s", env, err, out)
+		}
+		return string(out)
+	}
+	if out := run("ENV=local", "DATABASE_URL="+closedDatabaseURL); !strings.Contains(out, "connection refused") {
+		t.Errorf("migrate up did not reach the database: %s", out)
+	}
+	if out := run("ENV=local"); !strings.Contains(out, "DATABASE_URL") {
+		t.Errorf("migrate up without a database URL does not name it: %s", out)
+	}
+}
