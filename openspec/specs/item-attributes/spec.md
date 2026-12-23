@@ -16,7 +16,7 @@ offline snapshot and to versioned online keys with the same manifest, freshness 
   `AS_OF`, ordered by weight descending then name, joined by a comma. A user with no such interaction has no row.
 
 When `listing_sellers.parquet` does not exist the job SHALL warn and both views SHALL be empty (the other views are
-unaffected). When it exists without `category_id` or `price` the job SHALL exit 2 naming the column.
+unaffected); the run then fails parity when the previous manifest has rows for them. When it exists without `category_id` or `price` the job SHALL exit 2 naming the column.
 
 #### Scenario: A listing's attributes become item features
 
@@ -46,9 +46,15 @@ unaffected). When it exists without `category_id` or `price` the job SHALL exit 
 
 #### Scenario: Without a listing export the attribute views are empty
 
-- **WHEN** the job runs over inputs without listing_sellers.parquet
+- **WHEN** the job runs over inputs without listing_sellers.parquet and no earlier run has rows for the attribute views
 - **THEN** it exits 0 with a warning naming the file, and the item_attributes@v1 and user_preferences@v1 snapshots have no rows
 - **VERIFIED BY**: `platform-featurestore/tests/test_item_attributes.py` `test_missing_listing_export_gives_empty_views_and_a_warning`
+
+#### Scenario: A listing export that disappears fails the run
+
+- **WHEN** a run had item_attributes@v2 rows and the next run finds no listing_sellers.parquet
+- **THEN** it exits 3 naming item_attributes@v2 with 0 rows and the previous row count
+- **VERIFIED BY**: `platform-featurestore/tests/test_row_counts.py` `test_a_listing_export_that_disappears_fails_parity`
 
 #### Scenario: A listing export without the new columns stops the run
 

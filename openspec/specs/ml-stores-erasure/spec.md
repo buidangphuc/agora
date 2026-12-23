@@ -36,7 +36,7 @@ A long-running `python -m recsys.erasure` process SHALL consume `identity.events
 
 ### Requirement: platform-featurestore drops pseudonymised entities and stale user rows
 
-The featurestore input views `events`, `facts` and `orders` SHALL exclude rows whose `user_key`, `user_id` or `buyer_id` starts with `erased:`; `registry/sql/*` and `registry/features.lock` SHALL stay unchanged. After writing the new rows and before moving the `current` and `meta` pointers, `materialize` SHALL delete every online key of the views `user_activity` and `user_preferences` whose entity is absent from the new snapshot. The offline snapshot and the `als_interactions@v1` dataset SHALL contain no `erased:` entity.
+The featurestore input views `events`, `facts` and `orders` SHALL exclude rows whose `user_key`, `user_id` or `buyer_id` starts with `erased:`; `registry/sql/*` and `registry/features.lock` SHALL stay unchanged. After writing the new rows and before moving the `current` and `meta` pointers, `materialize` SHALL delete every online key of the views `user_activity` and `user_preferences` whose entity is absent from the new snapshot. A run refused for its row counts publishes no snapshot and SHALL delete no online key; the keys of a user erased since the last accepted run SHALL then go with the next accepted run, or when their `FEATURESTORE_ONLINE_TTL_SECONDS` (48 h) ends, whichever is first. The offline snapshot and the `als_interactions@v1` dataset SHALL contain no `erased:` entity.
 
 #### Scenario: AUE-24 A user erased upstream disappears from the online store
 - **WHEN** `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v2:<U>` and `fs:user_preferences:v1:<U>` from the previous run
@@ -57,6 +57,11 @@ The featurestore input views `events`, `facts` and `orders` SHALL exclude rows w
 - **WHEN** Redis errors while deleting stale user keys
 - **THEN** `materialize` exits non-zero and does not write the `current` and `meta` pointers
 - **VERIFIED BY**: `platform-featurestore/tests/test_erasure_reconcile.py` `test_redis_failure_during_reconcile_fails_run_AUE_27`
+
+#### Scenario: A refused run neither deletes nor renews online keys
+- **WHEN** a run is refused for a sharp row drop
+- **THEN** no online key is written or deleted, so the keys of the last accepted run expire on their own TTL
+- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_publishes_no_file_and_no_online_key`
 
 ### Requirement: team-ai erases the user's chat and counter state
 
