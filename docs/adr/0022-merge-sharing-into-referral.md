@@ -1,10 +1,10 @@
-# ADR-0022 — Merge team-sharing into team-referral
+# ADR-0022 — Merge sharing into referral
 
 **Status:** Accepted · **Date:** 2026-12-23 · **Relates to:** ADR-0016, ADR-0020, ADR-0021
 
 ## Context
 
-`team-sharing` held one table (`share_links`) and two RPCs. For that it had its own container, migrate job, database,
+`sharing` held one table (`share_links`) and two RPCs. For that it had its own container, migrate job, database,
 `identity.events` consumer group, dead-letter topic, network policy and gateway address. ADR-0020 named it the only merge
 candidate and asked for a separate ADR that applies its split test.
 
@@ -25,10 +25,10 @@ candidate and asked for a separate ADR that applies its split test.
 
 ## Decision
 
-- `team-referral` serves `platform.referral.v1.ReferralService` and `platform.sharing.v1.SharingService` on one port. The proto
+- `referral` serves `platform.referral.v1.ReferralService` and `platform.sharing.v1.SharingService` on one port. The proto
   packages stay separate, so no client changes.
 - Share links keep their own package, `internal/sharelink`, with their own repository port. Referral code does not import it.
-- `share_links` lives in `referral_db`. One `UserErased` consumer, `team-referral-erasure`, erases both in one transaction and
+- `share_links` lives in `referral_db`. One `UserErased` consumer, `referral.erasure`, erases both in one transaction and
   parks bad records on `identity.events.referral.dlq`.
 - The gateway uses `UPSTREAM_REFERRAL_ADDR` for both. `UPSTREAM_SHARING_ADDR` is removed.
 - The interceptor that removed the anonymous principal is dropped in favour of the SDK chain and the check in the handler.
@@ -38,7 +38,7 @@ candidate and asked for a separate ADR that applies its split test.
 ## Alternatives considered
 
 - **Keep both services.** Rejected: no reason to split holds, and every platform change is paid twice.
-- **Merge into `team-promotion`.** Rejected: it is the largest unit of the context and already holds seller monetisation.
+- **Merge into `promotion`.** Rejected: it is the largest unit of the context and already holds seller monetisation.
 - **Two schemas or two databases in one service.** Rejected: it would lose the single erasure transaction, the main gain.
 
 ## Consequences

@@ -17,7 +17,7 @@ hybrid without a rewrite or a contract change.
   them and maintains its own index. The read-model is **rebuildable by replaying the
   topic** — it holds no data the events don't carry.
 - **Owner: `team-search` (Go, new).** It owns `platform.search.v1.SearchService`
-  (ownership moved from ai) and its OWN index store (Rule 3). It runs two
+  (ownership moved from team-ai) and its OWN index store (Rule 3). It runs two
   processes over one codebase: an **indexer** (Kafka consumer) and a **query API**
   (gRPC server).
 - **Engine now: OpenSearch, lexical.** Free-text (`multi_match`), structured filters
@@ -27,14 +27,14 @@ hybrid without a rewrite or a contract change.
   engine evolves: lexical → **hybrid** (lexical + vector kNN) → learned ranking. The
   query API is the seam; clients (Gateway/buyers) never see the change.
 - **AI comes through a seam, not into this service.** Embeddings, rerankers, and
-  recommendation models stay owned by **ai behind the model-server seam**;
+  recommendation models stay owned by **team-ai behind the model-server seam**;
   team-search *calls* model-server for vectors when it adds semantic/hybrid search.
   Ownership split: **AI team = models; search team = the search product** (index
   shape, relevance, filters, suggest).
 
 ## Consequences
 
-- `infra/compose/infra.yaml` runs `opensearch` (local, security disabled).
+- `infra/docker-compose.yaml` runs `opensearch` (local, security disabled).
 - `search.proto` header + ownership move to team-search; it gains a `Suggest` RPC.
   `SearchListings` already carried `query` + `filters` + pagination — enough for
   lexical.

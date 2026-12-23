@@ -10,11 +10,11 @@ Recommendations across the marketplace serve distinct placements with different 
 - `cart_cross_sell`: Complementary category add-ons based on basket contents.
 - `search_recommend`: Post-search suggestions and query completion augmentations.
 
-Previously, `ai` served an unstratified mock recommendation endpoint with no placement configuration, no fallback ladder, and no unified handling for cold-start edge cases.
+Previously, `team-ai` served an unstratified mock recommendation endpoint with no placement configuration, no fallback ladder, and no unified handling for cold-start edge cases.
 
 ## Decision
 
-Adopt a unified **Placement Engine** in `ai` structured around 4 foundational design pillars:
+Adopt a unified **Placement Engine** in `team-ai` structured around 4 foundational design pillars:
 
 ### 1. Three-Layer Configuration (WHAT vs. HOW)
 - **Layer 1: Global Platform Defaults**: Timeout budgets (e.g., 50ms SLA), circuit breaker thresholds, default candidate counts.

@@ -37,13 +37,13 @@ Run **one broker, Kafka**:
 - **Consumers are idempotent** (upsert/delete by id) so a topic can be replayed to
   rebuild a read-model from scratch.
 - **Producing an event** is done from the write path today (directly after the DB
-  write). Production hardening = **transactional outbox** (ai already ships an
+  write). Production hardening = **transactional outbox** (team-ai already ships an
   `outbox/` store; the relay process is future work) so the event and the DB commit
   can't diverge.
 
 ## Consequences
 
-- `infra/compose/infra.yaml` runs `redpanda` and `opensearch` (the first search
+- `infra/docker-compose.yaml` runs `redpanda` and `opensearch` (the first search
   read-model, ADR-0005). Both start with the root compose stack.
 - A command to one named consumer sent as an event is a review smell: call its gRPC.
 - Redpanda→Kafka is a config/runtime swap, not a code rewrite.

@@ -16,12 +16,12 @@ the boundary between groups of services. Measured on the current code:
 
 ## Decision
 
-1. **Ten bounded contexts**, described in `docs/architecture/CONTEXT_MAP.md` and listed in
+1. **Ten bounded contexts**, described in `platform-core/docs/CONTEXT_MAP.md` and listed in
    `units.yaml` at the repository root. Every unit has exactly one place there: a
    context with a subdomain kind (core, supporting or generic), or a group outside the contexts.
 2. **Synchronous calls are declared.** `units.yaml` lists each allowed caller, callee and address setting. A new call
    is a reviewed change to that file. Prefer an event when the caller does not need the answer in the same request.
-3. **`tools/asdlc/repo_doctor.py` enforces both** in the `repo` CI job.
+3. **`scripts/repo_doctor.py` enforces both** in the `repo` CI job.
 4. **Rule for a new service.** Add a package to a service of the same context by default. Split only for a named reason
    that outweighs the reasons to keep the code together.
 
@@ -54,6 +54,6 @@ would save two containers (done in ADR-0022). `team-audit` stays separate: many 
 ## Consequences
 
 - A new cross-context call, or a unit with no context, fails CI until the map says otherwise.
-- The check reads the root compose file and `ai` settings. GitOps manifests are not covered.
+- The check reads the root compose file and `team-ai` settings. GitOps manifests are not covered.
 - `repo_doctor.py` needs PyYAML and reports an error without it.
 - The call cycle stays. The contexts in it share one availability until a separate design reduces it.

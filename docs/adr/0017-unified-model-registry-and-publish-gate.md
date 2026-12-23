@@ -4,7 +4,7 @@
 
 ## Context
 
-Every model agora trains needs one place to live and one rule for becoming the served version. Today there are two private registries. `recsys` keeps champions in Redis (ADR-0014), and the imported MLOps fine-tune pipeline has its own `registry/{base,local,s3,stages}.py`. A promotion gate embedded in each trainer drifts per trainer: thresholds, metric handling and failure behaviour are re-implemented and diverge.
+Every model agora trains needs one place to live and one rule for becoming the served version. Today there are two private registries. `platform-recsys` keeps champions in Redis (ADR-0014), and the imported MLOps fine-tune pipeline has its own `registry/{base,local,s3,stages}.py`. A promotion gate embedded in each trainer drifts per trainer: thresholds, metric handling and failure behaviour are re-implemented and diverge.
 
 ADR-0013 rejected MLflow "for now" — three stateful components to version one nightly artifact — and recorded its own revisit trigger: more than one concurrently served model, or a need to roll back to a prior artifact. Both now hold. Four models are trained (`recsys-als`, `recsys-gbdt`, `recsys-two-tower`, `finetune-classifier`), and rollback to a prior artifact is a requirement, not a nicety. The ADR-0014 pointer-in-Redis design also cannot hold a fine-tuned transformer or give a uniform audit trail across model families.
 
@@ -17,7 +17,7 @@ One registry, one gate, one policy file.
 - **Registry: MLflow Model Registry, server v3.18.2** (v3.14.0 until 2026-12-22), in-cluster on `:5050` (`MLFLOW_TRACKING_URI=http://mlflow:5050`). Backend store is its own `postgres-mlflow` (DB-per-service); artifacts live on the existing MinIO bucket `mlflow-artifacts`, created by `minio-init`. In Kubernetes it has a cluster-internal Service only, no ingress, credentials from Vault via External Secrets. Registered models: `recsys-als`, `recsys-gbdt`, `recsys-two-tower`, `finetune-classifier`.
 - **Aliases carry serving intent.** `champion` is the version that should be served; `previous` is the prior holder. Stage-style transitions are not used.
 - **Tags carry the audit trail.** `gate.outcome`, `gate.reason`, `gate.forced`, `lineage.data_version`, `lineage.eval_protocol`, `lineage.train_hw`.
-- **The gate is a library, not a service**: `packages/python/modelregistry` (package `modelregistry`; precedent `packages/go-sdk`, ADR-0016), run inside each trainer. There is no registry API of our own to operate. Policies live in one file, `policies.yaml`, resolved as the `policies_path` argument, then env `MODELREGISTRY_POLICIES`, then the packaged copy. Policy shape: `<model>: {primary, min_relative_improvement, guards: {metric: min_ratio}, floors: {metric: min}}`. Thresholds are inclusive, compared with a 1e-9 tolerance.
+- **The gate is a library, not a service**: `platform-core/packages/py-modelregistry` (package `modelregistry`; precedent `packages/go-sdk`, ADR-0016), run inside each trainer. There is no registry API of our own to operate. Policies live in one file, `policies.yaml`, resolved as the `policies_path` argument, then env `MODELREGISTRY_POLICIES`, then the packaged copy. Policy shape: `<model>: {primary, min_relative_improvement, guards: {metric: min_ratio}, floors: {metric: min}}`. Thresholds are inclusive, compared with a 1e-9 tolerance.
 - **The ADR-0014 rule is kept as the default policy shape**: relative improvement on a primary metric plus guard ratios against the champion. `recsys-als` keeps `ndcg@10` at +1 % and `coverage@10` at 0.8x; the other models get their own numbers in `policies.yaml`.
 - **Two-phase API, so publishing can sit between decision and switch.**
   - `evaluate(...)` registers a version, logs metrics and the artifact, tags `gate.outcome` as `promotable` or `rejected`, and moves no alias. It returns `Decision{version, outcome, reason}`.
@@ -63,7 +63,7 @@ MLflow runs, tags and artifacts must not contain person identifiers or per-perso
 ### Out of scope, recorded as follow-ups
 
 - MLflow authentication and per-model authorization; today access is network-level only (ADR-0010 NetworkPolicy).
-- `modelserve` and `ai` loading registry champions; serving is unchanged by this ADR.
+- `platform-modelserve` and `team-ai` loading registry champions; serving is unchanged by this ADR.
 - Mirroring a forced promote or rollback into recsys serving: recsys serving changes only through the recsys job or its own rollback command, which calls the library.
 
 ## Alternatives rejected
@@ -81,7 +81,7 @@ MLflow runs, tags and artifacts must not contain person identifiers or per-perso
 - One more stateful stack to run (MLflow, `postgres-mlflow`, a MinIO bucket), the cost ADR-0013 deferred; it is now justified by four models and the need to roll back.
 - The registry is on the publish critical path. Outages stop publishing (exit 1) but never change serving.
 - ADR-0014 is superseded; its gate numbers survive as policy. ADR-0013 stays in force except for its MLflow rejection, whose revisit trigger is met.
-- Recsys and finetune gain a `mlflow-skinny` client dependency through `modelregistry`.
+- Recsys and finetune gain a `mlflow-skinny` client dependency through `py-modelregistry`.
 - The single-writer guarantee is operational, not enforced in code; a CronJob misconfigured without `Forbid` could race on aliases.
 - Metrics comparison depends on `lineage.eval_protocol` being set honestly; a changed protocol drops the comparison to floors only.
 - No proto, gateway or Kafka changes.
