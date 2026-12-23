@@ -257,6 +257,32 @@ func TestEraseUserRollsBack(t *testing.T) {
 	}
 }
 
+func TestUserObligationsOfReturnEndings(t *testing.T) {
+	r := newErasureRig(t)
+	r.addOrder("o-1", "u-1", "s-1", store.OrderStatusCompleted, 1)
+	r.addReturn("ret-1", "o-1", "u-1", "s-1", store.ReturnStatusApproved)
+	want := func(when string, buyer, seller int32) {
+		t.Helper()
+		for user, open := range map[string]int32{"u-1": buyer, "s-1": seller} {
+			got, err := r.repo.UserObligations(t.Context(), user)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != (store.UserObligations{OpenReturns: open}) {
+				t.Fatalf("%s: %s has %+v, want only %d open returns", when, user, got, open)
+			}
+		}
+	}
+	want("approved cash return", 0, 1)
+	r.exec(`UPDATE order_returns SET status = 1`)
+	want("pending cash return", 1, 1)
+	r.exec(`UPDATE order_returns SET status = 5`)
+	want("settled outside", 0, 0)
+	r.exec(`UPDATE order_returns SET status = 2`)
+	r.exec(`UPDATE orders SET paid_at = now()`)
+	want("approved online return", 1, 1)
+}
+
 func TestUserObligationsCounts(t *testing.T) {
 	t.Run("OBL-1 open orders and returns are counted", func(t *testing.T) {
 		r := newErasureRig(t)
@@ -282,6 +308,7 @@ func TestUserObligationsCounts(t *testing.T) {
 		r.addOrder("o-4", "b-1", "u-1", store.OrderStatusCancelled, 1)
 		r.addReturn("ret-1", "o-1", "u-1", "s-1", store.ReturnStatusRejected)
 		r.addReturn("ret-2", "o-2", "u-1", "s-1", store.ReturnStatusRefunded)
+		r.addReturn("ret-3", "o-1", "u-1", "s-1", store.ReturnStatusSettledOutside)
 		got, err := r.repo.UserObligations(t.Context(), "u-1")
 		if err != nil {
 			t.Fatalf("UserObligations: %v", err)
@@ -305,6 +332,7 @@ func TestUserObligationsCounts(t *testing.T) {
 	t.Run("OBL-4 a return counts for both parties", func(t *testing.T) {
 		r := newErasureRig(t)
 		r.addOrder("o-1", "u-1", "v-1", store.OrderStatusCompleted, 1)
+		r.exec(`UPDATE orders SET paid_at = now()`)
 		r.addReturn("ret-1", "o-1", "u-1", "v-1", store.ReturnStatusApproved)
 		for _, id := range []string{"u-1", "v-1"} {
 			got, err := r.repo.UserObligations(t.Context(), id)

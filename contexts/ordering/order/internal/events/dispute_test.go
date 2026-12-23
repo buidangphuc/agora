@@ -379,6 +379,22 @@ func TestDisputeBuyerFavourAlreadyRefundedNoop(t *testing.T) {
 	}
 }
 
+func TestDisputeBuyerFavourSettledOutsideNoop(t *testing.T) {
+	e := newDEnv(t)
+	e.order("o-1", false)
+	e.ret("r-1", "o-1", 400000, store.ReturnStatusSettledOutside)
+
+	mustOK(t, e.handle(buyerFavour("evt-1", "r-1", "o-1")))
+
+	e.wantNothingMoved("r-1", store.ReturnStatusSettledOutside)
+	if n := len(e.returns.transitions) + e.returns.reapproves; n != 0 {
+		t.Fatalf("transitions attempted = %d, want 0", n)
+	}
+	if !e.processed("evt-1") {
+		t.Fatal("event id not recorded as processed")
+	}
+}
+
 // Scenario: The dispute audit event names the resolving admin
 func TestDisputeRefundWritesAuditBeforeChange(t *testing.T) {
 	e := newDEnv(t)

@@ -266,6 +266,81 @@ func TestCodSales_ReturnRequestDoesNotChangeCount(t *testing.T) {
 	codWantLedger(r, o.ID, "L", 2)
 }
 
+func codSettle(r *salesRig, returnID string) {
+	r.t.Helper()
+	if _, err := r.returns.TransitionReturn(r.ctx, returnID, store.ReturnStatusApproved, store.ReturnStatusSettledOutside); err != nil {
+		r.t.Fatalf("settle: %v", err)
+	}
+}
+
+func TestCodSales_SettledOutsideAfterCompletionIsReversed(t *testing.T) {
+	r := newSalesRig(t)
+	r.seedSoldCount("L", 5)
+	o := codShippedOrder(r, line{"L", 2})
+	codWantCompleted(r, o.ID, orderv1.CompletedBy_COMPLETED_BY_BUYER)
+	codSettle(r, r.approvedReturn(o, o.TotalAmount))
+	r.wantSold("L", 5, 7, 5)
+}
+
+func TestCodSales_SettledOutsideBeforeCompletionIsNeverCounted(t *testing.T) {
+	r := newSalesRig(t)
+	o := codShippedOrder(r, line{"L", 1}, line{"L", 1})
+	first, second := r.approvedReturn(o, 4), r.approvedReturn(o, 6)
+	codSettle(r, first)
+	codSettle(r, second)
+	codWantCompleted(r, o.ID, orderv1.CompletedBy_COMPLETED_BY_SYSTEM)
+	r.wantSold("L", 0)
+	if state, qty, ok := r.ledger(o.ID, "L"); !ok || state != "reversed" || qty != 2 {
+		t.Fatalf("ledger = %q %d %v, want reversed 2", state, qty, ok)
+	}
+}
+
+func TestCodSales_PartialSettlementKeepsTheCount(t *testing.T) {
+	r := newSalesRig(t)
+	before := codShippedOrder(r, line{"L", 2})
+	codSettle(r, r.approvedReturn(before, 9))
+	codWantCompleted(r, before.ID, orderv1.CompletedBy_COMPLETED_BY_BUYER)
+	r.wantSold("L", 2, 2)
+
+	after := codShippedOrder(r, line{"M", 2})
+	codWantCompleted(r, after.ID, orderv1.CompletedBy_COMPLETED_BY_BUYER)
+	codSettle(r, r.approvedReturn(after, 9))
+	r.wantSold("M", 2, 2)
+	codSettle(r, r.approvedReturn(after, 1))
+	r.wantSold("M", 0, 2, 0)
+}
+
+func TestCodSales_SettlementRacingCompletionEndsAtZero(t *testing.T) {
+	r := newSalesRig(t)
+	for i := range 15 {
+		listing := "L" + string(rune('a'+i))
+		o := codShippedOrder(r, line{listing, 2})
+		id := r.approvedReturn(o, o.TotalAmount)
+		start := make(chan struct{})
+		errs := make([]error, 2)
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, errs[0] = r.returns.TransitionReturn(r.ctx, id, store.ReturnStatusApproved, store.ReturnStatusSettledOutside)
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			errs[1] = codComplete(r, o.ID, orderv1.CompletedBy_COMPLETED_BY_SYSTEM)
+		}()
+		close(start)
+		wg.Wait()
+		if err := errors.Join(errs...); err != nil {
+			t.Fatalf("round %d: %v", i, err)
+		}
+		if got := r.soldCount(listing); got != 0 {
+			t.Fatalf("round %d: sold_count = %d, want 0", i, got)
+		}
+	}
+}
+
 func codBenchRepo(tb testing.TB, withSales bool) (*store.PostgresOrderRepository, *pgxpool.Pool) {
 	tb.Helper()
 	dsn := testkit.Schema(tb, testkit.SharedPostgres(tb))
