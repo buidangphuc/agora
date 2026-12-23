@@ -439,8 +439,8 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` team-referral SHALL select `PENDING` rew
 - **VERIFIED BY**: `team-referral/internal/consumer` `TestLogsContainNoRawIdentifiers`
 
 #### Scenario: The deploy files carry the Kafka and referral settings
-- **WHEN** the `team-referral` service in `docker-compose.services.yaml` and `platform-gitops/envs/services/team-referral.yaml` are read
-- **THEN** each sets `KAFKA_BROKERS`, `REFERRAL_EVENTS_TOPIC` and the `OUTBOX_*` keys, compose lists `redpanda-init` in `depends_on` and creates `referral.events` and both referral DLQ topics, and no file contains a removed `*_ENABLED` flag
+- **WHEN** the `team-referral` service in `docker-compose.services.yaml` and `platform-gitops/services/team-referral.yaml` are read
+- **THEN** compose sets `KAFKA_BROKERS`, any topic either file sets equals the code default, compose lists `redpanda-init` in `depends_on` and creates `referral.events` and both referral DLQ topics, and no file contains a removed `*_ENABLED` flag
 - **VERIFIED BY**: `team-referral/internal/config` `TestDeployFilesCarryKafkaSettings`
 
 #### Scenario: Invite attribution works end to end through the chain

@@ -104,8 +104,8 @@ The secret SHALL be declared where the gateway env is declared, mirroring team-i
 - **VERIFIED BY**: `scripts/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12b_readme_env_table_has_key_row`
 
 #### Scenario: GW-FP-12c gitops injects the key from Vault with no literal
-- **WHEN** a lint reads `platform-gitops/platform/vault-config/vault-config.yaml`, `platform-gitops/envs/services/team-gateway.yaml` and `platform-gitops/argocd/apps/team-gateway.yaml`
-- **THEN** the gateway SHALL have `secrets.enabled: true` with its Vault bag seeded with `LOG_KEY_FP_SECRET`, and none of the three files SHALL hold a literal secret value for the gateway
+- **WHEN** a lint reads `platform-gitops/platform/vault-config/vault-config.yaml` and `platform-gitops/services/team-gateway.yaml`
+- **THEN** the gateway SHALL have `secrets.enabled: true` with its Vault bag seeded with `LOG_KEY_FP_SECRET`, and neither file SHALL hold a literal secret value for the gateway
 - **VERIFIED BY**: `scripts/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12c_vault_seeds_key_into_gateway_bag`
 
 ### Requirement: `principal` is a forbidden log key repo-wide
