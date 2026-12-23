@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider, toast, useToast } from "./ToastProvider";
 
-function Trigger({ kind }: { kind: "error" | "success" | "info" }) {
+function Trigger({ kind }: { kind: "error" | "success" | "info" | "warning" }) {
   const toaster = useToast();
   return (
     <button type="button" onClick={() => toaster[kind](`${kind} message`)}>
@@ -40,6 +40,20 @@ describe("ToastProvider roles", () => {
     await screen.findByText("success message");
     expect(statusesWith("success message")).toHaveLength(1);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows a warning toast in the warning tone", async () => {
+    render(
+      <ToastProvider>
+        <Trigger kind="warning" />
+      </ToastProvider>,
+    );
+    act(() => screen.getByText("fire").click());
+    const title = await screen.findByText("warning message");
+    expect(title.closest("[data-tone]")).toHaveAttribute(
+      "data-tone",
+      "warning",
+    );
   });
 
   it("shows toasts sent through the global helper", async () => {
