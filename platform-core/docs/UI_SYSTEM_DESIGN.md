@@ -124,7 +124,7 @@ Tailwind without depending on `antd`:
 | Exception 403/404/500 | `src/app/not-found.tsx`, `src/app/error.tsx` |
 | Skeleton | Per-route `loading.tsx`, e.g. `team-frontend/src/app/(shop)/cart/loading.tsx` |
 
-Enforcement: `npm run check` runs `scripts/check-tokens.mjs` (a thin caller of `@fe-platform/checks/tokens`), which rejects raw hex, `rgb()`/`hsl()`, arbitrary
+Enforcement: `npm run check` runs `fe-checks tokens` (from `@fe-platform/checks`), which rejects raw hex, `rgb()`/`hsl()`, arbitrary
 `utility-[...]` values and inline style colours in `src/**/*.tsx`; `// tokens-allow: <reason>` exempts one line.
 
 ---

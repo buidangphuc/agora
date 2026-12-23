@@ -121,7 +121,7 @@ badges. Service-hub tiles SHALL use neutral surfaces.
 
 #### Scenario: Token lint passes on discovery files
 
-- **WHEN** `scripts/check-tokens.mjs` runs on `src/app/page.tsx`, `src/app/search`, `src/app/vouchers` and
+- **WHEN** `fe-checks tokens` runs on `src/app/page.tsx`, `src/app/search`, `src/app/vouchers` and
   `src/features/{listing,search,home,voucher}`
 - **THEN** it reports no raw hex, `rgb()` or arbitrary values
 - **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `finds no violation in the current source tree`

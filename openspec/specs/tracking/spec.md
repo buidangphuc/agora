@@ -175,12 +175,12 @@ The frontend SHALL push GA4 ecommerce events to `window.dataLayer`, SHALL push `
 #### Scenario: Dispatch during SSR is a no-op
 - **WHEN** the dispatcher is called while `window` is undefined
 - **THEN** the call returns without throwing and no beacon is queued
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/fanout.test.ts` "[Dispatch during SSR is a no-op] no window: returns without throwing and queues nothing"; `team-frontend/src/lib/analytics/dataLayer.test.ts` "[Dispatch during SSR is a no-op] pushDataLayer without window returns without throwing"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Dispatch during SSR is a no-op] no window: returns without throwing and queues nothing"; `fe-platform/packages/analytics/src/data-layer.test.ts` "[Dispatch during SSR is a no-op] pushDataLayer without window returns without throwing"
 
 #### Scenario: Failing transport does not surface an error
 - **WHEN** the `/api/track` fetch rejects
 - **THEN** the queue retries once with the same body and no exception reaches the calling component
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/fanout.test.ts` "[Failing transport does not surface an error] rejected fetch: no throw into caller, one retry with same body"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Failing transport does not surface an error] rejected fetch: no throw into caller, one retry with same body"
 
 ### Requirement: Conditional GTM loading
 The frontend SHALL load the GTM script only when `NEXT_PUBLIC_GTM_ID` is non-empty.
@@ -204,17 +204,17 @@ The frontend SHALL push to `window.dataLayer` only allowlisted keys, SHALL nest 
 #### Scenario: Caller properties cannot override reserved keys or leak to top level
 - **WHEN** a dispatch passes `properties` of `{ event: "purchase", ecommerce: { value: 1 }, email: "a@b.vn", note: "x" }`
 - **THEN** the pushed entry's top-level `event` and `ecommerce` are the dispatcher's own values, the top level has no `email` or `note` key, and only allowlisted keys appear under the single `properties` key
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dataLayer.privacy.test.ts` "[Caller properties cannot override reserved keys or leak to top level]"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.privacy.test.ts` "[Caller properties cannot override reserved keys or leak to top level]"
 
 #### Scenario: Search term and path are scrubbed in the dataLayer
 - **WHEN** a search is dispatched with `search_term` "iphone lan.nguyen@gmail.com 0912345678 1234567890123" and `page_path` "/search?q=0912345678"
 - **THEN** the dataLayer entry holds `search_term` "iphone [email] [phone] [number]" and `page_path` "/search?q=[phone]", and no raw email or digit run is present
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dataLayer.privacy.test.ts` "[Search term and path are scrubbed in the dataLayer]"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.privacy.test.ts` "[Search term and path are scrubbed in the dataLayer]"
 
 #### Scenario: Referrer is reduced to scheme host path
 - **WHEN** a page view is dispatched with `page_referrer` "https://shop.example.vn/p/12?email=a@b.vn#x"
 - **THEN** the dataLayer entry holds `page_referrer` "https://shop.example.vn/p/12"; a referrer of "not a url" becomes ""
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dataLayer.privacy.test.ts` "[Referrer is reduced to scheme host path]"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/data-layer.privacy.test.ts` "[Referrer is reduced to scheme host path]"
 
 ### Requirement: Batched beacon queue and item fan-out
 The frontend SHALL fan a multi-item event out into one beacon per item sharing one `event_group_id`, and SHALL send queued beacons as one array in a single POST to `/api/track`, flushing at 20 events, 2 s idle, or `visibilitychange: hidden`.
@@ -227,12 +227,12 @@ The frontend SHALL fan a multi-item event out into one beacon per item sharing o
 #### Scenario: Size flush boundary
 - **WHEN** the 20th beacon is enqueued
 - **THEN** the queue flushes immediately in one request carrying 20 beacons
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/fanout.test.ts` "[Size flush boundary] 19 beacons stay queued; the 20th flushes immediately as one request of 20"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Size flush boundary] 19 beacons stay queued; the 20th flushes immediately as one request of 20"
 
 #### Scenario: Page hidden flushes pending beacons
 - **WHEN** `visibilitychange` fires with state hidden while 3 beacons are queued
 - **THEN** the queue sends those 3 beacons before the page is suspended
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/fanout.test.ts` "[Page hidden flushes pending beacons] visibilitychange hidden with 3 queued sends all 3 before any timer"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/fanout.test.ts` "[Page hidden flushes pending beacons] visibilitychange hidden with 3 queued sends all 3 before any timer"
 
 #### Scenario: Fan-out rows share a group id
 - **WHEN** a `view_item_list` of N=5 items is dispatched

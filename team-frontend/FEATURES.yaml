@@ -1049,7 +1049,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When `scripts/check-tokens.mjs` runs on the files of this change"
+      - "When `fe-checks tokens` runs on the files of this change"
       - "Then it reports 0 violations"
     tags: [buyer]
     status: not-testable
@@ -1449,7 +1449,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When `scripts/check-tokens.mjs` runs on `src/app/page.tsx`, `src/app/search`, `src/app/vouchers` and `src/features/{listing,search,home,voucher}`"
+      - "When `fe-checks tokens` runs on `src/app/page.tsx`, `src/app/search`, `src/app/vouchers` and `src/features/{listing,search,home,voucher}`"
       - "Then it reports no raw hex, `rgb()` or arbitrary values"
     tags: [buyer]
     status: not-testable
@@ -2076,7 +2076,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When the token lint (`scripts/check-tokens.mjs`) runs over the files of this change"
+      - "When the token lint (`fe-checks tokens`) runs over the files of this change"
       - "Then it reports no raw hex value, no arbitrary pixel value and no `text-[9px]`/`text-[10px]`/`text-[11px]`"
     tags: [buyer]
     status: not-testable

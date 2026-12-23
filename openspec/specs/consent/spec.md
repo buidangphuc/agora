@@ -11,58 +11,58 @@ The frontend SHALL persist the buyer's choice in the first-party cookie `agora_c
 #### Scenario: Accept all writes the cookie
 - **WHEN** a buyer clicks "Accept all" on the banner at unix time T
 - **THEN** `document.cookie` contains `agora_consent=v=1&a=1&m=1&p=1&ts=T` within 100 ms and the banner is removed from the DOM
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Accept all writes the cookie: value v=1&a=1&m=1&p=1&ts=T"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Accept all writes the cookie: value v=1&a=1&m=1&p=1&ts=T"
 - **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` "Accept all writes v=1&a=1&m=1&p=1 and removes the banner"
 
 #### Scenario: Reject all writes the cookie
 - **WHEN** a buyer clicks "Reject all"
 - **THEN** the cookie value is `v=1&a=0&m=0&p=0&ts=<unix>` and 0 requests go to `googletagmanager.com` or `google-analytics.com`
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Reject all writes the cookie: value v=1&a=0&m=0&p=0&ts=T"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Reject all writes the cookie: value v=1&a=0&m=0&p=0&ts=T"
 - **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` "Reject all writes v=1&a=0&m=0&p=0 and removes the banner"
 - **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` "injects no googletagmanager/google-analytics script and no request"
 
 #### Scenario: Granular choice is stored per group
 - **WHEN** a buyer enables only personalization and clicks "Save choices"
 - **THEN** the cookie value is `v=1&a=0&m=0&p=1&ts=<unix>`
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Granular choice is stored per group: only personalization"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Granular choice is stored per group: only personalization"
 - **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` "Save choices with only personalization writes a=0&m=0&p=1"
 
 #### Scenario: Unknown version is treated as denied
 - **WHEN** `agora_consent` holds `v=2&a=1&m=1&p=1&ts=1760000000`
 - **THEN** the consent module returns all three groups false with version 0 and the banner is shown
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Unknown version is treated as denied"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Unknown version is treated as denied"
 - **VERIFIED BY**: `team-frontend/src/features/consent/ConsentBanner.test.tsx` "an invalid cookie (unknown version) still shows the banner"
 
 #### Scenario: Missing fields are treated as denied
 - **WHEN** `agora_consent` holds `a=1&m=1`
 - **THEN** the consent module returns all three groups false with version 0 and the banner is shown
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Missing fields are treated as denied"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Missing fields are treated as denied"
 
 #### Scenario: Non-0/1 flag is treated as denied
 - **WHEN** `agora_consent` holds `v=1&a=2&m=0&p=0&ts=1760000000`
 - **THEN** the consent module returns all three groups false with version 0 and the banner is shown
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Non-0/1 flag is treated as denied"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Non-0/1 flag is treated as denied"
 
 #### Scenario: Non-numeric or missing ts is treated as denied
 - **WHEN** `agora_consent` holds `v=1&a=1&m=1&p=1&ts=abc` or `v=1&a=1&m=1&p=1`
 - **THEN** the consent module returns all three groups false with version 0 and the banner is shown
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Non-numeric or missing ts is treated as denied"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Non-numeric or missing ts is treated as denied"
 
 #### Scenario: Flags are independent
 - **WHEN** `agora_consent` holds `v=1&a=0&m=0&p=1&ts=1760000000`
 - **THEN** the consent module returns personalization true, analytics false and marketing false with version 1
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Flags are independent: p=1 only -> personalization true, version 1"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Flags are independent: p=1 only -> personalization true, version 1"
 
 #### Scenario: Oversized cookie is treated as denied
 - **WHEN** `agora_consent` holds a valid-looking value longer than 256 bytes
 - **THEN** the consent module returns all three groups false with version 0
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Oversized cookie is treated as denied"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Oversized cookie is treated as denied"
 
 #### Scenario: Boundary at the 180-day lifetime
 - **WHEN** the cookie is written
 - **THEN** its Max-Age equals 15552000 seconds (180 days) and the cookie has `SameSite=Lax`, no `HttpOnly`, `Secure` on https, and a browser without the cookie sees the banner again
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Boundary at the 180-day lifetime: Path, Max-Age, SameSite=Lax, no HttpOnly, no Secure on http"
-- **VERIFIED BY**: `team-frontend/src/lib/consent/consent.test.ts` "Boundary at the 180-day lifetime: Secure on https"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Boundary at the 180-day lifetime: Path, Max-Age, SameSite=Lax, no HttpOnly, no Secure on http"
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/consent.test.ts` "Boundary at the 180-day lifetime: Secure on https"
 
 ### Requirement: Banner on first visit without layout shift
 The frontend SHALL show the consent banner on a visit with no valid `agora_consent` cookie, SHALL render it in a fixed-position layer that does not move page content, and SHALL NOT block first render.
@@ -123,12 +123,12 @@ The frontend SHALL NOT inject the GTM script until `agora_consent` has `a=1`; WH
 - **THEN** the cookie is saved (not removed) with value `v=1&a=0&...&ts=<unix>`, a `consent update` with `analytics_storage=denied` is pushed, later ecommerce events are not pushed to `window.dataLayer`, and no GTM script is injected on the next page load
 - **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` "[Revoking analytics stops pushes] after a grant, analytics=false pushes update analytics_storage=denied last"
 - **VERIFIED BY**: `team-frontend/src/features/tracking/AnalyticsProvider.test.tsx` "[Revoking analytics stops pushes] consented buyer saves a=0 via banner: update analytics_storage=denied pushed"
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dataLayer.test.ts` "[Revoking analytics stops pushes] after a revoke, trackEcommerce pushes no ecommerce event to window.dataLayer"
+- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/consentGate.test.ts` "[Revoking analytics stops pushes] after a revoke, trackEcommerce pushes no ecommerce event to window.dataLayer"
 
 #### Scenario: No ecommerce push without analytics consent
 - **WHEN** there is no `agora_consent` cookie or the cookie has `a=0`, and the buyer views a list or product page
 - **THEN** `window.dataLayer` contains 0 ecommerce event entries and still contains the `consent default` entry
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dataLayer.test.ts` "[No ecommerce push without analytics consent] no cookie and a=0: list/product views push no ecommerce event, consent default present"
+- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/consentGate.test.ts` "[No ecommerce push without analytics consent] no cookie and a=0: list/product views push no ecommerce event, consent default present"
 
 ### Requirement: First-party beacons are independent of consent
 The frontend SHALL keep sending first-party `/api/track` beacons for visitors who reject all groups, and SHALL NOT include any consent value in the beacon body.

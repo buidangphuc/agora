@@ -161,28 +161,28 @@ analytics consent is granted; otherwise `gaClientId` SHALL be omitted or empty.
 
 - **WHEN** `_ga=GA1.1.1234567890.1700000000` is set, analytics consent is granted and a view event is queued
 - **THEN** the flushed beacon has `gaClientId` equal to `1234567890.1700000000` (client-id part, no `GA1.1.` prefix)
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/queue.test.ts` `Beacon carries the client id with analytics consent: JSON key gaClientId`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/queue.test.ts` `Beacon carries the client id with analytics consent: JSON key gaClientId`
 
 #### Scenario: No consent means no client id
 
 - **WHEN** `_ga` is set but analytics consent is denied or the `agora_consent` cookie is absent
 - **THEN** every flushed beacon has an empty `gaClientId` and the `_ga` cookie is not read
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/queue.test.ts` `No consent means no client id: body never contains the id`, `team-frontend/src/lib/analytics/dispatcher.test.ts` `No consent means no client id: analytics denied`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/queue.test.ts` `No consent means no client id: body never contains the id`, `fe-platform/packages/analytics/src/dispatcher.test.ts` `No consent means no client id: analytics denied`
 
 #### Scenario: Malformed or missing _ga cookie
 
 - **WHEN** `_ga` is absent or does not match `GA1.<n>.<a>.<b>`
 - **THEN** `gaClientId` is empty and no exception reaches the caller
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dispatcher.test.ts` `Malformed or missing _ga cookie: %s -> empty, no throw`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/dispatcher.test.ts` `Malformed or missing _ga cookie: %s -> empty, no throw`
 
 #### Scenario: Batched events share the consent decision
 
 - **WHEN** consent flips from denied to granted between two queued events of one batch
 - **THEN** each beacon uses the consent state at its own enqueue time, so the earlier event keeps an empty `gaClientId`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/queue.test.ts` `Batched events share the consent decision: pre-consent beacon empty, later one carries id (one batch)`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/queue.test.ts` `Batched events share the consent decision: pre-consent beacon empty, later one carries id (one batch)`
 
 #### Scenario: gaClientId is bounded to 64 characters
 
 - **WHEN** the parsed client-id part exceeds 64 characters
 - **THEN** `gaClientId` is empty
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/dispatcher.test.ts` `gaClientId is bounded to 64 characters: exactly 64 kept, 65 dropped`
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/dispatcher.test.ts` `gaClientId is bounded to 64 characters: exactly 64 kept, 65 dropped`

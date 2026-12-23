@@ -45,7 +45,7 @@ code SHALL prefer aliases over primitives for colour.
 
 ### Requirement: A token lint rejects raw values in component code
 
-`scripts/check-tokens.mjs` SHALL scan `src/**/*.tsx` (excluding `src/generated/**`) and exit non-zero when
+`fe-checks tokens` SHALL scan `src/**/*.tsx` (excluding `src/generated/**`) and exit non-zero when
 it finds a raw hex colour, an `rgb(`/`hsl(` literal, an arbitrary Tailwind value (`<utility>-[...]`) or an
 inline `style` colour, printing `file:line` and the offending token for each. `npm run check` SHALL run it.
 An explicit allow-list comment `// tokens-allow: <reason>` on the same line SHALL exempt a single line.
@@ -54,7 +54,7 @@ An explicit allow-list comment `// tokens-allow: <reason>` on the same line SHAL
 
 - **WHEN** a developer adds `className="text-[9px]"` to any component and runs `npm run check`
 - **THEN** the check fails and names that file, line and `text-[9px]`
-- **VERIFIED BY**: `team-frontend/src/lib/check-tokens.test.ts` `exits non-zero and names file, line and token for a new arbitrary value`
+- **VERIFIED BY**: `fe-platform/packages/checks/src/tokens.test.mjs` `exits non-zero and names file, line and token for a new arbitrary value`
 
 #### Scenario: The current tree is clean
 
