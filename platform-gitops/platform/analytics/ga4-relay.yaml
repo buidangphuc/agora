@@ -41,6 +41,8 @@ spec:
     name: ga4-relay-env
     creationPolicy: Owner
   data:
+    - secretKey: LOG_KEY_FP_SECRET
+      remoteRef: { key: ga4-relay/config, property: LOG_KEY_FP_SECRET }
     - secretKey: GA4_API_SECRET
       remoteRef: { key: ga4-relay/config, property: GA4_API_SECRET }
     - secretKey: GA4_MEASUREMENT_ID

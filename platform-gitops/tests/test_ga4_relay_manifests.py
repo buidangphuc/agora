@@ -68,12 +68,12 @@ class Ga4RelayManifest(unittest.TestCase):
             for p in svc["spec"].get("ports", []):
                 self.fail("ga4-relay must not expose a Service port")
 
-    def test_scenario_secret_unset_externalsecret_declares_only_the_two_keys(self):
+    def test_scenario_secret_unset_externalsecret_declares_only_the_named_keys(self):
         es = kind(self.docs, "ExternalSecret")
         self.assertEqual(len(es), 1, "one ExternalSecret")
         spec = es[0]["spec"]
         keys = {d["secretKey"] for d in spec.get("data", [])}
-        self.assertEqual(keys, SECRET_KEYS)
+        self.assertEqual(keys, SECRET_KEYS | {"LOG_KEY_FP_SECRET"})
         self.assertNotIn("dataFrom", spec, "no wildcard extraction; keys are explicit")
 
     def test_every_key_the_pod_reads_from_the_secret_is_declared_by_the_externalsecret(self):
