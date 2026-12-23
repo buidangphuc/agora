@@ -172,7 +172,7 @@ func TestDeployFilesCarryKafkaSettings(t *testing.T) {
 			t.Errorf("topics.txt does not list %s", topic)
 		}
 	}
-	for _, topic := range []string{"referral.events", "referral.events.dlq", "referral.identity.dlq", "referral.order.dlq"} {
+	for _, topic := range []string{"referral.events", "referral.identity.dlq", "referral.order.dlq"} {
 		if !has(topic) {
 			t.Errorf("topics.txt does not list %s", topic)
 		}

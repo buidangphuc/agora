@@ -33,7 +33,6 @@ payment.events
 payment.events.dlq
 promotion.events
 referral.events
-referral.events.dlq
 referral.events.promotion.dlq
 referral.identity.dlq
 referral.order.dlq
