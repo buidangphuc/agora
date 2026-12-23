@@ -1,1 +1,0 @@
-ALTER TABLE order_sagas ADD COLUMN IF NOT EXISTS flash_holds TEXT[] NOT NULL DEFAULT '{}';

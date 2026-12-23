@@ -274,7 +274,7 @@ func codBenchRepo(tb testing.TB, withSales bool) (*store.PostgresOrderRepository
 		tb.Fatal(err)
 	}
 	tb.Cleanup(pool.Close)
-	if err := migrate.Up(tb.Context(), dsn, os.DirFS("../../migrations")); err != nil {
+	if err := migrate.Up(tb.Context(), dsn, os.DirFS(migrationsDir)); err != nil {
 		tb.Fatalf("migrate up: %v", err)
 	}
 	ob, err := outbox.NewStore(pool, outboxTable)

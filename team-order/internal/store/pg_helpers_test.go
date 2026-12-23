@@ -28,7 +28,7 @@ func newDatabase(t *testing.T) (string, *pgxpool.Pool) {
 func pgPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn, pool := newDatabase(t)
-	if err := migrate.Up(t.Context(), dsn, os.DirFS("../../migrations")); err != nil {
+	if err := migrate.Up(t.Context(), dsn, os.DirFS(migrationsDir)); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	return pool

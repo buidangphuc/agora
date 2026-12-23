@@ -246,10 +246,10 @@ The three RPCs `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlash
 
 ### Requirement: Holds are persisted in a migration-managed table
 
-Migration `0004_flash_sale_holds` SHALL create `flash_sale_holds` with `UNIQUE(reservation_id)`, an `expires_at` column set to creation time plus 15 minutes, a foreign key to `flash_sale_campaigns(id)`, and a down migration that drops it; the migration SHALL be idempotent (`IF NOT EXISTS`) and SHALL NOT alter existing rows. The migration files SHALL be embedded in the service binary under `internal/store/migrations` and applied only by the subcommand `server migrate up` (the service never migrates at boot). The service SHALL return a generic `INTERNAL` error when the store fails and SHALL NOT reserve in that case. Database tests SHALL run against a real Postgres and SHALL fail, not skip, when none is available under `make check`; a database test that reports SKIP SHALL fail the gate.
+The initial migration SHALL create `flash_sale_holds` with `UNIQUE(reservation_id)`, an `expires_at` column set to creation time plus 15 minutes, a foreign key to `flash_sale_campaigns(id)`, and its down migration SHALL drop it. The migration files SHALL be embedded in the service binary under `internal/store/migrations` and applied only by the subcommand `server migrate up` (the service never migrates at boot). The service SHALL return a generic `INTERNAL` error when the store fails and SHALL NOT reserve in that case. Database tests SHALL run against a real Postgres and SHALL fail, not skip, when none is available under `make check`; a database test that reports SKIP SHALL fail the gate.
 
 #### Scenario: Migration applies and rolls back
-- **WHEN** `0004` up, down and up are applied in order on a database that has migrations 0001-0003
+- **WHEN** the up, down and up migrations are applied in order on an empty database
 - **THEN** each step succeeds, the table exists after the first and third step, and does not exist after the second
 - **VERIFIED BY**: team-promotion `internal/store` `TestPostgresFlashHoldMigrationRoundTrip`
 

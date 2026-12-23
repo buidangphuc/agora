@@ -14,8 +14,6 @@ import (
 	"github.com/buidangphuc/team-promotion/internal/store"
 )
 
-const migration11 = "0011_plan_billing.up.sql"
-
 type planRow struct {
 	ID       string
 	Tier     int32
@@ -23,12 +21,9 @@ type planRow struct {
 	TermDays int32
 }
 
-func TestMigrationCorrectsPlanPrices_CatalogShowsCorrectedPrices(t *testing.T) {
-	pool := newPoolUpTo(t, 10)
+func TestSeededPlanPrices_CatalogRows(t *testing.T) {
+	pool := newTestPool(t)
 	ctx := t.Context()
-	if _, err := pool.Exec(ctx, migrationSQL(t, migration11)); err != nil {
-		t.Fatalf("apply %s: %v", migration11, err)
-	}
 	rows, err := pool.Query(ctx, `SELECT id, tier, price, term_days FROM subscription_plans ORDER BY tier`)
 	if err != nil {
 		t.Fatalf("read plans: %v", err)
@@ -48,7 +43,7 @@ func TestMigrationCorrectsPlanPrices_CatalogShowsCorrectedPrices(t *testing.T) {
 	}
 }
 
-func TestMigrationCorrectsPlanPrices_ListPlansServesCorrectedPrices(t *testing.T) {
+func TestSeededPlanPrices_ListPlans(t *testing.T) {
 	pool := newTestPool(t)
 	plans, err := store.NewPostgresSubscriptionRepository(pool).ListPlans(t.Context())
 	if err != nil {
@@ -121,50 +116,6 @@ func assertCheckViolation(t *testing.T, err error, what string) {
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) || pgErr.Code != "23514" {
 		t.Fatalf("%s: err = %v, want check_violation 23514", what, err)
-	}
-}
-
-func TestMigrationGrandfathersActiveSubscriptions_ActivePaidRowGetsOneTerm(t *testing.T) {
-	pool := newPoolUpTo(t, 10)
-	ctx := t.Context()
-	if _, err := pool.Exec(ctx, `INSERT INTO seller_subscriptions (id, seller_id, plan_id, status) VALUES
-		('sub-pro', 'seller-pro', 'plan_pro', 'active'),
-		('sub-old', 'seller-old', 'plan_pro', 'expired')`); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	var before time.Time
-	if err := pool.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&before); err != nil {
-		t.Fatalf("clock: %v", err)
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, migration11)); err != nil {
-		t.Fatalf("apply %s: %v", migration11, err)
-	}
-	var after time.Time
-	if err := pool.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&after); err != nil {
-		t.Fatalf("clock: %v", err)
-	}
-
-	var end time.Time
-	var autoRenew bool
-	var planID, status string
-	if err := pool.QueryRow(ctx, `SELECT current_period_end, auto_renew, plan_id, status FROM seller_subscriptions WHERE id = 'sub-pro'`).
-		Scan(&end, &autoRenew, &planID, &status); err != nil {
-		t.Fatalf("read grandfathered row: %v", err)
-	}
-	lo, hi := before.Add(30*24*time.Hour), after.Add(30*24*time.Hour)
-	if end.Before(lo) || end.After(hi) {
-		t.Fatalf("current_period_end = %v, want within [%v, %v] (30 days after migration)", end, lo, hi)
-	}
-	if !autoRenew || planID != "plan_pro" || status != "active" {
-		t.Fatalf("row = auto_renew %v plan %s status %s, want true plan_pro active", autoRenew, planID, status)
-	}
-
-	var oldEnd *time.Time
-	if err := pool.QueryRow(ctx, `SELECT current_period_end FROM seller_subscriptions WHERE id = 'sub-old'`).Scan(&oldEnd); err != nil {
-		t.Fatalf("read inactive row: %v", err)
-	}
-	if oldEnd != nil {
-		t.Fatalf("expired row got current_period_end %v, want untouched (NULL)", *oldEnd)
 	}
 }
 
@@ -401,28 +352,14 @@ func TestSubscriptionAttempt_StoredResumedAndCleared(t *testing.T) {
 	}
 }
 
-func TestMigrationChargeAttemptRoundTrip(t *testing.T) {
-	pool := newPoolUpTo(t, 13)
-	up := migrationSQL(t, "0014_subscription_charge_attempt.up.sql")
-	down := migrationSQL(t, "0014_subscription_charge_attempt.down.sql")
-	columns := func() int {
-		t.Helper()
-		var n int
-		if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM information_schema.columns
-			WHERE table_schema = current_schema() AND table_name = 'seller_subscriptions' AND column_name LIKE 'attempt\_%'`).Scan(&n); err != nil {
-			t.Fatalf("count columns: %v", err)
-		}
-		return n
+func TestNewSubscriptionHasNoOpenAttempt(t *testing.T) {
+	pool := newTestPool(t)
+	if _, err := pool.Exec(t.Context(), `INSERT INTO seller_subscriptions (id, seller_id, plan_id) VALUES ('s1', 'seller-1', 'plan_free')`); err != nil {
+		t.Fatalf("insert subscription: %v", err)
 	}
-	for _, step := range []struct {
-		sql  string
-		want int
-	}{{up, 3}, {up, 3}, {down, 0}, {down, 0}, {up, 3}} {
-		if _, err := pool.Exec(t.Context(), step.sql); err != nil {
-			t.Fatalf("apply %q: %v", step.sql, err)
-		}
-		if got := columns(); got != step.want {
-			t.Fatalf("attempt columns = %d, want %d", got, step.want)
-		}
+	var n int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM seller_subscriptions
+		WHERE attempt_plan_id IS NULL AND attempt_period_seq IS NULL AND attempt_amount IS NULL`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("subscriptions without an open attempt = %d err=%v, want 1", n, err)
 	}
 }

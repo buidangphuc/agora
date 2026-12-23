@@ -50,7 +50,7 @@ func newRig(t *testing.T) *rig {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(t.Context(), dsn, os.DirFS("../../migrations")); err != nil {
+	if err := migrate.Up(t.Context(), dsn, os.DirFS("../store/migrations")); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	ob, err := outbox.NewStore(pool, outboxTable)

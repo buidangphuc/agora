@@ -56,7 +56,7 @@ team-promotion SHALL load its settings with `config.Load` from go-sdk. `ENV`, `G
 
 ### Requirement: Boot fails fast without a database and migrations run only through migrate up
 
-`app.Run` SHALL open Postgres with `postgres.Open` and SHALL return an error, opening no listener, when the database is unreachable. `app.Run` SHALL NOT apply migrations. The service binary SHALL provide the subcommand `server migrate up`, which SHALL apply the embedded migrations `0001` to `0005` with the SDK `migrate.Up` and exit; it SHALL be idempotent, and a migration error, including a dirty version, SHALL make it return an error and exit non-zero. Any other subcommand SHALL be refused and start nothing. The production binary SHALL contain no in-memory repository: the fakes in `internal/store/storefake` SHALL be imported only by test files.
+`app.Run` SHALL open Postgres with `postgres.Open` and SHALL return an error, opening no listener, when the database is unreachable. `app.Run` SHALL NOT apply migrations. The service binary SHALL provide the subcommand `server migrate up`, which SHALL apply the embedded migrations with the SDK `migrate.Up` and exit; it SHALL be idempotent, and a migration error, including a dirty version, SHALL make it return an error and exit non-zero. Any other subcommand SHALL be refused and start nothing. The production binary SHALL contain no in-memory repository: the fakes in `internal/store/storefake` SHALL be imported only by test files.
 
 #### Scenario: Unreachable database fails boot
 - **WHEN** `app.Run` starts with a `DATABASE_URL` that points to a closed port
@@ -70,17 +70,12 @@ team-promotion SHALL load its settings with `config.Load` from go-sdk. `ENV`, `G
 
 #### Scenario: migrate up applies migrations to an empty database
 - **WHEN** `migrate up` runs against an empty database
-- **THEN** the tables `vouchers`, `voucher_reservations`, `flash_sale_campaigns`, `flash_sale_holds` and `promotion_outbox` exist and `schema_migrations` is at version 5 and not dirty
+- **THEN** the tables `vouchers`, `voucher_reservations`, `flash_sale_campaigns`, `flash_sale_holds` and `promotion_outbox` exist and `schema_migrations` is at the last embedded version and not dirty
 - **VERIFIED BY**: team-promotion `internal/app` `TestMigrateUpMigratesEmptyDatabase`
-
-#### Scenario: migrate up continues from version 4
-- **WHEN** `migrate up` runs against a database that `0001` to `0004` already migrated under `schema_migrations` version 4
-- **THEN** only `0005` is applied, existing voucher and campaign rows are unchanged, and the version is 5
-- **VERIFIED BY**: team-promotion `internal/store` `TestMigrateFromVersion4AppliesOutboxOnly`
 
 #### Scenario: migrate up twice is a no-op
 - **WHEN** `migrate up` runs twice in a row against an empty database
-- **THEN** both runs return no error and the version stays 5
+- **THEN** both runs return no error and the version stays the same
 - **VERIFIED BY**: team-promotion `internal/app` `TestMigrateUpTwiceIsNoop`
 
 #### Scenario: A dirty migration state fails migrate up
@@ -94,8 +89,8 @@ team-promotion SHALL load its settings with `config.Load` from go-sdk. `ENV`, `G
 - **VERIFIED BY**: team-promotion `internal/app` `TestExecuteRejectsUnknownSubcommand`
 
 #### Scenario: The outbox migration equals the SDK schema
-- **WHEN** the file `0005_outbox.up.sql` is compared with `outbox.SchemaSQL("promotion_outbox")`
-- **THEN** the two texts are identical
+- **WHEN** the `promotion_outbox` table of a migrated database is compared with the one `outbox.SchemaSQL("promotion_outbox")` creates
+- **THEN** the columns, defaults and indexes are identical
 - **VERIFIED BY**: team-promotion `internal/store` `TestOutboxMigrationMatchesSDKSchema`
 
 #### Scenario: Production code has no in-memory backend

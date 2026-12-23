@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"errors"
-	"io/fs"
 	"sync"
 	"testing"
 	"time"
@@ -323,57 +322,6 @@ func TestPostgresVoucherConcurrentDeactivateAndUpdateStayConsistent_V16f(t *test
 		case updErr != nil && !errors.Is(updErr, store.ErrVoucherInactive):
 			t.Fatalf("%s: unexpected update error %v", code, updErr)
 		}
-	}
-}
-
-func voucherActiveMigration(t *testing.T, suffix string) string {
-	t.Helper()
-	matches, err := fs.Glob(store.Migrations, "migrations/0006_*."+suffix+".sql")
-	if err != nil || len(matches) != 1 {
-		t.Fatalf("0006 %s migration matches=%v err=%v, want exactly one", suffix, matches, err)
-	}
-	body, err := fs.ReadFile(store.Migrations, matches[0])
-	if err != nil {
-		t.Fatalf("read %s: %v", matches[0], err)
-	}
-	return string(body)
-}
-
-func TestVoucherActiveMigrationDefaultsExistingRowsToActive_V1(t *testing.T) {
-	pool := newPoolUpTo(t, 5)
-	ctx := t.Context()
-	if _, err := pool.Exec(ctx, `INSERT INTO vouchers (id, code, scope, quota, used) VALUES ('v-pre', 'PRE10', 2, 5, 1)`); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	if _, err := pool.Exec(ctx, voucherActiveMigration(t, "up")); err != nil {
-		t.Fatalf("apply 0006 up: %v", err)
-	}
-	var active bool
-	var deactivatedAt *time.Time
-	if err := pool.QueryRow(ctx, `SELECT active, deactivated_at FROM vouchers WHERE id = 'v-pre'`).Scan(&active, &deactivatedAt); err != nil {
-		t.Fatalf("read migrated row: %v", err)
-	}
-	if !active || deactivatedAt != nil {
-		t.Fatalf("migrated row active=%v deactivated_at=%v, want true and NULL", active, deactivatedAt)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO vouchers (id, code) VALUES ('v-new', 'NEW10')`); err != nil {
-		t.Fatalf("insert without active: %v", err)
-	}
-	if err := pool.QueryRow(ctx, `SELECT active FROM vouchers WHERE id = 'v-new'`).Scan(&active); err != nil || !active {
-		t.Fatalf("default active=%v err=%v, want true", active, err)
-	}
-
-	if _, err := pool.Exec(ctx, voucherActiveMigration(t, "down")); err != nil {
-		t.Fatalf("apply 0006 down: %v", err)
-	}
-	var cols int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
-		WHERE table_schema = current_schema() AND table_name = 'vouchers' AND column_name IN ('active', 'deactivated_at')`).Scan(&cols); err != nil || cols != 0 {
-		t.Fatalf("columns after down = %d err=%v, want 0", cols, err)
-	}
-	var code string
-	if err := pool.QueryRow(ctx, `SELECT code FROM vouchers WHERE id = 'v-pre'`).Scan(&code); err != nil || code != "PRE10" {
-		t.Fatalf("voucher after down = %q err=%v, want kept", code, err)
 	}
 }
 

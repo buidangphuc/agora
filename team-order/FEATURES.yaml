@@ -4354,32 +4354,6 @@ features:
         - "team-order/internal/order/confirm_receipt_test.go::TestConfirmReceipt_CompletedOrderCannotBeReopenedOrCancelled"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.receipt-migration-backfills-deadlines-without-completing-anything
-    title: "Order receipt: Migration backfills deadlines without completing anything"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change order-receipt-completion."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Order receipt: Migration backfills deadlines without completing anything"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order `internal/store` `TestMigrationBackfillsLifecycleDeadlines`. Not producible end to end through the gateway (unit level)."
-
-  - id: order.receipt-the-down-migration-restores-the-old-schema
-    title: "Order receipt: The down migration restores the old schema"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change order-receipt-completion."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Order receipt: The down migration restores the old schema"
-    tags: [buyer, order, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order `internal/store` `TestMigrationDownDropsLifecycleColumns`. Not producible end to end through the gateway (unit level)."
-
   - id: order.address-eta-ho-chi-minh-is-delivered-in-2-days
     title: "Address and ETA: Hồ Chí Minh is delivered in 2 days"
     persona: buyer
@@ -6437,18 +6411,18 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/events` `TestRelayerKeepsPerOrderSequence`. Not producible end to end through the gateway (unit level)."
-  - id: order.gosdk-the-upgrade-requeues-rows-parked-as-failed
-    title: "The upgrade requeues rows parked as failed"
+  - id: order.gosdk-the-outbox-table-has-the-sdk-indexes-and-sequence
+    title: "The outbox table has the SDK indexes and sequence"
     persona: admin
     priority: P2
-    summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
+    summary: "Unit-verified scenario of capability order-service-runtime."
     entry_route: /
     services: [team-order]
     acceptance:
-      - "The upgrade requeues rows parked as failed"
+      - "The outbox table has the SDK indexes and sequence"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-order `internal/store` `TestOutboxUpgradeRequeuesFailedRows`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-order `internal/store` `TestOutboxTableHasSDKIndexesAndSequence`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-the-event-envelope-contract-is-unchanged
     title: "The event envelope contract is unchanged"
     persona: admin
@@ -6725,18 +6699,18 @@ features:
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY team-order `internal/app` `TestShutdownStopsServerBeforeDependents`. Not producible end to end through the gateway (unit level)."
-  - id: order.gosdk-the-key-swap-keeps-existing-rows
-    title: "The key swap keeps existing rows"
+  - id: order.gosdk-the-key-covers-the-consumer-and-the-event-id
+    title: "The key covers the consumer and the event id"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
     entry_route: /
     services: [team-order]
     acceptance:
-      - "The key swap keeps existing rows"
+      - "The key covers the consumer and the event id"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-order `internal/store` `TestProcessedEventsPKMigrationKeepsRows`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-order `internal/store` `TestProcessedEventsPrimaryKey`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-all-migrations-apply-and-reverse
     title: "All migrations apply and reverse"
     persona: admin
@@ -7339,19 +7313,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-order internal/store TestListingSales_PaidRollbackLeavesNoRows. Not producible black box: needs a seeded database, the migration body or a transaction fault."
 
-  - id: order.ols-backfill-events-use-a-stable-id-and-the-commit-time
-    title: "Backfill events use a stable id and the commit time"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Backfill events use a stable id and the commit time"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_BackfillEventIDIsStableAndUsesCommitTime. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
   - id: order.ols-a-redelivered-relay-does-not-change-the-meaning
     title: "A redelivered relay does not change the meaning"
     persona: buyer
@@ -7364,97 +7325,6 @@ features:
     tags: [order, discovery-seo, unit]
     status: not-testable
     notes: "VERIFIED BY team-order internal/events TestListingSalesChanged_RelayedTwiceKeepsValueAndID. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.ols-existing-paid-orders-are-counted
-    title: "Existing paid orders are counted"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Existing paid orders are counted"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_ExistingPaidOrdersAreCounted. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.ols-orders-paid-before-paid-at-was-recorded-are-counted
-    title: "Orders paid before paid_at was recorded are counted"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Orders paid before paid_at was recorded are counted"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_OrdersPaidBeforePaidAtAreCounted. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.ols-cancelled-and-refunded-orders-are-excluded
-    title: "Cancelled and refunded orders are excluded"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Cancelled and refunded orders are excluded"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_CancelledAndRefundedOrdersAreExcluded. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.ols-one-event-per-listing
-    title: "One event per listing"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "One event per listing"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_OneEventPerListing. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.ols-running-the-migration-body-twice-does-not-duplicate
-    title: "Running the migration body twice does not duplicate"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Running the migration body twice does not duplicate"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_BackfillTwiceDoesNotDuplicate. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.ols-an-empty-database-migrates-cleanly
-    title: "An empty database migrates cleanly"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "An empty database migrates cleanly"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_EmptyDatabase. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.ols-a-backfilled-order-cancelled-later-is-subtracted-once
-    title: "A backfilled order cancelled later is subtracted once"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-listing-sales (initiative discovery-seo)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "A backfilled order cancelled later is subtracted once"
-    tags: [order, discovery-seo, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0023_BackfilledOrderCancelledLaterIsSubtractedOnce. Not producible black box: needs a seeded database, the migration body or a transaction fault."
 
   - id: order.cod-a-cod-order-completed-by-the-buyer-is-counted
     title: "A COD order completed by the buyer is counted"
@@ -7633,58 +7503,6 @@ features:
     tags: [order, discovery-followups, unit]
     status: not-testable
     notes: "VERIFIED BY team-order internal/rpc TestNoRPCAcceptsSoldCount. Proto field check; the existing e2e probe order.ols-a-client-cannot-set-the-sold-count covers the black-box side."
-
-  - id: order.cod-historical-cod-completed-orders-are-counted-once
-    title: "Historical COD completed orders are counted once"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-cod-sales-count (initiative discovery-followups)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Historical COD completed orders are counted once"
-    tags: [order, discovery-followups, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0024_HistoricalCodCompletedOrdersAreCountedOnce. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.cod-the-cod-backfill-ignores-orders-already-in-the-ledger-and-non-cod-orders
-    title: "The COD backfill ignores orders already in the ledger and non-COD orders"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-cod-sales-count (initiative discovery-followups)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "The COD backfill ignores orders already in the ledger and non-COD orders"
-    tags: [order, discovery-followups, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0024_IgnoresLedgerAndNonCodOrders. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.cod-running-the-cod-backfill-twice-does-not-duplicate
-    title: "Running the COD backfill twice does not duplicate"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-cod-sales-count (initiative discovery-followups)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "Running the COD backfill twice does not duplicate"
-    tags: [order, discovery-followups, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0024_BackfillTwiceDoesNotDuplicate. Not producible black box: needs a seeded database, the migration body or a transaction fault."
-
-  - id: order.cod-the-cod-backfill-on-a-database-with-no-cod-orders-succeeds
-    title: "The COD backfill on a database with no COD orders succeeds"
-    persona: buyer
-    priority: P1
-    summary: "Unit-verified scenario of change order-cod-sales-count (initiative discovery-followups)."
-    entry_route: /
-    services: [team-order]
-    acceptance:
-      - "The COD backfill on a database with no COD orders succeeds"
-    tags: [order, discovery-followups, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-order migrations TestMigration0024_NoCodOrders. Not producible black box: needs a seeded database, the migration body or a transaction fault."
 
   - id: order.opb-shop-voucher-only
     title: "Shop voucher only"
@@ -7997,18 +7815,18 @@ features:
         - "team-order/internal/rpc/seller_orders_list_test.go::TestSellerOrdersHandler_UnauthenticatedCallerIsDenied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.slp-migration-applies-and-reverts
-    title: "Migration applies and reverts"
+  - id: order.slp-the-seller-list-index-exists
+    title: "The seller list index exists"
     persona: seller
     priority: P1
     summary: "Unit-verified scenario of change order-seller-list-paging (initiative seller-centre)."
     entry_route: /
     services: [team-order]
     acceptance:
-      - "Migration applies and reverts"
+      - "The seller list index exists"
     tags: [order, seller-centre, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-order/migrations/migration_test.go` `TestMigration0026_AppliesAndReverts`. Not producible black box: needs a database migrated up and down."
+    notes: "VERIFIED BY `team-order/internal/store/migration_test.go` `TestSellerListIndexExists`. Not producible black box: needs a direct database assertion."
 
   - id: order.slp-one-status-tab
     title: "One status tab"
@@ -8876,18 +8694,18 @@ features:
         - "team-order/internal/order/preview_test.go::TestPreviewCheckoutSelectsItemIDs_MultishopCheckout"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: order.obc-re-running-the-migration-changes-nothing
-    title: "Re-running the migration changes nothing"
+  - id: order.obc-rows-written-without-bundle-data-are-plain-lines
+    title: "Rows written without bundle data are plain lines"
     persona: buyer
     priority: P1
     summary: "Unit-verified scenario of change order-bundle-checkout (initiative seller-centre)."
     entry_route: /
     services: [team-order]
     acceptance:
-      - "Re-running the migration changes nothing"
+      - "Rows written without bundle data are plain lines"
     tags: [order, seller-centre, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-order/migrations/migration_0025_test.go` `TestBundleLinesMigrationIdempotent`. Not producible black box: needs a seeded database and the migration body."
+    notes: "VERIFIED BY `team-order/internal/store/migration_test.go` `TestBundleLinesDefaultToPlain`. Not producible black box: needs a direct database assertion."
 
   - id: order.obl-1-open-orders-and-returns-are-counted
     title: "OBL-1 Open orders and returns are counted"
@@ -10330,11 +10148,11 @@ features:
     entry_route: /
     services: [team-order]
     acceptance:
-      - "When migration 0032 runs on a database with one shipment"
-      - "Then shipments without a tracking code can be stored, a second shipment with an existing code is rejected, and no shipment was added for a shipped order"
+      - "When shipments with and without a tracking code are stored for an order"
+      - "Then several shipments without a tracking code are accepted and a second shipment with an existing code is rejected"
     tags: [order, unit]
     status: not-testable
-    notes: "VERIFIED BY team-order `migrations` `TestShipmentTrackingCodeOptionalMigrationUpAndDown`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+    notes: "VERIFIED BY team-order `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
 
   - id: order-service-runtime.refusal-reasons-a-refused-checkout-names-its-cause
     title: "Refusal reasons: a refused checkout names its cause"

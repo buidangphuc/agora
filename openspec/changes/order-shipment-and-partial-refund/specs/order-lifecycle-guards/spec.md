@@ -139,6 +139,6 @@ duplicate SHALL fail with `ALREADY_EXISTS` from both RPCs and leave the order un
 - **VERIFIED BY**: team-order `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`
 
 #### Scenario: Fulfilment: The tracking code is optional in the database
-- **WHEN** migration 0032 runs on a database with one shipment
-- **THEN** shipments without a tracking code can be stored, a second shipment with an existing code is rejected, and no shipment was added for a shipped order
-- **VERIFIED BY**: team-order `migrations` `TestShipmentTrackingCodeOptionalMigrationUpAndDown`
+- **WHEN** shipments with and without a tracking code are stored for an order
+- **THEN** several shipments without a tracking code are accepted and a second shipment with an existing code is rejected
+- **VERIFIED BY**: team-order `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`

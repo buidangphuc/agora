@@ -11,7 +11,7 @@ When `ListSellerOrdersRequest.page` is set, `OrderService.ListSellerOrders` SHAL
 own orders ordered by `created_at` descending then id descending, and `page.next_cursor` SHALL be non-empty exactly when more
 orders follow. `page_size` 0 SHALL mean 20, values above 100 SHALL be clamped to 100, and a negative value SHALL fail with
 INVALID_ARGUMENT. A `cursor` that cannot be decoded SHALL fail with INVALID_ARGUMENT. `page.total` SHALL be the number of the
-seller's orders matching `statuses`/`status_filter` and `query`. The seller SHALL come from the principal. Index `orders (seller_id, status, created_at DESC, id DESC)` SHALL exist (migration `0026`, with a down migration that drops it).
+seller's orders matching `statuses`/`status_filter` and `query`. The seller SHALL come from the principal. Index `orders (seller_id, status, created_at DESC, id DESC)` SHALL exist.
 
 #### Scenario: Pages cover the seller's orders exactly once
 
@@ -65,11 +65,11 @@ seller's orders matching `statuses`/`status_filter` and `query`. The seller SHAL
 - **WHEN** a seller owning 5,000 orders calls `ListSellerOrders` 50 times with `statuses = [PAID]`, `page_size = 20`
 - **THEN** the 95th percentile of the call durations is at most 150 ms
 
-#### Scenario: Migration applies and reverts
+#### Scenario: The seller list index exists
 
-- **WHEN** migrations run up to 0026 and down one step on a database holding orders
-- **THEN** the index exists after up, is absent after down, and no order row changes
-- **VERIFIED BY**: `team-order/migrations/migration_test.go` `TestMigration0026_AppliesAndReverts`
+- **WHEN** the migrations run on an empty database
+- **THEN** `orders` has an index on `(seller_id, status, created_at DESC, id DESC)`
+- **VERIFIED BY**: `team-order/internal/store/migration_test.go` `TestSellerListIndexExists`
 
 ### Requirement: ListSellerOrders filters by status
 

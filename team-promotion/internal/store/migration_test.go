@@ -1,234 +1,203 @@
 package store_test
 
 import (
-	"context"
 	"errors"
 	"io/fs"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 	"github.com/buidangphuc/team-promotion/internal/store"
 )
 
+func schemaObjects(t *testing.T, pool *pgxpool.Pool, table string) []string {
+	t.Helper()
+	rows, err := pool.Query(t.Context(), `
+		SELECT 'column ' || attnum || ' ' || attname || ' ' || format_type(atttypid, atttypmod) || ' notnull=' || attnotnull || ' default=' || COALESCE(pg_get_expr(d.adbin, d.adrelid), '')
+		FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+		WHERE a.attrelid = to_regclass($1::text) AND a.attnum > 0 AND NOT a.attisdropped
+		UNION ALL
+		SELECT 'index ' || replace(indexdef, schemaname || '.', '') FROM pg_indexes WHERE schemaname = current_schema() AND tablename = $1::text
+		ORDER BY 1`, table)
+	if err != nil {
+		t.Fatalf("inspect %s: %v", table, err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatalf("read schema of %s: %v", table, err)
+	}
+	return out
+}
+
+func columnsOf(t *testing.T, pool *pgxpool.Pool, table string) []string {
+	t.Helper()
+	rows, err := pool.Query(t.Context(), `SELECT column_name::text FROM information_schema.columns
+		WHERE table_schema = current_schema() AND table_name = $1 ORDER BY 1`, table)
+	if err != nil {
+		t.Fatalf("inspect %s: %v", table, err)
+	}
+	out, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatalf("read columns of %s: %v", table, err)
+	}
+	return out
+}
+
 func TestOutboxMigrationMatchesSDKSchema(t *testing.T) {
-	want, err := outbox.SchemaSQL(outboxTable)
+	sql, err := outbox.SchemaSQL(outboxTable)
 	if err != nil {
 		t.Fatalf("SchemaSQL: %v", err)
 	}
-	if got := migrationSQL(t, "0005_outbox.up.sql"); got != want {
-		t.Fatalf("0005_outbox.up.sql differs from outbox.SchemaSQL(%q):\n--- got\n%s\n--- want\n%s", outboxTable, got, want)
+	sdk := openPool(t, schemaDSN(t))
+	if _, err := sdk.Exec(t.Context(), sql); err != nil {
+		t.Fatalf("apply SchemaSQL: %v", err)
+	}
+	want := schemaObjects(t, sdk, outboxTable)
+	got := schemaObjects(t, newTestPool(t), outboxTable)
+	if len(want) == 0 || !slices.Equal(got, want) {
+		t.Fatalf("%s differs from outbox.SchemaSQL:\n--- got\n%s\n--- want\n%s", outboxTable, strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
-func TestMigrateFromVersion4AppliesOutboxOnly(t *testing.T) {
+// Scenario: Migration applies and rolls back.
+func TestPostgresFlashHoldMigrationRoundTrip(t *testing.T) {
 	dsn := schemaDSN(t)
 	pool := openPool(t, dsn)
-	ctx := t.Context()
-
-	for _, name := range []string{
-		"0001_promotion.up.sql", "0002_subscriptions.up.sql", "0003_sponsored.up.sql", "0004_flash_sale_holds.up.sql",
-	} {
-		if _, err := pool.Exec(ctx, migrationSQL(t, name)); err != nil {
+	files := migrationsFS(t)
+	ups, err := fs.Glob(files, "*.up.sql")
+	if err != nil || len(ups) == 0 {
+		t.Fatalf("up migrations = %v err=%v, want at least one", ups, err)
+	}
+	apply := func(name string) {
+		t.Helper()
+		body, err := fs.ReadFile(files, name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if _, err := pool.Exec(t.Context(), string(body)); err != nil {
 			t.Fatalf("apply %s: %v", name, err)
 		}
 	}
-	if _, err := pool.Exec(ctx, `CREATE TABLE schema_migrations (version bigint NOT NULL PRIMARY KEY, dirty boolean NOT NULL);
-		INSERT INTO schema_migrations (version, dirty) VALUES (4, false)`); err != nil {
-		t.Fatalf("mark version 4: %v", err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO vouchers (id, code, scope, quota, used) VALUES ('v-old', 'OLD10', 2, 5, 1);
-		INSERT INTO flash_sale_campaigns (id, listing_id, sale_price, stock_cap, stock_sold) VALUES ('c-old', 'l-old', 99, 10, 4)`); err != nil {
-		t.Fatalf("seed rows: %v", err)
-	}
-
-	if err := migrate.Up(ctx, dsn, migrationsFS(t)); err != nil {
-		t.Fatalf("migrate up from version 4: %v", err)
+	relations := func() int {
+		t.Helper()
+		var n int
+		if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_class
+			WHERE relnamespace = current_schema()::regnamespace AND relname NOT LIKE 'schema_migrations%'`).Scan(&n); err != nil {
+			t.Fatalf("count relations: %v", err)
+		}
+		return n
 	}
 
-	var version int64
-	var dirty bool
-	if err := pool.QueryRow(ctx, `SELECT version, dirty FROM schema_migrations`).Scan(&version, &dirty); err != nil {
-		t.Fatalf("read schema_migrations: %v", err)
-	}
-	if version != 14 || dirty {
-		t.Fatalf("schema_migrations = version %d dirty %v, want 14 false", version, dirty)
-	}
-	var exists bool
-	if err := pool.QueryRow(ctx, `SELECT to_regclass('`+outboxTable+`') IS NOT NULL`).Scan(&exists); err != nil || !exists {
-		t.Fatalf("%s exists=%v err=%v, want true", outboxTable, exists, err)
-	}
-	var code string
-	var used int64
-	if err := pool.QueryRow(ctx, `SELECT code, used FROM vouchers WHERE id = 'v-old'`).Scan(&code, &used); err != nil || code != "OLD10" || used != 1 {
-		t.Fatalf("voucher after migrate = %q used %d err=%v, want unchanged", code, used, err)
-	}
-	var sold int64
-	if err := pool.QueryRow(ctx, `SELECT stock_sold FROM flash_sale_campaigns WHERE id = 'c-old'`).Scan(&sold); err != nil || sold != 4 {
-		t.Fatalf("campaign stock_sold = %d err=%v, want 4", sold, err)
-	}
-	if n := outboxCount(t, pool); n != 0 {
-		t.Fatalf("outbox rows after migrate = %d, want 0", n)
-	}
-
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0005_outbox.down.sql")); err != nil {
-		t.Fatalf("apply 0005 down: %v", err)
-	}
-	if err := pool.QueryRow(ctx, `SELECT to_regclass('`+outboxTable+`') IS NOT NULL`).Scan(&exists); err != nil || exists {
-		t.Fatalf("%s exists=%v err=%v after down, want false", outboxTable, exists, err)
-	}
-}
-
-func TestMigration0007CampaignCancelAndIdempotency_CancelledAtColumn(t *testing.T) {
-	dsn := schemaDSN(t)
-	pool := openPool(t, dsn)
-	ctx := t.Context()
-	ups, err := fs.Glob(store.Migrations, "migrations/0007_*.up.sql")
-	if err != nil || len(ups) != 1 {
-		t.Fatalf("0007 up migration = %v err=%v, want exactly one", ups, err)
-	}
-	downs, err := fs.Glob(store.Migrations, "migrations/0007_*.down.sql")
-	if err != nil || len(downs) != 1 {
-		t.Fatalf("0007 down migration = %v err=%v, want exactly one", downs, err)
-	}
-	if err := migrate.Up(ctx, dsn, migrationsFS(t)); err != nil {
+	if err := migrate.Up(t.Context(), dsn, files); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
-	hasColumn := func() bool {
-		var ok bool
-		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM information_schema.columns
-			WHERE table_schema = current_schema() AND table_name = 'flash_sale_campaigns' AND column_name = 'cancelled_at')`).Scan(&ok); err != nil {
-			t.Fatalf("inspect columns: %v", err)
-		}
-		return ok
+	created := relations()
+	if created == 0 || len(columnsOf(t, pool, "flash_sale_holds")) == 0 {
+		t.Fatalf("relations after up = %d, want the tables of the service with flash_sale_holds", created)
 	}
-	if !hasColumn() {
-		t.Fatal("flash_sale_campaigns.cancelled_at missing after migrate up")
+	for i := len(ups) - 1; i >= 0; i-- {
+		apply(strings.TrimSuffix(ups[i], ".up.sql") + ".down.sql")
 	}
-	var nulls int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM flash_sale_campaigns WHERE cancelled_at IS NOT NULL`).Scan(&nulls); err != nil || nulls != 0 {
-		t.Fatalf("cancelled rows on fresh table = %d err=%v", nulls, err)
+	if n := relations(); n != 0 {
+		t.Fatalf("relations after every down migration = %d, want 0", n)
 	}
-	body, err := fs.ReadFile(store.Migrations, downs[0])
-	if err != nil {
-		t.Fatalf("read down: %v", err)
+	for _, up := range ups {
+		apply(up)
 	}
-	if _, err := pool.Exec(ctx, string(body)); err != nil {
-		t.Fatalf("apply 0007 down: %v", err)
-	}
-	if hasColumn() {
-		t.Fatal("cancelled_at still present after 0007 down")
+	if n := relations(); n != created {
+		t.Fatalf("relations after up again = %d, want %d", n, created)
 	}
 }
 
-func columnExists(t *testing.T, pool interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}, table, column string,
-) bool {
-	t.Helper()
-	var ok bool
-	if err := pool.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM information_schema.columns
-		WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2)`, table, column).Scan(&ok); err != nil {
-		t.Fatalf("inspect %s.%s: %v", table, column, err)
+func TestNewVoucherDefaults(t *testing.T) {
+	pool := newTestPool(t)
+	if _, err := pool.Exec(t.Context(), `INSERT INTO vouchers (id, code) VALUES ('v1', 'NEW10')`); err != nil {
+		t.Fatalf("insert voucher: %v", err)
 	}
-	return ok
+	var owner string
+	var kind, perUser int32
+	var newUserOnly, active bool
+	var deactivatedAt *time.Time
+	if err := pool.QueryRow(t.Context(), `SELECT owner_user_id, kind, per_user_limit, new_user_only, active, deactivated_at FROM vouchers WHERE id = 'v1'`).
+		Scan(&owner, &kind, &perUser, &newUserOnly, &active, &deactivatedAt); err != nil {
+		t.Fatalf("read voucher: %v", err)
+	}
+	if owner != "" || kind != 1 || perUser != 0 || newUserOnly {
+		t.Errorf("voucher = owner %q kind %d per_user_limit %d new_user_only %v, want '' 1 0 false", owner, kind, perUser, newUserOnly)
+	}
+	if !active || deactivatedAt != nil {
+		t.Errorf("voucher active=%v deactivated_at=%v, want true and NULL", active, deactivatedAt)
+	}
 }
 
-func tableExistsIn(t *testing.T, pool interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}, table string,
-) bool {
-	t.Helper()
-	var ok bool
-	if err := pool.QueryRow(t.Context(), `SELECT EXISTS (SELECT 1 FROM information_schema.tables
-		WHERE table_schema = current_schema() AND table_name = $1)`, table).Scan(&ok); err != nil {
-		t.Fatalf("inspect table %s: %v", table, err)
+func TestNewUserVoucherStateKeepsNoReferralCode(t *testing.T) {
+	want := []string{"has_code", "issued_at", "registered", "registered_at", "updated_at", "user_id", "verdict"}
+	if got := columnsOf(t, newTestPool(t), "new_user_voucher_state"); !slices.Equal(got, want) {
+		t.Fatalf("new_user_voucher_state columns = %v, want %v: only has_code, never the referral code", got, want)
 	}
-	return ok
 }
 
-func TestMigration0008UpDown(t *testing.T) {
-	pool := newPoolUpTo(t, 7)
-	ctx := t.Context()
-	if _, err := pool.Exec(ctx, `INSERT INTO vouchers (id, code, scope, discount_type, discount_value, quota, used)
-		VALUES ('v-old', 'OLD10', 2, 2, 1000, 5, 1), ('v-old2', 'OLD20', 1, 1, 20, 0, 0)`); err != nil {
-		t.Fatalf("seed vouchers: %v", err)
+func TestNewReservationIsUnbound(t *testing.T) {
+	pool := newTestPool(t)
+	if _, err := pool.Exec(t.Context(), `INSERT INTO vouchers (id, code) VALUES ('v1', 'NEW10');
+		INSERT INTO voucher_reservations (id, reservation_id, voucher_id, buyer_id, expires_at) VALUES ('r1', 'res-1', 'v1', 'b1', now())`); err != nil {
+		t.Fatalf("insert reservation: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO voucher_reservations (id, reservation_id, voucher_id, buyer_id, discount_amount, status, created_at, updated_at) VALUES
-		('r1', 'res-reserved', 'v-old', 'b1', 100, 'reserved',  '2026-01-01 10:00:00+00', '2026-01-01 10:00:00+00'),
-		('r2', 'res-committed', 'v-old', 'b2', 100, 'committed', '2026-01-01 11:00:00+00', '2026-01-01 11:00:00+00'),
-		('r3', 'res-released', 'v-old', 'b3', 100, 'released',  '2026-01-01 12:00:00+00', '2026-01-01 12:00:00+00')`); err != nil {
-		t.Fatalf("seed reservations: %v", err)
+	var orderID string
+	var boundAt *time.Time
+	if err := pool.QueryRow(t.Context(), `SELECT order_id, bound_at FROM voucher_reservations WHERE id = 'r1'`).Scan(&orderID, &boundAt); err != nil {
+		t.Fatalf("read reservation: %v", err)
 	}
+	if orderID != "" || boundAt != nil {
+		t.Fatalf("reservation = order_id %q bound_at %v, want '' and NULL", orderID, boundAt)
+	}
+}
 
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0008_user_vouchers.up.sql")); err != nil {
-		t.Fatalf("apply 0008 up: %v", err)
+func TestReservationLiveIndexExists(t *testing.T) {
+	var def string
+	if err := newTestPool(t).QueryRow(t.Context(), `SELECT COALESCE(max(indexdef), '') FROM pg_indexes
+		WHERE schemaname = current_schema() AND indexname = 'voucher_reservations_live_idx'`).Scan(&def); err != nil {
+		t.Fatalf("inspect index: %v", err)
 	}
+	if !strings.Contains(def, "(voucher_id) WHERE (status = 'reserved'::text)") {
+		t.Fatalf("voucher_reservations_live_idx = %q, want a partial index on the reserved holds of a voucher", def)
+	}
+}
 
-	for _, id := range []string{"v-old", "v-old2"} {
-		var owner string
-		var kind, perUser int32
-		var newUserOnly bool
-		if err := pool.QueryRow(ctx, `SELECT owner_user_id, kind, per_user_limit, new_user_only FROM vouchers WHERE id = $1`, id).Scan(&owner, &kind, &perUser, &newUserOnly); err != nil {
-			t.Fatalf("read %s after up: %v", id, err)
-		}
-		if owner != "" || kind != 1 || perUser != 0 || newUserOnly {
-			t.Errorf("%s after 0008 = owner %q kind %d per_user_limit %d new_user_only %v, want '' 1 0 false", id, owner, kind, perUser, newUserOnly)
-		}
+func TestCampaignWithoutSellerIsUnassigned(t *testing.T) {
+	pool := newTestPool(t)
+	if _, err := pool.Exec(t.Context(), `INSERT INTO flash_sale_campaigns (id, listing_id, sale_price) VALUES ('c1', 'l1', 10)`); err != nil {
+		t.Fatalf("insert campaign without seller_id: %v", err)
 	}
-	var code string
-	var used int64
-	if err := pool.QueryRow(ctx, `SELECT code, used FROM vouchers WHERE id = 'v-old'`).Scan(&code, &used); err != nil || code != "OLD10" || used != 1 {
-		t.Fatalf("existing voucher changed by 0008: %q used %d err=%v", code, used, err)
+	var seller string
+	var cancelledAt *time.Time
+	if err := pool.QueryRow(t.Context(), `SELECT seller_id, cancelled_at FROM flash_sale_campaigns WHERE id = 'c1'`).Scan(&seller, &cancelledAt); err != nil {
+		t.Fatalf("read campaign: %v", err)
 	}
-	var diff time.Duration
-	if err := pool.QueryRow(ctx, `SELECT expires_at - created_at FROM voucher_reservations WHERE id = 'r1'`).Scan(&diff); err != nil || diff != 15*time.Minute {
-		t.Fatalf("reserved row expires_at - created_at = %v err=%v, want 15m", diff, err)
+	if seller != "" || cancelledAt != nil {
+		t.Fatalf("campaign = seller_id %q cancelled_at %v, want '' and NULL", seller, cancelledAt)
 	}
-	for _, table := range []string{"promotion_processed_events", "new_user_voucher_state"} {
-		if !tableExistsIn(t, pool, table) {
-			t.Errorf("table %s missing after 0008 up", table)
-		}
-	}
-	for _, c := range []string{"user_id", "registered", "has_code", "verdict"} {
-		if !columnExists(t, pool, "new_user_voucher_state", c) {
-			t.Errorf("new_user_voucher_state.%s missing", c)
-		}
-	}
-	if columnExists(t, pool, "new_user_voucher_state", "referral_code") {
-		t.Error("new_user_voucher_state stores the referral code, want only has_code")
-	}
-	if !columnExists(t, pool, "promotion_processed_events", "event_id") {
-		t.Error("promotion_processed_events.event_id missing")
-	}
+}
 
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0008_user_vouchers.down.sql")); err != nil {
-		t.Fatalf("apply 0008 down: %v", err)
+func TestNewAdCampaignStartsAtZero(t *testing.T) {
+	pool := newTestPool(t)
+	if _, err := pool.Exec(t.Context(), `INSERT INTO ad_campaigns (id, listing_id) VALUES ('a1', 'l1')`); err != nil {
+		t.Fatalf("insert ad campaign: %v", err)
 	}
-	for _, c := range []string{"owner_user_id", "kind", "per_user_limit", "new_user_only"} {
-		if columnExists(t, pool, "vouchers", c) {
-			t.Errorf("vouchers.%s still present after 0008 down", c)
-		}
+	var spent, impressions, clicks int64
+	var category string
+	if err := pool.QueryRow(t.Context(), `SELECT spent, impressions, clicks, category_id FROM ad_campaigns WHERE id = 'a1'`).Scan(&spent, &impressions, &clicks, &category); err != nil {
+		t.Fatalf("read ad campaign: %v", err)
 	}
-	if columnExists(t, pool, "voucher_reservations", "expires_at") {
-		t.Error("voucher_reservations.expires_at still present after 0008 down")
-	}
-	for _, table := range []string{"promotion_processed_events", "new_user_voucher_state"} {
-		if tableExistsIn(t, pool, table) {
-			t.Errorf("table %s still present after 0008 down", table)
-		}
-	}
-	if err := pool.QueryRow(ctx, `SELECT code, used FROM vouchers WHERE id = 'v-old'`).Scan(&code, &used); err != nil || code != "OLD10" || used != 1 {
-		t.Fatalf("voucher lost by 0008 down: %q used %d err=%v", code, used, err)
-	}
-	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM voucher_reservations`).Scan(&n); err != nil || n != 3 {
-		t.Fatalf("reservations after 0008 down = %d err=%v, want 3", n, err)
+	if spent != 0 || impressions != 0 || clicks != 0 || category != "" {
+		t.Fatalf("ad campaign = spent %d impressions %d clicks %d category %q, want zeros and empty", spent, impressions, clicks, category)
 	}
 }
 
@@ -348,143 +317,5 @@ func TestVoucherPerUserFieldsRoundTrip(t *testing.T) {
 	}
 	if got.PerUserLimit != 3 || !got.NewUserOnly || got.OwnerUserID != "" || got.Kind != store.VoucherKindStandard {
 		t.Fatalf("round trip = per_user_limit %d new_user_only %v owner %q kind %d, want 3 true '' STANDARD", got.PerUserLimit, got.NewUserOnly, got.OwnerUserID, got.Kind)
-	}
-}
-
-func TestMigration0009CampaignSeller_KeepsOldRowsValid(t *testing.T) {
-	pool := newPoolUpTo(t, 8)
-	ctx := t.Context()
-	if columnExists(t, pool, "flash_sale_campaigns", "seller_id") {
-		t.Fatal("seller_id exists before 0009")
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO flash_sale_campaigns (id, listing_id, sale_price, stock_cap, stock_sold)
-		VALUES ('c-old', 'l-old', 99, 10, 4), ('c-old2', 'l-old2', 50, 5, 0)`); err != nil {
-		t.Fatalf("seed old campaigns: %v", err)
-	}
-
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0009_campaign_seller.up.sql")); err != nil {
-		t.Fatalf("apply 0009 up: %v", err)
-	}
-	if !columnExists(t, pool, "flash_sale_campaigns", "seller_id") {
-		t.Fatal("seller_id missing after 0009 up")
-	}
-	for _, id := range []string{"c-old", "c-old2"} {
-		var seller string
-		var sold int64
-		if err := pool.QueryRow(ctx, `SELECT seller_id, stock_sold FROM flash_sale_campaigns WHERE id = $1`, id).Scan(&seller, &sold); err != nil {
-			t.Fatalf("read %s after up: %v", id, err)
-		}
-		if seller != "" {
-			t.Errorf("%s seller_id = %q after 0009, want empty (unassigned until backfill)", id, seller)
-		}
-		if id == "c-old" && sold != 4 {
-			t.Errorf("c-old stock_sold = %d after 0009, want 4", sold)
-		}
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO flash_sale_campaigns (id, listing_id, sale_price, stock_cap, stock_sold)
-		VALUES ('c-noseller', 'l-x', 10, 1, 0)`); err != nil {
-		t.Fatalf("insert without seller_id must still work: %v", err)
-	}
-
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0009_campaign_seller.down.sql")); err != nil {
-		t.Fatalf("apply 0009 down: %v", err)
-	}
-	if columnExists(t, pool, "flash_sale_campaigns", "seller_id") {
-		t.Fatal("seller_id still present after 0009 down")
-	}
-	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM flash_sale_campaigns`).Scan(&n); err != nil || n != 3 {
-		t.Fatalf("campaigns after 0009 down = %d err=%v, want 3", n, err)
-	}
-}
-
-func TestReservationOrderBindingColumns(t *testing.T) {
-	pool := newPoolUpTo(t, 11)
-	ctx := t.Context()
-	if _, err := pool.Exec(ctx, `INSERT INTO vouchers (id, code, scope, discount_type, discount_value, quota, used)
-		VALUES ('v-old', 'OLD10', 2, 2, 1000, 5, 1)`); err != nil {
-		t.Fatalf("seed voucher: %v", err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO voucher_reservations (id, reservation_id, voucher_id, buyer_id, discount_amount, status, expires_at) VALUES
-		('r1', 'res-reserved', 'v-old', 'b1', 100, 'reserved', now() + interval '10 minutes'),
-		('r2', 'res-committed', 'v-old', 'b2', 100, 'committed', now() - interval '1 hour')`); err != nil {
-		t.Fatalf("seed reservations: %v", err)
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0012_reservation_order_binding.up.sql")); err != nil {
-		t.Fatalf("apply 0012 up: %v", err)
-	}
-	for _, c := range []string{"order_id", "bound_at"} {
-		if !columnExists(t, pool, "voucher_reservations", c) {
-			t.Errorf("voucher_reservations.%s missing after 0012 up", c)
-		}
-	}
-	rows, err := pool.Query(ctx, `SELECT reservation_id, order_id, bound_at IS NULL FROM voucher_reservations ORDER BY reservation_id`)
-	if err != nil {
-		t.Fatalf("read rows: %v", err)
-	}
-	n := 0
-	for rows.Next() {
-		var id, orderID string
-		var unbound bool
-		if err := rows.Scan(&id, &orderID, &unbound); err != nil {
-			t.Fatal(err)
-		}
-		if orderID != "" || !unbound {
-			t.Errorf("%s after 0012 = order_id %q unbound %v, want '' true", id, orderID, unbound)
-		}
-		n++
-	}
-	rows.Close()
-	if n != 2 {
-		t.Fatalf("rows after up = %d, want 2", n)
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0012_reservation_order_binding.down.sql")); err != nil {
-		t.Fatalf("apply 0012 down: %v", err)
-	}
-	for _, c := range []string{"order_id", "bound_at"} {
-		if columnExists(t, pool, "voucher_reservations", c) {
-			t.Errorf("voucher_reservations.%s still present after 0012 down", c)
-		}
-	}
-	var count int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM voucher_reservations`).Scan(&count); err != nil || count != 2 {
-		t.Fatalf("reservations after 0012 down = %d err=%v, want 2", count, err)
-	}
-}
-
-func TestReservationLiveIndexMigrationIsOneConcurrentStatement(t *testing.T) {
-	pool := newPoolUpTo(t, 12)
-	ctx := t.Context()
-	up, down := migrationSQL(t, "0013_reservation_live_idx.up.sql"), migrationSQL(t, "0013_reservation_live_idx.down.sql")
-	for name, body := range map[string]string{"up": up, "down": down} {
-		trimmed := strings.TrimSpace(body)
-		if !strings.Contains(trimmed, "CONCURRENTLY") || strings.Count(trimmed, ";") != 1 {
-			t.Fatalf("0013 %s must be one CONCURRENTLY statement, got %q", name, trimmed)
-		}
-	}
-	exists := func() bool {
-		var ok bool
-		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'voucher_reservations_live_idx'
-			AND indexdef LIKE '%status%reserved%')`).Scan(&ok); err != nil {
-			t.Fatalf("inspect index: %v", err)
-		}
-		return ok
-	}
-	if exists() {
-		t.Fatal("live-hold index present before 0013")
-	}
-	for i := 1; i <= 2; i++ {
-		if _, err := pool.Exec(ctx, up); err != nil {
-			t.Fatalf("apply 0013 up #%d: %v", i, err)
-		}
-		if !exists() {
-			t.Fatalf("partial live-hold index missing after up #%d", i)
-		}
-		if _, err := pool.Exec(ctx, down); err != nil {
-			t.Fatalf("apply 0013 down #%d: %v", i, err)
-		}
-		if exists() {
-			t.Fatalf("index still present after down #%d", i)
-		}
 	}
 }
