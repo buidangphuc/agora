@@ -48,7 +48,7 @@ RPK_BROKERS = "127.0.0.1:9092"
 UP_RETRY_WAIT = 10
 RECSYS_E2E = ("*rgp*", "*recsys*", "*recommend*")
 E2E_CONTAINERS = {
-    "GATEWAY": "gateway", "IDENTITY": "identity", "DOMAIN": "listing", "PAYMENT": "payment", "FRONTEND": "buyer", "AUDIT": "audit",
+    "GATEWAY": "gateway", "IDENTITY": "identity", "LISTING": "listing", "PAYMENT": "payment", "FRONTEND": "buyer", "AUDIT": "audit",
     "AI": "ai", "NOTIFICATION": "notification", "SEARCH": "search", "ORDER": "order", "VERIFICATION": "verification",
     "ANALYTICS": "analytics", "SELLER": "seller",
 }

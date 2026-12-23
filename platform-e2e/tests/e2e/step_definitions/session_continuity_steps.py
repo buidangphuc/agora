@@ -36,7 +36,7 @@ REFRESH_COOKIE = "agora_refresh"
 LOGOUT = "Đăng xuất"
 LOGIN_LINK = "Đăng Nhập"
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
-IDENTITY_CONTAINER = os.environ.get("IDENTITY_CONTAINER", "identity")
+IDENTITY_CONTAINER = os.environ.get("IDENTITY_CONTAINER", "agora-identity-1")
 
 
 # ── gateway helpers ──────────────────────────────────────────────────────────

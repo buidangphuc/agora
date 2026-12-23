@@ -46,7 +46,7 @@ TTL_WAIT_S = OVERLAY_TTL_S + 2 * OVERLAY_SWEEP_S + 10
 
 
 def domain_container() -> str:
-    return os.getenv("DOMAIN_CONTAINER", "agora-listing-1")
+    return os.getenv("LISTING_CONTAINER", "agora-listing-1")
 
 
 @dataclass

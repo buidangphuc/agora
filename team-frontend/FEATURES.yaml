@@ -239,7 +239,7 @@ features:
     status: automated
     covered_by: "shop/shop_display_name.feature::Lookup failure does not break the page"
     notes: >-
-      @destructive: stops the listing container (DOMAIN_CONTAINER) and restores it in teardown; written but not run by the parallel lane. Flip to automated after the serial lane passes.
+      @destructive: stops the listing container (LISTING_CONTAINER) and restores it in teardown; written but not run by the parallel lane. Flip to automated after the serial lane passes.
 
   - id: chat.floating-bubble
     title: Floating chat messenger bubble

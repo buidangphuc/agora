@@ -46,7 +46,7 @@ CATEGORY_WORDS = {
 
 
 def identity_container() -> str:
-    return os.getenv("IDENTITY_CONTAINER", "identity")
+    return os.getenv("IDENTITY_CONTAINER", "agora-identity-1")
 
 
 def identity_env() -> dict[str, str]:

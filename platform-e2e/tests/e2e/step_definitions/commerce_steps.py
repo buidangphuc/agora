@@ -295,6 +295,7 @@ def start_payment_image(world: World, env: str, mock: str) -> None:
     cmd = [
         "docker", "run", "--rm",
         "-e", f"ENV={env}",
+        "-e", "GRPC_PORT=50056",
         "-e", f"MOCK_DATA={mock}",
         image,
     ]  # fmt: skip

@@ -190,7 +190,7 @@ def poll(predicate, timeout_s: float, what: str, interval_s: float = 2.0):
 
 
 def verification_container() -> str:
-    return os.getenv("VERIFICATION_CONTAINER", "verification")
+    return os.getenv("VERIFICATION_CONTAINER", "agora-verification-1")
 
 
 def trigger_sweep() -> None:

@@ -7,7 +7,7 @@ the gateway (GetListing, search, GetStorefront, ListBundlesBySeller), the `listi
 RPC reaches it, listing_db:
 
     POSTGRES_CONTAINER   default agora-postgres-1
-    DOMAIN_CONTAINER     default agora-listing-1
+    LISTING_CONTAINER     default agora-listing-1
 
 listing_db is written only to seed states no public RPC can produce (held, banned, pending_review,
 draft listings; 500 filler listings cloned from a real one).
