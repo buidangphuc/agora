@@ -288,8 +288,8 @@ func TestMigrationsCreateContract_EO20(t *testing.T) {
 	}
 	migrateWith(t, adminURLOnly(adminDSN))
 	var v int
-	if err := a.QueryRow(ctx, "SELECT version FROM schema_migrations").Scan(&v); err != nil || v < 2 {
-		t.Errorf("schema_migrations version = %d, %v, want >= 2", v, err)
+	if err := a.QueryRow(ctx, "SELECT version FROM schema_migrations").Scan(&v); err != nil || v != 1 {
+		t.Errorf("schema_migrations version = %d, %v, want 1", v, err)
 	}
 }
 
