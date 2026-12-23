@@ -49,7 +49,7 @@ func newSSELife(t *testing.T) *sseLife {
 	e := edge.NewEdge(token.NewVerifier(jwks.URL, time.Minute), []string{"listing.read"}, time.Second, 0, 1000, 1000).
 		WithRevocations(f.denylist).
 		WithStreamRevocationCheck(20 * time.Millisecond)
-	f.srv = httptest.NewServer(edge.NewSSEHandler(e, f.broker))
+	f.srv = httptest.NewServer(edge.NewSSEHandler(e, f.broker, nil))
 	t.Cleanup(f.srv.Close)
 	return f
 }

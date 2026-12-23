@@ -1,12 +1,19 @@
 package edge
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
+	commonv1 "github.com/buidangphuc/agora/packages/go/gen/platform/common/v1"
 )
 
 // RealtimeBroker multiplexes live events to connected browser SSE clients by room.
@@ -81,7 +88,7 @@ func (b *RealtimeBroker) Broadcast(room string, eventName string, data interface
 // SSEHandler serves /api/events/live. Room access is decided at the edge:
 //   - "global", "listing:*"  public (no credential needed);
 //   - "user:{id}"            the verified principal's id must equal {id};
-//   - "chat:*"               any authenticated (non-anonymous) principal;
+//   - "chat:{thread}"        a participant of the thread, as the chat service answers;
 //   - "ops:*"                the admin scope;
 //   - anything else          rejected.
 //
@@ -91,11 +98,12 @@ func (b *RealtimeBroker) Broadcast(room string, eventName string, data interface
 type SSEHandler struct {
 	edge   *Edge
 	broker *RealtimeBroker
+	chat   chatv1.ChatServiceClient
 }
 
 // NewSSEHandler builds the SSE handler over the given broker.
-func NewSSEHandler(e *Edge, b *RealtimeBroker) *SSEHandler {
-	return &SSEHandler{edge: e, broker: b}
+func NewSSEHandler(e *Edge, b *RealtimeBroker, chat chatv1.ChatServiceClient) *SSEHandler {
+	return &SSEHandler{edge: e, broker: b, chat: chat}
 }
 
 // authorizeRoom returns an HTTP status (0 = allowed) and message for the room, plus
@@ -130,8 +138,30 @@ func (h *SSEHandler) authorizeRoom(r *http.Request, room string) (int, string, *
 		if !hasScope(p.scopes, adminScope) {
 			return http.StatusForbidden, "insufficient_scope: admin required", nil
 		}
+	case "chat":
+		if code, msg := h.authorizeThread(r, p, rest); code != 0 {
+			return code, msg, nil
+		}
 	}
 	return 0, "", &p
+}
+
+func (h *SSEHandler) authorizeThread(r *http.Request, p resolvedPrincipal, threadID string) (int, string) {
+	err := h.edge.callRead(h.edge.outgoing(withPrincipal(r.Context(), p), r.Header), func(c context.Context) error {
+		_, e := h.chat.GetThreadMessages(c, &chatv1.GetThreadMessagesRequest{
+			ThreadId: threadID,
+			Page:     &commonv1.PageRequest{PageSize: 1},
+		})
+		return e
+	})
+	switch status.Code(err) {
+	case codes.OK:
+		return 0, ""
+	case codes.PermissionDenied, codes.NotFound:
+		return http.StatusForbidden, "forbidden room"
+	default:
+		return http.StatusServiceUnavailable, msgServiceUnavailable
+	}
 }
 
 // ServeHTTP handles incoming Server-Sent Events requests from browsers.
