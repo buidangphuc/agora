@@ -138,3 +138,14 @@ Jaeger UI. It SHALL NOT accept a query from the browser.
 - **WHEN** `JAEGER_QUERY_URL` is unset or Jaeger is unreachable
 - **THEN** `recent_traces` is empty and the HUD shows "Chưa có dữ liệu"
 - **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_test.go` `TestCockpitJaegerUnavailable`
+
+### Requirement: The cockpit has a row for every service the gateway serves
+
+`GET /api/admin/metrics` SHALL return one row per unit behind the gateway, and every RPC service the gateway serves SHALL
+count in exactly one row, so that `total_rps` covers all forwarded traffic. The name and port of a row SHALL be those of
+the unit in `units.yaml`.
+
+#### Scenario: No served service is missing from the cockpit
+- **WHEN** the RPC services the gateway serves are compared with the cockpit rows and with `units.yaml`
+- **THEN** every served service is in exactly one row, no row names a service that is not served, and each row has the name and port of its unit
+- **VERIFIED BY**: `edge/gateway/internal/edge/cockpit_roster_test.go` `TestCockpitRosterCoversEveryServedService`
