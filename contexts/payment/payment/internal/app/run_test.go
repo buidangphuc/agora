@@ -64,7 +64,7 @@ func TestRunRefusesUnknownMockAdapter(t *testing.T) {
 	// scenario: An unknown adapter refuses startup
 	url := migratedURL(t)
 	s := paySettings(testkit.FreePort(t), url, deadBroker)
-	s.MockData.Adapters = "no-such-adapter"
+	s.MockData.Adapters = "payment-provider,no-such-adapter"
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	done := make(chan error, 1)
@@ -74,8 +74,10 @@ func TestRunRefusesUnknownMockAdapter(t *testing.T) {
 		if err == nil {
 			t.Fatal("Run returned nil for an unknown MOCK_DATA adapter")
 		}
-		if !strings.Contains(err.Error(), "no-such-adapter") {
-			t.Fatalf("boot error %q does not name the unknown adapter", err)
+		for _, want := range []string{"MOCK_DATA", "no-such-adapter", "payment-provider"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("boot error %q does not name %s", err, want)
+			}
 		}
 	case <-time.After(20 * time.Second):
 		t.Fatal("Run did not refuse an unknown adapter")
