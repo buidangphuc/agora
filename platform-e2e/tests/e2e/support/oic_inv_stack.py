@@ -135,4 +135,4 @@ def container_logs(service: str) -> str:
     return proc.stdout + proc.stderr
 
 
-# ── Throwaway the listing service boot (config fallback scenario) ────────────────
+# ── Throwaway listing service boot (config fallback scenario) ────────────────

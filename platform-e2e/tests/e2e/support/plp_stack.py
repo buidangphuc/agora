@@ -266,7 +266,7 @@ def find_records(topic: str, needle: bytes, timeout_s: float = 20.0, settle_s: f
     return found
 
 
-# ── throwaway the payment service boot (startup validation scenario) ────────────
+# ── throwaway payment service boot (startup validation scenario) ────────────
 def run_payment_with_env(env: dict[str, str], timeout_s: float = 12.0) -> tuple[int | None, str]:
     """Start the payment image on the stack network with `env`; (exit code | None, logs).
 

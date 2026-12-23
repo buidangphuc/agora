@@ -21,7 +21,7 @@ from tests.e2e.step_definitions.ssa_steps import ssa_qdrant
 from tests.e2e.support.world import World
 
 
-# ── throwaway the analytics service ──────────────────────────────────────────────
+# ── throwaway analytics service ──────────────────────────────────────────────────
 # ── serving ───────────────────────────────────────────────────────────────
 def _serving_collection(world: World) -> tuple[str, str]:
     """(model_version, item collection) of the generation the gateway currently serves."""

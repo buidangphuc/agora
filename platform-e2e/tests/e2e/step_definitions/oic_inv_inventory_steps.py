@@ -117,7 +117,7 @@ def order_still_pending(world: World) -> None:
     assert status == "ORDER_STATUS_PENDING", f"order status {status}"
 
 
-# ── Configuration (boot a throwaway the listing service) ─────────────────────────
+# ── Configuration (boot a throwaway listing service) ─────────────────────────────
 @then(
     "listing and order each log the overlay values as their effective reservation TTL and sweep interval"
 )

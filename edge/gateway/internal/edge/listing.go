@@ -10,7 +10,7 @@ import (
 )
 
 // ListingForwarder implements the Connect ListingServiceHandler by forwarding to
-// the upstream the listing service gRPC service.
+// the upstream listing gRPC service.
 type ListingForwarder struct {
 	listingv1connect.UnimplementedListingServiceHandler
 	client listingv1.ListingServiceClient
