@@ -1,14 +1,14 @@
 # Architecture
 
 The platform is one repository of independent units: `contracts` holds the contract, `platform-core` the infra
-and rules, and each `contexts/<context>/<unit>` one service's business code (ADR-0023).
+and rules, each `contexts/<context>/<unit>` one service's business code (ADR-0023) and each `apps/*` one web app.
 Services talk over **gRPC**, defined once in `contracts`. The services form ten
 bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
 ```
-Web + WAP (browser) ─▶ buyer (Next.js SSR) ─┐
+Web + WAP (browser) ─▶ apps/buyer (Next.js SSR) ───┐
                                                      ├─▶ gateway (Go) ─gRPC─▶ services
-Native App ──────────────────────────────────────── ┘        (edge)               (Python/JVM)
+Native App ─────────────────────────────────────────┘        (edge)               (Python/JVM)
 ```
 
 ## The 3 rules (do not break)

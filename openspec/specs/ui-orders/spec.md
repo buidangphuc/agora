@@ -1,7 +1,7 @@
 # ui-orders Specification
 
 ## Purpose
-Defines the buyer order screens of `buyer`: the order list (`/account/orders`) and the order detail
+Defines the order screens of `buyer`: the order list (`/account/orders`) and the order detail
 (`/account/orders/[id]`), built from the `ui-components` set following the Ant Design Pro List and Advanced
 Profile templates, with the order timeline, status badge and return (RMA) flow.
 

@@ -1,6 +1,6 @@
-# ADR-NNNN: <decision title>
+# FE-NNNN: <decision title>
 
-Status: proposed | accepted, YYYY-MM-DD | superseded by ADR-NNNN
+Status: proposed | accepted, YYYY-MM-DD | superseded by FE-NNNN
 
 Concern: orchestration | state | domain rule | boundary | tooling
 

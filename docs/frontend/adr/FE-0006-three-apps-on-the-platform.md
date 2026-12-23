@@ -1,10 +1,10 @@
 # FE-0006: Three frontend apps on the shared platform
 
-Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no mapping into buyer"). Implemented 2026-10-30 on the stacked P10 branches (`feat/team-frontend-f` and its parents), not yet merged to `main`; deployment is not wired (see Open risks). Package delivery and image context superseded by FE-0009.
+Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no mapping into the existing buyer app"). Implemented 2026-10-30 on the stacked P10 branches (`feat/team-frontend-f` and its parents), not yet merged to `main`; deployment is not wired (see Open risks). Package delivery and image context superseded by FE-0009.
 
 ## Decision
 
-- The storefront is split into three Next apps with their own Docker image, host and deploy: the buyer app (`buyer`, keeps `(shop)`), `seller` (`seller/*`, `sell`) and `admin` (`admin/*`). Ports locally: 3000, 3001, 3002.
+- The storefront is split into three Next apps with their own Docker image, host and deploy: `buyer` (keeps `(shop)`), `seller` (`seller/*`, `sell`) and `admin` (`admin/*`). Ports locally: 3000, 3001, 3002.
 - `packages/web` holds only what is shared and important: `tokens`, the core `ui` components (more only when two apps use them), `api-client`, and a `session` package (cookie handling, refresh, guards, scope checks). Business features (`features/*`), single-app components and pages stay in the apps. Apps never import each other's code.
 - Package delivery is vendored tarballs. `npm run vendor` in `packages/web` packs `tokens`, `ui`, `api-client` and `session` into each app's `vendor/` under stable names and the apps depend on `file:./vendor/*.tgz`. The tarballs are committed. `npm run vendor:check` fails the platform gate when a tarball differs from a fresh pack of the sources.
 - Sessions are per app. Each app keeps its own httpOnly cookies, never sets `Domain`, and uses distinct names: the buyer app keeps `session` and `agora_refresh`; seller uses `seller_session` and `seller_refresh`; admin uses `admin_session` and `admin_refresh`. Over HTTPS the `__Host-` prefix applies. Admin cookies are `sameSite=strict` with a short lifetime. Each app checks the scopes it needs after sign-in; the gateway stays the real authority.
@@ -14,7 +14,7 @@ Status: accepted, 2026-10-30 (chosen by the user; supersedes the P0 decision "no
 ## Why
 
 - Each audience has a different risk profile and release rhythm; one app forced admin and seller code and permissions into the public bundle and its attack surface.
-- `buyer`'s image builds from its own directory only, so a workspace link or a registry on 127.0.0.1 would break `npm ci`; vendored tarballs need nothing beyond npm and are verifiable byte for byte.
+- The buyer image builds from its own directory only, so a workspace link or a registry on 127.0.0.1 would break `npm ci`; vendored tarballs need nothing beyond npm and are verifiable byte for byte.
 - The backend rotates refresh tokens and treats reuse as theft, revoking the session. Three apps sharing one refresh cookie would race and sign users out; browsers also share cookies across ports on one host, so distinct names are needed even in local development. Separate sessions also keep admin tokens out of the buyer app's reach.
 - Sharing only tokens, core components, the client and sessions keeps the platform small enough to govern (FE-0001, FE-0004, FE-0005).
 

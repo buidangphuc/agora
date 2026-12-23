@@ -15,9 +15,9 @@ you must not break, and the recipe for adding features. Read this first.
 An **AI-first marketplace** (Shopee-like) in **one git repository** of
 independently built units, one directory each: `contracts` holds the gRPC contract;
 each `contexts/<context>/<unit>` and `edge/gateway` hold one Go service of the root Go module
-(ADR-0023); the other `contexts/<context>/<unit>` directories hold the Python units and each
-`team-*` directory one web app; `platform-core` holds the infra, the ADRs and the seed tools.
-`units.yaml` gives the directory of every unit. "Repo" below means such a directory. The units form **ten bounded contexts**: read
+(ADR-0023); the other `contexts/<context>/<unit>` directories hold the Python units, each `apps/*`
+directory one web app and `packages/web` what the web apps share; `platform-core` holds the infra,
+the ADRs and the seed tools. `units.yaml` gives the directory of every unit. "Repo" below means such a directory. The units form **ten bounded contexts**: read
 [`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
 a unit or a call between units. Services talk **gRPC**, defined once in
 `contracts`. Browsers reach services only through one edge
@@ -46,8 +46,8 @@ browser ─▶ {buyer,seller,admin} (Next.js SSR) ─▶ gateway (Connect edge) 
 | **notification**| Go | In-app notification center | :50058 |
 | **gateway** | Go | Connect edge: verify JWT once, rate-limit/CORS, forward to services | :8080 (HTTP) |
 | **buyer** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
-| **seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
-| **admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
+| **seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (FE-0006) | :3001 |
+| **admin** | TS | Next.js 15 admin app on its own host (FE-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
 | **web** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
 | **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
 | **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
@@ -150,7 +150,7 @@ docker compose -p platform-core up -d      # postgres redis qdrant redpanda open
 #    (from the repo root: docker compose up -d --build <id>, e.g. listing)
 
 # 3. frontend
-cd apps/buyer && npm run dev             # http://localhost:3000
+cd apps/buyer && npm run dev       # http://localhost:3000
 cd apps/seller && npm run dev      # http://localhost:3001
 cd apps/admin && npm run dev       # http://localhost:3002 (admin)
 
@@ -204,8 +204,8 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 3. Implement handler/service/repository in that one repo. Add a DB migration if a
    new column/table is needed.
 4. Route it in `gateway` (add a forwarder method) + surface it in the app that owns the
-   route: `buyer` (buyer), `seller` (`/seller`, `/sell`) or
-   `admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
+   route: `apps/buyer`, `apps/seller` (`/seller`, `/sell`) or
+   `apps/admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
 
 **b) New capability in an existing context** → a package in a service of that
 context, with its own tables if it needs them. No new service.
@@ -233,10 +233,8 @@ split or a merge in an ADR.
 - **Go dependency pins** (the root `go.mod`, `go 1.26`, one version for every unit; do not bump without checking): franz-go
   `v1.22.1`, opensearch-go/v2 `v2.3.0`, golang-jwt/v5 `v5.2.2`, rs/cors `v1.11.0`,
   golang.org/x/time `v0.15.0`.
-- **Frontend**: three Next.js 15 App Router apps (buyer `buyer` :3000,
-  `seller` :3001, `admin` :3002;
-  `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`, not the platform-core
-  ADR-0006 on RS256). Each has Tailwind, Connect-ES v1, a server-only gateway module
+- **Frontend**: three Next.js 15 App Router apps (`buyer` :3000, `seller` :3001,
+  `admin` :3002; `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`). Each has Tailwind, Connect-ES v1, a server-only gateway module
   and per-request clients built with the caller's token from its own httpOnly cookie
   (`session`, `seller_session`, `admin_session`). Apps never import each other's
   code; shared UI, tokens, client and session come from the `@fe-platform/*`

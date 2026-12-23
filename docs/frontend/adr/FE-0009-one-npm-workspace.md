@@ -12,7 +12,7 @@ FE-0006 packed five packages into tarballs committed in three apps, because each
 
 ## Decision
 
-- The repository root SHALL be the only npm workspace: the three apps, `packages/web`, its `packages/*` and `templates/*`, in their present directories, with one `package-lock.json`. Shared dev tools and `overrides` live in the root `package.json`; npm ignores `overrides` anywhere else.
+- The repository root SHALL be the only npm workspace: the three apps, `packages/web` and the packages and the template in it, with one `package-lock.json`. Shared dev tools and `overrides` live in the root `package.json`; npm ignores `overrides` anywhere else.
 - Apps SHALL depend on `@fe-platform/*` with the range `*`, so npm always links the workspace package and never asks a registry for the name.
 - Images SHALL build from the repository root. Each Dockerfile has its own `Dockerfile.dockerignore` allow-list. `recsys` has one too, and there is no root `.dockerignore`.
 - The React patches SHALL live once in `packages/web/scripts/patch-next.mjs`. Every app's `dev` and `build` run it, because the apps share one `next`. The seller and admin apps therefore also get the boundary patch, which only the buyer app had.
@@ -22,7 +22,7 @@ FE-0006 packed five packages into tarballs committed in three apps, because each
 
 - **Keep the tarballs:** works, but every shared change keeps its re-vendor cost.
 - **A shared authenticated registry:** none is available, and it adds a publish step to each change.
-- **Move the apps to `apps/` and the packages to `packages/`:** the same result with thousands of changed path references.
+- **Move the apps to `apps/` and the packages to `packages/`:** the same result with thousands of changed path references. Done later the same day, with the move of the whole repository to bounded contexts (`plans/agora-next/track-d.md`).
 
 ## Hard constraints
 

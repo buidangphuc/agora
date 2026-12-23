@@ -429,7 +429,7 @@ def create_bundle(world: World, name: str, price: int) -> None:
 # ── logs and storage ─────────────────────────────────────────────────────
 @then("the seller app server output since the request does not contain the search text")
 def logs_clean(ssp: s.OicWorld) -> None:
-    container = _container("SELLER_CONTAINER", "seller")
+    container = os.getenv("SELLER_CONTAINER") or os.getenv("PLP_SELLER_CONTAINER") or "agora-seller-1"
     proc = subprocess.run(
         ["docker", "logs", "--since", str(int(_d(ssp)["since"])), container],
         capture_output=True,

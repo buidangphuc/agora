@@ -10,7 +10,7 @@ Status: deployed (compose service `buyer`, port `:3000`). Stack: React 19, Tailw
 
 | Surface | What | Authorization |
 |---|---|---|
-| 24 pages under `src/app/(shop)` and `src/app/(checkout)` | Buyer, account, chat, assistant, checkout (route groups below); the seller centre is the separate `seller` app and the admin screens the separate `admin` app | Per page/layout, from the gateway scopes in the session JWT |
+| 24 pages under `src/app/(shop)` and `src/app/(checkout)` | Buyer, account, chat, assistant, checkout (route groups below); the seller centre is `apps/seller` and the admin screens are `apps/admin` | Per page/layout, from the gateway scopes in the session JWT |
 | `GET`/`HEAD`/`POST /auth/handoff` | SSO hand-off landing (`src/app/auth/handoff/route.ts`, `createHandoffHandler` from `@fe-platform/session`): `GET ?code=&next=` peeks the code (`PeekHandoffCode`, target `BUYER`) and renders a "Tiếp tục với tài khoản ..." confirmation form; `POST` (same-origin only) redeems it (`RedeemHandoffCode`), sets `session`/`agora_refresh` and redirects to `next`. Any failure redirects to `/login?next=`. The middleware adds `no-store`, a `default-src 'none'` CSP and `X-Frame-Options: DENY`, and the access log writes `code=REDACTED` (`src/lib/access-log.ts`) | Public; the code is the credential |
 | `GET /robots.txt` | `src/app/robots.ts`: allows `/`, disallows `/account`, `/cart`, `/checkout`, `/seller`, `/admin`, `/login`, `/register`, `/chat`, `/notifications`, `/favorites`, `/dev`, `/api/`; points at `/sitemap.xml`. The private routes also set `robots: noindex, nofollow` in their layouts | Public |
 | `GET /sitemap.xml` | `src/app/sitemap.ts` (`revalidate = 3600`): `/`, `/search?category=<id>` per category, `/listing/<id>` for up to 5000 published listings (`src/lib/gateway/sitemap.ts`, newest first, pages of 50) and `/shop/<sellerId>` for their sellers; a failed read yields a shorter sitemap, not an error | Public; anonymous fallback |
@@ -29,7 +29,7 @@ Route groups and page-level gates:
 | `(shop)/dev/ui` | UI component gallery | `notFound()` when `NODE_ENV=production` |
 | `(checkout)` | `/checkout`, `/checkout/pay/[id]` | `/checkout` redirects to `/login` if anonymous and to `/cart` if the cart is empty |
 
-There is no `/admin` route and no link to one (FE-0006): the admin screens live in `admin` on its own host, `/admin` here is the standard 404, and `src/app/admin-isolation.test.ts` fails the build on any `/admin` route or link.
+There is no `/admin` route and no link to one (FE-0006): the admin screens live in `apps/admin` on its own host, `/admin` here is the standard 404, and `src/app/admin-isolation.test.ts` fails the build on any `/admin` route or link.
 
 **Consumes**: only `gateway` (`GATEWAY_URL`), through `@connectrpc/connect-node` clients over HTTP/1.1. All RPC code lives in `src/lib/gateway/*` (`server-only`); pages and `src/features/*` import from there. Clients are built per request with the caller's token (`makeClients(token)`), so the bearer is never a process singleton and never reaches the browser. Public reads retry once without the bearer (`anonymousFallback`) so a stale session degrades to anonymous browsing. `src/middleware.ts` refreshes an unusable `session` cookie once via the `agora_refresh` cookie before render; if the refresh fails with `Unauthenticated` or `PermissionDenied` both cookies are cleared, and a transient failure renders anonymous while keeping the refresh cookie.
 
@@ -91,13 +91,13 @@ No secret values are committed; set them per environment.
 
 ## 5. Run locally
 
-Root compose (from the repo root; service `buyer`, container `buyer`, `:3000`; it needs the gateway at `:8080`, which has no `depends_on` link, so start it too):
+Root compose (from the repo root; service `buyer`, `:3000`; it needs the gateway at `:8080`, which has no `depends_on` link, so start it too):
 
 ```bash
 docker compose up --build buyer gateway   # plus the services you need
 ```
 
-The seller (`seller`, `:3001`) and admin (`admin`, `:3002`) apps are separate compose services; start them only when a journey crosses into them.
+The `seller` (`:3001`) and `admin` (`:3002`) apps are separate compose services; start them only when a journey crosses into them.
 
 Standalone dev (needs a gateway on `GATEWAY_URL`):
 
@@ -145,7 +145,7 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 - `/api/suggest` and `/api/listings` swallow every error and return empty results, hiding gateway outages from the UI.
 - `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, whose default points at a local MinIO URL that is wrong outside local dev.
 - `FEATURES.yaml` has 6 `planned` features with no automated coverage yet.
-- `/seller*` and `/sell` moved to `seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
+- `/seller*` and `/sell` moved to `apps/seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
 - `/listing/[id]` still shows the admin review-moderation controls when the buyer session carries scope `admin`.
 - SSO covers the buyer and seller apps only (one-time hand-off code); the admin app is excluded by design, and logout still clears only this app's cookies.
 - `NEXT_PUBLIC_SITE_URL` is a Dockerfile build arg that only `scripts/devenv/agora_env.py` passes; a plain `docker compose build` leaves it empty, so that image bakes `http://localhost:3000` into `/robots.txt` and every canonical and sitemap URL (`src/lib/seo.ts:9`), and the runtime `environment` entry (`docker-compose.services.yaml:899`) has no effect on them.

@@ -144,7 +144,7 @@ See `deploy/README.md`. Flow: `make -C deploy images` bumps `envs/local.yaml`; `
 - `payment` has no payment provider in the cluster: `MOCK_DATA` stays out of manifests.
 - MinIO in the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
 - Two service lists are still kept by hand: `SERVICES` in `vault-config.yaml` and in `postgres.yaml`. The tests compare both with `services/` and the code.
-- `seller` (3001) and `admin` (3002) have a file in `services/`, but `appset-services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (ADR-0006 open risk).
+- `seller` (3001) and `admin` (3002) have a file in `services/`, but `appset-services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
 - `platform/ingress-nginx/values.yaml` (controller Helm values with the same `log_format`) is referenced by nothing in this repo; only `configmap.yaml` is applied.
 - No helm/kubeconform/ArgoCD diff check is wired.
 

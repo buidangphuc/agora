@@ -1,7 +1,7 @@
 # Tech design: <change-id>
 
 <!--
-Layout of every OpenSpec design.md that touches packages/web or an apps/* app.
+Layout of every OpenSpec design.md that touches `packages/web` or an app in `apps/`.
 Fill these seven sections in this order; write "N/A" under 4, 5 and 6 when they do not apply.
 - Design explains HOW for confirmed requirements. It adds no behaviour: a screenshot shows visible states and layout only. Focus moves, scroll resets, validation and unseen states that nobody asked for go under "Open questions", never into constraints, tasks or tests.
 - Link the proposal and specs; do not repeat them. Use tables, bullets and TypeScript, no paragraph longer than two sentences.

@@ -1,6 +1,6 @@
 ---
 name: web
-description: Build or edit UI in agora/packages/web (shared ui package, tokens, contract, gateway-server, session, analytics, Next template). Use for any screen, component, token or data-fetching change there, or "làm màn hình" in packages/web. Not for buyer.
+description: Build or edit UI in agora `packages/web` (shared ui package, tokens, contract, gateway-server, session, analytics, Next template). Use for any screen, component, token or data-fetching change there, or "làm màn hình" in packages/web. Not for screens of one app in `apps/`.
 ---
 
 # packages/web UI work

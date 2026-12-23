@@ -1,6 +1,6 @@
 # seller
 
-Next.js 15 (App Router, SSR, `output: "standalone"`) seller app of the marketplace: the seller centre that used to live under `/seller` in `buyer`. It is a UI shell like the buyer app: it owns no business capability, no database and no broker topics, and talks only to `gateway`. Decision: `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md` (three apps on the platform, ports 3000/3001/3002, per-app sessions).
+Next.js 15 (App Router, SSR, `output: "standalone"`) seller app of the marketplace: the seller centre that used to live under `/seller` in `apps/buyer`. It is a UI shell like the buyer app: it owns no business capability, no database and no broker topics, and talks only to `gateway`. Decision: `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md` (three apps on the platform, ports 3000/3001/3002, per-app sessions).
 
 Status: compose service `seller`, port `:3001`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/*` workspace packages, Biome, Vitest.
 
@@ -92,7 +92,7 @@ CI: `.github/workflows/seller-ci.yml` (check, build, `docker build -f apps/selle
 
 ## 9. Known gaps
 
-- Duplicated from `buyer` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts` and `src/app/globals.css`.
+- Duplicated from `apps/buyer` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts` and `src/app/globals.css`.
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
 - `NEXT_PUBLIC_SELLER_APP_URL` and `NEXT_PUBLIC_SELLER_TERMS_VERSION` are not in `.env.example` and not Dockerfile build args. The origin is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`scripts/devenv/agora_env.py` sets it for feature environments). The terms version defaults to `2026-11-02`.
 - Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=buyer,seller,admin` (`docker-compose.services.yaml:580`). The gitops gateway config still trusts only `buyer` (`platform-gitops/services/gateway.yaml:43`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.

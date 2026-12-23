@@ -11,7 +11,7 @@ gates and the evidence that keep agent output correct as it scales.
 
 | | |
 |---|---|
-| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`contexts/*/*`, `edge/gateway`, `team-*`, `platform-*`, `packages/web`), one git repository |
+| Bounded contexts coordinated | **10**, holding 22 of the 30 units (`contexts/*/*`, `edge/gateway`, `apps/*`, `packages/web`, `platform-*`), one git repository |
 | Commits | **2082**, of which **1672** are agent co-authored |
 | Requirement changes run through the lifecycle | **139** OpenSpec changes (96 archived) · **79** capability specs |
 | Capabilities with a machine-readable contract | `FEATURES.yaml` entries **1341/2770 `automated` (48%)**; 1422 `not-testable`, 7 `planned` |

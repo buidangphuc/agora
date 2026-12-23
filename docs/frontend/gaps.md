@@ -1,4 +1,4 @@
-# Backend gaps seen by packages/web
+# Backend gaps seen by the web packages
 
 A screen never invents data the backend does not return. Each row is something a screen needs that the contract or a service does not give yet; the template shows an honest state instead. Add a row here before working around anything.
 

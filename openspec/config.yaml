@@ -4,18 +4,18 @@ schema: spec-driven
 context: |
   AI-first marketplace (Shopee-like) in ONE git repository of independently built units, one
   directory each ("repo" below means such a directory; paths: units.yaml). `contracts` holds the gRPC
-  contract; each `contexts/<context>/<unit>` and `edge/gateway` holds one service or job; `platform-core`
-  holds infra + rules.
+  contract; each `contexts/<context>/<unit>` and `edge/gateway` holds one service or job, each `apps/*` one web
+  app; `platform-core` holds infra + rules.
 
   Units (owner of a capability = where its FEATURES.yaml lives; bounded contexts and allowed
   calls: units.yaml; full table with ports: AGENTS.md section 2):
     contracts       — proto contract and its compatibility tests
     platform-e2e    — Python pytest-bdd + Playwright E2E platform (drives the three apps via gateway :8080)
     gateway         — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
-    buyer   — Next.js 15 SSR buyer app :3000 (UI shell only; talks ONLY to the gateway)
-    seller — Next.js 15 seller app :3001 (same rule, own session)
-    admin  — Next.js 15 admin app :3002 (same rule, own session)
-    packages/web     — shared frontend packages (tokens, ui, contract, gateway-server, session, checks) + app template
+    apps/buyer      — Next.js 15 SSR buyer app :3000 (UI shell only; talks ONLY to the gateway)
+    apps/seller     — Next.js 15 seller app :3001 (same rule, own session)
+    apps/admin      — Next.js 15 admin app :3002 (same rule, own session)
+    packages/web    — shared frontend packages (tokens, ui, contract, gateway-server, session, checks) + app template
     identity        — auth (issues RS256 JWT, serves JWKS :50063, scopes), addresses, consent, erasure :50053
     listing         — listing write-model + stock holds, emits Kafka :50051
     search          — OpenSearch CQRS read-model (SearchListings/Suggest) :50052
@@ -25,18 +25,18 @@ context: |
     chat            — buyer↔seller chat :50057
     notification    — in-app notifications :50058
     analytics       — analytics warehouse + read-only query service, GA4 relay :50059
-    ai         — FastAPI + gRPC AI (RAG assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
+    ai              — FastAPI + gRPC AI (RAG assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
     promotion       — vouchers, flash sales, subscriptions, sponsored listings :50061
     referral        — referral codes, rewards and share links :50062
     verification    — seller/user KYC :50064
     audit           — append-only audit trail :50066
     eval            — LLM eval labeling, review items, buyer feedback :50067
-    recsys — offline ALS recommendation trainer + candidate indexing, nearline worker
-    modelserve — internal ML model serving router + TEI/vLLM runtimes :8100
-    featurestore — batch job: warehouse exports to offline snapshot and Redis features
-    forecast — nightly demand forecast batch job
-    finetune — LLM fine-tune batch job
-    langfuse-setup — Langfuse bootstrap and experiment CLI
+    recsys          — offline ALS recommendation trainer + candidate indexing, nearline worker
+    modelserve      — internal ML model serving router + TEI/vLLM runtimes :8100
+    featurestore    — batch job: warehouse exports to offline snapshot and Redis features
+    forecast        — nightly demand forecast batch job
+    finetune        — LLM fine-tune batch job
+    langfuse-setup  — Langfuse bootstrap and experiment CLI
 
   Non-negotiable architecture rules (see platform-core/docs + ADRs):
     1. Frontend/BFF talks ONLY to the gateway; never call a service directly.
@@ -71,7 +71,7 @@ rules:
     - Respect the 5 architecture rules above; flag any cross-service contract change to contracts.
   design:
     - "Frontend only (a change that touches packages/web or an apps/* app and adds a screen or a client flow): use docs/frontend/design-template.md, its seven sections in order, 'N/A' where a section does not apply. Design explains HOW for confirmed requirements and adds no behaviour: a screenshot shows visible states and layout only, and unrequested focus, scroll, validation or unseen states are open questions, not constraints, tasks or tests."
-    - "Frontend only: state ownership is a table (Data / State, Owner, Type, Lifecycle / Invalidation) with one owner per state; the error matrix covers 400, 409, 5xx, timeout, double submit and a late result; every testable invariant (INV-n) names the test or task that checks it; hard constraints (HC-n) cite their ADR in docs/frontend/adr. Follow the layers of ADR-0007 (page and actions orchestrate, *View.tsx renders from props, domain/ is pure, lib/ loads)."
+    - "Frontend only: state ownership is a table (Data / State, Owner, Type, Lifecycle / Invalidation) with one owner per state; the error matrix covers 400, 409, 5xx, timeout, double submit and a late result; every testable invariant (INV-n) names the test or task that checks it; hard constraints (HC-n) cite their ADR in docs/frontend/adr. Follow the layers of FE-0007 (page and actions orchestrate, *View.tsx renders from props, domain/ is pure, lib/ loads)."
   tasks:
     - "Split into two parallel tracks - code (per repo) and e2e (platform-e2e)."
     - "Every scenario names its test level (unit, component, integration, e2e): the lowest one that can prove it. The e2e track updates the owning repo FEATURES.yaml for all of them and adds a .feature + steps + page objects only for the e2e ones."
