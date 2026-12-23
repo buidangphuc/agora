@@ -4,7 +4,7 @@
 **/app/transport/grpc/_pb/
 **/gen/
 
-# ── Node / Next.js (team-frontend) ──
+# ── Node / Next.js (buyer) ──
 **/node_modules/
 **/.next/
 **/out/

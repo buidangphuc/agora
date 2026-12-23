@@ -11,7 +11,7 @@ make -C deploy gitops-push                                        # publish the 
 ```
 Why two paths: ArgoCD `selfHeal` re-applies git, so `undo` alone is rolled forward again within minutes. Use `undo` to stop the bleeding, then the `--to <good-tag>` path so git agrees. `abort` lives in Rollout status, which ArgoCD does not revert. Add `--dry-run` to print the commands. Needs the plugin: `brew install argoproj/tap/kubectl-argo-rollouts`.
 
-Plain Deployment services have no canary: `scripts/rollback.sh <svc> --env local --to <good-tag>` (`--env staging` for `team-frontend` in the staging overlay) then `gitops-push`. The previous good tag is in `git log -p platform-gitops/envs/local.yaml` or `platform-gitops/envs/staging/values.yaml`.
+Plain Deployment services have no canary: `scripts/rollback.sh <svc> --env local --to <good-tag>` (`--env staging` for `buyer` in the staging overlay) then `gitops-push`. The previous good tag is in `git log -p platform-gitops/envs/local.yaml` or `platform-gitops/envs/staging/values.yaml`.
 
 ## Canary-failure drill (human-approved live run)
 Goal: prove a failing canary is rolled back automatically. Prereqs: kind stack up, staging overlay Healthy (`make -C deploy status-staging`), `otel-collector` and `prometheus` Healthy in `marketplace` (the AnalysisTemplate reads `marketplace_rpc_client_call_duration_seconds_*` through them).

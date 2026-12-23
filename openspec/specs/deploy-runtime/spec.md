@@ -4,7 +4,7 @@
 
 The deploy-runtime capability governs how the shared Helm chart `platform-gitops/charts/service`
 renders health probes and resources so services are safe to run beyond a local kind cluster. It
-covers both service shapes on the platform — HTTP edge services (`gateway`, team-frontend,
+covers both service shapes on the platform — HTTP edge services (`gateway`, `buyer`,
 ai HTTP) and gRPC services (`listing`, `identity`, `engagement`, `order`,
 `payment`, `chat`, `notification`) — ensuring each is health-probed, restartable, and
 autoscalable. Environments (staging/prod overlays) and progressive delivery (canary) are separate
@@ -14,7 +14,7 @@ capabilities/changes.
 
 ### Requirement: gRPC services are health-probed
 
-The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (`chat`, `verification`, `search`, `audit`, `notification`, `promotion`, `payment`, `engagement`, `listing`, `gateway`, `order`, `identity`, `referral`, and the `analytics` consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; `gateway` is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (team-frontend) use `healthPath`.
+The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (`chat`, `verification`, `search`, `audit`, `notification`, `promotion`, `payment`, `engagement`, `listing`, `gateway`, `order`, `identity`, `referral`, and the `analytics` consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; `gateway` is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (`buyer`) use `healthPath`.
 
 #### Scenario: gRPC service renders all three probes
 
@@ -24,7 +24,7 @@ The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, r
 
 #### Scenario: HTTP service also gets liveness and startup
 
-- **WHEN** `helm template` renders `charts/service` for a service with `healthPath` set (team-frontend)
+- **WHEN** `helm template` renders `charts/service` for a service with `healthPath` set (`buyer`)
 - **THEN** the container includes an HTTP `readinessProbe` (as today) plus HTTP `livenessProbe` and `startupProbe` on the same path and port
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_chart_render.py` `test_http_service_ignores_the_liveness_service_value`
 
@@ -154,8 +154,8 @@ For each Go service that owns a Postgres database (`chat`, `verification`, `sear
 
 #### Scenario: Every database service renders a migrate Job and no other service does
 
-- **WHEN** `charts/service` is rendered for each of the thirteen chart-based Go services and team-frontend against its baseline values
-- **THEN** the twelve database services listed in the requirement (including `referral`) render one migrate Job each, and `gateway` and team-frontend render none
+- **WHEN** `charts/service` is rendered for each of the thirteen chart-based Go services and `buyer` against its baseline values
+- **THEN** the twelve database services listed in the requirement (including `referral`) render one migrate Job each, and `gateway` and `buyer` render none
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_only_for_database_services`
 
 #### Scenario: The migrate Job is absent when disabled
@@ -448,7 +448,7 @@ The `referral` binary SHALL accept the subcommand `migrate up`, which applies th
 
 ### Requirement: One settings file per service
 
-The settings of a service deployed by `charts/service` SHALL live in `platform-gitops/services/<svc>.yaml` and nowhere else. The ApplicationSet `marketplace-services` SHALL generate one local Application per file with a git files generator over `services/*.yaml`; `team-frontend-seller` and `team-frontend-admin` SHALL be excluded until they are deployed. No Application and no ApplicationSet SHALL carry inline chart values. Units deployed from raw manifests keep their own Application.
+The settings of a service deployed by `charts/service` SHALL live in `platform-gitops/services/<svc>.yaml` and nowhere else. The ApplicationSet `marketplace-services` SHALL generate one local Application per file with a git files generator over `services/*.yaml`; `seller` and `admin` SHALL be excluded until they are deployed. No Application and no ApplicationSet SHALL carry inline chart values. Units deployed from raw manifests keep their own Application.
 
 #### Scenario: The ApplicationSet serves every service file
 
@@ -470,7 +470,7 @@ The settings of a service deployed by `charts/service` SHALL live in `platform-g
 
 ### Requirement: The environment file carries what differs per environment
 
-`envs/local.yaml`, `envs/e2e.yaml` and `envs/staging/values.yaml` SHALL carry the registry, the image tags, the policy switches and `global.env` (`ENV` and `KAFKA_BROKERS`). The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/<name>:<images.<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`. Staging SHALL consist of `gateway` and team-frontend on the local kind cluster only; there is no prod overlay.
+`envs/local.yaml`, `envs/e2e.yaml` and `envs/staging/values.yaml` SHALL carry the registry, the image tags, the policy switches and `global.env` (`ENV` and `KAFKA_BROKERS`). The chart SHALL render `global.env` in the container and in the migrate Job, SHALL let `env` of the service override it, and SHALL compose the image as `<global.registry>/<name>:<images.<name>>` unless the service sets `image.repo`. No file of `services/` SHALL set `ENV` or `KAFKA_BROKERS`. Staging SHALL consist of `gateway` and `buyer` on the local kind cluster only; there is no prod overlay.
 
 #### Scenario: Registry, tag and environment come from the environment file
 
@@ -558,7 +558,7 @@ Canary delivery SHALL be enabled for `gateway` in `envs/staging/gateway.yaml` on
 
 #### Scenario: Only the staging gateway is a Rollout
 
-- **WHEN** every deployed service is rendered locally, and `gateway` and team-frontend with the staging value files
+- **WHEN** every deployed service is rendered locally, and `gateway` and `buyer` with the staging value files
 - **THEN** `gateway` in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check
 - **VERIFIED BY**: `platform-gitops/tests/test_service_layout.py` `test_only_the_staging_gateway_is_a_rollout`
 

@@ -36,5 +36,5 @@ The buyer, seller and admin apps SHALL format every date and time shown to a use
 
 #### Scenario: Local time: A date format in a shared mapper fails the build
 - **WHEN** a hand-written source file of `@fe-platform/contract` other than `src/date-time.ts` formats a date
-- **THEN** the unit suite of `fe-platform` fails and names the file
+- **THEN** the unit suite of `packages/web` fails and names the file
 - **VERIFIED BY**: `packages/web/contract/src/date-time-usage.test.ts` `lives only in the shared date-time module`

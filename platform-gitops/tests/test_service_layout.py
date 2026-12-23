@@ -18,7 +18,7 @@ from test_deploy_go_sdk_v1_manifests import (
     yq_json,
 )
 
-NOT_DEPLOYED = {"team-frontend-seller", "team-frontend-admin"}
+NOT_DEPLOYED = {"seller", "admin"}
 
 
 class OneFilePerService(unittest.TestCase):

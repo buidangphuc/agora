@@ -4,7 +4,7 @@ WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/web ./packages/web
 COPY apps/buyer/package.json ./apps/buyer/
-RUN npm ci --ignore-scripts -w team-frontend
+RUN npm ci --ignore-scripts -w buyer
 COPY apps/buyer ./apps/buyer
 ENV NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_* values are inlined at build time. Empty (the default) keeps GTM disabled; the
@@ -25,7 +25,7 @@ ARG NEXT_PUBLIC_LEGAL_TERMS_VERSION=2026-11
 ENV NEXT_PUBLIC_LEGAL_TERMS_VERSION=${NEXT_PUBLIC_LEGAL_TERMS_VERSION}
 ARG NEXT_PUBLIC_PRIVACY_POLICY_VERSION=2026-11
 ENV NEXT_PUBLIC_PRIVACY_POLICY_VERSION=${NEXT_PUBLIC_PRIVACY_POLICY_VERSION}
-RUN npm run build -w team-frontend
+RUN npm run build -w buyer
 
 FROM node:22-slim AS run
 WORKDIR /app

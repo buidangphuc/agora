@@ -35,7 +35,7 @@ export async function getVariant(
   try {
     const evaluation = (async () => {
       await ensureProvider();
-      const value = await OpenFeature.getClient("team-frontend").getStringValue(
+      const value = await OpenFeature.getClient("buyer").getStringValue(
         flag,
         "",
         { targetingKey: hashEntity(entityId) },

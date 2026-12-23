@@ -4,7 +4,7 @@ syntax = "proto3";
 // truth for the recommendation RPC (Rule 4); it defines only the contract.
 // The online serving side (implementing this RPC) lands in
 // `serve-recommendations-teamai` (ai serving, gateway routing,
-// team-frontend surfacing). The ranked artifacts this RPC reads (Qdrant +
+// buyer surfacing). The ranked artifacts this RPC reads (Qdrant +
 // Redis) are produced offline by `build-als-training-job` from the behavioral
 // warehouse fed by platform.analytics.v1.TrackingEvent.
 //

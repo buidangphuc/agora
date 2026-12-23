@@ -12,7 +12,7 @@ FE-0006 packed five packages into tarballs committed in three apps, because each
 
 ## Decision
 
-- The repository root SHALL be the only npm workspace: the three apps, `fe-platform`, its `packages/*` and `templates/*`, in their present directories, with one `package-lock.json`. Shared dev tools and `overrides` live in the root `package.json`; npm ignores `overrides` anywhere else.
+- The repository root SHALL be the only npm workspace: the three apps, `packages/web`, its `packages/*` and `templates/*`, in their present directories, with one `package-lock.json`. Shared dev tools and `overrides` live in the root `package.json`; npm ignores `overrides` anywhere else.
 - Apps SHALL depend on `@fe-platform/*` with the range `*`, so npm always links the workspace package and never asks a registry for the name.
 - Images SHALL build from the repository root. Each Dockerfile has its own `Dockerfile.dockerignore` allow-list. `recsys` has one too, and there is no root `.dockerignore`.
 - The React patches SHALL live once in `packages/web/scripts/patch-next.mjs`. Every app's `dev` and `build` run it, because the apps share one `next`. The seller and admin apps therefore also get the boundary patch, which only the buyer app had.
@@ -28,7 +28,7 @@ FE-0006 packed five packages into tarballs committed in three apps, because each
 
 - One lockfile, and one version each of `react`, `react-dom`, `next` and `vitest`.
 - `nwsapi` stays at 2.2.28; 2.2.27 breaks a Select test.
-- A script in `packages/web/package.json` never uses `npm run --workspaces`: `fe-platform` is itself a member, so the script would call itself without end. It names the packages with `-w`.
+- A script in `packages/web/package.json` never uses `npm run --workspaces`: `packages/web` is itself a member, so the script would call itself without end. It names the packages with `-w`.
 - Tailwind `content` points at `../../packages/web/*`, not at `node_modules/@fe-platform`, and leaves out tests and `states.tsx`. A wrong path drops classes without an error.
 - The patch scripts resolve `next` from the working directory and fail when they find nothing to patch.
 - `outputFileTracingRoot` is the repository root, so the server entry in the standalone output is `<app>/server.js`.

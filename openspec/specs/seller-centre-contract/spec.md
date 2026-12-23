@@ -147,4 +147,4 @@ The proto change SHALL be additive: `make contract-lint contract-breaking` SHALL
 #### Scenario: Seller centre contract: New contract in every generated language
 - **WHEN** `make contract-proto` completes
 - **THEN** the generated Go, Python, JVM and TS outputs each contain `ListMyCampaigns`, `CancelMyCampaign`, `ListMyShopVouchers`, `DeactivateMyShopVoucher`, `AddBundleToCart` and `OrderStatusCount`
-- **VERIFIED BY**: `contracts/wire_gates_test.sh` check `fe-platform contract`
+- **VERIFIED BY**: `contracts/wire_gates_test.sh` check `web contract`

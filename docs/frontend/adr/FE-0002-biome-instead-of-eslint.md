@@ -8,7 +8,7 @@ Biome (pinned in `package.json`) formats and lints. Rules Biome cannot express a
 
 ## Why
 
-agora's `team-frontend` already uses Biome 1.9; one tool means one fast feedback command for agents and identical local and CI results.
+agora's `buyer` already uses Biome 1.9; one tool means one fast feedback command for agents and identical local and CI results.
 
 ## Rule-name verification
 

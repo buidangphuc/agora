@@ -41,7 +41,7 @@ class ChartRender(unittest.TestCase):
         self.assertNotIn("service", c["startupProbe"]["grpc"])
 
     def test_http_service_ignores_the_liveness_service_value(self):
-        raw = render_text("team-frontend", [LIVENESS])
+        raw = render_text("buyer", [LIVENESS])
         c = container(workload(yq_docs(raw)))
         present = [p for p in PROBES if p in c]
         self.assertTrue(present)

@@ -7,7 +7,7 @@ TBD - created by archiving change frontend-legal-pages. Update Purpose after arc
 
 ### Requirement: Seven legal pages are public static pages in Vietnamese
 
-team-frontend SHALL serve the pages `/dieu-khoan-su-dung`, `/chinh-sach-bao-mat`, `/quy-che-hoat-dong`, `/chinh-sach-doi-tra`, `/hang-cam-kinh-doanh`,
+`buyer` SHALL serve the pages `/dieu-khoan-su-dung`, `/chinh-sach-bao-mat`, `/quy-che-hoat-dong`, `/chinh-sach-doi-tra`, `/hang-cam-kinh-doanh`,
 `/giai-quyet-khieu-nai` and `/dieu-khoan-nguoi-ban` to any caller including anonymous visitors, each rendered from `content/legal/<slug>.md` with a title
 and a version header, and with the placeholder body "NỘI DUNG DO BỘ PHẬN PHÁP CHẾ CUNG CẤP" until the legal owner supplies text. The pages SHALL be
 statically rendered, SHALL make no gateway call, and SHALL be listed in the sitemap and not disallowed in `robots.txt`.
@@ -160,7 +160,7 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 
 ### Requirement: Seller onboarding links the seller terms and records acceptance
 
-team-frontend-seller SHALL link the seller terms text to `/dieu-khoan-nguoi-ban` on the buyer app, and after `BecomeSeller` succeeds SHALL call
+`seller` SHALL link the seller terms text to `/dieu-khoan-nguoi-ban` on the buyer app, and after `BecomeSeller` succeeds SHALL call
 `PrivacyService.RecordConsent` with one SELLER_TERMS record (`granted=true`, version `SELLER_TERMS_VERSION`, source `seller_onboarding`).
 
 #### Scenario: Terms link opens the seller terms page

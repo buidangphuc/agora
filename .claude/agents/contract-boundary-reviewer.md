@@ -13,7 +13,7 @@ truth. Your job is ONLY to find boundary violations. Do not review style or logi
 
 ## The invariants you enforce (AGENTS.md §3)
 
-1. **Frontend/BFF talks only to the Gateway.** No frontend app (`team-frontend`, `team-frontend-seller`, `team-frontend-admin`) may import a
+1. **Frontend/BFF talks only to the Gateway.** No frontend app (`buyer`, `seller`, `admin`) may import a
    service client or call a service port (`:50051` to `:50067`) directly, and holds no business
    logic. Flag any direct service call or business rule in a frontend.
 2. **Gateway routes + orchestrates; holds no business logic.** `gateway` may

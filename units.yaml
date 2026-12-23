@@ -328,10 +328,8 @@ units:
     specs:
       - edge-route-policy
       - edge-stream-and-http-policy
-  team-frontend:
+  buyer:
     path: apps/buyer
-    target_id: buyer
-    name: team-frontend
     kind: web
     port: 3000
     cluster: chart
@@ -348,10 +346,8 @@ units:
       - ui-discovery
       - ui-orders
       - ui-product-detail
-  team-frontend-seller:
+  seller:
     path: apps/seller
-    target_id: seller
-    name: team-frontend-seller
     kind: web
     port: 3001
     cluster: chart
@@ -361,10 +357,8 @@ units:
     specs:
       - seller-return-refund-ui
       - ui-seller
-  team-frontend-admin:
+  admin:
     path: apps/admin
-    target_id: admin
-    name: team-frontend-admin
     kind: web
     port: 3002
     cluster: chart
@@ -401,14 +395,13 @@ units:
     cluster: none
     risk: []
     calls:
-      team-frontend: [BASE_URL]
-      team-frontend-admin: [ADMIN_BASE_URL]
-      team-frontend-seller: [SELLER_BASE_URL]
+      buyer: [BASE_URL]
+      admin: [ADMIN_BASE_URL]
+      seller: [SELLER_BASE_URL]
       gateway: [GATEWAY_URL]
     specs: []
-  fe-platform:
+  web:
     path: packages/web
-    target_id: web
     kind: web-packages
     cluster: none
     risk: []

@@ -7,7 +7,7 @@ TBD - created by archiving change frontend-account-privacy. Update Purpose after
 
 ### Requirement: The privacy page is a signed-in account page
 
-team-frontend SHALL serve `/account/privacy` inside `AccountShell` with menu key `privacy` labelled "Quyền riêng tư",
+`buyer` SHALL serve `/account/privacy` inside `AccountShell` with menu key `privacy` labelled "Quyền riêng tư",
 reachable from the account menu and the `ConsumerShell` account links. A guest SHALL be redirected to `/login` with the
 page as return URL. A failed read SHALL show an inline error with a retry for that card only.
 

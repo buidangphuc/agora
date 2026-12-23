@@ -1,8 +1,8 @@
-# team-frontend
+# buyer
 
-Next.js 15 (App Router, SSR, `output: "standalone"`) buyer app of the marketplace, one of three apps (buyer `:3000`, `team-frontend-seller` `:3001`, `team-frontend-admin` `:3002`; FE-0006). It is the **UI shell**: it renders pages, shapes data for display and holds the `httpOnly` session cookie. It owns no business capability, no database and no Kafka topics. Each feature's logic lives in the service that owns the capability (identity, listing, order, search, ...).
+Next.js 15 (App Router, SSR, `output: "standalone"`) buyer app of the marketplace, one of three apps (buyer `:3000`, `seller` `:3001`, `admin` `:3002`; FE-0006). It is the **UI shell**: it renders pages, shapes data for display and holds the `httpOnly` session cookie. It owns no business capability, no database and no Kafka topics. Each feature's logic lives in the service that owns the capability (identity, listing, order, search, ...).
 
-Status: deployed (compose service `team-frontend`, port `:3000`). Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), OpenFeature + Flipt, Biome, Vitest.
+Status: deployed (compose service `buyer`, port `:3000`). Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), OpenFeature + Flipt, Biome, Vitest.
 
 ## 1. Contract
 
@@ -10,7 +10,7 @@ Status: deployed (compose service `team-frontend`, port `:3000`). Stack: React 1
 
 | Surface | What | Authorization |
 |---|---|---|
-| 24 pages under `src/app/(shop)` and `src/app/(checkout)` | Buyer, account, chat, assistant, checkout (route groups below); the seller centre is the separate `team-frontend-seller` app and the admin screens the separate `team-frontend-admin` app | Per page/layout, from the gateway scopes in the session JWT |
+| 24 pages under `src/app/(shop)` and `src/app/(checkout)` | Buyer, account, chat, assistant, checkout (route groups below); the seller centre is the separate `seller` app and the admin screens the separate `admin` app | Per page/layout, from the gateway scopes in the session JWT |
 | `GET`/`HEAD`/`POST /auth/handoff` | SSO hand-off landing (`src/app/auth/handoff/route.ts`, `createHandoffHandler` from `@fe-platform/session`): `GET ?code=&next=` peeks the code (`PeekHandoffCode`, target `BUYER`) and renders a "Tiếp tục với tài khoản ..." confirmation form; `POST` (same-origin only) redeems it (`RedeemHandoffCode`), sets `session`/`agora_refresh` and redirects to `next`. Any failure redirects to `/login?next=`. The middleware adds `no-store`, a `default-src 'none'` CSP and `X-Frame-Options: DENY`, and the access log writes `code=REDACTED` (`src/lib/access-log.ts`) | Public; the code is the credential |
 | `GET /robots.txt` | `src/app/robots.ts`: allows `/`, disallows `/account`, `/cart`, `/checkout`, `/seller`, `/admin`, `/login`, `/register`, `/chat`, `/notifications`, `/favorites`, `/dev`, `/api/`; points at `/sitemap.xml`. The private routes also set `robots: noindex, nofollow` in their layouts | Public |
 | `GET /sitemap.xml` | `src/app/sitemap.ts` (`revalidate = 3600`): `/`, `/search?category=<id>` per category, `/listing/<id>` for up to 5000 published listings (`src/lib/gateway/sitemap.ts`, newest first, pages of 50) and `/shop/<sellerId>` for their sellers; a failed read yields a shorter sitemap, not an error | Public; anonymous fallback |
@@ -29,7 +29,7 @@ Route groups and page-level gates:
 | `(shop)/dev/ui` | UI component gallery | `notFound()` when `NODE_ENV=production` |
 | `(checkout)` | `/checkout`, `/checkout/pay/[id]` | `/checkout` redirects to `/login` if anonymous and to `/cart` if the cart is empty |
 
-There is no `/admin` route and no link to one (FE-0006): the admin screens live in `team-frontend-admin` on its own host, `/admin` here is the standard 404, and `src/app/admin-isolation.test.ts` fails the build on any `/admin` route or link.
+There is no `/admin` route and no link to one (FE-0006): the admin screens live in `admin` on its own host, `/admin` here is the standard 404, and `src/app/admin-isolation.test.ts` fails the build on any `/admin` route or link.
 
 **Consumes**: only `gateway` (`GATEWAY_URL`), through `@connectrpc/connect-node` clients over HTTP/1.1. All RPC code lives in `src/lib/gateway/*` (`server-only`); pages and `src/features/*` import from there. Clients are built per request with the caller's token (`makeClients(token)`), so the bearer is never a process singleton and never reaches the browser. Public reads retry once without the bearer (`anonymousFallback`) so a stale session degrades to anonymous browsing. `src/middleware.ts` refreshes an unusable `session` cookie once via the `agora_refresh` cookie before render; if the refresh fails with `Unauthenticated` or `PermissionDenied` both cookies are cleared, and a transient failure renders anonymous while keeping the refresh cookie.
 
@@ -41,7 +41,7 @@ Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateT
 
 Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of an `order` refusal by its `ErrorInfo` reason (`@fe-platform/contract/order-errors`; the generic reader is `errorReason` in `@fe-platform/contract/errors`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two error texts still come from the backend: the account deletion blocker and the referral refusal. The `reason` of a refused voucher preview is not an error and is shown as `promotion` or `order` wrote it (mostly English), except `inactive`.
 
-Login/register forward the browser IP and user agent to the gateway (`@fe-platform/gateway-server`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from this server (`TRUSTED_PROXIES=team-frontend-svc` in compose).
+Login/register forward the browser IP and user agent to the gateway (`@fe-platform/gateway-server`): the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` places from the right, never the client-controlled leftmost one. The gateway trusts it only from this server (`TRUSTED_PROXIES=buyer` in compose).
 
 Session (`@fe-platform/session`, preset `buyer`): login stores the JWT in cookie `session` (`httpOnly`, `sameSite=lax`, `path=/`, `maxAge=3600`) and the rotating refresh token in cookie `agora_refresh` (`maxAge=2592000`, 30 days; `src/features/auth/actions.ts`, `src/lib/gateway/session-cookie.ts`). The server attaches the access token as `Authorization: Bearer`. Both cookies are `secure` when `COOKIE_SECURE=true`, or else only when the request carries `X-Forwarded-Proto: https`; the names never carry a `__Host-` prefix. `src/middleware.ts` is `createSessionMiddleware` from the package: it refreshes an unusable access cookie once through the gateway, clears both cookies on `Unauthenticated`/`PermissionDenied`, and renders anonymous on a transient failure.
 
@@ -61,7 +61,7 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 |---|---|---|
 | `GATEWAY_URL` | `http://127.0.0.1:8080` (must be http/https or startup throws) | `@fe-platform/gateway-server` |
 | `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (browser-visible, inlined at build) | `@fe-platform/analytics` |
-| `OTEL_SERVICE_NAME` | `team-frontend` | `@fe-platform/gateway-server` |
+| `OTEL_SERVICE_NAME` | `buyer` | `@fe-platform/gateway-server` |
 | `FEATURE_FLAGS_ENABLED` | `true` (anything but `false` enables) | `src/lib/flags/config.ts` |
 | `FLAG_ENTITY_SALT` | empty; salt hashed with the entity id before it reaches Flipt | `src/lib/flags/variant.ts` |
 | `FLIPT_ADDR` | `flipt:8080` (`http://` prepended if missing; Flipt REST port) | `src/lib/flags/config.ts` |
@@ -91,13 +91,13 @@ No secret values are committed; set them per environment.
 
 ## 5. Run locally
 
-Root compose (from the repo root; service `team-frontend`, container `team-frontend-svc`, `:3000`; it needs the gateway at `:8080`, which has no `depends_on` link, so start it too):
+Root compose (from the repo root; service `buyer`, container `buyer`, `:3000`; it needs the gateway at `:8080`, which has no `depends_on` link, so start it too):
 
 ```bash
-docker compose up --build team-frontend gateway   # plus the services you need
+docker compose up --build buyer gateway   # plus the services you need
 ```
 
-The seller (`team-frontend-seller`, `:3001`) and admin (`team-frontend-admin`, `:3002`) apps are separate compose services; start them only when a journey crosses into them.
+The seller (`seller`, `:3001`) and admin (`admin`, `:3002`) apps are separate compose services; start them only when a journey crosses into them.
 
 Standalone dev (needs a gateway on `GATEWAY_URL`):
 
@@ -118,7 +118,7 @@ npm run dev          # http://localhost:3000
 | `npm test` | `vitest run` (jsdom; base config and setup from `@fe-platform/config`) |
 | `npm run check` | **PR gate**: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `vitest run` |
 
-`UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses); CI and the Dockerfile use node 22.
+`UI_SYSTEM_DESIGN.md` section 7 requires `npm run check` on every PR touching this repo. The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses); CI and the Dockerfile use node 22.
 
 ### UI system
 
@@ -127,7 +127,7 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 ## 7. Spec and verification
 
 - Feature manifest: `FEATURES.yaml` (950 features: 176 `automated`, 768 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
-- E2E: `platform-e2e` (pytest-bdd + Playwright) drives `team-frontend:3000` through the gateway `:8080`. Gates: `make -C platform-e2e features-check` and `make -C platform-e2e spec-check CHANGE=<id>`.
+- E2E: `platform-e2e` (pytest-bdd + Playwright) drives `buyer:3000` through the gateway `:8080`. Gates: `make -C platform-e2e features-check` and `make -C platform-e2e spec-check CHANGE=<id>`.
 - Changes are specified through OpenSpec (`openspec/changes/<id>`), then `FEATURES.yaml`, then platform-e2e, then `npm run check`, per the root README's ASDLC.
 
 ## 8. Gotchas
@@ -145,7 +145,7 @@ Three tiers, documented in `platform-core/docs/UI_SYSTEM_DESIGN.md`: primitives 
 - `/api/suggest` and `/api/listings` swallow every error and return empty results, hiding gateway outages from the UI.
 - `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, whose default points at a local MinIO URL that is wrong outside local dev.
 - `FEATURES.yaml` has 6 `planned` features with no automated coverage yet.
-- `/seller*` and `/sell` moved to `team-frontend-seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
+- `/seller*` and `/sell` moved to `seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
 - `/listing/[id]` still shows the admin review-moderation controls when the buyer session carries scope `admin`.
 - SSO covers the buyer and seller apps only (one-time hand-off code); the admin app is excluded by design, and logout still clears only this app's cookies.
 - `NEXT_PUBLIC_SITE_URL` is a Dockerfile build arg that only `scripts/devenv/agora_env.py` passes; a plain `docker compose build` leaves it empty, so that image bakes `http://localhost:3000` into `/robots.txt` and every canonical and sitemap URL (`src/lib/seo.ts:9`), and the runtime `environment` entry (`docker-compose.services.yaml:899`) has no effect on them.

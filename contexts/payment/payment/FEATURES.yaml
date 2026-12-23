@@ -10,7 +10,7 @@ features:
     priority: P0
     summary: A buyer completes a demo payment and the order becomes PAID.
     entry_route: "/checkout/pay/{order_id}"
-    services: [payment, order, team-frontend]
+    services: [payment, order, buyer]
     preconditions:
       login: buyer
       data: An order in PENDING state awaiting payment.
@@ -37,7 +37,7 @@ features:
     priority: P1
     summary: A seller views wallet balance accrued from completed orders.
     entry_route: /seller/analytics
-    services: [payment, team-frontend]
+    services: [payment, buyer]
     preconditions:
       login: seller
     api:
@@ -59,7 +59,7 @@ features:
     priority: P2
     summary: A seller withdraws wallet balance and sees it in payout history.
     entry_route: /seller/analytics
-    services: [payment, team-frontend]
+    services: [payment, buyer]
     preconditions:
       login: seller
       data: The seller is VERIFIED through the real KYC RPCs (payment-payout-kyc-gate); an unverified seller is refused FAILED_PRECONDITION.

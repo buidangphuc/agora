@@ -1,7 +1,7 @@
 # frontend-search-rating Specification
 
 ## Purpose
-Defines how the buyer search page in `team-frontend` treats rating while search indexes no rating: no rating control
+Defines how the buyer search page in `buyer` treats rating while search indexes no rating: no rating control
 is offered, and an old link that carries a rating still opens a working results page.
 
 ## Requirements

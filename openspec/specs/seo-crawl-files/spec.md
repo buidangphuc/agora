@@ -78,7 +78,7 @@ A cold render of 5,000 listings SHALL be measured and its duration reported; the
 ### Requirement: No demo brand strings and a favicon
 
 No `.ts` or `.tsx` source of a public page (non-test files under `apps/buyer/src`) and no public UI string rendered by
-`team-frontend` SHALL contain "Marketplace Showcase", "Polyrepo" or "BATDONGSAN SINH VIÊN". The site SHALL serve a favicon
+`buyer` SHALL contain "Marketplace Showcase", "Polyrepo" or "BATDONGSAN SINH VIÊN". The site SHALL serve a favicon
 declared by `<link rel="icon">` that answers 200 with an image content type.
 
 #### Scenario: SEO-27 No public page shows a demo brand string

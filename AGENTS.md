@@ -25,7 +25,7 @@ a unit or a call between units. Services talk **gRPC**, defined once in
 consumes them (CQRS).
 
 ```
-browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ gateway (Connect edge) ─gRPC─▶ services
+browser ─▶ {buyer,seller,admin} (Next.js SSR) ─▶ gateway (Connect edge) ─gRPC─▶ services
                                                                           │
    listing ──(Kafka: listing.events)──▶ search (OpenSearch read-model)
 ```
@@ -35,7 +35,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ gateway (Conn
 | Repo | Lang | Role | gRPC port |
 |---|---|---|---|
 | **contracts** | — | The gRPC contract: `.proto` files, `buf.yaml`, the one Go codegen template, compatibility tests | — |
-| **platform-e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives team-frontend :3000, team-frontend-seller :3001 and team-frontend-admin :3002 via the gateway :8080 | — |
+| **platform-e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives buyer :3000, seller :3001 and admin :3002 via the gateway :8080 | — |
 | **identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
 | **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
 | **search** | Go | Consumes `listing.events` → OpenSearch; search/suggest (read-model) | :50052 |
@@ -45,10 +45,10 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ gateway (Conn
 | **chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
 | **notification**| Go | In-app notification center | :50058 |
 | **gateway** | Go | Connect edge: verify JWT once, rate-limit/CORS, forward to services | :8080 (HTTP) |
-| **team-frontend** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
-| **team-frontend-seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
-| **team-frontend-admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
-| **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
+| **buyer** | TS | Next.js 15 App Router SSR; buyer app: consumer home, shopping, account + auth; `session`/`agora_refresh` cookies; no `/seller` or `/admin` route and no link to admin; "Kênh Người Bán" opens the seller app at `/login?next=/seller` | :3000 |
+| **seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
+| **admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
+| **web** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`) | — |
 | **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
 | **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
 | **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
@@ -204,8 +204,8 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 3. Implement handler/service/repository in that one repo. Add a DB migration if a
    new column/table is needed.
 4. Route it in `gateway` (add a forwarder method) + surface it in the app that owns the
-   route: `team-frontend` (buyer), `team-frontend-seller` (`/seller`, `/sell`) or
-   `team-frontend-admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
+   route: `buyer` (buyer), `seller` (`/seller`, `/sell`) or
+   `admin` (`/admin`). The e2e entry goes in that app's `FEATURES.yaml`.
 
 **b) New capability in an existing context** → a package in a service of that
 context, with its own tables if it needs them. No new service.
@@ -233,8 +233,8 @@ split or a merge in an ADR.
 - **Go dependency pins** (the root `go.mod`, `go 1.26`, one version for every unit; do not bump without checking): franz-go
   `v1.22.1`, opensearch-go/v2 `v2.3.0`, golang-jwt/v5 `v5.2.2`, rs/cors `v1.11.0`,
   golang.org/x/time `v0.15.0`.
-- **Frontend**: three Next.js 15 App Router apps (buyer `team-frontend` :3000,
-  `team-frontend-seller` :3001, `team-frontend-admin` :3002;
+- **Frontend**: three Next.js 15 App Router apps (buyer `buyer` :3000,
+  `seller` :3001, `admin` :3002;
   `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`, not the platform-core
   ADR-0006 on RS256). Each has Tailwind, Connect-ES v1, a server-only gateway module
   and per-request clients built with the caller's token from its own httpOnly cookie

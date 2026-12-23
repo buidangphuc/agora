@@ -138,7 +138,7 @@ the verification page.
 
 ### Requirement: KYC exists only in the seller app
 
-team-frontend SHALL NOT serve `/account/verification` and SHALL NOT link to it.
+`buyer` SHALL NOT serve `/account/verification` and SHALL NOT link to it.
 
 #### Scenario: The buyer route is gone
 - **WHEN** a signed-in buyer requests `/account/verification` on the buyer app

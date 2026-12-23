@@ -10681,7 +10681,7 @@ features:
       - "Seller centre contract: New contract in every generated language (unit-verified)"
     tags: [seller-centre-contract, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh check fe-platform contract. Not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contracts/wire_gates_test.sh check web contract. Not producible end to end."
 
   - id: sellercentre.contract-copies-match-the-source
     title: "Seller centre contract: Copies match the source"

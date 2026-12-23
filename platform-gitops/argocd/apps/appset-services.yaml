@@ -17,9 +17,9 @@ spec:
         revision: main
         files:
           - path: services/*.yaml
-          - path: services/team-frontend-seller.yaml
+          - path: services/seller.yaml
             exclude: true
-          - path: services/team-frontend-admin.yaml
+          - path: services/admin.yaml
             exclude: true
   template:
     metadata:

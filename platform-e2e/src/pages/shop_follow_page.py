@@ -1,6 +1,6 @@
 """Shop public profile page (`/shop/[id]`) — follow / unfollow affordances.
 
-Wraps the team-frontend `FollowSellerButton`, a single toggle whose label is
+Wraps the buyer `FollowSellerButton`, a single toggle whose label is
 "+ Theo dõi" when not following and "✓ Đang theo dõi" once followed. Locators
 only — assertions live in the step definitions.
 """

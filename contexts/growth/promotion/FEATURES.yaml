@@ -3805,7 +3805,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V20 admin UI shows the duplicate message"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -3830,7 +3830,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V20a no voucher added on duplicate"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4046,7 +4046,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V26 admin UI audit-down message"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin, audit]
+    services: [promotion, gateway, admin, audit]
     preconditions:
       login: admin
     api:
@@ -4068,7 +4068,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V26a admin UI audit-down message on stop and edit"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin, audit]
+    services: [promotion, gateway, admin, audit]
     preconditions:
       login: admin
     api:
@@ -4097,7 +4097,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V27 admin UI promotion-down message"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4122,7 +4122,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V27b admin UI promotion-down on stop and edit"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4148,7 +4148,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V27c the two messages differ"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin, audit]
+    services: [promotion, gateway, admin, audit]
     preconditions:
       login: admin
     api:
@@ -4203,7 +4203,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V28 stop from the list"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4225,7 +4225,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V28a buyer sees a stopped voucher as not applicable"
     entry_route: /checkout
-    services: [promotion, gateway, team-frontend-admin, team-frontend]
+    services: [promotion, gateway, admin, buyer]
     preconditions:
       login: buyer
     api:
@@ -4247,7 +4247,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V28b other reasons keep their text"
     entry_route: /checkout
-    services: [promotion, gateway, team-frontend-admin, team-frontend]
+    services: [promotion, gateway, admin, buyer]
     preconditions:
       login: buyer
     api:
@@ -4270,7 +4270,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V29 edit end date and quota"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4293,7 +4293,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V29a money fields read-only"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4319,7 +4319,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V30 edit validation shown on the field"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4348,7 +4348,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V30a quota field hidden for unlimited vouchers"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4374,7 +4374,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V31 stopped voucher has no edit"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4400,7 +4400,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V32 non-admin sees no controls"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4422,7 +4422,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V33 create dialog no longer claims immutability"
     entry_route: /admin/vouchers
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4908,7 +4908,7 @@ features:
     priority: P1
     summary: "Admin campaigns (change promotion-admin-campaigns): Filter and cancel from the list"
     entry_route: /admin/campaigns
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -4933,7 +4933,7 @@ features:
     priority: P1
     summary: "Admin campaigns (change promotion-admin-campaigns): Create retry reuses the key"
     entry_route: /admin/campaigns
-    services: [promotion, gateway, team-frontend-admin]
+    services: [promotion, gateway, admin]
     preconditions:
       login: admin
     api:
@@ -5264,7 +5264,7 @@ features:
       - "Edit enabled only for scheduled"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-frontend-admin vitest `edit only when scheduled` in CampaignRow.test.tsx. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY admin vitest `edit only when scheduled` in CampaignRow.test.tsx. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-server-errors-map-to-distinct-messages
     title: "Server errors map to distinct messages"
@@ -5277,7 +5277,7 @@ features:
       - "Server errors map to distinct messages"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-frontend-admin vitest `maps each error` in campaignMessages.test.ts. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY admin vitest `maps each error` in campaignMessages.test.ts. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-kill-switch-banner
     title: "Kill-switch banner"
@@ -5290,7 +5290,7 @@ features:
       - "Kill-switch banner"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-frontend-admin vitest `shows kill-switch banner` in CampaignListView.test.tsx. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY admin vitest `shows kill-switch banner` in CampaignListView.test.tsx. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-non-admin-reaches-no-campaign-screen
     title: "Non-admin reaches no campaign screen"
@@ -5303,7 +5303,7 @@ features:
       - "Non-admin reaches no campaign screen"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-frontend-admin vitest `forbids non-admin` in app/admin/campaigns/page.test.tsx. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY admin vitest `forbids non-admin` in app/admin/campaigns/page.test.tsx. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.admin-campaigns-admin-token-without-promotion-admin
     title: "Admin token without promotion.admin reaches no campaign screen"
@@ -5311,12 +5311,12 @@ features:
     priority: P2
     summary: Unit-verified scenario of change scope-and-log-wording.
     entry_route: /
-    services: [team-frontend-admin]
+    services: [admin]
     acceptance:
       - "Admin token without promotion.admin reaches no campaign screen"
     tags: [promotion, campaigns, unit]
     status: not-testable
-    notes: "VERIFIED BY team-frontend-admin vitest `(admin token without promotion.admin)` cases in app/admin/campaigns/page.test.tsx, app/admin/campaigns/new/page.test.tsx and features/campaigns/actions.test.ts. Not producible end to end: the local identity grants admin and promotion.admin together (unit level)."
+    notes: "VERIFIED BY admin vitest `(admin token without promotion.admin)` cases in app/admin/campaigns/page.test.tsx, app/admin/campaigns/new/page.test.tsx and features/campaigns/actions.test.ts. Not producible end to end: the local identity grants admin and promotion.admin together (unit level)."
 
   - id: promotion.admin-vouchers-v32a-admin-token-without-promotion-admin
     title: "V32a admin token without promotion.admin is refused"
@@ -5324,12 +5324,12 @@ features:
     priority: P2
     summary: Unit-verified scenario of change scope-and-log-wording.
     entry_route: /
-    services: [team-frontend-admin]
+    services: [admin]
     acceptance:
       - "V32a admin token without promotion.admin is refused"
     tags: [promotion, vouchers, unit]
     status: not-testable
-    notes: "VERIFIED BY team-frontend-admin vitest `(admin token without promotion.admin)` cases in app/admin/vouchers/page.test.tsx, app/admin/vouchers/new/page.test.tsx, app/admin/vouchers/[code]/page.test.tsx and features/vouchers/actions.test.ts. Not producible end to end: the local identity grants admin and promotion.admin together (unit level)."
+    notes: "VERIFIED BY admin vitest `(admin token without promotion.admin)` cases in app/admin/vouchers/page.test.tsx, app/admin/vouchers/new/page.test.tsx, app/admin/vouchers/[code]/page.test.tsx and features/vouchers/actions.test.ts. Not producible end to end: the local identity grants admin and promotion.admin together (unit level)."
 
   # promotion-admin-scope
   - id: promotion.pas-the-admin-deactivates-a-platform-voucher

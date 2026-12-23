@@ -748,7 +748,7 @@ features:
     priority: P1
     summary: "A rendered product list pushes a view_item_list entry with ecommerce.items to window.dataLayer, preceded by an ecommerce null reset."
     entry_route: "/"
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -764,7 +764,7 @@ features:
     priority: P1
     summary: "All beacons of one rendered list travel in a single POST to /api/track."
     entry_route: "/"
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -783,7 +783,7 @@ features:
     priority: P1
     summary: "A multi-item list fans out to one beacon per item sharing one event_group_id."
     entry_route: "/"
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -802,7 +802,7 @@ features:
     priority: P1
     summary: "With NEXT_PUBLIC_GTM_ID set exactly one GTM script carrying that id is in the DOM and window.dataLayer exists."
     entry_route: "/"
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -818,7 +818,7 @@ features:
     priority: P1
     summary: "GTM/GA4 is mock-only in e2e: the GTM script is served by an intercepted stub and no request reaches real Google hosts."
     entry_route: "/"
-    services: [team-frontend]
+    services: [buyer]
     preconditions:
       login: guest
     acceptance:
@@ -834,7 +834,7 @@ features:
     priority: P1
     summary: "Neither dataLayer nor beacon bodies carry email, phone, name or address of the buyer."
     entry_route: "/"
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -2184,7 +2184,7 @@ features:
     priority: P2
     summary: "dataLayer has no purchase"
     entry_route: /
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -2199,7 +2199,7 @@ features:
     priority: P2
     summary: "Other events unchanged"
     entry_route: /
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -2214,7 +2214,7 @@ features:
     priority: P2
     summary: "Warehouse purchase still recorded"
     entry_route: /
-    services: [team-frontend, gateway, analytics]
+    services: [buyer, gateway, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -2259,7 +2259,7 @@ features:
     priority: P2
     summary: "Purchase with missing transaction id is not mapped to GA4"
     entry_route: /
-    services: [team-frontend]
+    services: [buyer]
     preconditions:
       login: guest
     acceptance:

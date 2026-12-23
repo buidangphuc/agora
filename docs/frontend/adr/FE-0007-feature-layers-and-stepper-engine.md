@@ -39,5 +39,5 @@ The platform checked imports between packages and apps but not inside an app. `p
 
 - A view can be rendered from a fixture, and a flow bug is read from one status value and one reducer.
 - `domain/` may import enums and view types from `@fe-platform/contract`, which client components may import too (FE-0010; until 2026-12-23 this was the server-only `@fe-platform/api-client`).
-- The rules apply to `fe-platform` only until the three apps adopt the checker (separate change).
+- The rules apply to `packages/web` only until the three apps adopt the checker (separate change).
 - Reopen the engine decision if no flow uses it by the time a second client flow ships without it.

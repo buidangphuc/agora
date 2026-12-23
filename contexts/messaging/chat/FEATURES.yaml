@@ -11,7 +11,7 @@ features:
     summary: A buyer opens a chat with a seller and exchanges messages.
     entry_route: "/chat/{thread_id}"
     related_routes: [/chat]
-    services: [chat, team-frontend]
+    services: [chat, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -31,7 +31,7 @@ features:
     priority: P2
     summary: A user sees their conversations and unread markers.
     entry_route: /chat
-    services: [chat, team-frontend]
+    services: [chat, buyer]
     preconditions:
       login: buyer
     api:

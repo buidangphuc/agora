@@ -8,7 +8,7 @@ Stack knobs (none are read from implementation code):
   E2E_GA4_USER_ID_HMAC_KEY  the HMAC key the frontend under test runs with (reference HMAC and
                             "no key" scenarios); unset = the frontend has no key
   E2E_APP_ENV               the NEXT_PUBLIC_APP_ENV the frontend was built with (staging|production)
-  FRONTEND_CONTAINER        container whose log is scanned (default agora-team-frontend-svc)
+  FRONTEND_CONTAINER        container whose log is scanned (default agora-buyer-1)
   GTM_CONTAINER_PATH        override of apps/buyer/analytics/gtm-container.json
 Scenarios whose deployment precondition is not met are skipped with the reason, never green.
 """

@@ -11,7 +11,7 @@ features:
     summary: A buyer toggles a favorite and sees it in the favorites list.
     entry_route: "/listing/{listing_id}"
     related_routes: [/favorites]
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -37,7 +37,7 @@ features:
     priority: P1
     summary: A buyer leaves a star review with photos on a purchased product.
     entry_route: "/listing/{listing_id}"
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -57,7 +57,7 @@ features:
     priority: P2
     summary: A buyer asks a question and the seller answers it on the listing.
     entry_route: "/listing/{listing_id}"
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -97,7 +97,7 @@ features:
     summary: A buyer groups saved listings into named collections, adds/removes items, and views a collection.
     entry_route: /favorites
     related_routes: ["/listing/{listing_id}"]
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -122,7 +122,7 @@ features:
     priority: P1
     summary: A buyer's review with an attached photo renders on the listing page.
     entry_route: "/listing/{listing_id}"
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -145,7 +145,7 @@ features:
     priority: P2
     summary: A buyer marks another user's review helpful; the count increments once per user.
     entry_route: "/listing/{listing_id}"
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -168,7 +168,7 @@ features:
     priority: P2
     summary: The listing page shows the seller's aggregate rating summary (average + count).
     entry_route: "/listing/{listing_id}"
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -191,7 +191,7 @@ features:
     priority: P2
     summary: A review by a buyer with a completed order shows a verified-purchase badge.
     entry_route: "/listing/{listing_id}"
-    services: [engagement, order, team-frontend]
+    services: [engagement, order, buyer]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -216,7 +216,7 @@ features:
     priority: P2
     summary: Buyer inspects product star rating breakdown and review filters on listing detail.
     entry_route: "/listing/{listing_id}"
-    services: [engagement, team-frontend]
+    services: [engagement, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing

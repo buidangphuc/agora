@@ -113,7 +113,7 @@ def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_enable_
         "GA4_EXPORT_SOURCE",
     }
     for name, svc in _all().items():
-        if name in ("ai", "team-frontend"):
+        if name in ("ai", "buyer"):
             continue
         assert not removed & set(_env_of(svc)), name
 

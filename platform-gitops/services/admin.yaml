@@ -1,4 +1,4 @@
-name: team-frontend-admin
+name: admin
 image:
   pullPolicy: Always
 containerPort: 3002

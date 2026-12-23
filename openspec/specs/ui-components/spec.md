@@ -1,7 +1,7 @@
 # ui-components Specification
 
 ## Purpose
-Defines the core UI component set of `team-frontend` (`src/components/ui/`, which re-exports the shared facades of
+Defines the core UI component set of `buyer` (`src/components/ui/`, which re-exports the shared facades of
 `@fe-platform/ui/adapters`), modelled on Ant Design's
 component groups and states and implemented on the agora design tokens, so every screen composes the same
 building blocks with the same behaviour.

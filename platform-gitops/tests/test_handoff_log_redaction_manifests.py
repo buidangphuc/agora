@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APPS = ("team-frontend", "team-frontend-seller")
+APPS = ("buyer", "seller")
 VALUES = {"local": "envs/local.yaml", "staging": "envs/staging/values.yaml"}
 ENVS = tuple(VALUES)
 
@@ -200,11 +200,11 @@ class HandoffLogRedactionChecks:
 
 
 class BuyerHandoffLogRedaction(HandoffLogRedactionChecks, unittest.TestCase):
-    APP = "team-frontend"
+    APP = "buyer"
 
 
 class SellerHandoffLogRedaction(HandoffLogRedactionChecks, unittest.TestCase):
-    APP = "team-frontend-seller"
+    APP = "seller"
 
 
 if __name__ == "__main__":

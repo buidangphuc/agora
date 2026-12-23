@@ -10,7 +10,7 @@ features:
     priority: P1
     summary: A user reads notifications and marks them as read.
     entry_route: /notifications
-    services: [notification, team-frontend]
+    services: [notification, buyer]
     preconditions:
       login: buyer
     api:
@@ -33,7 +33,7 @@ features:
     summary: A buyer subscribes to price-drop and back-in-stock alerts on a listing and manages them from the notifications center.
     entry_route: "/listing/{listing_id}"
     related_routes: [/notifications]
-    services: [notification, team-frontend]
+    services: [notification, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -57,7 +57,7 @@ features:
     summary: When the seller lowers price or restocks, the subscribed buyer receives a price-drop / back-in-stock notification.
     entry_route: /notifications
     related_routes: ["/listing/{listing_id}"]
-    services: [notification, listing, team-frontend]
+    services: [notification, listing, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -83,7 +83,7 @@ features:
     priority: P0
     summary: Each user has their own inbox, alert subscriptions and preferences; one buyer never sees another's.
     entry_route: /notifications
-    services: [notification, listing, team-frontend]
+    services: [notification, listing, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -202,7 +202,7 @@ features:
     priority: P1
     summary: The dedupe ledger and last-seen price/stock live in Postgres, so a price drop after a restart is still detected and a redelivered event notifies once.
     entry_route: /notifications
-    services: [notification, listing, team-frontend]
+    services: [notification, listing, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing

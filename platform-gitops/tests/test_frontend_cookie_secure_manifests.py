@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent
-APPS = ("team-frontend", "team-frontend-seller", "team-frontend-admin")
+APPS = ("buyer", "seller", "admin")
 
 
 def load(path: Path) -> dict:
@@ -39,10 +39,10 @@ def rendered_env(app: str, *files: str) -> dict:
 
 class FrontendCookieSecureManifest(unittest.TestCase):
     def test_scenario_cookie_secure_staging_sets_it_and_keeps_the_base_env(self):
-        env = rendered_env("team-frontend", "services/team-frontend.yaml", "envs/staging/values.yaml",
-                           "envs/staging/team-frontend.yaml")
+        env = rendered_env("buyer", "services/buyer.yaml", "envs/staging/values.yaml",
+                           "envs/staging/buyer.yaml")
         self.assertEqual(env.get("COOKIE_SECURE"), "true")
-        for k, v in base("team-frontend")["env"].items():
+        for k, v in base("buyer")["env"].items():
             self.assertEqual(env.get(k), v, k)
 
     def test_scenario_cookie_secure_local_compose_leaves_it_unset_boundary(self):
@@ -58,7 +58,7 @@ class FrontendCookieSecureManifest(unittest.TestCase):
 class FrontendAppsAreSeparateHosts(unittest.TestCase):
     def test_each_app_has_its_own_name_port_and_host(self):
         ports = {app: base(app)["containerPort"] for app in APPS}
-        self.assertEqual(ports, {"team-frontend": 3000, "team-frontend-seller": 3001, "team-frontend-admin": 3002})
+        self.assertEqual(ports, {"buyer": 3000, "seller": 3001, "admin": 3002})
         for app in APPS:
             with self.subTest(app=app):
                 self.assertEqual(base(app)["name"], app)
@@ -67,7 +67,7 @@ class FrontendAppsAreSeparateHosts(unittest.TestCase):
         self.assertEqual(len(set(hosts)), len(APPS), hosts)
 
     def test_seller_and_admin_point_at_the_gateway_like_the_buyer(self):
-        buyer = base("team-frontend")["env"]["GATEWAY_URL"]
+        buyer = base("buyer")["env"]["GATEWAY_URL"]
         for app in APPS[1:]:
             with self.subTest(app=app):
                 self.assertEqual(base(app)["env"]["GATEWAY_URL"], buyer)

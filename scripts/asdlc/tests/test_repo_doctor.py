@@ -345,11 +345,11 @@ def test_a_host_port_published_twice_fails_the_doctor(workspace, name, ports):
     add_compose_file(workspace, name, {"grafana": {"profiles": ["observability"], "ports": ports}})
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "3001", "grafana", "team-frontend-seller"), run.stdout
+    assert lines_with(run, "❌", "3001", "grafana", "seller"), run.stdout
 
 
 def test_an_overlay_may_repeat_the_port_of_its_own_service(workspace):
-    add_compose_file(workspace, "platform-e2e/compose/some.override.yaml", {"team-frontend-seller": {"ports": ["3001:3001"]}})
+    add_compose_file(workspace, "platform-e2e/compose/some.override.yaml", {"seller": {"ports": ["3001:3001"]}})
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
 

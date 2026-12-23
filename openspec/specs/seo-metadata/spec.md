@@ -176,7 +176,7 @@ page and metadata together.
 ### Requirement: Private pages are noindex and nofollow
 
 Every page under the `account`, `cart`, `checkout`, `chat`, `notifications`, `favorites`, `dev`, `login` and `register`
-prefixes of `team-frontend` SHALL carry `robots: noindex,nofollow`, SHALL NOT carry any `og:*` tag, and SHALL NOT carry
+prefixes of `buyer` SHALL carry `robots: noindex,nofollow`, SHALL NOT carry any `og:*` tag, and SHALL NOT carry
 a canonical link, whether or not the visitor is logged in. `login` SHALL keep `referrer: no-referrer`.
 
 #### Scenario: SEO-16 An anonymous crawler gets noindex on the private pages that render

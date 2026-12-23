@@ -247,4 +247,4 @@ To avoid heavy `@ant-design` runtime dependencies while adopting its full enterp
 2. **Token Modification Rule**:
    - Any new color, spacing, or radius must be declared in `packages/web/config/src/tailwind.ts`. No raw arbitrary brackets like `bg-[#abc]`.
 3. **Verification Gate**:
-   - `npm run check` (Biome linting + `tsc --noEmit` + Vitest) must pass on every PR touching `team-frontend`.
+   - `npm run check` (Biome linting + `tsc --noEmit` + Vitest) must pass on every PR touching `buyer`.

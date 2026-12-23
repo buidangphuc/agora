@@ -1,7 +1,7 @@
 # ui-account Specification
 
 ## Purpose
-Defines the account and authentication screens of `team-frontend` (`/login`, `/register`,
+Defines the account and authentication screens of `buyer` (`/login`, `/register`,
 `/account/addresses`, `/account/security`, `/account/referral`,
 `/account/following`, `/favorites`, `/notifications`), modelled on Ant Design Pro's Account Settings,
 Account Center and Login/Register templates and built only from the core components of `ui-components`.

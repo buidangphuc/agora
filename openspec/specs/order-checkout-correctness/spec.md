@@ -120,7 +120,7 @@ checkout every time.
 
 ### Requirement: The storefront sends one idempotency key per checkout attempt
 
-`team-frontend` SHALL generate a fresh random key for each checkout attempt, send it as the `Idempotency-Key` header on
+`buyer` SHALL generate a fresh random key for each checkout attempt, send it as the `Idempotency-Key` header on
 the gateway `CreateOrder` call, and reuse it for every resubmission of the same attempt (double click, retry after an
 error or a timeout, a replayed submission). It SHALL start a new key once a checkout succeeds or when the submitted
 address, payment method, voucher or items change. An `aborted` answer SHALL be shown as a checkout still in progress that

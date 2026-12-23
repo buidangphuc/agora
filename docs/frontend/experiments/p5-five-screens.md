@@ -8,7 +8,7 @@ Note (2026-10-30): measured on the previous orange, dense look; P7 (FE-0005) red
 
 - Brief: `docs/frontend/experiments/p5-brief.md`, committed before the run (baseline: `npm run check` green with 110 tests, build green, 7 disable comments).
 - A fresh general-purpose subagent ran in a separate git worktree of the repository with the brief as its prompt, plus one logistics line (work only inside the worktree path, do not commit).
-- The agent had the repository's own agent files available (`AGENTS.md`, `docs/frontend/agents/`, the `fe-platform` skill). Its report cites `docs/frontend/agents/frontend.md`, so it read the guidelines. It ran `npm run check` and the build; it never opened a browser.
+- The agent had the repository's own agent files available (`AGENTS.md`, `docs/frontend/agents/`, the `web` skill). Its report cites `docs/frontend/agents/frontend.md`, so it read the guidelines. It ran `npm run check` and the build; it never opened a browser.
 - I verified independently in that worktree, did not rely on the agent's report: gates, disable count, build, metrics, then viewed the screens in a real browser in light and dark.
 
 ## Gate results (verified)
@@ -66,5 +66,5 @@ Applied on request after the record above; the metrics and verdict describe the 
 
 ## Boundary review (repo-doctor, after the run)
 
-`repo-doctor` structural sweep: no fe-platform finding (15 warnings, all about other services' ungenerated code in a clean checkout). `contract-boundary-reviewer` over `packages/web/`: no blocking violation; the api-client reaches only the gateway and generates from `platform-core`. One non-blocking note: the `/shop` demo hardcodes products and computes cart totals in the frontend and has no order RPC. Guidelines now say `/shop` is a demo and must not be copied for data or pricing logic.
+`repo-doctor` structural sweep: no packages/web finding (15 warnings, all about other services' ungenerated code in a clean checkout). `contract-boundary-reviewer` over `packages/web/`: no blocking violation; the api-client reaches only the gateway and generates from `platform-core`. One non-blocking note: the `/shop` demo hardcodes products and computes cart totals in the frontend and has no order RPC. Guidelines now say `/shop` is a demo and must not be copied for data or pricing logic.
 

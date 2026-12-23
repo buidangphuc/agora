@@ -12,7 +12,7 @@ spec:
     - list:
         elements:
           - { name: gateway }
-          - { name: team-frontend }
+          - { name: buyer }
   template:
     metadata:
       name: '{{.name}}-staging'

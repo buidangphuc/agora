@@ -95,7 +95,7 @@ features:
       outage leaves checkout available.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, gateway, order, flipt]
+    services: [buyer, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -178,7 +178,7 @@ features:
       applied; the buyer follows the return without a refund control. Owned by the payment-refund-model change; the
       journey is the frontend.seller-return-refund-ui feature (the stub-based acceptance is removed).
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend, gateway, order, payment]
+    services: [buyer, gateway, order, payment]
     preconditions:
       login: seller
       data: A paid order of the seller with a PENDING return requested by the buyer.
@@ -646,7 +646,7 @@ features:
     priority: P1
     summary: Buyer inspects order summary, items and 5-step delivery status progression.
     entry_route: "/account/orders/{order_id}"
-    services: [order, team-frontend]
+    services: [order, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -667,7 +667,7 @@ features:
     priority: P1
     summary: Buyer views all previous orders placed across shops with status badges.
     entry_route: /account/orders
-    services: [order, team-frontend]
+    services: [order, buyer]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -691,7 +691,7 @@ features:
     priority: P1
     summary: Seller monitors customer orders and fulfillment status.
     entry_route: /seller/orders
-    services: [order, team-frontend]
+    services: [order, buyer]
     preconditions:
       login: seller
       seed_tag: needsSeller
@@ -759,7 +759,7 @@ features:
       CreateOrder request through the gateway is rejected as checkout-unavailable.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, gateway, order, flipt]
+    services: [buyer, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -793,7 +793,7 @@ features:
       entry is shown and a buyer can place an order through gateway → order.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, gateway, order, flipt]
+    services: [buyer, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -825,7 +825,7 @@ features:
       streamed in-memory snapshot, with no code change, image rebuild, ArgoCD sync or restart.
     entry_route: /cart
     related_routes: [/checkout]
-    services: [team-frontend, gateway, order, flipt]
+    services: [buyer, gateway, order, flipt]
     preconditions:
       login: buyer
       seed_tag: needsListing

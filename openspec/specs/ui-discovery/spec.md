@@ -1,7 +1,7 @@
 # ui-discovery Specification
 
 ## Purpose
-Defines the discovery routes of `team-frontend` (`/`, `/search`, `/vouchers`) and the shared components they
+Defines the discovery routes of `buyer` (`/`, `/search`, `/vouchers`) and the shared components they
 own (`ListingCard`, `ListingGrid`, `SearchBar`, `FilterSidebar`, `SortBar`, `CategoryBar`,
 `FlashSaleBlock`), following Ant Design Pro's List › Search List and List › Card List anatomies on the
 `ui-core-components` set.

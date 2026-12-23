@@ -1,10 +1,10 @@
-name: team-frontend-seller
+name: buyer
 image:
   pullPolicy: Always
-containerPort: 3001
+containerPort: 3000
 service:
-  port: 3001
-healthPath: /login
+  port: 3000
+healthPath: /
 resources:
   requests:
     cpu: 100m
@@ -14,9 +14,10 @@ resources:
     memory: 256Mi
 env:
   GATEWAY_URL: "http://gateway:8080"
+  JWT_SECRET: "dev-secret-change-me"
 ingress:
   enabled: true
-  host: seller.localtest.me
+  host: marketplace.localtest.me
   path: /
   annotations:
     nginx.ingress.kubernetes.io/server-snippet: |

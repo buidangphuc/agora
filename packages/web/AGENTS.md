@@ -1,4 +1,4 @@
-# fe-platform agent guide
+# packages/web agent guide
 
 AI-ready frontend platform template: shared packages plus a Next.js app shell, with conventions enforced by commands.
 

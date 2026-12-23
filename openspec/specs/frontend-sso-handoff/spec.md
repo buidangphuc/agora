@@ -166,7 +166,7 @@ Ingress and the Next server logs of the buyer and seller apps SHALL redact the `
 
 ### Requirement: Cross-app links open the other app signed in
 
-team-frontend (buyer) and team-frontend-seller SHALL start every cross-app navigation to the other app through
+`buyer` (buyer) and `seller` SHALL start every cross-app navigation to the other app through
 `startHandoff` on click, and SHALL fall back to the plain target URL (its login) when minting fails.
 
 #### Scenario: Buyer to seller signed in

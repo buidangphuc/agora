@@ -989,7 +989,7 @@ features:
     priority: P1
     summary: "A rejected visitor's published event carries consent.personalization=false and version 1."
     entry_route: "/"
-    services: [team-frontend, gateway]
+    services: [buyer, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -1009,7 +1009,7 @@ features:
     priority: P1
     summary: "Consent in the beacon body never overrides the cookie."
     entry_route: "/"
-    services: [team-frontend, gateway]
+    services: [buyer, gateway]
     preconditions:
       login: guest
     acceptance:
@@ -1028,7 +1028,7 @@ features:
     priority: P1
     summary: "With no cookie the response is 202 and the event carries consent version 0 with all flags false."
     entry_route: "/"
-    services: [team-frontend, gateway]
+    services: [buyer, gateway]
     preconditions:
       login: guest
     acceptance:

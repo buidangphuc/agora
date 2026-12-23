@@ -237,30 +237,24 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-frontend:
+  buyer:
     path: apps/buyer
-    target_id: buyer
-    name: team-frontend
     kind: web
     port: 3000
     cluster: chart
     risk: []
     calls: {}
     specs: []
-  team-frontend-seller:
+  seller:
     path: apps/seller
-    target_id: seller
-    name: team-frontend-seller
     kind: web
     port: 3001
     cluster: chart
     risk: []
     calls: {}
     specs: []
-  team-frontend-admin:
+  admin:
     path: apps/admin
-    target_id: admin
-    name: team-frontend-admin
     kind: web
     port: 3002
     cluster: chart
@@ -294,9 +288,8 @@ units:
     risk: []
     calls: {}
     specs: []
-  fe-platform:
+  web:
     path: packages/web
-    target_id: web
     kind: web-packages
     cluster: none
     risk: []

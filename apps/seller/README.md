@@ -1,8 +1,8 @@
-# team-frontend-seller
+# seller
 
-Next.js 15 (App Router, SSR, `output: "standalone"`) seller app of the marketplace: the seller centre that used to live under `/seller` in `team-frontend`. It is a UI shell like the buyer app: it owns no business capability, no database and no broker topics, and talks only to `gateway`. Decision: `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md` (three apps on the platform, ports 3000/3001/3002, per-app sessions).
+Next.js 15 (App Router, SSR, `output: "standalone"`) seller app of the marketplace: the seller centre that used to live under `/seller` in `buyer`. It is a UI shell like the buyer app: it owns no business capability, no database and no broker topics, and talks only to `gateway`. Decision: `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md` (three apps on the platform, ports 3000/3001/3002, per-app sessions).
 
-Status: compose service `team-frontend-seller`, port `:3001`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/*` workspace packages, Biome, Vitest.
+Status: compose service `seller`, port `:3001`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/*` workspace packages, Biome, Vitest.
 
 ## 1. Contract
 
@@ -44,7 +44,7 @@ No database, no migrations.
 | `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (build-time) | `next.config.mjs` (CSP) |
 | `NEXT_PUBLIC_BUYER_APP_URL` | `http://localhost:3000` (build-time, Dockerfile `ARG`); every link to the buyer app goes through `buyerAppUrl()` | `src/lib/apps.ts` |
 | `NEXT_PUBLIC_MEDIA_BASE_URL` | `http://localhost:9000/listing-images` (build-time) | `src/domain/media.ts` |
-| `OTEL_SERVICE_NAME` | `team-frontend` | `@fe-platform/gateway-server` |
+| `OTEL_SERVICE_NAME` | `buyer` | `@fe-platform/gateway-server` |
 | `TRUSTED_PROXY_HOPS` | `1` | `@fe-platform/gateway-server` |
 | `COOKIE_SECURE` | unset (`true` forces `Secure` and the `__Host-` prefix; TLS environments only) | `@fe-platform/session` via `src/lib/gateway/session-cookie.ts` |
 | `NEXT_PUBLIC_SELLER_APP_URL` | `http://localhost:3001` (build-time); this app's own origin, checked against the `Origin` of a hand-off `POST` | `src/features/handoff/config.ts` |
@@ -55,7 +55,7 @@ No database, no migrations.
 ## 5. Run locally
 
 ```bash
-docker compose up --build team-frontend-seller gateway   # plus the services you need
+docker compose up --build seller gateway   # plus the services you need
 ```
 
 Standalone dev (needs a gateway on `GATEWAY_URL`):
@@ -76,9 +76,9 @@ npm run dev          # http://localhost:3001
 | `npm test` | `vitest run` |
 | `npm run check` | PR gate: `biome check .` + `tsc --noEmit` + `fe-checks tokens` + `vitest run` |
 
-The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
+The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses).
 
-CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build -f apps/seller/Dockerfile .` from the repository root).
+CI: `.github/workflows/seller-ci.yml` (check, build, `docker build -f apps/seller/Dockerfile .` from the repository root).
 
 ## 7. Spec and verification
 
@@ -92,10 +92,10 @@ CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build
 
 ## 9. Known gaps
 
-- Duplicated from `team-frontend` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts` and `src/app/globals.css`.
+- Duplicated from `buyer` on purpose (to be shared or trimmed later): the read functions of `src/lib/gateway/{listings,orders,payment,shops}.ts` (the mappers are shared), `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/order/OrderStatusBadge.tsx`, `src/features/account/skeletons.tsx`, `src/domain/media.ts`, `src/lib/useRouteRetry.ts` and `src/app/globals.css`.
 - SSO with the buyer app is a one-time hand-off code (buyer "Kênh Người Bán" and the seller layout's "Về trang mua sắm"); other links to the buyer app, such as "Chăm sóc khách hàng", still open it with whatever buyer session it has. Logout ("Đăng xuất" in the sidebar, the mobile drawer and the in-place 403) revokes the server session and clears only `seller_session`/`seller_refresh`.
 - `NEXT_PUBLIC_SELLER_APP_URL` and `NEXT_PUBLIC_SELLER_TERMS_VERSION` are not in `.env.example` and not Dockerfile build args. The origin is read at runtime and defaults to `http://localhost:3001`: any other host must set `NEXT_PUBLIC_SELLER_APP_URL` in the container environment, or every hand-off `POST` is refused (`scripts/devenv/agora_env.py` sets it for feature environments). The terms version defaults to `2026-11-02`.
-- Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=team-frontend-svc,team-frontend-seller-svc,team-frontend-admin-svc` (`docker-compose.services.yaml:580`). The gitops gateway config still trusts only `team-frontend` (`platform-gitops/services/gateway.yaml:43`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.
+- Locally the gateway trusts this app: compose sets `TRUSTED_PROXIES=buyer,seller,admin` (`docker-compose.services.yaml:580`). The gitops gateway config still trusts only `buyer` (`platform-gitops/services/gateway.yaml:43`), so in a deployed environment the gateway ignores the `X-Forwarded-For` this app sends on login and refresh and records the pod IP instead of the browser IP.
 - Compose passes `NEXT_PUBLIC_BUYER_APP_URL` as a runtime variable, which has no effect on the built image; the image bakes the `http://localhost:3000` default. Other hosts need `--build-arg NEXT_PUBLIC_BUYER_APP_URL=...`.
-- `OTEL_SERVICE_NAME` defaults to `team-frontend` in `@fe-platform/gateway-server`; set it to `team-frontend-seller` in deployed environments.
-- The gitops baseline and staging/prod overlays (`platform-gitops/envs/{services,staging/services,prod/services}/team-frontend-seller.yaml`, `COOKIE_SECURE: "true"`) exist but are not wired into any ApplicationSet or image tag yet (`platform-gitops/README.md` known gaps).
+- `OTEL_SERVICE_NAME` defaults to `buyer` in `@fe-platform/gateway-server`; set it to `seller` in deployed environments.
+- The gitops baseline and staging/prod overlays (`platform-gitops/envs/{services,staging/services,prod/services}/seller.yaml`, `COOKIE_SECURE: "true"`) exist but are not wired into any ApplicationSet or image tag yet (`platform-gitops/README.md` known gaps).

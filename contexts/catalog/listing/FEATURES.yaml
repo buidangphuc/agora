@@ -11,7 +11,7 @@ features:
     summary: A seller publishes a product via the new-listing form.
     entry_route: /seller/new
     related_routes: [/seller]
-    services: [listing, team-frontend]
+    services: [listing, buyer]
     preconditions:
       login: seller
     api:
@@ -38,7 +38,7 @@ features:
     summary: A seller updates price/stock/status of one of their listings.
     entry_route: "/seller/{listing_id}/edit"
     related_routes: [/seller]
-    services: [listing, team-frontend]
+    services: [listing, buyer]
     preconditions:
       login: seller
       seed_tag: needsListing
@@ -58,7 +58,7 @@ features:
     priority: P2
     summary: A seller removes a listing and it disappears from their catalog.
     entry_route: /seller
-    services: [listing, team-frontend]
+    services: [listing, buyer]
     preconditions:
       login: seller
       seed_tag: needsListing
@@ -137,7 +137,7 @@ features:
       via GetStorefront and resolve many names at once with BatchGetStorefronts.
     entry_route: "/shop/{id}"
     related_routes: [/cart, /account/following]
-    services: [listing, gateway, team-frontend]
+    services: [listing, gateway, buyer]
     preconditions:
       login: seller
     api:
@@ -155,7 +155,7 @@ features:
     covered_by: "shop/shop_display_name.feature::A cart with two sellers returns both names in one batch"
     notes: >
       Backend scenarios are covered by listing handler tests; the UI-visible
-      scenarios live in team-frontend FEATURES (shop.storefront, cart.shop-names, ...).
+      scenarios live in buyer FEATURES (shop.storefront, cart.shop-names, ...).
 
   - id: listing.shop-display-name-change
     title: A name change is reflected

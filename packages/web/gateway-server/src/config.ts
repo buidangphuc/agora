@@ -26,7 +26,7 @@ export function loadGatewayConfig(
   }
   return Object.freeze({
     gatewayUrl,
-    serviceName: env.OTEL_SERVICE_NAME?.trim() || "team-frontend",
+    serviceName: env.OTEL_SERVICE_NAME?.trim() || "buyer",
   });
 }
 

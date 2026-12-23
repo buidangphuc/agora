@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The frontend-quality capability defines the `team-frontend` unit/component test tier — the layer the
+The frontend-quality capability defines the `buyer` unit/component test tier — the layer the
 test pyramid was missing (strong Go backend unit tests and strong platform-e2e coverage, but nothing
 in between for the frontend). It gives fast, isolated coverage of the logic the frontend owns: the
 Server Actions (`src/features/*/actions.ts`) and the gateway data layer (`src/lib/gateway/*.ts`) that
@@ -12,9 +12,9 @@ mocked.
 
 ## Requirements
 
-### Requirement: team-frontend has a unit test runner
+### Requirement: buyer has a unit test runner
 
-`team-frontend` SHALL provide a unit test runner (Vitest + React Testing Library, jsdom environment)
+`buyer` SHALL provide a unit test runner (Vitest + React Testing Library, jsdom environment)
 invoked by a `test` script, so isolated tests run in seconds without the full stack. The runner SHALL
 be wired so it can run in the existing quality pipeline alongside Biome and `tsc`. The quality gate
 `npm run check` SHALL run Biome, `tsc --noEmit`, the token lint and Vitest, and SHALL exit 0 on the main
@@ -22,7 +22,7 @@ line of development.
 
 #### Scenario: Test script runs the unit suite
 
-- **WHEN** a developer runs `npm test` (`vitest run`) in `team-frontend`
+- **WHEN** a developer runs `npm test` (`vitest run`) in `buyer`
 - **THEN** the Vitest suite executes against jsdom and reports pass/fail, with no dependency on a running
   gateway or backend
 - **VERIFIED BY**: `packages/web/contract/src/action-result.test.ts` `fail() narrows to an error and exposes no data`

@@ -45,13 +45,13 @@ renum "ListMyListingsRequest.statuses" "$LISTING" '/^message ListMyListingsReque
 renum "ListMyListingsRequest.query" "$LISTING" '/^message ListMyListingsRequest /,/^}/ s/(query = )3;/\19;/' "query"
 
 fe_ok=1
-(cd "$FE_CONTRACT" && PATH="$ROOT/node_modules/.bin:$PATH" buf generate) >"$tmp/fe.out" 2>&1 || { echo "FAIL fe-platform contract: codegen: $(head -3 "$tmp/fe.out" | tr '\n' ' ')"; fail=1; fe_ok=0; }
-fe_has() { grep -q "$2" "$FE_GEN/$1" 2>/dev/null || { echo "FAIL fe-platform contract: $1 lacks $2"; fail=1; fe_ok=0; }; }
+(cd "$FE_CONTRACT" && PATH="$ROOT/node_modules/.bin:$PATH" buf generate) >"$tmp/fe.out" 2>&1 || { echo "FAIL web contract: codegen: $(head -3 "$tmp/fe.out" | tr '\n' ' ')"; fail=1; fe_ok=0; }
+fe_has() { grep -q "$2" "$FE_GEN/$1" 2>/dev/null || { echo "FAIL web contract: $1 lacks $2"; fail=1; fe_ok=0; }; }
 fe_has order/v1/order_connect.ts addBundleToCart
 fe_has order/v1/order_pb.ts OrderStatusCount
 fe_has listing/v1/listing_pb.ts statuses
 fe_has listing/v1/listing_pb.ts query
-[ "$fe_ok" = 1 ] && echo "ok   fe-platform contract exposes the seller centre contract"
+[ "$fe_ok" = 1 ] && echo "ok   web contract exposes the seller centre contract"
 
 if (cd "$SRC_MOD" && buf lint) >"$tmp/lint.out" 2>&1; then echo "ok   buf lint"; else echo "FAIL buf lint: $(head -3 "$tmp/lint.out" | tr '\n' ' ')"; fail=1; fi
 gitdir="$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)"

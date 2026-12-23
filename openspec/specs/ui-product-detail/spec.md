@@ -2,7 +2,7 @@
 
 ## Purpose
 Defines the product detail page `/listing/[id]` and the shop header card shared with `/shop/[id]` in
-`team-frontend`, following the Ant Design Pro Profile › Basic Profile template and composed only from the core
+`buyer`, following the Ant Design Pro Profile › Basic Profile template and composed only from the core
 UI components (`ui-components`).
 
 ## Requirements

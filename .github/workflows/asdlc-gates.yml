@@ -259,7 +259,7 @@ jobs:
         with: { node-version: "22" }
       - name: TypeScript (Stryker)
         run: |
-          [ -s ts.txt ] || { echo "- ts: no changed team-frontend files" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          [ -s ts.txt ] || { echo "- ts: no changed buyer files" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           npm ci
           cd apps/buyer
           npx --yes @stryker-mutator/core@8 run --inPlace --mutate "$(cat ../../ts.txt | sed 's#apps/buyer/##g')" --thresholds.break "$THRESHOLD" || true

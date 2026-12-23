@@ -17,7 +17,7 @@ function versionsOf(name) {
 }
 
 describe("npm workspace", () => {
-  it("lists the three apps, fe-platform and its packages and templates", () => {
+  it("lists the three apps, packages/web and its packages and templates", () => {
     expect(json("package.json").workspaces).toEqual([
       ...APPS,
       "packages/web",

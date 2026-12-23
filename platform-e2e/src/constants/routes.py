@@ -1,4 +1,4 @@
-"""Frontend route paths (team-frontend Next.js App Router, :3000).
+"""Frontend route paths (buyer Next.js App Router, :3000).
 
 Paths are relative to BASE_URL. Dynamic segments are format templates.
 """

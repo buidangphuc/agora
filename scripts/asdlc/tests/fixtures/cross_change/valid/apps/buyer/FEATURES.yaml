@@ -1,4 +1,4 @@
-repo: team-frontend
+repo: buyer
 features:
   - id: fe.payout
     title: Seller payout page

@@ -26,8 +26,8 @@ feature-centric layer next to it.
   [`schemas/features.schema.json`](../schemas/features.schema.json), and feeds the
   auto-generator. (The aggregator/loader is `scripts/features.py`.)
 - A feature is owned by the repo that **owns the capability**, even when the UI
-  lives in `team-frontend` (e.g. `order.purchase-saga` → `order`). `services:`
-  lists every repo the journey touches. Purely presentational UI → `team-frontend`.
+  lives in `buyer` (e.g. `order.purchase-saga` → `order`). `services:`
+  lists every repo the journey touches. Purely presentational UI → `buyer`.
 
 ## Field reference (summary — schema is authoritative)
 

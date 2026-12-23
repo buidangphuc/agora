@@ -7,7 +7,7 @@ TBD - created by archiving change frontend-seo. Update Purpose after archive.
 
 ### Requirement: Seller and admin apps are noindex and use the Agora title template
 
-The root layout of `team-frontend-seller` and of `team-frontend-admin` SHALL export `metadata` with
+The root layout of `seller` and of `admin` SHALL export `metadata` with
 `robots: {index: false, follow: false}` and a title template `%s | Agora`. Their default titles SHALL be
 `Kênh Người Bán | Agora` and `Quản trị sàn | Agora`. No page title in either app SHALL contain a hand-written suffix
 (`| Kênh người bán`, `| Sàn Thương Mại Điện Tử`, `| Marketplace`), so every page title ends with exactly one ` | Agora`.
@@ -15,25 +15,25 @@ The admin root SHALL keep `referrer: "no-referrer"`.
 
 #### Scenario: SEO-37 A seller page is noindex and titled with one Agora suffix
 
-- **WHEN** a logged-in seller fetches `/seller/wallet` on `team-frontend-seller`
+- **WHEN** a logged-in seller fetches `/seller/wallet` on `seller`
 - **THEN** `<title>` is `Ví người bán | Agora` (source title `Ví người bán`, `apps/seller/src/app/seller/wallet/page.tsx:28`) and the robots meta is `noindex, nofollow`
 - **VERIFIED BY**: `apps/seller/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-41)`
 
 #### Scenario: SEO-38 The seller login page is noindex for an anonymous crawler
 
-- **WHEN** an anonymous crawler fetches `/login` on `team-frontend-seller`
+- **WHEN** an anonymous crawler fetches `/login` on `seller`
 - **THEN** the robots meta is `noindex, nofollow` and `<title>` ends with exactly one ` | Agora`
 - **VERIFIED BY**: `apps/seller/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-41)`
 
 #### Scenario: SEO-39 An admin page is noindex, titled once and keeps no-referrer
 
-- **WHEN** an admin with scope `admin` fetches `/admin/audit` on `team-frontend-admin`
+- **WHEN** an admin with scope `admin` fetches `/admin/audit` on `admin`
 - **THEN** `<title>` is `Nhật ký kiểm toán | Agora` (source title `Nhật ký kiểm toán`, `apps/admin/src/app/admin/audit/page.tsx:15`), the robots meta is `noindex, nofollow`, and the referrer meta is `no-referrer`
 - **VERIFIED BY**: `apps/admin/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-43)`, `apps/admin/src/app/referrerMetadata.test.ts` `admin audit page declares no-referrer`
 
 #### Scenario: SEO-40 The admin login and forbidden pages deny indexing for an anonymous crawler
 
-- **WHEN** an anonymous crawler fetches `/login` and `/forbidden` on `team-frontend-admin`
+- **WHEN** an anonymous crawler fetches `/login` and `/forbidden` on `admin`
 - **THEN** each response contains the robots meta `noindex, nofollow` and the referrer meta `no-referrer`
 - **VERIFIED BY**: `apps/admin/src/app/titleSuffix.test.ts` `root layout denies indexing (SEO-43)`, `apps/admin/src/app/referrerMetadata.test.ts` `login and all admin pages set no-referrer`
 

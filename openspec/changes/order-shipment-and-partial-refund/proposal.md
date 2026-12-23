@@ -27,7 +27,7 @@ none
 ## Impact
 
 - `order`: `internal/order`, `internal/store` and its fake, one migration, README, FEATURES.yaml.
-- `team-frontend-seller`: one more reason text in the bulk ship result, FEATURES.yaml.
+- `seller`: one more reason text in the bulk ship result, FEATURES.yaml.
 - A seller can no longer give two orders the same tracking number from the order screen.
 - `platform-e2e`: no step asserted the old behaviour.
 

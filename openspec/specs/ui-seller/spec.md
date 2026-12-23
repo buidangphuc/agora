@@ -1,7 +1,7 @@
 # ui-seller Specification
 
 ## Purpose
-Defines the seller cockpit of `team-frontend` (`/seller/**`, `/sell`): shell, page anatomy per Ant Design Pro
+Defines the seller cockpit of `buyer` (`/seller/**`, `/sell`): shell, page anatomy per Ant Design Pro
 template, URL state, mutation feedback, loading/empty/error states and responsive behaviour, composed only
 from the `ui-components` set and the agora tokens.
 
@@ -412,7 +412,7 @@ on prices (`PriceTag`) and on badges; success and danger states SHALL use the `s
 #### Scenario: Token lint passes on seller code
 
 - **WHEN** `npm run check` runs after the change
-- **THEN** the token lint reports no raw hex, `rgb()` or arbitrary `-[..]` value in `team-frontend-seller`
+- **THEN** the token lint reports no raw hex, `rgb()` or arbitrary `-[..]` value in `seller`
   `src/app/seller/**`, `src/app/sell/**` or `src/features/seller/**`
 - **VERIFIED BY**: `apps/seller/src/lib/check-tokens.test.ts` `has no token lint violation`
 

@@ -12,7 +12,7 @@ FE-0007 put the layer rules in `packages/web/scripts/check-boundaries.mjs`, whic
 
 ## Decision
 
-- The boundary checker SHALL live in `@fe-platform/checks` with a `fe-checks` binary and be vendored into every app as a dev dependency. `fe-platform` SHALL run its own check through the same package.
+- The boundary checker SHALL live in `@fe-platform/checks` with a `fe-checks` binary and be vendored into every app as a dev dependency. `packages/web` SHALL run its own check through the same package.
 - The view rule SHALL treat `@/components/*`, a component of the same feature and `@/features/<name>/<Component>` as presentation, and SHALL deny server actions (`actions`, `*Actions`), `use*` hook modules, `lib/` and `generated/` in a `*View.tsx` file.
 - In-flight state SHALL be `useAsyncAction` from `@fe-platform/ui` (or `useStepperEngine` for a multi-step flow). A boolean `useState` named like an in-flight flag SHALL fail the check (`async-boolean-state`). Visibility toggles stay booleans.
 

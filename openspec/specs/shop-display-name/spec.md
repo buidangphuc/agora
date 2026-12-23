@@ -76,7 +76,7 @@ gateway SHALL only forward the call (no composition, no business logic).
 
 ### Requirement: The UI renders a deterministic shop label
 
-team-frontend SHALL build every shop label through a single `shopLabel(sellerId, displayName)` helper: the
+`buyer` SHALL build every shop label through a single `shopLabel(sellerId, displayName)` helper: the
 trimmed display name when non-empty, otherwise `Shop #<first 6 characters of sellerId>`. A failed or empty
 name lookup SHALL NOT fail the page. The cart (`ViewCartItem.sellerDisplayName`), the PDP shop header,
 `/shop/<id>`, `/account/following` and the seller pages SHALL use it.

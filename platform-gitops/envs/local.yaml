@@ -36,7 +36,7 @@ images:
   verification: sha-fac350e49c3c
   audit: sha-0cbd57268313
   gateway: sha-0cb4441cbbe8
-  team-frontend: sha-26c131479c3a
+  buyer: sha-26c131479c3a
   ai: sha-6cebe4d43966
   promotion: sha-c093899d416e
   agora-search-indexer: sha-c54d65acc3d9

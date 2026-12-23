@@ -12,4 +12,4 @@ probes:
   failureThreshold: 3
 images:
   gateway: 01a53993082a
-  team-frontend: 01a53993082a
+  buyer: 01a53993082a

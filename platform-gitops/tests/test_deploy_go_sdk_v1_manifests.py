@@ -249,7 +249,7 @@ class MigrateJob(unittest.TestCase):
         self.assertGreater(len(DB_SERVICES), 1)
 
     def test_migrate_job_only_for_database_services(self):
-        for svc in GO_SERVICES + ["team-frontend"]:
+        for svc in GO_SERVICES + ["buyer"]:
             with self.subTest(svc=svc):
                 found = jobs(helm(svc))
                 if svc in DB_SERVICES:

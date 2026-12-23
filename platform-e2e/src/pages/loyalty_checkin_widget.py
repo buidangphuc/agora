@@ -1,6 +1,6 @@
 """Loyalty daily check-in widget on the home page (`/`).
 
-Rendered by team-frontend `LoyaltyWidget` for logged-in buyers only: a "Điểm danh"
+Rendered by buyer `LoyaltyWidget` for logged-in buyers only: a "Điểm danh"
 section showing the streak + coin balance and a check-in button wired to the
 gateway EngagementService.CheckIn RPC. Locators only — assertions live in steps.
 """

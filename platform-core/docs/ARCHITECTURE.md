@@ -6,7 +6,7 @@ Services talk over **gRPC**, defined once in `contracts`. The services form ten
 bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
 ```
-Web + WAP (browser) ─▶ team-frontend (Next.js SSR) ─┐
+Web + WAP (browser) ─▶ buyer (Next.js SSR) ─┐
                                                      ├─▶ gateway (Go) ─gRPC─▶ services
 Native App ──────────────────────────────────────── ┘        (edge)               (Python/JVM)
 ```

@@ -15,4 +15,4 @@ Status: accepted, 2026-10-29. Source: planning notes "Frontend Platform Open Dec
 
 Distribution beyond the workspace needs a private registry; it does not exist yet and is set up in P6. Until then packages link through the workspace.
 
-Workspace tool: npm workspaces, matching `team-frontend`; no pnpm or turbo until build time hurts.
+Workspace tool: npm workspaces, matching `buyer`; no pnpm or turbo until build time hurts.

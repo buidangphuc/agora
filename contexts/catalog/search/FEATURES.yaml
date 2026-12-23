@@ -11,7 +11,7 @@ features:
     summary: A query returns matching published listings with filter/sort support.
     entry_route: /search
     related_routes: [/]
-    services: [search, team-frontend]
+    services: [search, buyer]
     preconditions:
       login: guest
       data: Uses the pre-seeded catalog (CQRS index populated).
@@ -42,7 +42,7 @@ features:
     priority: P2
     summary: Typing in the search box shows an auto-suggest dropdown.
     entry_route: /
-    services: [search, team-frontend]
+    services: [search, buyer]
     preconditions:
       login: guest
     api:
@@ -67,7 +67,7 @@ features:
     priority: P1
     summary: Buyer sorts search results by price and criteria.
     entry_route: /search
-    services: [search, team-frontend]
+    services: [search, buyer]
     preconditions:
       login: buyer
     api:
@@ -97,7 +97,7 @@ features:
       sellers; no ratings while none is indexed) with per-bucket counts, and selecting a facet narrows the
       result set, reflects the filter in the URL, and recomputes the facet counts.
     entry_route: /search
-    services: [search, team-frontend]
+    services: [search, buyer]
     preconditions:
       login: buyer
       data: >
@@ -768,7 +768,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, ai, team-frontend]
+    services: [search, gateway, listing, ai, buyer]
     preconditions:
       login: buyer
     api:
@@ -787,7 +787,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, ai, team-frontend]
+    services: [search, gateway, listing, ai, buyer]
     preconditions:
       login: buyer
     api:
@@ -808,7 +808,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, ai, team-frontend]
+    services: [search, gateway, listing, ai, buyer]
     preconditions:
       login: buyer
     api:
@@ -830,7 +830,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, ai, team-frontend]
+    services: [search, gateway, listing, ai, buyer]
     preconditions:
       login: buyer
     api:
@@ -851,7 +851,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, ai, team-frontend]
+    services: [search, gateway, listing, ai, buyer]
     preconditions:
       login: buyer
     api:
@@ -872,7 +872,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, ai, team-frontend]
+    services: [search, gateway, listing, ai, buyer]
     preconditions:
       login: buyer
     api:

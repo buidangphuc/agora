@@ -36,7 +36,7 @@ status-staging:        ## staging overlay on kind (ns marketplace-staging)
 	kubectl -n marketplace-staging get rollout,deploy,pods 2>/dev/null || true
 
 smoke-staging:         ## wait for the staging overlay to be Healthy, then run platform-e2e smoke against it
-	kubectl -n marketplace-staging rollout status deploy/team-frontend --timeout=180s
+	kubectl -n marketplace-staging rollout status deploy/buyer --timeout=180s
 	kubectl -n marketplace-staging wait --for=jsonpath='{.status.phase}'=Healthy rollout/gateway --timeout=180s
 	cd ../platform-e2e && . .venv/bin/activate && \
 	  BASE_URL=http://marketplace-staging.localtest.me GATEWAY_URL=http://api.staging.localtest.me \

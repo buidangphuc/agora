@@ -49,7 +49,7 @@ SERVICES = {
             "JWKS_URL": "http://identity:50063/.well-known/jwks.json",
             "UPSTREAM_ORDER_ADDR": "order:50055",
             "UPSTREAM_REFERRAL_ADDR": "referral:50062",
-            "TRUSTED_PROXIES": "team-frontend-svc",
+            "TRUSTED_PROXIES": "buyer",
             "CORS_ORIGINS": "http://localhost:3000",
             "JAEGER_UI_URL": "http://localhost:16686",
         },
@@ -105,7 +105,7 @@ def test_override_remaps_ports_redpanda_and_localhost_env():
     ov = ae.make_override("q7", SERVICES, [], pm)["services"]
     assert ov["gateway"]["ports"].value == ["127.0.0.1:38080:8080"]
     assert "environment" not in ov["gateway"]
-    with_fe = {**SERVICES, "team-frontend": {"image": "team-frontend:local", "ports": [{"published": "3000", "target": 3000}]}}
+    with_fe = {**SERVICES, "buyer": {"image": "agora-buyer:local", "ports": [{"published": "3000", "target": 3000}]}}
     ov_fe = ae.make_override("q7", with_fe, [], ae.port_map(with_fe, 0))["services"]
     assert ov_fe["gateway"]["environment"] == {"CORS_ORIGINS": "http://localhost:33000"}
     assert any("external://127.0.0.1:49092" in c for c in ov["redpanda"]["command"])
@@ -135,30 +135,30 @@ def test_main_build_passes_frontend_build_args(monkeypatch):
     monkeypatch.setattr(ae, "gen_stubs", lambda src, name: None)
     monkeypatch.setattr(ae, "compose", lambda st, *args, **kw: calls.append(args))
     services = {
-        "team-frontend": {"image": "team-frontend:local", "build": {"context": "/r/apps/buyer"}},
+        "buyer": {"image": "agora-buyer:local", "build": {"context": "/r/apps/buyer"}},
         "referral": SERVICES["referral"],
     }
     st = {"env": ae.MAIN, "src": "/r"}
-    ae.build(st, services, ["team-frontend", "referral"])
-    fe = next(c for c in calls if c[-1] == "team-frontend")
+    ae.build(st, services, ["buyer", "referral"])
+    fe = next(c for c in calls if c[-1] == "buyer")
     assert "NEXT_PUBLIC_GTM_ID=GTM-E2E0001" in fe
     assert "NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080" in fe
     assert next(c for c in calls if c[-1] == "referral") == ("build", "referral")
 
 
 def test_frontend_build_args_carry_the_site_url():
-    assert ae.frontend_args("team-frontend", {3000: 33000})["NEXT_PUBLIC_SITE_URL"] == "http://localhost:33000"
-    assert ae.frontend_args("team-frontend", {})["NEXT_PUBLIC_SITE_URL"] == "http://localhost:3000"
+    assert ae.frontend_args("buyer", {3000: 33000})["NEXT_PUBLIC_SITE_URL"] == "http://localhost:33000"
+    assert ae.frontend_args("buyer", {})["NEXT_PUBLIC_SITE_URL"] == "http://localhost:3000"
 
 
 def test_each_frontend_knows_its_own_published_origin():
     services = {
-        "team-frontend": {"image": "team-frontend:local", "container_name": "team-frontend-svc", "ports": [{"published": "3000", "target": 3000}]},
-        "team-frontend-seller": {"image": "team-frontend-seller:local", "container_name": "team-frontend-seller-svc", "ports": [{"published": "3001", "target": 3001}]},
+        "buyer": {"image": "agora-buyer:local", "ports": [{"published": "3000", "target": 3000}]},
+        "seller": {"image": "agora-seller:local", "ports": [{"published": "3001", "target": 3001}]},
     }
     ov = ae.make_override("q7", services, [], {3000: 33000, 3001: 33001})["services"]
-    assert ov["team-frontend"]["environment"]["NEXT_PUBLIC_BUYER_APP_URL"] == "http://localhost:33000"
-    assert ov["team-frontend-seller"]["environment"]["NEXT_PUBLIC_SELLER_APP_URL"] == "http://localhost:33001"
+    assert ov["buyer"]["environment"]["NEXT_PUBLIC_BUYER_APP_URL"] == "http://localhost:33000"
+    assert ov["seller"]["environment"]["NEXT_PUBLIC_SELLER_APP_URL"] == "http://localhost:33001"
 
 
 def _exports(monkeypatch, tmp_path, env, ports):
@@ -200,9 +200,9 @@ def test_promote_builds_job_only_images_that_exist_locally():
         "referral": SERVICES["referral"],
         "featurestore": {"image": "agora-featurestore:local", "build": {"context": "/r/contexts/ai/featurestore"}},
         "featurestore-dataset": {"image": "agora-featurestore:local"},
-        "team-frontend-admin": {"image": "team-frontend-admin:local", "build": {"context": "/r/apps/admin"}},
+        "admin": {"image": "agora-admin:local", "build": {"context": "/r/apps/admin"}},
     }
-    owners = ["referral", "featurestore", "team-frontend-admin"]
+    owners = ["referral", "featurestore", "admin"]
     have = {"agora-featurestore"}
     got = ae.deployed_owners(services, owners, existing={"referral"}, has_image=lambda img: img in have)
     assert got == ["featurestore", "referral"]
@@ -361,7 +361,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
 
 
 def _frontends(src):
-    apps = {"team-frontend": "buyer", "team-frontend-seller": "seller", "team-frontend-admin": "admin"}
+    apps = {"buyer": "buyer", "seller": "seller", "admin": "admin"}
     return {n: {"image": f"{n}:local", "build": {"context": str(src), "dockerfile": f"apps/{d}/Dockerfile"}} for n, d in apps.items()}
 
 
@@ -385,7 +385,7 @@ def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path)
 
 def test_changed_builders_keeps_app_and_unrelated_platform_changes_narrow(tmp_path):
     services = _frontends(tmp_path)
-    assert ae.changed_builders(services, tmp_path, ["apps/seller/src/app/page.tsx"]) == {"team-frontend-seller"}
+    assert ae.changed_builders(services, tmp_path, ["apps/seller/src/app/page.tsx"]) == {"seller"}
     assert ae.changed_builders(services, tmp_path, ["docs/frontend/gaps.md", "packages/web/template/package.json"]) == set()
 
 
@@ -413,7 +413,7 @@ def test_preview_frontend_builds_from_the_repository_root(monkeypatch, tmp_path)
     monkeypatch.setattr(ae, "gen_stubs", lambda src, name: None)
     monkeypatch.setattr(ae, "image_id", lambda ref: None)
     monkeypatch.setattr(ae, "run", lambda cmd, **kw: calls.append(cmd))
-    assert ae.preview_frontend(tmp_path, "x1", "fe.local", "api.local") == "team-frontend:x1-preview"
+    assert ae.preview_frontend(tmp_path, "x1", "fe.local", "api.local") == "agora-buyer:x1-preview"
     cmd = calls[0]
     assert cmd[-1] == str(tmp_path)
     assert cmd[cmd.index("-f") + 1] == str(tmp_path / "apps/buyer" / "Dockerfile")
@@ -634,7 +634,7 @@ EXPORT_SERVICES = {
     "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
     "flipt": {"image": "flipt/flipt"},
     "verification": {"image": "agora-verification:local"},
-    "team-frontend-seller": {"image": "team-frontend-seller:local", "container_name": "team-frontend-seller-svc"},
+    "seller": {"image": "agora-seller:local"},
 }
 
 
@@ -653,7 +653,7 @@ def test_feature_env_exports_env_minio_redis_and_containers(monkeypatch, tmp_pat
     assert e["KYC_MINIO_CONTAINER"] == "q7-minio-1"
     assert e["FLIPT_CONTAINER"] == "q7-flipt-1"
     assert e["VERIFICATION_CONTAINER"] == "q7-verification-1"
-    assert e["SELLER_CONTAINER"] == "q7-team-frontend-seller-svc"
+    assert e["SELLER_CONTAINER"] == "q7-seller-1"
     assert e["ORDER_CONTAINER"] == "q7-order-1"
 
 
@@ -664,7 +664,7 @@ def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_pa
     assert e["KYC_S3_ENDPOINT"] == "http://localhost:9000" and e["AUE_REDIS_PORT"] == "6379"
     assert e["KYC_MINIO_CONTAINER"] == "mainx-minio-1"
     assert e["VERIFICATION_CONTAINER"] == "mainx-verification-1"
-    assert e["SELLER_CONTAINER"] == "team-frontend-seller-svc"
+    assert e["SELLER_CONTAINER"] == "seller"
 
 
 def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_code_defaults():
@@ -673,10 +673,10 @@ def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_
         "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
         "minio-init": {"image": "minio/mc", "depends_on": {"minio": {}}},
         "listing": {"image": "agora-listing:local", "environment": {"ENV": "local"}},
-        "team-frontend": {"image": "team-frontend:local", "environment": {"NEXT_PUBLIC_GATEWAY_URL": "http://localhost:8080"}},
+        "buyer": {"image": "agora-buyer:local", "environment": {"NEXT_PUBLIC_GATEWAY_URL": "http://localhost:8080"}},
     }
     assert {"minio", "minio-init"} <= ae.closure(services, {"listing"})
-    assert "gateway" in ae.closure(services, {"team-frontend"})
+    assert "gateway" in ae.closure(services, {"buyer"})
     assert "minio" not in ae.closure(services, {"gateway"})
 
 

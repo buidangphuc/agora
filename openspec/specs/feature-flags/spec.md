@@ -71,7 +71,7 @@ representative service.
 
 ### Requirement: OpenFeature + Flipt provider is wired into the frontend, server-side only
 
-The system SHALL evaluate feature flags in `team-frontend` using an OpenFeature client with
+The system SHALL evaluate feature flags in `buyer` using an OpenFeature client with
 the Flipt provider **only** in server-side code (Server Components / Server Actions), never in
 the browser, so the client never learns the Flipt endpoint and never evaluates flags itself.
 

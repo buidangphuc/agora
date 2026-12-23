@@ -65,7 +65,7 @@ def test_forecast_job_reads_the_export_read_only_as_a_non_root_user():
 
 
 def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
-    for name, app in (("team-frontend", "apps/buyer"), ("team-frontend-seller", "apps/seller"), ("team-frontend-admin", "apps/admin")):
+    for name, app in (("buyer", "apps/buyer"), ("seller", "apps/seller"), ("admin", "apps/admin")):
         build = services(SERVICES)[name]["build"]
         assert (build["context"], build["dockerfile"]) == (".", f"{app}/Dockerfile")
         lines = (ROOT / app / "Dockerfile.dockerignore").read_text().split()

@@ -1,11 +1,11 @@
-name: fe-platform-ci
+name: web-ci
 
 on:
   push:
     branches: [main]
-    paths: ["packages/web/**", "package.json", "package-lock.json", "apps/*/package.json", "apps/*/tailwind.config.ts", "apps/*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
+    paths: ["packages/web/**", "package.json", "package-lock.json", "apps/*/package.json", "apps/*/tailwind.config.ts", "apps/*/next.config.mjs", "contracts/**", ".github/workflows/web-ci.yml"]
   pull_request:
-    paths: ["packages/web/**", "package.json", "package-lock.json", "apps/*/package.json", "apps/*/tailwind.config.ts", "apps/*/next.config.mjs", "contracts/**", ".github/workflows/fe-platform-ci.yml"]
+    paths: ["packages/web/**", "package.json", "package-lock.json", "apps/*/package.json", "apps/*/tailwind.config.ts", "apps/*/next.config.mjs", "contracts/**", ".github/workflows/web-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   check:
-    name: fe-platform check
+    name: packages/web check
     runs-on: ubuntu-latest
     defaults:
       run:

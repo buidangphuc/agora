@@ -2014,7 +2014,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When every deployed service is rendered locally, and gateway and team-frontend with the staging value files"
+      - "When every deployed service is rendered locally, and gateway and buyer with the staging value files"
       - "Then gateway in staging is a `Rollout` with one `AnalysisTemplate`, every other render is a `Deployment` with none, and a `Rollout` anywhere else fails the check"
     tags: [ops, unit]
     status: not-testable
@@ -2156,8 +2156,8 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When `team-frontend` is rendered with the staging value files"
-      - "Then the container env SHALL contain `COOKIE_SECURE: \"true\"` and every key of `services/team-frontend.yaml`, and a missing key SHALL fail the manifest test"
+      - "When `buyer` is rendered with the staging value files"
+      - "Then the container env SHALL contain `COOKIE_SECURE: \"true\"` and every key of `services/buyer.yaml`, and a missing key SHALL fail the manifest test"
     tags: [ops, unit]
     status: not-testable
     tests:

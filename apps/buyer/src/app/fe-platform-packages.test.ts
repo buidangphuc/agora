@@ -4,7 +4,7 @@ import { components, primitives } from "@fe-platform/tokens";
 import { Button, Card } from "@fe-platform/ui";
 import { describe, expect, it } from "vitest";
 
-describe("fe-platform workspace packages", () => {
+describe("@fe-platform workspace packages", () => {
   it("resolve tokens from the workspace", () => {
     expect(components.button.base).toContain("min-h-touch");
     expect(primitives.touchTarget).toBe(44);

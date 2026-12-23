@@ -10,7 +10,7 @@ Read `docs/asdlc/release.md` first (details, commands, failure table). The deplo
 2. Confirm the stack with the human -> `make -C deploy status`; do not start/stop the cluster or compose stacks unless the user approves.
 3. Build + tag -> images built from the commit; `make -C deploy release-tag DRY_RUN=1` first, then `make -C deploy release-tag` (TAG defaults to `git rev-parse --short=12 HEAD`, RELEASE_ENV=staging). Record the previous tag from `git diff platform-gitops/envs/staging/values.yaml`: that is the rollback target.
 4. Publish -> first check the order rules in `docs/asdlc/release.md` ("Before publishing"): a new required secret is in Vault and in the service Secret before the image goes out. Then `make -C deploy gitops-push` (local Gitea only; never commits to the agora repo).
-5. Sync -> `make -C deploy status-staging`: apps `gateway-staging`, `team-frontend-staging` Synced/Healthy; if not, hand to `incident-triager`.
+5. Sync -> `make -C deploy status-staging`: apps `gateway-staging`, `buyer-staging` Synced/Healthy; if not, hand to `incident-triager`.
 6. Smoke -> `make -C deploy smoke-staging` must be green.
 7. Canary watch -> `kubectl argo rollouts get rollout gateway -n marketplace-staging -w` with traffic flowing (`docs/runbooks/rollback.md` step 4); expect AnalysisRun Successful and Healthy. A failed AnalysisRun auto-rolls back: stop, report the failing metric, run `incident-triager`.
 8. Human approval for prod -> present: tag, previous tag, smoke result, canary result, Feature-gate table. WAIT for an explicit yes. There is no prod cluster locally: the repo has no prod values either, so an approval is recorded in the report (tag, who, when) and nothing is written.

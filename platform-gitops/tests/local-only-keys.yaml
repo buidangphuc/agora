@@ -26,5 +26,5 @@ payment:
 verification:
   read by no code, the setting is KAFKA_IDENTITY_TOPIC: [IDENTITY_EVENTS_TOPIC]
   MinIO has no ingress in the cluster: [STORAGE_PUBLIC_ENDPOINT]
-team-frontend:
+buyer:
   the cluster runs the code default: [FEATURE_FLAGS_ENABLED]

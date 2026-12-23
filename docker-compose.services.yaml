@@ -517,7 +517,7 @@ services:
       - UPSTREAM_AI_ADDR=ai:50060
       - UPSTREAM_RECOMMENDATION_ADDR=ai:50060
       - JWKS_URL=http://identity:50063/.well-known/jwks.json
-      - CORS_ORIGINS=http://localhost:3000,http://team-frontend:3000,http://127.0.0.1:3000,http://localhost:3001,http://team-frontend-seller:3001,http://localhost:3002,http://team-frontend-admin:3002
+      - CORS_ORIGINS=http://localhost:3000,http://buyer:3000,http://127.0.0.1:3000,http://localhost:3001,http://seller:3001,http://localhost:3002,http://admin:3002
       - RATE_LIMIT_RPS=1000
       - RATE_LIMIT_BURST=2000
       # Every e2e browser shares the docker host IP, so the per-IP collector limit is raised
@@ -529,7 +529,7 @@ services:
       # the gateway's peer for browser traffic, so ONLY it (by service name,
       # re-resolved) may supply X-Forwarded-For. Everything else (e.g. the e2e
       # runner on the same network) is untrusted: its XFF is ignored.
-      - TRUSTED_PROXIES=team-frontend-svc,team-frontend-seller-svc,team-frontend-admin-svc
+      - TRUSTED_PROXIES=buyer,seller,admin
       - OTEL_ENABLED=true
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=gateway
@@ -876,15 +876,14 @@ services:
     depends_on:
       - redpanda-init
 
-  team-frontend:
+  buyer:
     build:
       context: .
       dockerfile: apps/buyer/Dockerfile
       args:
         NEXT_PUBLIC_LEGAL_TERMS_VERSION: "2026-11"
         NEXT_PUBLIC_PRIVACY_POLICY_VERSION: "2026-11"
-    image: team-frontend:local
-    container_name: team-frontend-svc
+    image: agora-buyer:local
     restart: on-failure:5
     environment:
       - NODE_ENV=production
@@ -897,12 +896,11 @@ services:
     ports:
       - "3000:3000"
 
-  team-frontend-seller:
+  seller:
     build:
       context: .
       dockerfile: apps/seller/Dockerfile
-    image: team-frontend-seller:local
-    container_name: team-frontend-seller-svc
+    image: agora-seller:local
     restart: on-failure:5
     environment:
       - NODE_ENV=production
@@ -913,12 +911,11 @@ services:
     ports:
       - "3001:3001"
 
-  team-frontend-admin:
+  admin:
     build:
       context: .
       dockerfile: apps/admin/Dockerfile
-    image: team-frontend-admin:local
-    container_name: team-frontend-admin-svc
+    image: agora-admin:local
     restart: on-failure:5
     environment:
       - NODE_ENV=production

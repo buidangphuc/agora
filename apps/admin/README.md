@@ -1,8 +1,8 @@
-# team-frontend-admin
+# admin
 
 Next.js 15 (App Router, SSR, `output: "standalone"`) admin app of the marketplace, on its own host (FE-0006, `docs/frontend/adr/FE-0006-three-apps-on-the-platform.md`). It renders the operator screens and holds the admin session cookie. It owns no business capability, no database and no topics; the gateway enforces every scope on the data.
 
-Status: compose service `team-frontend-admin`, port `:3002`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/{tokens,ui,contract,gateway-server,session}` workspace packages, Biome, Vitest.
+Status: compose service `admin`, port `:3002`. Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), `@fe-platform/{tokens,ui,contract,gateway-server,session}` workspace packages, Biome, Vitest.
 
 ## 1. Contract
 
@@ -54,10 +54,10 @@ npm run proto          # generates the client in packages/web/contract (gitignor
 npm run dev            # http://localhost:3002
 npm run check          # biome + tsc + token lint + vitest
 npm run build
-docker build -t team-frontend-admin:local -f Dockerfile ../..   # context is the repository root
+docker build -t agora-admin:local -f Dockerfile ../..   # context is the repository root
 ```
 
-The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
+The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses).
 
 `@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`docs/frontend/adr/FE-0009-one-npm-workspace.md`): a change in `packages/web/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
@@ -66,7 +66,7 @@ The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` use
 | `GATEWAY_URL` | `http://127.0.0.1:8080` | Gateway base URL for server-side calls |
 | `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` | Gateway origin allowed in the CSP `connect-src` (build time) |
 | `TRUSTED_PROXY_HOPS` | `1` | Reverse proxies in front of this server, for the client IP sent at login |
-| `OTEL_SERVICE_NAME` | `team-frontend` | Service name on gateway calls (`@fe-platform/gateway-server`) |
+| `OTEL_SERVICE_NAME` | `buyer` | Service name on gateway calls (`@fe-platform/gateway-server`) |
 | `COOKIE_SECURE` | unset | `true` forces `Secure` and the `__Host-` prefix on the admin cookies (TLS environments only) |
 
 There is no `NEXT_PUBLIC_*_APP_URL`: the admin app links to neither the buyer nor the seller app, and neither of them links here. `NEXT_PUBLIC_*` values are baked in at `next build`; the Dockerfile takes `NEXT_PUBLIC_GATEWAY_URL` and `NEXT_PUBLIC_APP_ENV` as build args.
@@ -74,10 +74,10 @@ There is no `NEXT_PUBLIC_*_APP_URL`: the admin app links to neither the buyer no
 Local stack (from the repo root; the gateway has no `depends_on` link, so start it too):
 
 ```bash
-docker compose up --build team-frontend-admin gateway   # plus the services the screen needs
+docker compose up --build admin gateway   # plus the services the screen needs
 ```
 
-CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build -f apps/admin/Dockerfile .` from the repository root).
+CI: `.github/workflows/admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build -f apps/admin/Dockerfile .` from the repository root).
 
 ## 4. Spec and verification
 
@@ -89,12 +89,12 @@ CI: `.github/workflows/team-frontend-admin-ci.yml` (`npm run proto`, `check`, `b
 
 - `eval-admin-labeling-ui`: the screens are unit-tested against mocked gateway clients only; the gateway routes, `eval` and the labeler role were not in the build branch, and the browser scenarios run later on the integration branch.
 - `make -C platform-e2e features-check` fails on this change: `FEATURES.yaml:4322`/`:4328` and `:4338`/`:4344` use `persona: labeler` and `preconditions.login: labeler`, which `platform-e2e/schemas/features.schema.json:36` and `:64` do not allow (`guest`, `buyer`, `seller`, `admin`).
-- Duplicated with `team-frontend` until shared pieces move to `fe-platform` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions), `src/lib/useRouteRetry.ts`, `src/components/LinkButton.tsx`.
+- Duplicated with `buyer` until shared pieces move to `packages/web` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions), `src/lib/useRouteRetry.ts`, `src/components/LinkButton.tsx`.
 - Platform vouchers cannot be deleted; they can only be stopped (`DeactivateVoucher`) or have `ends_at`/`quota` extended.
 - Voucher screens were tested with a fake Connect transport only, not against a running `promotion`, `audit` and gateway; the buyer checkout redemption of a new platform voucher (plan E1c check) is not verified.
 - Campaign and plan screens are tested with an in-memory Connect router transport and in the browser against an unreachable gateway; they have not been run against the real promotion, audit and gateway services.
-- Ingress is not limited to a VPN or IP allow-list (platform-gitops, FE-0006 open risk). The baseline and staging/prod overlays exist (`platform-gitops/envs/{services,staging/services,prod/services}/team-frontend-admin.yaml`) but are not wired into any ApplicationSet or image tag yet (`platform-gitops/README.md` known gaps).
-- Locally the gateway trusts this app (`TRUSTED_PROXIES` in `docker-compose.services.yaml:580`); the gitops gateway config trusts only `team-frontend` (`platform-gitops/services/gateway.yaml:43`), so a deployed gateway records the pod IP instead of the operator's browser IP on admin login and refresh.
-- `OTEL_SERVICE_NAME` defaults to `team-frontend`; set it to `team-frontend-admin` in deployed environments.
+- Ingress is not limited to a VPN or IP allow-list (platform-gitops, FE-0006 open risk). The baseline and staging/prod overlays exist (`platform-gitops/envs/{services,staging/services,prod/services}/admin.yaml`) but are not wired into any ApplicationSet or image tag yet (`platform-gitops/README.md` known gaps).
+- Locally the gateway trusts this app (`TRUSTED_PROXIES` in `docker-compose.services.yaml:580`); the gitops gateway config trusts only `buyer` (`platform-gitops/services/gateway.yaml:43`), so a deployed gateway records the pod IP instead of the operator's browser IP on admin login and refresh.
+- `OTEL_SERVICE_NAME` defaults to `buyer`; set it to `admin` in deployed environments.
 - No single sign-on by design (FE-0006): the buyer-seller hand-off (`@fe-platform/session` `createHandoffHandler`/`startHandoff`) throws for the admin preset, so an operator always signs in here.
 - e2e: the admin scenarios now open `ADMIN_BASE_URL` (default `http://localhost:3002`) and seed the `admin_session` cookie, but they have not been run against this app; scenarios that expected GA4 pushes on admin pages no longer apply (this app ships no analytics).

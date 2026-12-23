@@ -10,7 +10,7 @@ features:
     priority: P0
     summary: A registered user signs in via the login form and lands on home.
     entry_route: /login
-    services: [identity, gateway, team-frontend]
+    services: [identity, gateway, buyer]
     preconditions:
       login: guest
     api:
@@ -34,7 +34,7 @@ features:
     priority: P1
     summary: Wrong username/password shows an inline error and no session.
     entry_route: /login
-    services: [identity, gateway, team-frontend]
+    services: [identity, gateway, buyer]
     preconditions:
       login: guest
     api:
@@ -56,7 +56,7 @@ features:
     priority: P0
     summary: A visitor registers as buyer or seller and is signed in.
     entry_route: /register
-    services: [identity, gateway, team-frontend]
+    services: [identity, gateway, buyer]
     preconditions:
       login: guest
     api:
@@ -103,7 +103,7 @@ features:
     priority: P1
     summary: A buyer adds, edits and sets a default delivery address.
     entry_route: /account/addresses
-    services: [identity, gateway, team-frontend]
+    services: [identity, gateway, buyer]
     preconditions:
       login: buyer
     api:
@@ -125,7 +125,7 @@ features:
     priority: P1
     summary: Authenticated user logs out via header and terminates session.
     entry_route: /
-    services: [identity, team-frontend]
+    services: [identity, buyer]
     preconditions:
       login: buyer
     acceptance:
@@ -324,7 +324,7 @@ features:
       from the frontend via the gateway's TRUSTED_PROXIES); the gateway stamps
       x-client-user-agent / x-client-ip and identity records them on the session.
     entry_route: /account/security
-    services: [team-frontend, gateway, identity]
+    services: [buyer, gateway, identity]
     preconditions:
       login: buyer
     api:
@@ -2576,7 +2576,7 @@ features:
     priority: P1
     summary: "A refreshed session shows the device that refreshed it"
     entry_route: "/account/security"
-    services: [team-frontend, gateway, identity]
+    services: [buyer, gateway, identity]
     preconditions:
       login: guest
     acceptance:
@@ -4025,7 +4025,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4043,7 +4043,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4061,7 +4061,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4075,7 +4075,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4092,7 +4092,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4109,7 +4109,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4126,7 +4126,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4143,7 +4143,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4160,7 +4160,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4177,7 +4177,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4194,7 +4194,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4211,7 +4211,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4228,7 +4228,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4245,7 +4245,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4262,7 +4262,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4279,7 +4279,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4296,7 +4296,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4314,7 +4314,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4331,7 +4331,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4348,7 +4348,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4365,7 +4365,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4379,7 +4379,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4397,7 +4397,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4411,7 +4411,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4428,7 +4428,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4442,7 +4442,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4459,7 +4459,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4476,7 +4476,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4493,7 +4493,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4510,7 +4510,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4524,7 +4524,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4538,7 +4538,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4552,7 +4552,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4570,7 +4570,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4588,7 +4588,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4606,21 +4606,21 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
       - "Mint failure still navigates"
     tags: [auth, handoff, unit]
     status: not-testable
-    notes: "VERIFIED BY team-frontend and team-frontend-seller mint failure falls back to login unit tests. Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
+    notes: "VERIFIED BY buyer and seller mint failure falls back to login unit tests. Not producible end to end on the shared local stack (needs fault injection, a clock, process config or unit-level access)."
   - id: handoff.cap-reached-still-navigates
     title: "Cap reached still navigates"
     persona: buyer
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:
@@ -4638,7 +4638,7 @@ features:
     priority: P1
     summary: "Scenario of change identity-sso-handoff (frontend-sso-handoff)."
     entry_route: /auth/handoff
-    services: [identity, gateway, team-frontend, team-frontend-seller]
+    services: [identity, gateway, buyer, seller]
     preconditions:
       login: buyer
     acceptance:

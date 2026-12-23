@@ -418,7 +418,7 @@ func (e *Edge) beaconPrincipal(r *http.Request) *commonv1.Principal {
 	return p
 }
 
-// sessionCookie is the cookie the web app stores its JWT in (team-frontend
+// sessionCookie is the cookie the web app stores its JWT in (buyer
 // SESSION_COOKIE). Kept here so beacons carrying only a cookie still attribute.
 const sessionCookie = "session"
 

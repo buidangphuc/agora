@@ -41,8 +41,8 @@ func TestParseTrustedProxies(t *testing.T) {
 func TestTrustedProxiesHostnameResolution(t *testing.T) {
 	addrs := []string{"172.20.0.9"}
 	var lookupErr error
-	tp, err := ParseTrustedProxies("team-frontend-svc", func(host string) ([]string, error) {
-		if host != "team-frontend-svc" {
+	tp, err := ParseTrustedProxies("buyer", func(host string) ([]string, error) {
+		if host != "buyer" {
 			t.Fatalf("unexpected lookup %q", host)
 		}
 		return addrs, lookupErr

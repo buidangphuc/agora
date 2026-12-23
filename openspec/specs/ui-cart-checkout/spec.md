@@ -1,7 +1,7 @@
 # ui-cart-checkout Specification
 
 ## Purpose
-Defines the Cart & Checkout UI of `team-frontend` (`/cart`, `/checkout`, `/checkout/pay/[id]`), built only
+Defines the Cart & Checkout UI of `buyer` (`/cart`, `/checkout`, `/checkout/pay/[id]`), built only
 from the `ui-components` set and modelled on the Ant Design Pro Step Form, Result and Alert templates.
 Data flow, gateway calls and business rules are unchanged.
 

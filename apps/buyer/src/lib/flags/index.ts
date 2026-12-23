@@ -43,9 +43,9 @@ export async function getFlag(
   }
   try {
     await ensureProvider();
-    const client = OpenFeature.getClient("team-frontend");
+    const client = OpenFeature.getClient("buyer");
     return await client.getBooleanValue(key, defaultValue, {
-      targetingKey: "team-frontend",
+      targetingKey: "buyer",
     });
   } catch (err) {
     console.warn(`[flags] evaluation of "${key}" failed; using default`, err);
