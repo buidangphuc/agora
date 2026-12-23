@@ -189,7 +189,7 @@ features:
         returns: "testid:seller-returns"
         refund: "testid:return-refund"
     acceptance:
-      - "See frontend.seller-return-refund-ui (features/seller/return_refund_ui.feature): approve, refund, reject, COD message, stale-refund error, processing state, partial refund, buyer without a refund button"
+      - "See frontend.seller-return-refund-ui (features/seller/return_refund_ui.feature): approve, refund, reject, outside settlement of a COD return, stale-refund error, processing state, partial refund, buyer without a refund button"
     tags: [seller, order]
     status: automated
     covered_by: "seller/return_refund_ui.feature::The seller refunds an approved return and it reads refunded"
