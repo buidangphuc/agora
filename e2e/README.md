@@ -27,7 +27,7 @@ fixtures are in `test-data/`).
 
 ## Test lanes
 
-Markers are registered in `pyproject.toml` (46, `--strict-markers`: an unregistered tag
+Markers are registered in `pyproject.toml` (`--strict-markers`: an unregistered tag
 fails collection). Select with `pytest -m <marker>`.
 
 | Lane | Command | Notes |
@@ -38,12 +38,18 @@ fails collection). Select with `pytest -m <marker>`.
 | Full, serial | `make test` | Everything, including `destructive`, one worker, with report |
 | Parallel lane | `pytest -n 4 -m "not destructive"` | No Make target; pytest-xdist |
 | Destructive lane | `pytest -m destructive` | No Make target; serial, run after the parallel lane |
+| With overlays | `tools/devenv/agora_env.py e2e <env> --with-overlays tests/e2e` | Brings up the overlay of every `@overlay_<name>` scenario, then restores the services (`compose/README.md`) |
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
 (`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in
 parallel. They live in `auth/session_revocation`, `notification/delivery_hardening`,
 `feature_flags/checkout_kill_switch`, `frontend/search_facets` and `ops/cockpit_metrics`.
 Headed mode: `HEADLESS=false make smoke`.
+
+Run files in parallel with `pytest -n`, not as separate pytest processes: the recsys and featurestore jobs isolate
+their Redis DB (`10+N`) and Qdrant collections by xdist worker, and processes without a worker id all use DB 10.
+
+What a scenario may check and how it gets its data: `AGENTS.md`, "Shape of a scenario".
 
 ## Configuration
 

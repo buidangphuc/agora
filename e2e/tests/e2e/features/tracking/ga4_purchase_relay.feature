@@ -1,4 +1,4 @@
-@tracking @analytics
+@tracking @analytics @overlay_ga4_relay_e2e
 Feature: GA4 server-side purchase relay
   A relay consumes OrderPaidEvent from order.events, resolves the buyer's last consented GA4 client
   id from analytics.events and posts one Measurement Protocol purchase per paid order to a GA4 MP

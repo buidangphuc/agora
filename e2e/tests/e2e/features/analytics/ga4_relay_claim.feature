@@ -1,4 +1,4 @@
-@tracking @analytics
+@tracking @analytics @overlay_ga4_relay_e2e
 Feature: The GA4 relay claims an order in its ledger before sending and forgets an erased buyer
   The relay writes a claimed ledger row before the Measurement Protocol call, so an order that is
   already in the ledger is never sent again; a definite failure releases the claim so a dead-letter

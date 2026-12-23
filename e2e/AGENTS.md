@@ -33,6 +33,18 @@ Architecture is ported from `bds-qa-e2e-web`; this file is the local contract.
 6. Page methods return values or `None`; steps take the `world` fixture, log via
    `world.logger`, and share data through `world.state`.
 
+## Shape of a scenario
+
+- Do one action and check that the expected kind of result arrives: a response, a row, a card, a page, a new state.
+  Do not check what it contains. Titles, texts, ranking values, fixed ids and counts of environment data change.
+- The scenario makes its own data through the real flow: register, become a seller, post a listing, view, add to
+  cart, buy. It never writes to Postgres, Redis, Qdrant, OpenSearch or Kafka, and runs no seed script, to set up.
+- Nothing is skipped because data is missing. Where the product specifies an outcome without the data (no trained
+  model: no recommendations row), that outcome passes too.
+- Behaviour rules stay asserted: permission, money, stock, state changes, delivery at least once, erasure.
+- A scenario that walks the real flow and still fails may have found a defect: report it, do not soften it.
+- Older scenarios that write to a store are kept until they are changed; do not copy them.
+
 ## Tags → markers
 
 Gherkin tags become pytest markers (register new ones in `pyproject.toml`).
@@ -41,6 +53,9 @@ Gherkin tags become pytest markers (register new ones in `pyproject.toml`).
 - `@needsSeller` / `@needsBuyer` seed an account · `@needsListing` seed a listing
   (payload in `config/tags.py::TAG_PAYLOAD_MAP`). Seeding runs via `seed_by_tags`
   before steps — never seed heavy data inside `@smoke`.
+
+- `@overlay_<name>` needs `compose/<name>.override.yaml`; `agora_env.py e2e <env> --with-overlays` brings it up
+  (`compose/README.md`). `@needs_next_dev` and `@needs_git` name a mode the runner does not provide.
 
 ## Validate before a PR
 

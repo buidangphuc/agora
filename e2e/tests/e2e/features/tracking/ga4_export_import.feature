@@ -1,4 +1,4 @@
-@tracking @analytics
+@tracking @analytics @overlay_ga4_fixture
 Feature: GA4 export import, attributed channel funnel and reconciliation
   The daily ga4import job reads a GA4 export day (Parquet fixture with the GA4 export schema,
   MOCK_DATA=ga4export) into ga4_sessions, first-party events are attributed to those

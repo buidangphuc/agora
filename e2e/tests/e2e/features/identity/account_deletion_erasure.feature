@@ -1,4 +1,4 @@
-@auth @buyer @account_deletion @slow @deletion_sweep_override
+@auth @buyer @account_deletion @slow @overlay_account_deletion
 Feature: The sweeper erases an account after erase_after and publishes UserErased
   Short-window stack: compose/account-deletion.override.yaml on identity
   (ACCOUNT_DELETION_CANCEL_WINDOW=20s, ACCOUNT_ERASURE_SWEEP_INTERVAL=2s).

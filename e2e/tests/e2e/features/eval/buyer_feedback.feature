@@ -1,4 +1,4 @@
-@eval @eval_covert
+@eval @overlay_eval_labeling @eval_covert
 Feature: Buyer thumbs are stored only with consent
 
   Scenario: ER-09 A consenting buyer's thumb is stored (Consenting buyer thumb is stored)

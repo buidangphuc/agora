@@ -16,6 +16,7 @@ Feature: Referral attribution and delayed rewards
     Then "alice" shows pending_xu 10000 and released_xu 0
     And "alice" lists exactly one PENDING reward of 10000 xu
 
+  @overlay_referral_reward
   Scenario: A sweep releases within twice the interval
     Given the stack sweeps releases every second and closes the return window after 3 seconds
     And "bob" registered through the gateway with the code of "alice"

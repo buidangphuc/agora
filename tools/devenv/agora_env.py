@@ -27,6 +27,8 @@ MAIN_PROJECT = "agora"
 MAIN_TAG = "local"
 OVERLAYS = ["standing.yaml"]
 PREVIEW_OVERLAYS = ["preview.yaml"]
+OVERLAY_SUFFIX = ".override.yaml"
+NO_TESTS = 5
 BASE_REF = "origin/main"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
 NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
@@ -777,10 +779,83 @@ def cmd_e2e(a):
     if not args and not a.all:
         sys.exit("agora-env: give test paths, or --all for the full suite")
     wt = Path(a.wt or st["src"]).resolve()
+    args = e2e_paths(args)
+    sys.exit(e2e_with_overlays(st, wt, args) if a.with_overlays else run_pytest(st, wt, args))
+
+
+def run_pytest(st, wt, args, quiet=False):
     py = e2e_python(wt)
     env = {**os.environ, **e2e_exports(st)}
     e2e = wt / unit_map(wt).path("e2e")
-    sys.exit(subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *e2e_paths(args)], cwd=e2e, env=env).returncode)
+    out_to = subprocess.DEVNULL if quiet else None
+    return subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], cwd=e2e, env=env, stdout=out_to).returncode
+
+
+def overlay_marks(src):
+    root = Path(src) / unit_map(src).path("e2e") / "compose"
+    names = sorted(p.name for p in root.glob(f"*{OVERLAY_SUFFIX}"))
+    return {"overlay_" + n.removesuffix(OVERLAY_SUFFIX).replace("-", "_"): p for n, p in zip(names, overlay_paths(names))}
+
+
+def split_marker(args):
+    rest, expr = [], ""
+    it = iter(args)
+    for x in it:
+        if x == "-m":
+            expr = next(it, "")
+        else:
+            rest.append(x)
+    return rest, expr
+
+
+def both(expr, mark):
+    return f"({expr}) and ({mark})" if expr else mark
+
+
+def overlay_stages(needed):
+    stages = []
+    for mark, services in needed.items():
+        stage = next((s for s in stages if not any(services & taken for taken in s.values())), None)
+        if stage is None:
+            stages.append(stage := {})
+        stage[mark] = services
+    return stages
+
+
+def recreate(st, services):
+    if st.get("ports"):
+        resolved = config(st["src"], st["overlays"])
+        pm = port_map(resolved, st["slot"])
+        st["ports"] = {str(k): v for k, v in pm.items()}
+        override = make_override(st["env"], resolved, st["owners"], pm)
+        (state_dir(st["env"]) / "override.yaml").write_text(yaml.dump(override, sort_keys=False))
+    write_dc_wrapper(st)
+    compose(st, "up", "-d", "--no-build", "--no-deps", "--wait", *services)
+    compose(st, "restart", runtime("gateway"), capture=True)
+    wait_http(f"http://localhost:{st.get('ports', {}).get('8080', 8080)}/healthz")
+
+
+def e2e_with_overlays(st, wt, args):
+    paths, expr = split_marker(args)
+    files = overlay_marks(st["src"])
+    codes = [run_pytest(st, wt, [*paths, "-m", both(expr, f"not ({' or '.join(files)})")])]
+    running = set(compose(st, "ps", "--services", capture=True).stdout.split())
+    needed = {}
+    for mark, file in files.items():
+        if run_pytest(st, wt, [*paths, "--collect-only", "-m", both(expr, mark)], quiet=True) == NO_TESTS:
+            continue
+        needed[mark] = set(yaml.safe_load((Path(st["src"]) / file).read_text())["services"]) & running
+    for stage in overlay_stages(needed):
+        services = sorted(set().union(*stage.values()))
+        layered = {**st, "overlays": merge_overlays(st.get("overlays"), [files[m] for m in stage])}
+        print(f"agora-env: overlays {', '.join(files[m] for m in stage)} on {', '.join(services)}", flush=True)
+        try:
+            recreate(layered, services)
+            codes.append(run_pytest(layered, wt, [*paths, "-m", both(expr, " or ".join(stage))]))
+        finally:
+            recreate(dict(st), services)
+    ran = [c for c in codes if c != NO_TESTS]
+    return max(ran) if ran else NO_TESTS
 
 
 def e2e_python(wt):
@@ -1167,6 +1242,7 @@ def parser():
     p.add_argument("env")
     p.add_argument("--wt")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--with-overlays", action="store_true")
     p.add_argument("pytest", nargs=argparse.REMAINDER)
     p.set_defaults(fn=cmd_e2e)
     p = sub.add_parser("dc")

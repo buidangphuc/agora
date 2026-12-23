@@ -1,4 +1,4 @@
-@eval @eval_labeling
+@eval @overlay_eval_labeling @eval_labeling
 Feature: A label records one verdict per task
 
   Background:
