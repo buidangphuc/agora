@@ -14,13 +14,18 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 )
 
 type sseEdgeLogBuf struct {
@@ -44,6 +49,17 @@ type sseEdgeFixture struct {
 	srv  *httptest.Server
 	key  *rsa.PrivateKey
 	logs *sseEdgeLogBuf
+	chat *failingChat
+}
+
+type failingChat struct {
+	chatv1.ChatServiceClient
+	err atomic.Value
+}
+
+func (c *failingChat) GetThreadMessages(context.Context, *chatv1.GetThreadMessagesRequest, ...grpc.CallOption) (*chatv1.GetThreadMessagesResponse, error) {
+	err, _ := c.err.Load().(error)
+	return &chatv1.GetThreadMessagesResponse{}, err
 }
 
 func newSSEEdgeFixture(t *testing.T, burst int) *sseEdgeFixture {
@@ -61,10 +77,10 @@ func newSSEEdgeFixture(t *testing.T, burst int) *sseEdgeFixture {
 		}}})
 	}))
 	t.Cleanup(jwks.Close)
-	f := &sseEdgeFixture{key: key, logs: &sseEdgeLogBuf{}}
+	f := &sseEdgeFixture{key: key, logs: &sseEdgeLogBuf{}, chat: &failingChat{}}
 	e := NewEdge(token.NewVerifier(jwks.URL, time.Minute), []string{"listing.read"}, time.Second, 0, 0.0001, burst)
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
-	f.srv = httptest.NewServer(NewMux(&upstream.Clients{}, e, nil, CockpitConfig{}, logger))
+	f.srv = httptest.NewServer(NewMux(&upstream.Clients{Chat: f.chat}, e, nil, CockpitConfig{}, logger))
 	t.Cleanup(f.srv.Close)
 	return f
 }
@@ -170,6 +186,19 @@ func TestSSERefusedOpenCreatesNoRoom(t *testing.T) {
 		t.Fatalf("second open status %d, want 429", resp.StatusCode)
 	}
 	if sseHasRoom(room) {
+		t.Fatal("a refused open left a room behind")
+	}
+}
+
+func TestSSERefusedChatRoomIsNeverCreated(t *testing.T) {
+	f := newSSEEdgeFixture(t, 40)
+	f.chat.err.Store(status.Error(codes.Unavailable, "down"))
+	tok := f.mint(t, "user-1")
+	auth := func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+tok) }
+	if resp := f.open(t.Context(), t, "chat:no-room-left", auth); resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status %d while chat is down, want 503", resp.StatusCode)
+	}
+	if sseHasRoom("chat:no-room-left") {
 		t.Fatal("a refused open left a room behind")
 	}
 }
