@@ -2,7 +2,7 @@
 
 Scenarios RAT-33 (compose side: the same three variables) and RAT-34 (compose wiring of the nightly chain).
 The Dockerfile COPYs contexts/ai/recsys/... and packages/python/modelregistry/..., so both recsys
-services build from the repo root and a root .dockerignore keeps that context small.
+services build from the repo root and Dockerfile.dockerignore keeps that context small.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
 COMPOSE = ROOT / "docker-compose.services.yaml"
-DOCKERIGNORE = ROOT / ".dockerignore"
+DOCKERIGNORE = ROOT / "contexts/ai/recsys/Dockerfile.dockerignore"
 
 
 @pytest.fixture(scope="module")
@@ -75,14 +75,14 @@ def test_rat34_compose_job_points_at_snapshot_dirs(services):
 
 @pytest.mark.parametrize("name", ["platform-recsys", "platform-recsys-nearline"])
 def test_build_context_is_monorepo_root(services, name):
-    # Build-context follow-up: the Dockerfile needs platform-core/ and contexts/ai/recsys/ from the root.
+    # Build-context follow-up: the Dockerfile needs packages/python/ and contexts/ai/recsys/ from the root.
     build = services[name]["build"]
     assert build["context"] == "."
     assert build["dockerfile"] == "contexts/ai/recsys/Dockerfile"
 
 
 def _ignore_lines() -> list:
-    assert DOCKERIGNORE.is_file(), "root .dockerignore is missing"
+    assert DOCKERIGNORE.is_file(), "Dockerfile.dockerignore is missing"
     return [
         ln.strip() for ln in DOCKERIGNORE.read_text().splitlines() if ln.strip() and not ln.startswith("#")
     ]
@@ -92,9 +92,7 @@ def test_dockerignore_excludes_everything_then_allows_build_inputs():
     lines = _ignore_lines()
     assert lines[0] in ("*", "**"), "ignore everything first, then allow-list"
     allowed = {ln[1:].rstrip("/") for ln in lines if ln.startswith("!")}
-    assert "platform-recsys" in allowed
-    assert any(a.startswith("platform-core") for a in allowed)
-    assert any(a.endswith("py-modelregistry") for a in allowed) or "platform-core" in allowed
+    assert allowed == {"contexts/ai/recsys", "packages/python/modelregistry"}
 
 
 def test_dockerignore_keeps_context_small():

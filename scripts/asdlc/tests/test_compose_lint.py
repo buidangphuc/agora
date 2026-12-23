@@ -76,9 +76,10 @@ def test_frontend_images_build_from_the_root_with_their_own_ignore_list():
         assert {"**/node_modules", "**/.next", "**/.env*"} <= set(denied)
 
 
-def test_root_ignore_list_still_serves_only_recsys():
-    allowed = [line for line in (ROOT / ".dockerignore").read_text().splitlines() if line.startswith("!")]
-    assert allowed == ["!platform-recsys", "!platform-core", "!platform-core/packages", "!packages/python/modelregistry"]
+def test_recsys_image_has_its_own_ignore_list():
+    assert not (ROOT / ".dockerignore").exists()
+    lines = (ROOT / "contexts/ai/recsys/Dockerfile.dockerignore").read_text().splitlines()
+    assert [line for line in lines if line.startswith("!")] == ["!contexts/ai/recsys", "!packages/python/modelregistry"]
 
 
 def test_a_plain_up_starts_no_observability_or_langfuse_service():

@@ -228,7 +228,7 @@ docker compose --profile jobs run --rm platform-recsys
 ```
 
 The job service (`docker-compose.services.yaml`) builds from the monorepo root (`context: .`,
-`dockerfile: contexts/ai/recsys/Dockerfile`; a root `.dockerignore` keeps the context to `platform-recsys` and
+`dockerfile: contexts/ai/recsys/Dockerfile`; `Dockerfile.dockerignore` keeps the context to `contexts/ai/recsys` and
 `packages/python/modelregistry`), mounts `featurestore_data` at `/features:ro`, and sets `DATASET_DIR`,
 `QDRANT_URL=http://qdrant:6333`, `REDIS_HOST=redis`, `REDIS_PORT`, `MLFLOW_TRACKING_URI=http://mlflow:5050`,
 `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and the five snapshot dirs under `/features/`; it depends on `qdrant`,
