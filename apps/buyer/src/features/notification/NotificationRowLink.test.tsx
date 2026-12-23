@@ -12,8 +12,10 @@ vi.mock("./actions", () => ({ markNotificationReadAction: vi.fn() }));
 
 const SELLER_URL = "http://localhost:3001/seller/orders/o1";
 
+let view: ReturnType<typeof render>;
+
 function renderRow(props: { href?: string; isRead?: boolean } = {}) {
-  render(
+  view = render(
     <NotificationRowLink
       id="n1"
       href={props.href ?? "/listing/l1"}
@@ -72,6 +74,22 @@ describe("NotificationRowLink", () => {
     vi.mocked(markNotificationReadAction).mockImplementation(result);
     await setupUser().click(renderRow());
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/listing/l1"));
+  });
+
+  it("does not open the link when the buyer left the page before the action ended", async () => {
+    let resolve!: (v: { ok: true }) => void;
+    const pending = new Promise<{ ok: true }>((r) => {
+      resolve = r;
+    });
+    vi.mocked(markNotificationReadAction).mockReturnValue(pending);
+    await setupUser().click(renderRow());
+    expect(markNotificationReadAction).toHaveBeenCalledTimes(1);
+    view.unmount();
+
+    resolve({ ok: true });
+    await pending;
+    await new Promise((r) => setTimeout(r, 0));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("opens a seller-app link after marking the row as read", async () => {
