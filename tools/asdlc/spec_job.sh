@@ -58,7 +58,7 @@ while IFS= read -r a; do
 done <<< "$archived"
 
 while IFS= read -r s; do
-  [ -z "$s" ] && continue
+  [ -f "$s" ] || continue
   d=${s#plans/}; d=${d%%/*}
   safe "$d" || continue
   "$PY" tools/asdlc/cross_change_check.py --slices "$s" || rc=1
