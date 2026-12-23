@@ -2,14 +2,14 @@
 
 The initiative `llm-eval-platform` needs one place that owns labelling tasks, queues, labels, labeller reliability,
 judge-human agreement, L1 run history and A/B aggregates, and that enforces blinding and the synthetic-only filter
-on the server. No such service exists. This slice creates `eval` (Go, go-sdk v1, own Postgres `eval_db`).
+on the server. No such service exists. This slice creates `team-eval` (Go, go-sdk v1, own Postgres `eval_db`).
 
 initiative: llm-eval-platform
 
 ## What Changes
 
-- New repo directory `eval` mirroring `audit` layout (`cmd/server`, `internal/{app,config,rpc,store,...}`,
-  `store/migrations`, a `eval-migrate` job, Dockerfile, Makefile, FEATURES.yaml owned by the e2e author).
+- New repo directory `team-eval` mirroring `team-audit` layout (`cmd/server`, `internal/{app,config,rpc,store,...}`,
+  `store/migrations`, a `team-eval-migrate` job, Dockerfile, Makefile, FEATURES.yaml owned by the e2e author).
   gRPC port 50067, gateway upstream key `UPSTREAM_EVAL_ADDR`.
 - Implements the `platform.eval.v1` services published by `eval-contract`: `LabelingService` (NextTask, SubmitLabel),
   `EvalAdminService` (CreateBatch, GetBatchReport, ListLabelerStats, GetJudgeAgreement, ListReviewItems,
@@ -24,9 +24,9 @@ initiative: llm-eval-platform
 - Batch labels written back to Langfuse as CATEGORICAL `human_<criterion>` scores (`pass|fail`) with the pseudonym in metadata `labeller`.
 - Covert sources: moderator review items (Langfuse tag `guard_fail` polled, plus sampled replies), buyer thumbs via
   `RecordAssistantFeedback` with a server-side consent check, behaviour labels and A/B aggregates (consented events only) from the
-  `analytics` Parquet export joined on `impressionId` = `request_id`; a daily consent-withdrawal sweep deletes covert labels.
+  team-analytics Parquet export joined on `impressionId` = `request_id`; a daily consent-withdrawal sweep deletes covert labels.
 - `RecordEvalRun` stores L1 summaries (scope `eval.run`, `service-team-ai` only); Prometheus metrics; schema `eval_dash` with five views and role `eval_ro` for dashboards; label retention and `UserErased` deletion.
-- Compose service `eval` + `eval-migrate` in `docker-compose.services.yaml`, database `eval_db` and
+- Compose service `team-eval-svc` + `team-eval-migrate` in `docker-compose.services.yaml`, database `eval_db` and
   role in `platform-core/infra`.
 
 ## Capabilities
@@ -45,10 +45,10 @@ none
 
 ## Impact
 
-- New: `contexts/ai/eval/**`; `docker-compose.services.yaml` (shared with eval-gateway-routes); `platform-core/infra`
+- New: `team-eval/**`; `docker-compose.services.yaml` (shared with eval-gateway-routes); `platform-core/infra`
   (database and role provisioning); `platform-e2e/tests/e2e/features/eval/*.feature` and steps.
 - Consumes: Langfuse public API (tags `assistant`, `synthetic`, `guard_fail`, `guard_error`, `feature:<id>`, `scenario:<id>`, `arm:<id>`; metadata `request_id`, `feature`, `arm`, `guard_verdict`, `gold_verdict`) (traces read, scores write/delete), identity `ConsentLookupService.GetUserConsent` (service-only), Kafka
-  `identity.events/UserErased`, `analytics` Parquet export directory, `platform/eval/v1` generated stubs.
+  `identity.events/UserErased`, team-analytics Parquet export directory, `platform/eval/v1` generated stubs.
 - No change to other services' code.
 
 ## Non-goals
@@ -64,7 +64,7 @@ Fine-tuning from edited answers (stored only).
   score id) and reaches Langfuse within 30 s of the submit when Langfuse is up, so a Langfuse outage never fails a submit.
 - `CreateBatch` for 500 items completes in <= 30 s or fails with a clear error; Langfuse read page size and total
   timeout are settings.
-- Availability: `eval` needs only Postgres to serve NextTask and SubmitLabel; the
+- Availability: team-eval needs only Postgres to serve NextTask and SubmitLabel; the
   analytics pull and Langfuse poll degrade independently, with a failure counter, and never crash the process.
 - Limits: critique <= 2000 chars (required on FAIL), edited_answer <= 8000 chars, review reason <= 2000 chars (all text limits in Unicode code points), request_id 1..128, batch size 1..500,
   each ratio 0..0.5, page size <= 100, task context <= 16 KiB.
@@ -105,5 +105,5 @@ Logs carry no user id, trace text, critique or labeller id; only pseudonyms, cou
   `UserErased`; a Grafana reader (`eval_ro`) reaches critiques, base tables or real identities, or writes.
 - Authz rule: the principal comes from the gateway-forwarded identity; `LabelingService` needs `eval.label`,
   `EvalAdminService` needs `eval.admin` except `RecordEvalRun`, which needs `eval.run` (held only by `service-team-ai`; admins are denied),
-  `FeedbackService` needs `ai:use`; consent is read as `service-eval` with `consent.read` through `ConsentLookupService.GetUserConsent`. The audience filter is applied in the store query, not after it. Every other reason a task is
+  `FeedbackService` needs `ai:use`; consent is read as `service-team-eval` with `consent.read` through `ConsentLookupService.GetUserConsent`. The audience filter is applied in the store query, not after it. Every other reason a task is
   unavailable yields the same NOT_FOUND. Controls are not distinguishable by task id, field set or ordering.

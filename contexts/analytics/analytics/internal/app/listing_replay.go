@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	listingReplayService = "analytics.listing-replay"
+	listingReplayService = "analytics-listing-replay"
 	replayRetryTimeout   = 15 * time.Second
 	listOffsetsLatest    = -1
 	listOffsetsEarliest  = -2

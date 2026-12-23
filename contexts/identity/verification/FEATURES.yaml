@@ -1998,3 +1998,20 @@ features:
       unit:
         - "contexts/identity/verification/internal/app/outage_test.go::TestServiceOutlivesABrokerThatStopsBeforeTheCommit"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: verification.runtime.a-running-call-keeps-the-whole-shutdown-grace
+    title: "A running call keeps the whole shutdown grace"
+    persona: admin
+    priority: P2
+    summary: "A running call keeps the whole shutdown grace (change verification-shutdown-grace)"
+    entry_route: /
+    services: [verification]
+    acceptance:
+      - "When the service is stopped with `SHUTDOWN_GRACE=5s` while a call waits for a lock, and the lock is released 4.6 s later"
+      - "Then the call succeeds and `app.Run` returns nil"
+    tags: [verification, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/app/shutdown_test.go::TestShutdownLeavesTheWholeGraceToRunningCalls"
+    notes: "verification-shutdown-grace: VERIFIED BY the test above; no user journey, no e2e scenario."
