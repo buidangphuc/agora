@@ -50,11 +50,12 @@ RECSYS_E2E = ("*rgp*", "*recsys*", "*recommend*")
 E2E_CONTAINERS = {
     "GATEWAY": "gateway", "IDENTITY": "identity", "LISTING": "listing", "PAYMENT": "payment", "FRONTEND": "buyer", "AUDIT": "audit",
     "AI": "ai", "NOTIFICATION": "notification", "SEARCH": "search", "ORDER": "order", "VERIFICATION": "verification",
-    "ANALYTICS": "analytics", "SELLER": "seller",
+    "ANALYTICS": "analytics", "SELLER": "seller", "EVAL": "eval",
 }
 E2E_IMAGES = {
     "IDENTITY": "identity", "IDENTITY_BOOT": "identity", "GATEWAY_BOOT": "gateway", "PAYMENT_BOOT": "payment", "SEARCH_BOOT": "search",
     "TS": "search", "ANALYTICS": "analytics", "RECSYS": "recsys", "FEATURESTORE": "featurestore",
+    "ORDER_BOOT": "order", "FORECAST": "forecast",
 }
 _MAPS = {}
 _TREE = REPO
@@ -759,6 +760,9 @@ def e2e_exports(st):
     e.update({"KYC_S3_ENDPOINT": f"http://localhost:{port(9000)}", "AUE_REDIS_PORT": str(port(6379)),
               "GA4_RELAY_GRPC_ADDR": f"localhost:{port(50059)}", "MODELSERVE_URL": f"http://localhost:{port(18100)}",
               "TEI_FAKE_URL": f"http://localhost:{port(18110)}", "LLM_FAKE_URL": f"http://localhost:{port(18099)}", "SEARCH_BOOT_OPENSEARCH_URL": f"http://host.docker.internal:{port(9200)}"})
+    e.update({"GRAFANA_URL": f"http://localhost:{port(3003)}", "LANGFUSE_URL": f"http://localhost:{port(3030)}",
+              "EVAL_GRPC_ADDR": f"127.0.0.1:{port(50067)}", "EVAL_METRICS_URL": f"http://127.0.0.1:{port(18067)}/metrics",
+              "EVAL_HEALTH_URL": f"http://127.0.0.1:{port(18067)}/healthz"})
     if st["env"] != MAIN:
         e["FSM_REDIS_PORT"] = str(port(6379))
     c = lambda n: container(st, services, n)
@@ -768,7 +772,8 @@ def e2e_exports(st):
         e[f"{k}_CONTAINER"] = c("redpanda")
     e.update({"REDIS_CONTAINER": c("redis"), "JAEGER_CONTAINER": c("jaeger"), "MS_ROUTER_CONTAINER": c("modelserve"),
               "MLFLOW_CONTAINER": c("mlflow"), "GA4_RELAY_CONTAINER": c("ga4-relay"),
-              "FLIPT_CONTAINER": c("flipt"), "KYC_MINIO_CONTAINER": c("minio")})
+              "FLIPT_CONTAINER": c("flipt"), "KYC_MINIO_CONTAINER": c("minio"),
+              "GRAFANA_CONTAINER": c("grafana"), "SEARCH_INDEXER_CONTAINER": c("search-indexer")})
     e.update({f"{knob}_CONTAINER": c(runtime(uid)) for knob, uid in E2E_CONTAINERS.items()})
     e.update({f"{knob}_IMAGE": unit_image(st, services, uid) for knob, uid in E2E_IMAGES.items()})
     for n in unit_services(services):
