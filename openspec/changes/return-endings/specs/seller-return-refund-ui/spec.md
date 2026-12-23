@@ -1,0 +1,88 @@
+## MODIFIED Requirements
+
+### Requirement: The seller handles an order's returns from the order page
+
+The seller's order page (`/seller/orders/{id}?tab=returns`) SHALL list the order's returns, read through the gateway
+with `ListOrderReturns`. Each return SHALL show its reason, its refund amount and its status label (`Chờ duyệt`,
+`Đã duyệt`, `Đã từ chối`, `Đã hoàn tiền`, `Đã hoàn tiền ngoài hệ thống`). The page SHALL offer these actions:
+
+| Status | Actions |
+|---|---|
+| `PENDING` | `Duyệt` (approve), `Từ chối` (reject) |
+| `APPROVED` | `Hoàn tiền` (refund, behind a confirmation), `Từ chối` (reject) |
+| `REJECTED` | none |
+| `REFUNDED` | none |
+| `SETTLED_OUTSIDE` | none |
+
+When the order was never paid online (its `paid_at` is empty, e.g. cash on delivery), an `APPROVED` return SHALL
+offer no `Hoàn tiền` action. In its place it SHALL offer `Đã hoàn tiền ngoài hệ thống`, behind a confirmation, which moves the
+return to `SETTLED_OUTSIDE`, and keep `Từ chối`.
+
+When the gateway reports `auto_refund_at` for an `APPROVED` return, the page SHALL show that date in Vietnam time as the
+time the system refunds the buyer if the seller does nothing. It SHALL compute no date of its own.
+
+Each action SHALL call only `UpdateReturnStatus` through the gateway. The storefront SHALL NOT call `RefundPayment`
+for a return, and no storefront code SHALL report a refund as done without a gateway call. When an action fails, the
+page SHALL show the error and the return's status as the gateway reports it.
+
+#### Scenario: The seller approves a return from the order page
+
+- **WHEN** the seller opens the returns tab of an order with a `PENDING` return and clicks `Duyệt`
+- **THEN** the return reads `Đã duyệt` and offers `Hoàn tiền` and `Từ chối`
+- **AND** a reload shows the same
+
+#### Scenario: The seller refunds an approved return and it reads refunded
+
+- **WHEN** the seller clicks `Hoàn tiền` on an `APPROVED` return of 200000 on a credited paid order of 500000 and
+  confirms
+- **THEN** the return reads `Đã hoàn tiền` with no action left
+- **AND** within the settle window `GetPayment` for the order through the gateway reads a refunded amount of 200000
+
+#### Scenario: The seller rejects a pending return
+
+- **WHEN** the seller clicks `Từ chối` on a `PENDING` return
+- **THEN** the return reads `Đã từ chối` with no action left
+- **AND** the payment's refunded amount is unchanged
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestUpdateReturnStatusRejectedStaysTerminal`
+
+#### Scenario: A COD return shows that its refund is handled outside the system
+
+- **WHEN** the seller opens the returns tab of a cash-on-delivery order, never paid online, whose return is `APPROVED`
+- **THEN** the return reads `Đã duyệt` and offers `Đã hoàn tiền ngoài hệ thống` and `Từ chối` but no `Hoàn tiền`
+- **AND** after the seller confirms `Đã hoàn tiền ngoài hệ thống`, the return reads `Đã hoàn tiền ngoài hệ thống` with no action left
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `closes an approved COD return as refunded outside the system`, `apps/seller/src/features/seller/returnActions.test.ts` `calls updateReturnStatus only, then revalidates`
+
+#### Scenario: Refunding a return that is no longer approved shows the error
+
+- **WHEN** the seller has the returns tab open on an `APPROVED` return, the return is rejected through the gateway
+  meanwhile, and the seller clicks `Hoàn tiền` and confirms
+- **THEN** the page shows an error
+- **AND** after a reload the return reads `Đã từ chối`, with no refund on the payment
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+
+#### Scenario: Return endings: The seller sees when the system refunds an approved return
+
+- **WHEN** the seller opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z, and one without `auto_refund_at`
+- **THEN** the first shows the date 26/12/2026 with the time 10:00 and the second shows no date
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows the automatic refund date of an approved return`
+
+### Requirement: The buyer follows a return without a refund control
+
+The buyer's order page SHALL list the order's returns and their status, read through the gateway with
+`ListOrderReturns`, so they are still shown after a reload. For an `APPROVED` return with `auto_refund_at` it SHALL show that
+date in Vietnam time as the latest time of the refund, and a `SETTLED_OUTSIDE` return SHALL read
+`Đã hoàn tiền ngoài hệ thống`. It SHALL offer no refund control. The storefront's faked
+refund helper SHALL be removed.
+
+#### Scenario: The buyer sees the return status without a refund button
+
+- **WHEN** the buyer requests a return on a paid order, the seller approves and refunds it, and the buyer reloads the
+  order page's returns tab
+- **THEN** the return reads `Đã hoàn tiền`
+- **AND** the page has no `Hoàn tiền` button in any return state
+
+#### Scenario: Return endings: The buyer sees the refund date and the outside refund
+
+- **WHEN** the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `SETTLED_OUTSIDE` return
+- **THEN** the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã hoàn tiền ngoài hệ thống`, and neither has a refund control
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `shows the refund date and the outside refund`
