@@ -198,17 +198,17 @@ When `voucher_code` is set, the system SHALL treat it exactly as `platform_vouch
 #### Scenario: Multishop checkout: A legacy platform code becomes the platform voucher
 - **WHEN** a client sends only voucher_code with a platform voucher on a two-shop selection
 - **THEN** the discount is split across both groups as a platform voucher
-- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodePlatformScopeRouted`
+- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodePlatformScopeRouted_MultishopCheckout`
 
 #### Scenario: Multishop checkout: A legacy shop code is refused as a platform voucher
 - **WHEN** a client sends only voucher_code with shop B's voucher on a two-shop selection, once to PreviewCheckout and once to CreateOrder, and again with the voucher of a shop that has no group in the selection
 - **THEN** the preview reports the code valid=false because the echoed scope is not PLATFORM with no shop discount on any group, CreateOrder fails FAILED_PRECONDITION with no order placed and no hold left, and no second ValidateAndReserve is made for a seller group
-- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeShopScopeRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeShopScopeRefused_MultishopCheckout`
 
 #### Scenario: Multishop checkout: An unknown legacy code is refused
 - **WHEN** a client sends voucher_code with a code promotion does not know, once to PreviewCheckout and once to CreateOrder
 - **THEN** the preview reports it valid=false with promotion's reason and the totals carry no discount, and CreateOrder fails FAILED_PRECONDITION with that reason, places no order and leaves no hold
-- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeUnknownRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestLegacyVoucherCodeUnknownRefused_MultishopCheckout`
 
 #### Scenario: Multishop checkout: A voucher named twice is rejected
 - **WHEN** a client sends the same code in voucher_code and in shop_vouchers, to PreviewCheckout and to CreateOrder
@@ -223,12 +223,12 @@ When `voucher_code` is set, the system SHALL treat it exactly as `platform_vouch
 #### Scenario: Multishop checkout: Vouchers are ignored without a promotion client
 - **WHEN** CreateOrder runs in an `order` started without `UPSTREAM_PROMOTION_ADDR` with vouchers in the request, and PreviewCheckout is called the same way
 - **THEN** the order is placed with no discount and the preview reports every voucher valid=false with the reason "vouchers unavailable"
-- **VERIFIED BY**: `order` `internal/order` `TestVouchersIgnoredWithoutPromotionClient`
+- **VERIFIED BY**: `order` `internal/service` `TestVouchersIgnoredWithoutPromotionClient`
 
 #### Scenario: Multishop checkout: A promotion outage blocks a voucher checkout
 - **WHEN** `ValidateAndReserve` fails with a transport error during CreateOrder or PreviewCheckout
 - **THEN** the call fails UNAVAILABLE, no order is placed and every hold of the attempt is released
-- **VERIFIED BY**: `order` `internal/order` `TestVoucherTransportErrorUnavailable`
+- **VERIFIED BY**: `order` `internal/order` `TestVoucherTransportErrorUnavailable_MultishopCheckout`, `TestPreviewReleasesHoldsTakenBeforeResolutionError`, `TestSweepReleasesVoucherHoldsLeftByCompensation`
 
 #### Scenario: Multishop checkout: CreateOrder books voucher_code as the platform voucher
 - **WHEN** a buyer calls CreateOrder with only `voucher_code` naming a platform voucher, for items of 6000 from one shop and 4000 from another and a discount of 1000
