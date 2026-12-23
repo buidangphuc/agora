@@ -55,9 +55,9 @@ Escalating a return to a dispute, its persistence and its state machine in `enga
 - **VERIFIED BY**: `engagement` `internal/rpc` `TestCreateDisputeReturnWrongDefendantInvalid`
 
 #### Scenario: Dispute escalation: Order unavailable fails closed
-- **WHEN** the buyer calls CreateDispute with a return_id while `order` is down, times out, or `UPSTREAM_ORDER_ADDR` is unset
+- **WHEN** the buyer calls CreateDispute with a return_id while `order` is down or does not answer in time
 - **THEN** the call returns `UNAVAILABLE` and no dispute is stored
-- **VERIFIED BY**: `engagement` `internal/rpc` `TestCreateDisputeReturnUpstreamUnavailable`; `engagement` `internal/upstream` `TestGetReturn_DisputeEscalation_UpstreamFailureFailsClosed`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestCreateDisputeReturnUpstreamUnavailable`; `engagement` `internal/upstream` `TestGetReturn_DisputeEscalation_UpstreamFailureFailsClosed`, `TestGetReturn_DisputeEscalation_BoundedWhenOrderHangs`
 
 #### Scenario: Dispute escalation: Dispute without return_id is unchanged
 - **WHEN** the buyer calls CreateDispute with an empty return_id for their own order
