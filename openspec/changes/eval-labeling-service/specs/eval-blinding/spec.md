@@ -69,4 +69,4 @@ query. The tag SHALL be taken as set by team-ai (which sets it only when the for
 #### Scenario: EL-08 A trace is synthetic only when tagged by team-ai
 - **WHEN** Langfuse holds a trace tagged assistant without tag synthetic whose metadata claims synthetic
 - **THEN** the item is stored with synthetic false and is never served to a labeler
-- **VERIFIED BY**: `team-eval/internal/sampling/audience_test.go` `TestSyntheticOnlyFromTag`
+- **VERIFIED BY**: `team-eval/internal/sampling/audience_test.go` `TestSyntheticOnlyFromTag_EL08`

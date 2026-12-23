@@ -18,17 +18,17 @@ timestamp). Consensus is FAIL when the summed weight of FAIL labels exceeds half
 #### Scenario: EJ-02 Weight 0 humans do not move the numbers
 - **WHEN** a weight-0 labeller disagrees with a weight-1 labeller on every shared item
 - **THEN** precision and recall equal those computed from the weight-1 labeller alone
-- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestWeightedConsensus`
+- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestWeightedConsensus_EJ02`
 
 #### Scenario: EJ-13 Only batch and moderator labels form the consensus
 - **WHEN** an item has one weight-1 batch PASS label, a buyer thumb FAIL and a behaviour FAIL label, and another item has only a moderator_review FAIL label
 - **THEN** the first item's consensus is PASS and the second's is FAIL (moderator label weight 1)
-- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestConsensusBatchAndModeratorOnly`
+- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestConsensusBatchAndModeratorOnly_EJ13`
 
 #### Scenario: EJ-03 No human labels gives an unset row
 - **WHEN** a judge has verdicts on a day but no item has a weighted human label
 - **THEN** the report holds a row for that judge and day with compared 0 and unset precision_fail and recall_fail, and the call succeeds
-- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestEmptyAgreement`
+- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestEmptyAgreement_EJ03`
 
 #### Scenario: EJ-04 Judges are reported separately
 - **WHEN** two judges with different score names scored the same items and `judge` is empty
@@ -48,7 +48,7 @@ timestamp). Consensus is FAIL when the summed weight of FAIL labels exceeds half
 #### Scenario: EJ-11 The day bucket is the trace timestamp in UTC
 - **WHEN** one labelled trace has timestamp 2026-11-29T23:59:59Z and another 2026-11-30T00:00:00Z, labelled on the same later date
 - **THEN** the report holds a row for 2026-11-29 with compared 1 and a row for 2026-11-30 with compared 1
-- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestDayBucketIsTraceTimestampUTC`
+- **VERIFIED BY**: `team-eval/internal/agreement/agreement_test.go` `TestDayBucketIsTraceTimestampUTC_EJ11`
 
 ### Requirement: Labels are written back to Langfuse with a pseudonym
 
@@ -75,9 +75,9 @@ behaviour labels and moderator review labels SHALL NOT be written to Langfuse. T
 #### Scenario: EJ-10 Pseudonyms are stable and not reversible by clients
 - **WHEN** the same labeller submits two labels
 - **THEN** both scores carry the same `labeller` metadata and no response of any RPC returns the key or the id behind it to a labeler
-- **VERIFIED BY**: `team-eval/internal/writeback/pseudonym_test.go` `TestPseudonymStable`
+- **VERIFIED BY**: `team-eval/internal/writeback/pseudonym_test.go` `TestPseudonymStable_EJ10`
 
 #### Scenario: EJ-12 Covert labels are not written to Langfuse
 - **WHEN** a consenting buyer sends a thumb and an admin resolves a review item
 - **THEN** no `human_*` score is created on either trace
-- **VERIFIED BY**: `team-eval/internal/writeback/worker_test.go` `TestCovertLabelsNotWritten`
+- **VERIFIED BY**: `team-eval/internal/writeback/worker_test.go` `TestCovertLabelsNotWritten_EJ12`
