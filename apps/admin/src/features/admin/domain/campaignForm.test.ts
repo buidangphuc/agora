@@ -4,7 +4,6 @@ import {
   EMPTY_DRAFT,
   formatCampaignTime,
   parseCampaignDraft,
-  parseLocalDateTime,
 } from "./campaignForm";
 
 const NOW = new Date("2026-11-01T00:00:00.000Z");
@@ -17,21 +16,6 @@ const valid = {
   startsAt: "2026-11-01T08:00",
   endsAt: "2026-11-01T12:00",
 };
-
-describe("parseLocalDateTime", () => {
-  it("reads a datetime-local value as Vietnam time", () => {
-    expect(parseLocalDateTime("2026-11-01T08:00")?.toISOString()).toBe(
-      "2026-11-01T01:00:00.000Z",
-    );
-  });
-
-  it.each(["", "2026-11-01", "2026-11-01 08:00", "2026-13-40T99:99"])(
-    "rejects %j",
-    (raw) => {
-      expect(parseLocalDateTime(raw)).toBeNull();
-    },
-  );
-});
 
 describe("parseCampaignDraft", () => {
   it("returns typed input with trimmed ids", () => {

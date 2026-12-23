@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { parseVnDateTimeLocal } from "@/domain/dateTime";
 import { getPrincipal } from "@/lib/gateway/session";
 import { type UserStatusName, setUserStatus } from "@/lib/gateway/users";
 import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
@@ -26,13 +27,6 @@ function field(fd: FormData, key: string): string {
   return typeof v === "string" ? v : "";
 }
 
-/** Parses a datetime-local value (YYYY-MM-DDTHH:mm) as UTC+7. */
-function parseUntil(raw: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return null;
-  const d = new Date(`${raw}:00+07:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
 export async function setUserStatusAction(
   formData: FormData,
 ): Promise<UserStatusActionResult> {
@@ -54,7 +48,7 @@ export async function setUserStatusAction(
 
   let until: Date | undefined;
   if (status === "suspended") {
-    const d = parseUntil(field(formData, "until"));
+    const d = parseVnDateTimeLocal(field(formData, "until"));
     if (!d || d.getTime() <= Date.now()) {
       return fail("Chọn thời điểm kết thúc tạm khóa trong tương lai.");
     }
