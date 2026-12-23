@@ -62,7 +62,7 @@ func TestReadmeDocumentsRelease(t *testing.T) {
 
 func adrFiles(t *testing.T) (adr16, adr18 string) {
 	t.Helper()
-	dir := platformCore(t, "docs", "ADR")
+	dir := repoPath(t, "docs", "adr")
 	m16, _ := filepath.Glob(filepath.Join(dir, "0016-*.md"))
 	m18, _ := filepath.Glob(filepath.Join(dir, "0018-*.md"))
 	if len(m16) != 1 {
@@ -93,7 +93,7 @@ func TestADR0018IsSupersededByADR0023(t *testing.T) {
 	if !strings.Contains(a18, "**Status:** Superseded by ADR-0023") {
 		t.Errorf("ADR-0018 status line does not name ADR-0023")
 	}
-	m23, _ := filepath.Glob(filepath.Join(platformCore(t, "docs", "ADR"), "0023-*.md"))
+	m23, _ := filepath.Glob(filepath.Join(repoPath(t, "docs", "adr"), "0023-*.md"))
 	if len(m23) != 1 {
 		t.Fatalf("want one ADR-0023 file, got %v", m23)
 	}

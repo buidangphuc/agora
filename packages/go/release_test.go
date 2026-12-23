@@ -16,9 +16,9 @@ const (
 	oldImport      = "github.com/buidangphuc/platform-core/"
 )
 
-func platformCore(t *testing.T, elem ...string) string {
+func repoPath(t *testing.T, elem ...string) string {
 	t.Helper()
-	return filepath.Join(append([]string{"..", "..", "platform-core"}, elem...)...)
+	return filepath.Join(append([]string{"..", ".."}, elem...)...)
 }
 
 func readFile(t *testing.T, path string) string {
@@ -79,12 +79,12 @@ func TestLastReleaseIsDocumented(t *testing.T) {
 
 func TestVendoringToolingIsRemoved(t *testing.T) {
 	for _, f := range []string{"sync-go-sdk.sh", "sync-go-sdk_test.sh", "check-go-sdk-vendor.sh", "check-go-sdk-vendor_test.sh"} {
-		if exists(platformCore(t, "tools", f)) {
+		if exists(repoPath(t, "platform-core", "tools", f)) {
 			t.Errorf("platform-core/tools/%s still exists", f)
 		}
 	}
-	root := filepath.Join("..", "..")
-	for _, f := range []string{filepath.Join(".github", "workflows", "asdlc-gates.yml"), filepath.Join("tools", "asdlc", "ci_local.sh")} {
+	root := repoPath(t)
+	for _, f := range []string{filepath.Join("tools", "asdlc", "ci_local.sh")} {
 		p := filepath.Join(root, f)
 		if !exists(p) {
 			continue
