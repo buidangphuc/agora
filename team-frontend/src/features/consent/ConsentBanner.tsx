@@ -6,7 +6,7 @@ import {
   type ConsentGroups,
   readConsent,
   writeConsent,
-} from "@/lib/consent/consent";
+} from "@fe-platform/analytics/consent";
 import { recordBannerConsent } from "./actions";
 
 const OPEN_EVENT = "agora:consent:open";

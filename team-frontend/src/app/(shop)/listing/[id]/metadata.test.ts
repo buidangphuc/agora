@@ -44,7 +44,7 @@ vi.mock("@/lib/gateway/reviews", () => ({
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn(() => null) }));
 vi.mock("@/features/cart/actions", () => ({ addToCartAction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 import ListingLayout from "./layout";
 import { generateMetadata } from "./page";

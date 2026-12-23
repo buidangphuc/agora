@@ -1,8 +1,8 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
-import { beaconQueue } from "@/lib/analytics/queue";
 import type { ViewListing } from "@/lib/gateway/listings";
+import { beaconQueue } from "@fe-platform/analytics/queue";
 
 type Entry = {
   event?: string;

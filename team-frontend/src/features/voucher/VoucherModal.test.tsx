@@ -1,6 +1,6 @@
-import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
 import { setupUser } from "@/test/user";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("step=payment&addr=a1"),
 }));
 vi.mock("./actions", () => ({ previewVoucherAction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 const voucher: ViewVoucher = {
   id: "v1",

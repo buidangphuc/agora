@@ -65,6 +65,7 @@ export function defineAppConfig({
     outputFileTracingRoot: root,
     serverExternalPackages: ["@connectrpc/connect-node"],
     transpilePackages: [
+      ...(analytics ? ["@fe-platform/analytics"] : []),
       "@fe-platform/contract",
       "@fe-platform/gateway-server",
       "@fe-platform/session",

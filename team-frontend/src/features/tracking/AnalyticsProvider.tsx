@@ -4,7 +4,10 @@ import {
   applyConsent,
   trackPageLocation,
 } from "@/lib/analytics/destinations/gtm";
-import { type ConsentGroups, readConsent } from "@/lib/consent/consent";
+import {
+  type ConsentGroups,
+  readConsent,
+} from "@fe-platform/analytics/consent";
 import { type ReactNode, useEffect } from "react";
 
 const CHANGE_EVENT = "agora:consent:change";

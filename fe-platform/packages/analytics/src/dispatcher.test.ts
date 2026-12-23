@@ -5,7 +5,7 @@ const { enqueue, enqueueBatch } = vi.hoisted(() => ({
   enqueueBatch: vi.fn(),
 }));
 vi.mock("./queue", () => ({ beaconQueue: { enqueue, enqueueBatch } }));
-vi.mock("./dataLayer", () => ({ pushDataLayer: vi.fn() }));
+vi.mock("./data-layer", () => ({ pushDataLayer: vi.fn() }));
 
 import { trackEcommerce } from "./dispatcher";
 
@@ -52,7 +52,7 @@ describe("trackEcommerce is independent of consent", () => {
   });
 
   it("Rejected visitor still sends a beacon: enqueued with no consent key (all rejected cookie)", async () => {
-    const { writeConsent } = await import("../consent/consent");
+    const { writeConsent } = await import("./consent");
     writeConsent({
       analytics: false,
       marketing: false,
@@ -67,7 +67,7 @@ describe("trackEcommerce is independent of consent", () => {
   });
 
   it("Consent change applies to later beacons only: later beacons still carry no body consent", async () => {
-    const { writeConsent } = await import("../consent/consent");
+    const { writeConsent } = await import("./consent");
     writeConsent({
       analytics: false,
       marketing: false,
@@ -89,7 +89,7 @@ describe("trackEcommerce gaClientId (ga_client_id scenarios)", () => {
     document.cookie = `${n}=; Path=/; Max-Age=0`;
   };
   const grant = async (analytics: boolean) => {
-    const { writeConsent } = await import("../consent/consent");
+    const { writeConsent } = await import("./consent");
     writeConsent({ analytics, marketing: false, personalization: false });
   };
   const last = () => enqueue.mock.calls.at(-1)?.[0];

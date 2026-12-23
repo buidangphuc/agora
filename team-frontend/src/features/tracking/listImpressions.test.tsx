@@ -8,7 +8,7 @@ vi.mock("@/features/engagement/FavoriteButton", () => ({
 }));
 
 import { ListingGrid } from "@/features/listing/ListingGrid";
-import { beaconQueue } from "@/lib/analytics/queue";
+import { beaconQueue } from "@fe-platform/analytics/queue";
 import { AnalyticsProvider } from "./AnalyticsProvider";
 
 type Wire = Record<string, unknown>;

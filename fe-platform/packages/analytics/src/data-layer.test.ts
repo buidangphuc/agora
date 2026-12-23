@@ -13,7 +13,7 @@ describe("pushDataLayer", () => {
   it("[dataLayer receives ecommerce items] view_item_list with 3 items is preceded by { ecommerce: null }", async () => {
     const win: { dataLayer?: Record<string, unknown>[] } = {};
     vi.stubGlobal("window", win);
-    const { pushDataLayer } = await import("./dataLayer");
+    const { pushDataLayer } = await import("./data-layer");
 
     pushDataLayer("view_item_list", {
       currency: "VND",
@@ -34,7 +34,7 @@ describe("pushDataLayer", () => {
   it("[dataLayer receives ecommerce items] every ecommerce push is preceded by a reset, even back to back", async () => {
     const win: { dataLayer?: Record<string, unknown>[] } = {};
     vi.stubGlobal("window", win);
-    const { pushDataLayer } = await import("./dataLayer");
+    const { pushDataLayer } = await import("./data-layer");
 
     pushDataLayer("view_item", { items: [{ itemId: "a" }] });
     pushDataLayer("add_to_cart", { items: [{ itemId: "a" }] });
@@ -50,7 +50,7 @@ describe("pushDataLayer", () => {
 
   it("[Dispatch during SSR is a no-op] pushDataLayer without window returns without throwing", async () => {
     vi.stubGlobal("window", undefined);
-    const { pushDataLayer } = await import("./dataLayer");
+    const { pushDataLayer } = await import("./data-layer");
     expect(() =>
       pushDataLayer("view_item", { items: [{ itemId: "a" }] }),
     ).not.toThrow();
@@ -151,7 +151,7 @@ describe("dataLayer loop properties", () => {
   });
 
   it("passes loop properties and drops others: every allowlisted key passes", async () => {
-    const { pushDataLayer } = await import("./dataLayer");
+    const { pushDataLayer } = await import("./data-layer");
     pushDataLayer("share", {
       properties: {
         method: "copy_link",

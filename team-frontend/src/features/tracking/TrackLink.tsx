@@ -1,6 +1,6 @@
 "use client";
 
-import { trackEcommerce } from "@/lib/analytics";
+import { trackEcommerce } from "@fe-platform/analytics";
 import Link from "next/link";
 import type { ComponentProps, MouseEvent } from "react";
 

@@ -6,7 +6,7 @@ const { trackEcommerce, redeemReferralAction, toast } = vi.hoisted(() => ({
   redeemReferralAction: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce }));
 vi.mock("./actions", () => ({ redeemReferralAction }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,

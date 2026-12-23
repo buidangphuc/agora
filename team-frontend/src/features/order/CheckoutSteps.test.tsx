@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/checkout",
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 const state: CheckoutState = {
   step: "payment",

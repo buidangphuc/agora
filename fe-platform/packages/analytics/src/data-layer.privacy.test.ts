@@ -6,7 +6,7 @@ async function setup() {
   document.cookie = `agora_consent=v=1&a=1&m=0&p=0&ts=${Math.floor(Date.now() / 1000)}; Path=/`;
   const win: { dataLayer?: Entry[] } = {};
   vi.stubGlobal("window", win);
-  const { pushDataLayer } = await import("./dataLayer");
+  const { pushDataLayer } = await import("./data-layer");
   const last = () =>
     (win.dataLayer ?? []).filter((e) => typeof e.event === "string").at(-1) ??
     {};

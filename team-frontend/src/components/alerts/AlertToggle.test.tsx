@@ -11,7 +11,7 @@ const { trackEcommerce, subscribeAlertAction, unsubscribeAlertAction, toast } =
     unsubscribeAlertAction: vi.fn(),
     toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce }));
 vi.mock("@/features/notification/actions", () => ({
   subscribeAlertAction,
   unsubscribeAlertAction,

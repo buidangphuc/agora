@@ -47,7 +47,7 @@ Session (`@fe-platform/session`, preset `buyer`): login stores the JWT in cookie
 
 ## 2. Events
 
-None produced or consumed over a broker. The browser sends a best-effort tracking beacon batch directly to the **gateway** `POST {NEXT_PUBLIC_GATEWAY_URL}/api/track` (`src/lib/analytics/queue.ts`: `sendBeacon`, else `fetch` with `keepalive` and `credentials: include`; batches of 20 or every 2 s). The first page of `/search` and the home feed render up to two labelled sponsored slots (`src/features/ads`, fail-open, deduped against organic items). On `/search` the result grid tags its impression and click beacons with `placementId` `search_results`, `impressionId` (the search response `request_id`, omitted when empty) and `modelVersion` (`src/features/search/SearchBlocks.tsx`). This is the one browser-to-gateway call. An optional GTM dataLayer destination loads only if `NEXT_PUBLIC_GTM_ID` is set at build time.
+None produced or consumed over a broker. The browser sends a best-effort tracking beacon batch directly to the **gateway** `POST {NEXT_PUBLIC_GATEWAY_URL}/api/track` (`fe-platform/packages/analytics/src/queue.ts`: `sendBeacon`, else `fetch` with `keepalive` and `credentials: include`; batches of 20 or every 2 s). The first page of `/search` and the home feed render up to two labelled sponsored slots (`src/features/ads`, fail-open, deduped against organic items). On `/search` the result grid tags its impression and click beacons with `placementId` `search_results`, `impressionId` (the search response `request_id`, omitted when empty) and `modelVersion` (`src/features/search/SearchBlocks.tsx`). This is the one browser-to-gateway call. An optional GTM dataLayer destination loads only if `NEXT_PUBLIC_GTM_ID` is set at build time.
 
 ## 3. Data
 
@@ -60,7 +60,7 @@ Read by the code (see `.env.example`; there is no drift gate for this repo):
 | Var | Default | Used in |
 |---|---|---|
 | `GATEWAY_URL` | `http://127.0.0.1:8080` (must be http/https or startup throws) | `@fe-platform/gateway-server` |
-| `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (browser-visible, inlined at build) | `src/lib/analytics/queue.ts` |
+| `NEXT_PUBLIC_GATEWAY_URL` | `http://localhost:8080` (browser-visible, inlined at build) | `@fe-platform/analytics` |
 | `OTEL_SERVICE_NAME` | `team-frontend` | `@fe-platform/gateway-server` |
 | `FEATURE_FLAGS_ENABLED` | `true` (anything but `false` enables) | `src/lib/flags/config.ts` |
 | `FLAG_ENTITY_SALT` | empty; salt hashed with the entity id before it reaches Flipt | `src/lib/flags/variant.ts` |

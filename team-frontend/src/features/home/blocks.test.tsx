@@ -14,7 +14,7 @@ const getRecommendations = vi.hoisted(() => vi.fn());
 
 vi.mock("./data", () => ({ loadFeed }));
 vi.mock("@/features/ads/data", () => ({ loadSponsored }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 vi.mock("@/features/engagement/FavoriteButton", () => ({
   FavoriteButton: () => null,
 }));

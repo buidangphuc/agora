@@ -1,11 +1,11 @@
 "use client";
 
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
-import { type EcommerceItem, trackEcommerce } from "@/lib/analytics";
 import type {
   ConfirmedAddressInput,
   ViewVoucherQuote,
 } from "@/lib/gateway/orders";
+import { type EcommerceItem, trackEcommerce } from "@fe-platform/analytics";
 import { CheckoutVoucherScope } from "@fe-platform/contract/platform/order/v1/order_pb";
 import type { PaymentMethod } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 import { Alert } from "@fe-platform/ui/adapters/Alert";

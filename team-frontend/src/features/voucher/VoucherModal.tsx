@@ -1,8 +1,8 @@
 "use client";
 
 import { formatPrice } from "@/components/ui/format";
-import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { useAsyncAction } from "@fe-platform/ui";
 import { Button } from "@fe-platform/ui/adapters/Button";

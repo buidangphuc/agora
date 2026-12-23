@@ -1,4 +1,4 @@
-import { WireTrackBeacon } from "./schema";
+import type { WireTrackBeacon } from "./schema";
 
 function gatewayUrl(): string {
   const url = process.env.NEXT_PUBLIC_GATEWAY_URL?.trim();

@@ -5,8 +5,8 @@
  * and the DOM, so applyConsent is idempotent.
  */
 
-import type { ConsentGroups } from "@/lib/consent/consent";
-import { scrubReferrer } from "../scrub";
+import type { ConsentGroups } from "@fe-platform/analytics/consent";
+import { scrubReferrer } from "@fe-platform/analytics/scrub";
 
 const SCRIPT_SELECTOR = 'script[src*="googletagmanager.com/gtm.js"]';
 

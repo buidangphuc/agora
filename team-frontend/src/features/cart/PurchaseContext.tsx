@@ -15,8 +15,8 @@ import {
   type ResolvedVariant,
   resolveVariant,
 } from "@/features/listing/domain/pdp";
-import { trackEcommerce } from "@/lib/analytics";
 import type { ViewVariant } from "@/lib/gateway/listings";
+import { trackEcommerce } from "@fe-platform/analytics";
 import { useToast } from "@fe-platform/ui/adapters/ToastProvider";
 import { addToCartAction } from "./actions";
 

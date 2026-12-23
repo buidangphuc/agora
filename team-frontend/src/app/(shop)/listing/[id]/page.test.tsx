@@ -61,7 +61,7 @@ vi.mock("@/lib/gateway/reviews", () => ({
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn(() => null) }));
 vi.mock("@/features/cart/actions", () => ({ addToCartAction: vi.fn() }));
-vi.mock("@/lib/analytics", () => ({ trackEcommerce: vi.fn() }));
+vi.mock("@fe-platform/analytics", () => ({ trackEcommerce: vi.fn() }));
 
 // Client leaves with their own behaviour, and async server children that stream
 // in their own Suspense boundaries, are stubbed: this file tests the page itself.

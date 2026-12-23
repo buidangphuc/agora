@@ -1,5 +1,5 @@
-import { readConsent } from "@/lib/consent/consent";
-import { EcommerceParams, GA4EventName } from "./schema";
+import { readConsent } from "./consent";
+import type { EcommerceParams, GA4EventName } from "./schema";
 import { scrubReferrer, scrubText } from "./scrub";
 
 /** Non-personal caller property keys allowed into the data layer. */

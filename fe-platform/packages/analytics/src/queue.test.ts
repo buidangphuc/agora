@@ -102,7 +102,7 @@ describe("beacons are independent of consent", () => {
   });
 
   it("Rejected visitor still sends a beacon: agora_consent rejects everything", async () => {
-    const { writeConsent } = await import("../consent/consent");
+    const { writeConsent } = await import("./consent");
     writeConsent({
       analytics: false,
       marketing: false,
@@ -119,7 +119,7 @@ describe("beacons are independent of consent", () => {
   });
 
   it("Consent change applies to later beacons only: bodies never carry consent", async () => {
-    const { writeConsent } = await import("../consent/consent");
+    const { writeConsent } = await import("./consent");
     const { trackEcommerce } = await import("./dispatcher");
     const { beaconQueue } = await import("./queue");
     writeConsent({
@@ -186,7 +186,7 @@ describe("flushed beacon bodies carry gaClientId (ga_client_id scenarios)", () =
     sent.flatMap((b) => JSON.parse(b) as Record<string, unknown>[]);
 
   it("Beacon carries the client id with analytics consent: JSON key gaClientId", async () => {
-    const { writeConsent } = await import("../consent/consent");
+    const { writeConsent } = await import("./consent");
     writeConsent({ analytics: true, marketing: false, personalization: false });
     document.cookie = "_ga=GA1.1.1234567890.1700000000; Path=/";
     const { trackEcommerce } = await import("./dispatcher");
@@ -208,7 +208,7 @@ describe("flushed beacon bodies carry gaClientId (ga_client_id scenarios)", () =
   });
 
   it("Batched events share the consent decision: pre-consent beacon empty, later one carries id (one batch)", async () => {
-    const { writeConsent } = await import("../consent/consent");
+    const { writeConsent } = await import("./consent");
     document.cookie = "_ga=GA1.1.1234567890.1700000000; Path=/";
     const { trackEcommerce } = await import("./dispatcher");
     const { beaconQueue } = await import("./queue");

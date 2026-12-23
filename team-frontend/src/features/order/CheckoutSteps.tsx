@@ -1,10 +1,10 @@
 import { formatPrice } from "@/components/ui/format";
 import { AddressSelectorModal } from "@/features/address/AddressSelectorModal";
-import type { EcommerceItem } from "@/lib/analytics";
 import type { ViewAddress } from "@/lib/gateway/addresses";
 import type { ViewCartItem } from "@/lib/gateway/cart";
 import type { ViewCheckoutGroup, ViewVoucherQuote } from "@/lib/gateway/orders";
 import type { ViewVoucher } from "@/lib/gateway/promotion";
+import type { EcommerceItem } from "@fe-platform/analytics";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import {
   Card,
