@@ -342,8 +342,7 @@ units:
     calls: {}
     specs: []
   team-audit:
-    path: team-audit
-    target_path: contexts/audit/audit
+    path: contexts/audit/audit
     target_id: audit
     name: team-audit
     kind: go
@@ -485,6 +484,9 @@ shared:
     path: packages/go
     kind: go
     risk: []
+  go-image:
+    path: infra/docker
+    risk: []
   modelregistry:
     path: platform-core/packages/py-modelregistry
     target_path: packages/python/modelregistry
@@ -509,7 +511,7 @@ inputs:
     - "{go-sdk}/"
     - go.mod
     - go.sum
-    - "?infra/docker/go.Dockerfile"
+    - "{go-image}/go.Dockerfile"
   web:
     - "{proto}/"
     - package.json

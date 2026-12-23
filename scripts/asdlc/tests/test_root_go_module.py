@@ -52,6 +52,27 @@ def test_a_unit_outside_the_root_module_requires_the_released_sdk(path):
     assert f"{MODULE}/packages/go" not in go_sources(path)
 
 
+@pytest.mark.parametrize("path", IN_ROOT)
+def test_a_unit_of_the_root_module_is_built_by_the_shared_dockerfile(path):
+    services = yaml.safe_load((ROOT / units.COMPOSE).read_text(encoding="utf-8"))["services"].values()
+    builds = [s["build"] for s in services if s.get("build") and (s["build"].get("args") or {}).get("UNIT") == path]
+    assert builds == [{"context": ".", "dockerfile": f"{REAL.path('go-image')}/go.Dockerfile", "args": {"UNIT": path}}]
+    plan = subprocess.run(["make", "-n", "docker", f"UNIT={path}"], cwd=ROOT, capture_output=True, text=True)
+    assert plan.stdout.splitlines()[-1].endswith(f"-f infra/docker/go.Dockerfile --build-arg UNIT={path} .")
+
+
+def test_the_shared_dockerfile_runs_as_non_root_on_an_allow_list_context():
+    image = ROOT / REAL.path("go-image") / "go.Dockerfile"
+    stages = image.read_text(encoding="utf-8").split("\nFROM ")
+    assert "USER nonroot:nonroot" in stages[-1].splitlines()
+    ignore = Path(f"{image}.dockerignore").read_text(encoding="utf-8").splitlines()
+    allowed = [line[1:] for line in ignore if line.startswith("!")]
+    assert ignore[0] == "*"
+    assert [a for a in allowed if not (ROOT / a).exists()] == []
+    assert all(any(p == a or p.startswith(f"{a}/") for a in allowed) for p in ("go.mod", "go.sum", SHARED, *IN_ROOT))
+    assert {"**/.*", "**/node_modules"} <= set(ignore)
+
+
 def test_the_root_module_lists_no_package_of_a_unit_with_its_own_module():
     out = subprocess.run(["go", "list", "-e", "./..."], cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr

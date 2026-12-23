@@ -7,10 +7,11 @@ Run: python -m pytest platform-gitops/tests/test_config_agreement.py -q   (from 
 import re
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import GO_SERVICES, ROOT, SERVICES, WORKSPACE, baseline, yq_docs, yq_json
+from test_deploy_go_sdk_v1_manifests import GO_SERVICES, ROOT, SERVICES, WORKSPACE, baseline, unit_dir, yq_docs, yq_json
 
 COMPOSE_FILES = ("docker-compose.services.yaml", "docker-compose.yaml")
 SDK_CONFIG = WORKSPACE / "packages/go/pkg/config/groups.go"
+SHARED_IMAGE = WORKSPACE / "infra/docker/go.Dockerfile"
 STRUCT = re.compile(r"(?ms)^type (\w+) struct \{\n(.*?)^\}")
 FIELD = re.compile(r'`env:"([A-Z0-9_]+)([^"]*)"(?:\s+default:"([^"]*)")?')
 KEPT_DEFAULTS = re.compile(r"^(UPSTREAM_\w+_ADDR|PROMETHEUS_URL|JAEGER_\w+_URL)$")
@@ -19,7 +20,7 @@ SECRET_KEYS = {"DATABASE_URL", "LOG_KEY_FP_SECRET", "JWT_PRIVATE_KEY", "JWT_KID"
 
 
 def go_settings(svc):
-    code = (WORKSPACE / svc / "internal/config/config.go").read_text()
+    code = (unit_dir(svc) / "internal/config/config.go").read_text()
     sdk = SDK_CONFIG.read_text()
     structs = {name: (body, code) for name, body in STRUCT.findall(code)}
     structs.update({f"sdkconfig.{name}": (body, sdk) for name, body in STRUCT.findall(sdk)})
@@ -53,11 +54,11 @@ def code_defaults(svc):
     if svc in GO_SERVICES:
         return {k: d for k, (d, _, _) in go_settings(svc).items() if d}
     found = {}
-    for path in (WORKSPACE / svc / "app/core/config").glob("*.py"):
+    for path in (unit_dir(svc) / "app/core/config").glob("*.py"):
         for key, value in re.findall(r"(?m)^    ([A-Z][A-Z0-9_]+): [^=\n]+= (?:Field\(default=)?(\"[^\"]*\"|[\w.]+)",
                                      path.read_text()):
             found[key] = {"True": "true", "False": "false"}.get(value, value.strip('"'))
-    for path in (WORKSPACE / svc / "src/lib/flags").glob("config.ts"):
+    for path in (unit_dir(svc) / "src/lib/flags").glob("config.ts"):
         found.update(re.findall(r'env\.([A-Z0-9_]+)\?\.trim\(\) \|\| "([^"]*)"', path.read_text()))
     return found
 
@@ -98,7 +99,8 @@ def vault_keys(svc):
 
 
 def image_env(svc):
-    text = (WORKSPACE / svc / "Dockerfile").read_text().replace("\\\n", " ")
+    own = unit_dir(svc) / "Dockerfile"
+    text = (own if own.is_file() else SHARED_IMAGE).read_text().replace("\\\n", " ")
     return {k for line in re.findall(r"(?m)^ENV (.*)$", text) for k in re.findall(r"([A-Z][A-Z0-9_]*)=", line)}
 
 

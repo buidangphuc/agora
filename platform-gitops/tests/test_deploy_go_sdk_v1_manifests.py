@@ -81,13 +81,20 @@ def local_services():
     return sorted(found - excluded)
 
 
+UNITS = {unit.get("name", key): unit for key, unit in yq_json(UNIT_MAP.read_text())["units"].items()}
+
+
+def unit_dir(svc):
+    return WORKSPACE / UNITS[svc]["path"]
+
+
 def go_units():
-    return sorted(p.parent.name for p in WORKSPACE.glob("team-*/go.mod"))
+    return sorted(name for name, unit in UNITS.items() if unit["kind"] == "go")
 
 
 SERVICES = sorted(p.stem for p in (ROOT / "services").glob("*.yaml"))
 GO_SERVICES = [s for s in go_units() if s in SERVICES]
-DB_SERVICES = [s for s in GO_SERVICES if any((WORKSPACE / s).rglob("*.up.sql"))]
+DB_SERVICES = [s for s in GO_SERVICES if any(unit_dir(s).rglob("*.up.sql"))]
 APPSETS = {"local": "argocd/apps/appset-services.yaml", "staging": "argocd/apps/appset-staging-kind.yaml",
            "e2e": "argocd/preview/appset-e2e.yaml"}
 

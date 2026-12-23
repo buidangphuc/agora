@@ -350,7 +350,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** each Go service's config loads with `ENV` set to `staging`, `stage`, `prod` and `production` in turn and `GRPC_REFLECTION_ENABLED=true`
 - **THEN** each load returns an error naming `GRPC_REFLECTION_ENABLED` and the service does not start
-- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
+- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
 
 #### Scenario: An unrecognised environment fails at load
 
@@ -416,7 +416,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** team-gateway loads with `ENV` unset and team-audit loads with `GRPC_PORT` unset, every other variable valid
 - **THEN** the first load is refused naming `ENV` and the second naming `GRPC_PORT`, in `ENV=local` as well as in a strict `ENV` for the second
-- **VERIFIED BY**: `team-gateway/internal/config` `TestLoadRequiresEnv`; `team-audit/internal/config` `TestLoadRequiresGRPCPort`
+- **VERIFIED BY**: `team-gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`
 
 #### Scenario: team-analytics refuses missing GA4 credentials in a strict environment
 

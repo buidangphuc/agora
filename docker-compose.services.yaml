@@ -626,8 +626,10 @@ services:
 
   team-audit:
     build:
-      context: ./team-audit
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/audit/audit
     image: team-audit:local
     container_name: team-audit-svc
     restart: on-failure:5

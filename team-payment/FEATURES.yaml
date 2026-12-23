@@ -1993,7 +1993,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
+        - "contexts/audit/audit/internal/rpc/audit_test.go::TestQueryAuditLogAdminOnly"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prai-admin-refund-event-carries-refund-id

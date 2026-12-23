@@ -89,7 +89,7 @@ The `query` value SHALL NOT appear in any log line.
 
 - **WHEN** a seller calls `ListMyListings` with `query = "zzzz-no-such-title"`
 - **THEN** the response holds 0 listings, `page.total` is 0 and `page.next_cursor` is empty
-- **VERIFIED BY**: `team-audit/internal/store/store_test.go` `TestRepositoryFilterParity`, `team-audit/internal/rpc/audit_test.go` `TestQueryAuditLogNoMatchIsEmpty`
+- **VERIFIED BY**: `contexts/audit/audit/internal/store/store_test.go` `TestRepositoryFilterParity`, `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogNoMatchIsEmpty`
 
 #### Scenario: A blank query is ignored
 

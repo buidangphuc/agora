@@ -15,7 +15,7 @@ help: ## Show this help
 
 .PHONY: go-unit
 go-unit:
-	@test -n "$(UNIT)" || { echo "set UNIT=<directory of a Go unit>, e.g. UNIT=team-audit" >&2; exit 2; }
+	@test -n "$(UNIT)" || { echo "set UNIT=<directory of a Go unit>, e.g. UNIT=contexts/audit/audit" >&2; exit 2; }
 	@test -f "$(UNIT)/go.mod" || test -d "$(UNIT)/cmd" || { echo "UNIT=$(UNIT): neither a go.mod nor a cmd/ there" >&2; exit 2; }
 
 .PHONY: proto
@@ -60,8 +60,8 @@ tidy: go-unit ## Run go mod tidy in the module of UNIT
 	cd $(UNIT) && go mod tidy
 
 .PHONY: docker
-docker: go-unit ## Build the image UNIT:dev
-	docker build -t $(notdir $(UNIT)):dev --build-arg BIN=$(BIN) $(UNIT)
+docker: go-unit ## Build the image UNIT:dev (a unit of the root module from infra/docker/go.Dockerfile)
+	docker build -t $(notdir $(UNIT)):dev $(if $(wildcard $(UNIT)/Dockerfile),--build-arg BIN=$(BIN) $(UNIT),-f infra/docker/go.Dockerfile --build-arg UNIT=$(UNIT) .)
 
 .PHONY: contract-lint
 contract-lint: ## Lint the proto contract

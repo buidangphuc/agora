@@ -699,7 +699,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+        - "contexts/audit/audit/internal/store/store_test.go::TestRepositoryFilterParity"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.filtering-by-action-and-actor
@@ -718,7 +718,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+        - "contexts/audit/audit/internal/store/store_test.go::TestRepositoryFilterParity"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.day-edge-in-vietnam-time
@@ -756,7 +756,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-audit/internal/store/store_test.go::TestRepositoryFilterParity"
+        - "contexts/audit/audit/internal/store/store_test.go::TestRepositoryFilterParity"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-audit-viewer.filters-never-reach-the-gateway-for-a-non-admin
