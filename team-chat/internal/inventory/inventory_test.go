@@ -12,6 +12,8 @@ import (
 
 const baseRef = "f3bdb2f8e545596e2bf414e95aaa3bccee82fe70"
 
+var removedWithMigrationHistory = []string{"TestOutboxUpgradeKeepsRowOrder"}
+
 var testFunc = regexp.MustCompile(`(?m)^func (Test[A-Za-z0-9_]+)\(`)
 
 func git(t *testing.T, args ...string) string {
@@ -107,6 +109,9 @@ func TestD9InventoryNamesNoUnknownTest_TestInventory(t *testing.T) {
 	}
 	for _, m := range testFunc.FindAllStringSubmatch(string(cur), -1) {
 		known[m[1]] = true
+	}
+	for _, n := range removedWithMigrationHistory {
+		known[n] = true
 	}
 	var unknown []string
 	for _, n := range regexp.MustCompile("`(Test[A-Za-z0-9_]+)`").FindAllStringSubmatch(d9, -1) {

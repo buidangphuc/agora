@@ -12,13 +12,12 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 
 	"github.com/buidangphuc/team-chat/internal/store"
-	"github.com/buidangphuc/team-chat/migrations"
 )
 
 func chatDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := freshSchema(t)
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	return openPool(t, url)

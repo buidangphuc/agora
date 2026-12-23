@@ -37,8 +37,8 @@ import (
 	identityv1 "github.com/buidangphuc/team-chat/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-chat/internal/app"
 	"github.com/buidangphuc/team-chat/internal/config"
+	"github.com/buidangphuc/team-chat/internal/store"
 	"github.com/buidangphuc/team-chat/internal/upstream"
-	"github.com/buidangphuc/team-chat/migrations"
 )
 
 const healthWindow = healthx.DefaultInterval + 1*time.Second
@@ -127,7 +127,7 @@ func (o *ownerStub) OwnerOf(_ context.Context, listingID string) (string, error)
 func migratedURL(t *testing.T) string {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return url
@@ -511,7 +511,7 @@ func setDatabaseAvailable(t *testing.T, url string, available bool) {
 func TestPostgresOutageFlipsReadinessNotLiveness(t *testing.T) {
 	// scenario: A Postgres outage flips readiness but not liveness
 	url := testkit.Postgres(t)
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatal(err)
 	}
 	r := startWith(t, chatSettings(testkit.FreePort(t), url), app.Options{NewPublisher: (&switchPublisher{}).factory()})

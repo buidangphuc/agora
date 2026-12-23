@@ -82,8 +82,8 @@ func TestMigrateUpAppliesAndIsIdempotent(t *testing.T) {
 	if err := app.Migrate(context.Background()); err != nil {
 		t.Fatalf("first migrate up: %v", err)
 	}
-	if v, dirty := schemaVersion(t, url); v != 12 || dirty {
-		t.Fatalf("schema_migrations = (%d, dirty=%v), want (12, false)", v, dirty)
+	if v, dirty := schemaVersion(t, url); v != 1 || dirty {
+		t.Fatalf("schema_migrations = (%d, dirty=%v), want (1, false)", v, dirty)
 	}
 	c := dial(t, url)
 	for _, col := range []string{"seq", "topic", "traceparent", "status", "aggregate_id"} {
@@ -105,8 +105,8 @@ func TestMigrateUpAppliesAndIsIdempotent(t *testing.T) {
 	if err := app.Migrate(context.Background()); err != nil {
 		t.Fatalf("second migrate up: %v", err)
 	}
-	if v, dirty := schemaVersion(t, url); v != 12 || dirty {
-		t.Fatalf("after second run schema_migrations = (%d, dirty=%v), want (12, false)", v, dirty)
+	if v, dirty := schemaVersion(t, url); v != 1 || dirty {
+		t.Fatalf("after second run schema_migrations = (%d, dirty=%v), want (1, false)", v, dirty)
 	}
 }
 
