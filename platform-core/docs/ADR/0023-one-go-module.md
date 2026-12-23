@@ -47,7 +47,7 @@ What changes in earlier decisions:
 ## Measured
 
 One laptop (12 CPUs), 2026-12-23, `docker build` of the pilot units before and after. "SDK change" is a tag bump in `go.mod` before and
-an edit in `packages/go` after. Seconds, every run listed.
+an edit in `packages/go` after. Seconds. The "after" edits add an exported function, so the packages that import it compile again.
 
 | Build | `audit` before | `audit` after | `order` before | `order` after |
 |---|---|---|---|---|
@@ -57,7 +57,7 @@ an edit in `packages/go` after. Seconds, every run listed.
 | Image size | 34.0 MB | 34.0 MB | 47.1 MB | 70.6 MB |
 
 The build context is 2.9 MB. The `order` image is larger because it now also holds `/resync-commits`. The 27.9 s run found its cache
-mounts gone: BuildKit deletes them when the whole build cache passes its limit (11.6 GiB there), and the next build then costs as much as a cold one.
+mounts empty, and so did one other edit of `audit` (30.2 s, not in the table): BuildKit deletes them when the whole build cache passes its limit (11.6 GiB there), and the next build then costs as much as a cold one.
 
 ## Alternatives considered
 
