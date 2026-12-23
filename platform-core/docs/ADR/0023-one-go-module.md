@@ -4,7 +4,8 @@
 
 ## Context
 
-The 16 Go services live in one repository but behaved as 16 separate ones:
+The Go services live in one repository but behaved as separate ones. Counts are from `main` before track D, with 16 services;
+the merge of sharing into referral left 15, so 13 keep their own module after the pilot:
 
 - 16 `go.mod` and `go.sum` files, 23,534 lines, plus those of the SDK. An SDK change needed a tag and 16 version bumps, and
   services sat on two different SDK versions.

@@ -1,8 +1,9 @@
 ## Why
 
-The 16 Go services share one repository but not one module: 16 `go.mod` and `go.sum` files (23,534 lines), 21 codegen templates
-that write 223 generated files of which 54 differ, and 16 Dockerfiles that differ only in the port and the binary. A change of the
-shared packages needs a tag and 16 version bumps. Each service also has four names, with a `team-` prefix that names no team.
+Before track D merged sharing into referral, the 16 Go services shared one repository but not one module: 16 `go.mod` and
+`go.sum` files (23,534 lines), 21 codegen templates that write 223 generated files of which 54 differ, and 16 Dockerfiles that
+differ only in the port and the binary. A change of the shared packages needs a tag and 16 version bumps. Each service also has
+four names, with a `team-` prefix that names no team.
 
 ## What Changes
 
@@ -12,7 +13,7 @@ shared packages needs a tag and 16 version bumps. Each service also has four nam
 - The audit service moves to `contexts/audit/audit` and the order service to `contexts/ordering/order`. Both lose their `team-`
   prefix: they are named `audit` and `order`. The id is used for the compose service, DNS name, chart, image, database, principal and consumer groups. **BREAKING** for
   a running stack: old containers, consumer groups and Vault paths are not reused.
-- The other 14 services keep their own `go.mod` with the released SDK `v1.2.0` until their own move.
+- The other 13 services keep their own `go.mod` with the released SDK `v1.2.0` until their own move.
 - ADR-0023 supersedes ADR-0018 and amends ADR-0016, ADR-0020 and ADR-0021.
 
 ## Capabilities
@@ -34,7 +35,7 @@ shared packages needs a tag and 16 version bumps. Each service also has four nam
 
 ## Non-goals
 
-Moving the other 14 services or the proto source, and any behaviour change of `audit` or `order`.
+Moving the other 13 services or the proto source, and any behaviour change of `audit` or `order`.
 
 ## Non-functional requirements
 

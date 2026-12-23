@@ -264,7 +264,7 @@ make proto UNIT=contexts/ordering/order                  # buf generate into pac
 make build UNIT=contexts/ordering/order                  # go build ./...
 make check UNIT=contexts/ordering/order                  # vet + lint + test (-race, Docker required) + check-env
 GO_SDK_REQUIRE_DOCKER=1 make test UNIT=contexts/ordering/order
-docker build -t agora-order:local .
+docker compose build order
 ```
 
 The targets come from the root `Makefile`, run from the repository root; lint uses the SDK `.golangci.yml`. Tests that need Postgres or Kafka use the SDK `testkit` containers and fail, not skip, when `GO_SDK_REQUIRE_DOCKER=1` and Docker is missing.
