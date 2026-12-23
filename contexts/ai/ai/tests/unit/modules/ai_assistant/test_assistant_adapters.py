@@ -38,7 +38,7 @@ class FakeChannel:
 def _search(channel: FakeChannel) -> GrpcListingSearch:
     return GrpcListingSearch(
         channel,
-        principal_id="ai",
+        principal_id="service-ai",
         principal_scopes=["search:read"],  # type: ignore[arg-type]
     )
 
@@ -46,7 +46,7 @@ def _search(channel: FakeChannel) -> GrpcListingSearch:
 def _reader(channel: FakeChannel) -> GrpcListingReader:
     return GrpcListingReader(
         channel,
-        principal_id="ai",
+        principal_id="service-ai",
         principal_scopes=["listing.read"],  # type: ignore[arg-type]
     )
 
@@ -79,7 +79,7 @@ async def test_search_sends_hybrid_in_stock_budget_and_page_size_five_as_search_
     assert request.page.page_size == 5
     assert timeout == 0.8
     meta = dict(metadata)
-    assert meta["x-principal-id"] == "ai"
+    assert meta["x-principal-id"] == "service-ai"
     assert meta["x-principal-type"] == "service"
     assert meta["x-principal-scopes"] == "search:read"
     assert result.model_version == "hybrid@v1"
@@ -148,7 +148,7 @@ async def test_listing_reader_returns_title_price_and_published_as_listing_read(
     assert request.id == "l-1"
     assert timeout == 0.5
     meta = dict(metadata)
-    assert meta["x-principal-id"] == "ai"
+    assert meta["x-principal-id"] == "service-ai"
     assert meta["x-principal-type"] == "service"
     assert meta["x-principal-scopes"] == "listing.read"
     assert facts is not None

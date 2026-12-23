@@ -100,7 +100,7 @@ class AISettingsMixin(BaseModel):
     ASSISTANT_SEARCH_TIMEOUT_SECONDS: float = Field(default=0.8, gt=0)
     ASSISTANT_LISTING_TIMEOUT_SECONDS: float = Field(default=0.5, gt=0)
     ASSISTANT_LISTING_ADDR: str = "localhost:50051"
-    ASSISTANT_LISTING_PRINCIPAL_ID: str = "ai"
+    ASSISTANT_LISTING_PRINCIPAL_ID: str = "service-ai"
     ASSISTANT_LISTING_PRINCIPAL_SCOPES: str = "listing.read"
     ASSISTANT_GUARD_ENABLED: bool = True
     ASSISTANT_GUARD_CONFIG: str = ""

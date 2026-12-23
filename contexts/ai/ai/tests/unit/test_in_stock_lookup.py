@@ -353,7 +353,7 @@ async def _search_lookup(servicer: _Search, **kw: Any):
     channel = grpc.aio.insecure_channel(f"127.0.0.1:{port}")
     lookup = GrpcStockLookup(
         channel,
-        principal_id=kw.pop("principal_id", "ai"),
+        principal_id=kw.pop("principal_id", "service-ai"),
         principal_scopes=kw.pop("principal_scopes", ("search:read",)),
     )
     return server, channel, lookup

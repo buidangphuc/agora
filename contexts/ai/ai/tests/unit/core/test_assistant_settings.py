@@ -28,7 +28,7 @@ def test_assistant_defaults():
     assert settings.ASSISTANT_TIMEOUT_SECONDS == 8.0
     assert settings.ASSISTANT_SEARCH_TIMEOUT_SECONDS == 0.8
     assert settings.ASSISTANT_LISTING_TIMEOUT_SECONDS == 0.5
-    assert settings.ASSISTANT_LISTING_PRINCIPAL_ID == "ai"
+    assert settings.ASSISTANT_LISTING_PRINCIPAL_ID == "service-ai"
     assert settings.ASSISTANT_LISTING_PRINCIPAL_SCOPES == "listing.read"
 
 

@@ -56,5 +56,5 @@ class RecommendationSettingsMixin(BaseModel):
     # the search service's gRPC address and the service principal ai sends on stock lookups
     # (``in_stock_only`` placements); the scopes are comma-separated.
     RECS_SEARCH_ADDR: str = "localhost:50052"
-    RECS_SEARCH_PRINCIPAL_ID: str = "ai"
+    RECS_SEARCH_PRINCIPAL_ID: str = "service-ai"
     RECS_SEARCH_PRINCIPAL_SCOPES: str = "search:read"
