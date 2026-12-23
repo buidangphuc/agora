@@ -7726,7 +7726,7 @@ features:
       - "Then each call returns `/`"
     tags: [auth, login-return, unit]
     status: not-testable
-    notes: "frontend-login-return: VERIFIED BY `returnUrl.test.ts` `rejects open-redirect shapes`"
+    notes: "frontend-login-return: VERIFIED BY `fe-platform/packages/session/src/return-url.test.ts` `rejects open-redirect shapes`"
 
   - id: auth.login-return.percent-encoded-tricks-are-rejected
     title: "Percent-encoded tricks are rejected"
@@ -7743,7 +7743,7 @@ features:
       - "And `/a%20b` and `/a%2Fb` are returned unchanged"
     tags: [auth, login-return, unit]
     status: not-testable
-    notes: "frontend-login-return: VERIFIED BY `returnUrl.test.ts` `rejects percent-encoded tricks`"
+    notes: "frontend-login-return: VERIFIED BY `fe-platform/packages/session/src/return-url.test.ts` `rejects percent-encoded tricks`"
 
   - id: auth.login-return.login-and-register-targets-are-rejected-to-avoid-a-loop
     title: "Login and register targets are rejected to avoid a loop"
@@ -7759,7 +7759,7 @@ features:
       - "Then each call returns `/`"
     tags: [auth, login-return, unit]
     status: not-testable
-    notes: "frontend-login-return: VERIFIED BY `returnUrl.test.ts` `rejects login and register targets`"
+    notes: "frontend-login-return: VERIFIED BY `fe-platform/packages/session/src/return-url.test.ts` `rejects login and register targets`"
 
   - id: auth.login-return.paths-merely-prefixed-by-login-or-register-are-kept
     title: "Paths merely prefixed by login or register are kept"
@@ -7775,7 +7775,7 @@ features:
       - "Then each is returned unchanged"
     tags: [auth, login-return, unit]
     status: not-testable
-    notes: "frontend-login-return: VERIFIED BY `returnUrl.test.ts` `keeps look-alike prefixes`"
+    notes: "frontend-login-return: VERIFIED BY `fe-platform/packages/session/src/return-url.test.ts` `keeps look-alike prefixes`"
 
   - id: auth.login-return.missing-empty-and-oversize-input-fall-back
     title: "Missing, empty and oversize input fall back"
@@ -7791,7 +7791,7 @@ features:
       - "Then each call returns `/`, and a 2048-character path starting with `/` is returned unchanged"
     tags: [auth, login-return, unit]
     status: not-testable
-    notes: "frontend-login-return: VERIFIED BY `returnUrl.test.ts` `falls back on missing and oversize input`"
+    notes: "frontend-login-return: VERIFIED BY `fe-platform/packages/session/src/return-url.test.ts` `falls back on missing and oversize input`"
 
   - id: auth.login-return.loginpath-encodes-the-return-target
     title: "loginPath encodes the return target"
@@ -7808,7 +7808,7 @@ features:
       - "And `loginPath(\"//evil\")` and `loginPath(undefined)` return `/login` with no `returnUrl` parameter"
     tags: [auth, login-return, unit]
     status: not-testable
-    notes: "frontend-login-return: VERIFIED BY `returnUrl.test.ts` `loginPath encodes and guards`"
+    notes: "frontend-login-return: VERIFIED BY `fe-platform/packages/session/src/return-url.test.ts` `loginPath encodes and guards`"
 
   - id: auth.login-return.successful-login-returns-to-the-requested-page
     title: "Successful login returns to the requested page"

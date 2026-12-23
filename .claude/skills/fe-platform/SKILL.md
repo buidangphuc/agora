@@ -1,6 +1,6 @@
 ---
 name: fe-platform
-description: Build or edit UI in agora/fe-platform (shared ui package, tokens, contract, gateway-server, Next template). Use for any screen, component, token or data-fetching change there, or "làm màn hình" in fe-platform. Not for team-frontend.
+description: Build or edit UI in agora/fe-platform (shared ui package, tokens, contract, gateway-server, session, analytics, Next template). Use for any screen, component, token or data-fetching change there, or "làm màn hình" in fe-platform. Not for team-frontend.
 ---
 
 # fe-platform UI work

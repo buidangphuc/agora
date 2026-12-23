@@ -88,7 +88,7 @@ CI: `.github/workflows/team-frontend-seller-ci.yml` (check, build, `docker build
 
 ## 8. Shared platform packages
 
-`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
+`@fe-platform/tokens`, `ui`, `contract`, `gateway-server`, `session`, `analytics`, `checks` and `config` are packages of the npm workspace at the repository root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`): a change in `fe-platform/packages/` is used here at once, with nothing to pack or copy. There is one `package-lock.json`, at the root. `Dockerfile.dockerignore` is the allow-list of the image build.
 
 ## 9. Known gaps
 
