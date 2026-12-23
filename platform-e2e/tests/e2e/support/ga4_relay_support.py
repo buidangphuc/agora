@@ -8,7 +8,7 @@ nothing reaches Google. The relay under test must be deployed with
     GA4_ENDPOINT=http://host.docker.internal:<GA4_MOCK_PORT>/mp/collect
     GA4_API_SECRET / GA4_MEASUREMENT_ID set
 
-Knobs (env): GA4_MOCK_PORT (18110), GA4_RELAY_CONTAINER (agora-ga4-relay-1),
+Knobs (env): GA4_MOCK_PORT (18120), GA4_RELAY_CONTAINER (agora-ga4-relay-1),
 GA4_RELAY_GRPC_ADDR (localhost:50059, the relay's only listener: gRPC health, reflection on locally),
 GA4_RELAY_DLQ_TOPIC (analytics.ga4-relay.dlq),
 GA4_MAPPING_SETTLE_S (3, pipeline settle after producing mapping events),
@@ -33,7 +33,7 @@ from tests.e2e.flows.tracking_flow import _fields
 
 ORDER_PAID_TYPE = "platform.order.v1.OrderPaidEvent"
 TRACKING_TYPE = "platform.analytics.v1.TrackingEvent"
-MOCK_PORT = int(os.getenv("GA4_MOCK_PORT", "18110"))
+MOCK_PORT = int(os.getenv("GA4_MOCK_PORT", "18120"))
 MOCK_PATH = "/mp/collect"
 API_SECRET_MARK = "api_secret"
 
