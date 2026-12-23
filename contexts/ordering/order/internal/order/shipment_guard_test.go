@@ -14,7 +14,7 @@ const onlinePaymentMethod = int32(2)
 
 func shipmentRigWith(t *testing.T, st store.OrderStatus, method int32, orderOpts ...store.OrderRepoOption) (*order.OrderService, *store.PostgresOrderRepository, *store.PostgresShipmentRepository, *pgOutbox) {
 	t.Helper()
-	pg := newPGOutbox(t.Context(), t)
+	pg := newPGOutbox(t)
 	orders := pg.orders(append([]store.OrderRepoOption{store.WithShippedOutbox(BuildShippedOutboxRow)}, orderOpts...)...)
 	if _, err := orders.CreateOrder(context.Background(), store.Order{ID: "ord_s", BuyerID: "b", SellerID: "s", Status: st, PaymentMethod: method}); err != nil {
 		t.Fatal(err)

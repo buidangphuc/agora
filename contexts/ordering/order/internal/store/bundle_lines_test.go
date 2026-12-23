@@ -18,8 +18,10 @@ import (
 //       (quantities summed into the plain line, bundle line deleted). Returns the cart.
 
 func bundleLine(user, listing, bundle string, qty int32, price, disc int64) store.CartItem {
-	return store.CartItem{UserID: user, ListingID: listing, Quantity: qty, UnitPrice: price,
-		Title: "t", SellerID: "s1", BundleID: bundle, BundleDiscount: disc}
+	return store.CartItem{
+		UserID: user, ListingID: listing, Quantity: qty, UnitPrice: price,
+		Title: "t", SellerID: "s1", BundleID: bundle, BundleDiscount: disc,
+	}
 }
 
 func findLine(items []store.CartItem, listing, bundle string) (store.CartItem, bool) {

@@ -27,7 +27,7 @@ type returnRig struct {
 func newReturnRig(t *testing.T) *returnRig {
 	t.Helper()
 	r := &returnRig{now: time.Date(2026, 10, 20, 9, 0, 0, 0, time.UTC)}
-	r.outbox = newPGOutbox(t.Context(), t)
+	r.outbox = newPGOutbox(t)
 	r.orders = r.outbox.orders(
 		store.WithCompletedOutbox(BuildCompletedOutboxRow),
 		store.WithReturnWindow(15*24*time.Hour))

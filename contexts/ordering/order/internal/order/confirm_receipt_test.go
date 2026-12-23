@@ -23,7 +23,7 @@ type receiptRig struct {
 }
 
 func newReceiptRig(ctx context.Context, t *testing.T) receiptRig {
-	outbox := newPGOutbox(ctx, t)
+	outbox := newPGOutbox(t)
 	orders := outbox.orders(
 		store.WithCompletedOutbox(BuildCompletedOutboxRow),
 		store.WithReturnWindow(15*24*time.Hour))

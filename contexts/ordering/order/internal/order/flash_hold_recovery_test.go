@@ -29,7 +29,7 @@ type holdRig struct {
 
 func newHoldRig(t *testing.T) *holdRig {
 	t.Helper()
-	pg := newPGOutbox(t.Context(), t)
+	pg := newPGOutbox(t)
 	r := &holdRig{
 		orders: pg.orders(),
 		sagas:  &recordingSagaRepo{SagaRepository: pg.sagas()},

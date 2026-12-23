@@ -41,7 +41,7 @@ func placedFacts(t *testing.T, outbox *pgOutbox) map[string]*orderv1.OrderPlaced
 // placedRig is the two-seller checkout rig with the OrderPlaced outbox wired.
 func placedRig(t *testing.T, deadline time.Duration) (*checkoutRig, *pgOutbox) {
 	t.Helper()
-	outbox := newPGOutbox(t.Context(), t)
+	outbox := newPGOutbox(t)
 	r := &checkoutRig{
 		domain: upstreamtest.NewDomain(map[string]int32{"lst_a": 10, "lst_b": 5}),
 		orders: outbox.orders(store.WithPlacedOutbox(BuildPlacedOutboxRow)),

@@ -21,8 +21,9 @@ type pgOutbox struct {
 	store *outbox.Store
 }
 
-func newPGOutbox(ctx context.Context, t testing.TB) *pgOutbox {
+func newPGOutbox(t testing.TB) *pgOutbox {
 	t.Helper()
+	ctx := t.Context()
 	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {

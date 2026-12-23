@@ -98,7 +98,7 @@ type bundleRig struct {
 // bnd_ab = {lst_a, lst_b} at 120000; bnd_c = {lst_c1, lst_c2, lst_c3} at 29999.
 func newBundleRig(t *testing.T) *bundleRig {
 	t.Helper()
-	pg := newPGOutbox(t.Context(), t)
+	pg := newPGOutbox(t)
 	r := &bundleRig{pg: pg, carts: store.NewPostgresCartRepository(pg.pool), orders: pg.orders(), logs: &bytes.Buffer{}}
 	stock := map[string]int32{"lst_a": 100, "lst_b": 100, "lst_c1": 50, "lst_c2": 50, "lst_c3": 50}
 	r.domain = &bundleDomain{

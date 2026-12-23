@@ -35,7 +35,7 @@ type lifecycleRig struct {
 
 func newLifecycleRig(t *testing.T) *lifecycleRig {
 	t.Helper()
-	outbox := newPGOutbox(t.Context(), t)
+	outbox := newPGOutbox(t)
 	orders := outbox.orders(store.WithPaidOutbox(BuildPaidOutboxRow),
 		store.WithCancelledOutbox(BuildCancelledOutboxRow),
 		store.WithReminderOutbox(BuildPaymentReminderOutboxRow))
@@ -244,7 +244,7 @@ type expiryRig struct {
 func newExpiryRig(t *testing.T, voucher string) *expiryRig {
 	t.Helper()
 	r := &expiryRig{
-		outbox: newPGOutbox(t.Context(), t),
+		outbox: newPGOutbox(t),
 		promo:  newFakePromotion(500),
 		flash:  &holdFake{sales: map[string]*promotionv1.GetActiveFlashSaleResponse{"lst_1": activeSale("", 350000)}},
 		domain: &pricedDomain{
@@ -510,7 +510,7 @@ func (f *failingExpiryRepo) FindExpired(context.Context, time.Time, int) ([]stor
 
 // Scenario: Order expiry: One failing pass does not stop the next
 func TestSweepLifecyclePassesAreIndependent(t *testing.T) {
-	outbox := newPGOutbox(t.Context(), t)
+	outbox := newPGOutbox(t)
 	inner := outbox.orders(store.WithPaidOutbox(BuildPaidOutboxRow),
 		store.WithCancelledOutbox(BuildCancelledOutboxRow),
 		store.WithReminderOutbox(BuildPaymentReminderOutboxRow))

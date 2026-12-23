@@ -28,7 +28,7 @@ type rcRig struct {
 }
 
 func newRCRig(t *testing.T) *rcRig {
-	outbox := newPGOutbox(t.Context(), t)
+	outbox := newPGOutbox(t)
 	orders := outbox.orders(
 		store.WithCompletedOutbox(BuildCompletedOutboxRow),
 		store.WithAutoCompleteAfter(rcAutoComplete),

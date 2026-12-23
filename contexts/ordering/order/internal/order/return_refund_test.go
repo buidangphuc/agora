@@ -17,7 +17,7 @@ type returnEnv struct {
 }
 
 func newReturnEnv(t *testing.T) returnEnv {
-	outbox := newPGOutbox(t.Context(), t)
+	outbox := newPGOutbox(t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
 	return returnEnv{svc: newSvc(t, orders, nil, returns, nil, nil, nil, nil), orders: orders, outbox: outbox}

@@ -354,7 +354,7 @@ type returnRig struct {
 }
 
 func newReturnRig(t testing.TB, w *fakeAudit) returnRig {
-	outbox := newPGOutbox(t.Context(), t)
+	outbox := newPGOutbox(t)
 	orders := outbox.orders()
 	returns := outbox.returns(store.WithReturnOutbox(BuildReturnRefundedOutboxRow))
 	svc := newSvc(t, orders, nil, returns, nil, nil, nil, nil)

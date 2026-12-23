@@ -211,7 +211,7 @@ func TestSagaAccess_BuyerOrAdminOnly(t *testing.T) {
 // ForceFailSaga cancels through the same claim as CancelOrder, so it writes the
 // OrderCancelled fact once, with the status the order was cancelled from.
 func TestForceFailSaga_EmitsCancelledFactThroughTheClaim(t *testing.T) {
-	outbox := newPGOutbox(t.Context(), t)
+	outbox := newPGOutbox(t)
 	orders := outbox.orders(store.WithPaidOutbox(BuildPaidOutboxRow),
 		store.WithCancelledOutbox(BuildCancelledOutboxRow))
 	carts := fake.NewInMemoryCartRepository()
