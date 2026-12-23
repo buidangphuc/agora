@@ -27,7 +27,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_history_kept_and_local_stack_dropped
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.import.broken-serving-files-are-marked-and-not-deployed
   title: Broken serving files are marked and not deployed
@@ -51,7 +51,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_serving_files_marked_not_ported
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.import.the-offline-suite-does-not-import-the-not-ported-files
   title: The offline suite does not import the not-ported files
@@ -97,7 +97,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_artifacts_untracked
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.import.the-imported-history-has-no-secrets
   title: The imported history has no secrets
@@ -120,7 +120,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_detect_secrets_zero_findings
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.policy.the-entry-has-the-agreed-values
   title: The entry has the agreed values
@@ -675,7 +675,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The training image and compose job run the pipeline against agora infra):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_compose_service_in_jobs_profile
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.image-compose.the-image-builds-without-a-gpu
   title: The image builds without a GPU
@@ -698,7 +698,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The training image and compose job run the pipeline against agora infra):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_image_builds_cpu_host
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.cronjob.the-manifest-is-weekly-non-overlapping-and-bounded
   title: The manifest is weekly, non-overlapping and bounded
@@ -722,7 +722,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
     stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_weekly_forbid
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.cronjob.the-job-lands-on-a-gpu-node
   title: The job lands on a GPU node
@@ -745,7 +745,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
     stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_gpu_pool (git,
-    file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway or the
+    file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway or the
     UI.'
 - id: finetune.cronjob.the-pod-is-isolated-and-unreachable
   title: The pod is isolated and unreachable
@@ -768,7 +768,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
     stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_networkpolicy_egress_and_no_service
-    (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
+    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.cronjob.a-rejected-run-completes-and-an-outage-run-fails-by-exit-code
   title: A rejected run completes and an outage run fails by exit code
@@ -804,9 +804,8 @@ features:
   preconditions:
     login: guest
   acceptance:
-  - When the workflow file is parsed
-  - Then a job `finetune` runs `pytest` with working directory `finetune`, has `timeout-minutes`
-    10 and no GPU runner label
+  - When the `finetune` check of `ci_local.sh` is read
+  - Then it installs the locked `dev` and `cpu` extras on Python 3.11, runs `pytest` on `tests`, and does nothing else
   tags:
   - finetune
   - ci
@@ -814,7 +813,7 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (CI runs the offline tests without a GPU or dataset): static e2e, no stack
     and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
-    kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway or the UI.'
+    kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway or the UI.'
 - id: finetune.ci.the-suite-passes-with-the-network-blocked
   title: The suite passes with the network blocked
   persona: guest
@@ -850,7 +849,7 @@ features:
     login: guest
   acceptance:
   - When a test imports a module that the CPU dev extras do not install
-  - Then the CI job fails with a non-zero status instead of skipping the test
+  - Then the job fails with a non-zero status instead of skipping the test
   tags:
   - finetune
   - ci
@@ -858,4 +857,4 @@ features:
   status: not-testable
   notes: 'add-platform-finetune (CI runs the offline tests without a GPU or dataset): static e2e, no stack
     and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
-    kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway or the UI.'
+    kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway or the UI.'

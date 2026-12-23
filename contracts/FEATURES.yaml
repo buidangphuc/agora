@@ -1061,14 +1061,14 @@ features:
     services:
     - contracts
     acceptance:
-    - When a pull request changes a file under `packages/python/modelregistry/**`
-    - Then the `modelregistry` job is scheduled by the workflow path filter
+    - When a change touches a file under `packages/python/modelregistry/**`
+    - Then the `python` job of `ci_local.sh` selects the `modelregistry` check
     tags:
     - model-registry
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by tests/test_ci_workflow.py::test_job_and_path_filter_present.
+    notes: 'add-model-registry: verified by packages/python/modelregistry/tests/test_ci_gate.py::test_a_library_change_selects_the_library_check.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-a-failing-test-fails-the-job
@@ -1080,13 +1080,13 @@ features:
     - contracts
     acceptance:
     - When one library test fails
-    - Then the job exits non-zero and the workflow run is red
+    - Then the job is FAIL in the summary and `ci_local.sh` exits non-zero
     tags:
     - model-registry
     - registry
     - unit
     status: not-testable
-    notes: 'add-model-registry: verified by tests/test_ci_workflow.py::test_job_runs_pytest_without_continue_on_error.
+    notes: 'add-model-registry: verified by packages/python/modelregistry/tests/test_ci_gate.py::test_the_check_runs_lint_types_and_tests_and_swallows_no_failure.
       Platform library / infra / docs behaviour with no user journey; not producible end to end.'
 
   - id: model-registry.unit-single-writer-assumption-is-written-down
