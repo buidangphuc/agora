@@ -8,6 +8,7 @@ import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"math/big"
 	"net/http"
@@ -200,6 +201,49 @@ func TestSSERefusedChatRoomIsNeverCreated(t *testing.T) {
 	}
 	if sseHasRoom("chat:no-room-left") {
 		t.Fatal("a refused open left a room behind")
+	}
+}
+
+func TestSSEChatRoomFailureLogsTheUpstreamCode(t *testing.T) {
+	f := newSSEEdgeFixture(t, 40)
+	tok := f.mint(t, "raw-user-7")
+	open := func(rid string, err error) string {
+		t.Helper()
+		f.chat.err.Store(err)
+		before := len(f.logs.String())
+		resp := f.open(t.Context(), t, "chat:raw-thread-7", func(r *http.Request) {
+			r.Header.Set("Authorization", "Bearer "+tok)
+			r.Header.Set("X-Request-Id", rid)
+		})
+		_, _ = io.Copy(io.Discard, resp.Body)
+		sseWaitFor(t, "the edge.request line", func() bool {
+			return strings.Contains(f.logs.String()[before:], `"msg":"edge.request"`)
+		})
+		return f.logs.String()[before:]
+	}
+	for code, want := range map[codes.Code]string{
+		codes.Internal:         "internal",
+		codes.Unauthenticated:  "unauthenticated",
+		codes.DeadlineExceeded: "deadline_exceeded",
+	} {
+		out := open("room-"+want, status.Error(code, "raw-thread-7 of raw-user-7"))
+		var line map[string]any
+		for raw := range strings.Lines(out) {
+			if strings.Contains(raw, `"msg":"edge.upstream_error"`) {
+				if err := json.Unmarshal([]byte(raw), &line); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if line["code"] != want || line["request_id"] != "room-"+want || line["method"] != "/api/events/live" {
+			t.Errorf("%v: upstream error line = %v, want code %q with the request id", code, line, want)
+		}
+		if strings.Contains(out, "raw-thread-7") || strings.Contains(out, "raw-user-7") {
+			t.Errorf("%v: a raw id reached the log:\n%s", code, out)
+		}
+	}
+	if out := open("room-refused", status.Error(codes.PermissionDenied, "no")); strings.Contains(out, "edge.upstream_error") {
+		t.Errorf("a refusal is logged as an upstream error:\n%s", out)
 	}
 }
 
