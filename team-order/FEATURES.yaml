@@ -3030,7 +3030,7 @@ features:
     services: [team-gateway, team-order, team-domain]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (deadline 45s, reminder 30s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.CancelOrder]
     acceptance:
@@ -3130,7 +3130,7 @@ features:
     services: [team-gateway, team-order, team-domain]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (deadline 45s, reminder 30s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.CancelOrder]
     acceptance:
@@ -3149,7 +3149,7 @@ features:
     services: [team-gateway, team-order, team-domain]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (deadline 45s, reminder 30s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.CancelOrder]
     acceptance:
@@ -3194,7 +3194,7 @@ features:
     services: [team-gateway, team-order, team-domain]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (deadline 45s, reminder 30s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.CancelOrder]
     acceptance:
@@ -3319,7 +3319,7 @@ features:
     services: [team-gateway, team-order, team-domain]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (deadline 45s, reminder 30s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.CancelOrder]
     acceptance:
@@ -3353,7 +3353,7 @@ features:
     services: [team-gateway, team-order, team-domain]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (deadline 45s, reminder 30s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (deadline 45s, reminder 30s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.CancelOrder]
     acceptance:
@@ -3453,7 +3453,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3472,7 +3472,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3493,7 +3493,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3540,7 +3540,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3561,7 +3561,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3582,7 +3582,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3614,7 +3614,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3728,7 +3728,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3747,7 +3747,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3781,7 +3781,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3802,7 +3802,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3836,7 +3836,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3855,7 +3855,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3876,7 +3876,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3910,7 +3910,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -3970,7 +3970,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4004,7 +4004,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4051,7 +4051,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4073,7 +4073,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4107,7 +4107,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4141,7 +4141,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4201,7 +4201,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4222,7 +4222,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4243,7 +4243,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:
@@ -4342,7 +4342,7 @@ features:
     services: [team-gateway, team-order]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyers through the gateway; needs the order-inventory overlay timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
+      data: "Registers its own seller, listing and buyers through the gateway; needs the `standing.yaml` timers (auto-complete 12s, return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s)."
     api:
       exercised: [order.v1.CreateOrder, order.v1.GetOrder, order.v1.ConfirmReceipt, order.v1.CreateReturnRequest, order.v1.UpdateReturnStatus]
     acceptance:

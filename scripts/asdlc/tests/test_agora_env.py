@@ -471,13 +471,14 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
     written = {}
     monkeypatch.setattr(ae, "gitea_write", lambda env, files: written.update(files))
     base = ae.config(ae.REPO, [])
-    chart = {p.stem for p in (ae.REPO / ae.unit_map().path("gitops") / "services").glob("*.yaml")}
-    backends = sorted(n for n in chart & set(base) if not ae.is_frontend(n))
+    chart = {p.stem: yaml.safe_load(p.read_text()).get("env") or {} for p in (ae.REPO / ae.unit_map().path("gitops") / "services").glob("*.yaml")}
+    backends = sorted(n for n in set(chart) & set(base) if not ae.is_frontend(n))
     ae.cmd_preview_up(_plan_args(env="x1", src=str(ae.REPO), services=backends, ui=False, timeout=1))
     env = {n: written[f"{n}.yaml"]["env"] for n in backends}
-    absent = set(ae.config(ae.REPO, ae.default_overlays())) - chart - set(ae.INFRA_FILES)
+    absent = set(ae.config(ae.REPO, ae.default_overlays())) - set(chart) - set(ae.INFRA_FILES)
+    own = {n: {**chart[n], **(base[n].get("environment") or {})} for n in backends}
     wrong = [f"{n}.{k}={v}" for n in backends for k, v in env[n].items()
-             if v != ae.k8s_value((base[n].get("environment") or {}).get(k), base, "", "")
+             if v != ae.k8s_value(own[n].get(k), base, "", "")
              and any(re.search(rf"(?<![\w.-]){re.escape(h)}(?=[:/,]|$)", v) for h in absent)]
     assert wrong == []
     assert env["team-ai"]["CHAT_BACKEND"] == "mock"

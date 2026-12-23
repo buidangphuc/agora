@@ -2,7 +2,7 @@
 
 `standing.yaml` holds the settings the whole suite runs with. `scripts/devenv/agora_env.py` applies it to
 every environment and writes the environment's compose wrapper to `~/.cache/agora-env/<env>/dc.sh`
-(`DC_WRAPPER` for the scenarios). Every other file here belongs to one scenario group, or conflicts with a
+(`DC_WRAPPER` for the scenarios). `preview.yaml` is for the Kubernetes preview only. Every other file here belongs to one scenario group, or conflicts with a
 standing value; add it with an extra `-f` (or `agora_env.py up --overlay <file>`). All of them name services
 only (no `container_name`), so they work under any compose project. Without `agora_env.py`, run from the
 workspace root so that relative build contexts resolve:
@@ -24,6 +24,13 @@ workspace root so that relative build contexts resolve:
 | team-search, team-search-indexer, `modelserve-router`, `tei-fake` | see "The embedding fake" | hybrid search and reranking |
 
 Host ports: `llm-fake` 18099, `modelserve-router` 18100, `tei-fake` 18110, all on 127.0.0.1.
+
+## `preview.yaml`
+
+`agora_env.py preview up` renders this file on the base, without `standing.yaml`. It takes the short timers of
+team-domain, team-order, team-payment and team-promotion from `standing.yaml` (`extends`) and turns RAG off. It
+leaves out the LLM fake, the embedding fake and every value tuned for them, because the preview chart does not
+deploy them: chat answers from the mock backend and team-search keeps the settings of its chart values.
 
 ## Scenario overlays
 

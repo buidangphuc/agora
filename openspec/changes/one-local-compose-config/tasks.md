@@ -6,7 +6,8 @@
 
 - [x] 2.1 Anchors, defaults deleted, topic file, `observability` profile
 - [x] 2.2 `standing.yaml` as the default of `agora_env.py`; the overlays it replaces deleted
-- [x] 2.3 `docker compose config` before and after for every profile and overlay: only the intended differences
+- [x] 2.3 `preview.yaml` as the overlay of `agora_env.py preview up`
+- [x] 2.4 `docker compose config` before and after for every profile and overlay: only the intended differences
 
 ## 3. Docs
 

@@ -83,7 +83,8 @@ for other clusters.
 in its `infraInclude` (namespace-agnostic `platform/infra`, `platform/postgres`) and one Application per
 service with `charts/service`, layered `services/<svc>.yaml`, `envs/e2e.yaml` (no Vault, no NetworkPolicy, no HPA),
 `envs/e2e/initiatives/<id>/<svc>.yaml`
-(image tag, env, ingress `e2e-<id>.localtest.me` / `api.e2e-<id>.localtest.me`). Initiative files are
+(image tag, env from the compose files with `platform-e2e/compose/preview.yaml`, ingress `e2e-<id>.localtest.me` /
+`api.e2e-<id>.localtest.me`). Initiative files are
 written only to the local Gitea by `scripts/devenv/agora_env.py preview up|down`, never committed here;
 `deploy/gitea/publish-gitops.sh` leaves them in place. They are watched by the `e2e-root` app
 (`deploy/argocd/preview-root-app.yaml`), not by `marketplace-root`.

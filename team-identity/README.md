@@ -193,7 +193,7 @@ Whole stack (service, migrate job, redpanda, shared Postgres), from the repo roo
 docker compose up -d --build team-identity
 ```
 
-Compose wires `KAFKA_BROKERS`, `JWKS_HTTP_PORT=50063`, a dev signing key and `SEED_ADMIN_*`.
+Compose wires `KAFKA_BROKERS`, a dev signing key and `SEED_ADMIN_*`.
 The shared `postgres` container serves `identity_db` in-network as `postgres:5432`.
 
 Standalone, from the repository root with the shared Postgres on `:5432` (`make` does not load the file, export its variables first):

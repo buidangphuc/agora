@@ -14,6 +14,8 @@ publishing the same host port.
 - `platform-core/infra/topics.txt` is the topic list. `redpanda-init` mounts it.
 - `platform-e2e/compose/standing.yaml` holds the always-on e2e settings and is the default of `agora_env.py`. The eight overlays it
   replaces are deleted. RAG is off in the e2e stack and stays on in plain compose.
+- `platform-e2e/compose/preview.yaml` holds the settings of the Kubernetes preview: the short timers of `standing.yaml` and RAG off,
+  without the fakes, which the preview does not deploy.
 - `repo_doctor.py` fails on a host port that two compose services publish.
 
 ## Capabilities

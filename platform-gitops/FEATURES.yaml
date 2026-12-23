@@ -2286,3 +2286,23 @@ features:
         - "scripts/asdlc/tests/test_agora_env.py::test_every_env_runs_the_standing_overlay"
         - "scripts/asdlc/tests/test_compose_lint.py::test_no_scenario_overlay_repeats_the_standing_settings"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
+
+  - id: gitops.olc-a-preview-does-not-depend-on-the-fakes
+    title: "A preview does not depend on the fakes"
+    persona: admin
+    priority: P1
+    summary: "A preview does not depend on the fakes"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `agora_env.py preview up` writes the chart values"
+      - "Then team-ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_agora_env.py::test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy"
+    notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."

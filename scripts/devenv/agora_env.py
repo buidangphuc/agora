@@ -26,6 +26,7 @@ MAIN = "main"
 MAIN_PROJECT = "mainx"
 MAIN_TAG = "local"
 OVERLAYS = ["standing.yaml"]
+PREVIEW_OVERLAYS = ["preview.yaml"]
 BASE_REF = "origin/main"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
 NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
@@ -82,8 +83,16 @@ def e2e_runners():
     return {runtime("e2e")}
 
 
+def overlay_paths(names):
+    return [f"{unit_map().path('e2e')}/compose/{o}" for o in names]
+
+
 def default_overlays():
-    return [f"{unit_map().path('e2e')}/compose/{o}" for o in OVERLAYS]
+    return overlay_paths(OVERLAYS)
+
+
+def preview_overlays():
+    return overlay_paths(PREVIEW_OVERLAYS)
 
 
 def recsys_services():
@@ -1064,7 +1073,7 @@ def wait_apps(env, want, timeout):
 
 def cmd_preview_up(a):
     env = slug(a.env)
-    src, services, owners, run_set = cmd_plan(a)
+    src, services, owners, run_set = cmd_plan(a, preview_overlays())
     gitops = REPO / unit_map().path("gitops")
     buyer, gateway = runtime("buyer"), runtime("gateway")
     chart = {p.stem for p in (gitops / "services").glob("*.yaml")}
