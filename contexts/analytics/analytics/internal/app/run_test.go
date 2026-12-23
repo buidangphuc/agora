@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/app"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
@@ -209,6 +210,29 @@ func TestShutdownDrainsHealthBeforeServerStops(t *testing.T) {
 	require.NoError(t, p.result(t, 30*time.Second))
 }
 
+func TestReadinessFollowsKafkaWhenNoQueryIsServed(t *testing.T) {
+	app.SetHooks(t, app.Hooks{
+		HealthInterval: time.Second,
+		OpenWarehouse:  func(context.Context, config.Settings) (warehouse.WarehouseWriter, error) { return &recWriter{}, nil },
+	})
+	broker := testkit.RestartableRedpanda(t)
+	s := baseSettings(t, broker.Brokers, map[string]string{
+		"WAREHOUSE_DRIVER":   config.DriverBigQuery,
+		"BIGQUERY_PROJECT":   "test-project",
+		"GA4_EXPORT_DATASET": "",
+	})
+	p := startProc(t, app.RunConsumer, s)
+	conn := waitUp(t, p)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 60*time.Second)
+
+	broker.Stop(t)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_NOT_SERVING, 10*time.Second)
+	requireStatusHolds(t, conn, "liveness", grpc_health_v1.HealthCheckResponse_SERVING, 2*time.Second)
+
+	broker.Start(t)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 60*time.Second)
+}
+
 func TestNonDuckDBWarehouseServesHealthOnly(t *testing.T) {
 	w := &recWriter{}
 	app.SetHooks(t, app.Hooks{
@@ -227,5 +251,5 @@ func TestNonDuckDBWarehouseServesHealthOnly(t *testing.T) {
 	_, err := analyticsv1.NewAnalyticsQueryServiceClient(conn).GetSellerFunnel(ctx, &analyticsv1.GetSellerFunnelRequest{})
 	require.Error(t, err)
 	assert.Equal(t, codes.Unimplemented, status.Code(err))
-	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, healthWindow)
+	requireStatusWithin(t, conn, "liveness", grpc_health_v1.HealthCheckResponse_SERVING, healthWindow)
 }

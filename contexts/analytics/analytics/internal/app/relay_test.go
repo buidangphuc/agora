@@ -148,7 +148,7 @@ func TestRelayServesOnlyHealth(t *testing.T) {
 	_, err := analyticsv1.NewAnalyticsQueryServiceClient(conn).GetSellerFunnel(ctx, &analyticsv1.GetSellerFunnelRequest{})
 	require.Error(t, err)
 	assert.Equal(t, codes.Unimplemented, status.Code(err))
-	st, err := healthOf(conn, "")
+	st, err := healthOf(conn, "liveness")
 	require.NoError(t, err)
 	assert.Equal(t, grpc_health_v1.HealthCheckResponse_SERVING, st)
 	assert.Zero(t, g.count(""))
@@ -182,14 +182,21 @@ func TestRelayReadinessFollowsDuckDBWhenEnabled(t *testing.T) {
 	requireStatusHolds(t, conn, "liveness", grpc_health_v1.HealthCheckResponse_SERVING, 400*time.Millisecond)
 }
 
-func TestRelayReadinessIgnoresKafka(t *testing.T) {
-	app.SetHooks(t, app.Hooks{HealthInterval: 200 * time.Millisecond})
+func TestRelayReadinessFollowsKafka(t *testing.T) {
+	app.SetHooks(t, app.Hooks{HealthInterval: time.Second})
+	broker := testkit.RestartableRedpanda(t)
 	g := newGA4Stub(t, "")
-	s := baseSettings(t, closedBroker(t), relayEnv(g))
+	s := baseSettings(t, broker.Brokers, relayEnv(g))
 	p := startProc(t, app.RunGA4Relay, s)
 	conn := waitUp(t, p)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 60*time.Second)
 
-	requireStatusHolds(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 2*time.Second)
+	broker.Stop(t)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_NOT_SERVING, 10*time.Second)
+	requireStatusHolds(t, conn, "liveness", grpc_health_v1.HealthCheckResponse_SERVING, 2*time.Second)
+
+	broker.Start(t)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 60*time.Second)
 }
 
 func TestRejectedOrderIsDeadLetteredAndNextOrderSent(t *testing.T) {
