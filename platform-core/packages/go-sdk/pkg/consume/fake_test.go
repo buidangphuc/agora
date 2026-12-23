@@ -48,6 +48,7 @@ type fakeClient struct {
 	polls   []int // the max records asked of each poll
 	// commitErrs are returned, in order, by the first CommitRecords calls.
 	commitErrs []error
+	pingErr    error
 	changed    chan struct{}
 }
 
@@ -89,6 +90,12 @@ func (f *fakeClient) CommitRecords(_ context.Context, rs ...*kgo.Record) error {
 		return err
 	}
 	return nil
+}
+
+func (f *fakeClient) Ping(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.pingErr
 }
 
 func (f *fakeClient) AllowRebalance() {

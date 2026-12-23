@@ -59,6 +59,7 @@ type BatchConsumer struct {
 	scrub   keyScrubber
 	retry   retryPolicy
 	clock   clock
+	state   *brokerState
 }
 
 // NewBatchConsumer binds client, which must have auto-commit disabled (as
@@ -96,12 +97,13 @@ func newBatchConsumer(client groupClient, group string, h BatchHandler, dlq DLQP
 	}
 	rp := newRetryPolicy(o.MaxAttempts, o.RetryBudget, o.BaseBackoff, o.MaxBackoff)
 	o.MaxAttempts, o.RetryBudget = rp.maxAttempts, rp.budget
-	return &BatchConsumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}, retry: rp, clock: clock{}.orDefault()}, nil
+	return &BatchConsumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}, retry: rp, clock: clock{}.orDefault(), state: &brokerState{}}, nil
 }
 
 // Run polls until ctx is cancelled (it then returns nil) or a batch cannot be
-// dead-lettered or committed. In that case Run returns the error without
-// committing, so a restart in the same group delivers the batch again.
+// dead-lettered or committed because of an error that no retry can fix. In that
+// case Run returns the error without committing, so a restart in the same group
+// delivers the batch again. A broker outage does not end Run; see Consumer.Run.
 //
 // The offsets of a fetch are committed once, after the whole batch was handled
 // or dead-lettered, and rebalances are blocked until then; see Consumer.Run.
@@ -112,6 +114,7 @@ func (c *BatchConsumer) Run(ctx context.Context) error {
 		if ctx.Err() != nil || fetches.IsClientClosed() {
 			return nil
 		}
+		c.state.fetched(fetches, c.clock.now())
 		if err := c.fetch(ctx, fetches); err != nil {
 			if ctx.Err() != nil {
 				return nil
@@ -119,6 +122,15 @@ func (c *BatchConsumer) Run(ctx context.Context) error {
 			return err
 		}
 	}
+}
+
+// Check reports the state of the broker connection; see Consumer.Check.
+func (c *BatchConsumer) Check(ctx context.Context) error {
+	return c.state.check(ctx, c.client, c.clock.now())
+}
+
+func (c *BatchConsumer) broker() brokerRetry {
+	return brokerRetry{log: c.opts.Logger, base: c.opts.BaseBackoff, ceiling: c.opts.MaxBackoff, clock: c.clock, state: c.state}
 }
 
 func (c *BatchConsumer) fetch(ctx context.Context, fetches kgo.Fetches) error {
@@ -139,7 +151,8 @@ func (c *BatchConsumer) fetch(ctx context.Context, fetches kgo.Fetches) error {
 	for _, r := range recs {
 		done.add(r)
 	}
-	if err := commitFetch(ctx, c.opts.Logger, done, c.client); err != nil {
+	commit := func() error { return commitFetch(ctx, c.opts.Logger, done, c.client) }
+	if err := c.broker().do(ctx, "commit offsets", commit); err != nil {
 		return fmt.Errorf("consume: commit batch of %d: %w", len(recs), err)
 	}
 	return nil
@@ -182,8 +195,13 @@ func (c *BatchConsumer) deadLetterAll(ctx context.Context, recs []*kgo.Record, c
 	safe := scrubbedError(c.scrub.scrub(cause.Error(), recs...))
 	fps := c.scrub.fingerprints(recs...)
 	for _, rec := range recs {
-		if err := c.dlq.PublishRecord(ctx, deadLetter(c.opts.DLQTopic, c.group, rec, safe)); err != nil {
-			derr := scrubbedWrap{c.scrub.scrub(err.Error(), recs...), err}
+		derr := c.broker().do(ctx, "dead-letter record", func() error {
+			if err := c.dlq.PublishRecord(ctx, deadLetter(c.opts.DLQTopic, c.group, rec, safe)); err != nil {
+				return scrubbedWrap{c.scrub.scrub(err.Error(), recs...), err}
+			}
+			return nil
+		}, "topic", rec.Topic, "offset", rec.Offset, "key_fp", c.scrub.fp.Of(rec.Key))
+		if derr != nil {
 			c.opts.Logger.ErrorContext(ctx, "consume: dead-letter failed", "topic", rec.Topic, "offset", rec.Offset, "key_fp", c.scrub.fp.Of(rec.Key), "key_fps", fps, "err", derr)
 			return fmt.Errorf("consume: dead-letter %s[%d]@%d: %w", rec.Topic, rec.Partition, rec.Offset, derr)
 		}

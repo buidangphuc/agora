@@ -24,6 +24,7 @@ type groupClient interface {
 	PollRecords(context.Context, int) kgo.Fetches
 	CommitRecords(context.Context, ...*kgo.Record) error
 	AllowRebalance()
+	Ping(context.Context) error
 }
 
 // clientGroup returns the consumer group of client. It fails for a nil client
@@ -73,7 +74,8 @@ func fetchLostGeneration(ctx context.Context, log *slog.Logger, fetches kgo.Fetc
 // commitFetch commits done. A commit that fails because the member lost its
 // generation is logged and swallowed: the group has already given the
 // partitions to another member, which redelivers the uncommitted records, and
-// the loop must go on to rejoin rather than die. Any other error is returned.
+// the loop must go on to rejoin rather than die. Any other error is returned;
+// the loops retry the transient ones (see brokerRetry).
 func commitFetch(ctx context.Context, log *slog.Logger, done handled, c groupClient) error {
 	err := done.commit(ctx, c)
 	if err != nil && lostGeneration(err) {

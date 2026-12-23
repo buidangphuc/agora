@@ -89,14 +89,36 @@ func waitCommitted(t *testing.T, brokers, group, topic string, want int64) {
 	}
 }
 
+type checkedLoop interface {
+	Run(context.Context) error
+	Check(context.Context) error
+}
+
+func waitCheck(t *testing.T, loop checkedLoop, healthy bool) {
+	t.Helper()
+	end := time.Now().Add(60 * time.Second)
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := loop.Check(ctx)
+		cancel()
+		if (err == nil) == healthy {
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatalf("Check = %v, want healthy = %t", err, healthy)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 func TestBrokerStoppedBetweenHandlingAndCommit(t *testing.T) {
 	brokers := testkit.Redpanda(t)
 
 	for _, tc := range []struct {
 		name string
-		run  func(*testing.T, *kgo.Client, string, func(string)) func(context.Context) error
+		new  func(*testing.T, *kgo.Client, string, func(string)) checkedLoop
 	}{
-		{"consumer", func(t *testing.T, client *kgo.Client, dlq string, handle func(string)) func(context.Context) error {
+		{"consumer", func(t *testing.T, client *kgo.Client, dlq string, handle func(string)) checkedLoop {
 			c, err := NewConsumer(client, func(_ context.Context, r Record) error {
 				handle(string(r.Value))
 				return nil
@@ -104,9 +126,9 @@ func TestBrokerStoppedBetweenHandlingAndCommit(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			return c.Run
+			return c
 		}},
-		{"batch consumer", func(t *testing.T, client *kgo.Client, dlq string, handle func(string)) func(context.Context) error {
+		{"batch consumer", func(t *testing.T, client *kgo.Client, dlq string, handle func(string)) checkedLoop {
 			c, err := NewBatchConsumer(client, func(_ context.Context, rs []Record) error {
 				for _, r := range rs {
 					handle(string(r.Value))
@@ -116,7 +138,7 @@ func TestBrokerStoppedBetweenHandlingAndCommit(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			return c.Run
+			return c
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -135,14 +157,14 @@ func TestBrokerStoppedBetweenHandlingAndCommit(t *testing.T) {
 
 			seen := make(chan string, 16)
 			var stopOnce sync.Once
-			run := tc.run(t, client, topic+".dlq", func(v string) {
+			loop := tc.new(t, client, topic+".dlq", func(v string) {
 				stopOnce.Do(broker.stop)
 				seen <- v
 			})
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			done := make(chan error, 1)
-			go func() { done <- run(ctx) }()
+			go func() { done <- loop.Run(ctx) }()
 
 			select {
 			case v := <-seen:
@@ -157,12 +179,14 @@ func TestBrokerStoppedBetweenHandlingAndCommit(t *testing.T) {
 				t.Fatalf("Run ended during the broker outage: %v", err)
 			case <-time.After(commitTimeout + 5*time.Second):
 			}
+			waitCheck(t, loop, false)
 			if got := committedOffset(t, brokers, group, topic); got > 0 {
 				t.Fatalf("committed offset = %d during the outage", got)
 			}
 
 			broker.start()
 			waitCommitted(t, brokers, group, topic, 1)
+			waitCheck(t, loop, true)
 			produceOne(t, brokers, topic, "second")
 			waitCommitted(t, brokers, group, topic, 2)
 			cancel()
@@ -181,10 +205,61 @@ func TestBrokerStoppedBetweenHandlingAndCommit(t *testing.T) {
 	}
 }
 
+func TestBrokerStoppedWhileIdle(t *testing.T) {
+	brokers := testkit.Redpanda(t)
+	const topic, group = "outage.idle", "g-outage.idle"
+	produceOne(t, brokers, topic, "first")
+	var broker stoppableBroker
+	client, err := kafkax.NewConsumerClient(config.Kafka{Brokers: brokers}, group, []string{topic},
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()), kgo.Dialer(broker.dial))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	c, err := NewConsumer(client, func(context.Context, Record) error { return nil }, nopDLQ{}, Options{DLQTopic: topic + ".dlq"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var polls atomic.Int64
+	c.client = injectingClient{client, func(ctx context.Context, n int) kgo.Fetches {
+		polls.Add(1)
+		return client.PollRecords(ctx, n)
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+	waitCommitted(t, brokers, group, topic, 1)
+	waitCheck(t, c, true)
+
+	broker.stop()
+	before := polls.Load()
+	waitCheck(t, c, false)
+	select {
+	case err := <-done:
+		t.Fatalf("Run ended during the broker outage: %v", err)
+	case <-time.After(10 * time.Second):
+	}
+	if n := polls.Load() - before; n > 100 {
+		t.Errorf("polled %d times in 10 s of outage, want no busy loop", n)
+	} else {
+		t.Logf("polled %d times in 10 s of outage", n)
+	}
+
+	broker.start()
+	produceOne(t, brokers, topic, "second")
+	waitCommitted(t, brokers, group, topic, 2)
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+}
+
 func transientBrokerErrors() []error {
 	refused := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+	noHost := &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Err: "no such host", Name: "redpanda", IsNotFound: true}}
 	return []error{
-		context.DeadlineExceeded, refused, io.EOF, io.ErrUnexpectedEOF, net.ErrClosed,
+		context.DeadlineExceeded, refused, noHost, io.EOF, io.ErrUnexpectedEOF, net.ErrClosed,
 		kerr.CoordinatorNotAvailable, kerr.NotCoordinator, kerr.CoordinatorLoadInProgress, kerr.RequestTimedOut,
 		kgo.ErrRecordTimeout, kgo.ErrRecordRetries, kgo.ErrMaxBuffered,
 	}
@@ -282,5 +357,81 @@ func TestContextEndStopsTheCommitRetry(t *testing.T) {
 	}
 	if events, _ := fc.snapshot(); events[len(events)-1] != "allow" {
 		t.Fatalf("events = %v, want rebalances allowed at the end", events)
+	}
+}
+
+func TestErrorsNoRetryCanFixStayFatal(t *testing.T) {
+	for _, fatal := range []error{
+		kerr.GroupAuthorizationFailed, kerr.TopicAuthorizationFailed, kerr.MessageTooLarge, kerr.OffsetMetadataTooLarge, kgo.ErrClientClosed,
+	} {
+		t.Run(fatal.Error(), func(t *testing.T) {
+			fc := newFakeClient(fetchOf("orders", span{partition: 0, from: 0, count: 1}))
+			fc.commitErrs = []error{fatal}
+			c, _ := newConsumer(fc, "g", func(context.Context, Record) error { return nil }, nopDLQ{}, fastOpts())
+			if err := c.Run(context.Background()); !errors.Is(err, fatal) {
+				t.Errorf("Run = %v, want the commit error", err)
+			}
+			if err := c.Check(context.Background()); !errors.Is(err, fatal) {
+				t.Errorf("Check = %v, want the commit error", err)
+			}
+
+			fd := newFakeClient(fetchOf("orders", span{partition: 0, from: 0, count: 1}))
+			d, _ := newConsumer(fd, "g", func(context.Context, Record) error { return Permanent(errors.New("poison")) }, &recordingDLQ{err: fatal}, fastOpts())
+			if err := d.Run(context.Background()); !errors.Is(err, fatal) {
+				t.Errorf("Run = %v, want the dead-letter error", err)
+			}
+		})
+	}
+}
+
+func TestCheckReportsBrokerState(t *testing.T) {
+	ctx := context.Background()
+	fetchError := func(err error) kgo.Fetches {
+		return kgo.Fetches{{Topics: []kgo.FetchTopic{{Topic: "orders", Partitions: []kgo.FetchPartition{{Partition: 0, Err: err}}}}}}
+	}
+	fc, clk := newFakeClient(), newFakeClock()
+	c, _ := newConsumer(fc, "g", func(context.Context, Record) error { return nil }, nopDLQ{}, fastOpts())
+	c.clock = clk.clock()
+	if err := c.Check(ctx); err != nil {
+		t.Fatalf("Check = %v, want nil", err)
+	}
+
+	fc.pingErr = errors.New("no broker")
+	if err := c.Check(ctx); !errors.Is(err, fc.pingErr) {
+		t.Fatalf("Check = %v, want the ping error", err)
+	}
+	fc.pingErr = nil
+
+	c.state.fetched(fetchError(kerr.TopicAuthorizationFailed), clk.now())
+	if err := c.Check(ctx); !errors.Is(err, kerr.TopicAuthorizationFailed) {
+		t.Fatalf("Check = %v, want the fetch error", err)
+	}
+	clk.sleep(ctx, fetchErrorWindow)
+	if err := c.Check(ctx); err != nil {
+		t.Fatalf("Check = %v after the fetch error window, want nil", err)
+	}
+	c.state.fetched(fetchError(kerr.IllegalGeneration), clk.now())
+	if err := c.Check(ctx); err != nil {
+		t.Fatalf("Check = %v, want nil: a rebalance is not an outage", err)
+	}
+}
+
+func TestCheckFailsWhileACommitIsRetried(t *testing.T) {
+	fc := newFakeClient(fetchOf("orders", span{partition: 0, from: 0, count: 1}))
+	fc.commitErrs = []error{context.DeadlineExceeded}
+	c, _ := newConsumer(fc, "g", func(context.Context, Record) error { return nil }, nopDLQ{}, fastOpts())
+	var during error
+	c.clock.sleep = func(ctx context.Context, _ time.Duration) bool {
+		during = c.Check(ctx)
+		return true
+	}
+	if err := runUntil(t, c.Run, func() { fc.waitForPolls(t, 2) }); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if !errors.Is(during, context.DeadlineExceeded) {
+		t.Errorf("Check during the retry = %v, want the commit error", during)
+	}
+	if err := c.Check(context.Background()); err != nil {
+		t.Errorf("Check after the commit = %v, want nil", err)
 	}
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `consume.Consumer` and `consume.BatchConsumer` survive a broker outage. An offset commit or a dead-letter write that fails with a transient broker error (broker unreachable, timeout, coordinator loading or moved, any retriable Kafka error) is retried with backoff (`BaseBackoff` doubling to `MaxBackoff`) until it succeeds or the context ends. Before, the first one ended `Run`, and `lifecycle.Run` then stopped the whole service.
+- New `Consumer.Check` and `BatchConsumer.Check`, with the shape of `healthx.Check`: an error while a commit or dead-letter write is failing, for 30 s after a fetch error, and when no broker answers a ping.
+
+Upgrade notes:
+
+- `Run` still returns errors that no retry can fix, such as a failed authorization, a dead-letter record over the broker's size limit or a closed client. A missing dead-letter topic is a retriable Kafka error, so it now blocks the partition with a warning per attempt instead of ending the service.
+- While a write is retried nothing is polled and rebalances wait. A member replaced by the group during the outage drops its commit and the records are redelivered. A dead-letter write that timed out may be written twice. Both are at-least-once delivery, as before.
+- Do not register `Check` as overall readiness in a service that also answers requests: a Kafka outage would take it out of rotation.
+
 ## v1.2.0
 
 - `grpcx.Rule` has optional `Reason` and `Domain`. A matching rule that sets them attaches a `google.rpc.ErrorInfo` detail, so a client can tell causes with the same code apart without reading the message, and logs the wrapped error once at Info (`error rule matched`) with the method, code and reason.
