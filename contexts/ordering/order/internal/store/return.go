@@ -355,7 +355,8 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 
 	refunding := from == ReturnStatusApproved && to == ReturnStatusRefunded
 	var goods int64
-	if to == ReturnStatusRefunded || to == ReturnStatusSettledOutside {
+	ending := to == ReturnStatusRefunded || to == ReturnStatusSettledOutside
+	if ending {
 		var paidOnline, found bool
 		if goods, paidOnline, found, err = lockReturnOrder(ctx, tx, id); err != nil {
 			return OrderReturn{}, err
@@ -397,13 +398,18 @@ func (r *PostgresReturnRepository) TransitionReturn(ctx context.Context, id stri
 			return OrderReturn{}, err
 		}
 	}
-	if refunding && r.listingSalesOutbox != nil {
+	if ending && r.listingSalesOutbox != nil {
 		var refunded int64
-		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status = $2`,
-			ret.OrderID, int32(ReturnStatusRefunded)).Scan(&refunded); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(SUM(refund_amount), 0) FROM order_returns WHERE order_id = $1 AND status = ANY($2)`,
+			ret.OrderID, []int32{int32(ReturnStatusRefunded), int32(ReturnStatusSettledOutside)}).Scan(&refunded); err != nil {
 			return OrderReturn{}, fmt.Errorf("sum refunds of order %q: %w", ret.OrderID, err)
 		}
 		if refunded >= goods {
+			if to == ReturnStatusSettledOutside {
+				if err := excludeUncountedSales(ctx, tx, ret.OrderID); err != nil {
+					return OrderReturn{}, err
+				}
+			}
 			if err := reverseOrderSales(ctx, tx, r.outbox, r.listingSalesOutbox, ret.OrderID); err != nil {
 				return OrderReturn{}, err
 			}
