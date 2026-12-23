@@ -166,6 +166,10 @@ func Checker(c Pinger) func(ctx context.Context) error {
 // With an empty group it builds a group-less client instead: it reads every
 // partition of topics from the start, and nothing is committed, so no consumer
 // group appears on the broker.
+//
+// The client is not tied to a caller's context: it lives until Closer ends it.
+//
+//nolint:contextcheck // see above
 func NewConsumerClient(c config.Kafka, group string, topics []string, opts ...kgo.Opt) (*kgo.Client, error) {
 	ctx, stop := context.WithCancel(context.Background())
 	base := []kgo.Opt{
