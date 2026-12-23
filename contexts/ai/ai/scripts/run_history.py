@@ -84,8 +84,6 @@ async def record_eval_run(suite: str, features: dict[str, dict]) -> None:
                 if last not in _RETRYABLE:
                     break
     if last in _RETRYABLE:
-        _warn(
-            f"eval unreachable at {addr} ({last.name}), run history not recorded"
-        )
+        _warn(f"eval unreachable at {addr} ({last.name}), run history not recorded")
     else:
         _warn(f"eval rejected run history ({last.name if last else 'unknown'})")
