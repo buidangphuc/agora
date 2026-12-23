@@ -8,7 +8,6 @@ from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, local_services, of_
 WORKSPACE = ROOT.parents[1]
 REG = "localhost:5001"
 RAW_APPS = ("recsys", "featurestore", "analytics", "search-indexer", "modelserve")
-KNOWN_UNPUSHED = {"agora-forecast"}
 COMPOSE_FILES = ("infra/compose/services.yaml", "compose.yaml", "infra/compose/infra.yaml")
 
 
@@ -103,7 +102,7 @@ class PushList(unittest.TestCase):
         for path in (ROOT / "platform").rglob("*.yaml"):
             pulled |= set(re.findall(rf"{REG}/([a-z0-9-]+)", path.read_text()))
         pulled |= {f"agora-{svc}" for svc in local_services()}
-        self.assertLessEqual(pulled - {key for key, _ in push}, KNOWN_UNPUSHED)
+        self.assertEqual(pulled - {key for key, _ in push}, set())
 
     def test_image_script_plans_exactly_the_list_of_the_values_file(self):
         script = str(WORKSPACE / "infra/cluster/images/images.sh")
