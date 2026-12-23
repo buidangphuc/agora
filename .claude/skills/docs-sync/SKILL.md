@@ -19,7 +19,7 @@ that holds the change, before the pre-commit-ci skill.
 
    | change in the diff | doc section to update |
    |---|---|
-   | `rpc` added/removed/renamed in a `.proto` | owner `<repo>/README.md` RPC table; `<repo>/proto/README.md` owned services; `platform-core/README.md` contract table; `team-gateway/README.md` if the gateway forwards or gates it (`internal/edge/server.go`, `policy.go`) |
+   | `rpc` added/removed/renamed in a `.proto` | owner `<repo>/README.md` RPC table; `platform-core/README.md` contract table; `team-gateway/README.md` if the gateway forwards or gates it (`internal/edge/server.go`, `policy.go`) |
    | `migrations/NNNN_*.up.sql` | owner README Data/Migrations table |
    | env var read in config (`config.go` env tags, `settings`/`config/*.py`) | owner README Config table **and** `<repo>/.env.example` (CI `check-env`) |
    | Kafka topic, event type produced/consumed, DLQ | owner README Events; `platform-core/docs/DATA_ARCHITECTURE.md` topic catalog |

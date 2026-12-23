@@ -36,7 +36,7 @@ else the script's own tree's `platform-e2e/.venv`, else the main checkout's.
 4. Encoded non-defects (do not escalate them): packet edits made by `chore(plans): widen` commits or undone by a
    later `chore(<task>): revert plan edit`; paths that came in by merging the integration branch;
    biome errors at or below the base count.
-5. `red-first` `green_at_base` on a verification-only task (proto copies, codegen checks, wire gates) →
+5. `red-first` `green_at_base` on a verification-only task (codegen checks, wire gates) →
    empty commit with `Red-First-Exempt: <exact path> -- verification-only: delivered by <task>`; `verdict=error`
    with buf warnings → tooling, reproduce by hand (worktree README gen.sh) instead of sending code back.
 6. e2e against the local stack needs the stack env (KAFKA_BROKERS=localhost:19092, container names): run it as

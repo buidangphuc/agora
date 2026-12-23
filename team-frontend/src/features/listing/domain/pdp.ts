@@ -123,28 +123,6 @@ export function shouldWriteVariantToUrl(
   return resolved.price !== listing.price || resolved.stock !== listing.stock;
 }
 
-export interface Page<T> {
-  items: T[];
-  /** Current page, clamped to 1..pages. */
-  page: number;
-  pages: number;
-  total: number;
-}
-
-/** Slice `items` into 1-based pages of `size`. */
-export function paginate<T>(items: T[], page: number, size: number): Page<T> {
-  const safeSize = Math.max(1, Math.floor(size));
-  const pages = Math.max(1, Math.ceil(items.length / safeSize));
-  const current = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-  const start = (current - 1) * safeSize;
-  return {
-    items: items.slice(start, start + safeSize),
-    page: current,
-    pages,
-    total: items.length,
-  };
-}
-
 /**
  * Build a PDP URL from the current state plus overrides. Defaults (rating 0,
  * rpage 1, no variant) are omitted; `hash` is appended as `#hash`.

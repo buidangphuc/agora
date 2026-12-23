@@ -1,28 +1,23 @@
-export const SESSION_COOKIE = "session";
-export const REFRESH_COOKIE = "agora_refresh";
+import {
+  type HeaderReader,
+  cookieOptions,
+  defineSession,
+  isSecureRequest as platformIsSecureRequest,
+} from "@fe-platform/session";
 
-const ACCESS_MAX_AGE_S = 3600;
-const REFRESH_MAX_AGE_S = 2592000;
+export const buyerSession = defineSession("buyer");
 
-function cookieOptions(maxAge: number, secure: boolean) {
-  return {
-    httpOnly: true,
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge,
-    secure,
-  };
+export const SESSION_COOKIE = buyerSession.cookies.access;
+export const REFRESH_COOKIE = buyerSession.cookies.refresh;
+
+export function isSecureRequest(headers: HeaderReader): boolean {
+  return platformIsSecureRequest(headers);
 }
 
 export function accessCookieOptions(secure: boolean) {
-  return cookieOptions(ACCESS_MAX_AGE_S, secure);
+  return cookieOptions(buyerSession, "access", secure);
 }
 
 export function refreshCookieOptions(secure: boolean) {
-  return cookieOptions(REFRESH_MAX_AGE_S, secure);
-}
-
-export function isSecureRequest(headers: Headers): boolean {
-  if (process.env.COOKIE_SECURE?.trim().toLowerCase() === "true") return true;
-  return headers.get("x-forwarded-proto") === "https";
+  return cookieOptions(buyerSession, "refresh", secure);
 }

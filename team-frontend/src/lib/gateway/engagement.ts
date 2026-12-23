@@ -19,11 +19,6 @@ function gateway() {
   return makeClients(getToken());
 }
 
-export interface ListingStats {
-  viewCount: number;
-  favoriteCount: number;
-}
-
 export interface ViewCollection {
   id: string;
   name: string;
@@ -94,18 +89,6 @@ export async function getRecentlyViewed(limit = 12): Promise<string[]> {
   }
 }
 
-export async function getStats(listingId: string): Promise<ListingStats> {
-  try {
-    const res = await gateway().engagement.getListingStats({ listingId });
-    return {
-      viewCount: Number(res.viewCount),
-      favoriteCount: Number(res.favoriteCount),
-    };
-  } catch {
-    return { viewCount: 0, favoriteCount: 0 };
-  }
-}
-
 // ── Wishlist collections (named lists on top of favorites) ──────────────────
 
 export async function createCollection(name: string): Promise<ViewCollection> {
@@ -130,13 +113,6 @@ export async function addToCollection(
   listingId: string,
 ): Promise<void> {
   await gateway().engagement.addToCollection({ collectionId, listingId });
-}
-
-export async function removeFromCollection(
-  collectionId: string,
-  listingId: string,
-): Promise<void> {
-  await gateway().engagement.removeFromCollection({ collectionId, listingId });
 }
 
 export async function listCollectionItems(
@@ -280,17 +256,6 @@ export async function listFollowedSellers(): Promise<FollowedSeller[]> {
       sellerId,
       displayName: names.get(sellerId) ?? "",
     }));
-  } catch {
-    return [];
-  }
-}
-
-export async function listFollowedListings(): Promise<string[]> {
-  try {
-    const res = await gateway().engagement.listFollowedListings({
-      page: { cursor: "", pageSize: 48 },
-    });
-    return res.listingIds;
   } catch {
     return [];
   }

@@ -1,10 +1,6 @@
 import type { ViewDispute } from "@/lib/gateway/disputes";
 import { describe, expect, it } from "vitest";
-import {
-  allowedDisputeActions,
-  isOpenDispute,
-  needsRuling,
-} from "./allowedActions";
+import { allowedDisputeActions, needsRuling } from "./allowedActions";
 
 function dispute(over: Partial<ViewDispute> = {}): ViewDispute {
   return {
@@ -69,14 +65,5 @@ describe("needsRuling (Scenario: Dispute without a return takes no ruling)", () 
     expect(
       needsRuling(dispute({ status: "INVESTIGATING", returnId: "" })),
     ).toBe(false);
-  });
-});
-
-describe("isOpenDispute (Scenario: Actions offered per status)", () => {
-  it("is true for OPEN and INVESTIGATING, false once closed", () => {
-    expect(isOpenDispute(dispute({ status: "OPEN" }))).toBe(true);
-    expect(isOpenDispute(dispute({ status: "INVESTIGATING" }))).toBe(true);
-    expect(isOpenDispute(dispute({ status: "RESOLVED" }))).toBe(false);
-    expect(isOpenDispute(dispute({ status: "REJECTED" }))).toBe(false);
   });
 });

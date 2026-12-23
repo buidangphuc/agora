@@ -1,15 +1,15 @@
-"""Generate gRPC Python stubs from the vendored platform-core proto contract.
+"""Generate gRPC Python stubs from the platform-core proto contract.
 
-The proto module under ``proto/`` is a pinned copy of platform-core's contract
-(ADR-0001: vendor + generate locally; platform-core never writes here). Generated
-code lands under ``app/transport/grpc/_pb/`` and is git-ignored: run this (or
-``make proto``) after checkout; the Dockerfile does it in its ``protogen`` stage.
+The contract has one source, ``platform-core/packages/proto`` (ADR-0021), read in
+place; ``PACKAGES`` lists the packages this service uses. Generated code lands under
+``app/transport/grpc/_pb/`` and is git-ignored: run this (or ``make proto``) after
+checkout; the Dockerfile does it in its ``protogen`` stage.
 
 The proto root package is ``platform.*`` (kept by decision), which collides with
 Python's stdlib ``platform`` module. We avoid the shadow WITHOUT protoletariat by
-rewriting the generated absolute imports (``from platform.x.v1 ...``) to the
-vendored package root (``from app.transport.grpc._pb.platform.x.v1 ...``), so the
-stubs live under a private subpackage and ``import platform`` (stdlib) is intact.
+rewriting the generated absolute imports (``from platform.x.v1 ...``) to a private
+package root (``from app.transport.grpc._pb.platform.x.v1 ...``), so the stubs live
+under a private subpackage and ``import platform`` (stdlib) is intact.
 
 Run: ``uv run python -m scripts.gen_proto`` (or ``make proto``).
 """
@@ -21,13 +21,29 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PROTO_DIR = REPO / "proto"
+PROTO_DIR = REPO.parent / "platform-core" / "packages" / "proto"
+PACKAGES = (
+    "ai",
+    "chat",
+    "common",
+    "eval",
+    "events",
+    "listing",
+    "recommendation",
+    "search",
+)
 OUT_DIR = REPO / "app" / "transport" / "grpc" / "_pb"
 OUT_PKG = "app.transport.grpc._pb"
 
 
+def collect_protos() -> list[Path]:
+    return sorted(
+        p for name in PACKAGES for p in (PROTO_DIR / "platform" / name).rglob("*.proto")
+    )
+
+
 def main() -> int:
-    protos = sorted(PROTO_DIR.rglob("*.proto"))
+    protos = collect_protos()
     if not protos:
         print(f"no .proto under {PROTO_DIR}", file=sys.stderr)
         return 1
@@ -54,7 +70,7 @@ def main() -> int:
 
 
 def _rewrite_imports() -> None:
-    """Root absolute proto imports at the vendored package (no stdlib shadow)."""
+    """Root absolute proto imports at the private package (no stdlib shadow)."""
     for path in list(OUT_DIR.rglob("*.py")) + list(OUT_DIR.rglob("*.pyi")):
         text = path.read_text()
         fixed = text.replace("\nfrom platform.", f"\nfrom {OUT_PKG}.platform.")

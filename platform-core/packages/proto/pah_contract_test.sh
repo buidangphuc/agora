@@ -8,9 +8,6 @@
 #   "Hardening contract: Catalogue has 18 actions"
 #   "Hardening contract: Audit wire format is unchanged (guard)"      (Red-First-Exempt)
 #   "Hardening contract: Catalogue count mismatch is rejected"
-#   "Hardening contract: Copies match the source"
-#   "Hardening contract: Drifted or missing copy is rejected"
-#   "Hardening contract: Consumer proto modules lint and build"
 #   "Hardening contract: Generated ReviewHidden type exists in consumers"
 # Usage: [REPO_ROOT=...] [BASE_REF=<commit>] [PY=python3] PATH=$HOME/go/bin:$PATH bash pah_contract_test.sh
 set -u
@@ -21,8 +18,6 @@ PROTO_REL="platform-core/packages/proto"
 SRC="$ROOT/$PROTO_REL"
 EV="platform/engagement/v1/events.proto"
 AU="platform/audit/v1/audit.proto"
-EV_REPOS="team-engagement team-analytics team-order"
-AU_REPOS="team-analytics team-audit team-domain team-engagement team-frontend team-gateway team-identity team-order team-payment team-promotion team-verification"
 GEN_REPOS="team-engagement team-analytics"
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -67,20 +62,6 @@ if len(set(acts))!=len(acts) or len(acts)!=hdr:
     print("mismatch: header (%d) but %d listed (%d distinct)"%(hdr,len(acts),len(set(acts)))); sys.exit(1)
 if "voucher.admin_create" not in acts: print("mismatch: voucher.admin_create missing"); sys.exit(1)
 PY
-}
-
-# check_copies <root>: FAIL line with the copy path per drifted/missing copy; non-zero on any
-check_copies() {
-  local root="$1" rc=0 r
-  for r in $EV_REPOS; do
-    cmp -s "$root/$PROTO_REL/$EV" "$root/$r/proto/$EV" || { echo "FAIL copies-match: $r/proto/$EV"; rc=1; }
-    grep -q 'message ReviewHidden' "$root/$r/proto/$EV" 2>/dev/null || { echo "FAIL content: $r/proto/$EV lacks ReviewHidden"; rc=1; }
-  done
-  for r in $AU_REPOS; do
-    cmp -s "$root/$PROTO_REL/$AU" "$root/$r/proto/$AU" || { echo "FAIL copies-match: $r/proto/$AU"; rc=1; }
-    grep -q 'Action catalogue (18)' "$root/$r/proto/$AU" 2>/dev/null || { echo "FAIL content: $r/proto/$AU lacks catalogue (18)"; rc=1; }
-  done
-  return $rc
 }
 
 git_common="$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null)"
@@ -162,36 +143,6 @@ P
 if out="$(check_catalogue "$tmp/aud17.proto")"; then bad "catalogue (18) over 17 actions accepted"
 elif echo "$out" | grep -qi mismatch; then ok "catalogue count mismatch rejected"
 else bad "catalogue mismatch rejected without naming it: $out"; fi
-
-# --- Scenario: Copies match the source ----------------------------------
-if out="$(check_copies "$ROOT")"; then ok "copies match (14)"; else echo "$out"; bad "copies match"; fi
-
-# --- Scenario: Drifted or missing copy is rejected ----------------------
-mk() {
-  rm -rf "$tmp/t"; mkdir -p "$tmp/t/$PROTO_REL/platform/engagement/v1" "$tmp/t/$PROTO_REL/platform/audit/v1"
-  printf 'message ReviewHidden\n' > "$tmp/t/$PROTO_REL/$EV"; printf 'Action catalogue (18)\n' > "$tmp/t/$PROTO_REL/$AU"
-  local r
-  for r in $EV_REPOS; do mkdir -p "$tmp/t/$r/proto/platform/engagement/v1"; cp "$tmp/t/$PROTO_REL/$EV" "$tmp/t/$r/proto/$EV"; done
-  for r in $AU_REPOS; do mkdir -p "$tmp/t/$r/proto/platform/audit/v1"; cp "$tmp/t/$PROTO_REL/$AU" "$tmp/t/$r/proto/$AU"; done
-}
-mk
-check_copies "$tmp/t" >/dev/null && ok "faithful tree accepted" || bad "faithful synthetic tree rejected"
-mk; printf 'x' >> "$tmp/t/team-order/proto/$EV"
-if out="$(check_copies "$tmp/t")"; then bad "one-byte drift accepted"
-elif echo "$out" | grep -q "team-order/proto/$EV"; then ok "one-byte drift rejected, path named"
-else bad "drift rejected without path: $out"; fi
-mk; rm "$tmp/t/team-gateway/proto/$AU"
-if out="$(check_copies "$tmp/t")"; then bad "missing copy accepted"
-elif echo "$out" | grep -q "team-gateway/proto/$AU"; then ok "missing copy rejected, path named"
-else bad "missing copy rejected without path: $out"; fi
-
-# --- Scenario: Consumer proto modules lint and build --------------------
-for r in $GEN_REPOS; do
-  d="$ROOT/$r/proto"
-  if (cd "$d" && buf lint >"$tmp/l.out" 2>&1 && buf build >>"$tmp/l.out" 2>&1) \
-     && msg_fields "$d" "$EV" ReviewHidden >/dev/null; then ok "consumer module $r lints, builds, has ReviewHidden"
-  else bad "consumer module $r: $(head -3 "$tmp/l.out" | tr '\n' ' ') (or ReviewHidden missing)"; fi
-done
 
 # --- Scenario: Generated ReviewHidden type exists in consumers ----------
 # Uses local plugins when present (BSR rate limits), the repo template otherwise.

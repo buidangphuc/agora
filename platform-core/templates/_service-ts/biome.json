@@ -12,6 +12,6 @@
     "lineWidth": 90
   },
   "files": {
-    "ignore": ["generated/**", "dist/**", "node_modules/**", "proto-vendor/**"]
+    "ignore": ["generated/**", "dist/**", "node_modules/**"]
   }
 }

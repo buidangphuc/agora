@@ -8,7 +8,7 @@ Layout: `cmd/server` (loads `internal/config`, calls `internal/app`) -> `interna
 
 ## Contract
 
-Served: `platform.sharing.v1.SharingService` (`proto/platform/sharing/v1/sharing.proto`) on `:50065`, plus the standard gRPC health service (overall status for readiness, `liveness` for the livenessProbe) and gRPC reflection only when `GRPC_REFLECTION_ENABLED=true` in a local or test `ENV`. The only caller is `team-gateway` (`UPSTREAM_SHARING_ADDR`, default `team-sharing-svc:50065`), which exposes it over Connect and forwards the principal as `x-principal-{id,type,scopes}` metadata.
+Served: `platform.sharing.v1.SharingService` (`platform-core/packages/proto/platform/sharing/v1/sharing.proto`) on `:50065`, plus the standard gRPC health service (overall status for readiness, `liveness` for the livenessProbe) and gRPC reflection only when `GRPC_REFLECTION_ENABLED=true` in a local or test `ENV`. The only caller is `team-gateway` (`UPSTREAM_SHARING_ADDR`, default `team-sharing-svc:50065`), which exposes it over Connect and forwards the principal as `x-principal-{id,type,scopes}` metadata.
 
 | RPC | Authorization | Behaviour |
 |---|---|---|
@@ -89,7 +89,8 @@ Targets come from `../platform-core/make/go-service.mk` (lint config from the go
 
 ## Gotchas
 
-- `proto/` is vendored from `platform-core/packages/proto` (ADR-0001) and is currently byte-identical to it. Never edit it here: change platform-core first, then re-sync.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml`.
 - `generated/` is gitignored (root `.gitignore` `**/generated/`) and must be regenerated with `make proto` after a fresh checkout or proto re-sync, or the build fails.
 - Open Graph data is not supplied by callers. The service synthesizes a Vietnamese placeholder title/description and a `https://cdn.batdongsan.com.vn/og/<type>/<id>.png` image URL (`internal/sharelink/sharelink.go`, `defaultOgMeta`).
 - The `utm` map is stored verbatim and returned on resolve; the service does not append it to any URL.

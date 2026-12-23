@@ -2,7 +2,7 @@
 
 ### Requirement: Middleware silently refreshes an unusable access token
 
-An access token is usable per `isUsableToken()` in `lib/gateway/token-expiry.ts`: `exp` minus a 5 s skew is in the
+An access token is usable per `isUsableToken()` of `@fe-platform/session`: `exp` minus a 5 s skew is in the
 future, decoded without signature verification. When the `session` cookie is missing or not usable AND `agora_refresh`
 is present, the middleware (Node runtime, connect-node client) SHALL call `AuthService.RefreshSession` once.
 

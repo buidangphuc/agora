@@ -12,7 +12,6 @@ import {
   cancelOrderAction,
   checkoutAction,
   confirmReceiptAction,
-  createPaymentAction,
   processMockPaymentAction,
   reorderAction,
 } from "./actions";
@@ -351,15 +350,6 @@ describe("reorderAction", () => {
 });
 
 describe("payment actions", () => {
-  it("createPaymentAction returns the payment url", async () => {
-    vi.mocked(createPayment).mockResolvedValue({
-      transaction: {} as never,
-      paymentUrl: "http://pay",
-    });
-    const res = await createPaymentAction("o1", PaymentMethod.MOCK_BANK);
-    expect(res).toEqual({ ok: true, data: { paymentUrl: "http://pay" } });
-  });
-
   it("processMockPaymentAction reflects the transaction success flag", async () => {
     vi.mocked(processMockPayment).mockResolvedValue({
       transaction: {} as never,

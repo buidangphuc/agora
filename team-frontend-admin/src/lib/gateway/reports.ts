@@ -10,7 +10,6 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import {
   type Report,
   ReportStatus,
-  ReportTargetType,
 } from "@/generated/platform/engagement/v1/engagement_pb.js";
 
 import { makeClients } from "./client.js";
@@ -38,10 +37,6 @@ export interface ReportView {
   createdAt: string;
   resolutionNote: string;
 }
-
-export type CreateReportResult =
-  | { status: "ok"; report: ReportView }
-  | { status: ErrStatus };
 export type ListReportsResult =
   | { status: "ok"; items: ReportView[]; nextCursor: string }
   | { status: ErrStatus };
@@ -93,29 +88,6 @@ function toErr(err: unknown): { status: ErrStatus } {
     }
   }
   return { status: "unavailable" };
-}
-
-export async function createReport(
-  listingId: string,
-  reasonCode: string,
-  note: string,
-): Promise<CreateReportResult> {
-  try {
-    const { engagement } = makeClients(getToken());
-    const res = await engagement.createReport(
-      {
-        targetType: ReportTargetType.LISTING,
-        targetId: listingId,
-        reasonCode,
-        note,
-      },
-      { timeoutMs: TIMEOUT_MS },
-    );
-    if (!res.report) return { status: "unavailable" };
-    return { status: "ok", report: toView(res.report) };
-  } catch (err) {
-    return toErr(err);
-  }
 }
 
 export async function listReports(

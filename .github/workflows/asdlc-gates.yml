@@ -255,7 +255,7 @@ jobs:
           echo "- go gremlins: see log; threshold ${THRESHOLD}%" >> "$GITHUB_STEP_SUMMARY"
           grep -E "efficacy" mut-go.txt >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/setup-node@v4
-        with: { node-version: "20" }
+        with: { node-version: "22" }
       - name: TypeScript (Stryker)
         run: |
           [ -s ts.txt ] || { echo "- ts: no changed team-frontend files" >> "$GITHUB_STEP_SUMMARY"; exit 0; }

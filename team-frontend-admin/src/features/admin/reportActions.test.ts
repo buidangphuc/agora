@@ -8,14 +8,12 @@ import { getPrincipal } from "@/lib/gateway/session";
 import { closeReportAction } from "./reportActions";
 
 vi.mock("@/lib/gateway/reports", () => ({
-  createReport: vi.fn(),
   listReports: vi.fn(),
   resolveReport: vi.fn(),
 }));
 vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
-  hasScope: vi.fn(),
 }));
 vi.mock("@/features/auth/guardPath", () => ({
   redirectGuestToLogin: vi.fn(() => {

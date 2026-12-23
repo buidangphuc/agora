@@ -86,20 +86,8 @@ func (s *OrderService) UpdateReturnStatus(ctx context.Context, id string, newSta
 		return store.OrderReturn{}, err
 	}
 
-	// Validate status transitions
-	switch existing.Status {
-	case store.ReturnStatusPending:
-		if newStatus != store.ReturnStatusApproved && newStatus != store.ReturnStatusRejected {
-			return store.OrderReturn{}, fmt.Errorf("%w: pending can only transition to approved or rejected", ErrInvalidReturnStatus)
-		}
-	case store.ReturnStatusApproved:
-		if newStatus != store.ReturnStatusRefunded && newStatus != store.ReturnStatusRejected {
-			return store.OrderReturn{}, fmt.Errorf("%w: approved can only transition to refunded or rejected", ErrInvalidReturnStatus)
-		}
-	case store.ReturnStatusRejected, store.ReturnStatusRefunded:
-		return store.OrderReturn{}, fmt.Errorf("%w: return is already in terminal state %v", ErrInvalidReturnStatus, existing.Status)
-	default:
-		return store.OrderReturn{}, fmt.Errorf("%w: unknown return status %v", ErrInvalidReturnStatus, existing.Status)
+	if err := CheckReturnTransition(existing.Status, newStatus, ActorSeller); err != nil {
+		return store.OrderReturn{}, err
 	}
 
 	// Only an order paid through team-payment can have its return refunded in the

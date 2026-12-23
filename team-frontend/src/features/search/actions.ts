@@ -6,7 +6,6 @@ import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type ViewSavedSearch,
   deleteSavedSearch,
-  listSavedSearches,
   saveSearch,
 } from "@/lib/gateway/search";
 
@@ -31,10 +30,6 @@ export async function saveSearchAction(
     const error = err instanceof Error ? err.message : "Lưu tìm kiếm thất bại.";
     return { ...fail(error), message: error };
   }
-}
-
-export async function listSavedSearchesAction(): Promise<ViewSavedSearch[]> {
-  return listSavedSearches();
 }
 
 export async function deleteSavedSearchAction(

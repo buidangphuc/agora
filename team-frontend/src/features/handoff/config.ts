@@ -1,10 +1,6 @@
-import { defineSession } from "@fe-platform/session";
-
 import { sellerAppUrl } from "@/domain/apps";
 
 const DEFAULT_BUYER_APP_URL = "http://localhost:3000";
-
-export const buyerHandoffSession = defineSession("buyer");
 
 export function buyerOrigin(): string {
   return (

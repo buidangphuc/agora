@@ -6,7 +6,7 @@ Go 1.26 (`go.mod`; the Dockerfile builds with `golang:1.26`), module `github.com
 
 ## Contract
 
-Served from `proto/platform/order/v1/order.proto` (vendored; see Gotchas). The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`internal/rpc`). `RequirePrincipal` rejects missing, `anonymous` and ANONYMOUS-type principals. "Owner or admin" below means `isAdminOrUser` (`internal/rpc/order.go`): the principal id equals the named user, or its scopes include `order.admin` (the bare `admin` scope does not open orders). This service does not check `order.read` / `order.write` scopes.
+Served from `platform-core/packages/proto/platform/order/v1/order.proto`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`internal/rpc`). `RequirePrincipal` rejects missing, `anonymous` and ANONYMOUS-type principals. "Owner or admin" below means `isAdminOrUser` (`internal/rpc/order.go`): the principal id equals the named user, or its scopes include `order.admin` (the bare `admin` scope does not open orders). This service does not check `order.read` / `order.write` scopes.
 
 ### CartService (`internal/rpc/cart.go`)
 
@@ -73,6 +73,8 @@ A checkout places **every order or none** (design D6 of `port-order-inventory-co
 7. The cart is cleared after C (best effort).
 8. Payment is **not** a synchronous step. The order moves PENDING -> PAID when `PaymentSettled` arrives (see Events).
 
+The code runs this as the ordered `checkoutSteps` list (`reserve_groups`, `resolve_vouchers`, `quote`, `record_flash_holds`, `commit_flash`, `commit_stock`, `record_voucher_holds`, `bind_vouchers`, `place_orders`). A failed checkout logs `checkout step failed` with `saga_id` and `step`. `internal/order/testdata/checkout_sequence.golden` pins the call order, clean and with a failure at each call; after an intended change, rewrite it with `UPDATE_GOLDEN=1 go test ./internal/order -run TestCheckoutCallSequence` and review its diff.
+
 **Bundle pricing** (`internal/order/bundle.go`, migration 0025). A bundle adds one cart line per listing at the listing price; the discount `(sum of listing prices - bundle_price) x quantity` is split pro rata to price, each share floored and the remainder on the last line, so the line discounts sum exactly to the bundle discount. Line, cart (`bundle_discount_total`), preview and order subtotals are `unit_price x quantity - bundle_discount`. Adding the same bundle again raises every line; a bundle line never merges with a plain line of the same listing. Dropping a tag (quantity change, removal, or at checkout) clears `bundle_id` and `bundle_discount` on all the bundle's lines and merges each into an existing plain line of the same listing. Before pricing a checkout or a checkout preview, a bundle whose lines are not all selected with one common quantity, or whose bundle, listings, prices or allocation changed, is untagged and the checkout is refused with `price changed` like a flash re-price. Order items keep `bundle_id` and `bundle_discount`.
 
 **Flash pricing** (`internal/order/flashprice.go`). Before the saga is created, each selected line's advertised price is re-derived (domain `GetListing` regular price, one `GetActiveFlashSale` per listing, same rule as AddToCart). Any line whose cart price differs is re-priced in the cart and the checkout is refused with `FailedPrecondition` "price changed" (nothing held; retry charges the new price). If the flash lookup fails: a cart price above regular is re-priced (`price changed`), equal to regular proceeds, below regular -> `Unavailable`. A listing with no known regular price (0) is not compared. In Phase A each flash line then gets one `ReserveFlashSaleStock` (hold id `<order_id>:<listing_id>:<variant_id>`, expected price = the charged price) after the stock reservation and before the vouchers (which are priced on the flash subtotal); a refused hold re-prices that line and fails with `price changed`, a transport error with `Unavailable`, and everything is released. Phase B records the hold ids on `order_sagas.flash_holds` (migration 0029) and then commits the holds **before** the domain commit; a failure compensates and releases them. Each id is removed only after its release succeeded, and the saga stays PENDING while one is left, so the reservation sweep retries it. The claim to CANCELLED sets `orders.flash_release_owed` (migration 0030) in the same write; `CancelOrder` then releases every item's flash hold and clears the mark once all succeeded. A failure never fails the cancel: the reservation sweep repeats the releases of orders that still carry the mark.
@@ -99,6 +101,16 @@ A checkout places **every order or none** (design D6 of `port-order-inventory-co
 | Pending, Paid | Cancelled | buyer (`CancelOrder`), admin (`ForceFailSaga`) |
 
 An admin acts as the seller on `UpdateOrderStatus`. A target the caller may never request -> `PermissionDenied`; a permitted target from the wrong status -> `FailedPrecondition`. `CancelOrder` claims Cancelled first; only the winner releases the order's own reservations (by id), its voucher hold and its flash holds. `CreateShipment` claims Shipped inside the same transaction as the shipment, so a lost claim creates no shipment. The `orders_status_check` constraint rejects any status outside 1..5.
+
+**Return status changes** follow the `returnTransitions` table in the same file (`CheckReturnTransition`), written with a compare-and-set from the status that was read:
+
+| From | To | Who |
+|---|---|---|
+| Pending | Approved | seller or admin, system (answer window passed), dispute resolved for the buyer |
+| Pending | Rejected | seller or admin |
+| Approved | Refunded | seller or admin, or dispute; in every case only when the order was paid online (`paid_at` set) |
+| Approved | Rejected | seller or admin |
+| Rejected | Approved | dispute only (`ReapproveReturn`) |
 
 **Sweep.** Only with Postgres, every `RESERVATION_SWEEP_INTERVAL` (default 1m): releases reservations older than `RESERVATION_TTL` (default 15m) that no order owns (PENDING, RESERVED or parked RELEASE_FAILED; a PENDING row is the leftover of a failed local RESERVED write after `ReserveStock` succeeded, and release is idempotent on an unknown id in team-domain; saga compensation releases PENDING rows too), releases stock and flash holds still owed by Cancelled orders (a crash between a cancel's claim and its release, or a failed release), and compensates checkout attempts still PENDING a full TTL after they started, their recorded voucher and flash holds included (freeing their key once nothing is owed). Both values are logged at sweeper start (`reservation sweeper starting`).
 
@@ -264,7 +276,8 @@ The shared targets come from `platform-core/make/go-service.mk`; lint uses the S
 ## Gotchas
 
 - `generated/` is gitignored (root `.gitignore`) and must be produced with `buf generate`. The Dockerfile builds from the team-order directory, so the build fails if `generated/` is absent. Never hand-edit it.
-- `proto/` is vendored from `platform-core/packages/proto`. Never edit it here; change the contract in platform-core. `proto/buf.gen.yaml` is platform-core's file; use the root `buf.gen.yaml`, which rewrites `go_package` to this module.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - `coverage.out` and `coverage.summary` in the directory are stray test artifacts, not part of the build.
 
 ## Known gaps

@@ -14,4 +14,14 @@ plugins:
     out: generated
     opt: paths=source_relative
 inputs:
-  - directory: proto
+  - directory: ../platform-core/packages/proto
+    paths:
+      - ../platform-core/packages/proto/platform/audit/v1
+      - ../platform-core/packages/proto/platform/common/v1
+      - ../platform-core/packages/proto/platform/engagement/v1
+      - ../platform-core/packages/proto/platform/events/v1
+      - ../platform-core/packages/proto/platform/identity/v1
+      - ../platform-core/packages/proto/platform/listing/v1
+      - ../platform-core/packages/proto/platform/order/v1
+      - ../platform-core/packages/proto/platform/payment/v1
+      - ../platform-core/packages/proto/platform/promotion/v1

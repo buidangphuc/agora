@@ -226,7 +226,7 @@ grpcurl -plaintext -d '{"username":"seller_dan","password":"SecurePassword123","
 
 | Command | What it does |
 |---|---|
-| `make proto` | `buf generate` from the vendored `proto/` into `generated/` (needs `buf`; the plugins are remote on buf.build) |
+| `make proto` | `buf generate` from `platform-core/packages/proto` into `generated/` (needs `buf`; the plugins are remote on buf.build) |
 | `make check` | The merge gate: `check-env`, format, lint (shared `.golangci.yml`), `go vet ./...`, `go test ./...` |
 | `make check-env` | `TestEnvExampleInSync` only |
 | `make test` | `go test ./...` |
@@ -246,7 +246,8 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
 ## Gotchas
 
 - `generated/` is gitignored; run `make proto` before building or testing.
-- `proto/` is vendored from platform-core. Never edit it here.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - The Dockerfile sets `GRPC_PORT=50053` and `EXPOSE`s only `50053`, not the JWKS port. Compose does
   not depend on `EXPOSE`.
 - `RevokeSession` only records and relays an event. Enforcement happens at the gateway, which must

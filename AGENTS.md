@@ -118,9 +118,10 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
   a rebuildable read-model (replay the topic to rebuild; it holds nothing the
   events don't carry). Search is hybrid by default:
   lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; see `team-search/README.md`.
-- **Proto distribution (ADR-0001).** Each consumer repo **vendors** `proto/` and
-  runs `buf generate` **in its own tree**. Generated code is gitignored.
-  platform-core never writes into a service repo.
+- **Proto distribution (ADR-0021).** `.proto` files live only in `platform-core/packages/proto`.
+  Each consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
+  runs `buf generate` **in its own tree** (`team-ai`: `scripts/gen_proto.py`). Generated code is gitignored.
+  platform-core never writes into another unit. `scripts/repo_doctor.py` fails on a second copy.
 
 ## 5. Local run
 
@@ -186,7 +187,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 **a) New field / RPC on an existing domain**
 1. Edit the `.proto` in `platform-core/packages/proto`. Keep it **non-breaking**
    (add fields/RPCs; never renumber/remove). `buf lint` + `buf breaking` must pass.
-2. Re-vendor `proto/` into the owning service repo + regenerate.
+2. Regenerate in every consumer of that package (`buf generate`; `npm run proto` in the apps; `make proto` in `team-ai`).
 3. Implement handler/service/repository in that one repo. Add a DB migration if a
    new column/table is needed.
 4. Route it in `team-gateway` (add a forwarder method) + surface it in the app that owns the
@@ -281,6 +282,6 @@ so many changes/agents run in parallel (each change is an isolated
 - `platform-core/docs/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in `contexts.yaml`.
 - `platform-core/docs/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
 - `platform-core/docs/AGENT_GUIDE.md` — contract workflow + merge gate.
-- `platform-core/docs/ADR/` — ADRs 0001 to 0020: proto distribution, async broker,
-  auth, observability, search read-model, saga, zero-trust, model serving, Go services, bounded contexts and more.
+- `platform-core/docs/ADR/` — ADRs 0001 to 0021: async broker,
+  auth, observability, search read-model, saga, zero-trust, model serving, Go services, bounded contexts, one proto source and more.
 - Each repo's `README.md` + `.agents/*/SKILL.md` (where present).

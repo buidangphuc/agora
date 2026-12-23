@@ -15,7 +15,7 @@ import {
   createOrder,
   createReturnRequest,
 } from "@/lib/gateway/orders";
-import { createPayment, processMockPayment } from "@/lib/gateway/payment";
+import { processMockPayment } from "@/lib/gateway/payment";
 import { findCancelReason } from "./domain/cancelReasons";
 import {
   ADDRESS_CHANGED_MESSAGE,
@@ -23,13 +23,6 @@ import {
   PRICE_CHANGED_MESSAGE,
   UNAVAILABLE_RETRY_MESSAGE,
 } from "./domain/shippingCopy";
-
-export interface OrderActionResult {
-  ok: boolean;
-  message?: string;
-  orderIds?: string[];
-  paymentUrl?: string;
-}
 
 export interface CheckoutData {
   orderIds: string[];
@@ -166,20 +159,6 @@ export async function reorderAction(
     return ok({ totalItems: cart.totalItems });
   } catch (err: unknown) {
     return fail(err instanceof Error ? err.message : "Mua lại thất bại.");
-  }
-}
-
-export async function createPaymentAction(
-  orderId: string,
-  method: PaymentMethod,
-): Promise<ActionResult<{ paymentUrl: string }>> {
-  try {
-    const res = await createPayment(orderId, method);
-    return ok({ paymentUrl: res.paymentUrl });
-  } catch (err: unknown) {
-    return fail(
-      err instanceof Error ? err.message : "Khởi tạo thanh toán thất bại.",
-    );
   }
 }
 

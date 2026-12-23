@@ -8,7 +8,7 @@ Bounded context: favorites, listing view/favorite stats and recently-viewed hist
 
 ## 1. Contract
 
-Defined in `proto/platform/engagement/v1/engagement.proto` (vendored, see Gotchas). Authorization is checked in `internal/rpc` with the SDK `auth` package on the principal that the gateway forwards in `x-principal-id` / `x-principal-type` / `x-principal-scopes` metadata (ADR-0003; no token or secret in this service). A call with no principal is `Unauthenticated`; a missing scope is `PermissionDenied`. "Self" means the handler reads the user id from the principal, never from the request.
+Defined in `platform-core/packages/proto/platform/engagement/v1/engagement.proto`. Authorization is checked in `internal/rpc` with the SDK `auth` package on the principal that the gateway forwards in `x-principal-id` / `x-principal-type` / `x-principal-scopes` metadata (ADR-0003; no token or secret in this service). A call with no principal is `Unauthenticated`; a missing scope is `PermissionDenied`. "Self" means the handler reads the user id from the principal, never from the request.
 
 | RPC | Authorization | Notes |
 |---|---|---|
@@ -141,7 +141,7 @@ make run                                                # go run ./cmd/server
 
 | Command | What |
 |---|---|
-| `make proto` | `buf generate` from `proto/` into `generated/` (needs `buf`; `buf.gen.yaml` uses remote plugins, so network access) |
+| `make proto` | `buf generate` from `platform-core/packages/proto` into `generated/` (needs `buf`; `buf.gen.yaml` uses remote plugins, so network access) |
 | `make test` | `go test ./...` (plain `testing`, no testify) |
 | `make check` | Merge gate (shared `go-service.mk`): format, lint, vet, build and tests, plus the layout and README gates in `internal/docs` |
 | `make check-env` | `.env.example` drift test only |
@@ -159,7 +159,8 @@ This repo has no CI workflow of its own; `make check` is the gate. Go 1.26 (`go.
 ## 8. Gotchas
 
 - `generated/` is gitignored. `go build`, `go test` and `go run` fail on a fresh clone until `make proto` has run.
-- `proto/` is a pinned vendored copy of platform-core's contract (ADR-0001). Never edit it here; change it in `platform-core/packages/proto` and re-vendor. Never hand-edit `generated/`.
+- The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
+  also goes in the `paths` of `buf.gen.yaml`. Never hand-edit `generated/`.
 - No in-memory fallback and no enable flags in the server binary; `internal/docs` scans `cmd` and `internal` for them.
 - Public RPCs (`RecordView`, `GetListingStats`, the list/summary reads) accept anonymous callers; `GetRecentlyViewed` returns empty for them.
 

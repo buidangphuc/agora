@@ -144,7 +144,7 @@ Following the **Primitives → Components → Patterns → Templates** hierarchy
 │    • FilterSidebar (Category, Price Range, Mall Facet)                       │
 │    • OrderTimeline (Stepper Checkpoints + Saga Fallback)                     │
 │    • CartGroupedByShop (Shop Header + Items + Voucher Selector)              │
-│    • FlashSaleSection (Countdown Clock + Flame Progress Bar + 6-col Grid)    │
+│    • FlashSaleBlock (renders nothing without a real campaign source)         │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ 4. TEMPLATES & LAYOUT SHELLS                                                 │
 │    • Consumer Shell: Sticky Header, Mega Search, Bottom Nav, Toast Container │
@@ -178,7 +178,7 @@ Handoff and implementation defects arise from guessing missing states. Every int
    - All page layouts, SEO metadata, Initial Product Feeds, Category Trees, and Server-Side Filter reads run as Server Components.
    - Zero client JS payload for static displays; fast Time to First Byte (TTFB).
 2. **Client Components as Leaf Islands**:
-   - Isolated only at interactivity boundaries: `CartQuantityButton`, `AddToCartButton`, `SearchBarAutocomplete`, `VariantSelector`, `ModalTrigger`.
+   - Isolated only at interactivity boundaries: `CartQuantityButton`, `PurchasePanel`, `SearchBarAutocomplete`, `VariantSelector`, `ModalTrigger`.
    - Never mark an entire page as `"use client"` unless strictly necessary.
 
 ### B. State Management Strategy
@@ -211,7 +211,7 @@ The Agora platform spans 5 full user lifecycle phases:
 
 | Phase | Core Pages & Views | Key Design System Components |
 |---|---|---|
-| **Phase 1: Discovery** | `/` (Home), `/search` (Catalog & Facets), `/vouchers` | `ListingCard`, `SearchBar`, `CategoryBar`, `FlashSaleSection`, `FilterSidebar` |
+| **Phase 1: Discovery** | `/` (Home), `/search` (Catalog & Facets), `/vouchers` | `ListingCard`, `SearchBar`, `CategoryBar`, `FlashSaleBlock`, `FilterSidebar` |
 | **Phase 2: Product Detail** | `/listing/[id]` | `ImageGallery`, `VariantSelector`, `PriceTag`, `ShopHeaderCard`, `Descriptions`, `ReviewSection` |
 | **Phase 3: Cart & Checkout** | `/cart`, `/checkout`, `/checkout/pay/[id]` | `CartView`, `VoucherModal`, `AddressSelectorModal`, `PaymentOptionsGrid` |
 | **Phase 4: Order Fulfillment** | `/account/orders`, `/account/orders/[id]` | `OrderTimeline` (Stepper), `Result` (Success/Failed), `ReturnRequestSection`, `OrderStatusBadge` |

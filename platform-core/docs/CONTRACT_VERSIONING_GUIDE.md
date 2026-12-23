@@ -69,13 +69,9 @@ listingv2.RegisterListingServiceServer(grpcServer, v2Handler)
 
 ---
 
-## 🛠️ 3. LỆNH ĐỒNG BỘ TOÀN BỘ PROTO TOÀN SÀN
+## 🛠️ 3. SINH LẠI MÃ SAU KHI ĐỔI PROTO
 
-Bất kỳ khi nào bạn cập nhật proto, chỉ cần chạy đúng 1 lệnh:
-```bash
-./platform-core/tools/sync-proto.sh
-```
-Tool sẽ tự động:
-1. `buf lint` kiểm tra chuẩn cú pháp.
-2. Đồng bộ sang tất cả 5 repos consumer.
-3. Sinh mã Go & TypeScript mới nhất.
+Contract chỉ có một nguồn: `platform-core/packages/proto` (ADR-0021). Không copy file `.proto` sang service khác.
+1. `make -C platform-core check`: `buf lint` và `buf breaking`.
+2. Ở mỗi consumer dùng package vừa đổi: `buf generate` (`npm run proto` với frontend, `make proto` với `team-ai`).
+3. `platform-core/packages/proto/consumer_codegen_test.sh` sinh mã và build mọi consumer.

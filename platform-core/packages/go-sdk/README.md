@@ -1,6 +1,6 @@
 # go-sdk
 
-Version: v1.1.1
+Version: v1.2.0
 
 Shared platform layer for Go services: config, logging, tracing, auth, health,
 lifecycle, Postgres, migrations, retries and the gRPC server chain.
@@ -26,7 +26,7 @@ All under `pkg/`.
 | `postgres` | Pool open with ping, health checker, `WithTx` (deferred, time-bounded rollback on error, panic and `runtime.Goexit`). |
 | `migrate` | golang-migrate runner over a service's `migrations/` directory. |
 | `pagination` | `Clamp` and opaque offset page tokens. |
-| `grpcx` | Server builder (request-id, recovery, logging with `principal_fp`, auth, otelgrpc, health, reflection only when `GRPC_REFLECTION_ENABLED=true`, refused in staging and prod), client keepalive pings accepted down to every 5s, serving that drains, and `Status` with an ordered `ErrorTable` (`NewErrorTable(Rule{Target, Code, Message}...) (ErrorTable, error)`, which rejects nil targets and `codes.OK`; first match wins; an empty `Message` sends the sentinel's text). `Status` returns only an error that itself is a gRPC status unchanged; a wrapped upstream status is sanitised (see v1.1.0 rules). Incoming `x-request-id` is kept only if it is at most 128 characters of `[A-Za-z0-9._-]`. |
+| `grpcx` | Server builder (request-id, recovery, logging with `principal_fp`, auth, otelgrpc, health, reflection only when `GRPC_REFLECTION_ENABLED=true`, refused in staging and prod), client keepalive pings accepted down to every 5s, serving that drains, and `Status` with an ordered `ErrorTable` (`NewErrorTable(Rule{Target, Code, Message}...) (ErrorTable, error)`, which rejects nil targets, `codes.OK` and a half-set reason; first match wins; an empty `Message` sends the sentinel's text; optional `Reason` and `Domain` add an `ErrorInfo` detail, see v1.2.0 rules). `Status` returns only an error that itself is a gRPC status unchanged; a wrapped upstream status is sanitised (see v1.1.0 rules). Incoming `x-request-id` is kept only if it is at most 128 characters of `[A-Za-z0-9._-]`. |
 | `kafkax` | franz-go producer (30s default delivery timeout, honoured even when a broker hangs) and consumer clients with trace and request-id headers; a group client uses `BlockRebalanceOnPoll`; an empty group gives a group-less reader; `Checker` for health. |
 | `outbox` | Transactional outbox table (`SchemaSQL`), idempotent `EnqueueTx`, `Purge`, and a relayer that publishes through `Publisher.PublishRecord`, in order per aggregate, with capped-backoff retry (transient errors never park) and parking of record-level errors only (`Permanent`, `Store.Requeue`, `Store.RequeueParked`, `Store.Stats`), and exports the `outbox.rows` gauge by state. Rows carry the `kafkax` headers `event-id`, `event-type`, `x-request-id` and `traceparent` and an optional per-row topic. |
 | `consume` | `NewConsumer` and `NewBatchConsumer` (both return an error) with DLQ, `Permanent`, `Options.RetryBudget`, panic recovery and `Redrive` (command `cmd/dlq-redrive`); the handler ctx carries the trace and request id; one commit per fetch; `Record{Topic, Partition, Offset, Timestamp, Key, Value, Headers []Header}`; `NewDedupe` and `Dedupe` (`Seen`, `Processed`). |
@@ -41,11 +41,11 @@ All under `pkg/`.
 
 ## How a service adopts it
 
-1. Pick a release tag, for example `go-sdk/v1.1.1`.
+1. Pick a release tag, for example `go-sdk/v1.2.0`.
 2. Require it in the service `go.mod`:
 
    ```sh
-   go get github.com/buidangphuc/agora/platform-core/packages/go-sdk@v1.1.1
+   go get github.com/buidangphuc/agora/platform-core/packages/go-sdk@v1.2.0
    ```
 
    No `replace` and no vendored copy. The service Makefile includes `../platform-core/make/go-service.mk` and passes `../platform-core/packages/go-sdk/.golangci.yml` as the lint config.
@@ -56,6 +56,18 @@ All under `pkg/`.
 Kubernetes probes: set `probes.livenessService: liveness` in the chart values so the liveness probe uses the `liveness` health service.
 
 To upgrade, `go get` the new tag and review the diff in a PR.
+
+## v1.2.0 rules
+
+- `grpcx.Rule` has optional `Reason` and `Domain`. Set both or neither: `NewErrorTable` returns an error otherwise. `Reason` is a stable UPPER_SNAKE_CASE name that a client may branch on, `Domain` is the service name:
+
+  ```go
+  grpcx.Rule{Target: order.ErrPriceChanged, Code: codes.FailedPrecondition, Message: "price changed", Reason: "PRICE_CHANGED", Domain: "team-order"}
+  ```
+
+  A match attaches one `google.rpc.ErrorInfo` detail with the reason and domain. Clients read the detail and never the message text, so a message can be reworded and a reason cannot.
+- A match on a rule with a reason logs `error rule matched` once at Info with `method`, `code`, `reason` and `err`, the full wrapped error that the caller does not see. The SDK adds no principal id, metadata or payload, but it does not scrub `err`: do not format ids or contact data into errors (see v1.0.2 rules).
+- A rule without a reason sends the same status as before and logs nothing.
 
 ## v1.1.0 rules
 

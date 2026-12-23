@@ -28,8 +28,6 @@ vi.mock("@/lib/gateway/disputes", () => ({
   listDisputes: vi.fn(),
   getDispute: vi.fn(),
   resolveDispute: vi.fn(),
-  createDispute: vi.fn(),
-  listOrderDisputes: vi.fn(),
 }));
 vi.mock("@/features/dispute/actions", () => ({
   resolveDisputeAction: vi.fn(),
@@ -47,7 +45,6 @@ vi.mock("@/features/admin/kycActions", () => ({
 vi.mock("@/lib/gateway/reports", () => ({
   listReports: vi.fn(),
   resolveReport: vi.fn(),
-  createReport: vi.fn(),
 }));
 
 // Contract: default export `CasesPage({ searchParams: Promise<...> })` (async

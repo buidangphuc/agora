@@ -15,4 +15,7 @@ plugins:
     opt: paths=source_relative
 
 inputs:
-  - directory: proto
+  - directory: ../platform-core/packages/proto
+    paths:
+      - ../platform-core/packages/proto/platform/audit/v1
+      - ../platform-core/packages/proto/platform/common/v1

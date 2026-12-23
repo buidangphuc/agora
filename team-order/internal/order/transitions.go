@@ -2,6 +2,9 @@ package order
 
 import (
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/buidangphuc/team-order/internal/store"
 )
@@ -22,6 +25,7 @@ const (
 	ActorSeller
 	// ActorSystem is an internal caller: the PaymentSettled consumer.
 	ActorSystem
+	ActorDispute
 )
 
 func (a Actor) String() string {
@@ -32,6 +36,8 @@ func (a Actor) String() string {
 		return "seller"
 	case ActorSystem:
 		return "system"
+	case ActorDispute:
+		return "dispute"
 	}
 	return "none"
 }
@@ -77,6 +83,47 @@ func AllowedFrom(to store.OrderStatus, actor Actor) []store.OrderStatus {
 		}
 	}
 	return out
+}
+
+type returnTransition struct {
+	from, to store.ReturnStatus
+	actors   []Actor
+}
+
+var returnTransitions = []returnTransition{
+	{store.ReturnStatusPending, store.ReturnStatusApproved, []Actor{ActorSeller, ActorSystem, ActorDispute}},
+	{store.ReturnStatusPending, store.ReturnStatusRejected, []Actor{ActorSeller}},
+	{store.ReturnStatusApproved, store.ReturnStatusRefunded, []Actor{ActorSeller, ActorDispute}},
+	{store.ReturnStatusApproved, store.ReturnStatusRejected, []Actor{ActorSeller}},
+	{store.ReturnStatusRejected, store.ReturnStatusApproved, []Actor{ActorDispute}},
+}
+
+var returnStatusNames = map[store.ReturnStatus]string{
+	store.ReturnStatusPending:  "pending",
+	store.ReturnStatusApproved: "approved",
+	store.ReturnStatusRejected: "rejected",
+	store.ReturnStatusRefunded: "refunded",
+}
+
+func CheckReturnTransition(from, to store.ReturnStatus, actor Actor) error {
+	var targets []string
+	for _, t := range returnTransitions {
+		if t.from != from || !slices.Contains(t.actors, actor) {
+			continue
+		}
+		if t.to == to {
+			return nil
+		}
+		targets = append(targets, returnStatusNames[t.to])
+	}
+	name, known := returnStatusNames[from]
+	switch {
+	case len(targets) > 0:
+		return fmt.Errorf("%w: %s can only transition to %s", ErrInvalidReturnStatus, name, strings.Join(targets, " or "))
+	case known:
+		return fmt.Errorf("%w: return is already in terminal state %v", ErrInvalidReturnStatus, from)
+	}
+	return fmt.Errorf("%w: unknown return status %v", ErrInvalidReturnStatus, from)
 }
 
 // cancelFrom is where a cancel may start (Pending or Paid).

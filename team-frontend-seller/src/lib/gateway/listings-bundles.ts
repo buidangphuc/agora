@@ -47,15 +47,6 @@ export async function createBundle(
   return mapBundle(res.bundle);
 }
 
-export async function getBundle(id: string): Promise<ViewBundle | null> {
-  try {
-    const res = await publicGateway().listing.getBundle({ id });
-    return res.bundle ? mapBundle(res.bundle) : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function listBundlesBySeller(
   sellerId: string,
 ): Promise<ViewBundle[]> {

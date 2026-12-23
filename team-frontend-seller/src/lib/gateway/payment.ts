@@ -110,21 +110,6 @@ function mapTransaction(t: PaymentTransaction): ViewPaymentTransaction {
   };
 }
 
-export async function createPayment(
-  orderId: string,
-  method: PaymentMethod,
-): Promise<{ transaction: ViewPaymentTransaction; paymentUrl: string }> {
-  const res = await gateway().payment.createPayment({
-    orderId,
-    method,
-  });
-  if (!res.transaction) throw new Error("create payment failed");
-  return {
-    transaction: mapTransaction(res.transaction),
-    paymentUrl: res.paymentUrl,
-  };
-}
-
 export async function getPayment(
   id?: string,
   orderId?: string,
@@ -138,26 +123,6 @@ export async function getPayment(
   } catch {
     return null;
   }
-}
-
-export async function processMockPayment(
-  transactionId: string,
-  simulateSuccess: boolean,
-): Promise<{
-  transaction: ViewPaymentTransaction;
-  success: boolean;
-  message: string;
-}> {
-  const res = await gateway().payment.processMockPayment({
-    transactionId,
-    simulateSuccess,
-  });
-  if (!res.transaction) throw new Error("process mock payment failed");
-  return {
-    transaction: mapTransaction(res.transaction),
-    success: res.success,
-    message: res.message,
-  };
 }
 
 // ── Seller wallet (balance + ledger + payout) ───────────────────────────────

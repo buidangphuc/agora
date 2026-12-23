@@ -11,13 +11,17 @@ from __future__ import annotations
 
 import logging
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from . import recommend
 from . import registry_client as rc
 from . import spark as spark_session
 from .config import ConfigError, Settings, load_settings
-from .dataset import resolve_dataset
+from .dataset import Dataset, resolve_dataset
 from .evals.evaluator import ModelEvaluator
 from .evals.holdout import EVAL_PROTOCOL, leave_last_new_item_out
 from .interactions import dataset_triples, index_interactions
@@ -212,18 +216,52 @@ def run(settings: Settings | None = None, redis_client=None, qdrant_client=None)
         raise
 
 
-def _run(settings: Settings, redis_client=None, qdrant_client=None) -> dict:
-    """The pipeline itself. Returns a summary dict of what was produced.
+@dataclass(frozen=True)
+class RunInputs:
+    model_version: str
+    attributes: Any
+    dataset: Dataset
+    two_tower: two_tower_stage.StageInputs | None
+    ranker: ranker_stage.RankerInputs | None
 
-    Order: validate and resolve every input, the item_attributes snapshot first (exit 2) → registry
-    pre-flight (exit 1) → train ALS, evaluate it → only when it is ``promotable``: the GBDT and
-    two-tower stages evaluate theirs → publish the generation → ``apply`` each promotable model. A
-    stage or publish failure marks the evaluated versions rejected and raises; no
-    alias moved before the publish succeeded.
 
-    ``redis_client`` / ``qdrant_client`` are injectable for tests; by default the job connects from
-    the settings.
-    """
+@dataclass(frozen=True)
+class TrainingData:
+    events: Any
+    triples: Any
+    popular: list[tuple[str, float]]
+    users: int
+    items: int
+
+
+@dataclass(frozen=True)
+class AlsCandidate:
+    artifacts: Any
+    item_ids: list[str]
+    item_vecs: list[list[float]]
+    user_ids: list[str]
+    user_vecs: list[list[float]]
+    user_recs: dict
+    item_recs: dict
+
+
+@contextmanager
+def _rejecting(candidates: list[tuple[str, int]], label: str, model_version: str) -> Iterator[None]:
+    try:
+        yield
+    except Exception as exc:
+        _mark_rejected(candidates, f"{label} failed: {type(exc).__name__}")
+        log.error(
+            "%s of %s failed, candidates rejected: %s",
+            label,
+            model_version,
+            type(exc).__name__,
+            exc_info=True,
+        )
+        raise
+
+
+def _resolve_inputs(settings: Settings) -> RunInputs:
     settings.validate_for_training()
     model_version = resolve_model_version(settings)
     attributes = attributes_load.load_attributes(settings)
@@ -237,221 +275,284 @@ def _run(settings: Settings, redis_client=None, qdrant_client=None) -> dict:
     two_tower_inputs = two_tower_stage.resolve_inputs(settings) if settings.enable_two_tower else None
     # The GBDT stage needs its ranking dataset and feature snapshots: same refusal rule, same moment.
     ranker_inputs = ranker_stage.resolve_inputs(settings) if settings.enable_gbdt else None
+    return RunInputs(model_version, attributes, dataset, two_tower_inputs, ranker_inputs)
+
+
+def _read_data(spark, settings: Settings, dataset: Dataset) -> TrainingData:
+    events = spark.read.parquet(dataset.path)
+    triples = dataset_triples(events)
+
+    from pyspark.sql import functions as F  # noqa: PLC0415
+
+    pop_rows = (
+        triples.groupBy("listing_id")
+        .agg(F.sum("weight").alias("w"))
+        .orderBy(F.desc("w"))
+        .limit(settings.top_n)
+        .collect()
+    )
+    return TrainingData(
+        events=events,
+        triples=triples,
+        popular=[(r["listing_id"], float(r["w"])) for r in pop_rows],
+        users=triples.select("user_key").distinct().count(),
+        items=triples.select("listing_id").distinct().count(),
+    )
+
+
+def _train_candidate(settings: Settings, triples) -> AlsCandidate:
+    indexed = index_interactions(triples, settings)
+    artifacts = train_als(indexed, settings)
+
+    item_ids, item_vecs = _collect_factors(artifacts.item_factors, "listing_id")
+    user_ids, user_vecs = _collect_factors(artifacts.user_factors, "user_key")
+    log.info("trained factors items=%d users=%d rank=%d", len(item_ids), len(user_ids), artifacts.rank)
+
+    # Precomputed Top-N artifacts (numpy on the driver).
+    return AlsCandidate(
+        artifacts=artifacts,
+        item_ids=item_ids,
+        item_vecs=item_vecs,
+        user_ids=user_ids,
+        user_vecs=user_vecs,
+        user_recs=recommend.top_n_for_users(user_ids, user_vecs, item_ids, item_vecs, settings.top_n),
+        item_recs=recommend.similar_items(item_ids, item_vecs, settings.top_n),
+    )
+
+
+def _als_params(settings: Settings) -> dict:
+    return {
+        "als_rank": settings.als_rank,
+        "als_reg_param": settings.als_reg_param,
+        "als_alpha": settings.als_alpha,
+        "als_max_iter": settings.als_max_iter,
+        "top_n": settings.top_n,
+    }
+
+
+def _als_lineage(inputs: RunInputs) -> dict:
+    return {
+        "eval_protocol": EVAL_PROTOCOL,
+        "model_version": inputs.model_version,
+        **rc.dataset_lineage(inputs.dataset.lineage),
+    }
+
+
+def _start_als_run(settings: Settings, inputs: RunInputs, drift: dict) -> str:
+    run_id = rc.start_run(f"recsys-als-{inputs.model_version}", _als_params(settings))
+    rc.log_drift(run_id, drift)
+    return run_id
+
+
+def _register_als(
+    settings: Settings,
+    inputs: RunInputs,
+    als: AlsCandidate,
+    distribution: dict[str, list[float]],
+    drift: dict,
+    metrics: dict,
+    lineage: dict,
+) -> rc.Decision:
+    # ── ALS candidate: register and evaluate (moves no alias) ────────────────
+    run_id = _start_als_run(settings, inputs, drift)
+    rc.write_drift_sketches(run_id, distribution)
+    with tempfile.TemporaryDirectory() as tmp:
+        artifact_dir = rc.build_als_artifact(als.artifacts, Path(tmp) / "als")
+        return rc.evaluate(rc.ALS_MODEL, run_id, _numeric(metrics), artifact_dir, lineage)
+
+
+def _summarize(
+    inputs: RunInputs,
+    data: TrainingData,
+    als: AlsCandidate,
+    drift: dict,
+    decision: str,
+    reason: str,
+    **detail,
+) -> dict:
+    return {
+        "model_version": inputs.model_version,
+        "dataset": inputs.dataset.lineage,
+        "decision": decision,
+        "reason": reason,
+        **detail,
+        "drift": drift,
+        "items": len(als.item_ids),
+        "users": len(als.user_ids),
+        "popular": len(data.popular),
+    }
+
+
+def _ships(result: ranker_stage.RankerResult | two_tower_stage.StageResult | None) -> bool:
+    return result is not None and result.decision is not None and result.decision.outcome == "promotable"
+
+
+def _run_ranker(
+    settings: Settings, inputs: RunInputs, promotable: list[tuple[str, int]]
+) -> ranker_stage.RankerResult | None:
+    if inputs.ranker is None:
+        return None
+    with _rejecting(promotable, "gbdt stage", inputs.model_version):
+        return ranker_stage.run_stage(settings, inputs.ranker, inputs.model_version)
+
+
+def _run_two_tower(
+    settings: Settings, inputs: RunInputs, triples, promotable: list[tuple[str, int]]
+) -> two_tower_stage.StageResult | None:
+    if inputs.two_tower is None:
+        return None
+    with _rejecting(promotable, "two-tower stage", inputs.model_version):
+        pairs = two_tower_stage.collect_pairs(triples, settings.two_tower_max_pairs)
+        return two_tower_stage.run_stage(settings, inputs.two_tower, pairs, inputs.model_version)
+
+
+def _two_tower_summary(settings: Settings, result: two_tower_stage.StageResult) -> dict:
+    if result.decision is None:
+        return {"decision": "skipped", "reason": result.reason}
+    return {
+        **result.as_parameters(settings.two_tower_dim),
+        "decision": result.decision.outcome,
+        "reason": result.reason,
+        "metrics": result.metrics,
+    }
+
+
+def _publish(
+    settings: Settings,
+    inputs: RunInputs,
+    data: TrainingData,
+    als: AlsCandidate,
+    gbdt: ranker_stage.RankerResult | None,
+    two_tower: two_tower_stage.StageResult | None,
+    promotable: list[tuple[str, int]],
+    redis_client,
+    qdrant_client,
+) -> dict:
+    # The champions change only once the publish has succeeded: a failed publish leaves every
+    # previous champion (and serving) untouched and the evaluated versions recorded as rejected.
+    with _rejecting(promotable, "publish", inputs.model_version):
+        return publish_generation(
+            settings,
+            inputs.model_version,
+            als.user_recs,
+            als.item_recs,
+            data.popular,
+            item_rows=zip(als.item_ids, als.item_vecs, strict=False),
+            user_rows=zip(als.user_ids, als.user_vecs, strict=False),
+            redis_client=redis_client,
+            qdrant_client=qdrant_client,
+            two_tower_vectors=two_tower.vectors if _ships(two_tower) else None,
+            ranker_artifact=gbdt.artifact if _ships(gbdt) else None,
+            attributes=inputs.attributes,
+        )
+
+
+def _add_published(summary: dict, published: dict, *, ranker_ships: bool, tower_ships: bool) -> None:
+    if ranker_ships:
+        summary["gbdt"]["decision"] = "promoted"
+        summary["gbdt"]["ranker_key"] = published["ranker_key"]
+    summary["qdrant"] = published["qdrant"]
+    summary["cache"] = published["cache"]
+    summary["serving"] = published["serving"]
+    summary["previous"] = published["previous"]
+    if tower_ships:
+        summary["two_tower"]["decision"] = "promoted"
+        summary["two_tower_items"] = published["two_tower_items"]
+        log.info("two-tower stage published %d item vectors", published["two_tower_items"])
+
+
+def _run(settings: Settings, redis_client=None, qdrant_client=None) -> dict:
+    """The pipeline itself. Returns a summary dict of what was produced.
+
+    Order: validate and resolve every input, the item_attributes snapshot first (exit 2) → registry
+    pre-flight (exit 1) → train ALS, evaluate it → only when it is ``promotable``: the GBDT and
+    two-tower stages evaluate theirs → publish the generation → ``apply`` each promotable model. A
+    stage or publish failure marks the evaluated versions rejected and raises; no
+    alias moved before the publish succeeded.
+
+    ``redis_client`` / ``qdrant_client`` are injectable for tests; by default the job connects from
+    the settings.
+    """
+    inputs = _resolve_inputs(settings)
     # Fail closed: without a reachable registry nothing is trained (RegistryUnavailable → exit 1).
     rc.preflight()
-    log.info("starting ALS batch model_version=%s dataset=%s", model_version, dataset.path)
+    log.info("starting ALS batch model_version=%s dataset=%s", inputs.model_version, inputs.dataset.path)
 
     spark = spark_session.build_spark(settings)
     try:
-        events = spark.read.parquet(dataset.path)
-        triples = dataset_triples(events)
-
-        from pyspark.sql import functions as F  # noqa: PLC0415
-
-        pop_rows = (
-            triples.groupBy("listing_id")
-            .agg(F.sum("weight").alias("w"))
-            .orderBy(F.desc("w"))
-            .limit(settings.top_n)
-            .collect()
-        )
-        popular = [(r["listing_id"], float(r["w"])) for r in pop_rows]
-
-        dataset_users = triples.select("user_key").distinct().count()
-        dataset_items = triples.select("listing_id").distinct().count()
-
-        indexed = index_interactions(triples, settings)
-        artifacts = train_als(indexed, settings)
-
-        item_ids, item_vecs = _collect_factors(artifacts.item_factors, "listing_id")
-        user_ids, user_vecs = _collect_factors(artifacts.user_factors, "user_key")
-        log.info("trained factors items=%d users=%d rank=%d", len(item_ids), len(user_ids), artifacts.rank)
-
-        # Precomputed Top-N artifacts (numpy on the driver).
-        user_recs = recommend.top_n_for_users(user_ids, user_vecs, item_ids, item_vecs, settings.top_n)
-        item_recs = recommend.similar_items(item_ids, item_vecs, settings.top_n)
-
-        # ── Drift of this run's distributions against the champion it would replace ──
-        distribution = drift_monitor.spark_distributions(triples, user_recs)
-        drift = assess_drift(settings, distribution)
-        drift_metrics = {"drift_psi_max": drift["max_psi"]} if "max_psi" in drift else {}
-
-        sizes = {"items": len(item_ids), "users": len(user_ids), "popular": len(popular)}
-        lineage = {
-            "eval_protocol": EVAL_PROTOCOL,
-            "model_version": model_version,
-            **rc.dataset_lineage(dataset.lineage),
-        }
-        als_params = {
-            "als_rank": settings.als_rank,
-            "als_reg_param": settings.als_reg_param,
-            "als_alpha": settings.als_alpha,
-            "als_max_iter": settings.als_max_iter,
-            "top_n": settings.top_n,
-        }
-
-        # ── Structural gate: a degenerate candidate never reaches the metric gate ──
-        structural_ok, structural_reason = structural_check(
-            user_recs,
-            item_recs,
-            (user_vecs, item_vecs),
-            dataset_users,
-            dataset_items,
-            settings,
-        )
-        if not structural_ok:
-            run_id = rc.start_run(f"recsys-als-{model_version}", als_params)
-            rc.log_drift(run_id, drift)
-            rc.register_rejected(rc.ALS_MODEL, run_id, structural_reason, lineage)
-            _refresh_ttl(settings, redis_client)
-            log.warning("candidate %s rejected by structural gate: %s", model_version, structural_reason)
-            return {
-                "model_version": model_version,
-                "dataset": dataset.lineage,
-                "decision": "rejected",
-                "reason": structural_reason,
-                "gate": "structural",
-                "drift": drift,
-                **sizes,
-            }
-
-        # ── Evaluation (leakage-free, on a separately trained model) ────────────
-        metrics = evaluate_generation(events, settings)
-        log.info("model evaluation metrics: %s", metrics)
-
-        # A run that could not be evaluated is not a candidate: nothing is
-        # registered, the gate is not consulted and nothing is published.
-        if not metrics.get("test_events"):
-            summary = {
-                "model_version": model_version,
-                "dataset": dataset.lineage,
-                "decision": "skipped",
-                "reason": "no usable holdout: the temporal split left no test events, "
-                "so no evaluation was possible",
-                "metrics": metrics,
-                "drift": drift,
-                **sizes,
-            }
-            log.info("candidate model %s not evaluated: %s", model_version, summary["reason"])
-            _refresh_ttl(settings, redis_client)
-            return summary
-
-        # ── ALS candidate: register and evaluate (moves no alias) ────────────────
-        metrics = {**metrics, **drift_metrics}
-        run_id = rc.start_run(f"recsys-als-{model_version}", als_params)
-        rc.log_drift(run_id, drift)
-        rc.write_drift_sketches(run_id, distribution)
-        with tempfile.TemporaryDirectory() as tmp:
-            artifact_dir = rc.build_als_artifact(artifacts, Path(tmp) / "als")
-            decision = rc.evaluate(rc.ALS_MODEL, run_id, _numeric(metrics), artifact_dir, lineage)
-
-        summary: dict = {
-            "model_version": model_version,
-            "dataset": dataset.lineage,
-            "decision": "promoted" if decision.outcome == "promotable" else "rejected",
-            "reason": decision.reason,
-            "metrics": metrics,
-            "drift": drift,
-            **sizes,
-        }
-        if decision.outcome != "promotable":
-            log.info("candidate model %s rejected by promotion gate: %s", model_version, decision.reason)
-            _refresh_ttl(settings, redis_client)
-            return summary
-
-        # ── GBDT and two-tower (optional): trained and evaluated BEFORE the publish ───
-        # The generation is written whole or not at all, so a stage that fails outright rejects the
-        # evaluated candidates like a failed publish does. A stage whose own candidate is rejected (or
-        # skipped) does not block the generation: it ships without that model.
-        promotable: list[tuple[str, int]] = [(rc.ALS_MODEL, decision.version)]
-        gbdt = None
-        if ranker_inputs is not None:
-            try:
-                gbdt = ranker_stage.run_stage(settings, ranker_inputs, model_version)
-            except Exception as exc:
-                _mark_rejected(promotable, f"gbdt stage failed: {type(exc).__name__}")
-                log.error(
-                    "gbdt stage of %s failed, candidates rejected: %s",
-                    model_version,
-                    type(exc).__name__,
-                    exc_info=True,
-                )
-                raise
-            summary["gbdt"] = gbdt.summary
-            if gbdt.decision.outcome == "promotable":
-                promotable.append((rc.GBDT_MODEL, gbdt.decision.version))
-
-        two_tower = None
-        if two_tower_inputs is not None:
-            try:
-                pairs = two_tower_stage.collect_pairs(triples, settings.two_tower_max_pairs)
-                two_tower = two_tower_stage.run_stage(settings, two_tower_inputs, pairs, model_version)
-            except Exception as exc:
-                _mark_rejected(promotable, f"two-tower stage failed: {type(exc).__name__}")
-                log.error(
-                    "two-tower stage of %s failed, candidates rejected: %s",
-                    model_version,
-                    type(exc).__name__,
-                    exc_info=True,
-                )
-                raise
-            if two_tower.decision is None:
-                summary["two_tower"] = {"decision": "skipped", "reason": two_tower.reason}
-            else:
-                summary["two_tower"] = {
-                    **two_tower.as_parameters(settings.two_tower_dim),
-                    "decision": two_tower.decision.outcome,
-                    "reason": two_tower.reason,
-                    "metrics": two_tower.metrics,
-                }
-                if two_tower.decision.outcome == "promotable":
-                    promotable.append((rc.TWO_TOWER_MODEL, two_tower.decision.version))
-        tower_ships = two_tower is not None and two_tower.decision is not None
-        tower_ships = tower_ships and two_tower.decision.outcome == "promotable"
-        ranker_ships = gbdt is not None and gbdt.decision.outcome == "promotable"
-
-        # ── Publish as a generation (ONLY if Promoted) ───────────────────────────
-        # The champions change only once the publish has succeeded: a failed publish leaves every
-        # previous champion (and serving) untouched and the evaluated versions recorded as rejected.
-        try:
-            published = publish_generation(
-                settings,
-                model_version,
-                user_recs,
-                item_recs,
-                popular,
-                item_rows=zip(item_ids, item_vecs, strict=False),
-                user_rows=zip(user_ids, user_vecs, strict=False),
-                redis_client=redis_client,
-                qdrant_client=qdrant_client,
-                two_tower_vectors=two_tower.vectors if tower_ships else None,
-                ranker_artifact=gbdt.artifact if ranker_ships else None,
-                attributes=attributes,
-            )
-        except Exception as exc:
-            _mark_rejected(promotable, f"publish failed: {type(exc).__name__}")
-            log.error(
-                "publish of %s failed, candidates rejected: %s",
-                model_version,
-                type(exc).__name__,
-                exc_info=True,
-            )
-            raise
-        _apply_all(promotable)
-        if ranker_ships:
-            summary["gbdt"]["decision"] = "promoted"
-            summary["gbdt"]["ranker_key"] = published["ranker_key"]
-        summary["qdrant"] = published["qdrant"]
-        summary["cache"] = published["cache"]
-        summary["serving"] = published["serving"]
-        summary["previous"] = published["previous"]
-
-        if tower_ships:
-            summary["two_tower"]["decision"] = "promoted"
-            summary["two_tower_items"] = published["two_tower_items"]
-            log.info("two-tower stage published %d item vectors", published["two_tower_items"])
-
-        log.info("batch complete %s", summary)
-        return summary
+        return _run_batch(spark, settings, inputs, redis_client, qdrant_client)
     finally:
         spark.stop()
+
+
+def _run_batch(spark, settings: Settings, inputs: RunInputs, redis_client, qdrant_client) -> dict:
+    data = _read_data(spark, settings, inputs.dataset)
+    als = _train_candidate(settings, data.triples)
+
+    # ── Drift of this run's distributions against the champion it would replace ──
+    distribution = drift_monitor.spark_distributions(data.triples, als.user_recs)
+    drift = assess_drift(settings, distribution)
+    lineage = _als_lineage(inputs)
+
+    # ── Structural gate: a degenerate candidate never reaches the metric gate ──
+    structural_ok, structural_reason = structural_check(
+        als.user_recs,
+        als.item_recs,
+        (als.user_vecs, als.item_vecs),
+        data.users,
+        data.items,
+        settings,
+    )
+    if not structural_ok:
+        run_id = _start_als_run(settings, inputs, drift)
+        rc.register_rejected(rc.ALS_MODEL, run_id, structural_reason, lineage)
+        _refresh_ttl(settings, redis_client)
+        log.warning("candidate %s rejected by structural gate: %s", inputs.model_version, structural_reason)
+        return _summarize(inputs, data, als, drift, "rejected", structural_reason, gate="structural")
+
+    # ── Evaluation (leakage-free, on a separately trained model) ────────────
+    metrics = evaluate_generation(data.events, settings)
+    log.info("model evaluation metrics: %s", metrics)
+
+    # A run that could not be evaluated is not a candidate: nothing is
+    # registered, the gate is not consulted and nothing is published.
+    if not metrics.get("test_events"):
+        reason = "no usable holdout: the temporal split left no test events, so no evaluation was possible"
+        log.info("candidate model %s not evaluated: %s", inputs.model_version, reason)
+        _refresh_ttl(settings, redis_client)
+        return _summarize(inputs, data, als, drift, "skipped", reason, metrics=metrics)
+
+    if "max_psi" in drift:
+        metrics = {**metrics, "drift_psi_max": drift["max_psi"]}
+    decision = _register_als(settings, inputs, als, distribution, drift, metrics, lineage)
+    if decision.outcome != "promotable":
+        log.info("candidate model %s rejected by promotion gate: %s", inputs.model_version, decision.reason)
+        _refresh_ttl(settings, redis_client)
+        return _summarize(inputs, data, als, drift, "rejected", decision.reason, metrics=metrics)
+    summary = _summarize(inputs, data, als, drift, "promoted", decision.reason, metrics=metrics)
+
+    # ── GBDT and two-tower (optional): trained and evaluated BEFORE the publish ───
+    # The generation is written whole or not at all, so a stage that fails outright rejects the
+    # evaluated candidates like a failed publish does. A stage whose own candidate is rejected (or
+    # skipped) does not block the generation: it ships without that model.
+    promotable: list[tuple[str, int]] = [(rc.ALS_MODEL, decision.version)]
+    gbdt = _run_ranker(settings, inputs, promotable)
+    if gbdt is not None:
+        summary["gbdt"] = gbdt.summary
+    if _ships(gbdt):
+        promotable.append((rc.GBDT_MODEL, gbdt.decision.version))
+
+    two_tower = _run_two_tower(settings, inputs, data.triples, promotable)
+    if two_tower is not None:
+        summary["two_tower"] = _two_tower_summary(settings, two_tower)
+    if _ships(two_tower):
+        promotable.append((rc.TWO_TOWER_MODEL, two_tower.decision.version))
+
+    # ── Publish as a generation (ONLY if Promoted) ───────────────────────────
+    published = _publish(
+        settings, inputs, data, als, gbdt, two_tower, promotable, redis_client, qdrant_client
+    )
+    _apply_all(promotable)
+    _add_published(summary, published, ranker_ships=_ships(gbdt), tower_ships=_ships(two_tower))
+    log.info("batch complete %s", summary)
+    return summary

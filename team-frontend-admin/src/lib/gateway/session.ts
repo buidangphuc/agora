@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isUsableToken } from "@fe-platform/session";
 import {
   type UnsafeUnwrappedCookies,
   type UnsafeUnwrappedHeaders,
@@ -7,14 +8,7 @@ import {
   headers,
 } from "next/headers";
 
-import {
-  SESSION_COOKIE,
-  mustChangeCookieName,
-  sessionCookieNames,
-} from "./session-cookie.js";
-import { isUsableToken } from "./token-expiry.js";
-
-export { SESSION_COOKIE };
+import { mustChangeCookieName, sessionCookieNames } from "./session-cookie.js";
 
 export function getToken(): string | undefined {
   const name = sessionCookieNames(
@@ -63,8 +57,4 @@ export function getPrincipal(): SessionPrincipal | null {
   } catch {
     return null;
   }
-}
-
-export function hasScope(scope: string): boolean {
-  return getPrincipal()?.scopes.includes(scope) ?? false;
 }

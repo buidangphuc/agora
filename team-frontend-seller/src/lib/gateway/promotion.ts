@@ -11,14 +11,12 @@ import { Timestamp } from "@bufbuild/protobuf";
 
 import {
   DiscountType,
-  type FlashSaleCampaign,
   PlanTier,
   type Voucher,
   VoucherScope,
 } from "@/generated/platform/promotion/v1/promotion_pb.js";
 
 import { promotion, tsToString } from "./promotion-shared.js";
-import { getPrincipal } from "./session.js";
 
 export { DiscountType, VoucherScope, PlanTier };
 
@@ -29,7 +27,6 @@ export {
   adCampaignStatusText,
   createAdCampaign,
   listMyAdCampaigns,
-  listSponsoredSlots,
   pauseAdCampaign,
   resumeAdCampaign,
 } from "./promotion-ads.js";
@@ -76,33 +73,6 @@ export interface ViewVoucher {
   endsAt: string;
 }
 
-export interface VoucherPreview {
-  valid: boolean;
-  reason: string;
-  discountAmount: number;
-  voucherId: string;
-}
-
-export interface ViewFlashSale {
-  active: boolean;
-  campaign?: ViewFlashSaleCampaign;
-}
-
-export interface ViewFlashSaleCampaign {
-  id: string;
-  listingId: string;
-  variantId: string;
-  salePrice: number;
-  stockCap: number;
-  stockSold: number;
-  remaining: number;
-}
-
-export interface ViewFlashSaleStock {
-  remaining: number;
-  stockCap: number;
-}
-
 function discountTypeText(t: DiscountType): string {
   switch (t) {
     case DiscountType.PERCENT:
@@ -144,70 +114,6 @@ function mapVoucher(v: Voucher): ViewVoucher {
   };
 }
 
-function mapCampaign(c: FlashSaleCampaign): ViewFlashSaleCampaign {
-  const cap = Number(c.stockCap);
-  const sold = Number(c.stockSold);
-  return {
-    id: c.id,
-    listingId: c.listingId,
-    variantId: c.variantId,
-    salePrice: Number(c.salePrice),
-    stockCap: cap,
-    stockSold: sold,
-    remaining: Math.max(0, cap - sold),
-  };
-}
-
-/**
- * Preview the discount for a voucher code before the order is placed. Mirrors the
- * checkout seam: ValidateAndReserve is idempotent on reservation_id, so a stable
- * per-(buyer, code) preview id lets the buyer re-apply without reserving twice.
- * The order saga performs its own authoritative reserve→commit/release later.
- */
-export async function previewVoucher(
-  code: string,
-  cartSubtotal: number,
-  sellerId?: string,
-): Promise<VoucherPreview> {
-  const me = getPrincipal();
-  const buyerId = me?.id ?? "";
-  const reservationId = `preview:${buyerId}:${code.trim().toUpperCase()}`;
-  try {
-    const res = await promotion().voucher.validateAndReserve({
-      reservationId,
-      code: code.trim(),
-      buyerId,
-      cartSubtotal: BigInt(Math.max(0, Math.round(cartSubtotal))),
-      sellerId: sellerId ?? "",
-    });
-    return {
-      valid: res.valid,
-      reason: res.reason,
-      discountAmount: Number(res.discountAmount),
-      voucherId: res.voucherId,
-    };
-  } catch (err) {
-    return {
-      valid: false,
-      reason:
-        err instanceof Error ? err.message : "Không kiểm tra được mã giảm giá.",
-      discountAmount: 0,
-      voucherId: "",
-    };
-  }
-}
-
-export async function listVouchers(sellerId?: string): Promise<ViewVoucher[]> {
-  try {
-    const res = await promotion().voucher.listVouchers({
-      sellerId: sellerId ?? "",
-    });
-    return res.vouchers.map(mapVoucher);
-  } catch {
-    return [];
-  }
-}
-
 export interface CreateVoucherInput {
   code: string;
   scope: VoucherScope;
@@ -239,32 +145,4 @@ export async function createVoucher(
   });
   if (!res.voucher) throw new Error("create voucher failed");
   return mapVoucher(res.voucher);
-}
-
-export async function getActiveFlashSale(
-  listingId: string,
-): Promise<ViewFlashSale> {
-  try {
-    const res = await promotion().flashSale.getActiveFlashSale({ listingId });
-    return {
-      active: res.active,
-      campaign: res.campaign ? mapCampaign(res.campaign) : undefined,
-    };
-  } catch {
-    return { active: false };
-  }
-}
-
-export async function getFlashSaleStock(
-  campaignId: string,
-): Promise<ViewFlashSaleStock> {
-  try {
-    const res = await promotion().flashSale.getFlashSaleStock({ campaignId });
-    return {
-      remaining: Number(res.remaining),
-      stockCap: Number(res.stockCap),
-    };
-  } catch {
-    return { remaining: 0, stockCap: 0 };
-  }
 }

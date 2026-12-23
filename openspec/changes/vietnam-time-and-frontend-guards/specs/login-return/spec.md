@@ -19,6 +19,11 @@ The buyer `/login` page SHALL read `next` as well as `returnUrl`, prefer `next` 
 - **THEN** the form submits no `returnUrl`
 - **VERIFIED BY**: `team-frontend/src/app/(shop)/login/page.test.tsx` `does not pass an unsafe next to the form`
 
+#### Scenario: Buyer login: An invalid next does not fall back to returnUrl
+- **WHEN** a visitor opens `/login?next=https://evil.example&returnUrl=/chat`
+- **THEN** the form submits no `returnUrl`
+- **VERIFIED BY**: `team-frontend/src/app/(shop)/login/page.test.tsx` `does not fall back to returnUrl when next is unsafe`
+
 ### Requirement: The seller login page sends new users to the buyer registration
 
 The seller app has no registration page. The "Đăng ký ngay" link on its login form SHALL open `/register` of the buyer app (`NEXT_PUBLIC_BUYER_APP_URL`), and the form text SHALL address a seller.

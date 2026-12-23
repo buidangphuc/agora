@@ -43,8 +43,8 @@ adapters depend on the domain, never the reverse.
 1. **Rename** `team-service` → your service name (e.g. `listing-service`):
    `settings.gradle.kts`, `build.gradle.kts` (group), `Dockerfile`,
    `.env.example` (`OTEL_SERVICE_NAME`).
-2. **Pin the proto submodule** under `proto-vendor/` at a tag — see
-   [`proto-vendor/README.md`](proto-vendor/README.md) (placeholder `proto/v0.1.0`).
+2. **Choose the contract packages** in the `paths` of `buf.gen.yaml`. It reads
+   `../platform-core/packages/proto` (ADR-0021), so keep this directory next to `platform-core`.
 3. **`make proto`** — generate gRPC/proto code into `./generated`. The gRPC
    adapter (`infrastructure/grpc/ListingGrpcService.kt`) and `Server.kt`'s
    service registration compile only after this step.
@@ -56,7 +56,7 @@ adapters depend on the domain, never the reverse.
 ## Rules (platform conventions)
 
 - **Don't edit `generated/`.** It's produced by `make proto`, gitignored, and
-  regenerated on demand. Change the proto contract upstream and re-pin (ADR-0001).
+  regenerated on demand. Change the contract in `platform-core/packages/proto` (ADR-0021).
 - **Generated JVM types live under `com.platform.*`.** buf managed mode adds the
   default `com` java package prefix, so proto package `platform.listing.v1`
   generates into `com.platform.listing.v1` (and `platform.common.v1` into
@@ -78,7 +78,6 @@ buf.gen.yaml                             buf codegen → ./generated (java+kotli
 Makefile                                 proto | run | check | test | migrate
 Dockerfile                               multi-stage, non-root JRE runtime
 .env.example                             GRPC_PORT, DATABASE_URL, OTEL_*, bearer
-proto-vendor/README.md                   submodule pin + upgrade steps (ADR-0001)
 src/main/kotlin/
   Server.kt                              composition root + main()
   domain/model/                          Listing, ListingStatus, Principal, errors
@@ -91,6 +90,6 @@ src/main/resources/db/migration/         Flyway V1__init.sql
 
 ## Referenced ADRs
 
-- **ADR-0001** — proto distribution (pin + local-generate).
+- **ADR-0021** — one proto source, code generated per unit.
 - **ADR-0003** — auth model (`Principal` + scopes; JWT/cookie still open).
 - **ADR-0004** — observability (OpenTelemetry, exporter-swappable).

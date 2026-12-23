@@ -15,16 +15,10 @@ import {
 import {
   type CreateCampaignRequest,
   FlashSaleCampaign,
-  type ListActiveCampaignsRequest,
   PlanTier,
 } from "@/generated/platform/promotion/v1/promotion_pb.js";
 
-import {
-  createCampaign,
-  getActiveFlashSale,
-  listActiveCampaigns,
-  listPlans,
-} from "./campaigns.js";
+import { createCampaign, listPlans } from "./campaigns.js";
 import { makeClients } from "./client.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
@@ -84,74 +78,6 @@ const input = {
 };
 
 beforeEach(() => vi.clearAllMocks());
-
-describe("listActiveCampaigns", () => {
-  it("sends the cursor with page size 20 and maps the page", async () => {
-    let seen: ListActiveCampaignsRequest | undefined;
-    fakeGateway({
-      listActiveCampaigns(req) {
-        seen = req;
-        return { campaigns: [campaign], page: { nextCursor: "20" } };
-      },
-    });
-    const res = await listActiveCampaigns("c1");
-    expect(seen?.page).toMatchObject({ cursor: "c1", pageSize: 20 });
-    expect(res).toEqual({ status: "ok", campaigns: [view], nextCursor: "20" });
-    expect(makeClients).toHaveBeenCalledWith("test-token");
-  });
-
-  it.each([
-    [Code.Unauthenticated, "unauthenticated"],
-    [Code.PermissionDenied, "forbidden"],
-    [Code.Unavailable, "unavailable"],
-    [Code.Internal, "unavailable"],
-  ] as const)(
-    "maps code %s to %s without the message",
-    async (code, status) => {
-      fakeGateway({
-        listActiveCampaigns() {
-          throw new ConnectError("upstream 10.0.0.7 down", code);
-        },
-      });
-      const res = await listActiveCampaigns("");
-      expect(res).toEqual({ status });
-      expect(JSON.stringify(res)).not.toContain("10.0.0.7");
-    },
-  );
-});
-
-describe("getActiveFlashSale", () => {
-  it("returns the active campaign for a listing", async () => {
-    fakeGateway({
-      getActiveFlashSale: (req) => ({
-        active: req.listingId === "l-1",
-        campaign,
-      }),
-    });
-    expect(await getActiveFlashSale("l-1")).toEqual({
-      status: "ok",
-      active: true,
-      campaign: view,
-    });
-  });
-
-  it("reports no active sale", async () => {
-    fakeGateway({ getActiveFlashSale: () => ({ active: false }) });
-    expect(await getActiveFlashSale("l-2")).toEqual({
-      status: "ok",
-      active: false,
-    });
-  });
-
-  it("maps INVALID_ARGUMENT to invalid", async () => {
-    fakeGateway({
-      getActiveFlashSale() {
-        throw new ConnectError("listing_id is required", Code.InvalidArgument);
-      },
-    });
-    expect(await getActiveFlashSale("")).toEqual({ status: "invalid" });
-  });
-});
 
 describe("listPlans", () => {
   it("maps tiers, prices and features", async () => {

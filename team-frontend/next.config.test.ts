@@ -36,6 +36,18 @@ describe("next.config headers", () => {
     expect(csp?.value).toContain("frame-ancestors 'none'");
   });
 
+  it("configures no framing source other than none", async () => {
+    const policies = (await rules())
+      .flatMap((r) => r.headers)
+      .filter((h) => h.key.toLowerCase() === "content-security-policy");
+    expect(policies.length).toBeGreaterThan(0);
+    for (const { value } of policies) {
+      expect(value.match(/frame-ancestors[^;]*/g)).toEqual([
+        "frame-ancestors 'none'",
+      ]);
+    }
+  });
+
   // Scenario: Referrer hygiene: a weaker Referrer-Policy value is not configured
   it("weaker Referrer-Policy is not configured", async () => {
     const all = await rules();

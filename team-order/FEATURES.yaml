@@ -2109,7 +2109,7 @@ features:
       - "Order audit: Audit proto copy is current"
     tags: [security, audit, unit]
     status: not-testable
-    notes: "VERIFIED BY team-order internal/upstream TestAuditProtoCopyMatchesCore. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by one-proto-source (ADR-0021); units hold no proto copies. Superseded by the proto-single-source scenarios (protosource.*)."
   - id: order.oaa-admin-force-fail-appears-in-the-audit-log-end-to-end
     title: "Order audit: Admin force-fail appears in the audit log end to end"
     persona: admin

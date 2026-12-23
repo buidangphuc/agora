@@ -1,8 +1,8 @@
 // TEMPLATE — JVM/Kotlin gRPC service seed (Hexagonal Architecture).
 //
 // This is a SEED, not a buildable service. The `generated/` source set below
-// only exists AFTER you run `make proto` (buf generate against the vendored
-// proto module — see proto-vendor/README.md). Until then the gRPC adapter that
+// only exists AFTER you run `make proto` (buf generate against
+// platform-core/packages/proto). Until then the gRPC adapter that
 // imports `com.platform.listing.v1.*` won't compile — that's expected.
 //
 // Rename `team-service` (settings.gradle.kts) before first commit.

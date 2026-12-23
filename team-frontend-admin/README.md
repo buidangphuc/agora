@@ -35,7 +35,7 @@ The screens keep the `/admin/*` paths on this host so `data-testid`s, roles, lin
 
 **Consumes**: only `team-gateway` (`GATEWAY_URL`), through the clients in `src/lib/gateway/*` (`server-only`), built per request with the caller's token.
 
-Evaluation (`src/lib/gateway/eval.ts`, `src/features/eval/`, protos vendored in `proto/platform/eval/`): `NextTask`, `SubmitLabel`, `CreateBatch`, `ListReviewItems`, `ResolveReviewItem`, `CreateLabeler`. An `InvalidArgument` that names a field becomes that field's error, otherwise the general message; the screens never show words that reveal the evaluation setup (checked by `src/test/forbiddenWords.ts`, whole words, case-insensitive, visible text only).
+Evaluation (`src/lib/gateway/eval.ts`, `src/features/eval/`, contract in `platform-core/packages/proto/platform/eval/v1/`): `NextTask`, `SubmitLabel`, `CreateBatch`, `ListReviewItems`, `ResolveReviewItem`, `CreateLabeler`. An `InvalidArgument` that names a field becomes that field's error, otherwise the general message; the screens never show words that reveal the evaluation setup (checked by `src/test/forbiddenWords.ts`, whole words, case-insensitive, visible text only).
 
 Platform vouchers (`src/lib/gateway/vouchers.ts`, `src/features/vouchers/`): `VoucherService.ListVouchers` with an empty `seller_id` (platform vouchers, page size 20, cursor in `?cursor=`), `GetVoucher` by code, `CreateVoucher` with scope `PLATFORM` (team-promotion requires scope `admin` and writes an audit event before inserting), `DeactivateVoucher` and `UpdateVoucher` (`ends_at`, `quota`; both audited, admin-gated at the gateway). The form validates on the client and again in the Server Action; creating needs a review dialog plus an acknowledgement checkbox, and the success view shows the voucher the service returned. Errors map by code to Vietnamese messages, never the backend text: `ALREADY_EXISTS` on create is "code already used"; `UNAVAILABLE` is split by its `ErrorInfo` reason into audit-down (`AUDIT_UNAVAILABLE`) and promotion-down (`PROMOTION_UNAVAILABLE`), each saying nothing was created or changed; `DEADLINE_EXCEEDED` is "outcome unknown, check the list" (`src/lib/gateway/vouchers.ts:122`). Campaign errors map the same way plus `LISTING_UNAVAILABLE` (`src/lib/gateway/campaigns.ts:229`).
 
@@ -55,6 +55,8 @@ npm run check          # biome + tsc + token lint + vitest
 npm run build
 docker build -t team-frontend-admin:local .
 ```
+
+The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `fe-platform` uses).
 
 Shared packages come from `vendor/*.tgz`, written by `npm run vendor` in `fe-platform` (checked by `npm run vendor:check` there). After a revendor, rewrite the `integrity` of the four `@fe-platform/*` entries in `package-lock.json` from the new tarballs and run `npm ci`.
 

@@ -9,9 +9,7 @@ import {
   createListing,
   getListing,
   getStorefront,
-  listListings,
   listMyListings,
-  suggest,
   updateListing,
   upsertStorefront,
 } from "./listings.js";
@@ -45,28 +43,6 @@ const protoListing = {
 beforeEach(() => vi.clearAllMocks());
 
 describe("listings gateway wrapper", () => {
-  it("listListings maps request paging + status and view-maps results", async () => {
-    const listListingsRpc = vi.fn().mockResolvedValue({
-      listings: [protoListing],
-      page: { nextCursor: "next", total: 42n },
-    });
-    stub({ listing: { listListings: listListingsRpc } });
-
-    const page = await listListings({ status: "published", pageSize: 10 });
-    expect(listListingsRpc).toHaveBeenCalledWith({
-      status: "published",
-      page: { cursor: "", pageSize: 10 },
-    });
-    expect(page.nextCursor).toBe("next");
-    expect(page.total).toBe(42);
-    expect(page.items[0]).toMatchObject({
-      id: "l1",
-      status: "published",
-      price: 5000000,
-      imageUrl: "http://localhost:9000/listing-images/k1",
-    });
-  });
-
   it("getListing returns null on a NotFound ConnectError", async () => {
     const getListingRpc = vi
       .fn()
@@ -108,13 +84,6 @@ describe("listings gateway wrapper", () => {
     await expect(createListing(input)).rejects.toThrow(
       "create returned no listing",
     );
-  });
-
-  it("suggest short-circuits an empty query without calling the RPC", async () => {
-    const suggestRpc = vi.fn();
-    stub({ search: { suggest: suggestRpc } });
-    await expect(suggest("   ")).resolves.toEqual([]);
-    expect(suggestRpc).not.toHaveBeenCalled();
   });
 });
 
@@ -195,16 +164,11 @@ describe("listings moderation mapping", () => {
           page: { nextCursor: "", total: 1n },
         }),
         getListing: vi.fn().mockResolvedValue({ listing: withFlags }),
-        listListings: vi.fn().mockResolvedValue({
-          listings: [withFlags],
-          page: { nextCursor: "", total: 1n },
-        }),
       },
     });
     const mine = await listMyListings();
     const one = await getListing("l1");
-    const browse = await listListings();
-    for (const l of [mine.items[0], one, browse.items[0]]) {
+    for (const l of [mine.items[0], one]) {
       expect(l?.moderation).toMatchObject({
         reasonCode: "prohibited_item",
         note: "Vi pham chinh sach",

@@ -33,7 +33,7 @@ from tests.e2e.support import srm_support as s
 from tests.e2e.support.world import World
 
 OVERLAY = pe.REPO_ROOT / "platform-e2e" / "compose" / "assistant-guard.override.yaml"
-AI_PROTO_DIR = pe.REPO_ROOT / "team-ai" / "proto"
+AI_PROTO_DIR = pe.REPO_ROOT / "platform-core" / "packages" / "proto"
 AI_ADDR = os.getenv("TEAM_AI_GRPC_ADDR", "team-ai-svc:50060")
 GUARD_JUDGE = "guard-judge"
 SYNTH_ID = "service-eval-synth"

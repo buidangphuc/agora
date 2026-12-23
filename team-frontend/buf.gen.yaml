@@ -1,4 +1,4 @@
-# Connect-ES codegen into ./src/generated (gitignored). Vendored proto in ./proto.
+# Connect-ES codegen into ./src/generated (gitignored). Contract: platform-core/packages/proto (ADR-0021).
 version: v2
 plugins:
   - local: protoc-gen-es
@@ -10,4 +10,21 @@ plugins:
     opt:
       - target=ts
 inputs:
-  - directory: proto
+  - directory: ../platform-core/packages/proto
+    paths:
+      - ../platform-core/packages/proto/platform/ai/v1
+      - ../platform-core/packages/proto/platform/chat/v1
+      - ../platform-core/packages/proto/platform/common/v1
+      - ../platform-core/packages/proto/platform/engagement/v1
+      - ../platform-core/packages/proto/platform/eval/v1
+      - ../platform-core/packages/proto/platform/identity/v1
+      - ../platform-core/packages/proto/platform/listing/v1
+      - ../platform-core/packages/proto/platform/notification/v1
+      - ../platform-core/packages/proto/platform/order/v1
+      - ../platform-core/packages/proto/platform/payment/v1
+      - ../platform-core/packages/proto/platform/promotion/v1
+      - ../platform-core/packages/proto/platform/recommendation/v1
+      - ../platform-core/packages/proto/platform/referral/v1
+      - ../platform-core/packages/proto/platform/search/v1
+      - ../platform-core/packages/proto/platform/sharing/v1
+      - ../platform-core/packages/proto/platform/verification/v1

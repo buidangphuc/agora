@@ -1,6 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
+import { isUsableToken } from "@fe-platform/session";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -15,7 +16,6 @@ import {
   isSecureRequest,
   refreshCookieOptions,
 } from "@/lib/gateway/session-cookie";
-import { isUsableToken } from "@/lib/gateway/token-expiry";
 
 import {
   type CredentialErrors,

@@ -157,51 +157,6 @@ export async function getListing(id: string): Promise<ViewListing | null> {
   }
 }
 
-import { SortBy } from "@/generated/platform/search/v1/search_pb.js";
-
-export interface SearchResult {
-  items: ViewListing[];
-  total: number;
-}
-
-/**
- * Free-text + filter search. SearchService returns listing ids; we resolve each
- * to a full listing via the listing service so the UI can render cards.
- */
-export async function searchListings(
-  query: string,
-  opts: {
-    status?: string;
-    categoryId?: string;
-    minPrice?: number;
-    maxPrice?: number;
-    sortBy?: SortBy;
-  } = {},
-): Promise<SearchResult> {
-  const filters: Record<string, string> = {};
-  filters.status = opts.status ?? "published";
-  if (opts.categoryId) filters.category_id = opts.categoryId;
-
-  const res = await publicGateway().search.searchListings({
-    query,
-    filters,
-    categoryId: opts.categoryId ?? "",
-    minPrice: opts.minPrice ? BigInt(opts.minPrice) : 0n,
-    maxPrice: opts.maxPrice ? BigInt(opts.maxPrice) : 0n,
-    sortBy: opts.sortBy ?? SortBy.UNSPECIFIED,
-  });
-  const resolved = await Promise.all(
-    res.hits.map((h) => getListing(h.listingId)),
-  );
-  return {
-    items: resolved.filter(
-      (l): l is ViewListing =>
-        l !== null && (l.status === "published" || !l.status),
-    ),
-    total: Number(res.page?.total ?? 0n),
-  };
-}
-
 /** Type-ahead suggestions (listing titles). */
 export async function suggest(query: string, limit = 8): Promise<string[]> {
   if (!query.trim()) return [];
@@ -317,15 +272,6 @@ function mapBundle(b: Bundle): ViewBundle {
     bundlePrice: Number(b.bundlePrice),
     createdAt,
   };
-}
-
-export async function getBundle(id: string): Promise<ViewBundle | null> {
-  try {
-    const res = await publicGateway().listing.getBundle({ id });
-    return res.bundle ? mapBundle(res.bundle) : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function listBundlesBySeller(

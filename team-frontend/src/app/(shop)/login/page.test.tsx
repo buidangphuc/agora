@@ -44,6 +44,12 @@ describe("login page next param (cross-app entry from the seller app)", () => {
     );
   });
 
+  it("does not fall back to returnUrl when next is unsafe", async () => {
+    expect(
+      await renderPage({ next: "https://evil.example", returnUrl: "/chat" }),
+    ).toBe("");
+  });
+
   it("does not pass an unsafe next to the form", async () => {
     for (const next of ["https://evil.example", "//evil", "/\t/evil"]) {
       const { unmount } = render(

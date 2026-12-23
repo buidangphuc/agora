@@ -27,16 +27,6 @@ export const EMPTY_DRAFT: CampaignDraft = {
   endsAt: "",
 };
 
-export const CAMPAIGN_ERRORS = {
-  forbidden: "Bạn không có quyền thực hiện thao tác này.",
-  invalid: "Dữ liệu không hợp lệ; chưa tạo chiến dịch nào.",
-  notFound: "Không tìm thấy tin đăng này; chưa tạo chiến dịch nào.",
-  unavailable:
-    "Hệ thống kiểm toán hoặc dịch vụ khuyến mãi tạm thời không khả dụng. Chưa có chiến dịch nào được tạo; vui lòng thử lại sau.",
-  timeout:
-    "Chưa rõ chiến dịch đã được tạo hay chưa. Hãy kiểm tra danh sách đang chạy trước khi tạo lại.",
-} as const;
-
 const MAX_ID_BYTES = 200;
 
 export function parseLocalDateTime(raw: string): Date | null {

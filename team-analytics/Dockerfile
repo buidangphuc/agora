@@ -4,7 +4,7 @@
 # port). The DuckDB adapter uses CGO, so this image is glibc-based (not the
 # static distroless the pure-Go services use).
 #
-# Build flow (ADR-0001): generated proto is produced by `make proto` (buf) BEFORE
+# Build flow (ADR-0021): generated proto is produced by `make proto` (buf) BEFORE
 # `docker build`, since buf is not on the host and generated/ is gitignored.
 FROM golang:1.26-bookworm AS build
 WORKDIR /src
