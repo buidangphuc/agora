@@ -2,7 +2,7 @@
 
 Go gRPC service that owns the **cart, order lifecycle, purchase saga, shipments and returns (RMA)** bounded context. It is a deployed service (compose: `order`, gRPC `:50055`, no host port published) with its own Postgres database `order_db` (Rule 3, database per service). It reserves and releases stock in `team-domain`, reads addresses from `team-identity`, optionally holds vouchers in `team-promotion`, moves orders to PAID from `PaymentSettled` events, and publishes order facts through a transactional outbox.
 
-Go 1.26, package `github.com/buidangphuc/agora/contexts/ordering/order` of the root module (`go.mod` at the repository root, ADR-0023). The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/ordering/order` and holds `/server` and `/resync-commits`.
+Go 1.26, package `github.com/buidangphuc/agora/contexts/ordering/order` of the root module (`go.mod` at the repository root, ADR-0023). The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/ordering/order` and holds only `/server`.
 
 ## Contract
 
@@ -135,7 +135,7 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 
 | Upstream | Calls | Used by |
 |---|---|---|
-| team-domain (`UPSTREAM_DOMAIN_ADDR`) | `GetListing`, `GetBundle`, `ReserveStock`, `CommitReservation`, `ReleaseStock` | cart add, bundle add and checkout re-check, checkout, cancel, compensation, sweep, `cmd/resync-commits` |
+| team-domain (`UPSTREAM_DOMAIN_ADDR`) | `GetListing`, `GetBundle`, `ReserveStock`, `CommitReservation`, `ReleaseStock` | cart add, bundle add and checkout re-check, checkout, cancel, compensation, sweep |
 | team-identity (`UPSTREAM_IDENTITY_ADDR`) | `ListAddresses` | `CreateOrder` shipping address, fail-closed (see Address resolution) |
 | `audit` (`UPSTREAM_AUDIT_ADDR`) | `WriteAuditEvent` as `service-order` with only `audit.write` | admin audit, written before the change; failure or unset address -> `Unavailable`, no change |
 | team-promotion (`UPSTREAM_PROMOTION_ADDR`) | `ValidateAndReserve`, `BindReservation`, `CommitReservation`, `ReleaseReservation`, `GetActiveFlashSale`, `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock` | voucher hold, bind before placement, commit on settle or COD completion, release on saga failure or cancel; flash price and flash stock holds |
@@ -287,17 +287,6 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 - Scopes `order.read` / `order.write` are not enforced here; authorization is only the id and admin-scope checks above. Principal metadata is trusted as forwarded.
 - A failed `PaymentSettled` leaves the order PENDING until the lifecycle sweeper cancels it at `payment_due_at` (`PAYMENT_EXPIRED`).
 - `openspec/specs/order-lifecycle-guards/spec.md:105` and `:115` (and their `FEATURES.yaml` acceptance lines) still say "the payment then succeeds" after the cancel; since payment-unpaid-cancel team-payment refuses that settle (`FAILED_PRECONDITION` "payment cancelled", `openspec/changes/payment-unpaid-cancel/specs/unpaid-order-payment/spec.md:42`) and the e2e scenarios assert the refusal. The change carries no MODIFIED delta for them yet.
-
-## Runbook: commit re-sync (after deploying port-order-inventory-correctness)
-
-Orders placed before `order` started calling `CommitReservation` have `active` reservations in team-domain, which its TTL sweep would restore. Right after deploying team-domain and then `order`, run once (same env as the server):
-
-```bash
-go run ./cmd/resync-commits -dry-run   # counts local COMMITTED reservations
-go run ./cmd/resync-commits            # commits them in team-domain
-```
-
-It reads `order_reservations` (no local write) and calls `CommitReservation` per row as `service-order`; it is idempotent, so re-running changes nothing. Exit 0 = all committed; 2 = some rows need attention: `FAILED_PRECONDITION` (already swept in team-domain: that order's stock was given back before the upgrade) and `NOT_FOUND` are logged and skipped; other errors are safe to retry. Exit 1 = fatal (including team-domain answering `UNIMPLEMENTED`: deploy it first).
 
 ## Links
 

@@ -15,6 +15,7 @@
 - [x] 3.1 Move the audit service to `contexts/audit/audit`, then rename its runtime to `audit`
 - [x] 3.2 Move the order service to `contexts/ordering/order`, then rename its runtime to `order`
 - [x] 3.3 Tests, specs, `FEATURES.yaml`, READMEs, runbooks and skills follow the names
+- [x] 3.4 Delete the one-off `cmd/resync-commits` of `order`, so the image holds one binary
 
 ## 4. Verification
 

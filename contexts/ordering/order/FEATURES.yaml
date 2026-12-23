@@ -6758,7 +6758,7 @@ features:
       - "A dry run counts rows and calls nothing"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestResyncDryRunCountsAndCallsNothing`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by one-go-module; the one-off cmd/resync-commits is deleted."
   - id: order.gosdk-a-row-released-in-team-domain-needs-attention
     title: "A row released in team-domain needs attention"
     persona: admin
@@ -6770,7 +6770,7 @@ features:
       - "A row released in team-domain needs attention"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestResyncReportsNotFoundNeedsAttention`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by one-go-module; the one-off cmd/resync-commits is deleted."
   - id: order.gosdk-an-unreachable-postgres-exits-1-without-calling-team-domain
     title: "An unreachable Postgres exits 1 without calling team-domain"
     persona: admin
@@ -6782,7 +6782,7 @@ features:
       - "An unreachable Postgres exits 1 without calling team-domain"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestResyncFailsWhenPostgresUnreachable`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by one-go-module; the one-off cmd/resync-commits is deleted."
   - id: order.gosdk-the-command-commits-stock-with-the-stock-scope-only
     title: "The command commits stock with the stock scope only"
     persona: admin
@@ -6794,7 +6794,7 @@ features:
       - "The command commits stock with the stock scope only"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestResyncCommitsAsServicePrincipal`. Not producible end to end through the gateway (unit level)."
+    notes: "Obsolete: requirement removed by one-go-module; the one-off cmd/resync-commits is deleted."
   - id: order.gosdk-advertised-price-a-buyer-token-cannot-reserve-flash-stock-end-to-end
     title: "Advertised price: A buyer token cannot reserve flash stock end to end"
     persona: admin

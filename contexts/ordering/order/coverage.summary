@@ -1,5 +1,3 @@
-github.com/buidangphuc/agora/contexts/ordering/order/cmd/resync-commits/main.go:32:					main								0.0%
-github.com/buidangphuc/agora/contexts/ordering/order/cmd/resync-commits/main.go:40:					run								0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/cmd/server/main.go:27:						Validate							0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/cmd/server/main.go:34:						migrateUp							0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/cmd/server/main.go:49:						main								0.0%
@@ -119,8 +117,6 @@ github.com/buidangphuc/agora/contexts/ordering/order/internal/order/redemption.g
 github.com/buidangphuc/agora/contexts/ordering/order/internal/order/redemption.go:78:					releaseVoucher							75.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/order/redemption.go:127:					resolveVouchers							84.4%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/order/redemption.go:174:					routeVoucher							92.0%
-github.com/buidangphuc/agora/contexts/ordering/order/internal/order/resync.go:33:						NeedsAttention							100.0%
-github.com/buidangphuc/agora/contexts/ordering/order/internal/order/resync.go:41:						ResyncCommittedReservations					89.3%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/order/saga.go:57:						withDefaults							100.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/order/saga.go:78:						WithSagaRepository						100.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/order/saga.go:87:						WithOrderPlacer							100.0%
@@ -248,7 +244,6 @@ github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go:148:					CommitReservation						0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go:162:					ListReservationsBySaga						0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go:174:					ListReservationsByOrder						0.0%
-github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go:192:					ListCommittedReservations					0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go:211:					FindReleasable							0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go:233:					FindHeldByCancelledOrders					0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/fake/saga.go:263:					FindStalePendingSagas						0.0%
@@ -327,7 +322,6 @@ github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:257:
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:269:						CommitReservation						0.0%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:281:						ListReservationsBySaga						83.3%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:299:						ListReservationsByOrder						80.0%
-github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:308:						ListCommittedReservations					71.4%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:321:						FindReleasable							78.6%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:344:						scanReservations						87.5%
 github.com/buidangphuc/agora/contexts/ordering/order/internal/store/saga.go:357:						FindHeldByCancelledOrders					71.4%

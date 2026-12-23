@@ -2,7 +2,7 @@
 
 ### Requirement: order is a unit of the root module with the ADR-0016 layout
 
-`contexts/ordering/order` SHALL be a package tree of the root module and SHALL hold no `go.mod`, `go.sum`, `buf.gen.yaml`, `Dockerfile` or `third_party` directory. The root `go.mod` SHALL contain no `replace` directive. The root `Makefile` SHALL run its gate with `UNIT=contexts/ordering/order` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned with a `tool` directive in the root `go.mod`. The binaries SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`, and `cmd/resync-commits/main.go`. The packages `internal/bootstrap`, `internal/featureflags`, `internal/interceptor`, `internal/grpcserver`, `internal/handler`, `internal/service`, `internal/repository` and `internal/consumer` SHALL NOT exist.
+`contexts/ordering/order` SHALL be a package tree of the root module and SHALL hold no `go.mod`, `go.sum`, `buf.gen.yaml`, `Dockerfile` or `third_party` directory. The root `go.mod` SHALL contain no `replace` directive. The root `Makefile` SHALL run its gate with `UNIT=contexts/ordering/order` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned with a `tool` directive in the root `go.mod`. The only binary SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`. The packages `internal/bootstrap`, `internal/featureflags`, `internal/interceptor`, `internal/grpcserver`, `internal/handler`, `internal/service`, `internal/repository` and `internal/consumer` SHALL NOT exist.
 
 #### Scenario: The service is a package tree of the root module
 - **WHEN** the layout test reads the root `go.mod` and lists the files of the unit
@@ -25,3 +25,8 @@
 
 **Reason**: The service has no `go.mod` of its own and uses the shared packages from source (ADR-0023).
 **Migration**: "order is a unit of the root module with the ADR-0016 layout" keeps the layout rules and scenarios.
+
+### Requirement: The resync-commits command uses the SDK pool and upstream client
+
+**Reason**: The command was a one-off backfill for orders placed before `order` called `CommitReservation`. No such order exists, and the shared Dockerfile would ship the command in the service image.
+**Migration**: None. Checkout commits its reservations itself.

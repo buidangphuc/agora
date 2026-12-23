@@ -243,25 +243,6 @@ func (r *InMemorySagaRepository) ListReservationsByOrder(_ context.Context, orde
 	return out, nil
 }
 
-func (r *InMemorySagaRepository) ListCommittedReservations(_ context.Context, afterID string, limit int) ([]store.Reservation, error) {
-	r.store.mu.RLock()
-	defer r.store.mu.RUnlock()
-	if limit <= 0 {
-		limit = 100
-	}
-	var out []store.Reservation
-	for _, res := range r.store.reservations {
-		if res.Status == store.ReservationStatusCommitted && res.ID > afterID {
-			out = append(out, res)
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	if len(out) > limit {
-		out = out[:limit]
-	}
-	return out, nil
-}
-
 func (r *InMemorySagaRepository) FindReleasable(_ context.Context, now time.Time, limit int) ([]store.Reservation, error) {
 	r.store.mu.RLock()
 	defer r.store.mu.RUnlock()
