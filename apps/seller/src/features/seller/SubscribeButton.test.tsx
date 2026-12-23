@@ -22,15 +22,16 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   }),
 }));
 
-const PERIOD_END = "2026-12-13T10:00:00+07:00";
+const PERIOD_END = "2026-12-12T18:30:00.000Z";
 
-const activated = (planId: string, tierText: string) => ({
+const activated = (planId: string, tierText: string, active = true) => ({
   ok: true as const,
   data: {
     planId,
     tier: 2,
     tierText,
-    currentPeriodEnd: "2026-12-12T18:30:00.000Z",
+    active,
+    currentPeriodEnd: PERIOD_END,
     autoRenew: true,
   },
 });
@@ -140,6 +141,21 @@ describe("SubscribeButton", () => {
       ),
     );
     expect(toastWarning).not.toHaveBeenCalled();
+  });
+
+  it("downgrade of a lapsed plan says the seller is on the free plan", async () => {
+    vi.mocked(subscribeAction).mockResolvedValue(
+      activated("pro", "Pro", false),
+    );
+    render(downgrade());
+    fireEvent.click(screen.getByRole("button", { name: "Hạ gói" }));
+    fireEvent.click(confirm());
+    await waitFor(() =>
+      expect(toastWarning).toHaveBeenCalledWith(
+        "Gói trả phí đã hết hạn. Bạn đang dùng gói Miễn phí.",
+      ),
+    );
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   it("another activated plan warns with its name", async () => {

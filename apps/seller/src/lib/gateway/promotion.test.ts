@@ -149,12 +149,29 @@ describe("subscribe", () => {
         planId: "p-pro",
         tier: PlanTier.PRO,
         tierText: "Pro",
+        active: true,
         currentPeriodEnd: "2026-12-13T06:00:00.000Z",
         autoRenew: true,
       },
     });
     expect(subscriptionRpc.subscribe).toHaveBeenCalledWith({
       planId: "p-prem",
+    });
+  });
+});
+
+describe("subscription state", () => {
+  it.each([
+    [SubscriptionStatus.ACTIVE, true],
+    [SubscriptionStatus.EXPIRED, false],
+    [SubscriptionStatus.CANCELLED, false],
+  ])("status %s maps to active %s", async (status, active) => {
+    subscriptionRpc.subscribe.mockResolvedValue({
+      subscription: protoSub({ status }),
+    });
+    expect(await subscribe("p-free")).toMatchObject({
+      ok: true,
+      subscription: { planId: "p-pro", active },
     });
   });
 });

@@ -159,6 +159,7 @@ describe("subscribeAction", () => {
       planId: "p1",
       tier: 2,
       tierText: "Pro",
+      active: true,
       currentPeriodEnd: "2026-12-13T06:00:00.000Z",
       autoRenew: true,
     };

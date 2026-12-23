@@ -79,13 +79,14 @@ const PLANS = [
     termDays: 30,
   },
 ];
-const PERIOD_END = "2026-12-13T10:00:00+07:00";
+const PERIOD_END = "2026-12-12T18:30:00.000Z";
 
 function sub(tier: number, autoRenew: boolean) {
   return {
     planId: ["", "p-free", "p-pro", "p-prem"][tier],
     tier,
     tierText: "",
+    active: true,
     currentPeriodEnd: tier === 1 ? "" : PERIOD_END,
     autoRenew,
   };
