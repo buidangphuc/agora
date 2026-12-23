@@ -139,7 +139,15 @@ def no_ai_in_markup(world: World) -> None:
     content = world.page.content().lower()
     # Server-only surfacing (Rule 1): the browser must never learn ai's
     # address nor ship a recommendation gRPC client.
-    for banned in ("//ai:", ":50060", "recommendationservice", "recommend_pb"):
+    for banned in (
+        "//ai:",
+        "ai:8000",
+        ":50060",
+        "service-ai",
+        "upstream_ai_addr",
+        "recommendationservice",
+        "recommend_pb",
+    ):
         assert banned not in content, f"ai/recs client leaked into the browser: {banned!r}"
 
 
