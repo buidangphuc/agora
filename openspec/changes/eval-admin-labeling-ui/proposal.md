@@ -30,7 +30,7 @@ initiative: llm-eval-platform
 
 ## Non-functional requirements
 
-- `/label` first task rendered within 1 s p95 server time on top of `NextTask` (NextTask p95 <= 200 ms per initiative). Non-gating: reported from the e2e run log (`admin_eval_labeling_ui.feature` timing line), no scenario fails on it.
+- 2026-12-23, owner decision: the non-gating timing line for the first `/label` task (1 s p95 server time on top of `NextTask`) is dropped; it was never reported.
 - Submit then next task: at most one `SubmitLabel` and one `NextTask` call per label; double click submits once.
 - Text limits are counted in Unicode code points (not UTF-16 units or bytes): critique 2000, edited answer 8000, review reason 2000 (client and server action, matching the proto).
 - Task text is rendered as plain text, never HTML.
