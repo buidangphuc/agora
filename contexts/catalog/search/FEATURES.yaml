@@ -1580,18 +1580,18 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestServerLoadRequiresDatabaseURL` Not producible end to end through the gateway (unit level)."
 
-  - id: runtime.sdk-the-indexer-loads-without-a-database
-    title: "The indexer loads without a database"
+  - id: runtime.sdk-the-indexer-requires-a-database-url
+    title: "The indexer requires a database URL"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
     services: [search]
     acceptance:
-      - "The indexer loads without a database"
+      - "The indexer requires a database URL"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestIndexerLoadNeedsNoDatabase` Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestIndexerLoadRequiresDatabaseURL` Not producible end to end through the gateway (unit level)."
 
   - id: runtime.sdk-an-empty-opensearch-url-refuses-to-load
     title: "An empty OPENSEARCH_URL refuses to load"
@@ -3734,3 +3734,37 @@ features:
       unit:
         - "contexts/catalog/search/internal/events/erasure_test.go::TestErasureMalformedEventIsPermanent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: runtime.sdk-a-missing-grpc-port-refuses-to-load-the-indexer
+    title: "A missing gRPC port refuses to load the indexer"
+    persona: admin
+    priority: P2
+    summary: "A missing gRPC port refuses to load the indexer (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [search]
+    acceptance:
+      - "When `config.LoadIndexer` runs with every required variable set except `GRPC_PORT`"
+      - "Then it returns an error that names `GRPC_PORT`"
+    tags: [search, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/config/config_test.go::TestIndexerLoadRequiresGRPCPort"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: runtime.sdk-a-broker-outage-makes-the-indexer-not-ready
+    title: "A broker outage makes the indexer not ready"
+    persona: admin
+    priority: P2
+    summary: "A broker outage makes the indexer not ready (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [search]
+    acceptance:
+      - "When the broker of a running indexer stops and later starts again"
+      - "Then the overall status turns NOT_SERVING within 11 s and SERVING again within 60 s of the restart, `liveness` stays SERVING and `RunIndexer` does not return"
+    tags: [search, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/search/internal/app/indexer_test.go::TestIndexerReadinessFollowsKafka"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."

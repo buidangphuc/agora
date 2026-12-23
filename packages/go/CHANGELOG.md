@@ -5,9 +5,14 @@
 - `consume.Consumer` and `consume.BatchConsumer` survive a broker outage. An offset commit or a dead-letter write that fails with a transient broker error (broker unreachable, timeout, coordinator loading or moved, any retriable Kafka error) is retried with backoff (`BaseBackoff` doubling to `MaxBackoff`) until it succeeds or the context ends. Before, the first one ended `Run`, and `lifecycle.Run` then stopped the whole service.
 - A failed attempt of such a write is logged at WARN, and at ERROR after the tenth.
 - New `Consumer.Check` and `BatchConsumer.Check`, with the shape of `healthx.Check`: an error while a commit or dead-letter write is failing, for 30 s after a fetch error, and when no broker answers a ping.
+- New `kafkax.Closer(client)`, a lifecycle closer for a consumer client. It allows rebalances, leaves the group and closes the client, and stops waiting when the shutdown context ends, or after `kafkax.CloseTimeout` (10 s). Before, `client.Close()` waited for the group join or for a hanging broker, whatever was left of the shutdown grace.
+- `healthx` reports the overall status NOT_SERVING until the first probe has passed. Before, it was SERVING from `New`, so a pod could get traffic before its dependencies had answered once. `liveness` is SERVING from `New`, as before.
+- New in `testkit`: `RestartableRedpanda`, a broker that a test can stop and start again on the same address, and `WaitServing`.
 
 Upgrade notes:
 
+- Close consumer clients with `stack.Push(kafkax.Closer(client))` instead of `client.Close()`.
+- A test that expects SERVING from its first health call must wait for it, for example with `testkit.WaitServing`. A `Health` whose `Run` was not started stays NOT_SERVING.
 - `Run` still returns errors that no retry can fix, such as a failed authorization, a dead-letter record over the broker's size limit or a closed client. A missing dead-letter topic is a retriable Kafka error, so it now blocks the consumer with a log record per attempt instead of ending the service.
 - An offset commit for a topic that does not exist is retried for 20 s, then logged at ERROR and dropped, so a deleted topic does not block the consumer's other topics. The records of that fetch were handled and may be redelivered.
 - While a write is retried nothing is polled and rebalances wait. A member replaced by the group during the outage drops its commit and the records are redelivered. A dead-letter write that timed out may be written twice. Both are at-least-once delivery, as before.

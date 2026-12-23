@@ -14122,3 +14122,105 @@ features:
       unit:
         - "scripts/asdlc/tests/test_ci_local.py::test_the_proto_job_finds_the_contract_of_a_base_that_holds_it_elsewhere"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-sdk.readiness-waits-for-the-first-probe
+    title: "Readiness waits for the first probe"
+    persona: admin
+    priority: P2
+    summary: "Readiness waits for the first probe (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `New` has returned, and then `Run` executes its first probe while a checker has not answered yet"
+      - "Then the overall status is NOT_SERVING and `liveness` is SERVING in both cases, and the overall status becomes SERVING once the checker passes"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/healthx/healthx_test.go::TestReadinessIsNotServingUntilTheFirstProbePasses"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: go-sdk.a-process-without-checks-becomes-ready
+    title: "A process without checks becomes ready"
+    persona: admin
+    priority: P2
+    summary: "A process without checks becomes ready (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When `Run` starts and no checker is registered"
+      - "Then the overall status becomes SERVING"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/healthx/healthx_test.go::TestReadinessWithoutChecksIsServingAfterRunStarts"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: go-sdk.a-failing-first-probe-is-logged-once
+    title: "A failing first probe is logged once"
+    persona: admin
+    priority: P2
+    summary: "A failing first probe is logged once (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a checker fails from the first probe on"
+      - "Then the failure is logged once over several probes"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/healthx/healthx_test.go::TestFirstFailingProbeIsLoggedOnce"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: go-sdk.closing-stops-at-the-shutdown-deadline-while-consumers-join
+    title: "Closing stops at the shutdown deadline while consumers join"
+    persona: admin
+    priority: P2
+    summary: "Closing stops at the shutdown deadline while consumers join (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When three consumers are joining their groups and a shutdown stack closes them with 200 ms left"
+      - "Then the stack returns within that time plus 500 ms"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/kafkax/close_test.go::TestCloserStopsAtTheDeadlineWhileConsumersJoin"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: go-sdk.closing-stops-at-the-deadline-when-the-broker-hangs
+    title: "Closing stops at the deadline when the broker hangs"
+    persona: admin
+    priority: P2
+    summary: "Closing stops at the deadline when the broker hangs (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a group member is closed and the broker answers nothing, once with a deadline of 1 s and once without a deadline"
+      - "Then the closer returns after 1 s and after 10 s, plus at most 500 ms, and the client is then closed"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/kafkax/close_test.go::TestCloserStopsAtTheDeadlineWhenTheBrokerHangs"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: go-sdk.closing-leaves-the-group-although-a-poll-blocks-rebalances
+    title: "Closing leaves the group although a poll blocks rebalances"
+    persona: admin
+    priority: P2
+    summary: "Closing leaves the group although a poll blocks rebalances (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a member that has polled a record and not allowed rebalances is closed"
+      - "Then the closer returns before its deadline and the next member of the group receives the uncommitted record within 15 s"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/kafkax/close_test.go::TestCloserLeavesTheGroupWhileAPollBlocksRebalances"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."

@@ -2306,3 +2306,20 @@ features:
       unit:
         - "scripts/asdlc/tests/test_agora_env.py::test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy"
     notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
+
+  - id: gitops.the-indexer-is-probed-over-grpc
+    title: "The indexer is probed over gRPC"
+    persona: admin
+    priority: P2
+    summary: "The indexer is probed over gRPC (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [platform-gitops]
+    acceptance:
+      - "When `kustomize build` renders `platform/search-indexer`"
+      - "Then the indexer container has one port `grpc` 50052 and gRPC readiness and liveness probes on it, and only liveness names the service `liveness`"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_the_indexer_is_probed_over_grpc"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."

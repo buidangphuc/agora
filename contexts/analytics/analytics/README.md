@@ -195,6 +195,7 @@ There is no CI workflow in this directory; `make check UNIT=contexts/analytics/a
 - DuckDB needs CGO. The image is glibc-based distroless, not the static image the pure-Go services use. The data volume must be writable by `nonroot`.
 - Only one process can open the DuckDB file; read the Parquet export instead of opening `analytics.duckdb` from outside.
 - `*.duckdb` and `*.parquet` are gitignored.
+- Readiness (health service name `""`): the consumer on DuckDB answers query RPCs, so it follows the DuckDB ping only. The GA4 relay, and the consumer with `WAREHOUSE_DRIVER=bigquery`, only consume, so they are also not ready while Kafka is unreachable. `liveness` follows neither.
 - `internal/query/memory.go` is an in-memory repository used by unit tests only; it is not wired into the binary.
 
 ## 9. Known gaps

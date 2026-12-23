@@ -6089,3 +6089,20 @@ features:
     tags: [payment, unit]
     status: not-testable
     notes: "VERIFIED BY payment `internal/rpc` `TestChargeSellerFeeUnpayableAmountTellsWhetherBooked`. Service-level only, no e2e scenario."
+
+  - id: payment.runtime.payment-outlives-a-broker-that-stops-before-the-commit
+    title: "payment outlives a broker that stops before the commit"
+    persona: admin
+    priority: P2
+    summary: "payment outlives a broker that stops before the commit (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a consumer of the running service has applied an event and the broker stops before the offset is committed, for 15 s"
+      - "Then `app.Run` does not return, `\"\"` and `liveness` stay SERVING, and after the broker is back the next event is applied"
+    tags: [payment, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/app/outage_test.go::TestServiceOutlivesABrokerThatStopsBeforeTheCommit"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."

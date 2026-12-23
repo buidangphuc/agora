@@ -3561,7 +3561,7 @@ features:
       login: guest
     acceptance:
       - "WHEN the consumer runs with `WAREHOUSE_DRIVER=bigquery` and a stub writer that is not a DuckDB writer"
-      - "THEN a call to `GetSellerFunnel` returns `Unimplemented` and the health service answers SERVING"
+      - "THEN a call to `GetSellerFunnel` returns `Unimplemented` and the health service `liveness` answers SERVING"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestNonDuckDBWarehouseServesHealthOnly. Not producible end to end; the migration runs the platform-e2e suite once at the end."
@@ -3836,7 +3836,7 @@ features:
       - "THEN the overall health status stays SERVING for 10 s and the registered check names are exactly `duckdb`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, analytics internal/app TestRelayReadinessIgnoresKafka. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "Obsolete: scenario removed by consumer-process-lifecycle; superseded by analytics.runtime-a-kafka-outage-makes-the-relay-not-ready."
 
   - id: analytics.runtime-the-cli-reads-the-trigger-address-from-settings
     title: "The CLI reads the trigger address from settings"
@@ -6031,3 +6031,37 @@ features:
         - "scripts/asdlc/tests/test_root_go_module.py::test_a_unit_with_cgo_is_built_by_its_own_dockerfile_from_the_root"
         - "scripts/asdlc/tests/test_root_go_module.py::test_a_go_image_runs_as_non_root_on_an_allow_list_context"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: analytics.runtime-a-consumer-without-query-rpcs-is-not-ready-while-kafka-is-down
+    title: "A consumer without query RPCs is not ready while Kafka is down"
+    persona: admin
+    priority: P2
+    summary: "A consumer without query RPCs is not ready while Kafka is down (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the consumer runs with a warehouse that is not DuckDB, the broker stops and later starts again"
+      - "Then the overall status turns NOT_SERVING within 10 s and SERVING again within 60 s of the restart, and `liveness` stays SERVING"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/run_test.go::TestReadinessFollowsKafkaWhenNoQueryIsServed"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: analytics.runtime-a-kafka-outage-makes-the-relay-not-ready
+    title: "A Kafka outage makes the relay not ready"
+    persona: admin
+    priority: P2
+    summary: "A Kafka outage makes the relay not ready (change consumer-process-lifecycle)"
+    entry_route: /
+    services: [analytics]
+    acceptance:
+      - "When the relay is enabled, the broker stops and later starts again"
+      - "Then the overall status turns NOT_SERVING within 10 s and SERVING again within 60 s of the restart, and `liveness` stays SERVING"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/relay_test.go::TestRelayReadinessFollowsKafka"
+    notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
