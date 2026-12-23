@@ -1,7 +1,10 @@
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, local_services, of_kind, staging_services, yq_docs
 
@@ -119,6 +122,32 @@ class PushList(unittest.TestCase):
         self.assertEqual(set(staging), {f"agora-{svc}" for svc in staging_services()})
         refused = subprocess.run(["bash", script, "release"], env={**env, "RELEASE_ENV": "prod"}, capture_output=True)
         self.assertEqual(refused.returncode, 2)
+
+    def test_image_push_changes_only_tags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "infra/cluster/images").mkdir(parents=True)
+            shutil.copy(WORKSPACE / "infra/cluster/images/images.sh", root / "infra/cluster/images/images.sh")
+            shutil.copytree(ROOT / "envs", root / "infra/gitops/envs")
+            shutil.copytree(ROOT / "platform", root / "infra/gitops/platform")
+            docker = root / "bin/docker"
+            docker.parent.mkdir()
+            docker.write_text('#!/bin/sh\n[ "$1" = image ] && echo sha256:0123456789abcdef\nexit 0\n')
+            docker.chmod(0o755)
+            env = {**os.environ, "PATH": f"{docker.parent}:{os.environ['PATH']}"}
+            for name in ("TAG", "DRY_RUN", "RELEASE_ENV"):
+                env.pop(name, None)
+            subprocess.run(["bash", str(root / "infra/cluster/images/images.sh"), "push"], env=env, check=True, capture_output=True)
+            changed = 0
+            for before in sorted((ROOT / "platform").glob("*/kustomization.yaml")):
+                after = root / "infra/gitops" / before.relative_to(ROOT)
+                old, new = docs_of(before)[0], docs_of(after)[0]
+                for entry in old.get("images", []):
+                    entry["newTag"] = "sha-0123456789ab"
+                    changed += 1
+                with self.subTest(app=before.parent.name):
+                    self.assertEqual(new, old)
+            self.assertGreater(changed, 0)
 
     def test_modelserve_runs_only_pushed_local_images(self):
         repos = {key for key, _ in push_list()}
