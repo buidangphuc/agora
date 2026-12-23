@@ -451,6 +451,7 @@ type indexStub struct {
 	mu      sync.Mutex
 	updates map[string]string
 	purges  []string
+	sweeps  []string
 	ensured bool
 }
 
@@ -478,9 +479,21 @@ func (s *indexStub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.purges = append(s.purges, string(raw))
 		s.mu.Unlock()
 		_, _ = io.WriteString(w, `{"deleted":0}`)
+	case r.Method == http.MethodPost && r.URL.Path == "/listings/_search":
+		raw, _ := io.ReadAll(r.Body)
+		s.mu.Lock()
+		s.sweeps = append(s.sweeps, string(raw))
+		s.mu.Unlock()
+		_, _ = io.WriteString(w, `{"hits":{"hits":[]}}`)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+func (s *indexStub) sweepCount() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.sweeps)
 }
 
 func (s *indexStub) purge() (string, bool) {
@@ -518,6 +531,8 @@ func indexerSettings(t *testing.T, brokers, osURL string) config.IndexerSettings
 		Events:     config.Events{ConsumerGroup: "run-indexer-group", ListingTopic: idxTopic, OrderTopic: "order.events", EngagementTopic: "engagement.events", IdentityTopic: erasureTopic, ErasureConsumerGroup: "run-erasure-group"},
 		LogKeyFP:   sdkconfig.LogKeyFP{Secret: fpSecret},
 		Tombstone:  config.Tombstone{TTL: time.Hour, PurgeInterval: time.Hour},
+
+		VectorSweep: config.VectorSweep{Interval: time.Hour},
 	}
 }
 
@@ -777,6 +792,18 @@ func TestRunIndexerPurgesExpiredDocumentsOnItsInterval(t *testing.T) {
 		if cutoff.Before(started.Add(-ttl-time.Second)) || cutoff.After(time.Now().Add(-ttl+time.Second)) {
 			t.Errorf("%s cutoff = %v, want now minus %v", field, cutoff, ttl)
 		}
+	}
+}
+
+func TestRunIndexerSweepsPendingVectorsOnItsInterval(t *testing.T) {
+	stub, _ := startIndexerWithStub(t, func(s *config.IndexerSettings) {
+		s.VectorSweep = config.VectorSweep{Interval: 100 * time.Millisecond}
+	})
+	testkit.Eventually(t, idxWait, func() bool { return stub.sweepCount() >= 2 })
+	stub.mu.Lock()
+	defer stub.mu.Unlock()
+	if !strings.Contains(stub.sweeps[0], `"vector_pending":true`) {
+		t.Errorf("sweep query does not select pending vectors: %s", stub.sweeps[0])
 	}
 }
 
