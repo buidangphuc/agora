@@ -541,7 +541,8 @@ class Guards(unittest.TestCase):
         value = "retention.ms=604800000"
         loops = [(m.group(2).replace("\\\n", " ").split(), m.group(3))
                  for m in re.finditer(r"for (\w+) in ((?:.|\n)*?);\s*do((?:.|\n)*?)\bdone", text)]
-        for topic in ("analytics.events.dlq", "listing.events.analytics.dlq", "identity.events.dlq"):
+        for topic in ("analytics.events.dlq", "listing.events.analytics.dlq", "identity.events.dlq",
+                      "identity.events.referral.dlq"):
             with self.subTest(topic=topic):
                 created = altered = False
                 for items, body in loops:
