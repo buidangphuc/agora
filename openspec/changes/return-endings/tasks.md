@@ -30,6 +30,6 @@
 ## 5. Verification
 
 - [x] 5.1 `gofmt`, `go vet` and `go test ./...` green in `order` and `contracts`
-- [ ] 5.2 `npm run check` and `npm run build` green in `buyer` and `seller`
-- [ ] 5.3 `openspec validate return-endings --strict` and `spec_sync.py return-endings --strict`
+- [x] 5.2 `npm run check` and `npm run build` green in `buyer` and `seller`
+- [x] 5.3 `openspec validate return-endings --strict` and `spec_sync.py return-endings --strict`
 - [ ] 5.4 e2e green for the return, dispute and obligations features
