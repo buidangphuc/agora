@@ -68,21 +68,20 @@ func TestNoVendoredSDKOrLocalLintCopy(t *testing.T) {
 }
 
 func TestMakefileReferencesSharedFiles(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join(serviceRoot(t), "Makefile"))
+	root := serviceRoot(t)
+	if _, err := os.Stat(filepath.Join(root, "Makefile")); !os.IsNotExist(err) {
+		t.Errorf("team-analytics must not hold its own Makefile (stat err: %v)", err)
+	}
+	raw, err := os.ReadFile(filepath.Join(root, "..", "Makefile"))
 	if err != nil {
-		t.Fatalf("read Makefile: %v", err)
+		t.Fatalf("read root Makefile: %v", err)
 	}
-	mk := string(raw)
-	checks := map[string]string{
-		"include ../platform-core/make/go-service.mk":                   `(?m)^include\s+\.\./platform-core/make/go-service\.mk\s*$`,
-		"LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml": `(?m)^LINT_CONFIG\s*:=\s*\.\./platform-core/packages/go-sdk/\.golangci\.yml\s*$`,
-		"SERVICE":   `(?m)^SERVICE\s*:?=\s*\S+`,
-		"GRPC_PORT": `(?m)^GRPC_PORT\s*:?=\s*\S+`,
-		"BINARIES := consumer ga4-relay ga4import listing-replay": `(?m)^BINARIES\s*:?=\s*consumer\s+ga4-relay\s+ga4import\s+listing-replay\s*$`,
+	if !regexp.MustCompile(`(?m)^BIN_team-analytics\s*:=\s*consumer\s*$`).Match(raw) {
+		t.Errorf("root Makefile must run the consumer by default for team-analytics")
 	}
-	for name, pattern := range checks {
-		if !regexp.MustCompile(pattern).MatchString(mk) {
-			t.Errorf("Makefile is missing %q", name)
+	for _, bin := range []string{"consumer", "ga4-relay", "ga4import", "listing-replay"} {
+		if _, err := os.Stat(filepath.Join(root, "cmd", bin, "main.go")); err != nil {
+			t.Errorf("binary %s is missing: %v", bin, err)
 		}
 	}
 }

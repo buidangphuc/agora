@@ -43,7 +43,7 @@ func TestReadmeDocumentsRelease(t *testing.T) {
 		"mockdata", "auditx",
 		"MOCK_DATA", "UPSTREAM_AUDIT_ADDR", "LOG_KEY_FP_SECRET",
 		"enable flag",
-		"go-service.mk", ".golangci.yml")
+		"root `Makefile`", ".golangci.yml")
 	if !regexp.MustCompile(`(?i)(never|do not|don't|not)[^\n]*(format|interpolat)[^\n]*(id|error)|(id|error)[^\n]*(never|do not|not)[^\n]*(format|interpolat)`).MatchString(rd) {
 		t.Errorf("README.md has no rule against formatting ids into errors")
 	}
@@ -96,5 +96,5 @@ func TestADR0018RecordsTagDistribution(t *testing.T) {
 	requireAll(t, "ADR-0018", a18,
 		"ADR-0016", "Supersede", "sync-go-sdk.sh", "third_party", "replace",
 		"platform-core/packages/go-sdk/vX.Y.Z", wantModule,
-		"enable flag", "go-service.mk", ".golangci.yml", "mock data", "mock service")
+		"enable flag", "root `Makefile`", ".golangci.yml", "mock data", "mock service")
 }

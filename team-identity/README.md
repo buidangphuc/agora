@@ -119,7 +119,7 @@ Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper take
 
 All user-owned tables reference `users(id)` with `ON DELETE CASCADE`. Migrations are never run by the
 service at boot. Run `server migrate up` (the `team-identity-migrate` job in the root compose does
-this) before the service starts; standalone use `make migrate`. A dirty `schema_migrations` state
+this) before the service starts; standalone use `make migrate UNIT=team-identity`. A dirty `schema_migrations` state
 fails the subcommand and needs manual repair.
 
 Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `team-identity-env` first (on an existing cluster `vault-config` syncs before
@@ -132,7 +132,7 @@ UPDATE identity_outbox_events SET status='pending', attempts=0, available_at=now
 
 ## Configuration
 
-Read by `internal/config/config.go`. `make check-env` (part of `make check`) fails if `.env.example`
+Read by `internal/config/config.go`. `make check-env UNIT=team-identity` (part of `make check UNIT=team-identity`) fails if `.env.example`
 drifts from the config structs. The service has no enable flags: Postgres, Kafka, the outbox relayer
 and the session sweeper are always on.
 
@@ -200,14 +200,14 @@ docker compose up -d --build team-identity
 Compose wires `KAFKA_BROKERS`, `JWKS_HTTP_PORT=50063`, a dev signing key and `SEED_ADMIN_*`.
 The shared `postgres` container serves `identity_db` in-network as `postgres:5432`.
 
-Standalone, with the shared Postgres (host port `5432`; set it in `DATABASE_URL`):
+Standalone, from the repository root with the shared Postgres on `:5432` (`make` does not load the file, export its variables first):
 
 ```bash
-docker compose -f ../docker-compose.yaml up -d postgres redpanda
-cp .env.example .env     # then set JWT_PRIVATE_KEY, see below
-make proto               # generated/ is gitignored
-make migrate             # runs `server migrate up`
-make run
+docker compose up -d postgres redpanda
+cp team-identity/.env.example team-identity/.env     # then set JWT_PRIVATE_KEY, see below
+make proto UNIT=team-identity               # generated/ is gitignored
+make migrate UNIT=team-identity             # runs `server migrate up`
+make run UNIT=team-identity
 ```
 
 `.env.example` ships `JWT_PRIVATE_KEY=dev-rsa-private-key-pem-change-me`, which is not a PEM and
@@ -227,13 +227,13 @@ grpcurl -plaintext -d '{"username":"seller_dan","password":"SecurePassword123","
 
 | Command | What it does |
 |---|---|
-| `make proto` | `buf generate` from `platform-core/packages/proto` into `generated/` (needs `buf`; the plugins are remote on buf.build) |
-| `make check` | The merge gate: `check-env`, format, lint (shared `.golangci.yml`), `go vet ./...`, `go test ./...` |
-| `make check-env` | `TestEnvExampleInSync` only |
-| `make test` | `go test ./...` |
+| `make proto UNIT=team-identity` | `buf generate` from `platform-core/packages/proto` into `generated/` (needs `buf`; the plugins are remote on buf.build) |
+| `make check UNIT=team-identity` | The merge gate: `check-env`, format, lint (shared `.golangci.yml`), `go vet ./...`, `go test ./...` |
+| `make check-env UNIT=team-identity` | `TestEnvExampleInSync` only |
+| `make test UNIT=team-identity` | `go test ./...` |
 
 Postgres-backed tests start a throwaway container through the SDK `testkit` and need docker. Treat
-`make check` as the gate.
+`make check UNIT=team-identity` as the gate.
 
 ## Spec and verification
 
@@ -246,7 +246,7 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
 
 ## Gotchas
 
-- `generated/` is gitignored; run `make proto` before building or testing.
+- `generated/` is gitignored; run `make proto UNIT=team-identity` before building or testing.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - The Dockerfile sets `GRPC_PORT=50053` and `EXPOSE`s only `50053`, not the JWKS port. Compose does

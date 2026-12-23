@@ -12,22 +12,13 @@ import (
 	"github.com/buidangphuc/team-referral/internal/config"
 )
 
-// Deliverables of tasks 1.5 (Makefile, .env.example), 1.6 (compose), 1.7 (gitops).
+// Deliverables of tasks 1.5 (.env.example), 1.6 (compose), 1.7 (gitops).
 // Red until those tasks land; not part of task 1.1 green.
 
 func TestMakefileUsesSharedFiles(t *testing.T) {
 	// scenario: The Makefile uses the shared files
 	root := serviceRoot(t)
-	mk := readFile(t, filepath.Join(root, "Makefile"))
-	for _, want := range []string{
-		"include ../platform-core/make/go-service.mk",
-		"LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml",
-	} {
-		if !strings.Contains(mk, want) {
-			t.Errorf("Makefile lacks %q", want)
-		}
-	}
-	for _, p := range []string{".golangci.yml", "make"} {
+	for _, p := range []string{"Makefile", ".golangci.yml", "make"} {
 		if _, err := os.Lstat(filepath.Join(root, p)); err == nil {
 			t.Errorf("%s must not exist", p)
 		} else if !os.IsNotExist(err) {

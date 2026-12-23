@@ -2214,7 +2214,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `platform-core/packages/proto` descriptor check run by `make check`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `platform-core/packages/proto` descriptor check run by `make contract-check`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)"
 
   - id: identity-auth-contract.change-is-backward-compatible
     title: "Change is backward compatible"
@@ -2229,7 +2229,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking`"
 
   - id: identity-auth-contract.boundary-sessions-disabled
     title: "Boundary, sessions disabled"
@@ -2259,7 +2259,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)"
 
   - id: identity-auth-contract.lint-passes
     title: "Lint passes"
@@ -2274,7 +2274,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core lint-proto`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-lint`"
 
   - id: identity-auth-contract.error-contract-is-documented
     title: "Error contract is documented"
@@ -2304,7 +2304,7 @@ features:
     - identity-auth-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` plus diff review"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` plus diff review"
 
   - id: identity-auth-contract.empty-or-malformed-token-is-documented-as-unauthenticated
     title: "Empty or malformed token is documented as Unauthenticated"
@@ -2349,7 +2349,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)"
 
   - id: engagement-review-contract.request-field-numbers-are-fixed
     title: "Request field numbers are fixed"
@@ -2424,7 +2424,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking`"
 
   - id: engagement-review-contract.existing-messages-keep-their-wire-shape
     title: "Existing messages keep their wire shape"
@@ -2439,7 +2439,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1) plus `make -C platform-core breaking`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1) plus `make contract-breaking`"
 
   - id: engagement-review-contract.wire-breaking-edit-is-rejected
     title: "Wire-breaking edit is rejected"
@@ -2454,7 +2454,7 @@ features:
     - engagement-review-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` plus the descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1, 1.4)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` plus the descriptor assertion in `hidereview_roundtrip_test.go` (tasks 2.1, 1.4)"
 
   - id: engagement-review-contract.rule-comments-are-present
     title: "Rule comments are present"
@@ -2544,7 +2544,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)"
 
   - id: audit-query-contract.round-trip-of-equal-time-bounds
     title: "Round-trip of equal time bounds"
@@ -2604,7 +2604,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go test `auditquery_roundtrip_test.go` (tasks 2.1) plus `make -C platform-core breaking`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go test `auditquery_roundtrip_test.go` (tasks 2.1) plus `make contract-breaking`"
 
   - id: audit-query-contract.filter-semantics-are-documented
     title: "Filter semantics are documented"
@@ -2634,7 +2634,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking`"
 
   - id: audit-query-contract.wire-breaking-edit-is-rejected
     title: "Wire-breaking edit is rejected"
@@ -2649,7 +2649,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` plus the descriptor assertions in `auditquery_roundtrip_test.go` (tasks 2.1, 1.4)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` plus the descriptor assertions in `auditquery_roundtrip_test.go` (tasks 2.1, 1.4)"
 
   - id: audit-query-contract.lint-passes
     title: "Lint passes"
@@ -2664,7 +2664,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core lint-proto`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-lint`"
 
   - id: audit-query-contract.non-admin-access-is-documented-as-denied
     title: "Non-admin access is documented as denied"
@@ -2709,7 +2709,7 @@ features:
     - audit-query-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: descriptor assertion in `auditquery_roundtrip_test.go` (tasks 2.1) plus `make -C platform-core breaking`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: descriptor assertion in `auditquery_roundtrip_test.go` (tasks 2.1) plus `make contract-breaking`"
 
   - id: audit-query-contract.action-missing-from-the-catalogue-is-caught
     title: "Action missing from the catalogue is caught"
@@ -2949,7 +2949,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go test `loopevents_compat_test.go` (tasks 2.1) plus `make -C platform-core breaking`"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: Go test `loopevents_compat_test.go` (tasks 2.1) plus `make contract-breaking`"
 
   - id: loop-events-contract.property-keys-are-documented
     title: "Loop events contract: Property keys are documented"
@@ -3009,7 +3009,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)"
 
   - id: loop-events-contract.change-is-backward-compatible
     title: "Loop events contract: Change is backward compatible"
@@ -3024,7 +3024,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` (tasks 1.3)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` (tasks 1.3)"
 
   - id: loop-events-contract.wire-breaking-edit-is-rejected
     title: "Loop events contract: Wire-breaking edit is rejected"
@@ -3039,7 +3039,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` run on a mutated copy plus `loopevents_compat_test.go` (tasks 1.3, 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` run on a mutated copy plus `loopevents_compat_test.go` (tasks 1.3, 2.1)"
 
   - id: loop-events-contract.lint-passes
     title: "Loop events contract: Lint passes"
@@ -3054,7 +3054,7 @@ features:
     - loop-events-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core lint-proto` (tasks 1.3)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-lint` (tasks 1.3)"
 
   - id: loop-events-contract.copies-match-the-source
     title: "Loop events contract: Copies match the source"
@@ -3339,7 +3339,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` (tasks 1.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` (tasks 1.2)"
 
   - id: flash-stock-contract.lint-passes
     title: "Flash stock contract: Lint passes"
@@ -3354,7 +3354,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core lint-proto` (tasks 1.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-lint` (tasks 1.2)"
 
   - id: flash-stock-contract.wire-breaking-edit-is-rejected
     title: "Flash stock contract: Wire-breaking edit is rejected"
@@ -3369,7 +3369,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` run on a mutated copy plus `flashstock_compat_test.go` (tasks 1.2, 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` run on a mutated copy plus `flashstock_compat_test.go` (tasks 1.2, 2.1)"
 
   - id: flash-stock-contract.new-rpcs-in-every-generated-language
     title: "Flash stock contract: New RPCs in every generated language"
@@ -3384,7 +3384,7 @@ features:
     - flash-stock-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)"
 
   - id: flash-stock-contract.copies-match-the-source
     title: "Flash stock contract: Copies match the source"
@@ -4121,7 +4121,7 @@ features:
       - "Trust contract: Change is backward compatible (unit-verified)"
     tags: [q6-trust-contract, unit]
     status: not-testable
-    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: command run recorded in tasks 1.6 (`make -C platform-core lint-proto breaking`)"
+    notes: "q6-trust-contract: pure proto contract, not producible end to end. Verified by: command run recorded in tasks 1.6 (`make contract-lint contract-breaking`)"
 
   - id: q6-trust-contract.unit-trust-contract-wire-breaking-edit-is-rejected
     title: "Trust contract: Wire-breaking edit is rejected"
@@ -4481,7 +4481,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` (tasks 1.3)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` (tasks 1.3)"
 
   - id: order-lifecycle-contract.lint-passes
     title: "Order lifecycle contract: Lint passes"
@@ -4496,7 +4496,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core lint-proto` (tasks 1.3)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-lint` (tasks 1.3)"
 
   - id: order-lifecycle-contract.wire-breaking-edit-is-rejected
     title: "Order lifecycle contract: Wire-breaking edit is rejected"
@@ -4511,7 +4511,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core breaking` (compares against HEAD = the slice commit) run on a mutated copy plus `lifecycle_compat_test.go` (tasks 1.3, 2.1)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-breaking` (compares against HEAD = the slice commit) run on a mutated copy plus `lifecycle_compat_test.go` (tasks 1.3, 2.1)"
 
   - id: order-lifecycle-contract.new-contract-in-every-generated-language
     title: "Order lifecycle contract: New contract in every generated language"
@@ -4526,7 +4526,7 @@ features:
     - order-lifecycle-contract
     - unit
     status: not-testable
-    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)"
+    notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)"
 
   - id: order-lifecycle-contract.copies-match-the-source
     title: "Order lifecycle contract: Copies match the source"
@@ -6838,7 +6838,7 @@ features:
       - "Checkout contract: Change is backward compatible (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: `make -C platform-core breaking` (tasks 1.4). Not producible end to end."
+    notes: "q11-checkout-contract: verified by: `make contract-breaking` (tasks 1.4). Not producible end to end."
 
   - id: checkout-contract.unit-lint-passes
     title: "Checkout contract: Lint passes"
@@ -6853,7 +6853,7 @@ features:
       - "Checkout contract: Lint passes (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: `make -C platform-core lint-proto` (tasks 1.4). Not producible end to end."
+    notes: "q11-checkout-contract: verified by: `make contract-lint` (tasks 1.4). Not producible end to end."
 
   - id: checkout-contract.unit-wire-breaking-edit-is-rejected
     title: "Checkout contract: Wire-breaking edit is rejected"
@@ -6868,7 +6868,7 @@ features:
       - "Checkout contract: Wire-breaking edit is rejected (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: `make -C platform-core breaking` run on a mutated copy plus `checkout_compat_test.go` (tasks 1.4, 2.1). Not producible end to end."
+    notes: "q11-checkout-contract: verified by: `make contract-breaking` run on a mutated copy plus `checkout_compat_test.go` (tasks 1.4, 2.1). Not producible end to end."
 
   - id: checkout-contract.unit-new-rpc-and-fields-in-every-generated-language
     title: "Checkout contract: New RPC and fields in every generated language"
@@ -6883,7 +6883,7 @@ features:
       - "Checkout contract: New RPC and fields in every generated language (unit-verified)"
     tags: [checkout-contract, unit]
     status: not-testable
-    notes: "q11-checkout-contract: verified by: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2). Not producible end to end."
+    notes: "q11-checkout-contract: verified by: `make contract-proto` followed by a grep of each generated tree (tasks 2.2). Not producible end to end."
 
   - id: checkout-contract.unit-copies-match-the-source
     title: "Checkout contract: Copies match the source"
@@ -7954,22 +7954,6 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/config TestRuntimeAcceptsKnownEnvs"
 
-  - id: go-sdk.template-shutdown-budget-exceeds-the-grpc-drain
-    title: "Template shutdown budget exceeds the gRPC drain"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - platform-core
-    acceptance:
-    - "When the template's internal/app/app.go is read"
-    - "Then its lifecycle.Options sets ShutdownGrace to s.ShutdownGrace + 2*closeGrace and sets CloseGrace"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk TestTemplateShutdownBudgetLeavesTimeForClosers"
-
   - id: p10-gaps-contract.unit-hand-off-rpcs-and-messages-exist
     title: "Hand-off RPCs and messages exist"
     persona: guest
@@ -8885,7 +8869,7 @@ features:
       - "Q7 referral welcome contract: Change is backward compatible (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `make -C platform-core breaking` (tasks 1.5)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `make contract-breaking` (tasks 1.5)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-lint-passes
     title: "Q7 referral welcome contract: Lint passes"
@@ -8900,7 +8884,7 @@ features:
       - "Q7 referral welcome contract: Lint passes (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `make -C platform-core lint-proto` (tasks 1.5)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: `make contract-lint` (tasks 1.5)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-wire-breaking-edit-is-rejected
     title: "Q7 referral welcome contract: Wire-breaking edit is rejected"
@@ -8915,7 +8899,7 @@ features:
       - "Q7 referral welcome contract: Wire-breaking edit is rejected (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: one-off mutation run of `make -C platform-core breaking` (tasks 1.5)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: one-off mutation run of `make contract-breaking` (tasks 1.5)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-new-contract-in-every-generated-language
     title: "Q7 referral welcome contract: New contract in every generated language"
@@ -8930,7 +8914,7 @@ features:
       - "Q7 referral welcome contract: New contract in every generated language (unit-verified)"
     tags: [q7-referral-welcome-contract, unit]
     status: not-testable
-    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: grep over generated outputs after `make -C platform-core proto` (tasks 2.2)"
+    notes: "q7-referral-welcome-contract: pure contract, verified by the Go compat test, buf breaking and cmp; not producible end to end. Verified by: grep over generated outputs after `make contract-proto` (tasks 2.2)"
 
   - id: q7-referral-welcome-contract.unit-q7-referral-welcome-contract-copies-match-the-source
     title: "Q7 referral welcome contract: Copies match the source"
@@ -11330,7 +11314,7 @@ features:
       - "Change is backward compatible (contract-verified)"
     tags: [trust-legal-contract, contract]
     status: not-testable
-    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY make -C platform-core lint-proto breaking"
+    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY make contract-lint contract-breaking"
 
   - id: trust-legal-contract.wire-breaking-edit-is-rejected
     title: "Trust legal contract: Wire-breaking edit is rejected"
@@ -11345,7 +11329,7 @@ features:
       - "Wire-breaking edit is rejected (contract-verified)"
     tags: [trust-legal-contract, contract]
     status: not-testable
-    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY make -C platform-core breaking on a mutated scratch copy"
+    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY make contract-breaking on a mutated scratch copy"
 
   - id: trust-legal-contract.lint-passes
     title: "Trust legal contract: Lint passes"
@@ -11360,7 +11344,7 @@ features:
       - "Lint passes (contract-verified)"
     tags: [trust-legal-contract, contract]
     status: not-testable
-    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY make -C platform-core lint-proto"
+    notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY make contract-lint"
 
   - id: trust-legal-contract.copies-match-the-source
     title: "Trust legal contract: Copies match the source"
@@ -13529,3 +13513,52 @@ features:
       unit:
         - "scripts/asdlc/tests/test_ci_local.py::test_the_proto_job_compares_with_a_remote_tracking_base"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named test."
+
+  - id: go-sdk.unit-target-needs-a-go-unit
+    title: "A unit target without a Go unit is refused"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When a unit target such as `check` runs without `UNIT`, and then with `UNIT=no-such-unit`"
+      - "Then each run exits non-zero, the first names `UNIT=` and the second names the unknown directory"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_makefile.py::test_a_unit_target_refuses_a_missing_or_unknown_unit"
+    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
+
+  - id: go-sdk.every-go-unit-has-the-full-gate
+    title: "Every Go unit has the full gate and no build file of its own"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When `make -n check UNIT=<unit>` runs for every tracked `team-*/go.mod`, and the files of these units are listed"
+      - "Then each plan has vet, lint with the shared configuration, race tests with Docker required and the environment example check, and no unit holds a build file"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_makefile.py::test_every_go_unit_runs_the_full_gate_from_the_root"
+        - "scripts/asdlc/tests/test_root_makefile.py::test_no_go_unit_holds_its_own_make_or_lint_file"
+    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
+
+  - id: go-sdk.contract-gate-runs-from-the-root
+    title: "The contract gate runs from the root"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When `make -n contract-check` runs at the repository root"
+      - "Then the plan has `buf lint`, `buf breaking` and the dashboard checker"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_makefile.py::test_the_contract_gate_lints_compares_and_checks_dashboards"
+    notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."

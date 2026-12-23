@@ -77,11 +77,11 @@ Every repo that vendors `platform/identity/v1` (found by globbing `team-*/proto/
 `buf lint` and `buf breaking --against main` (FILE rules) SHALL exit 0 for the whole proto module after this change, and regeneration SHALL be reproducible. Enforcement and authz tests are owned by the feature slices.
 
 #### Scenario: Lint and breaking pass
-- **WHEN** `make check` runs in platform-core
+- **WHEN** `make contract-check` runs
 - **THEN** `buf lint` and `buf breaking` both exit 0 with 0 findings
 - **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `buf-lint-breaking`
 
 #### Scenario: Regeneration is reproducible
-- **WHEN** `make proto` runs twice in platform-core
+- **WHEN** `make contract-proto` runs twice
 - **THEN** the second run leaves `git status --porcelain` empty for generated paths
 - **VERIFIED BY**: platform-core `packages/proto` `gaps_consumer_copies_test.sh` check `regen-reproducible`

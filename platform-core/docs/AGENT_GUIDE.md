@@ -11,15 +11,15 @@ invent contracts.
 ## Setup (once)
 
 ```bash
-brew install bufbuild/buf/buf   # + docker
-make dev                        # local infra (redis, qdrant, postgres-*)
+brew install bufbuild/buf/buf                                      # + docker
+docker compose -f platform-core/infra/docker-compose.yaml up -d   # local infra, from the repository root
 ```
 
 ## Contract workflow
 
 ```bash
-make proto      # buf lint + breaking-check + generate ./gen (gitignored)
-make check      # the merge-gate: proto lint + breaking. Must pass before push.
+make contract-proto   # from the repository root: buf lint + breaking check + generate platform-core/gen (gitignored)
+make contract-check   # the merge gate: proto lint, breaking check, dashboards. Must pass before push.
 ```
 
 ## How a unit consumes the contract
@@ -43,7 +43,7 @@ make check      # the merge-gate: proto lint + breaking. Must pass before push.
 
 ## When you finish
 
-- `make check` passes (no hook runs it for you).
+- `make contract-check` passes, and `make check UNIT=<unit>` for a Go unit (no hook runs it for you).
 - Push a branch, open a PR. PR title: `[service-name] short description`.
 - If you needed a contract change you could not make, say so in the PR — do not
   work around it by editing generated code.

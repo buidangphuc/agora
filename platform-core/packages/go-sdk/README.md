@@ -48,9 +48,9 @@ All under `pkg/`.
    go get github.com/buidangphuc/agora/platform-core/packages/go-sdk@v1.2.0
    ```
 
-   No `replace` and no vendored copy. The service Makefile includes `../platform-core/make/go-service.mk` and passes `../platform-core/packages/go-sdk/.golangci.yml` as the lint config.
+   No `replace` and no vendored copy. The service has no Makefile: the root `Makefile` runs it and passes `platform-core/packages/go-sdk/.golangci.yml` as the lint config.
 3. Copy `examples/hello` as the starting layout: `cmd/<binary>/main.go`, `internal/app`, `internal/config`, `internal/rpc`.
-4. In the service `Makefile` set `SERVICE`, `GRPC_PORT` (and `BINARIES` if not `server`), then `include ../platform-core/make/go-service.mk`. Run `make help` for the targets.
+4. From the repository root run `make check UNIT=<service directory>`; `make help` lists the targets. If the main binary is not `cmd/server`, add a `BIN_<unit>` line to the root `Makefile`.
 5. Copy `team-audit/Dockerfile` to the service root and set the port and the binary under `cmd/`.
 
 Kubernetes probes: set `probes.livenessService: liveness` in the chart values so the liveness probe uses the `liveness` health service.

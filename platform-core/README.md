@@ -65,12 +65,12 @@ one instance (`postgres:16-alpine`, host port 5432, superuser `postgres`/`postgr
 `<svc>_db`, owner `<svc>_svc`, password `<svc>_pass`, for `identity listing search
 engagement order payment chat notification promotion audit referral sharing
 verification`. To add a service, append it to that script's `SERVICES` list, then
-`make clean && make dev` (init scripts do not re-run on an existing volume).
+`docker compose -f platform-core/infra/docker-compose.yaml down -v` and `up -d` again (init scripts do not re-run on an existing volume).
 Table migrations live in each service repo, not here.
 
 ## Configuration
 
-This repo reads no application env vars. The Makefile takes none. Local infra
+This repo reads no application env vars. Local infra
 defaults are fixed in `infra/docker-compose.yaml`:
 
 | Service | Image | Host port(s) |
@@ -103,28 +103,27 @@ docker compose up -d --build                        # infra + every service
 docker compose --profile jobs run --rm platform-recsys
 ```
 
-Infra only, standalone from this directory:
+Infra only, from the repository root:
 
 ```bash
-make dev        # docker compose -f infra/docker-compose.yaml up -d
-make stop       # down, keep volumes
-make clean      # down -v: DESTROYS all local data
-make help       # list targets
+docker compose -f platform-core/infra/docker-compose.yaml up -d
+docker compose -f platform-core/infra/docker-compose.yaml down      # keep volumes
+docker compose -f platform-core/infra/docker-compose.yaml down -v   # DESTROYS all local data
 ```
 
 Both paths use the same compose project network, `platform-core_default`.
 
 ## Build, test and lint
 
-Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`; `make tools` checks both.
+Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are in the root `Makefile`; run them from the repository root.
 
 | Command | What it does |
 |---|---|
-| `make lint-proto` | `buf lint` in `packages/proto` |
-| `make breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=platform-core/packages/proto`. Skipped if there is no git HEAD |
-| `make check` | `lint-proto` + `breaking` + `dashboards-check`. This is the merge gate |
-| `make dashboards-check` | `infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd infra/observability && python3 -m pytest tests -q` |
-| `make proto` | lint, breaking, then `buf generate` into `./gen` (gitignored) |
+| `make contract-lint` | `buf lint` in `packages/proto` |
+| `make contract-breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=platform-core/packages/proto` |
+| `make contract-check` | `contract-lint` + `contract-breaking` + `dashboards-check`. This is the merge gate |
+| `make dashboards-check` | `platform-core/infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd platform-core/infra/observability && python3 -m pytest tests -q` |
+| `make contract-proto` | lint, breaking, then `buf generate` into `platform-core/gen` (gitignored) |
 
 `buf generate` uses **remote BSR plugins** (`buf.build/...` in `buf.gen.yaml`), so it
 needs network. Output goes only to `./gen/{go,python,jvm,ts}`, a verification artifact.
@@ -139,15 +138,14 @@ Contract changes ride along with the OpenSpec change of the feature that needs t
 is verified in `platform-e2e`: `make -C platform-e2e features-check` and
 `make -C platform-e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
-Proto change recipe: edit `packages/proto` additively, `make check`, then run
+Proto change recipe: edit `packages/proto` additively, `make contract-check`, then run
 `buf generate` in each affected consumer (`make proto` in `team-ai`).
 
 ## Gotchas
 
-- `gen/` is gitignored and absent until `make proto`.
-- **The git root is the monorepo, not this directory.** Run `make check` anywhere inside
-  the checkout; `make breaking` resolves the root and prefix itself. A standalone copy of
-  this directory with no git history skips the breaking check.
+- `gen/` is gitignored and absent until `make contract-proto`.
+- **The git root is the monorepo, not this directory.** Run `make contract-check` at the root;
+  it needs a git history to compare with.
 - `packages/proto` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
   A consumer lists the packages it uses under `paths` in its `buf.gen.yaml` and gitignores its generated code.
 - `packages/proto/wire_gates_test.sh` checks lint, breaking changes and renumbering;
@@ -158,12 +156,6 @@ Proto change recipe: edit `packages/proto` additively, `make check`, then run
 
 ## Known gaps
 
-- **`make dev-obs` is the same as `make dev`.** It passes `--profile observability`, but
-  no service in `infra/docker-compose.yaml` declares a profile; Jaeger, Prometheus,
-  Grafana and otel-collector always start. The `make dev` echo ("observability profile
-  off by default") is inaccurate.
-- `make dev` echoes only some ports; flipt, minio, kafka-ui, jaeger, prometheus, grafana
-  and otel-collector are not listed (see the table above).
 - `docs/ARCHITECTURE.md` still carries a "NOT here (Phase 0)" section.
 - The seed tools (`tools/seed-marketplace.sh`, `tools/seed_full_marketplace.py`) need the full
   stack and the gateway on `:8080`.

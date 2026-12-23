@@ -72,6 +72,6 @@ listingv2.RegisterListingServiceServer(grpcServer, v2Handler)
 ## 🛠️ 3. SINH LẠI MÃ SAU KHI ĐỔI PROTO
 
 Contract chỉ có một nguồn: `platform-core/packages/proto` (ADR-0021). Không copy file `.proto` sang service khác.
-1. `make -C platform-core check`: `buf lint` và `buf breaking`.
+1. `make contract-check`: `buf lint` và `buf breaking`.
 2. Ở mỗi consumer dùng package vừa đổi: `buf generate` (`npm run proto` ở một app bất kỳ cho cả ba frontend, `make proto` với `team-ai`).
 3. `platform-core/packages/proto/consumer_codegen_test.sh` sinh mã và build mọi consumer.

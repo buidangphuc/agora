@@ -1,6 +1,7 @@
 ## 1. Tests first
 
 - [x] 1.1 `scripts/asdlc/tests/test_ci_local.py`: unknown base, default base, breaking proto change against `origin/main`
+- [x] 1.2 `scripts/asdlc/tests/test_root_makefile.py`: unit guard, full gate per Go unit, no copies, contract gate
 
 ## 2. Change
 
@@ -10,7 +11,8 @@
 - [x] 2.4 Remove RabbitMQ; amend ADR-0002
 - [x] 2.5 Delete the nine compose files with their Makefile targets, readers and assertions
 - [x] 2.6 Remove the e2e runner service; Grafana on 3003
-- [x] 2.7 Correct `AGENTS.md`, `openspec/config.yaml`, `docs/agents/project.md` and READMEs
+- [x] 2.7 One root `Makefile` with `UNIT=`; delete the Go Makefiles, `go-service.mk` and `platform-core/Makefile`
+- [x] 2.8 Correct `AGENTS.md`, `openspec/config.yaml`, `docs/agents/project.md` and READMEs
 
 ## 3. Verification
 

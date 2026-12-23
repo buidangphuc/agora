@@ -335,13 +335,12 @@ docker compose -f docker-compose.yaml -f platform-e2e/compose/payment-ledger.ove
 Standalone (needs your own Postgres, Kafka, team-order and team-audit, and `generated/` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
 
 ```bash
-cd team-payment
-cp .env.example .env     # the service does not load .env itself; export the variables
-go run ./cmd/server migrate up
-MOCK_DATA=payment-provider go run ./cmd/server
+cp team-payment/.env.example team-payment/.env     # the service does not load .env itself; export the variables
+make migrate UNIT=team-payment
+MOCK_DATA=payment-provider make run UNIT=team-payment
 ```
 
-Before pushing, run `make check` (format, vet, lint, build, unit tests).
+Before pushing, run `make check UNIT=team-payment` (format, vet, lint, build, unit tests).
 
 Smoke test (grpcurl, reflection on). The gateway normally sets the principal headers; set them by
 hand here. Wallet calls need `x-principal-type: user`:
@@ -363,10 +362,9 @@ grpcurl -plaintext localhost:50056 grpc.health.v1.Health/Check
 ## Build, test and lint
 
 ```bash
-cd team-payment
-buf generate            # only if generated/ is missing or the contract changed
-make check              # format, vet, lint, build, unit tests (shared ../platform-core/make/go-service.mk)
-GO_SDK_REQUIRE_DOCKER=1 go test -race ./... -count=1   # Postgres-backed tests start a container; a skip fails
+make proto UNIT=team-payment   # only if generated/ is missing or the contract changed
+make check UNIT=team-payment              # vet, lint, race tests, .env.example check (from the repository root)
+cd team-payment && GO_SDK_REQUIRE_DOCKER=1 go test -race ./... -count=1   # Postgres-backed tests start a container; a skip fails
 ```
 
 Layout (ADR-0016): `cmd/server` (`server` and `server migrate up`), `internal/app` (composition root),

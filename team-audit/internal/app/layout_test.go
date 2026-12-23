@@ -121,21 +121,7 @@ func TestLayoutFollowsADR0016(t *testing.T) {
 
 func TestMakefileUsesSharedFiles(t *testing.T) {
 	root := serviceRoot(t)
-	mk, err := os.ReadFile(filepath.Join(root, "Makefile"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{
-		"SERVICE := team-audit",
-		"GRPC_PORT := 50066",
-		"LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml",
-		"include ../platform-core/make/go-service.mk",
-	} {
-		if !strings.Contains(string(mk), want) {
-			t.Errorf("Makefile must contain %q", want)
-		}
-	}
-	for _, name := range []string{".golangci.yml", "go-service.mk"} {
+	for _, name := range []string{"Makefile", ".golangci.yml", "go-service.mk"} {
 		err := filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
 			if err != nil {
 				return err

@@ -75,11 +75,11 @@ docker compose -f docker-compose.services.yaml up --build team-sharing
 
 This brings up `postgres`, `team-sharing-migrate` and `team-sharing`. No port is published; reach it through `team-gateway` (`:8080`) or `docker exec`. There is no `jobs` profile for this service.
 
-Standalone: start a Postgres with `sharing_db`/`sharing_svc`, apply `migrations/*.up.sql`, copy `.env.example` to `.env`, export the vars, then `make run`. Run the full local gate with `make check`. Note `.env.example` points at port `5447`, while compose uses the in-network `postgres:5432`.
+Standalone: start a Postgres with `sharing_db`/`sharing_svc`, apply `migrations/*.up.sql`, copy `.env.example` to `.env`, export the vars, then `make run UNIT=team-sharing`. Run the full local gate with `make check UNIT=team-sharing`. Note `.env.example` points at port `5447`, while compose uses the in-network `postgres:5432`.
 
 ## Build, test and lint
 
-Targets come from `../platform-core/make/go-service.mk` (lint config from the go-sdk `.golangci.yml`); `make check` is the local gate. `make tidy` runs `go mod tidy`. Unit tests cover config, app, rpc, sharelink, events and store.
+Targets come from the root `Makefile`, run from the repository root (lint config from the go-sdk `.golangci.yml`); `make check UNIT=team-sharing` is the local gate. `make tidy UNIT=team-sharing` runs `go mod tidy`. Unit tests cover config, app, rpc, sharelink, events and store.
 
 ## Spec and verification
 
@@ -91,7 +91,7 @@ Targets come from `../platform-core/make/go-service.mk` (lint config from the go
 
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
-- `generated/` is gitignored (root `.gitignore` `**/generated/`) and must be regenerated with `make proto` after a fresh checkout or proto re-sync, or the build fails.
+- `generated/` is gitignored (root `.gitignore` `**/generated/`) and must be regenerated with `make proto UNIT=team-sharing` after a fresh checkout or proto re-sync, or the build fails.
 - Open Graph data is not supplied by callers. The service synthesizes a Vietnamese placeholder title/description and a `https://cdn.batdongsan.com.vn/og/<type>/<id>.png` image URL (`internal/sharelink/sharelink.go`, `defaultOgMeta`).
 - The `utm` map is stored verbatim and returned on resolve; the service does not append it to any URL.
 

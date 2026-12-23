@@ -113,20 +113,20 @@ This starts Postgres, runs `team-verification-migrate`, then `team-verification-
 Standalone (needs a migrated Postgres, e.g. the compose one):
 
 ```bash
-make proto   # first, see Gotchas
-go run ./cmd/server migrate up   # needs DATABASE_URL
-make run     # go run ./cmd/server
+make proto UNIT=team-verification   # first, see Gotchas
+make migrate UNIT=team-verification   # needs DATABASE_URL
+make run UNIT=team-verification     # go run ./cmd/server
 ```
 
 ## Build, test, lint
 
 | Command | Does |
 |---|---|
-| `make proto` | `buf generate` into `generated/` |
-| `make build` | `go build ./...` |
-| `make check` | Local gate from `platform-core/make/go-service.mk` (format, lint, vet, build, tests) |
-| `make test` | `go test ./...` (store and app tests use Docker Postgres via testkit) |
-| `make tidy` | `go mod tidy` |
+| `make proto UNIT=team-verification` | `buf generate` into `generated/` |
+| `make build UNIT=team-verification` | `go build ./...` |
+| `make check UNIT=team-verification` | Local gate from the root `Makefile` (vet, lint, tests, `.env.example` check) |
+| `make test UNIT=team-verification` | `go test ./...` (store and app tests use Docker Postgres via testkit) |
+| `make tidy UNIT=team-verification` | `go mod tidy` |
 
 Lint config comes from the go-sdk `.golangci.yml`.
 
@@ -142,7 +142,7 @@ Lint config comes from the go-sdk `.golangci.yml`.
 
 ## Gotchas
 
-- `generated/` is gitignored. Run `make proto` after cloning and after any proto change.
+- `generated/` is gitignored. Run `make proto UNIT=team-verification` after cloning and after any proto change.
   `buf.gen.yaml` uses remote buf.build plugins, so it needs network access.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.

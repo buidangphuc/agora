@@ -157,7 +157,7 @@ None. The gateway has no database, no migrations and no local state beyond in-me
 ## Configuration
 
 Read by `internal/config/config.go` with the listed defaults. `.env.example` mirrors them;
-`make check-env` (`TestEnvExampleInSync`) fails if the two drift in either direction. This table
+`make check-env UNIT=team-gateway` (`TestEnvExampleInSync`) fails if the two drift in either direction. This table
 is not covered by that gate.
 
 | Variable | Default | Meaning |
@@ -231,22 +231,22 @@ the Dockerfile `COPY`s the working tree and there is no `.dockerignore`.
 Standalone (needs reachable upstreams and a JWKS endpoint):
 
 ```bash
-cp .env.example .env     # .env is gitignored; the Makefile loads it
-make proto               # once after clone / proto change
-make run                 # go run ./cmd/gateway
+cp team-gateway/.env.example team-gateway/.env     # gitignored; export its variables, `make` does not load it
+make proto UNIT=team-gateway               # once after clone / proto change
+make run UNIT=team-gateway                 # go run ./cmd/gateway
 ```
 
 ## Build, test and lint
 
 | Command | What it does |
 |---|---|
-| `make proto` | `buf generate` into `generated/` (needs the `buf` binary and network access to buf.build for the remote plugins in `buf.gen.yaml`; no Docker) |
-| `make test` | `go test ./...` |
-| `make check` | **Merge gate**: `check-env`, `gofmt -l .` must be empty, `go vet ./...`, `go test ./...` |
-| `make check-env` | `.env.example` vs `internal/config` drift test |
+| `make proto UNIT=team-gateway` | `buf generate` into `generated/` (needs the `buf` binary and network access to buf.build for the remote plugins in `buf.gen.yaml`; no Docker) |
+| `make test UNIT=team-gateway` | `go test ./...` |
+| `make check UNIT=team-gateway` | **Merge gate**: `check-env`, `gofmt -l .` must be empty, `go vet ./...`, `go test ./...` |
+| `make check-env UNIT=team-gateway` | `.env.example` vs `internal/config` drift test |
 
 Go 1.26 (`go.mod`, Dockerfile builder `golang:1.26`); `go.mod` is the source for dependency
-versions. This repo has no CI workflow of its own; run `make check` before opening a PR.
+versions. This repo has no CI workflow of its own; run `make check UNIT=team-gateway` before opening a PR.
 
 ## Spec and verification
 
@@ -259,7 +259,7 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
 
 ## Gotchas
 
-- `generated/` is gitignored. Regenerate with `make proto` after a clone or a proto change, and
+- `generated/` is gitignored. Regenerate with `make proto UNIT=team-gateway` after a clone or a proto change, and
   never hand-edit it (AGENTS.md rule 4). `buf.gen.local.yaml` uses absolute local plugin paths and
   is not the default.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use

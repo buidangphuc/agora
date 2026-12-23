@@ -156,7 +156,7 @@ Handling (`internal/events/listing.go`):
 
 ## Configuration
 
-Source of truth: `internal/config/config.go`. `make check-env` (`TestEnvExampleInSync`) fails
+Source of truth: `internal/config/config.go`. `make check-env UNIT=team-search` (`TestEnvExampleInSync`) fails
 if `.env.example` and the config structs drift in either direction.
 
 | Variable | Default | Notes |
@@ -209,11 +209,11 @@ No `--profile jobs` is needed for this service.
 Standalone:
 
 ```bash
-docker compose -f ../docker-compose.yaml up -d opensearch redpanda
-cp .env.example .env
-make proto                                          # generated/ is gitignored
-make indexer                     # Kafka -> OpenSearch
-make run                                            # gRPC on :50052
+docker compose up -d opensearch redpanda
+cp team-search/.env.example team-search/.env
+make proto UNIT=team-search                                          # generated/ is gitignored
+make run UNIT=team-search BIN=indexer                     # Kafka -> OpenSearch
+make run UNIT=team-search                                            # gRPC on :50052
 ```
 
 Smoke test (scopes are trusted metadata, so send them yourself):
@@ -228,14 +228,14 @@ grpcurl -plaintext localhost:50052 grpc.health.v1.Health/Check
 
 | Command | What it does |
 |---|---|
-| `make proto` | `buf generate` into `generated/` (needs `buf`); then `go mod tidy` |
-| `make run` | `go run ./cmd/server` (first binary in `BINARIES`) |
-| `make indexer` | `go run ./cmd/indexer` |
-| `make build` | `go build ./...` |
-| `make lint` | golangci-lint with the shared config |
-| `make test` | tests with the race detector |
-| `make check-env` | `.env.example` vs config drift gate |
-| `make check` | merge gate: `go vet`, `make lint`, `make test` (Docker tests must run), `make check-env` |
+| `make proto UNIT=team-search` | `buf generate` into `generated/` (needs `buf`); then `go mod tidy` |
+| `make run UNIT=team-search` | `go run ./cmd/server` |
+| `make run UNIT=team-search BIN=indexer` | `go run ./cmd/indexer` |
+| `make build UNIT=team-search` | `go build ./...` |
+| `make lint UNIT=team-search` | golangci-lint with the shared config |
+| `make test UNIT=team-search` | tests with the race detector |
+| `make check-env UNIT=team-search` | `.env.example` vs config drift gate |
+| `make check UNIT=team-search` | merge gate: `go vet`, `make lint UNIT=team-search`, `make test UNIT=team-search` (Docker tests must run), `make check-env UNIT=team-search` |
 
 `go.mod` is Go 1.26; `franz-go` is pinned at v1.18.0; do not bump without running the tests. The
 Docker build uses `golang:1.26`.
@@ -265,7 +265,7 @@ Docker build uses `golang:1.26`.
 
 ## Gotchas
 
-- `generated/` is gitignored; run `make proto` before building or testing, or the packages do not compile.
+- `generated/` is gitignored; run `make proto UNIT=team-search` before building or testing, or the packages do not compile.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `team-search-indexer` service must receive `DATABASE_URL`.

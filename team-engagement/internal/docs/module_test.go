@@ -44,14 +44,9 @@ func TestModuleUsesTaggedSDK(t *testing.T) {
 
 func TestMakefileUsesSharedFiles(t *testing.T) {
 	// Scenario: Engagement SDK: Makefile uses the shared files
-	mk := readFile(t, "../../Makefile")
-	if !regexp.MustCompile(`(?m)^-?include\s+\.\./platform-core/make/go-service\.mk\s*$`).MatchString(mk) {
-		t.Fatal("Makefile must include ../platform-core/make/go-service.mk")
-	}
-	if !regexp.MustCompile(`(?m)^LINT_CONFIG\s*[:?]?=\s*\.\./platform-core/packages/go-sdk/\.golangci\.yml\s*$`).MatchString(mk) {
-		t.Fatal("Makefile must set LINT_CONFIG to ../platform-core/packages/go-sdk/.golangci.yml")
-	}
-	if _, err := os.Stat("../../.golangci.yml"); !os.IsNotExist(err) {
-		t.Fatalf("service must not carry its own .golangci.yml (stat err = %v)", err)
+	for _, name := range []string{"Makefile", "make", ".golangci.yml"} {
+		if _, err := os.Stat("../../" + name); !os.IsNotExist(err) {
+			t.Errorf("service must not carry its own %s (stat err = %v)", name, err)
+		}
 	}
 }

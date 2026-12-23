@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Task 2.2 - scenario "Order lifecycle contract: New contract in every generated language".
-# Run AFTER `make -C platform-core proto`. Asserts gen/{go,python,jvm,ts} expose the
+# Run AFTER `make contract-proto`. Asserts gen/{go,python,jvm,ts} expose the
 # new RPC, enums, messages, fields and PAYMENT_STATUS_CANCELLED. Usage: [GEN_DIR=...] bash <this>
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"

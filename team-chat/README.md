@@ -125,7 +125,7 @@ not installed on the host per the root `AGENTS.md`, so use a Go 1.26 container.
 
 ## 6. Build, test and lint
 
-There is no Makefile and no repo-local CI config here.
+The root `Makefile` runs the gate: `make check UNIT=team-chat`. There is no repo-local CI config here.
 
 | Task | Command |
 |---|---|

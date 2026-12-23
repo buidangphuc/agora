@@ -2648,8 +2648,8 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the `Makefile` is read"
-      - "THEN it contains `include ../platform-core/make/go-service.mk` and `LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml`, and sets `SERVICE`, `GRPC_PORT` and `BINARIES` to `consumer ga4-relay ga4import listing-replay`"
+      - "WHEN the files of `team-analytics` are listed and the root `Makefile` is read"
+      - "THEN the service holds no `Makefile`, the root one sets `BIN_team-analytics := consumer`, and `cmd/` has `consumer`, `ga4-relay`, `ga4import` and `listing-replay`, otherwise the test fails and names what is missing"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestMakefileReferencesSharedFiles. Not producible end to end; the migration runs the platform-e2e suite once at the end."

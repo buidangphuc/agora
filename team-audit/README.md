@@ -53,8 +53,8 @@ docker compose up -d --build team-audit      # runs team-audit-migrate first
 or the whole stack with `docker compose up -d --build`. Standalone, against a migrated Postgres:
 
 ```bash
-make proto                                    # once, writes generated/
-DATABASE_URL=postgres://... make run          # go run ./cmd/server
+make proto UNIT=team-audit                                    # once, writes generated/
+DATABASE_URL=postgres://... make run UNIT=team-audit          # go run ./cmd/server
 ```
 
 Call it through the gateway (`POST /platform.audit.v1.AuditService/<Method>`), or directly with a gRPC client that sets the `x-principal-*` metadata; reflection is available when `GRPC_REFLECTION_ENABLED=true`.
@@ -62,10 +62,10 @@ Call it through the gateway (`POST /platform.audit.v1.AuditService/<Method>`), o
 ## Build, test and lint
 
 ```bash
-make proto      # buf generate (needs buf and network access to buf.build remote plugins)
-make build      # go build ./...
-make test       # go test ./...
-make tidy       # go mod tidy
+make proto UNIT=team-audit      # buf generate (needs buf and network access to buf.build remote plugins)
+make build UNIT=team-audit      # go build ./...
+make test UNIT=team-audit       # go test ./...
+make tidy UNIT=team-audit       # go mod tidy
 go vet ./...
 gofmt -l .      # should list nothing outside generated/
 ```
@@ -80,7 +80,7 @@ There is no lint target, no `.github/workflows` and no other CI config here; run
 
 ## Gotchas
 
-- `generated/` is gitignored (root `.gitignore`) and must be produced with `make proto`. The Dockerfile builds from the local directory, so the image build fails if `generated/` is absent. Never hand-edit it. The first comment line of the `Makefile` says the same.
+- `generated/` is gitignored (root `.gitignore`) and must be produced with `make proto UNIT=team-audit`. The Dockerfile builds from the local directory, so the image build fails if `generated/` is absent. Never hand-edit it.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - Pagination is an offset, so rows written between pages can shift results.

@@ -17,7 +17,7 @@ Proto contract and workspace rules for querying the audit log by target, action 
 #### Scenario: Filters in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `target_id`, `action`, `created_after` and `created_before` on `QueryAuditLogRequest`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
 
 #### Scenario: Round-trip of equal time bounds
 - **WHEN** a `QueryAuditLogRequest` with `created_after` equal to `created_before` is serialised and parsed
@@ -37,7 +37,7 @@ Proto contract and workspace rules for querying the audit log by target, action 
 #### Scenario: Old client request still parses
 - **WHEN** bytes of a request that only sets `actor_id`, `target_type` and `page` (as produced before this change) are parsed with the new descriptor
 - **THEN** parsing succeeds, those three fields are unchanged and the four new fields are unset
-- **VERIFIED BY**: Go test `auditquery_roundtrip_test.go` (tasks 2.1) plus `make -C platform-core breaking`
+- **VERIFIED BY**: Go test `auditquery_roundtrip_test.go` (tasks 2.1) plus `make contract-breaking`
 
 #### Scenario: Filter semantics are documented
 - **WHEN** a reader opens the `QueryAuditLog` RPC comment and the four new field comments
@@ -47,17 +47,17 @@ Proto contract and workspace rules for querying the audit log by target, action 
 #### Scenario: Change is backward compatible
 - **WHEN** `buf breaking --against` the committed HEAD runs on the proto
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking`
+- **VERIFIED BY**: `make contract-breaking`
 
 #### Scenario: Wire-breaking edit is rejected
 - **WHEN** a field number, name or type of any `QueryAuditLogRequest` or `WriteAuditEventRequest` field is changed or removed
 - **THEN** `buf breaking` fails and the check does not pass
-- **VERIFIED BY**: `make -C platform-core breaking` plus the descriptor assertions in `auditquery_roundtrip_test.go` (tasks 2.1, 1.4)
+- **VERIFIED BY**: `make contract-breaking` plus the descriptor assertions in `auditquery_roundtrip_test.go` (tasks 2.1, 1.4)
 
 #### Scenario: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0
-- **VERIFIED BY**: `make -C platform-core lint-proto`
+- **VERIFIED BY**: `make contract-lint`
 
 #### Scenario: Non-admin access is documented as denied
 - **WHEN** a reader checks the `QueryAuditLog` RPC comment for a non-admin caller
@@ -76,7 +76,7 @@ The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity
 #### Scenario: Write wire is unchanged
 - **WHEN** the descriptors of `WriteAuditEventRequest` (`actor_id = 1`, `action = 2`, `target_type = 3`, `target_id = 4`, `metadata = 5`), `WriteAuditEventResponse` (no fields) and `AuditEvent` (fields 1-7) are inspected
 - **THEN** every field keeps its name, number and type and no field is added or removed
-- **VERIFIED BY**: descriptor assertion in `auditquery_roundtrip_test.go` (tasks 2.1) plus `make -C platform-core breaking`
+- **VERIFIED BY**: descriptor assertion in `auditquery_roundtrip_test.go` (tasks 2.1) plus `make contract-breaking`
 
 #### Scenario: Action missing from the catalogue is caught
 - **WHEN** the comment on `WriteAuditEventRequest` lacks the naming rule or any one of the 13 action strings

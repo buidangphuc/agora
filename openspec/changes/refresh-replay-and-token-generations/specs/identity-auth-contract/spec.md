@@ -7,12 +7,12 @@
 #### Scenario: Fields exist with the agreed numbers
 - **WHEN** the compiled `AuthResult` descriptor is inspected
 - **THEN** `refresh_token` is field 4 of type string and `refresh_expires_at` is field 5 of type `google.protobuf.Timestamp`, and fields 1, 2, 3 keep their names, types and numbers
-- **VERIFIED BY**: `platform-core/packages/proto` descriptor check run by `make check`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)
+- **VERIFIED BY**: `platform-core/packages/proto` descriptor check run by `make contract-check`/`buf build` plus a generated-code field-number assertion in the generated-code task (tasks 2.1)
 
 #### Scenario: Change is backward compatible
 - **WHEN** `buf breaking --against` the committed HEAD runs on the proto
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking`
+- **VERIFIED BY**: `make contract-breaking`
 
 #### Scenario: Boundary, sessions disabled
 - **WHEN** an `AuthResult` is serialised with `refresh_token` unset
@@ -26,12 +26,12 @@
 #### Scenario: Service and messages exist in every generated language
 - **WHEN** `buf generate` runs
 - **THEN** the Go, Python, JVM and TS outputs each expose `RefreshSession`, `RefreshSessionRequest.refresh_token` and `RefreshSessionResponse.result`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
 
 #### Scenario: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0 (request/response naming follows the existing `<Rpc>Request`/`<Rpc>Response` convention)
-- **VERIFIED BY**: `make -C platform-core lint-proto`
+- **VERIFIED BY**: `make contract-lint`
 
 #### Scenario: Error contract is documented
 - **WHEN** a reader opens the `RefreshSession` RPC comment in the proto
@@ -41,7 +41,7 @@
 #### Scenario: Existing RPCs are untouched
 - **WHEN** the proto diff is reviewed
 - **THEN** `buf breaking` reports no findings, and the diff adds only the listed symbols (checked in review)
-- **VERIFIED BY**: `make -C platform-core breaking` plus diff review
+- **VERIFIED BY**: `make contract-breaking` plus diff review
 
 #### Scenario: Empty or malformed token is documented as Unauthenticated
 - **WHEN** a reader checks the contract for `RefreshSessionRequest.refresh_token` that is empty or malformed

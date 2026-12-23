@@ -48,16 +48,14 @@ func TestGoModRequiresSDKTagWithoutReplace(t *testing.T) {
 
 func TestMakefileIncludesSharedTargets(t *testing.T) {
 	root := serviceRoot(t)
-	raw, err := os.ReadFile(filepath.Join(root, "Makefile"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(raw), "include ../platform-core/make/go-service.mk") {
-		t.Errorf("Makefile must include ../platform-core/make/go-service.mk")
+	for _, name := range []string{"Makefile", "make", ".golangci.yml"} {
+		if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
+			t.Errorf("team-gateway must not hold its own %s (stat err: %v)", name, err)
+		}
 	}
 
 	cmd := exec.Command("make", "help")
-	cmd.Dir = root
+	cmd.Dir = filepath.Join(root, "..")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("make help failed: %v\n%s", err, out)

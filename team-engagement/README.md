@@ -75,7 +75,7 @@ Own Postgres `engagement_db`, role `engagement_svc`. Tables by migration (`migra
 | 0013 | dispute escalation: `return_id` and `ruling` on `disputes` |
 | 0015 | backfill: one `ListingRatingChanged` outbox row per reviewed listing (no new table) |
 
-Migrations are applied by the same binary: `server migrate up` (`internal/app/migrate.go`), never by the serving process. Root compose: the `team-engagement-migrate` one-shot runs it before `team-engagement`. Standalone: `make migrate`.
+Migrations are applied by the same binary: `server migrate up` (`internal/app/migrate.go`), never by the serving process. Root compose: the `team-engagement-migrate` one-shot runs it before `team-engagement`. Standalone: `make migrate UNIT=team-engagement`.
 
 ## 4. Configuration
 
@@ -113,7 +113,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 
 Health: `grpc.health.v1.Health` reports `liveness` and a `postgres` check.
 
-Drift gate: `make check-env` (`TestEnvExampleInSync`) fails if `.env.example` and the config struct disagree. Add a variable to both.
+Drift gate: `make check-env UNIT=team-engagement` (`TestEnvExampleInSync`) fails if `.env.example` and the config struct disagree. Add a variable to both.
 
 ## 5. Run locally
 
@@ -125,14 +125,14 @@ docker compose up -d --build        # from the repo root; migrate job runs first
 
 This service has no `--profile jobs` component.
 
-Standalone (from `team-engagement/`; the shared Postgres listens on `:5432`, so set that port in `DATABASE_URL`):
+Standalone, from the repository root with the shared Postgres on `:5432` (`make` does not load the file, export its variables first):
 
 ```bash
-make proto                                              # step 0: generated/ is gitignored
-docker compose -f ../docker-compose.yaml up -d postgres redpanda
-cp .env.example .env
-make migrate
-make run                                                # go run ./cmd/server
+make proto UNIT=team-engagement                                              # step 0: generated/ is gitignored
+docker compose up -d postgres redpanda
+cp team-engagement/.env.example team-engagement/.env
+make migrate UNIT=team-engagement
+make run UNIT=team-engagement                                                # go run ./cmd/server
 ```
 
 `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` must point at running `team-order` and `team-audit` instances.
@@ -141,13 +141,13 @@ make run                                                # go run ./cmd/server
 
 | Command | What |
 |---|---|
-| `make proto` | `buf generate` from `platform-core/packages/proto` into `generated/` (needs `buf`; `buf.gen.yaml` uses remote plugins, so network access) |
-| `make test` | `go test ./...` (plain `testing`, no testify) |
-| `make check` | Merge gate (shared `go-service.mk`): format, lint, vet, build and tests, plus the layout and README gates in `internal/docs` |
-| `make check-env` | `.env.example` drift test only |
-| `make migrate`, `make run` | See above |
+| `make proto UNIT=team-engagement` | `buf generate` from `platform-core/packages/proto` into `generated/` (needs `buf`; `buf.gen.yaml` uses remote plugins, so network access) |
+| `make test UNIT=team-engagement` | `go test ./...` (plain `testing`, no testify) |
+| `make check UNIT=team-engagement` | Merge gate (root `Makefile`): vet, lint, tests and the `.env.example` check, plus the layout and README gates in `internal/docs` |
+| `make check-env UNIT=team-engagement` | `.env.example` drift test only |
+| `make migrate UNIT=team-engagement`, `make run UNIT=team-engagement` | See above |
 
-This repo has no CI workflow of its own; `make check` is the gate. Go 1.26 (`go.mod`; the Dockerfile builds on `golang:1.26` and runs on distroless nonroot).
+This repo has no CI workflow of its own; `make check UNIT=team-engagement` is the gate. Go 1.26 (`go.mod`; the Dockerfile builds on `golang:1.26` and runs on distroless nonroot).
 
 ## 7. Spec and verification
 
@@ -158,7 +158,7 @@ This repo has no CI workflow of its own; `make check` is the gate. Go 1.26 (`go.
 
 ## 8. Gotchas
 
-- `generated/` is gitignored. `go build`, `go test` and `go run` fail on a fresh clone until `make proto` has run.
+- `generated/` is gitignored. `go build`, `go test` and `go run` fail on a fresh clone until `make proto UNIT=team-engagement` has run.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`. Never hand-edit `generated/`.
 - No in-memory fallback and no enable flags in the server binary; `internal/docs` scans `cmd` and `internal` for them.

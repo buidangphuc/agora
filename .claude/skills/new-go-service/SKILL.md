@@ -37,12 +37,12 @@ platform-core for the contract.
 1. **Copy `team-audit`.** Copy its tracked files (`git ls-files team-audit`) to `team-<name>/`, then:
    - Replace `github.com/buidangphuc/team-audit` everywhere (`go.mod`, imports, `buf.gen.yaml`
      `go_package_prefix`) with `github.com/buidangphuc/team-<name>`, and `team-audit` / `50066`
-     with the new name and port (next free in `AGENTS.md` §2) in the `Dockerfile`, `Makefile`,
+     with the new name and port (next free in `AGENTS.md` §2) in the `Dockerfile`,
      `.env.example`, `internal/app` and the layout test.
    - List the contract packages the service uses under `paths` in `buf.gen.yaml`
      (it reads `../platform-core/packages/proto`), then `buf generate && go mod tidy`.
    - Empty `FEATURES.yaml` and rewrite `README.md`; both describe audit.
-   → verify: `git grep -n "team-audit\|50066" -- team-<name>` returns nothing;
+   → verify: `git grep --untracked -n "team-audit\|50066" -- team-<name>` returns nothing;
      `generated/` populated; `go vet ./... && go test ./...` green.
 
 2. **Replace the audit RPCs with your contract.** Swap in your service's proto package
@@ -50,7 +50,7 @@ platform-core for the contract.
    skill if it doesn't exist). Keep the layering: `internal/rpc` (wire adapter) →
    `internal/<domain>` (logic) → `internal/store` (Postgres). Never hand-edit `generated/`
    (the `guard-generated` hook blocks it).
-   → verify: handlers implement the generated server; `make check` green.
+   → verify: handlers implement the generated server; `make check UNIT=team-<name>` green.
 
 3. **Scope-gate every RPC.** Each RPC that mutates or exposes protected data gets
    `auth.RequireScopes(...)` from the go-sdk. The go-sdk auth interceptor already
@@ -79,7 +79,7 @@ platform-core for the contract.
 
 7. **Tests.** Keep the app, config, layout and store tests and replace the RPC tests of
    `internal/rpc` with one per RPC of the new contract.
-   → verify: `make check` / `go test ./...` green.
+   → verify: `make check UNIT=team-<name>` green.
 
 ## Then
 - Run `gitops-scaffold-service` to add the Helm sub-chart + ArgoCD wiring.

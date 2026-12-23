@@ -219,7 +219,7 @@ src/utils/  TestDataManager, faker(vi_VN), logger
 tests/      conftest (fixtures/hooks/seeding), e2e/{features,step_definitions,flows,support}
 scripts/    features.py + spec_sync.py (coverage gates); generate_report.py, upload_test_results.py
 schemas/    features.schema.json
-env/        .env.local / .env.docker / .env.staging
+env/        .env.local / .env.staging
 ```
 
 ## Gotchas

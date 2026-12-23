@@ -9,6 +9,9 @@ without checking anything when its base ref was missing.
 
 - The service templates, unused tools and pre-push hook of `platform-core`, `deploy/docs`, two stale architecture
   documents and the Sonar config are deleted. `new-go-service` copies `team-audit`.
+- One root `Makefile` replaces `platform-core/Makefile`, `platform-core/make/go-service.mk` and the 16 Makefiles of the Go
+  services. A unit target takes `UNIT=<directory>`; the contract targets are `contract-lint`, `contract-breaking`,
+  `contract-proto` and `contract-check`. The targets that only wrapped `docker compose` are dropped.
 - npm publishing of the `@fe-platform/*` packages is dropped with its registry, example consumer, Changesets, scripts and
   versioning policy. Every package is private.
 - Nine compose files beside the root stack are deleted. Every unit runs from the root `docker-compose.yaml`.
@@ -23,20 +26,23 @@ without checking anything when its base ref was missing.
 none
 
 ### Modified Capabilities
-- `go-platform-sdk`: the template requirement and the template scenarios of two others are removed.
+- `go-platform-sdk`: three template requirements and the template scenarios of two others are removed; the make rules have one copy at the root.
 - `analytics-service-runtime`, `frontend-cookie-secure`: no standalone or e2e compose file.
+- `audit-service-runtime`, `chat-service`, `domain-go-sdk`, `engagement-sdk-runtime`, `gateway-service-runtime`,
+  `identity-service-runtime`, `notification-service-runtime`, `order-service-runtime`, `payment-service-runtime`,
+  `referral-service`, `search-service-runtime`, `sharing-service`: the service holds no Makefile.
 - `audit-query-contract`, `platform-finetune`: the compose command that works.
 - `repo-coherence`: one added requirement for the base of the local gate.
 
 ## Impact
 
 `platform-core`, `platform-e2e`, `platform-finetune`, `platform-modelserve`, `platform-recsys`, `platform-gitops`, `fe-platform`, `team-domain`,
-`team-analytics`, `team-frontend-admin`, `scripts/asdlc/ci_local.sh` and agent docs. No RPC, event, topic or schema changes.
+`team-analytics`, `team-frontend-admin`, the build file, layout test and README of every Go service, `scripts/asdlc/ci_local.sh` and agent docs. No RPC, event, topic or schema changes.
 
 ## Non-goals
 
-Moving or renaming a unit, the GitHub workflows, the per-service Go Makefiles and `platform-core/make`, GitOps manifests, and `team-sharing` and
-`team-referral`, which another part of track D changes.
+Moving or renaming a unit, the GitHub workflows, the Makefiles of the Python units and `deploy`, GitOps manifests, and the
+behaviour of `team-sharing` and `team-referral`, which another part of track D changes.
 
 ## Non-functional requirements
 

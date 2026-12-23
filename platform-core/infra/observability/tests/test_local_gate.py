@@ -1,12 +1,12 @@
 import subprocess
 from pathlib import Path
 
-PLATFORM_CORE = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_platform_core_check_runs_dashboard_gate__scenario_unknown_datasource():
     result = subprocess.run(
-        ["make", "-n", "-C", str(PLATFORM_CORE), "check"],
+        ["make", "-n", "-C", str(ROOT), "contract-check"],
         capture_output=True,
         text=True,
         timeout=60,
@@ -17,7 +17,7 @@ def test_platform_core_check_runs_dashboard_gate__scenario_unknown_datasource():
 
 def test_dashboards_check_target_exits_zero_on_repository_files__scenario_malformed_file():
     result = subprocess.run(
-        ["make", "-C", str(PLATFORM_CORE), "dashboards-check"],
+        ["make", "-C", str(ROOT), "dashboards-check"],
         capture_output=True,
         text=True,
         timeout=60,
