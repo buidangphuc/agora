@@ -44,6 +44,30 @@ import units  # noqa: E402
 
 OPENSPEC = POLYREPO / "openspec"
 FEATURES_DIR = ROOT / "tests" / "e2e" / "features"
+FORMER_NAMES = {
+    "TEAM_EVAL_ADDR": "UPSTREAM_EVAL_ADDR",
+    "team-domain": "listing",
+    "team-sharing": "referral",
+    "team-frontend-seller": "seller",
+    "team-frontend-admin": "admin",
+    "team-frontend": "buyer",
+    "fe-platform": "web",
+    "platform-langfuse": "langfuse-setup",
+    **{
+        f"team-{unit}": unit
+        for unit in (
+            "ai analytics audit chat engagement eval gateway identity notification order payment "
+            "promotion referral search verification"
+        ).split()
+    },
+    **{
+        f"platform-{unit}": unit
+        for unit in ("featurestore", "finetune", "forecast", "modelserve", "recsys")
+    },
+}
+_FORMER_RE = re.compile(
+    rf"(?<![A-Za-z0-9_@])({'|'.join(sorted(FORMER_NAMES, key=len, reverse=True))})(?![\w-])"
+)
 
 
 def manifests() -> list[tuple[str, Path]]:
@@ -52,6 +76,13 @@ def manifests() -> list[tuple[str, Path]]:
 
 def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+def _current_names(change_id: str, title: str) -> str:
+    """An archived change keeps the unit names of its time; FEATURES.yaml has the current ones."""
+    if not change_id.startswith("archive/"):
+        return title
+    return _FORMER_RE.sub(lambda m: FORMER_NAMES[m.group(1)], title)
 
 
 def change_scenarios(change_id: str) -> list[tuple[str, str, bool]]:
@@ -68,7 +99,8 @@ def change_scenarios(change_id: str) -> list[tuple[str, str, bool]]:
             end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
             nxt = re.search(r"^#{1,3}\s", text[m.end() : end], re.M)
             body = text[m.end() : m.end() + nxt.start()] if nxt else text[m.end() : end]
-            out.append((capability, m.group(1), "**VERIFIED BY**:" in body))
+            title = _current_names(change_id, m.group(1))
+            out.append((capability, title, "**VERIFIED BY**:" in body))
     return out
 
 
@@ -136,7 +168,7 @@ def e2e_task_refs(change_id: str) -> list[tuple[str, str | None, str | None]]:
             (
                 line.strip(),
                 cap.group(1) if cap else None,
-                (scn.group(1) or scn.group(2)) if scn else None,
+                _current_names(change_id, scn.group(1) or scn.group(2)) if scn else None,
             )
         )
     return out

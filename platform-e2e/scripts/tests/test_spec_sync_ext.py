@@ -164,7 +164,9 @@ features:
 """
 
 
-def test_an_archived_scenario_with_a_former_unit_name_finds_the_renamed_entry(tmp_path, monkeypatch):
+def test_an_archived_scenario_with_a_former_unit_name_finds_the_renamed_entry(
+    tmp_path, monkeypatch
+):
     title = "Only service-team-ai reaches team-frontend-seller through TEAM_EVAL_ADDR"
     entry = RENAMED % "Only service-ai reaches seller through UPSTREAM_EVAL_ADDR"
     assert archived_change(tmp_path, monkeypatch, title, entry) == 0
