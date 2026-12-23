@@ -71,12 +71,12 @@ behaviour labels and moderator review labels SHALL NOT be written to Langfuse. T
 #### Scenario: EJ-08 A Langfuse outage does not fail the submit
 - **WHEN** Langfuse is unavailable while a labeler submits
 - **THEN** SubmitLabel succeeds and the write-back is delivered once Langfuse returns, exactly one score per label
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/label_writeback.feature` `Outage delays the write-back`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSubmitLabelP95_EB22`; `contexts/ai/eval/internal/rpc/writeback_flow_test.go` `TestSubmitLabelSucceedsWhenScoresUnavailable_EJ08`; `contexts/ai/eval/internal/writeback/worker_test.go` `TestOutageThenDeliveredExactlyOnce_EJ08`
 
 #### Scenario: EJ-09 A real trace score carries no text
 - **WHEN** an admin labels a real trace with a critique
 - **THEN** the Langfuse score comment is empty and the critique stays only in eval_db
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/label_writeback.feature` `Real trace score carries no text`
+- **VERIFIED BY**: `contexts/ai/eval/internal/writeback/worker_test.go` `TestRealTraceScoreCarriesNoText_EJ09`; `contexts/ai/eval/internal/rpc/writeback_flow_test.go` `TestAdminRealTraceWritebackHasNoComment_EJ09`
 
 #### Scenario: EJ-10 Pseudonyms are stable and not reversible by clients
 - **WHEN** the same labeller submits two labels

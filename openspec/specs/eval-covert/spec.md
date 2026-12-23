@@ -33,37 +33,37 @@ review item keeps the trace's timestamp and HMAC user id so retention and erasur
 #### Scenario: ER-03 Approve and reject map to pass and fail
 - **WHEN** an admin resolves one item with VERDICT_PASS and another with VERDICT_FAIL and reason "wrong price"
 - **THEN** the stored labels are PASS and FAIL with source moderator_review and each item leaves the pending list
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `Approve and reject map to pass and fail`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestResolveApproveAndRejectMapToPassAndFail_ER03`
 
 #### Scenario: ER-23 A review item exposes no guard information
 - **WHEN** an admin lists pending items for a guard_fail trace of feature stock and arm B
 - **THEN** the decoded response has per item exactly `item_id`, `question`, `answer`, `cards`, `created_at`, each card has exactly `title`, `price`, `currency`, `image_url`, and the serialized bytes contain none of "guard_fail", "feature:stock", "arm:B" or the trace id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `Review items expose no guard information`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestListReviewItemsExposesNoGuardInformation_ER23`
 
 #### Scenario: ER-24 A FAIL resolution needs a bounded reason
 - **WHEN** an admin resolves with VERDICT_FAIL and an empty reason, a reason of 2001 code points, or VERDICT_UNSPECIFIED
 - **THEN** the call fails INVALID_ARGUMENT and the item stays pending; a reason of exactly 2000 code points succeeds
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `FAIL resolution needs a bounded reason`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestResolveFailNeedsBoundedReason_ER24`
 
 #### Scenario: ER-25 Review listing pages
 - **WHEN** 150 items are pending and an admin lists with page_size 100, then follows next_page_token, and also requests page_size 101
 - **THEN** the pages hold 100 and 50 items with no repeats, the last next_page_token is empty, and page_size 101 fails INVALID_ARGUMENT
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `Review listing pages`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestListReviewItemsPages_ER25`
 
 #### Scenario: ER-04 A resolved item cannot be resolved again
 - **WHEN** an admin resolves an item that is already resolved
 - **THEN** the call fails FAILED_PRECONDITION and the first label is unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `Resolved item cannot be resolved again`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestResolveTwiceIsFailedPrecondition_ER04`
 
 #### Scenario: ER-05 Unknown item is not found
 - **WHEN** an admin resolves an unknown item id
 - **THEN** the call fails NOT_FOUND
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `Unknown item is not found`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestResolveUnknownItemIsNotFound_ER05`
 
 #### Scenario: ER-06 Review items need eval.admin
 - **WHEN** a principal without scope `eval.admin` (a labeler or a buyer) calls ListReviewItems or ResolveReviewItem
 - **THEN** the call fails PERMISSION_DENIED
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `Review items need eval.admin`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/review_test.go` `TestReviewRPCsNeedAdminScope_ER06`
 
 #### Scenario: ER-07 The sample rate is honoured
 - **WHEN** 1000 untagged assistant traces are polled at sample rate 0.05 with the random source seeded
@@ -110,22 +110,22 @@ request_id in the same transaction as its upsert.
 #### Scenario: ER-10 Without consent nothing is stored
 - **WHEN** a buyer without analytics consent sends a thumb for its own snapshotted reply
 - **THEN** the call succeeds OK with `stored` false and no label row exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `No consent no label`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consenting buyer thumb is stored`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestWithoutConsentNothingStored_ER10`
 
 #### Scenario: ER-11 Identity unavailable fails closed
 - **WHEN** `GetUserConsent` is unavailable
 - **THEN** the call fails UNAVAILABLE and no label row exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consent outage fails closed`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestConsentUnavailableFailsClosed_ER11`
 
 #### Scenario: ER-12 A buyer cannot rate another buyer's reply
 - **WHEN** a buyer sends a thumb for a request_id whose snapshot belongs to another buyer
 - **THEN** the call fails NOT_FOUND and no label row and no pending vote exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Cannot rate another buyer's reply`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestForeignRequestIdNotFound_ER12`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestForeignRequestIdNotFound_ER12`
 
 #### Scenario: ER-34 An early vote is stored and attached when the reply is snapshotted
 - **WHEN** a consenting buyer sends a thumb for its own reply before any poll has snapshotted the trace, and the next poll then snapshots it
 - **THEN** the call succeeds with `stored` true and no label exists yet, and after the snapshot exactly one `buyer_thumb` label with the buyer's verdict exists for that trace and no pending vote remains
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Early vote is attached after the snapshot`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestEarlyVoteStoredPendingThenAttached_ER34`
 
 #### Scenario: ER-39 An early vote for another buyer's reply is dropped
 - **WHEN** a consenting buyer sends a thumb for a request_id with no snapshot, and the snapshot that arrives for it belongs to another buyer
@@ -170,17 +170,17 @@ request_id in the same transaction as its upsert.
 #### Scenario: ER-13 A repeat thumb replaces the earlier one
 - **WHEN** a buyer sends helpful=true and then helpful=false for the same request_id
 - **THEN** exactly one label exists and its verdict is FAIL
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Repeat thumb replaces the earlier one`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestRepeatThumbReplaces_ER13`
 
 #### Scenario: ER-14 Unauthenticated or unscoped calls are denied
 - **WHEN** a call has no principal or lacks scope `ai:use`
 - **THEN** the call fails UNAUTHENTICATED or PERMISSION_DENIED respectively and nothing is stored
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Thumb needs ai:use`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestThumbNeedsAiUse_ER14`
 
 #### Scenario: ER-15 Request id length is bounded
 - **WHEN** request_id is empty, 129 characters long, or exactly 128 characters long and owned by the caller
 - **THEN** the first two calls fail INVALID_ARGUMENT and the third is accepted
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Request id length is bounded`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/feedback_test.go` `TestRequestIDLengthBounded_ER15`
 
 ### Requirement: Consent withdrawal deletes covert labels
 
@@ -238,7 +238,7 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 #### Scenario: ER-17 Rows without consent are dropped
 - **WHEN** the export holds a click for a user without analytics consent
 - **THEN** no label exists for that impression and `eval_behaviour_rows_dropped_total{reason="no_consent"}` increases by 1
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/behaviour_labels.feature` `Unconsented rows are dropped`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/behaviour_test.go` `TestUnconsentedRowsDropped_ER17`; `contexts/ai/eval/internal/app/wiring_test.go` `TestRunningAppServesEveryRPCAndRunsWorkers`
 
 #### Scenario: ER-18 A pull run twice stores the same rows
 - **WHEN** the same export is pulled twice
@@ -248,7 +248,7 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 #### Scenario: ER-19 Arm aggregates are computed
 - **WHEN** arm A has 100 consented impressions with 20 card clicks and 10 add-to-carts and arm B has 100 with 30 and 15
 - **THEN** the aggregates show card click rate 0.2 and add-to-cart rate 0.1 for A and 0.3 and 0.15 for B
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/behaviour_labels.feature` `Arm aggregates are computed`
+- **VERIFIED BY**: `contexts/ai/eval/internal/analytics/pull_test.go` `TestArmAggregates_ER19`
 
 #### Scenario: ER-30 Aggregates ignore unconsented events
 - **WHEN** arm A has 100 impressions with 20 clicks from consenting users and 50 further impressions with 50 clicks from users without consent

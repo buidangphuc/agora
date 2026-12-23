@@ -166,7 +166,7 @@ first unanswered task of that queue as `NextTaskResponse { optional BlindTask ta
 #### Scenario: EB-26 An empty user id is not found
 - **WHEN** NextTask is called by a principal that holds `eval.label` but has an empty user id
 - **THEN** the call fails NOT_FOUND and no queue is built
-- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestEmptyUserIDNotFound`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/nexttask_test.go` `TestEmptyUserIDNotFound_EB26`
 
 #### Scenario: EB-11 NextTask latency
 - **WHEN** 50 labelers call NextTask concurrently against a 1000-item queue
@@ -193,27 +193,27 @@ tasks and the labeller's weight resolved at read time.
 #### Scenario: EB-13 Unspecified verdict or oversize text is rejected
 - **WHEN** a labeler submits VERDICT_UNSPECIFIED, FAIL with an empty critique, a critique of 2001 code points or an edited answer of 8001 code points
 - **THEN** the call fails INVALID_ARGUMENT and the task stays unanswered
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_submit.feature` `Invalid submissions are rejected`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestInvalidSubmissionsRejected_EB13`
 
 #### Scenario: EB-14 Boundary text sizes are accepted in code points
 - **WHEN** a labeler submits FAIL with a critique of exactly 2000 code points and an edited answer of exactly 8000 code points (both built from 3-byte characters such as "ầ"), and PASS with an empty critique
 - **THEN** all calls succeed and the stored lengths are 2000 and 8000 code points
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_submit.feature` `Boundary text sizes are accepted`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestBoundaryTextSizesAccepted_EB14`
 
 #### Scenario: EB-15 A second submit for the same task is rejected
 - **WHEN** a labeler submits twice for the same task_id
 - **THEN** the second call fails ALREADY_EXISTS and the first label is unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_submit.feature` `Second submit is rejected`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSecondSubmitRejected_EB15`
 
 #### Scenario: EB-16 Another labeller's task is not found
 - **WHEN** labeler B submits for a task_id that belongs to labeler A's queue
 - **THEN** the call fails NOT_FOUND and no label is stored
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_submit.feature` `Another labeller's task is not found`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestOtherLabelersTaskNotFound_EB16`
 
 #### Scenario: EB-19 SubmitLabel needs eval.label
 - **WHEN** a buyer principal with `ai:use` only, and a call without a principal, submit a label for a valid task_id
 - **THEN** the first call fails PERMISSION_DENIED, the second fails UNAUTHENTICATED and no label is stored
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/labeling_submit.feature` `SubmitLabel requires eval.label`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/submitlabel_test.go` `TestSubmitLabelNeedsScope_EB19`
 
 #### Scenario: EB-22 SubmitLabel latency
 - **WHEN** 50 labelers submit concurrently with Langfuse unavailable
