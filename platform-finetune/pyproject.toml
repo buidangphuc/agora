@@ -63,8 +63,8 @@ dev = [
   "pre-commit",            # runs the detect-secrets hook
   "detect-secrets",
   # GPU / cloud ops (run on the GPU box / AWS)
-  "tritonclient[http]",    # perf_analyzer client
-  "triton-model-analyzer", # `analyze` config sweep
+  "tritonclient[http]; sys_platform == 'linux'",    # perf_analyzer client
+  "triton-model-analyzer; sys_platform == 'linux'", # `analyze` config sweep
   "sagemaker",
   "pynvml",
 ]

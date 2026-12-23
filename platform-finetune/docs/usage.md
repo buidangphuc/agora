@@ -66,7 +66,7 @@ endpoint (text in → `{label, score}`); it holds no model internals.
 
 | Use | Install |
 |---|---|
-| Dev / training / perf | `uv sync --frozen --extra dev --extra cpu` (`--extra trt` adds TensorRT, `--extra quant` adds bitsandbytes + torchao; GPU box) |
+| Dev / training / perf | `uv sync --frozen --extra dev --extra cpu` (`--extra trt` adds TensorRT, `--extra quant` adds bitsandbytes + torchao; GPU box). The Triton client and model analyzer in `dev` install on Linux only |
 | Serving — torch (default) | the model stack (torch + transformers; = the dev install) |
 | Serving — ONNX (opt-in, torch-free) | `uv sync --frozen --extra cpu` **or** `--extra gpu` |
 
