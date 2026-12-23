@@ -9,8 +9,8 @@ shared packages needs a tag and 16 version bumps. Each service also has four nam
 - The root `go.mod` is the module `github.com/buidangphuc/agora`. It holds `packages/go` (the former SDK, as source), one
   generated package `packages/go/gen`, and the pilot units `audit` and `order`.
 - `infra/docker/go.Dockerfile` builds any unit of the root module, from an allow-list build context.
-- `team-audit` moves to `contexts/audit/audit` and is named `audit`; `team-order` moves to `contexts/ordering/order` and is named
-  `order`. The id is used for the compose service, DNS name, chart, image, database, principal and consumer groups. **BREAKING** for
+- The audit service moves to `contexts/audit/audit` and the order service to `contexts/ordering/order`. Both lose their `team-`
+  prefix: they are named `audit` and `order`. The id is used for the compose service, DNS name, chart, image, database, principal and consumer groups. **BREAKING** for
   a running stack: old containers, consumer groups and Vault paths are not reused.
 - The other 14 services keep their own `go.mod` with the released SDK `v1.2.0` until their own move.
 - ADR-0023 supersedes ADR-0018 and amends ADR-0016, ADR-0020 and ADR-0021.

@@ -38,6 +38,11 @@ The root `go.mod` SHALL be the module `github.com/buidangphuc/agora` and the onl
 - **THEN** the last stage sets `USER nonroot:nonroot`, the ignore file starts by excluding everything, every allowed path exists and covers the module files and the units, and dot files and `node_modules` stay excluded
 - **VERIFIED BY**: `scripts/asdlc/tests/test_root_go_module.py` `test_the_shared_dockerfile_runs_as_non_root_on_an_allow_list_context`
 
+#### Scenario: A build without a unit fails
+- **WHEN** the build command of the Dockerfile runs without `UNIT`
+- **THEN** it exits non-zero and names `UNIT`, so no image without a binary is made
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_go_module.py` `test_a_build_without_a_unit_fails`
+
 ### Requirement: A moved unit has one name
 
 The id of a moved Go unit in `units.yaml` SHALL be its compose service, DNS name, chart name and error domain. Its image SHALL be `agora-<id>`, its database `<id>_db`, its address variable `UPSTREAM_<ID>_ADDR`, its consumer groups `<id>.<purpose>`, its erasure dead-letter topic `identity.events.<id>.dlq` and its service principal `service-<id>`. Compose SHALL set no `container_name` for it. The old name SHALL appear only in plans, metrics, archived changes, ADRs and changelogs.
@@ -56,6 +61,11 @@ The id of a moved Go unit in `units.yaml` SHALL be its compose service, DNS name
 - **WHEN** the production code of each moved unit is read
 - **THEN** its service principal is `service-<id>`, its consumer group defaults start with `<id>.` and its erasure dead-letter topic is `identity.events.<id>.dlq`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_unit_names.py` `test_principals_consumer_groups_and_the_erasure_topic_derive_from_the_id`
+
+#### Scenario: A name that differs from the map is rejected
+- **WHEN** the runtime name, image, port or database of a moved unit in `units.yaml` does not match compose
+- **THEN** `repo_doctor` exits non-zero and names the unit and the value that differs
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_map_that_disagrees_with_the_deployment_fails_the_doctor`
 
 #### Scenario: The old name is gone
 - **WHEN** the tracked files outside plans, metrics, archived changes, ADRs and changelogs are searched for the old name of each moved unit

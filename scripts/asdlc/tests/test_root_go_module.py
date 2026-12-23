@@ -73,6 +73,19 @@ def test_the_shared_dockerfile_runs_as_non_root_on_an_allow_list_context():
     assert {"**/.*", "**/node_modules"} <= set(ignore)
 
 
+def test_a_build_without_a_unit_fails(tmp_path):
+    text = (ROOT / REAL.path("go-image") / "go.Dockerfile").read_text(encoding="utf-8").replace("\\\n", " ")
+    command = re.sub(r"--mount=\S+", "", re.search(r"(?m)^RUN (.*go build.*)$", text)[1]).replace("/out", str(tmp_path / "out"))
+    (tmp_path / "go").write_text("#!/bin/sh\n")
+    (tmp_path / "go").chmod(0o755)
+    path = f"{tmp_path}:/usr/bin:/bin"
+    built = subprocess.run(["sh", "-c", command], env={"PATH": path, "UNIT": "contexts/audit/audit"}, capture_output=True, text=True)
+    assert built.returncode == 0, built.stderr
+    refused = subprocess.run(["sh", "-c", command], env={"PATH": path}, capture_output=True, text=True)
+    assert refused.returncode != 0
+    assert "UNIT" in refused.stderr
+
+
 def test_the_root_module_lists_no_package_of_a_unit_with_its_own_module():
     out = subprocess.run(["go", "list", "-e", "./..."], cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr

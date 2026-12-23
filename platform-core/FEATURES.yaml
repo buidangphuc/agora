@@ -13946,3 +13946,35 @@ features:
     - unit
     status: not-testable
     notes: "Obsolete: requirement removed by one-go-module (ADR-0023); superseded by the go-sdk scenarios of the root module."
+
+  - id: go-module.a-build-without-a-unit-fails
+    title: "A build without a unit fails"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the build command of the Dockerfile runs without `UNIT`"
+      - "Then it exits non-zero and names `UNIT`, so no image without a binary is made"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_root_go_module.py::test_a_build_without_a_unit_fails"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: go-module.a-name-that-differs-from-the-map-is-rejected
+    title: "A name that differs from the map is rejected"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services: [platform-core]
+    acceptance:
+      - "When the runtime name, image, port or database of a moved unit in `units.yaml` does not match compose"
+      - "Then `repo_doctor` exits non-zero and names the unit and the value that differs"
+    tags: [go-module, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
+    notes: "one-go-module: repository structure with no user journey; verified by the named tests."
