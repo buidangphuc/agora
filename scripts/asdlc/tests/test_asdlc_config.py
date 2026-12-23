@@ -92,3 +92,9 @@ def test_route_frontend_api_routes_and_session_are_auth():
     assert "auth" in c.route(["team-frontend/src/app/api/admin/metrics/route.ts"])
     assert "auth" in c.route(["team-frontend/src/lib/gateway/session.ts"])
     assert "auth" not in c.route(["team-frontend/src/app/listings/page.tsx"])
+
+
+def test_route_shared_session_package_is_auth():
+    for name in ("return-url.ts", "guest-guard.test.ts", "credentials.ts", "use-credential-form.ts"):
+        assert "auth" in c.route([f"fe-platform/packages/session/src/{name}"])
+    assert "auth" not in c.route(["fe-platform/packages/analytics/src/queue.ts"])
