@@ -18,13 +18,13 @@ Defines how the seller app pages, searches and counts orders and listings throug
 
 - **WHEN** the seller opens `/seller/orders?status=shipped`
 - **THEN** every row has status "Đang giao hàng" and the "Đang giao" badge equals the number of SHIPPED orders of the seller
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count`, `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_OneStatusTab`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx` `Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count`, `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_OneStatusTab`
 
 #### Scenario: Badges stay stable while searching
 
 - **WHEN** the seller opens `/seller/orders?status=shipped&q=<8-char order id prefix>`
 - **THEN** the table shows only the matching order and the "Tất cả" badge still shows the count of all orders matching the query
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_FollowTheQuery`, `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_OrderIDPrefix`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_FollowTheQuery`, `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_OrderIDPrefix`
 
 #### Scenario: Next page uses the returned cursor
 

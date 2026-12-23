@@ -28,7 +28,7 @@ func TestReadmeDocumentsUnpaidCancel_task5(t *testing.T) {
 	}
 	lower := strings.ToLower(readme)
 	if !strings.Contains(lower, "unavailable") || !strings.Contains(lower, "failedprecondition") {
-		t.Errorf("README.md must document ProcessMockPayment refusal on CANCELLED and Unavailable when team-order is unreachable")
+		t.Errorf("README.md must document ProcessMockPayment refusal on CANCELLED and Unavailable when the order service is unreachable")
 	}
 	if !strings.Contains(lower, "void") {
 		t.Errorf("README.md must describe voiding PENDING/FAILED transactions of a cancelled unpaid order")

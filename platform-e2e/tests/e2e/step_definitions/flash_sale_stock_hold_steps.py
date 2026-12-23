@@ -49,7 +49,7 @@ def _seed(
     world: World, cap: int, price: int, starts: str | None = None, ends: str | None = None
 ) -> None:
     # The owner seeds: an admin CreateCampaign is audited first and fails closed (503) on a stack
-    # without team-audit; the owner path is audit-free and is the same CreateCampaign RPC.
+    # without the audit service; the owner path is audit-free and is the same CreateCampaign RPC.
     listing_id, seller_token = _seed_listing(world)
     kwargs = {}
     if starts:
@@ -110,7 +110,7 @@ def releases_labelled(world: World, label: str) -> None:
 
 # ── When ─────────────────────────────────────────────────────────────────
 @when(
-    "the service principal service-team-order with scope promotion.reserve reserves, commits and releases in turn"
+    "the service principal service-order with scope promotion.reserve reserves, commits and releases in turn"
 )
 def order_service_full_cycle(world: World) -> None:
     st = _x(world)

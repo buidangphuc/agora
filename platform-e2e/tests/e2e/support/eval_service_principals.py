@@ -25,14 +25,14 @@ def service_eval_synth() -> g.Principal:
 
 
 def other_service() -> g.Principal:
-    return g.Principal("service-team-order", "service", (g.RUN_SCOPE,))
+    return g.Principal("service-order", "service", (g.RUN_SCOPE,))
 
 
 def named(who: str) -> g.Principal:
     table = {
         "service-team-ai": service_team_ai,
         "service-eval-synth": service_eval_synth,
-        "service-team-order": other_service,
+        "service-order": other_service,
         "buyer": g.buyer,
         "admin": g.admin,
     }

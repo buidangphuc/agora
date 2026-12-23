@@ -7,7 +7,7 @@ KYC review decisions in team-verification are audited before they are applied an
 
 ### Requirement: KYC reviews are audited before they are applied
 
-`VerificationService.ReviewKyc` SHALL, after the authentication check, the `admin` scope check, loading the submission, the self-review check, decision validation and the PENDING check, write exactly one team-audit event and only then apply the review. The step order is: authenticate, `admin` scope, empty-id check, load submission, self-review check, decision validation, PENDING check, audit write, apply. The event SHALL have `action=kyc.review`, `target_type=kyc_submission`, `target_id` equal to the submission id, `actor_id` equal to the admin's user id from the verified Principal (never from the request), and `metadata` keys `decision` (normalized to `approve` or `reject`) and `user_id` (the submission's owner). No other metadata key SHALL be written. A call refused before the audit write SHALL write no event.
+`VerificationService.ReviewKyc` SHALL, after the authentication check, the `admin` scope check, loading the submission, the self-review check, decision validation and the PENDING check, write exactly one `audit` event and only then apply the review. The step order is: authenticate, `admin` scope, empty-id check, load submission, self-review check, decision validation, PENDING check, audit write, apply. The event SHALL have `action=kyc.review`, `target_type=kyc_submission`, `target_id` equal to the submission id, `actor_id` equal to the admin's user id from the verified Principal (never from the request), and `metadata` keys `decision` (normalized to `approve` or `reject`) and `user_id` (the submission's owner). No other metadata key SHALL be written. A call refused before the audit write SHALL write no event.
 
 #### Scenario: Admin approval writes one audit event
 - **WHEN** admin "adm-1" approves PENDING submission "kyc_1" owned by "u-1"
@@ -51,15 +51,15 @@ KYC review decisions in team-verification are audited before they are applied an
 
 ### Requirement: KYC review fails closed when audit is unavailable
 
-If the audit write returns an error, or takes longer than the fixed 2 s bound of `auditx`, `ReviewKyc` SHALL return `Unavailable` with the message "audit trail unavailable" and SHALL NOT change the submission (status stays PENDING, `reviewed_at` unset). The audit call SHALL be a single attempt with no retry and SHALL go through `auditx.Gate`. `UPSTREAM_AUDIT_ADDR` is required in every `ENV` (no fallback without an audit connection), so a nil audit writer never reaches `ReviewKyc`. Calls that never reach the audit write are not affected by team-audit availability.
+If the audit write returns an error, or takes longer than the fixed 2 s bound of `auditx`, `ReviewKyc` SHALL return `Unavailable` with the message "audit trail unavailable" and SHALL NOT change the submission (status stays PENDING, `reviewed_at` unset). The audit call SHALL be a single attempt with no retry and SHALL go through `auditx.Gate`. `UPSTREAM_AUDIT_ADDR` is required in every `ENV` (no fallback without an audit connection), so a nil audit writer never reaches `ReviewKyc`. Calls that never reach the audit write are not affected by `audit` availability.
 
 #### Scenario: Audit error leaves the submission pending
-- **WHEN** team-audit returns an error during an admin's ReviewKyc
+- **WHEN** `audit` returns an error during an admin's ReviewKyc
 - **THEN** the call returns `Unavailable` with message "audit trail unavailable" and GetVerificationStatus for the owner is still PENDING with no badge
 - **VERIFIED BY**: team-verification `internal/rpc` `TestReviewKycAuditErrorUnavailableNoChange`
 
 #### Scenario: Audit client call is bounded by the timeout
-- **WHEN** team-audit does not answer (the timeout is the fixed 2 s of `auditx`, no longer configurable)
+- **WHEN** `audit` does not answer (the timeout is the fixed 2 s of `auditx`, no longer configurable)
 - **THEN** the writer returns an error within 3 s
 - **VERIFIED BY**: team-verification `internal/upstream` `TestAuditClientTimeoutBounded`
 
@@ -79,8 +79,8 @@ If the audit write returns an error, or takes longer than the fixed 2 s bound of
 - **VERIFIED BY**: team-verification `internal/app` `TestRunRefusesEmptyAuditAddr`
 
 #### Scenario: Audit down blocks approval end to end
-- **WHEN** team-audit is stopped and an admin approves a seller's pending KYC through the gateway (tagged @destructive)
-- **THEN** the gateway returns HTTP 503 with Connect code `unavailable` and the seller's status is still not verified; after team-audit is started again the same approval returns 200 and exactly 1 `kyc.review` event exists for the submission
+- **WHEN** `audit` is stopped and an admin approves a seller's pending KYC through the gateway (tagged @destructive)
+- **THEN** the gateway returns HTTP 503 with Connect code `unavailable` and the seller's status is still not verified; after `audit` is started again the same approval returns 200 and exactly 1 `kyc.review` event exists for the submission
 - **VERIFIED BY**: platform-e2e `features/services/verification_kyc_audit.feature` "KYC approval is refused while the audit service is down"
 
 #### Scenario: Non-positive call timeout is rejected
@@ -143,14 +143,14 @@ If the audit write succeeds and the repository update then fails, ReviewKyc SHAL
 
 ### Requirement: Other KYC RPCs and configuration are unaffected
 
-SubmitKyc and GetVerificationStatus SHALL make no team-audit call and SHALL behave identically with team-audit down. `UPSTREAM_AUDIT_ADDR` SHALL be read by `internal/config` through the SDK `Audit` group, SHALL be required in every `ENV` (config load fails naming `UPSTREAM_AUDIT_ADDR` when empty), and SHALL be documented in `.env.example` and the README; `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL no longer exist. `internal/app` SHALL always wire the audit writer.
+SubmitKyc and GetVerificationStatus SHALL make no `audit` call and SHALL behave identically with `audit` down. `UPSTREAM_AUDIT_ADDR` SHALL be read by `internal/config` through the SDK `Audit` group, SHALL be required in every `ENV` (config load fails naming `UPSTREAM_AUDIT_ADDR` when empty), and SHALL be documented in `.env.example` and the README; `UPSTREAM_CALL_TIMEOUT_SECONDS` SHALL no longer exist. `internal/app` SHALL always wire the audit writer.
 
 #### Scenario: Submit and status work with audit down
-- **WHEN** team-audit is unavailable (failing fake) and a buyer calls SubmitKyc then GetVerificationStatus
+- **WHEN** `audit` is unavailable (failing fake) and a buyer calls SubmitKyc then GetVerificationStatus
 - **THEN** both succeed, status is PENDING, and zero audit calls are made
 - **VERIFIED BY**: team-verification `internal/rpc` `TestSubmitAndStatusIndependentOfAudit`
 
 #### Scenario: Config defaults and overrides
-- **WHEN** config loads with the required keys (including `UPSTREAM_AUDIT_ADDR=team-audit-svc:50066`) and then with `UPSTREAM_AUDIT_ADDR` empty
+- **WHEN** config loads with the required keys (including `UPSTREAM_AUDIT_ADDR=audit:50066`) and then with `UPSTREAM_AUDIT_ADDR` empty
 - **THEN** the first has that address and the second returns an error naming `UPSTREAM_AUDIT_ADDR`
 - **VERIFIED BY**: team-verification `internal/config` `TestAuditConfigDefaultsAndOverrides`

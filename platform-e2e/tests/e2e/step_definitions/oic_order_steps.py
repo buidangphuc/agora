@@ -1,4 +1,4 @@
-"""Steps for port-order-inventory-correctness, team-order scenarios.
+"""Steps for port-order-inventory-correctness, order service scenarios.
 
 Specs: order-checkout-correctness (minus the storefront requirement), order-lifecycle-guards,
 order-read-access, and the order-upstream-principals "commits stock as the order service"

@@ -200,7 +200,7 @@ func TestAuditClientWriteEventTimeout(t *testing.T) {
 	defer cancel()
 	start := time.Now()
 	if err := w.WriteAuditEvent(ctx, disputeEvent()); err == nil {
-		t.Fatal("expected an error when team-audit hangs")
+		t.Fatal("expected an error when audit hangs")
 	}
 	if el := time.Since(start); el > 3*time.Second {
 		t.Fatalf("WriteAuditEvent not bounded by 2s plus 1s: took %v", el)

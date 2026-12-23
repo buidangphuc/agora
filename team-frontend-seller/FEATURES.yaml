@@ -463,7 +463,7 @@ features:
     tests:
       unit:
         - "team-frontend-seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and toast"
-        - "team-order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
+        - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.unknown-order-is-a-not-found-state
@@ -930,7 +930,7 @@ features:
       never zeroed), a quick-actions card and a recent-orders table.
     entry_route: /seller
     related_routes: [/seller/wallet]
-    services: [team-frontend-seller, team-domain, team-order]
+    services: [team-frontend-seller, team-domain, order]
     preconditions:
       login: seller
       seed_tag: needsListing
@@ -1065,7 +1065,7 @@ features:
       confirm Modal, a print stylesheet and a not-found state for unknown or foreign orders.
     entry_route: "/seller/orders/{id}"
     related_routes: [/seller/orders]
-    services: [team-frontend-seller, team-order]
+    services: [team-frontend-seller, order]
     preconditions:
       login: seller
       seed_tag: needsOrder
@@ -1203,7 +1203,7 @@ features:
     priority: P1
     summary: The seller approves a return from the order page
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1226,7 +1226,7 @@ features:
     priority: P1
     summary: The seller refunds an approved return and it reads refunded
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1249,7 +1249,7 @@ features:
     priority: P1
     summary: The seller rejects a pending return
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1264,7 +1264,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/return_refund_test.go::TestUpdateReturnStatusRejectedStaysTerminal"
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestUpdateReturnStatusRejectedStaysTerminal"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-cod-return-shows-that-its-refund-is-handled-outside-the-sy
@@ -1273,7 +1273,7 @@ features:
     priority: P1
     summary: A COD return shows that its refund is handled outside the system
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1298,7 +1298,7 @@ features:
     priority: P1
     summary: Refunding a return that is no longer approved shows the error
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1318,7 +1318,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/return_refund_test.go::TestReturnRefund_Handler"
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestReturnRefund_Handler"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-refunded-return-shows-processing-until-the-payment-applies
@@ -1327,7 +1327,7 @@ features:
     priority: P1
     summary: A refunded return shows processing until the payment applies it
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1355,7 +1355,7 @@ features:
     priority: P1
     summary: A return refunded only in part says how much was refunded
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1379,7 +1379,7 @@ features:
     priority: P1
     summary: The buyer sees the return status without a refund button
     entry_route: "/seller/orders/{order_id}?tab=returns"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment]
+    services: [team-frontend-seller, team-gateway, order, team-payment]
     preconditions:
       login: seller
     acceptance:
@@ -1865,7 +1865,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/seller"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment, team-notification]
+    services: [team-frontend-seller, team-gateway, order, team-payment, team-notification]
     preconditions:
       login: seller
       data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
@@ -1884,7 +1884,7 @@ features:
     priority: P1
     summary: "End-to-end scenario of change frontend-order-lifecycle (initiative q10-order-lifecycle)."
     entry_route: "/seller"
-    services: [team-frontend-seller, team-gateway, team-order, team-payment, team-notification]
+    services: [team-frontend-seller, team-gateway, order, team-payment, team-notification]
     preconditions:
       login: seller
       data: "Registers its own seller, listing and buyer through the gateway."
@@ -1894,7 +1894,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/order_test.go::TestOrderHandler_GetOrder_Authz"
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_GetOrder_Authz"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-buyer-sees-the-onboarding-screen
@@ -2270,7 +2270,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, team-order]
+    services: [team-frontend-seller, team-gateway, team-payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2289,7 +2289,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, team-order]
+    services: [team-frontend-seller, team-gateway, team-payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2308,7 +2308,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, team-order]
+    services: [team-frontend-seller, team-gateway, team-payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2330,7 +2330,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, team-order]
+    services: [team-frontend-seller, team-gateway, team-payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2352,7 +2352,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/orders/{id}
-    services: [team-frontend-seller, team-gateway, team-payment, team-order]
+    services: [team-frontend-seller, team-gateway, team-payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -2373,7 +2373,7 @@ features:
     priority: P1
     summary: "Scenario of change seller-fee-breakdown-ui."
     entry_route: /seller/wallet
-    services: [team-frontend-seller, team-gateway, team-payment, team-order]
+    services: [team-frontend-seller, team-gateway, team-payment, order]
     preconditions:
       login: seller
       data: Registers its own seller, buyer, listing and voucher through the gateway.
@@ -4314,7 +4314,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: First page of a large shop"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4330,7 +4330,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Status tab filters on the server"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4342,7 +4342,7 @@ features:
       unit:
         - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count"
       integration:
-        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersStatuses_OneStatusTab"
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersStatuses_OneStatusTab"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.badges-stay-stable-while-searching
@@ -4351,7 +4351,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Badges stay stable while searching"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4361,8 +4361,8 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersCounts_FollowTheQuery"
-        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersQuery_OrderIDPrefix"
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersCounts_FollowTheQuery"
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersQuery_OrderIDPrefix"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.next-page-uses-the-returned-cursor
@@ -4371,7 +4371,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Next page uses the returned cursor"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4387,7 +4387,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Last page has no next link"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4406,7 +4406,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Query is trimmed to 100 characters"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4425,7 +4425,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Orders page unknown cursor shows the retry state"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4444,7 +4444,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Changing tab or search resets the position"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4463,7 +4463,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: No match shows the empty result"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4482,7 +4482,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: A non-seller principal is denied"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4501,7 +4501,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: KPIs of a large catalogue"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4520,7 +4520,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Status filter runs in team-domain"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4539,7 +4539,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Title search runs in team-domain"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4558,7 +4558,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Next product page uses the cursor"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4577,7 +4577,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Orders source down degrades only its blocks"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4596,7 +4596,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Listings source down shows the retry state"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4615,7 +4615,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: An unknown product cursor shows the retry state"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4634,7 +4634,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: A principal without the seller scope is denied"
     entry_route: /seller
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4653,7 +4653,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Picker opens with the first options"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4673,7 +4673,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Typing narrows the options"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4692,7 +4692,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Selection survives a new search"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4711,7 +4711,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Search without a result"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4730,7 +4730,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Search fails"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4749,7 +4749,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: A buyer cannot call the search action"
     entry_route: /seller/bundles
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4765,7 +4765,7 @@ features:
     priority: P2
     summary: "Change seller-server-paging-ui: Search text stays out of the server logs"
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order, team-domain]
+    services: [team-frontend-seller, team-gateway, order, team-domain]
     preconditions:
       login: seller
     acceptance:
@@ -4781,7 +4781,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When a seller opens `/seller/orders` with one PAID, one PENDING COD, one PENDING online-payment, one SHIPPED and one CANCELLED order on the page"
       - "Then exactly the PAID and the PENDING COD rows carry a checkbox"
@@ -4795,7 +4795,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the seller ticks the select-all checkbox on a page holding 8 shippable and 12 other rows"
       - "Then the selection bar shows \"8\" selected and both buttons are enabled"
@@ -4809,7 +4809,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the seller opens the order list without selecting any row"
       - "Then \"Gửi hàng loạt\" and \"In phiếu hàng loạt\" are disabled"
@@ -4823,7 +4823,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When 50 orders are selected and the seller ticks one more"
       - "Then the message \"Chọn tối đa 50 đơn\" shows and the selection count stays 50"
@@ -4837,7 +4837,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the seller selects 3 PAID orders, types tracking numbers \"T1\" and \"T2\" for the first two and leaves the third empty, and confirms"
       - "Then `UpdateOrderStatus` is called 3 times with status SHIPPED and tracking \"T1\", \"T2\" and \"\" and the result list shows 3 successes"
@@ -4851,7 +4851,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When 3 orders are confirmed and `UpdateOrderStatus` answers FAILED_PRECONDITION for the second"
       - "Then the result list shows rows 1 and 3 as success and row 2 as \"Trạng thái đơn không cho phép gửi (có thể đã huỷ hoặc đã gửi)\", and the other two calls still happened"
@@ -4865,7 +4865,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the input contains an order of another seller and `UpdateOrderStatus` answers PERMISSION_DENIED for it"
       - "Then that row shows \"Không có quyền với đơn này\", no other row is affected, and no upstream error text is shown"
@@ -4879,7 +4879,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When 50 orders are confirmed and each `UpdateOrderStatus` takes 100 ms"
       - "Then the observed maximum of concurrent calls is 4 and all 50 results come back in input order"
@@ -4893,7 +4893,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the batch has run for 15 s with 10 orders not yet started"
       - "Then those 10 rows show \"Chưa xử lý, hãy thử lại\", no further call is started, and the 40 earlier rows keep their own results"
@@ -4907,7 +4907,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When a batch of 3 ends with row 2 failed"
       - "Then the selection holds only order 2 and the list is revalidated once"
@@ -4915,13 +4915,13 @@ features:
     status: not-testable
     notes: "VERIFIED BY `team-frontend-seller/src/features/seller/BulkShipModal.test.tsx` `failed rows stay selected`. Asserts component or action internals (RPC call counts, validation before send) that no browser response exposes."
 
-  - id: seller-bulk-ship.a-team-order-outage-fails-rows-with-a-reason
-    title: "Bulk ship: a team-order outage fails rows with a reason"
+  - id: seller-bulk-ship.a-order-outage-fails-rows-with-a-reason
+    title: "Bulk ship: a order outage fails rows with a reason"
     persona: seller
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When `UpdateOrderStatus` answers UNAVAILABLE for every order of a batch of 2"
       - "Then both rows show \"Dịch vụ đơn hàng đang bận\" and the modal stays open with the retry option"
@@ -4935,7 +4935,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the action receives 51 distinct order ids"
       - "Then it returns an error \"Chọn tối đa 50 đơn\" and `UpdateOrderStatus` is never called"
@@ -4949,7 +4949,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the action receives an empty list"
       - "Then it returns an error and `UpdateOrderStatus` is never called"
@@ -4963,7 +4963,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the action receives the same order id twice"
       - "Then `UpdateOrderStatus` is called once and the result list has one row for it"
@@ -4977,7 +4977,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the action runs for an anonymous visitor, and again for a signed-in principal without `listing.write`"
       - "Then both get an error result and `UpdateOrderStatus` is never called"
@@ -4991,7 +4991,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When the seller selects 3 orders and opens \"In phiếu hàng loạt\""
       - "Then `/seller/orders/print` renders exactly 3 packing slips in the order of the ids, each with recipient name, phone, address, items and tracking number"
@@ -5005,7 +5005,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When `GetOrder` answers PERMISSION_DENIED for one of 3 ids"
       - "Then 2 slips render and a screen-only notice \"Không in được\" names the third id"
@@ -5019,7 +5019,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When `/seller/orders/print` is requested with 51 distinct ids"
       - "Then the page shows an error and `GetOrder` is never called"
@@ -5033,7 +5033,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When `/seller/orders/print` is requested with no `ids` or with an empty one"
       - "Then the page shows an error and `GetOrder` is never called"
@@ -5047,7 +5047,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When `/seller/orders/print` is requested by an anonymous visitor, and again by a principal without `listing.write`"
       - "Then the visitor is redirected to login, the other principal gets no slips, and `GetOrder` is never called in either case"
@@ -5061,7 +5061,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When `/seller/orders/print` is rendered for a seller"
       - "Then the response has `Cache-Control: no-store` and robots noindex"
@@ -5075,7 +5075,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When a seller with 3 PAID orders selects all three on `/seller/orders`, enters a tracking number for one and confirms"
       - "Then the result list shows 3 successes and the three orders show status \"Đang giao\" on the list, the one tracking number on its detail page"
@@ -5089,7 +5089,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When a seller selects 3 PAID orders, one of them is cancelled by its buyer, and the seller confirms"
       - "Then the cancelled order's row shows its failure reason and the other two orders become \"Đang giao\""
@@ -5103,7 +5103,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When a seller selects 2 orders and clicks \"In phiếu hàng loạt\""
       - "Then the print page shows 2 packing slips with the two buyers' recipient names"
@@ -5120,7 +5120,7 @@ features:
     priority: P2
     summary: "Change seller-bulk-ship (initiative seller-centre)."
     entry_route: /seller/orders/print
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When seller B opens `/seller/orders/print?ids=` with an order id of seller A"
       - "Then the page shows no slip and names the order in the \"Không in được\" notice"
@@ -6157,7 +6157,7 @@ features:
     priority: P1
     summary: "Unit-verified scenario of change order-shipment-and-partial-refund."
     entry_route: /seller/orders
-    services: [team-frontend-seller, team-gateway, team-order]
+    services: [team-frontend-seller, team-gateway, order]
     acceptance:
       - "When `UpdateOrderStatus` answers ALREADY_EXISTS for one order of a batch"
       - "Then that row shows \"Mã vận đơn đã được dùng cho đơn khác\" and the other orders are shipped"

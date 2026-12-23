@@ -21,7 +21,7 @@ _PAID_STATES = (
 
 
 def _wait_until_paid(world: World, order_id: str, timeout_s: float = 20.0) -> dict:
-    """The order turns PAID when team-order consumes PaymentSettled from Kafka, which lags
+    """The order turns PAID when the order service consumes PaymentSettled from Kafka, which lags
     the MockPay response; poll instead of reading the order once."""
     order: dict = {}
     deadline = time.monotonic() + timeout_s

@@ -50,9 +50,9 @@ Erasure is not an RPC: a user is erased only by the `UserErased` event on `ident
 
 Also served: `grpc.health.v1.Health` (services `liveness` and `postgres`) and gRPC reflection (`GRPC_REFLECTION_ENABLED`, default false, only allowed when `ENV` is `local` or `test`).
 
-**Consumes:** team-payment `PaymentService/ChargeSellerFee` (service principal `service-team-promotion`, scope `payment:write`, `UPSTREAM_PAYMENT_ADDR`) for plan charges and renewals. team-order `OrderService/HasCompletedOrder` (service principal `service-team-promotion`, scope `order.read`, `UPSTREAM_ORDER_ADDR`) for `new_user_only` vouchers; any error, timeout or refusal is `Unavailable` (fail closed). Kafka `identity.events` (`UserRegistered`) and `referral.events` (`ReferralAttributed`, `ReferralRejected`) issue one `VOUCHER_KIND_NEW_USER` voucher per account (see [New-user vouchers](#new-user-vouchers)). team-domain `ListingService/GetListing` (vendored `platform/listing/v1`), called with the
+**Consumes:** team-payment `PaymentService/ChargeSellerFee` (service principal `service-team-promotion`, scope `payment:write`, `UPSTREAM_PAYMENT_ADDR`) for plan charges and renewals. `order` `OrderService/HasCompletedOrder` (service principal `service-team-promotion`, scope `order.read`, `UPSTREAM_ORDER_ADDR`) for `new_user_only` vouchers; any error, timeout or refusal is `Unavailable` (fail closed). Kafka `identity.events` (`UserRegistered`) and `referral.events` (`ReferralAttributed`, `ReferralRejected`) issue one `VOUCHER_KIND_NEW_USER` voucher per account (see [New-user vouchers](#new-user-vouchers)). team-domain `ListingService/GetListing` (vendored `platform/listing/v1`), called with the
 caller's forwarded principal, to verify listing ownership in `CreateCampaign` (`UPSTREAM_DOMAIN_ADDR`).
-It also reads the principal metadata and depends on Postgres, Kafka and Flipt (below). In the root compose, `team-order` and `team-gateway` set
+It also reads the principal metadata and depends on Postgres, Kafka and Flipt (below). In the root compose, `order` and `team-gateway` set
 `UPSTREAM_PROMOTION_ADDR=team-promotion-svc:50061`.
 
 Redemption flow: `ValidateAndReserve` is idempotent on `reservation_id` (a retry returns the
@@ -93,7 +93,7 @@ ADR-0016 layout under `internal/`:
 | `internal/config` | settings (SDK `config.Load`) |
 | `internal/store` | Postgres stores and embedded migrations |
 | `internal/events` | event envelopes written to the outbox |
-| `internal/upstream` | team-audit, team-domain, team-order and team-payment clients |
+| `internal/upstream` | `audit`, team-domain, `order` and team-payment clients |
 | `internal/consumer` | new-user voucher issuance from identity and referral events, verdict sweeper, purge, subscription renewal sweeper |
 | `internal/listing` | listing ownership check |
 | `internal/voucher` | voucher rules and discount arithmetic |
@@ -172,12 +172,12 @@ Startup fails when a required key is missing or invalid.
 | `OUTBOX_BATCH_SIZE` | SDK default | rows per relay batch |
 | `OUTBOX_CLAIM_LOCK` | SDK default | relay row claim lock duration |
 | `UPSTREAM_DOMAIN_ADDR` (subcommand `backfill-campaign-sellers`) | none | `team-promotion backfill-campaign-sellers` with `DATABASE_URL` and `UPSTREAM_DOMAIN_ADDR` sets `seller_id` on campaigns where it is empty from `GetListing(listing_id).seller_id`, in keyset batches of 100. Idempotent, never overwrites; a deleted listing stays unassigned; a lookup failure stops the run (finished batches stay). Run once per environment after migrate |
-| `UPSTREAM_AUDIT_ADDR` | none | required. team-audit gRPC address (`team-audit-svc:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-team-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
+| `UPSTREAM_AUDIT_ADDR` | none | required. `audit` gRPC address (`audit:50066` in compose). Platform/unspecified-scope `CreateVoucher` (`voucher.admin_create`), `DeactivateVoucher`, `UpdateVoucher`, admin `CreateCampaign`, `CancelCampaign`, `UpdateCampaign` and admin `CreateAdCampaign` write an audit event (as `service-team-promotion`, `audit.write`) before inserting; an audit failure is `Unavailable` and nothing is created. Seller paths are not audited |
 | `MAX_AD_BID` | `1000000` | Upper bound on a sponsored ad bid; larger is `InvalidArgument` |
 | `MAX_AD_BUDGET` | `1000000000` | Upper bound on an ad campaign budget; larger is `InvalidArgument` |
 | `MIN_AD_BID` | `500` | Lower bound on a sponsored ad bid (must be >= 1); a lower bid, or a budget below the bid, is `InvalidArgument` |
 | `UPSTREAM_DOMAIN_ADDR` | none | required. team-domain gRPC address (`team-domain-svc:50051` in compose) |
-| `UPSTREAM_ORDER_ADDR` | none | team-order gRPC address (`team-order-svc:50055` in compose). Unset does not stop boot; `new_user_only` checks then fail closed with `Unavailable` |
+| `UPSTREAM_ORDER_ADDR` | none | `order` gRPC address (`order:50055` in compose). Unset does not stop boot; `new_user_only` checks then fail closed with `Unavailable` |
 | `UPSTREAM_ORDER_TIMEOUT` | `500ms` | per-call bound for `HasCompletedOrder` |
 | `UPSTREAM_PAYMENT_ADDR` | none | required. team-payment gRPC address (`team-payment-svc:50056` in compose). `SubscriptionService/Subscribe` and the renewal sweeper charge the seller wallet through `PaymentService/ChargeSellerFee` (service principal `service-team-promotion`, scope `payment:write`, key `sub:<id>:<period_seq+1>:<plan_id>`), and ask whether an earlier key is booked by sending an amount no wallet can hold (`AlreadyExists` booked, `FailedPrecondition` free); a blank value stops boot |
 | `UPSTREAM_PAYMENT_TIMEOUT` | `2s` | per-call bound for `ChargeSellerFee`, must be > 0; a timeout is `Unavailable` and changes nothing |

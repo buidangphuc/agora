@@ -46,7 +46,7 @@ page SHALL show the error and the return's status as the gateway reports it.
 - **WHEN** the seller clicks `Từ chối` on a `PENDING` return
 - **THEN** the return reads `Đã từ chối` with no action left
 - **AND** the payment's refunded amount is unchanged
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestUpdateReturnStatusRejectedStaysTerminal`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestUpdateReturnStatusRejectedStaysTerminal`
 
 #### Scenario: A COD return shows that its refund is handled outside the system
 
@@ -61,7 +61,7 @@ page SHALL show the error and the return's status as the gateway reports it.
   meanwhile, and the seller clicks `Hoàn tiền` and confirms
 - **THEN** the page shows an error
 - **AND** after a reload the return reads `Đã từ chối`, with no refund on the payment
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 ### Requirement: The seller sees the refund the payment actually applied
 

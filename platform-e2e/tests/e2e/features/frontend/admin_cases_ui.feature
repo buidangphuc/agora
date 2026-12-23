@@ -1,7 +1,7 @@
 @admin
 Feature: Admin cases inbox in the browser (frontend-listing-moderation)
   /admin/cases lists reports; the admin bans or dismisses and closes them, closing fails closed
-  when team-audit is down, and the pages are reachable from the cockpit. Scenario names echo the
+  when audit is down, and the pages are reachable from the cockpit. Scenario names echo the
   spec scenarios of openspec/changes/archive/2026-10-18-frontend-listing-moderation. Every refusal is paired with a
   positive control (the admin sees the inbox) so it cannot pass vacuously.
 
@@ -25,10 +25,10 @@ Feature: Admin cases inbox in the browser (frontend-listing-moderation)
     And the engagement service knows the moderation listing
     And the buyer has reported the listing through the gateway with the note "Báo cáo thử"
     And an admin is signed in the browser
-    And team-audit is down for moderation
+    And audit is down for moderation
     When the admin opens the cases inbox
     And the admin closes the report as "Bác bỏ" with the note "Không vi phạm"
     Then the page shows "Chưa ghi được nhật ký kiểm toán nên thao tác chưa được thực hiện. Vui lòng thử lại sau."
-    When team-audit is up again for moderation
+    When audit is up again for moderation
     And the admin opens the cases inbox
     Then the open reports show a row for the listing

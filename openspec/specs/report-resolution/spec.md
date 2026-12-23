@@ -41,7 +41,7 @@ Admins list listing reports oldest first and close them with an audited note.
 
 ### Requirement: Admins close a report with an audited note
 
-`EngagementService.ResolveReport` SHALL require the `admin` scope, accept a final `status` of `ACTIONED` or `DISMISSED` and a `resolution_note` of 1-500 characters after trimming, write one team-audit event with `action=report.resolve`, `target_type=report`, `target_id` equal to the report id, `actor_id` equal to the admin's user id and `metadata` holding `status`, `listing_id` and `resolution_note` (never `reporter_id` or `note`), and only then set status, `resolved_at`, `resolved_by` and `resolution_note`. If the audit write fails or times out it SHALL return `Unavailable` and leave the report `OPEN`; `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so there is no unset-upstream mode. A report that is already `ACTIONED` or `DISMISSED` SHALL be refused with `FailedPrecondition` whatever the requested status, with no audit write and no change (contract rule in `q6-trust-contract`). Closing SHALL not change the listing.
+`EngagementService.ResolveReport` SHALL require the `admin` scope, accept a final `status` of `ACTIONED` or `DISMISSED` and a `resolution_note` of 1-500 characters after trimming, write one `audit` event with `action=report.resolve`, `target_type=report`, `target_id` equal to the report id, `actor_id` equal to the admin's user id and `metadata` holding `status`, `listing_id` and `resolution_note` (never `reporter_id` or `note`), and only then set status, `resolved_at`, `resolved_by` and `resolution_note`. If the audit write fails or times out it SHALL return `Unavailable` and leave the report `OPEN`; `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so there is no unset-upstream mode. A report that is already `ACTIONED` or `DISMISSED` SHALL be refused with `FailedPrecondition` whatever the requested status, with no audit write and no change (contract rule in `q6-trust-contract`). Closing SHALL not change the listing.
 
 #### Scenario: Listing reports: Admin closes a report as actioned
 - **WHEN** an admin calls ResolveReport on an `OPEN` report with status `ACTIONED` and note "đã gỡ tin"
@@ -69,7 +69,7 @@ Admins list listing reports oldest first and close them with an audited note.
 - **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportAuditBeforeClose`
 
 #### Scenario: Listing reports: Audit failure leaves the report open
-- **WHEN** team-audit returns an error or times out during ResolveReport
+- **WHEN** `audit` returns an error or times out during ResolveReport
 - **THEN** the call returns `Unavailable`, the report status is still `OPEN`, `resolved_at` is NULL and it still appears in ListReports with status `OPEN`
 - **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportAuditFailureFailsClosed`
 
@@ -125,7 +125,7 @@ Admins list listing reports oldest first and close them with an audited note.
 
 #### Scenario: Listing reports: Closing a report leaves the listing alone
 - **WHEN** an admin closes a report as `ACTIONED`
-- **THEN** no call is made to any listing, order or other upstream except team-audit
+- **THEN** no call is made to any listing, order or other upstream except `audit`
 - **VERIFIED BY**: team-engagement `internal/service` `TestResolveReportTouchesOnlyAudit`
 
 #### Scenario: Listing reports: Admin works a report end to end
@@ -134,7 +134,7 @@ Admins list listing reports oldest first and close them with an audited note.
 - **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "An admin closes a report with an audited note"
 
 #### Scenario: Listing reports: Audit outage blocks closing end to end
-- **WHEN** team-audit is stopped and an admin closes a report through the gateway, then team-audit is started and the admin retries
+- **WHEN** `audit` is stopped and an admin closes a report through the gateway, then `audit` is started and the admin retries
 - **THEN** the first call returns `unavailable` and the report is still `OPEN`; the retry returns `ACTIONED`
 - **VERIFIED BY**: platform-e2e `features/engagement/listing_reports.feature` "Closing a report fails closed when audit is down"
 

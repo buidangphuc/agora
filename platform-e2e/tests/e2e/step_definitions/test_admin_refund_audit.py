@@ -2,7 +2,7 @@
 """Binds payment/admin_refund_audit.feature (payment-admin-refund-audit).
 
 Refund, payment-read and call-result steps are reused from plp_steps / prm_pay_steps. Audit
-assertions and the team-audit stop/start use support/audit_support.py (import only); that helper
+assertions and the audit stop/start use support/audit_support.py (import only); that helper
 takes the browser World, so a minimal stand-in carries the three things it touches.
 """
 
@@ -55,7 +55,7 @@ class _AuditWorld:
 def aw(plp):
     world = _AuditWorld(plp)
     yield world
-    world.run_cleanups()  # starts team-audit again if a step left it stopped
+    world.run_cleanups()  # starts the audit service again if a step left it stopped
 
 
 @given("a logged-in admin")
@@ -69,12 +69,12 @@ def admin_refunds(plp, amount):
     plp.responses["last"] = p.refund(plp, plp.actors["admin"], _paid(plp)["tx"], amount)
 
 
-@given("team-audit is stopped")
+@given("audit is stopped")
 def audit_stopped(aw):
     audit.stop_audit(aw)
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_started(aw):
     audit.start_audit(aw)
 

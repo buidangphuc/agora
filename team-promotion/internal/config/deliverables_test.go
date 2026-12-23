@@ -84,8 +84,8 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 	compose := repoFile(t, "docker-compose.services.yaml")
 	block := composeServiceBlock(t, compose, "team-promotion")
 
-	if v, ok := composeEnv(block, "UPSTREAM_ORDER_ADDR"); !ok || v != "team-order-svc:50055" {
-		t.Errorf("compose team-promotion UPSTREAM_ORDER_ADDR = %q (set=%v), want team-order-svc:50055", v, ok)
+	if v, ok := composeEnv(block, "UPSTREAM_ORDER_ADDR"); !ok || v != "order:50055" {
+		t.Errorf("compose team-promotion UPSTREAM_ORDER_ADDR = %q (set=%v), want order:50055", v, ok)
 	}
 	for k, want := range map[string]string{
 		"NEW_USER_WELCOME_AMOUNT": "20000", "NEW_USER_INVITED_AMOUNT": "30000", "NEW_USER_MIN_SPEND": "100000",
@@ -94,7 +94,7 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 			t.Errorf("compose team-promotion %s = %q, want %s", k, v, want)
 		}
 	}
-	for _, dep := range []string{"team-order", "redpanda-init"} {
+	for _, dep := range []string{"order", "redpanda-init"} {
 		if !regexp.MustCompile(`(?m)^\s+` + dep + `:\s*$`).MatchString(block) {
 			t.Errorf("compose team-promotion does not list %s in depends_on", dep)
 		}
@@ -119,16 +119,16 @@ func TestComposeWiresNewUserVouchers(t *testing.T) {
 
 func TestGitopsWiresNewUserVouchers(t *testing.T) {
 	values := repoFile(t, "platform-gitops", "services", "team-promotion.yaml")
-	if v, ok := yamlEnv(values, "UPSTREAM_ORDER_ADDR"); !ok || !strings.HasPrefix(v, "team-order:") {
-		t.Errorf("UPSTREAM_ORDER_ADDR = %q, want team-order:<port>", v)
+	if v, ok := yamlEnv(values, "UPSTREAM_ORDER_ADDR"); !ok || !strings.HasPrefix(v, "order:") {
+		t.Errorf("UPSTREAM_ORDER_ADDR = %q, want order:<port>", v)
 	}
 }
 
 func TestOrderNetworkPolicyAllowsPromotion(t *testing.T) {
-	order := repoFile(t, "platform-gitops", "services", "team-order.yaml")
+	order := repoFile(t, "platform-gitops", "services", "order.yaml")
 	m := regexp.MustCompile(`(?m)^\s*allowFrom:\s*\[([^\]]*)\]`).FindStringSubmatch(order)
 	if m == nil {
-		t.Fatal("team-order.yaml has no networkPolicy.allowFrom list")
+		t.Fatal("order.yaml has no networkPolicy.allowFrom list")
 	}
 	var got []string
 	for _, p := range strings.Split(m[1], ",") {
@@ -142,7 +142,7 @@ func TestOrderNetworkPolicyAllowsPromotion(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Errorf("team-order allowFrom = %v, missing %s", got, want)
+			t.Errorf("order allowFrom = %v, missing %s", got, want)
 		}
 	}
 }

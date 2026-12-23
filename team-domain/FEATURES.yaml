@@ -78,7 +78,7 @@ features:
     priority: P1
     summary: Reserve/release stock holds during the purchase saga.
     entry_route: /checkout
-    services: [team-domain, team-order]
+    services: [team-domain, order]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -97,7 +97,7 @@ features:
       Hardened: ReserveStock is now idempotent on a caller-supplied reservation_id
       (re-reserve with the same id is a no-op) so a retried checkout cannot
       double-decrement stock, and reservations carry a TTL swept by team-domain's
-      ReservationSweeper (internal/listing/sweeper.go; team-order runs its own saga-side sweep).
+      ReservationSweeper (internal/listing/sweeper.go; order runs its own saga-side sweep).
       (SA-M6/C2). See ADR-0008 (inventory reservation), ADR-0007 (durable saga).
 
   - id: listing.event-durability
@@ -335,7 +335,7 @@ features:
     summary: >-
       A buyer's checkout decrements the listing's stock by the ordered quantity once.
     entry_route: /cart
-    services: [team-domain, team-order, team-gateway]
+    services: [team-domain, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -357,7 +357,7 @@ features:
     summary: >-
       CommitReservation makes a placed order's stock permanent: the TTL sweep never restores it.
     entry_route: /cart
-    services: [team-domain, team-order, team-gateway]
+    services: [team-domain, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -380,7 +380,7 @@ features:
     summary: >-
       A two-seller checkout that fails on the second seller's stock gives the first seller's stock back exactly once, also across the TTL sweep.
     entry_route: /cart
-    services: [team-domain, team-order, team-gateway]
+    services: [team-domain, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -402,7 +402,7 @@ features:
     summary: >-
       Cancelling a Pending order restores its reserved stock once; the TTL sweep must not restore it a second time.
     entry_route: /account/orders
-    services: [team-domain, team-order, team-gateway]
+    services: [team-domain, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -445,15 +445,15 @@ features:
     persona: admin
     priority: P1
     summary: >-
-      With the e2e overlay, team-domain and team-order each log the overlay values as their effective reservation TTL and sweep interval.
+      With the e2e overlay, team-domain and order each log the overlay values as their effective reservation TTL and sweep interval.
     entry_route: /
-    services: [team-domain, team-order]
+    services: [team-domain, order]
     preconditions:
       login: guest
     api:
       exercised: [listing.v1.ListingService, order.v1.OrderService]
     acceptance:
-      - WHEN the stack is started with the e2e overlay that sets a short RESERVATION_TTL and RESERVATION_SWEEP_INTERVAL for team-domain and team-order
+      - WHEN the stack is started with the e2e overlay that sets a short RESERVATION_TTL and RESERVATION_SWEEP_INTERVAL for team-domain and order
       - THEN each service logs the overlay values as its effective reservation TTL and sweep interval
     tags: [order, destructive]
     status: automated
@@ -470,7 +470,7 @@ features:
     summary: >-
       A reserve writes a ListingStockChanged envelope (stock after the change) to listing.events keyed by listing id.
     entry_route: /cart
-    services: [team-domain, team-order, team-gateway, redpanda]
+    services: [team-domain, order, team-gateway, redpanda]
     preconditions:
       login: buyer
     api:
@@ -492,7 +492,7 @@ features:
     summary: >-
       A release writes a later ListingStockChanged envelope with the restored stock.
     entry_route: /account/orders
-    services: [team-domain, team-order, team-gateway, redpanda]
+    services: [team-domain, order, team-gateway, redpanda]
     preconditions:
       login: buyer
     api:
@@ -851,7 +851,7 @@ features:
     priority: P1
     summary: Admin listing audit through the gateway (change domain-admin-listing-audit).
     entry_route: /
-    services: [team-domain, team-audit, team-gateway]
+    services: [team-domain, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -868,7 +868,7 @@ features:
     priority: P1
     summary: Admin listing audit through the gateway (change domain-admin-listing-audit).
     entry_route: /
-    services: [team-domain, team-audit, team-gateway]
+    services: [team-domain, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -885,7 +885,7 @@ features:
     priority: P1
     summary: Admin listing audit through the gateway (change domain-admin-listing-audit).
     entry_route: /
-    services: [team-domain, team-audit, team-gateway]
+    services: [team-domain, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -905,7 +905,7 @@ features:
     priority: P1
     summary: Admin listing audit through the gateway (change domain-admin-listing-audit).
     entry_route: /
-    services: [team-domain, team-audit, team-gateway]
+    services: [team-domain, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -1208,7 +1208,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [team-domain, team-gateway, team-ai, team-audit, team-search]
+    services: [team-domain, team-gateway, team-ai, audit, team-search]
     preconditions:
       login: admin
     api:
@@ -1225,7 +1225,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [team-domain, team-gateway, team-ai, team-audit, team-search]
+    services: [team-domain, team-gateway, team-ai, audit, team-search]
     preconditions:
       login: admin
     api:
@@ -1246,7 +1246,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [team-domain, team-gateway, team-ai, team-audit, team-search]
+    services: [team-domain, team-gateway, team-ai, audit, team-search]
     preconditions:
       login: admin
     api:
@@ -1796,7 +1796,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [team-domain, team-gateway, team-ai, team-audit, team-search]
+    services: [team-domain, team-gateway, team-ai, audit, team-search]
     preconditions:
       login: admin
     api:

@@ -1,17 +1,17 @@
 Feature: KYC reviews are audited
-  ReviewKyc writes one team-audit event (kyc.review) before the decision is applied and fails
-  closed when team-audit is unavailable. Scenario names echo the spec scenarios of
+  ReviewKyc writes one audit event (kyc.review) before the decision is applied and fails
+  closed when audit is unavailable. Scenario names echo the spec scenarios of
   openspec/changes/archive/2026-10-18-verification-kyc-audit. Events are read back through QueryAuditLog as admin.
 
   @destructive
   Scenario: KYC approval is refused while the audit service is down (Audit down blocks approval end to end)
     Given a seller with a pending KYC submission
     And an admin is logged in
-    When team-audit is stopped
+    When audit is stopped
     And the admin approves the seller's KYC submission
     Then the verification gateway call returns 503 with code unavailable
     And the seller's verification status is still not verified
-    When team-audit is started again
+    When audit is started again
     And the admin approves the seller's KYC submission
     Then the verification gateway call returns 200
     And exactly one kyc.review audit event exists for the submission with decision "approve"

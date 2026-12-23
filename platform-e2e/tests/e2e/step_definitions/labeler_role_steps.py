@@ -255,7 +255,7 @@ def otp_login_fails(world: World) -> None:
 
 
 # ── audit ────────────────────────────────────────────────────────────────────
-@then("team-audit holds exactly 1 labeler.create event for the new user id within 5 seconds")
+@then("audit holds exactly 1 labeler.create event for the new user id within 5 seconds")
 def one_audit_event(world: World) -> None:
     x = _x(world)
     assert x["code"] == "ok", x
@@ -275,7 +275,7 @@ def audit_event_fields(world: World) -> None:
     assert (ev.get("actorId") or ev.get("actor_id")) == ue.user_id_of(_admin_token(world)), ev
 
 
-@given("team-audit is stopped")
+@given("audit is stopped")
 def stop_audit(world: World) -> None:
     aud.stop_audit(world)
 

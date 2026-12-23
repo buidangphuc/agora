@@ -7,5 +7,7 @@ shared:
     path: platform-core/packages/proto
   web-contract:
     path: fe-platform/packages/contract
+  go-sdk:
+    path: packages/go
   modelregistry:
     path: platform-core/packages/py-modelregistry

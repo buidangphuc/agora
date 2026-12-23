@@ -19,7 +19,8 @@ def main():
     staging_kind = set(load(GITOPS / "envs/staging/values.yaml")["images"])
     deployed = set(load(GITOPS / "envs/local.yaml")["images"])
     shared = load(GITOPS / "envs/local.yaml")["global"]["env"]
-    for f in sorted((GITOPS / "services").glob("team-*.yaml")):
+    paths = {u.get("name", key): HERE.parents[1] / u["path"] for key, u in load(HERE.parents[1] / "units.yaml")["units"].items()}
+    for f in sorted((GITOPS / "services").glob("*.yaml")):
         name = f.stem
         if name not in deployed:
             continue
@@ -37,7 +38,7 @@ def main():
                 deps.append(f"- upstream `{str(val).split(':')[0]}` (`{k}={val}`)")
         if "JWKS_URL" in env:
             deps.append(f"- identity JWKS `{env['JWKS_URL']}`")
-        config = HERE.parents[1] / name / "internal/config/config.go"
+        config = paths[name] / "internal/config/config.go"
         if name == "team-ai" or (config.is_file() and re.search(r"^\s+Kafka\s+sdkconfig\.Kafka", config.read_text(), re.M)):
             deps.append(f"- Kafka/Redpanda `{shared['KAFKA_BROKERS']}`")
         for k in ("REDIS_HOST", "RECS_QDRANT_URL"):

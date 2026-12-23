@@ -1,7 +1,7 @@
 """Gateway flows for payment-refund-model, return-refund-settlement (area prm-rma).
 
 Everything goes through the public edge (Connect JSON) with real, distinct users: one seller per
-scenario, distinct buyers for A-vs-B. The facts team-order emits are read off `order.events`
+scenario, distinct buyers for A-vs-B. The facts the order service emits are read off `order.events`
 with a Kafka consumer that scans to the end of the topic (bytes kept verbatim); what
 team-payment applied is read from `GetPayment` and the seller's ledger (the reference of a row
 is not on the wire, so it is read with psql). Absence assertions follow a tail scan, never a

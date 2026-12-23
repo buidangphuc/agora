@@ -215,7 +215,7 @@ func asSeller(ctx context.Context) context.Context {
 }
 
 func asOrderService(ctx context.Context) context.Context {
-	return withPrincipal(ctx, "service-team-order", "service", "promotion.reserve")
+	return withPrincipal(ctx, "service-order", "service", "promotion.reserve")
 }
 
 func assertPortFree(t *testing.T, port int) {

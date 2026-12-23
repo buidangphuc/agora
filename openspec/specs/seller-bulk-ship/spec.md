@@ -63,14 +63,14 @@ Confirming "Gửi hàng loạt" SHALL call `OrderService.UpdateOrderStatus` once
 - **THEN** the selection holds only order 2 and the list is revalidated once
 - **VERIFIED BY**: `team-frontend-seller/src/features/seller/BulkShipModal.test.tsx` `failed rows stay selected`
 
-#### Scenario: Bulk ship: a team-order outage fails rows with a reason
+#### Scenario: Bulk ship: a order outage fails rows with a reason
 - **WHEN** `UpdateOrderStatus` answers UNAVAILABLE for every order of a batch of 2
 - **THEN** both rows show "Dịch vụ đơn hàng đang bận" and the modal stays open with the retry option
 - **VERIFIED BY**: `team-frontend-seller/src/features/order/actions.test.ts` `unavailable maps to a busy reason`
 
 ### Requirement: The bulk ship action validates and authorises before any upstream call
 
-`bulkShipOrdersAction` SHALL require a session principal with scope `listing.write` and SHALL accept 1 to 50 distinct non-empty order ids. Any violation SHALL return an error result and SHALL make no `UpdateOrderStatus` call. Duplicate ids SHALL be collapsed to one call. Ownership SHALL be decided only by team-order.
+`bulkShipOrdersAction` SHALL require a session principal with scope `listing.write` and SHALL accept 1 to 50 distinct non-empty order ids. Any violation SHALL return an error result and SHALL make no `UpdateOrderStatus` call. Duplicate ids SHALL be collapsed to one call. Ownership SHALL be decided only by `order`.
 
 #### Scenario: Bulk ship: more than 50 ids are rejected before any call
 - **WHEN** the action receives 51 distinct order ids
@@ -128,7 +128,7 @@ Confirming "Gửi hàng loạt" SHALL call `OrderService.UpdateOrderStatus` once
 
 ### Requirement: Bulk ship and batch print are verified in the browser against the real services
 
-Bulk ship and batch print SHALL work against the real gateway and team-order: shipped orders SHALL show as "Đang giao" after the batch and the batch print SHALL list the selected orders' buyers.
+Bulk ship and batch print SHALL work against the real gateway and order: shipped orders SHALL show as "Đang giao" after the batch and the batch print SHALL list the selected orders' buyers.
 
 #### Scenario: Bulk ship: a seller ships several paid orders in the browser
 - **WHEN** a seller with 3 PAID orders selects all three on `/seller/orders`, enters a tracking number for one and confirms

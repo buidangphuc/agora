@@ -7,7 +7,7 @@ Admins hide a review with an audited reason, which removes it from review lists 
 
 ### Requirement: Admins hide a review with an audited reason
 
-`EngagementService.HideReview` SHALL be callable only by an authenticated caller holding the `admin` scope. It SHALL validate `review_id` and `reason` (1-500 characters after trimming whitespace), write one team-audit event, and only then mark the review hidden (`hidden_at`, `hidden_by`, `hide_reason`). A hidden review SHALL be excluded from ListReviews and from both rating summaries for every caller. The audit event SHALL have `action=review.hide`, `target_type=review`, `target_id` equal to the review id, `actor_id` equal to the admin's user id, and `metadata` holding `reason` and `listing_id`.
+`EngagementService.HideReview` SHALL be callable only by an authenticated caller holding the `admin` scope. It SHALL validate `review_id` and `reason` (1-500 characters after trimming whitespace), write one `audit` event, and only then mark the review hidden (`hidden_at`, `hidden_by`, `hide_reason`). A hidden review SHALL be excluded from ListReviews and from both rating summaries for every caller. The audit event SHALL have `action=review.hide`, `target_type=review`, `target_id` equal to the review id, `actor_id` equal to the admin's user id, and `metadata` holding `reason` and `listing_id`.
 
 #### Scenario: Admin hides a review
 - **WHEN** an admin calls HideReview with a valid review id and reason "spam link"
@@ -35,7 +35,7 @@ Admins hide a review with an audited reason, which removes it from review lists 
 - **VERIFIED BY**: team-engagement `internal/service` `TestHideReviewAuditBeforeHide`
 
 #### Scenario: Audit failure leaves the review visible
-- **WHEN** team-audit returns an error or times out during HideReview
+- **WHEN** `audit` returns an error or times out during HideReview
 - **THEN** the call returns `Unavailable`, the review's `hidden_at` is NULL and it still appears in ListReviews
 - **VERIFIED BY**: team-engagement `internal/service` `TestHideReviewAuditFailureFailsClosed`
 

@@ -187,7 +187,7 @@ is unavailable the call SHALL fail `UNAVAILABLE` and no account SHALL exist.
 
 #### Scenario: A successful call writes one audit entry
 - **WHEN** an admin calls `CreateLabeler` successfully
-- **THEN** `team-audit` holds exactly 1 event with action `labeler.create`, target_type `user`, the admin as actor and the new user id as target, recorded within 5 seconds of the call
+- **THEN** `audit` holds exactly 1 event with action `labeler.create`, target_type `user`, the admin as actor and the new user id as target, recorded within 5 seconds of the call
 
 #### Scenario: The audit entry holds no secret
 - **WHEN** the audit entry of a `CreateLabeler` call is read back
@@ -272,7 +272,7 @@ granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service pr
 
 `consent.read` SHALL be held only by service principal `service-team-eval` and `eval.run` only by `service-team-ai`.
 Both SHALL appear in `serviceOnlyScopes` of `coverage_test.go` and SHALL be held by none of `admin`, `seller`, `buyer`,
-`labeler`. Service principals SHALL be recognised from internal gRPC metadata as in the existing pattern (team-order
+`labeler`. Service principals SHALL be recognised from internal gRPC metadata as in the existing pattern (`order`
 `servicePrincipalID`), without token issuance.
 
 #### Scenario: The service-only scopes are granted to no role

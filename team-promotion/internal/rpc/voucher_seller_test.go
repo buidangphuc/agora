@@ -229,7 +229,7 @@ func TestDeactivateMyShopVoucherAuthz_BuyerWithoutListingWriteIsDenied(t *testin
 }
 
 func TestDeactivateMyShopVoucherNoAudit_SellerDeactivationWritesNoAuditEvent(t *testing.T) {
-	rec := &recordingAudit{err: status.Error(codes.Unavailable, "team-audit down")}
+	rec := &recordingAudit{err: status.Error(codes.Unavailable, "audit down")}
 	r := &sellerVoucherRig{rig: startRig(t, rigOpts{audit: rec}), rec: rec}
 	v := r.seed(t, "S1-LIVE", "seller-1", 1, time.Now().Add(time.Hour))
 	if _, err := deactivateMine(r, t, v.ID); err != nil {

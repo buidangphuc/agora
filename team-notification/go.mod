@@ -6,7 +6,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.11.0
 	// Kafka consumer (ADR-0002 / AD4) via franz-go — the house Kafka client, pinned
-	// to the same Go-1.22-compatible line as team-order.
+	// to the same Go-1.22-compatible line as order.
 	github.com/twmb/franz-go v1.22.1
 	google.golang.org/grpc v1.84.0
 	google.golang.org/protobuf v1.36.12

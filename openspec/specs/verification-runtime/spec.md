@@ -20,7 +20,7 @@ team-verification SHALL require `github.com/buidangphuc/agora/platform-core/pack
 - **VERIFIED BY**: team-verification `internal/config` `TestLoadRequiresEnv`
 
 #### Scenario: Defaults and overrides
-- **WHEN** config loads with only `ENV=local`, `GRPC_PORT=50064`, `DATABASE_URL` and `UPSTREAM_AUDIT_ADDR=team-audit-svc:50066` set, then with `GRPC_HOST=127.0.0.1`
+- **WHEN** config loads with only `ENV=local`, `GRPC_PORT=50064`, `DATABASE_URL` and `UPSTREAM_AUDIT_ADDR=audit:50066` set, then with `GRPC_HOST=127.0.0.1`
 - **THEN** the first has that audit address, `DB_MAX_CONNS` 10, reflection off, `GRPC_HOST` empty (the listener binds all interfaces, `:50064`, so containers still accept traffic), `LOG_LEVEL` `info` and `LOG_JSON` true; the second binds `127.0.0.1:50064`
 - **VERIFIED BY**: team-verification `internal/config` `TestLoadDefaultsAndOverrides`
 

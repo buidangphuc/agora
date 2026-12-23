@@ -12,8 +12,8 @@ resources:
     memory: 256Mi
 env:
   GRPC_PORT: "50051"
-  # team-audit sink: audited admin mutations fail closed (Unavailable) when unset.
-  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  # audit sink: audited admin mutations fail closed (Unavailable) when unset.
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
   # Listing screening (Q6 trust): keyword matcher + team-ai screener; unset => every
   # publish goes to pending_review.
   UPSTREAM_AI_ADDR: "team-ai:50060"
@@ -25,4 +25,4 @@ migrate:
 secrets:
   enabled: true
 networkPolicy:
-  allowFrom: [team-gateway, team-order, team-notification, team-promotion, team-chat, team-ai]
+  allowFrom: [team-gateway, order, team-notification, team-promotion, team-chat, team-ai]

@@ -9,7 +9,7 @@ Feature: The labeler role, CreateLabeler, the forced first-login password change
     When the "admin" principal calls CreateLabeler with a fresh username
     Then the call succeeds with a non-empty user_id and one_time_password
     And ListUsers by that username returns exactly 1 user with roles "labeler" and status ACTIVE
-    And team-audit holds exactly 1 labeler.create event for the new user id within 5 seconds
+    And audit holds exactly 1 labeler.create event for the new user id within 5 seconds
     And that event has target_type "user", the admin as actor and the new user id as target
 
   Scenario: Login with the one-time password signals a forced change
@@ -27,7 +27,7 @@ Feature: The labeler role, CreateLabeler, the forced first-login password change
 
   @destructive
   Scenario: Audit store down refuses the creation
-    Given team-audit is stopped
+    Given audit is stopped
     When the "admin" principal calls CreateLabeler with a fresh username
     Then the call fails UNAVAILABLE
     And no one-time password was returned

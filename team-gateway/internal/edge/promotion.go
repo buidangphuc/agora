@@ -22,7 +22,7 @@ func promotionErr(err error) error {
 }
 
 // CommitReservation and ReleaseReservation are intentionally NOT forwarded: they
-// are saga RPCs called by team-order over gRPC with a service principal, never by
+// are saga RPCs called by the order service over gRPC with a service principal, never by
 // a browser. The embedded UnimplementedVoucherServiceHandler answers
 // `unimplemented` (HTTP 501) for every caller. ValidateAndReserve stays routed
 // because the checkout preview uses it.

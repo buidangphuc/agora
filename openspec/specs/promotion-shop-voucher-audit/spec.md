@@ -7,7 +7,7 @@ An admin creating a SHOP voucher writes one voucher.admin_create audit event fir
 
 ### Requirement: Admin-created shop vouchers are audited through the gate and fail closed
 
-`PromotionService.CreateVoucher` called with `VOUCHER_SCOPE_SHOP` by a caller holding the `promotion.admin` scope SHALL, after authentication, authorization and request validation, write exactly one team-audit event before the voucher row is inserted. The event SHALL have `action=voucher.admin_create`, `target_type=voucher`, `target_id` equal to the voucher code, `actor_id` equal to the admin's user id, and `metadata` keys `discount_type` (enum name), `value` (discount value in decimal) and `seller_id` (the id the voucher is stored under). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable`, SHALL insert no voucher and SHALL emit no `VoucherChanged`. A caller holding `listing.write` without `promotion.admin` (including a caller holding `admin` but not `promotion.admin`) creating a SHOP voucher SHALL write no audit event and SHALL NOT depend on team-audit. PLATFORM and UNSPECIFIED scope behaviour (`voucher.platform_create`) SHALL be unchanged.
+`PromotionService.CreateVoucher` called with `VOUCHER_SCOPE_SHOP` by a caller holding the `promotion.admin` scope SHALL, after authentication, authorization and request validation, write exactly one `audit` event before the voucher row is inserted. The event SHALL have `action=voucher.admin_create`, `target_type=voucher`, `target_id` equal to the voucher code, `actor_id` equal to the admin's user id, and `metadata` keys `discount_type` (enum name), `value` (discount value in decimal) and `seller_id` (the id the voucher is stored under). IF the audit write fails, or times out, THEN the RPC SHALL return `Unavailable`, SHALL insert no voucher and SHALL emit no `VoucherChanged`. A caller holding `listing.write` without `promotion.admin` (including a caller holding `admin` but not `promotion.admin`) creating a SHOP voucher SHALL write no audit event and SHALL NOT depend on `audit`. PLATFORM and UNSPECIFIED scope behaviour (`voucher.platform_create`) SHALL be unchanged.
 
 #### Scenario: Shop voucher audit: admin creates a shop voucher
 - **WHEN** an admin creates a SHOP voucher with code "SHOP-ADM10", discount type percent, value 10 through the gateway
@@ -15,8 +15,8 @@ An admin creating a SHOP voucher writes one voucher.admin_create audit event fir
 - **VERIFIED BY**: `team-promotion/internal/rpc/audit_test.go` `TestCreateVoucherShopAdminAudited`
 
 #### Scenario: Shop voucher audit: seller's own shop voucher is not audited
-- **WHEN** a seller creates a SHOP voucher with code "SHOP-SELL10" while team-audit is stopped
-- **THEN** the call returns OK and QueryAuditLog returns zero events for target_id "SHOP-SELL10" once team-audit is restarted
+- **WHEN** a seller creates a SHOP voucher with code "SHOP-SELL10" while `audit` is stopped
+- **THEN** the call returns OK and QueryAuditLog returns zero events for target_id "SHOP-SELL10" once `audit` is restarted
 - **VERIFIED BY**: `team-promotion/internal/rpc/audit_test.go` `TestCreateVoucherShopSellerWritesNoAudit`
 
 #### Scenario: Shop voucher audit: audit precedes the insert
@@ -25,7 +25,7 @@ An admin creating a SHOP voucher writes one voucher.admin_create audit event fir
 - **VERIFIED BY**: team-promotion `internal/voucher` `TestCreateVoucherShopAdminAuditBeforeInsert`
 
 #### Scenario: Shop voucher audit: audit down blocks an admin shop voucher
-- **WHEN** team-audit is stopped and an admin creates a SHOP voucher with code "SHOP-DOWN"
+- **WHEN** `audit` is stopped and an admin creates a SHOP voucher with code "SHOP-DOWN"
 - **THEN** the call returns `unavailable` and GetVoucher for "SHOP-DOWN" returns not found
 - **VERIFIED BY**: `team-promotion/internal/rpc/audit_test.go` `TestCreateVoucherShopAdminAuditDownUnavailable`
 

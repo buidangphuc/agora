@@ -9,7 +9,7 @@
 
 ## 2. Verification
 
-- [x] 2.1 `gofmt`, `go vet ./...` and `go test ./...` green in team-order
+- [x] 2.1 `gofmt`, `go vet ./...` and `go test ./...` green in `order`
 - [x] 2.2 `npm run check` and `npm run build` green in team-frontend-seller
 - [x] 2.3 `openspec validate order-shipment-and-partial-refund --strict` and `spec_sync.py order-shipment-and-partial-refund --strict`
 - [ ] 2.4 e2e green in the full run at the end of the agora next plan

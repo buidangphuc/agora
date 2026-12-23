@@ -20,7 +20,7 @@ Feature: Shop display name
     Then the product page shop header shows "Shop Alpha" and links to the seller's shop
 
   # Needs a real BatchGetStorefronts failure: team-domain is stopped after the cart is seeded
-  # (the cart itself is served by team-order), then restored in teardown.
+  # (the cart itself is served by order), then restored in teardown.
   @destructive
   Scenario: Lookup failure does not break the page
     Given the seller sets the shop display name to "Shop Alpha"

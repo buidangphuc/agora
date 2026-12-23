@@ -1736,7 +1736,7 @@ features:
       login: admin
     acceptance:
       - "When an admin bans a buyer who has 3 active sessions with reason code `scam`"
-      - "Then the RPC succeeds with `sessions_revoked` = 3, the user has status `banned` and `status_reason` `scam`, and team-audit holds exactly 1 event with the admin id as `actor_id`, `action` `user.set_status`, `target_type` `user`, the user id as `target_id` and metadata `status` = `banned`"
+      - "Then the RPC succeeds with `sessions_revoked` = 3, the user has status `banned` and `status_reason` `scam`, and audit holds exactly 1 event with the admin id as `actor_id`, `action` `user.set_status`, `target_type` `user`, the user id as `target_id` and metadata `status` = `banned`"
     tags: [admin, audit, auth]
     status: automated
     covered_by: "admin/user_enforcement.feature::User enforcement: Ban writes one audit event and revokes sessions"
@@ -1767,7 +1767,7 @@ features:
     preconditions:
       login: admin
     acceptance:
-      - "When team-audit returns an error, and in a second case a deadline-exceeded, while an admin suspends a user"
+      - "When audit returns an error, and in a second case a deadline-exceeded, while an admin suspends a user"
       - "Then each case returns `Unavailable`, the user row and all sessions are unchanged, and no outbox row is written"
     tags: [admin, audit, auth]
     status: not-testable
@@ -4961,7 +4961,7 @@ features:
     priority: P1
     summary: "Seller onboarding: a first grant writes one audit entry"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit]
+    services: [team-identity, team-gateway, audit]
     preconditions:
       login: buyer
     api:
@@ -5020,7 +5020,7 @@ features:
     priority: P1
     summary: "Seller onboarding: audit unavailable is refused through the gateway"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit]
+    services: [team-identity, team-gateway, audit]
     preconditions:
       login: buyer
     api:
@@ -5030,7 +5030,7 @@ features:
     tags: [auth, seller, destructive]
     status: automated
     covered_by: "identity/seller_onboarding.feature::Seller onboarding: audit unavailable is refused through the gateway"
-    notes: "identity-seller-onboarding: e2e written red-first 2026-11-05 (reopen for converge fixes); @destructive, stops team-audit and restarts it in teardown"
+    notes: "identity-seller-onboarding: e2e written red-first 2026-11-05 (reopen for converge fixes); @destructive, stops audit and restarts it in teardown"
 
   # promotion-admin-scope
   - id: auth.pas-an-admin-token-carries-promotion-admin
@@ -6071,7 +6071,7 @@ features:
     priority: P1
     summary: "Open order blocks deletion (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6088,7 +6088,7 @@ features:
     priority: P1
     summary: "Non-zero wallet balance blocks deletion (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6120,7 +6120,7 @@ features:
     priority: P1
     summary: "Obligations are checked for the caller only (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6140,7 +6140,7 @@ features:
     priority: P1
     summary: "Zero obligations on every counter allows deletion (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6179,7 +6179,7 @@ features:
       - "Order service unreachable fails closed (unit-verified)"
     tags: [auth, unit]
     status: not-testable
-    notes: "identity-account-deletion: VERIFIED BY team-identity `internal/rpc` TestRequestAccountDeletionOrderErrorFailsClosed. Not producible end to end: needs team-order to return an error while payment is reachable, and the unused-result check is internal."
+    notes: "identity-account-deletion: VERIFIED BY team-identity `internal/rpc` TestRequestAccountDeletionOrderErrorFailsClosed. Not producible end to end: needs order to return an error while payment is reachable, and the unused-result check is internal."
 
   - id: identity.account-deletion-other-sessions-are-revoked-current-stays
     title: "Other sessions are revoked, current stays"
@@ -6187,7 +6187,7 @@ features:
     priority: P1
     summary: "Other sessions are revoked, current stays (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6204,7 +6204,7 @@ features:
     priority: P1
     summary: "Failed scheduling revokes nothing (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6919,7 +6919,7 @@ features:
     priority: P1
     summary: "Register with role labeler yields a buyer (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -6938,7 +6938,7 @@ features:
     priority: P1
     summary: "A labeler token carries exactly one scope (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -6957,7 +6957,7 @@ features:
     priority: P1
     summary: "Unknown and admin role inputs still fall back to buyer (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -6977,7 +6977,7 @@ features:
     priority: P1
     summary: "An admin token carries the eval scopes (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -6996,7 +6996,7 @@ features:
     priority: P1
     summary: "Buyer and seller tokens carry no eval scope (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7015,7 +7015,7 @@ features:
     priority: P1
     summary: "A deleted admin loses every scope including the eval scopes (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7034,7 +7034,7 @@ features:
     priority: P1
     summary: "Admin creates a labeler (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7050,7 +7050,7 @@ features:
     priority: P1
     summary: "The one-time password has the pinned shape (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7069,7 +7069,7 @@ features:
     priority: P1
     summary: "The one-time password is shown once and not stored in clear (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7088,7 +7088,7 @@ features:
     priority: P1
     summary: "The one-time password is not logged (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7108,7 +7108,7 @@ features:
     priority: P1
     summary: "A non-admin call is denied and writes no audit entry (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7127,7 +7127,7 @@ features:
     priority: P1
     summary: "A user principal is denied at the gateway route as well (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7146,7 +7146,7 @@ features:
     priority: P1
     summary: "Anonymous CreateLabeler is unauthenticated (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7165,7 +7165,7 @@ features:
     priority: P1
     summary: "Duplicate username is rejected (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7185,7 +7185,7 @@ features:
     priority: P1
     summary: "Invalid input is rejected (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7204,7 +7204,7 @@ features:
     priority: P1
     summary: "Boundary username length (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7223,7 +7223,7 @@ features:
     priority: P1
     summary: "No terms or consent rows and no UserRegistered event (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7242,7 +7242,7 @@ features:
     priority: P1
     summary: "The labeler holds no seller or buyer role (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7261,7 +7261,7 @@ features:
     priority: P1
     summary: "Login with the one-time password signals a forced change (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7277,7 +7277,7 @@ features:
     priority: P1
     summary: "Every other call is denied until the password is changed (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7296,7 +7296,7 @@ features:
     priority: P1
     summary: "Refresh does not lift the forced change (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7316,7 +7316,7 @@ features:
     priority: P1
     summary: "ChangePassword for another user is denied (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7335,7 +7335,7 @@ features:
     priority: P1
     summary: "ChangePassword is allowed while a change is forced (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7351,7 +7351,7 @@ features:
     priority: P1
     summary: "The new password must differ from the one-time password (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7370,7 +7370,7 @@ features:
     priority: P1
     summary: "The new password follows the existing password policy (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7389,7 +7389,7 @@ features:
     priority: P1
     summary: "After the change the labeler gets the labeler scope (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7405,7 +7405,7 @@ features:
     priority: P1
     summary: "Normal accounts never get the flag (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7424,7 +7424,7 @@ features:
     priority: P1
     summary: "A successful call writes one audit entry (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7440,7 +7440,7 @@ features:
     priority: P1
     summary: "The audit entry holds no secret (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7460,7 +7460,7 @@ features:
     priority: P1
     summary: "Audit store down refuses the creation (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7476,7 +7476,7 @@ features:
     priority: P1
     summary: "A rejected call writes no audit entry (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7495,7 +7495,7 @@ features:
     priority: P1
     summary: "Granted analytics consent is reported (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7516,7 +7516,7 @@ features:
     priority: P1
     summary: "Withdrawn consent is reported (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7537,7 +7537,7 @@ features:
     priority: P1
     summary: "Records with the same timestamp resolve by highest record id (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7556,7 +7556,7 @@ features:
     priority: P1
     summary: "Unspecified purpose is invalid (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7575,7 +7575,7 @@ features:
     priority: P1
     summary: "No record means no consent (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7596,7 +7596,7 @@ features:
     priority: P1
     summary: "Unknown or deleted user returns false (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7616,7 +7616,7 @@ features:
     priority: P1
     summary: "A user principal is denied GetUserConsent (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7635,7 +7635,7 @@ features:
     priority: P1
     summary: "A service without the scope is denied (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7654,7 +7654,7 @@ features:
     priority: P1
     summary: "Anonymous GetUserConsent is unauthenticated (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7673,7 +7673,7 @@ features:
     priority: P1
     summary: "A client-supplied service principal is ignored at the gateway (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7692,7 +7692,7 @@ features:
     priority: P1
     summary: "The service-only scopes are granted to no role (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7711,7 +7711,7 @@ features:
     priority: P1
     summary: "eval.run is held only by service-team-ai and consent.read only by service-team-eval (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7731,7 +7731,7 @@ features:
     priority: P1
     summary: "A service principal is recognised from metadata without a token (change eval-labeler-role)"
     entry_route: /
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     preconditions:
       login: admin
     api:
@@ -7750,7 +7750,7 @@ features:
     persona: admin
     priority: P1
     entry_route: "/"
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     acceptance:
       - "Buyer is denied"
     tags: [auth, labeler_role]
@@ -7765,7 +7765,7 @@ features:
     persona: admin
     priority: P1
     entry_route: "/"
-    services: [team-identity, team-gateway, team-audit, postgres, redpanda]
+    services: [team-identity, team-gateway, audit, postgres, redpanda]
     acceptance:
       - "Labeler is denied"
     tags: [auth, labeler_role]

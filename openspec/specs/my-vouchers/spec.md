@@ -55,5 +55,5 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 
 #### Scenario: HasCompletedOrder is not routed at the gateway
 - **WHEN** a client posts `/platform.order.v1.OrderService/HasCompletedOrder` to the gateway with a valid buyer token
-- **THEN** the response is `UNIMPLEMENTED` (HTTP 404 or 501) and team-order receives zero calls
+- **THEN** the response is `UNIMPLEMENTED` (HTTP 404 or 501) and `order` receives zero calls
 - **VERIFIED BY**: `team-gateway/internal/edge/q7_promotion_test.go` `TestHasCompletedOrderNotRouted`; unit `team-gateway/internal/edge/order_test.go` `TestHasCompletedOrderNotRouted`

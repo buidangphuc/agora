@@ -59,7 +59,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 - **VERIFIED BY**: team-promotion `internal/flashsale` `TestCancelCampaignAuditBeforeWrite`
 
 #### Scenario: Cancel while audit is down
-- **WHEN** team-audit is stopped and an admin cancels an active campaign
+- **WHEN** `audit` is stopped and an admin cancels an active campaign
 - **THEN** the call returns UNAVAILABLE and ListCampaigns shows the campaign still ACTIVE
 - **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Cancel is refused while audit is down"
 
@@ -84,7 +84,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 - **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Anonymous callers cannot cancel or edit"
 
 #### Scenario: Cancel audit outage identification
-- **WHEN** team-audit is down and an admin cancels a campaign
+- **WHEN** `audit` is down and an admin cancels a campaign
 - **THEN** the call returns UNAVAILABLE with ErrorInfo domain `promotion.platform` and reason `AUDIT_UNAVAILABLE`
 - **VERIFIED BY**: team-promotion `internal/rpc` `TestCampaignWritesAuditDownErrorInfo`
 
@@ -113,7 +113,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 - **VERIFIED BY**: team-promotion `internal/flashsale` `TestUpdateCampaignValidation`
 
 #### Scenario: Edit is audited before the write and fails closed
-- **WHEN** an admin updates a scheduled campaign, with team-audit up and then down
+- **WHEN** an admin updates a scheduled campaign, with `audit` up and then down
 - **THEN** with audit up the order is audit write then store update; with audit down the call returns UNAVAILABLE and the stored values are unchanged
 - **VERIFIED BY**: team-promotion `internal/flashsale` `TestUpdateCampaignAuditBeforeWriteFailsClosed`
 
@@ -187,7 +187,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 - **VERIFIED BY**: team-promotion `internal/flashsale` `TestCreateCampaignSellerUnknownListing`
 
 #### Scenario: Create with audit down
-- **WHEN** team-audit is stopped and an admin creates a valid campaign
+- **WHEN** `audit` is stopped and an admin creates a valid campaign
 - **THEN** the call returns UNAVAILABLE with ErrorInfo domain `promotion.platform` and reason `AUDIT_UNAVAILABLE`, no campaign exists, and no idempotency record is stored so a retry with the same key can succeed
 - **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Create is refused while audit is down"
 

@@ -458,7 +458,7 @@ def verify_probabilistic_forecast_quantiles(world: World) -> None:
 # the services, see the feature file notes):
 #   * @needsOrder seeds a COD order that stays ORDER_STATUS_PENDING;
 #   * CreateShipment (seller) works on a PENDING or PAID order and moves it to SHIPPED
-#     with the tracking code (team-order service/order.go CreateShipment);
+#     with the tracking code (the order service, CreateShipment);
 #   * a return may be opened on any non-PENDING, non-CANCELLED order, so a
 #     SHIPPED one qualifies (service/order.go CreateReturnRequest);
 #   * UpdateReturnStatus only changes the return's own status - it does not

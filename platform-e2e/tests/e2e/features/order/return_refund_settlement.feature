@@ -1,6 +1,6 @@
 @order
 Feature: An approved RMA return refunds the buyer exactly once
-  team-order records a refunded return as one ReturnRefunded fact in the same transaction, and
+  order records a refunded return as one ReturnRefunded fact in the same transaction, and
   team-payment applies it once to the order's payment and the seller's ledger. A return can never
   take back more than the order and the payment still allow.
   (payment-refund-model / return-refund-settlement)

@@ -59,7 +59,7 @@ def sweep_wait_fits(world: World) -> None:
 @given("the stack runs with the e2e reservation overlay")
 def stack_runs_with_overlay(world: World) -> None:
     expected: dict[str, tuple[str, str]] = {}
-    for service in ("team-domain", "team-order"):
+    for service in ("team-domain", "order"):
         ttl, sweep = stack.configured_cadence(service)
         ttl_s = stack.parse_go_duration(ttl or "")
         sweep_s = stack.parse_go_duration(sweep or "")
@@ -119,7 +119,7 @@ def order_still_pending(world: World) -> None:
 
 # ── Configuration (boot a throwaway team-domain) ─────────────────────────
 @then(
-    "team-domain and team-order each log the overlay values as their effective reservation TTL and sweep interval"
+    "team-domain and order each log the overlay values as their effective reservation TTL and sweep interval"
 )
 def overlay_logged(world: World) -> None:
     for service, (ttl, sweep) in world.state.extra["oic_inv_overlay"].items():

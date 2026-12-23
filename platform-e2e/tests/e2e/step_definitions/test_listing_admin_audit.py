@@ -99,7 +99,7 @@ def other_seller(world: World) -> None:
     _x(world)["la_other"] = _register_seller(world)
 
 
-@given("team-audit is stopped")
+@given("audit is stopped")
 def audit_stopped(world: World) -> None:
     aud.stop_audit(world)
 
@@ -131,7 +131,7 @@ def other_renames(world: World, title: str) -> None:
     st["la_resp"] = _update(st["la_other"], st["la_listing"], title=title)
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_started(world: World) -> None:
     aud.start_audit(world)
 

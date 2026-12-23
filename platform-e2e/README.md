@@ -16,7 +16,7 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
   are in `src/api/`. The gateway enforces authorization; the tests only probe it (for example
   cross-user access checks).
 - **Kafka** (read-only consumers, `confluent-kafka`): `analytics.events` (tracking envelopes
-  produced by the gateway) and `order.events` (team-order outbox facts). Flows:
+  produced by the gateway) and `order.events` (`order` outbox facts). Flows:
   `tests/e2e/flows/tracking_flow.py`, `order_events_flow.py`. Nothing is produced.
 - **Flipt** (`FLIPT_URL`): toggles flags per scenario (`flipt_flow.py`), notably
   `checkout-enabled`.
@@ -131,7 +131,7 @@ collections) is not touched.
 The suite waits out timers that last minutes to days in a deployed environment. `compose/standing.yaml`
 shortens them, and it points the services at the fakes the tests control:
 
-- `team-domain`, `team-order`: 20s reservation TTL, 2s sweep, short payment, return and shipping deadlines.
+- `team-domain`, `order`: 20s reservation TTL, 2s sweep, short payment, return and shipping deadlines.
   Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep.
 - `team-payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
 - `team-search-indexer`: 30s tombstone TTL, 2s purge interval.

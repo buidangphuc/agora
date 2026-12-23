@@ -176,7 +176,7 @@ The page SHALL render "Không có sự kiện nào" when the response has zero e
 - **THEN** the page shows "Không tải được nhật ký kiểm toán. Vui lòng thử lại sau." and no table
 - **VERIFIED BY**: `team-frontend-admin/src/app/admin/audit/page.test.tsx` `maps a rejected cursor to unavailable`
 
-#### Scenario: team-audit unavailable
+#### Scenario: audit unavailable
 - **WHEN** the gateway call fails with `Unavailable` or times out
 - **THEN** the page shows "Không tải được nhật ký kiểm toán. Vui lòng thử lại sau." and the raw error text appears nowhere in the HTML
 - **VERIFIED BY**: `team-frontend-admin/src/lib/gateway/audit.test.ts` `maps Unavailable and unknown errors to unavailable`; `team-frontend-admin/src/app/admin/audit/page.test.tsx` `shows the unavailable message, no raw error, no table`

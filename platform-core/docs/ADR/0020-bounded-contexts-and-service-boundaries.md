@@ -1,6 +1,6 @@
 # ADR-0020 — Bounded contexts and the rule for creating or merging a service
 
-**Status:** Accepted · **Date:** 2026-12-22 · **Relates to:** ADR-0001, ADR-0002, ADR-0005, ADR-0007
+**Status:** Accepted; amended by ADR-0023 (directories by context) · **Date:** 2026-12-22 · **Relates to:** ADR-0001, ADR-0002, ADR-0005, ADR-0007
 
 ## Context
 

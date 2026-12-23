@@ -11,7 +11,7 @@ features:
     summary: A buyer applies a valid voucher code at checkout and pays the discounted total.
     entry_route: /checkout
     related_routes: ["/vouchers", /cart]
-    services: [team-promotion, team-order]
+    services: [team-promotion, order]
     preconditions:
       login: buyer
       data: A shop/platform voucher exists and the cart meets its min-spend.
@@ -84,7 +84,7 @@ features:
     summary: >-
       A live voucher hold of an open order takes a quota slot, so another buyer is refused until the order is cancelled.
     entry_route: /
-    services: [team-promotion, team-order, team-gateway]
+    services: [team-promotion, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -105,7 +105,7 @@ features:
     summary: >-
       Buyer previews of a voucher with a per-user limit of 1 write no hold, so the buyer can still redeem it once.
     entry_route: /
-    services: [team-promotion, team-order, team-gateway]
+    services: [team-promotion, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -150,7 +150,7 @@ features:
     summary: >-
       Checkout with a voucher and mock payment pays the discounted total and commits the redemption once.
     entry_route: /
-    services: [team-promotion, team-order, team-payment, team-domain, team-gateway]
+    services: [team-promotion, order, team-payment, team-domain, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -264,7 +264,7 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Admin creates a platform voucher"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -311,14 +311,14 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Audit down blocks a platform voucher"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
       exercised: [promotion.v1.CreateVoucher, promotion.v1.CreateCampaign, promotion.v1.CreateAdCampaign, audit.v1.QueryAuditLog]
     acceptance:
       - "Given the seeded admin for the promotion audit check"
-      - "And team-audit is stopped for the promotion audit check"
+      - "And audit is stopped for the promotion audit check"
       - "When the admin creates a PLATFORM voucher with a fresh code, discount type percent and value 10"
       - "Then the promotion call fails with code \"unavailable\""
       - "And the voucher is not found"
@@ -358,17 +358,17 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Shop voucher by a seller writes no event"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
       exercised: [promotion.v1.CreateVoucher, promotion.v1.CreateCampaign, promotion.v1.CreateAdCampaign, audit.v1.QueryAuditLog]
     acceptance:
       - "Given a promotion seller with a published listing"
-      - "And team-audit is stopped for the promotion audit check"
+      - "And audit is stopped for the promotion audit check"
       - "When the seller creates a SHOP voucher with a fresh code"
       - "Then the promotion call succeeds"
-      - "And the audit log holds no \"voucher.platform_create\" event for the voucher after team-audit is started again"
+      - "And the audit log holds no \"voucher.platform_create\" event for the voucher after audit is started again"
     tags: [promotion, audit]
     status: not-testable
     tests:
@@ -421,7 +421,7 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Admin creates a flash sale with an audit event"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -445,17 +445,17 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Seller creates a flash sale on their own listing"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
       exercised: [promotion.v1.CreateVoucher, promotion.v1.CreateCampaign, promotion.v1.CreateAdCampaign, audit.v1.QueryAuditLog]
     acceptance:
       - "Given a promotion seller with a published listing"
-      - "And team-audit is stopped for the promotion audit check"
+      - "And audit is stopped for the promotion audit check"
       - "When the seller creates a flash-sale campaign on their own listing"
       - "Then the promotion call succeeds"
-      - "And the audit log holds no \"flash_sale.admin_create\" event for the returned campaign after team-audit is started again"
+      - "And the audit log holds no \"flash_sale.admin_create\" event for the returned campaign after audit is started again"
     tags: [promotion, audit]
     status: not-testable
     tests:
@@ -482,7 +482,7 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Audit down blocks an admin flash sale"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -490,7 +490,7 @@ features:
     acceptance:
       - "Given the seeded admin for the promotion audit check"
       - "And a promotion seller with a published listing"
-      - "And team-audit is stopped for the promotion audit check"
+      - "And audit is stopped for the promotion audit check"
       - "When the admin creates a flash-sale campaign on that listing"
       - "Then the promotion call fails with code \"unavailable\""
       - "And the listing has no active flash sale"
@@ -559,7 +559,7 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Admin creates an ad campaign with an audit event"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -583,17 +583,17 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Seller creates an ad campaign on their own listing"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
       exercised: [promotion.v1.CreateVoucher, promotion.v1.CreateCampaign, promotion.v1.CreateAdCampaign, audit.v1.QueryAuditLog]
     acceptance:
       - "Given a promotion seller with a published listing"
-      - "And team-audit is stopped for the promotion audit check"
+      - "And audit is stopped for the promotion audit check"
       - "When the seller creates an ad campaign on their own listing"
       - "Then the promotion call succeeds"
-      - "And the audit log holds no \"ad_campaign.admin_create\" event for the returned campaign after team-audit is started again"
+      - "And the audit log holds no \"ad_campaign.admin_create\" event for the returned campaign after audit is started again"
     tags: [promotion, audit]
     status: not-testable
     tests:
@@ -607,7 +607,7 @@ features:
     priority: P1
     summary: "Admin promotion audit (change promotion-admin-audit): Audit down blocks an admin ad campaign"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -615,7 +615,7 @@ features:
     acceptance:
       - "Given the seeded admin for the promotion audit check"
       - "And a promotion seller with a published listing"
-      - "And team-audit is stopped for the promotion audit check"
+      - "And audit is stopped for the promotion audit check"
       - "When the admin creates an ad campaign with budget 50000 and bid 1000 on that listing"
       - "Then the promotion call fails with code \"unavailable\""
       - "And the listing is absent from the sponsored slots"
@@ -1369,7 +1369,7 @@ features:
     priority: P1
     summary: "Shop voucher audit (change promotion-shop-voucher-audit): Shop voucher audit: admin creates a shop voucher"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -1393,7 +1393,7 @@ features:
     priority: P1
     summary: "Shop voucher audit (change promotion-shop-voucher-audit): Shop voucher audit: seller's own shop voucher is not audited"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
@@ -1401,10 +1401,10 @@ features:
     acceptance:
       - "Given the seeded admin for the shop voucher audit check"
       - "And a seller for the shop voucher audit check"
-      - "And team-audit is stopped for the shop voucher audit check"
+      - "And audit is stopped for the shop voucher audit check"
       - "When the seller creates a SHOP voucher with a fresh code for the shop voucher audit check"
       - "Then the shop voucher call succeeds"
-      - "And the audit log holds no \"voucher.admin_create\" event for the shop voucher after team-audit is started again"
+      - "And the audit log holds no \"voucher.admin_create\" event for the shop voucher after audit is started again"
       - "And an admin SHOP voucher created now is audited as a positive control"
     tags: [promotion, audit, shop-voucher]
     status: not-testable
@@ -1419,17 +1419,17 @@ features:
     priority: P1
     summary: "Shop voucher audit (change promotion-shop-voucher-audit): Shop voucher audit: audit down blocks an admin shop voucher"
     entry_route: /
-    services: [team-promotion, team-audit, team-gateway]
+    services: [team-promotion, audit, team-gateway]
     preconditions:
       login: admin
     api:
       exercised: [promotion.v1.CreateVoucher, promotion.v1.GetVoucher, audit.v1.QueryAuditLog]
     acceptance:
       - "Given the seeded admin for the shop voucher audit check"
-      - "And team-audit is stopped for the shop voucher audit check"
+      - "And audit is stopped for the shop voucher audit check"
       - "When the admin creates a SHOP voucher with a fresh code, discount type percent and value 10"
       - "Then the shop voucher call fails with code \"unavailable\""
-      - "And the shop voucher is not found after team-audit is started again"
+      - "And the shop voucher is not found after audit is started again"
       - "And an admin SHOP voucher created now is audited as a positive control"
     tags: [promotion, audit, shop-voucher]
     status: not-testable
@@ -2834,7 +2834,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V4a stopping twice is audited per call"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -2883,7 +2883,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V5a unknown voucher writes no audit"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -2933,7 +2933,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V6a non-admin stop leaves no trace"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3076,7 +3076,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V8b raise quota is audited once"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3226,7 +3226,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V10a refused quota writes no audit"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3251,7 +3251,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V11 quota lowered is refused"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3302,7 +3302,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V12a same quota and no end date is nothing to change"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3355,7 +3355,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V12c quota equal to current with ends_at is audited once"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3403,7 +3403,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V13 end date not after start is refused"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3430,7 +3430,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V14 nothing to change"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3455,7 +3455,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V15 inactive voucher cannot be edited"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3481,7 +3481,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V15a unknown voucher on update"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3533,7 +3533,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V16a quota zero is refused"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3660,7 +3660,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V17 non-admin cannot edit"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3712,7 +3712,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V18a duplicate writes no audit"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3855,7 +3855,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V21 audit down on any admin voucher write"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3863,7 +3863,7 @@ features:
     acceptance:
       - "Given the seeded admin for the voucher admin checks"
       - "And an active platform voucher with quota 5 and 0 used"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin creates a new platform voucher, stops the voucher and updates its quota to 8"
       - "Then every call fails with code \"unavailable\""
       - "And every error carries reason \"AUDIT_UNAVAILABLE\" and domain \"promotion.platform\""
@@ -3880,7 +3880,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V21a audit down changes nothing"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3888,10 +3888,10 @@ features:
     acceptance:
       - "Given the seeded admin for the voucher admin checks"
       - "And an active platform voucher with quota 5 and 0 used"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin creates a new platform voucher, stops the voucher and updates its quota to 8"
       - "Then every call fails with code \"unavailable\""
-      - "And after team-audit is started again nothing was created or changed"
+      - "And after audit is started again nothing was created or changed"
     tags: [promotion, admin, destructive]
     status: not-testable
     tests:
@@ -3905,7 +3905,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V21b audit down with invalid input"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3913,12 +3913,12 @@ features:
     acceptance:
       - "Given the seeded admin for the voucher admin checks"
       - "And an active platform voucher with quota 5 and 0 used"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin updates the voucher with quota 0 while audit is down"
       - "And the admin creates a platform voucher with the same code"
       - "And the admin stops a voucher with an unknown id"
       - "Then the calls fail with \"invalid_argument\", \"already_exists\" and \"not_found\" respectively"
-      - "And after team-audit is started again nothing was created or changed"
+      - "And after audit is started again nothing was created or changed"
     tags: [promotion, admin, destructive]
     status: not-testable
     tests:
@@ -3945,7 +3945,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V23 gateway keeps the audit reason"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3953,7 +3953,7 @@ features:
     acceptance:
       - "Given the seeded admin for the voucher admin checks"
       - "And an active platform voucher with quota 5 and 0 used"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin stops the voucher"
       - "Then the call fails with code \"unavailable\""
       - "And the error carries reason \"AUDIT_UNAVAILABLE\" and domain \"promotion.platform\""
@@ -3971,7 +3971,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V23a gateway never forwards the raw backend message"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -3979,7 +3979,7 @@ features:
     acceptance:
       - "Given the seeded admin for the voucher admin checks"
       - "And an active platform voucher with quota 5 and 0 used"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin stops the voucher"
       - "Then the call fails with code \"unavailable\""
       - "And the error carries reason \"AUDIT_UNAVAILABLE\" and domain \"promotion.platform\""
@@ -4022,14 +4022,14 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V25 upstream unavailable without ErrorInfo stays generic"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
       exercised: [promotion.v1.DeactivateVoucher, promotion.v1.UpdateVoucher, promotion.v1.CreateVoucher, promotion.v1.GetVoucher]
     acceptance:
       - "Given the seeded admin for the voucher admin checks"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin queries the audit log through the gateway"
       - "Then the call fails with code \"unavailable\""
       - "And the error carries no ErrorInfo reason"
@@ -4046,7 +4046,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V26 admin UI audit-down message"
     entry_route: /admin/vouchers
-    services: [team-promotion, team-gateway, team-frontend-admin, team-audit]
+    services: [team-promotion, team-gateway, team-frontend-admin, audit]
     preconditions:
       login: admin
     api:
@@ -4055,7 +4055,7 @@ features:
       - "Given the seeded admin for the voucher admin checks"
       - "And an admin is signed in the admin app"
       - "And the admin has the create form filled with a fresh code"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin submits the form"
       - "Then the admin app shows \"audit is down, nothing created\""
     tags: [promotion, admin, destructive]
@@ -4068,7 +4068,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V26a admin UI audit-down message on stop and edit"
     entry_route: /admin/vouchers
-    services: [team-promotion, team-gateway, team-frontend-admin, team-audit]
+    services: [team-promotion, team-gateway, team-frontend-admin, audit]
     preconditions:
       login: admin
     api:
@@ -4078,7 +4078,7 @@ features:
       - "And an active platform voucher with quota 5 and 0 used"
       - "And an admin is signed in the admin app"
       - "And the admin has the stop dialog open on that voucher"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin submits the form"
       - "Then the admin app shows \"audit is down, nothing changed\""
       - "When the admin has the edit form filled with quota 8"
@@ -4148,7 +4148,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V27c the two messages differ"
     entry_route: /admin/vouchers
-    services: [team-promotion, team-gateway, team-frontend-admin, team-audit]
+    services: [team-promotion, team-gateway, team-frontend-admin, audit]
     preconditions:
       login: admin
     api:
@@ -4157,7 +4157,7 @@ features:
       - "Given the seeded admin for the voucher admin checks"
       - "And an admin is signed in the admin app"
       - "And the admin has the create form filled with a fresh code"
-      - "And team-audit is stopped for the voucher admin checks"
+      - "And audit is stopped for the voucher admin checks"
       - "When the admin submits the form"
       - "Then the admin app shows \"audit is down, nothing created\""
       - "And the admin app does not show \"promotion is down\""
@@ -4174,7 +4174,7 @@ features:
     priority: P1
     summary: "Admin vouchers (change promotion-admin-vouchers): V27a non-admin write is denied before audit"
     entry_route: /
-    services: [team-promotion, team-gateway, team-audit]
+    services: [team-promotion, team-gateway, audit]
     preconditions:
       login: admin
     api:
@@ -4603,10 +4603,10 @@ features:
       - "Given the seeded admin for the campaign admin checks"
       - "And a seller with a published listing for the campaign admin checks"
       - "And an active campaign on the listing"
-      - "And team-audit is stopped for the campaign admin checks"
+      - "And audit is stopped for the campaign admin checks"
       - "When the admin cancels the campaign"
       - "Then the call is refused with \"unavailable\""
-      - "And once team-audit is back the campaign is still \"CAMPAIGN_STATUS_ACTIVE\""
+      - "And once audit is back the campaign is still \"CAMPAIGN_STATUS_ACTIVE\""
       - "And the admin can then cancel the campaign"
     tags: [promotion, admin, destructive]
     status: not-testable
@@ -4811,10 +4811,10 @@ features:
     acceptance:
       - "Given the seeded admin for the campaign admin checks"
       - "And a seller with a published listing for the campaign admin checks"
-      - "And team-audit is stopped for the campaign admin checks"
+      - "And audit is stopped for the campaign admin checks"
       - "When the admin creates a campaign on the listing with a fresh key"
       - "Then the call is refused with \"unavailable\" and reason \"AUDIT_UNAVAILABLE\" in domain \"promotion.platform\""
-      - "And once team-audit is back no campaign exists for the listing"
+      - "And once audit is back no campaign exists for the listing"
       - "And retrying the create with the same key succeeds"
     tags: [promotion, admin, destructive]
     status: not-testable
@@ -5594,7 +5594,7 @@ features:
     priority: P1
     summary: "new_user_only refuses a buyer with a completed order (promotion-new-user-vouchers)."
     entry_route: /
-    services: [team-promotion, team-order, team-gateway]
+    services: [team-promotion, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -5672,7 +5672,7 @@ features:
     priority: P1
     summary: "HasCompletedOrder is not routed at the gateway (promotion-new-user-vouchers)."
     entry_route: /
-    services: [team-gateway, team-order]
+    services: [team-gateway, order]
     preconditions:
       login: buyer
     api:

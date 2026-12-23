@@ -31,7 +31,7 @@ Feature: Seller onboarding
   @destructive
   Scenario: Seller onboarding: audit unavailable is refused through the gateway
     Given a registered buyer who cannot create listings
-    And team-audit is stopped for seller onboarding
+    And audit is stopped for seller onboarding
     When the buyer calls BecomeSeller with the current terms version
     Then the call fails with unavailable
     And the BecomeSeller error carries reason "AUDIT_UNAVAILABLE" and domain "identity.platform"

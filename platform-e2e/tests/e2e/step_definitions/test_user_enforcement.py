@@ -76,7 +76,7 @@ def admin_bans_buyer(world: World, reason: str) -> None:
     s["resp"] = ue.set_user_status(world, s["buyer"]["id"], "banned", reason)
 
 
-@when("team-audit is started again")
+@when("audit is started again")
 def audit_up(world: World) -> None:
     aud.start_audit(world)
 
@@ -111,7 +111,7 @@ def buyer_status(world: World, status: str, reason: str) -> None:
 
 @then(
     parsers.parse(
-        'team-audit holds exactly 1 user.set_status event for the buyer by the admin with status "{status}"'
+        'audit holds exactly 1 user.set_status event for the buyer by the admin with status "{status}"'
     )
 )
 def audit_one(world: World, status: str) -> None:

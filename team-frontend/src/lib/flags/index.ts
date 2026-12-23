@@ -7,7 +7,7 @@
  * already-resolved markup (see ARCHITECTURE Rule 1 exception in design.md).
  *
  * Every evaluation fails open to the caller's default: a Flipt outage must not
- * take checkout down. The authoritative block still lives in team-order.
+ * take checkout down. The authoritative block still lives in the order service.
  */
 import "server-only";
 

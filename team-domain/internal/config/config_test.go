@@ -43,7 +43,7 @@ func localEnv(t *testing.T) {
 	t.Setenv("ENV", "local")
 	t.Setenv("GRPC_PORT", "50051")
 	t.Setenv("DATABASE_URL", "postgresql://x/y")
-	t.Setenv("UPSTREAM_AUDIT_ADDR", "team-audit-svc:50066")
+	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
 	t.Setenv("UPSTREAM_AI_ADDR", "team-ai:50051")
 	t.Setenv("UPSTREAM_PROMOTION_ADDR", "team-promotion:50061")
 }
@@ -250,8 +250,8 @@ func TestUpstreamAuditConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if got := valueByEnv(t, s, "UPSTREAM_AUDIT_ADDR"); got != "team-audit-svc:50066" {
-		t.Errorf("UPSTREAM_AUDIT_ADDR = %v, want team-audit-svc:50066", got)
+	if got := valueByEnv(t, s, "UPSTREAM_AUDIT_ADDR"); got != "audit:50066" {
+		t.Errorf("UPSTREAM_AUDIT_ADDR = %v, want audit:50066", got)
 	}
 	unset(t, "UPSTREAM_AUDIT_ADDR")
 	_, err = config.Load()

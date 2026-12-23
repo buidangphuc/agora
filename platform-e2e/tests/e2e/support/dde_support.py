@@ -32,7 +32,7 @@ RULING_UNSPECIFIED = "DISPUTE_RULING_UNSPECIFIED"
 
 
 def audit_container() -> str:
-    return os.getenv("AUDIT_CONTAINER", "agora-team-audit-svc")
+    return os.getenv("AUDIT_CONTAINER", "agora-audit-1")
 
 
 def parties(w: OicWorld) -> None:
@@ -131,7 +131,7 @@ def wait_audit_up(w: OicWorld, timeout: float = 60.0) -> None:
         except aud.AuditUnavailable:
             pass
         time.sleep(1)
-    raise TimeoutError("team-audit did not recover")
+    raise TimeoutError("audit did not recover")
 
 
 def resolved_facts(dispute_id: str, tail_s: float = 0.0) -> list[dict]:

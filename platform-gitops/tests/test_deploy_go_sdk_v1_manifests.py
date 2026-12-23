@@ -81,13 +81,20 @@ def local_services():
     return sorted(found - excluded)
 
 
+UNITS = {unit.get("name", key): unit for key, unit in yq_json(UNIT_MAP.read_text())["units"].items()}
+
+
+def unit_dir(svc):
+    return WORKSPACE / UNITS[svc]["path"]
+
+
 def go_units():
-    return sorted(p.parent.name for p in WORKSPACE.glob("team-*/go.mod"))
+    return sorted(name for name, unit in UNITS.items() if unit["kind"] == "go")
 
 
 SERVICES = sorted(p.stem for p in (ROOT / "services").glob("*.yaml"))
 GO_SERVICES = [s for s in go_units() if s in SERVICES]
-DB_SERVICES = [s for s in GO_SERVICES if any((WORKSPACE / s).rglob("*.up.sql"))]
+DB_SERVICES = [s for s in GO_SERVICES if any(unit_dir(s).rglob("*.up.sql"))]
 APPSETS = {"local": "argocd/apps/appset-services.yaml", "staging": "argocd/apps/appset-staging-kind.yaml",
            "e2e": "argocd/preview/appset-e2e.yaml"}
 
@@ -252,9 +259,9 @@ class MigrateJob(unittest.TestCase):
                     self.assertEqual(found, [])
 
     def test_database_service_renders_one_presync_migrate_job(self):
-        docs = helm("team-order", sets=["global.env.ENV=staging"])
+        docs = helm("order", sets=["global.env.ENV=staging"])
         found = jobs(docs)
-        self.assertEqual([j["metadata"]["name"] for j in found], ["team-order-migrate"])
+        self.assertEqual([j["metadata"]["name"] for j in found], ["order-migrate"])
         job = found[0]
         ann = job["metadata"]["annotations"]
         self.assertEqual(ann[HOOK], "PreSync")
@@ -263,14 +270,14 @@ class MigrateJob(unittest.TestCase):
         self.assertEqual(c["args"], ["migrate", "up"])
         self.assertEqual(c["image"], container(workload(docs))["image"])
         self.assertEqual(env_of(c).get("ENV"), "staging")
-        self.assertEqual([e["secretRef"]["name"] for e in c["envFrom"]], ["team-order-env"])
+        self.assertEqual([e["secretRef"]["name"] for e in c["envFrom"]], ["order-env"])
 
     def test_migrate_job_absent_when_disabled(self):
         self.assertEqual(len(jobs(helm("team-verification", sets=["migrate.enabled=true"]))), 1)
         self.assertEqual(jobs(helm("team-verification", sets=["migrate.enabled=false"])), [])
 
     def test_secret_resources_precede_migrate_job(self):
-        docs = helm("team-order", sets=["migrate.enabled=true", "secrets.enabled=true"])
+        docs = helm("order", sets=["migrate.enabled=true", "secrets.enabled=true"])
         for kind in ("ServiceAccount", "SecretStore", "ExternalSecret"):
             found = of_kind(docs, kind)
             self.assertEqual(len(found), 1, kind)
@@ -282,14 +289,14 @@ class MigrateJob(unittest.TestCase):
         self.assertNotIn(WAVE, ann)
 
     def test_migrate_job_failure_bounds(self):
-        job = jobs(helm("team-order", sets=["migrate.enabled=true"]))[0]
+        job = jobs(helm("order", sets=["migrate.enabled=true"]))[0]
         self.assertEqual(job["spec"]["backoffLimit"], 2)
         self.assertEqual(job["spec"]["activeDeadlineSeconds"], 600)
         self.assertEqual(job["spec"]["template"]["spec"]["restartPolicy"], "Never")
         self.assertEqual(job["metadata"]["annotations"][HOOK], "PreSync")
 
     def test_migrate_job_without_secrets(self):
-        docs = helm("team-order", sets=["migrate.enabled=true", "secrets.enabled=false",
+        docs = helm("order", sets=["migrate.enabled=true", "secrets.enabled=false",
                                          "env.DATABASE_URL=postgres://x/y"])
         job = jobs(docs)
         self.assertEqual(len(job), 1)
@@ -313,7 +320,7 @@ class MigrateJob(unittest.TestCase):
                     self.assertNotIn("volumeMounts", c)
 
     def test_migrate_job_is_presync_deployment_is_not(self):
-        docs = helm("team-order")
+        docs = helm("order")
         self.assertEqual(jobs(docs)[0]["metadata"]["annotations"][HOOK], "PreSync")
         dep = workload(docs)
         self.assertNotIn(HOOK, dep["metadata"].get("annotations", {}))
@@ -351,9 +358,9 @@ class GatewayAndPorts(unittest.TestCase):
 
 class Strategy(unittest.TestCase):
     def test_strategy_value_renders_recreate_deployment(self):
-        dep = workload(helm("team-order", sets=["strategy.type=Recreate"]))
+        dep = workload(helm("order", sets=["strategy.type=Recreate"]))
         self.assertEqual(dep["spec"]["strategy"]["type"], "Recreate")
-        self.assertNotIn("strategy", workload(helm("team-order"))["spec"])
+        self.assertNotIn("strategy", workload(helm("order"))["spec"])
 
     def test_no_committed_recreate_strategy(self):
         self.assertEqual(yq_json((ROOT / "charts/service/values.yaml").read_text()).get("strategy"), {})

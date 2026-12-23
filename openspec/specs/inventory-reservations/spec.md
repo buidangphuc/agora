@@ -1,7 +1,7 @@
 # inventory-reservations Specification
 
 ## Purpose
-Defines how `team-domain` reserves, commits, releases and expires stock, and what `team-order` must do with a
+Defines how `team-domain` reserves, commits, releases and expires stock, and what `order` must do with a
 reservation, so that a placed order keeps its stock and a failed or cancelled one gives it back exactly once.
 
 ## Requirements
@@ -27,7 +27,7 @@ fail with `INVALID_ARGUMENT`. Stock SHALL never be negative.
 `committed`; a `committed` one succeeds unchanged; a `released` one fails with `FAILED_PRECONDITION`; an unknown one fails
 with `NOT_FOUND`; an empty id fails with `INVALID_ARGUMENT`. Only an `active` reservation SHALL be restored by the TTL
 sweep, so a committed reservation keeps its stock until it is explicitly released. The RPC SHALL require the same service
-authority as the other stock RPCs. `team-order` SHALL commit every reservation of a checkout before it places any of its
+authority as the other stock RPCs. `order` SHALL commit every reservation of a checkout before it places any of its
 orders, and SHALL NOT place an order whose commit failed.
 
 #### Scenario: A placed order keeps its stock after the reservation TTL
@@ -58,7 +58,7 @@ and a release of an unknown id SHALL succeed without changing stock. A release w
 
 ### Requirement: Reservation lifetime and sweep cadence are configurable
 
-`team-domain` and `team-order` SHALL each read `RESERVATION_TTL` (default `15m`) and `RESERVATION_SWEEP_INTERVAL`
+`team-domain` and `order` SHALL each read `RESERVATION_TTL` (default `15m`) and `RESERVATION_SWEEP_INTERVAL`
 (default `1m`) as Go durations, document both in `.env.example`, and log the effective values when the sweeper starts.
 A missing, unparsable or non-positive value SHALL fall back to the default with a logged warning and SHALL NOT stop the
 service from starting.
@@ -72,7 +72,7 @@ service from starting.
 #### Scenario: The e2e stack runs the sweeper on the configured short cadence
 
 - **WHEN** the stack is started with the e2e overlay that sets a short `RESERVATION_TTL` and `RESERVATION_SWEEP_INTERVAL`
-  for `team-domain` and `team-order`
+  for `team-domain` and `order`
 - **THEN** each service logs the overlay values as its effective reservation TTL and sweep interval
 
 ### Requirement: Stock changes are announced in the same transaction

@@ -11,7 +11,7 @@ import (
 
 var (
 	ErrOrderNotFound = errors.New("order not found for payment")
-	// ErrOrderServiceUnavailable: team-order could not be reached to resolve the order.
+	// ErrOrderServiceUnavailable: the order service could not be reached to resolve the order.
 	ErrOrderServiceUnavailable = errors.New("order service unavailable")
 	ErrInvalidOrderState       = errors.New("order is not in pending state")
 	ErrOrderNotAwaitingPayment = errors.New("order is not awaiting payment")

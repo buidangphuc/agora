@@ -5,7 +5,7 @@ Feature: Stock reservations have one lifecycle owned by team-domain
   through the gateway (GetListing) because the reservation RPCs are not routed at the edge.
   Scenarios that wait out the reservation TTL need the short-TTL overlay
   platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s,
-  RESERVATION_SWEEP_INTERVAL=2s on team-domain and team-order); they run in the serial/overlay
+  RESERVATION_SWEEP_INTERVAL=2s on team-domain and order); they run in the serial/overlay
   lane only.
 
   Scenario: A checkout holds the ordered quantity exactly once
@@ -42,4 +42,4 @@ Feature: Stock reservations have one lifecycle owned by team-domain
   @destructive
   Scenario: The e2e stack runs the sweeper on the configured short cadence
     Given the stack runs with the e2e reservation overlay
-    Then team-domain and team-order each log the overlay values as their effective reservation TTL and sweep interval
+    Then team-domain and order each log the overlay values as their effective reservation TTL and sweep interval

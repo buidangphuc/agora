@@ -7,7 +7,7 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 
 ### Requirement: Admin moderates a listing
 
-`ListingService.ModerateListing` SHALL require the `admin` scope, validate the request (`INVALID_ARGUMENT`), load the listing (`NOT_FOUND`), check the transition, write one team-audit event `listing.moderate` before changing anything, then update the status and `moderation` fields and enqueue `ListingChanged(UPDATED)` in one transaction that applies only if the listing's status and `updated_at` are unchanged since the load; otherwise it SHALL return `FAILED_PRECONDITION` and change nothing. The `ListingChanged` payload SHALL carry `moderation.reason_code` and `decided_at` but never the note or the screen flags. `APPROVE` SHALL be allowed only from `PENDING_REVIEW` (to `PUBLISHED`). `REJECT` and `BAN` SHALL be allowed from `PENDING_REVIEW` or `PUBLISHED` and SHALL require a `reason_code` from `prohibited_item | counterfeit | misleading | inappropriate | duplicate | seller_enforcement | other`. Every other source status (`DRAFT`, `REJECTED`, `BANNED`, `HELD`) SHALL return `FAILED_PRECONDITION`. A `note` longer than 500 characters SHALL return `INVALID_ARGUMENT`. The audit event SHALL carry `actor_id` = the admin's verified principal id, `target_type` `listing`, `target_id` the listing id and metadata `seller_id`, `decision`, `reason_code`, `note`, `from_status`, `to_status`. An audit failure or timeout SHALL return `UNAVAILABLE` and change nothing. `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so there is no unset-upstream mode.
+`ListingService.ModerateListing` SHALL require the `admin` scope, validate the request (`INVALID_ARGUMENT`), load the listing (`NOT_FOUND`), check the transition, write one `audit` event `listing.moderate` before changing anything, then update the status and `moderation` fields and enqueue `ListingChanged(UPDATED)` in one transaction that applies only if the listing's status and `updated_at` are unchanged since the load; otherwise it SHALL return `FAILED_PRECONDITION` and change nothing. The `ListingChanged` payload SHALL carry `moderation.reason_code` and `decided_at` but never the note or the screen flags. `APPROVE` SHALL be allowed only from `PENDING_REVIEW` (to `PUBLISHED`). `REJECT` and `BAN` SHALL be allowed from `PENDING_REVIEW` or `PUBLISHED` and SHALL require a `reason_code` from `prohibited_item | counterfeit | misleading | inappropriate | duplicate | seller_enforcement | other`. Every other source status (`DRAFT`, `REJECTED`, `BANNED`, `HELD`) SHALL return `FAILED_PRECONDITION`. A `note` longer than 500 characters SHALL return `INVALID_ARGUMENT`. The audit event SHALL carry `actor_id` = the admin's verified principal id, `target_type` `listing`, `target_id` the listing id and metadata `seller_id`, `decision`, `reason_code`, `note`, `from_status`, `to_status`. An audit failure or timeout SHALL return `UNAVAILABLE` and change nothing. `UPSTREAM_AUDIT_ADDR` is required in every `ENV`, so there is no unset-upstream mode.
 
 #### Scenario: Moderation: Approve publishes a pending listing
 - **WHEN** an admin calls ModerateListing with `APPROVE` on a `pending_review` listing
@@ -35,7 +35,7 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 - **VERIFIED BY**: team-domain `internal/listing` `TestModerateAuditPrecedesChange`
 
 #### Scenario: Moderation: Audit down refuses the decision
-- **WHEN** team-audit returns an error, and in a second case a deadline-exceeded, while an admin calls ModerateListing
+- **WHEN** `audit` returns an error, and in a second case a deadline-exceeded, while an admin calls ModerateListing
 - **THEN** each case returns `Unavailable`, the stored status is unchanged and no outbox row is written
 - **VERIFIED BY**: team-domain `internal/rpc` `TestModerateListingAuditDownUnavailableNoChange`
 
@@ -121,12 +121,12 @@ Admins read the listing moderation queue and moderate listings through admin-onl
 
 #### Scenario: Moderation: Decision flows end to end with audit
 - **WHEN** an admin rejects a seller's `pending_review` listing with reason `counterfeit` and note `Fake logo` through the gateway
-- **THEN** team-audit holds exactly 1 event with `action` `listing.moderate`, the admin id as `actor_id`, the listing id as `target_id` and metadata `decision` `reject`, and the seller's ListMyListings shows status `rejected` with reason `counterfeit`
+- **THEN** `audit` holds exactly 1 event with `action` `listing.moderate`, the admin id as `actor_id`, the listing id as `target_id` and metadata `decision` `reject`, and the seller's ListMyListings shows status `rejected` with reason `counterfeit`
 - **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Admin rejects a flagged listing"
 
 #### Scenario: Moderation: Moderation is refused while audit is down end to end
-- **WHEN** team-audit is stopped and an admin calls ModerateListing through the gateway
-- **THEN** the call returns `unavailable`, and after team-audit restarts the listing is still `pending_review` and team-audit holds 0 `listing.moderate` events for it
+- **WHEN** `audit` is stopped and an admin calls ModerateListing through the gateway
+- **THEN** the call returns `unavailable`, and after `audit` restarts the listing is still `pending_review` and `audit` holds 0 `listing.moderate` events for it
 - **VERIFIED BY**: platform-e2e `tests/e2e/features/seller/listing_moderation.feature` "Moderation is refused while audit is down" (tagged `@destructive`)
 
 #### Scenario: Moderation: Rejected listing leaves search end to end

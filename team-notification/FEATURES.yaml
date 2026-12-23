@@ -111,7 +111,7 @@ features:
     summary: When a seller replies in a chat thread, the buyer gets one CHAT notification linking to the thread; the sender is never notified of their own message.
     entry_route: /notifications
     related_routes: ["/chat/{thread_id}"]
-    services: [team-notification, team-chat, team-order]
+    services: [team-notification, team-chat, order]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -131,7 +131,7 @@ features:
     priority: P1
     summary: A buyer who disabled CHAT notifications gets none when the seller replies.
     entry_route: /notifications
-    services: [team-notification, team-chat, team-order]
+    services: [team-notification, team-chat, order]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -156,7 +156,7 @@ features:
     summary: When the seller creates a shipment, the buyer gets one ORDER notification naming the carrier and tracking code and linking to the order.
     entry_route: /notifications
     related_routes: ["/account/orders/{order_id}"]
-    services: [team-notification, team-order]
+    services: [team-notification, order]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -316,9 +316,9 @@ features:
     title: The OrderShipped event is written with the shipment
     persona: buyer
     priority: P1
-    summary: A CreateShipment the service rejects stores no shipment and notifies no one (the mid-transaction rollback is covered by team-order's Postgres test).
+    summary: A CreateShipment the service rejects stores no shipment and notifies no one (the mid-transaction rollback is covered by order's Postgres test).
     entry_route: /notifications
-    services: [team-order, team-notification]
+    services: [order, team-notification]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -332,7 +332,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
+        - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-analytics-ignores-shipped
@@ -341,7 +341,7 @@ features:
     priority: P1
     summary: team-analytics' order-facts consumer skips OrderShipped on order.events and its committed offset advances past it.
     entry_route: /notifications
-    services: [team-order, team-analytics]
+    services: [order, team-analytics]
     preconditions:
       login: buyer
       seed_tag: needsOrder
@@ -365,7 +365,7 @@ features:
     priority: P1
     summary: "Order work: A COD order reaches the seller feed end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [team-order, team-notification]
+    services: [order, team-notification]
     preconditions:
       login: seller
     api:
@@ -385,7 +385,7 @@ features:
     priority: P1
     summary: "Order work: A paid online order reaches the seller feed once end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [team-order, team-notification]
+    services: [order, team-notification]
     preconditions:
       login: seller
     api:
@@ -402,7 +402,7 @@ features:
     priority: P1
     summary: "Order work: An unpaid order reminds and then expires its buyer end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [team-order, team-notification]
+    services: [order, team-notification]
     preconditions:
       login: buyer
     api:
@@ -419,7 +419,7 @@ features:
     priority: P1
     summary: "Order work: A return request reaches the seller feed end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [team-order, team-notification]
+    services: [order, team-notification]
     preconditions:
       login: seller
     api:
@@ -439,7 +439,7 @@ features:
     priority: P1
     summary: "Order work: A completed order reaches the buyer feed end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [team-order, team-notification]
+    services: [order, team-notification]
     preconditions:
       login: buyer
     api:
@@ -456,7 +456,7 @@ features:
     priority: P1
     summary: "Order work: Selling stock down notifies the seller once end to end (notification-order-work, initiative q10-order-lifecycle)."
     entry_route: /notifications
-    services: [team-order, team-notification]
+    services: [order, team-notification]
     preconditions:
       login: seller
     api:

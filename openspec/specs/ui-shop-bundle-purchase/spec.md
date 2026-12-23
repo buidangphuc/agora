@@ -87,7 +87,7 @@ cart SHALL show "Combo đã bị huỷ, các sản phẩm tính giá thường".
 - **WHEN** a buyer removes one line of a bundle or changes its quantity
 - **THEN** the cart shows "Combo đã bị huỷ, các sản phẩm tính giá thường" and no "Combo" label remains for the remaining lines
 
-- **VERIFIED BY**: `team-frontend/src/features/cart/CartQuantityControl.test.tsx` `C10 removing a bundled line passes its bundle id and shows the cancellation notice`, `team-order/internal/order/bundle_test.go` `TestBundleRemoveLineDropsTagFromOthers`
+- **VERIFIED BY**: `team-frontend/src/features/cart/CartQuantityControl.test.tsx` `C10 removing a bundled line passes its bundle id and shows the cancellation notice`, `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleRemoveLineDropsTagFromOthers`
 
 #### Scenario: C11 A combo line with a missing discount does not break the cart
 

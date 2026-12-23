@@ -111,7 +111,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice"
+      - "When `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `order` twice"
       - "Then `repo_doctor` exits non-zero and names the wrong entry"
     tags: [ops]
     status: not-testable
@@ -151,8 +151,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` lists `team-order` and the directory `team-order` does not exist"
-      - "Then `repo_doctor` exits non-zero and names `team-order` and `units.yaml`"
+      - "When `units.yaml` lists `order` and the directory `order` does not exist"
+      - "Then `repo_doctor` exits non-zero and names `order` and `units.yaml`"
     tags: [ops]
     status: not-testable
     tests:
@@ -170,8 +170,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `team-order/nested`"
-      - "Then `repo_doctor` exits non-zero and names `team-order/nested` and `FEATURES.yaml`"
+      - "When `contexts/ordering/order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `contexts/ordering/order/nested`"
+      - "Then `repo_doctor` exits non-zero and names `contexts/ordering/order/nested` and `FEATURES.yaml`"
     tags: [ops]
     status: not-testable
     tests:
@@ -189,8 +189,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` gives `team-order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use"
-      - "Then `repo_doctor` exits non-zero and names `team-order` and the wrong value"
+      - "When `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use"
+      - "Then `repo_doctor` exits non-zero and names `order` and the wrong value"
     tags: [ops]
     status: not-testable
     tests:
@@ -247,7 +247,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `team-order`"
+      - "When `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `order`"
       - "Then `repo_doctor` exits non-zero and names the caller, the callee and the setting"
     tags: [ops]
     status: not-testable
@@ -285,7 +285,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `team-order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://team-order-svc:50055`"
+      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`"
       - "Then `repo_doctor` exits non-zero in each case and names `team-ai` and the setting"
     tags: [ops]
     status: not-testable
@@ -324,7 +324,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` declares a call from `team-referral` to `team-audit` that neither compose nor `team-referral` code uses"
+      - "When `units.yaml` declares a call from `team-referral` to `audit` that neither compose nor `team-referral` code uses"
       - "Then `repo_doctor` prints a warning naming both units and the setting, and exits zero"
     tags: [ops]
     status: not-testable
@@ -1056,7 +1056,7 @@ features:
       - "Reflection is refused in every strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`. Not producible end to end."
 
   - id: gitops.dgsv1-an-unrecognised-environment-refuses-reflection-only
     title: "An unrecognised environment fails at load"
@@ -1116,7 +1116,7 @@ features:
       - "Strict environments refuse missing brokers and log key secret (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`. Not producible end to end."
 
   - id: gitops.dgsv1-team-promotion-and-team-identity-refuse-an-empty-broker-list-in-a-stri
     title: "team-promotion and team-identity refuse an empty broker list in a strict environment"
@@ -1176,7 +1176,7 @@ features:
       - "ENV and GRPC_PORT have no default (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-gateway/internal/config` `TestLoadRequiresEnv`; `team-audit/internal/config` `TestLoadRequiresGRPCPort`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-gateway/internal/config` `TestLoadRequiresEnv`; `contexts/audit/audit/internal/config` `TestLoadRequiresGRPCPort`. Not producible end to end."
 
   - id: gitops.dgsv1-team-analytics-refuses-missing-ga4-credentials-in-a-strict-environment
     title: "team-analytics refuses missing GA4 credentials in a strict environment"
@@ -1793,7 +1793,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When team-order is rendered with its own `env.KAFKA_BROKERS`"
+      - "When order is rendered with its own `env.KAFKA_BROKERS`"
       - "Then the container and the migrate Job have the value of the service, once"
     tags: [ops, unit]
     status: not-testable

@@ -11,8 +11,8 @@
 | Logs | `kubectl -n marketplace logs deploy/team-engagement --tail=200` |
 
 ## Dependencies
-- upstream `team-audit` (`UPSTREAM_AUDIT_ADDR=team-audit:50066`)
-- upstream `team-order` (`UPSTREAM_ORDER_ADDR=team-order:50055`)
+- upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
+- upstream `order` (`UPSTREAM_ORDER_ADDR=order:50055`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - Postgres (own database, `platform/postgres`; `DATABASE_URL` from Vault)
 - Vault via ExternalSecret (`svc/team-engagement/config` -> Secret `team-engagement-env`); a missing secret shows as `CreateContainerConfigError`

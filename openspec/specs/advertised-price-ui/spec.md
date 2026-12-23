@@ -42,7 +42,7 @@ The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshol
 #### Scenario: Advertised price: displayed shipping figures match the server rule
 - **WHEN** the real `CalculateShippingFee` is called with subtotal 500000, with subtotal 499999 for "Hà Nội" and for "Cần Thơ", and with subtotal 0 for "Hà Nội" (the subtotal the PDP sends)
 - **THEN** it returns free at 500000, a fee of 20000 for "Hà Nội" at 499999 and at 0, and 35000 for "Cần Thơ" at 499999, equal to `FREE_SHIPPING_THRESHOLD` and `SHIPPING_FEE_RANGE` in the PDP copy
-- **VERIFIED BY**: `team-order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`
 
 ### Requirement: Checkout shipping and total come from the server
 
@@ -80,7 +80,7 @@ The checkout page SHALL obtain the shipping fee from `CalculateShippingFee(addre
 
 ### Requirement: A price change at checkout is explained and recoverable
 
-WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED` of domain `team-order`, the system SHALL return a failure flagged `priceChanged` with the fixed Vietnamese message, SHALL revalidate `/cart` and `/checkout`, and SHALL NOT report success or fire the `purchase` event. The checkout page SHALL then show the message and the re-priced lines and total, and the buyer SHALL be able to place the order again at the new price. The message text SHALL NOT decide the outcome.
+WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED` of domain `order`, the system SHALL return a failure flagged `priceChanged` with the fixed Vietnamese message, SHALL revalidate `/cart` and `/checkout`, and SHALL NOT report success or fire the `purchase` event. The checkout page SHALL then show the message and the re-priced lines and total, and the buyer SHALL be able to place the order again at the new price. The message text SHALL NOT decide the outcome.
 
 #### Scenario: Advertised price: action maps the price-changed refusal
 - **WHEN** `createOrder` rejects with a `ConnectError` of code `FailedPrecondition` and `ErrorInfo.reason` `PRICE_CHANGED`, whatever its message says
@@ -105,7 +105,7 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 #### Scenario: Advertised price: a sale that started after add is also explained
 - **WHEN** a buyer's cart holds a line at the regular price and a flash campaign then starts for it, and the buyer places the order
 - **THEN** the same message is shown, no order exists, and the refreshed total uses the sale price
-- **VERIFIED BY**: `team-order/internal/order/flashprice_test.go` `TestCheckoutSaleStartedRefusedAndRepriced`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutSaleStartedRefusedAndRepriced`
 
 #### Scenario: Advertised price: an anonymous visitor is redirected from checkout
 - **WHEN** an anonymous visitor opens `/checkout`
@@ -119,7 +119,7 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 
 ### Requirement: The gateway routes the shipping fee quote
 
-team-gateway SHALL forward `OrderService.CalculateShippingFee` to team-order as a read call with the caller's forwarded principal, the same way it forwards the other order reads, and SHALL return team-order's response unchanged (Clarifications Round 2).
+team-gateway SHALL forward `OrderService.CalculateShippingFee` to `order` as a read call with the caller's forwarded principal, the same way it forwards the other order reads, and SHALL return `order`'s response unchanged (Clarifications Round 2).
 
 #### Scenario: Advertised price: the gateway forwards the shipping fee quote
 - **GIVEN** team-gateway with an order client that answers `CalculateShippingFee(city "Hà Nội", items_subtotal 350000)` with fee 20000, is_free false

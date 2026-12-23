@@ -1,7 +1,7 @@
 @featureflags @buyer
 Feature: Checkout emergency kill-switch (OpenFeature + Flipt)
   As an operator, the boolean flag checkout-enabled gates the checkout path.
-  OFF hides the UI entry and makes team-order reject CreateOrder; ON restores
+  OFF hides the UI entry and makes order reject CreateOrder; ON restores
   checkout — flipped in Flipt within seconds, no redeploy. Default is ON so a
   Flipt outage never disables checkout.
 
@@ -18,4 +18,4 @@ Feature: Checkout emergency kill-switch (OpenFeature + Flipt)
     And checkout is restored by turning "checkout-enabled" back ON in Flipt
     When the buyer opens the cart page
     Then the checkout entry point is shown in the UI
-    And the buyer can place the order through the gateway to team-order
+    And the buyer can place the order through the gateway to order

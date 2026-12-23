@@ -4,7 +4,7 @@ Reuses `flash_hold_support` (read-only there) for the campaign seed, the stock m
 promotion_db psql access; this module adds what a purchase flow needs on top:
 
   * `create_campaign`   a campaign on a listing, seeded as the listing-owning seller (an admin
-                        CreateCampaign is audited first and fails closed without team-audit)
+                        CreateCampaign is audited first and fails closed without audit)
   * `end_campaign`      the sale ends: its ends_at moves into the past in promotion_db. The Flipt
                         kill-switch is shared state across scenarios, so it is not flipped here.
   * `flash_remaining`   GetFlashSaleStock.remaining (cap - sold - live holds)

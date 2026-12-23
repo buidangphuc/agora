@@ -1,6 +1,6 @@
 @engagement @order
 Feature: A buyer escalates a rejected return to a dispute and an admin rules on it
-  CreateDispute accepts a return_id that team-order reports as escalatable, ResolveDispute enforces
+  CreateDispute accepts a return_id that order reports as escalatable, ResolveDispute enforces
   the state machine and a ruling, the audit event is written first, DisputeResolved reaches
   engagement.events once, and the order and admin lists show the disputes. Everything runs through
   the gateway with real users; the return timers come from compose/standing.yaml
@@ -12,13 +12,13 @@ Feature: A buyer escalates a rejected return to a dispute and an admin rules on 
     And the buyer has order "o1" with a "rejected" return "r1"
     When the buyer escalates return "r1" of order "o1" as dispute "d1"
     And the admin moves dispute "d1" to "INVESTIGATING"
-    And team-audit is stopped
+    And audit is stopped
     And the admin moves dispute "d1" to "RESOLVED" with ruling "BUYER_FAVOUR"
     Then the dispute call is refused with code "unavailable"
     And the dispute call message is "service unavailable"
     And dispute "d1" reads status "INVESTIGATING" with ruling "UNSPECIFIED"
     And dispute "d1" has 0 DisputeResolved facts on engagement.events
-    When team-audit is started again
+    When audit is started again
     And the admin moves dispute "d1" to "RESOLVED" with ruling "BUYER_FAVOUR"
     Then the dispute call succeeds
     And dispute "d1" reads status "RESOLVED" with ruling "BUYER_FAVOUR"

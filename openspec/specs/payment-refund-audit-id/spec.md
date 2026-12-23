@@ -61,4 +61,4 @@ When an admin calls `PaymentService.RefundPayment`, the `payment.admin_refund` a
 #### Scenario: Refund audit id: Non-admin cannot read the refund audit row end to end
 - **WHEN** a buyer calls QueryAuditLog for the payment's target
 - **THEN** the call is denied (PermissionDenied) and no metadata is returned
-- **VERIFIED BY**: `team-audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnly`
+- **VERIFIED BY**: `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnly`

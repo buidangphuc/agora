@@ -3,7 +3,7 @@
 Black box through the gateway: beacons via `POST /api/track` (roe_support), orders and payments via
 the Connect RPCs (oic_order_support), the report via `GetRecommendationPerformance` as the seeded
 admin. Every scenario has its own placement id and model version, so its rows are its own. Purchases
-are real paid orders; the warehouse sees them after team-order's OrderPaidEvent is consumed, so the
+are real paid orders; the warehouse sees them after the order service's OrderPaidEvent is consumed, so the
 `Then` steps poll (RAH_POLL_TIMEOUT_S, default 90).
 """
 

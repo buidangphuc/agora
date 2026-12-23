@@ -133,10 +133,10 @@ func TestGetPayment_ReadersAndWireRefunds(t *testing.T) {
 type failingOrderClient struct{}
 
 func (failingOrderClient) GetOrder(context.Context, *orderv1.GetOrderRequest, ...grpc.CallOption) (*orderv1.GetOrderResponse, error) {
-	return nil, status.Error(codes.Unavailable, "team-order down")
+	return nil, status.Error(codes.Unavailable, "order down")
 }
 
-// A team-order lookup failure never lets a non-buyer through.
+// An order service lookup failure never lets a non-buyer through.
 func TestGetPayment_SellerLookupFailureIsNotSuccess(t *testing.T) {
 	st := newStores()
 	h := newHandler(t, st.service(t, failingOrderClient{}), permissiveAudit)

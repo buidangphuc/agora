@@ -26,7 +26,7 @@ feature-centric layer next to it.
   [`schemas/features.schema.json`](../schemas/features.schema.json), and feeds the
   auto-generator. (The aggregator/loader is `scripts/features.py`.)
 - A feature is owned by the repo that **owns the capability**, even when the UI
-  lives in `team-frontend` (e.g. `order.purchase-saga` → `team-order`). `services:`
+  lives in `team-frontend` (e.g. `order.purchase-saga` → `order`). `services:`
   lists every repo the journey touches. Purely presentational UI → `team-frontend`.
 
 ## Field reference (summary — schema is authoritative)
@@ -64,13 +64,13 @@ Coverage report = diff between manifested features and `covered_by` pointers →
 
 ## Worked example
 
-[`examples/team-order.FEATURES.yaml`](examples/team-order.FEATURES.yaml) — four
-real team-order features (cart, purchase saga, saga compensation, RMA) grounded in
+[`examples/order.FEATURES.yaml`](examples/order.FEATURES.yaml) — four
+real `order` features (cart, purchase saga, saga compensation, RMA) grounded in
 the actual RPCs, routes and selectors. Validate it with any JSON-Schema tool, e.g.:
 
 ```bash
 pip install check-jsonschema
-check-jsonschema --schemafile schemas/features.schema.json docs/examples/team-order.FEATURES.yaml
+check-jsonschema --schemafile schemas/features.schema.json docs/examples/order.FEATURES.yaml
 ```
 
 ## Authoring gotcha

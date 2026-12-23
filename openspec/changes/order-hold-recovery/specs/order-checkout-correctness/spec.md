@@ -18,54 +18,54 @@ checkout every time.
 - **WHEN** a buyer calls `CreateOrder` twice with the same `Idempotency-Key` for a cart with quantity 2 of a listing with
   stock 10
 - **THEN** both calls return the same order ids, the buyer has exactly one new order, and the listing's stock is 8
-- **VERIFIED BY**: `team-order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_SameKeyReturnsSameOrders`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_SameKeyReturnsSameOrders`
 
 #### Scenario: Concurrent checkouts with one key create one set of orders
 
 - **WHEN** a buyer sends two `CreateOrder` calls with the same `Idempotency-Key` at the same time
 - **THEN** each call either returns the same order ids or fails with `aborted`, at least one returns orders, and exactly
   one order exists with its stock reduced once
-- **VERIFIED BY**: `team-order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet`, `team-order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet`, `contexts/ordering/order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
 
 #### Scenario: A failed checkout frees its idempotency key
 
 - **WHEN** a buyer's checkout with key K fails because an item is out of stock, the seller restocks it, and the buyer
   checks out with key K again
 - **THEN** the second call creates the order
-- **VERIFIED BY**: `team-order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_FailedCheckoutFreesTheKey`, `team-order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_FailedCheckoutFreesTheKey`, `contexts/ordering/order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
 
 #### Scenario: Idempotency keys are scoped to the buyer
 
 - **WHEN** two different buyers each check out with the same `Idempotency-Key` value
 - **THEN** each buyer receives their own new order
-- **VERIFIED BY**: `team-order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_KeysAreScopedToTheBuyer`, `team-order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_KeysAreScopedToTheBuyer`, `contexts/ordering/order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
 
 #### Scenario: Checkout key: A retry runs while a flash release is still owed
 
 - **WHEN** a keyed checkout fails after its flash holds were taken, one flash release fails, and the buyer retries with the same key
 - **THEN** the retry places its order, the failed attempt stays PENDING with the owed hold recorded, and a later sweep releases that hold and none of the new order
-- **VERIFIED BY**: team-order `internal/order` `TestKeyedRetryRunsWhileAFlashReleaseIsStillOwed`
+- **VERIFIED BY**: `order` `internal/order` `TestKeyedRetryRunsWhileAFlashReleaseIsStillOwed`
 
 #### Scenario: Checkout key: A retry runs while a voucher release is still owed
 
 - **WHEN** a keyed checkout fails, its voucher releases fail, and the buyer retries with the same key
 - **THEN** the retry places its orders and the failed attempt keeps its recorded voucher holds
-- **VERIFIED BY**: team-order `internal/order` `TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed`, team-order `internal/order` `TestKeyedRetryRunsAfterAStockReleaseUsedUpItsBudget`
+- **VERIFIED BY**: `order` `internal/order` `TestKeyedRetryRunsWhileAVoucherReleaseIsStillOwed`, `order` `internal/order` `TestKeyedRetryRunsAfterAStockReleaseUsedUpItsBudget`
 
 #### Scenario: Checkout key: Concurrent retries during a sweep place one order
 
 - **WHEN** six retries with the key of a failed attempt that owes a flash release run at the same time as the reservation sweep
 - **THEN** exactly one order exists, and each retry returns it or fails with `aborted`
-- **VERIFIED BY**: team-order `internal/order` `TestConcurrentKeyedRetriesAndSweepPlaceOneOrder`
+- **VERIFIED BY**: `order` `internal/order` `TestConcurrentKeyedRetriesAndSweepPlaceOneOrder`
 
 #### Scenario: Checkout key: An unknown placement outcome keeps the key
 
 - **WHEN** placement fails, the order lookup fails too, and the buyer retries with the same key
 - **THEN** the retry fails with `aborted` and nothing was released
-- **VERIFIED BY**: team-order `internal/order` `TestUnknownPlacementKeepsTheIdempotencyKey`
+- **VERIFIED BY**: `order` `internal/order` `TestUnknownPlacementKeepsTheIdempotencyKey`
 
 #### Scenario: Checkout key: An owed release that could not be recorded keeps the key
 
 - **WHEN** a keyed checkout cannot record its flash holds, their release fails, and the buyer retries with the same key
 - **THEN** the retry fails with `aborted`
-- **VERIFIED BY**: team-order `internal/order` `TestUnrecordedOwedReleaseKeepsTheIdempotencyKey`
+- **VERIFIED BY**: `order` `internal/order` `TestUnrecordedOwedReleaseKeepsTheIdempotencyKey`

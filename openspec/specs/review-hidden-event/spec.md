@@ -40,7 +40,7 @@ When `EngagementService.HideReview` hides a review, team-engagement SHALL, in th
 - **VERIFIED BY**: team-engagement `internal/repository` `TestHideReviewUnknownEnqueuesNothing`
 
 #### Scenario: Review hidden event: audit failure emits nothing
-- **WHEN** an admin calls HideReview while the team-audit write fails or no audit upstream is configured
+- **WHEN** an admin calls HideReview while the `audit` write fails or no audit upstream is configured
 - **THEN** HideReview returns `Unavailable`, the review stays visible and the outbox gains 0 rows
 - **VERIFIED BY**: team-engagement `internal/service` `TestHideReviewAuditFailureNoFact`
 

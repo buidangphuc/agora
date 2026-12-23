@@ -106,7 +106,7 @@ an admin. This is one refund with the refund id `cancel:<order_id>`, after which
 credited payment with a positive remainder, it SHALL write exactly one `REFUND_DEDUCTION` of minus that remainder for
 the seller, referencing the cancel refund.
 
-The refund SHALL be driven by a cancellation fact that `team-order` records in the same transaction as the cancel, so
+The refund SHALL be driven by a cancellation fact that `order` records in the same transaction as the cancel, so
 it is applied even if `team-payment` is unavailable at cancel time. The cancel and the payment's credit SHALL give the
 same result in either arrival order. A redelivered cancellation SHALL refund and deduct nothing more. A payment that
 is already `REFUNDED` before the cancel SHALL be left as it is, with no further refund or deduction. An order

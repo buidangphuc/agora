@@ -17,11 +17,11 @@ import (
 	"github.com/buidangphuc/team-payment/internal/upstream"
 )
 
-// unavailableOrders is team-order being unreachable.
+// unavailableOrders is the order service being unreachable.
 type unavailableOrders struct{ mockOrderClient }
 
 func (unavailableOrders) GetOrder(context.Context, *orderv1.GetOrderRequest, ...grpc.CallOption) (*orderv1.GetOrderResponse, error) {
-	return nil, status.Error(codes.Unavailable, "team-order down")
+	return nil, status.Error(codes.Unavailable, "order down")
 }
 
 type cancelHandlerFixture struct {
@@ -110,7 +110,7 @@ func TestProcessMockPaymentCancelledNonOwnerDenied(t *testing.T) {
 	f.assertStatus(t, tx.ID, store.PaymentStatusCancelled)
 }
 
-// Scenario: Settle is not attempted when team-order is unreachable
+// Scenario: Settle is not attempted when order is unreachable
 func TestProcessMockPaymentOrderUnavailableNoSettle(t *testing.T) {
 	f := newCancelHandlerFixture(t, &unavailableOrders{})
 	tx := f.seed(t, store.PaymentStatusPending)

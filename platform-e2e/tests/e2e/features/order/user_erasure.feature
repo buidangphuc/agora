@@ -1,5 +1,5 @@
 @order
-Feature: team-order erases a user's contact data on UserErased
+Feature: order erases a user's contact data on UserErased
   A UserErased event on identity.events masks the buyer's recipient fields and return reasons and
   empties the cart, keeping every accounting field. The event is produced to the real topic;
   everything is read back through GetOrder, GetReturnRequest and GetCart.

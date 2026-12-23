@@ -8,10 +8,10 @@ services:
       file: platform-e2e/compose/standing.yaml
       service: team-domain
 
-  team-order:
+  order:
     extends:
       file: platform-e2e/compose/standing.yaml
-      service: team-order
+      service: order
 
   team-payment:
     extends:

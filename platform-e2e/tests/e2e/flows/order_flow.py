@@ -82,7 +82,7 @@ def complete_order_as_seller(
 ) -> None:
     """Drive an order PENDING -> SHIPPED -> COMPLETED as the order's seller.
 
-    team-order only lets the seller (or an admin) call UpdateOrderStatus, and only
+    The order service only lets the seller (or an admin) call UpdateOrderStatus, and only
     along PENDING|PAID -> SHIPPED and SHIPPED -> COMPLETED. ``restore_token`` is put
     back as the active token afterwards (pass the buyer's when later steps act as them).
     """

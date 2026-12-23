@@ -30,7 +30,7 @@ func (s *Service) CreatePayment(
 		return store.PaymentTransaction{}, "", errors.New("order id is required")
 	}
 
-	// 1. Fetch order details from team-order
+	// 1. Fetch order details from the order service
 	orderResp, err := s.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{Id: orderID})
 	if err != nil {
 		return store.PaymentTransaction{}, "", fmt.Errorf("%w: %w", ErrOrderNotFound, err)
@@ -40,7 +40,7 @@ func (s *Service) CreatePayment(
 		return store.PaymentTransaction{}, "", ErrOrderNotFound
 	}
 	// Only the order's buyer may open a payment for it. The transaction's buyer is
-	// the order's buyer as reported by team-order, never the request's claim.
+	// the order's buyer as reported by the order service, never the request's claim.
 	buyerID := order.GetBuyerId()
 	if buyerID == "" || buyerID != callerID {
 		return store.PaymentTransaction{}, "", ErrNotOrderBuyer
@@ -132,7 +132,7 @@ func (s *Service) ProcessMockPayment(
 
 	if outcome.Paid {
 		// Fail closed: re-read the order before settling; a cancelled order is voided,
-		// an unreachable team-order settles nothing.
+		// an unreachable order service settles nothing.
 		resp, err := s.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{Id: tx.OrderID})
 		if err != nil {
 			switch status.Code(err) {
@@ -157,7 +157,7 @@ func (s *Service) ProcessMockPayment(
 
 		// AD4 (SA-H3): settle is event-carried, not a synchronous RPC. Write
 		// payment=PAID and a PaymentSettled outbox row in ONE transaction; the
-		// relayer publishes to "payment.events" and team-order consumes it. The
+		// relayer publishes to "payment.events" and the order service consumes it. The
 		// old fire-and-forget order.UpdateOrderStatus call is intentionally gone.
 		updated, err := s.settlePaid(ctx, tx, providerRef)
 		if errors.Is(err, store.ErrNotSettleable) {
@@ -166,7 +166,7 @@ func (s *Service) ProcessMockPayment(
 		if err != nil {
 			return store.PaymentTransaction{}, false, "", fmt.Errorf("settle payment: %w", err)
 		}
-		// No ledger write here: the seller is credited from team-order's OrderPaidEvent
+		// No ledger write here: the seller is credited from the order service's OrderPaidEvent
 		// (internal/consumer), so a payment that loses to a cancel never credits.
 		return updated, true, "Thanh toán giả lập thành công!", nil
 	}
@@ -247,11 +247,11 @@ func (s *Service) FindTransaction(ctx context.Context, paymentID string) (store.
 	return tx, nil
 }
 
-// OrderSellerID returns the seller of an order as reported by team-order.
+// OrderSellerID returns the seller of an order as reported by the order service.
 func (s *Service) OrderSellerID(ctx context.Context, orderID string) (string, error) {
 	resp, err := s.orderClient.GetOrder(ctx, &orderv1.GetOrderRequest{Id: orderID})
 	if err != nil {
-		// an unreachable team-order is not a missing order: say so (503), never 404
+		// an unreachable order service is not a missing order: say so (503), never 404
 		switch status.Code(err) {
 		case codes.Unavailable, codes.DeadlineExceeded, codes.Canceled:
 			return "", fmt.Errorf("%w: %w", ErrOrderServiceUnavailable, err)

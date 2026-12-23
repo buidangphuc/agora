@@ -35,7 +35,7 @@ def container(service: str) -> str:
     import os
 
     key = service.upper().replace("-", "_")
-    return os.getenv(f"UIF_{key}_CONTAINER", f"agora-{service}-svc")
+    return os.getenv(f"UIF_{key}_CONTAINER", f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1")
 
 
 def assert_agora(name: str) -> None:
@@ -67,7 +67,7 @@ def _probe_with(path: str, body: dict, role: str | None, own_id: str = "") -> Ca
 
 PROBES: dict[str, Callable[[], bool]] = {
     "team-domain": _probe_with("/platform.listing.v1.ListingService/GetListing", {"id": "x"}, None),
-    "team-order": _probe_with("/platform.order.v1.CartService/GetCart", {}, "buyer"),
+    "order": _probe_with("/platform.order.v1.CartService/GetCart", {}, "buyer"),
     "team-ai": _probe_with(
         "/platform.ai.v1.AIService/SummarizeReviews",
         {"listingId": "x", "reviews": [{"rating": 5, "comment": "ok"}]},

@@ -1,11 +1,11 @@
 """Shared e2e helper for the audit trail (slice audit-query-filters, initiative q3-audit-log).
 
 Black box through the gateway as the seeded admin. Events are seeded by direct SQL into
-``audit_db`` (team-audit has no host port and the e2e venv has no gRPC client); that is the
+``audit_db`` (audit has no host port and the e2e venv has no gRPC client); that is the
 only seeding path and it lets a test choose ``created_at``. Events written by a producer
 (the thing under test elsewhere) always arrive through the producer RPC, never ``seed_events``.
 
-Env: AUDIT_CONTAINER (default agora-team-audit-svc), AUDIT_POSTGRES_CONTAINER (default
+Env: AUDIT_CONTAINER (default agora-audit-1), AUDIT_POSTGRES_CONTAINER (default
 agora-postgres-1). Other slices import this module and never edit it.
 """
 
@@ -33,7 +33,7 @@ class AuditUnavailable(AssertionError):
 
 
 def _audit_container() -> str:
-    return os.getenv("AUDIT_CONTAINER", "agora-team-audit-svc")
+    return os.getenv("AUDIT_CONTAINER", "agora-audit-1")
 
 
 def _pg_container() -> str:
@@ -213,11 +213,11 @@ def _wait_until_up(world: World) -> None:
         except AuditUnavailable:
             pass
         time.sleep(1)
-    raise TimeoutError("team-audit did not recover after the stop")
+    raise TimeoutError("audit did not recover after the stop")
 
 
 def stop_audit(world: World) -> None:
-    """docker stop team-audit; a world cleanup starts it again and waits for a 200. Idempotent."""
+    """docker stop audit; a world cleanup starts it again and waits for a 200. Idempotent."""
     state = world.state.extra
     if state.get("audit_stopped"):
         return

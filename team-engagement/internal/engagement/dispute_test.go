@@ -121,7 +121,7 @@ func TestDisputeService(t *testing.T) {
 
 type disputeCallLog struct{ calls []string }
 
-// disputeAuditFake is the true external boundary (team-audit).
+// disputeAuditFake is the true external boundary (the audit service).
 type disputeAuditFake struct {
 	log    *disputeCallLog
 	events []auditx.Event

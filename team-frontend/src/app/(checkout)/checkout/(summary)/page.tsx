@@ -44,7 +44,7 @@ export default async function CheckoutPage(props: {
 
   // Kill-switch: evaluated server-side. When off, render the unavailable notice
   // instead of the wizard (covers direct navigation to /checkout). The
-  // authoritative block still lives in team-order's CreateOrder.
+  // authoritative block still lives in the order service's CreateOrder.
   const checkoutEnabled = await isCheckoutEnabled();
   if (!checkoutEnabled) {
     return (

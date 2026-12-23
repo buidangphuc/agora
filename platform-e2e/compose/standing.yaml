@@ -60,7 +60,7 @@ services:
       RESERVATION_TTL: 20s
       RESERVATION_SWEEP_INTERVAL: 2s
 
-  team-order:
+  order:
     environment:
       RESERVATION_TTL: 20s
       RESERVATION_SWEEP_INTERVAL: 2s

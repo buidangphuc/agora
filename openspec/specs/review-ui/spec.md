@@ -50,7 +50,7 @@ The frontend routes review writing through completed orders, labels verified and
 - **THEN** the action returns the error "Chỉ có thể đánh giá sản phẩm trong đơn hàng đã hoàn thành của chính bạn."
 - **VERIFIED BY**: `actions.test.ts` `maps FailedPrecondition`
 
-#### Scenario: team-order unavailable
+#### Scenario: order unavailable
 - **WHEN** the gateway answers `Unavailable`
 - **THEN** the action returns the error "Chưa xác minh được đơn hàng của bạn. Vui lòng thử lại sau." and the modal keeps the typed comment
 - **VERIFIED BY**: `actions.test.ts` `maps Unavailable`; `team-frontend/src/features/review/ReviewModal.test.tsx` `keeps the modal open and the comment on error`
@@ -136,7 +136,7 @@ The frontend routes review writing through completed orders, labels verified and
 - **VERIFIED BY**: `actions.test.ts` `surfaces PermissionDenied`
 
 #### Scenario: Other hide errors are shown and the review stays
-- **WHEN** the gateway answers `NotFound`, `Unavailable` (team-audit down, fail closed) or `Unauthenticated`
+- **WHEN** the gateway answers `NotFound`, `Unavailable` (`audit` down, fail closed) or `Unauthenticated`
 - **THEN** the dialog stays open with an inline error: "Đánh giá không còn tồn tại." for `NotFound`, "Chưa ẩn được đánh giá. Vui lòng thử lại sau." for `Unavailable`, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." for `Unauthenticated`; any other error shows "Ẩn đánh giá thất bại."; the review remains listed
 - **VERIFIED BY**: `actions.test.ts` `maps NotFound, Unavailable, Unauthenticated`; `ReviewHideButton.test.tsx` `keeps the dialog open on error`
 

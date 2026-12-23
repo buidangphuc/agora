@@ -1,6 +1,6 @@
-"""Order domain-fact flow (ADR-0013): assert team-order's `order.events` output.
+"""Order domain-fact flow (ADR-0013): assert the order service's `order.events` output.
 
-team-order writes an outbox row in the same transaction as the PAID transition and
+The order service writes an outbox row in the same transaction as the PAID transition and
 its relayer produces a binary-protobuf `platform.events.v1.EventEnvelope` carrying a
 `platform.order.v1.OrderPaidEvent`, keyed by order_id. This module drains the topic
 and decodes the envelope without vendoring generated stubs (same approach as

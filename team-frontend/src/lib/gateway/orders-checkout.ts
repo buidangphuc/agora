@@ -72,7 +72,7 @@ export async function createOrder(
       ? { confirmedAddress: opts.confirmedAddress }
       : {}),
   };
-  // One key per checkout attempt: the gateway forwards it to team-order, which
+  // One key per checkout attempt: the gateway forwards it to the order service, which
   // replays the same orders for a repeated key instead of placing a second set.
   const res = idempotencyKey
     ? await gateway().order.createOrder(req, {

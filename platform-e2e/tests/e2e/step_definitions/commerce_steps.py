@@ -90,7 +90,7 @@ def _voucher_used(token: str, code: str) -> int:
 
 
 def _wait_paid(token: str, order_id: str) -> dict:
-    """The order turns PAID when team-order consumes PaymentSettled from Kafka; poll."""
+    """The order turns PAID when the order service consumes PaymentSettled from Kafka; poll."""
     orders = OrderService(token=token)
     order: dict = {}
     deadline = time.monotonic() + _SETTLE_TIMEOUT_S

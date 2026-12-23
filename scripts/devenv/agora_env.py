@@ -449,6 +449,8 @@ def gen_stubs(src, name):
             run(["npm", "ci", "--no-audit", "--no-fund"], cwd=src)
         run(["buf", "generate"], cwd=Path(src) / unit_map().path("web-contract"), env={**os.environ, "PATH": f"{modules}/.bin:{os.environ['PATH']}"})
         return
+    if unit and unit.kind == "go" and not (d / "go.mod").exists():
+        d = Path(src) / unit_map(src).path("go-sdk")
     gen = d / "buf.gen.yaml"
     if not gen.exists():
         return

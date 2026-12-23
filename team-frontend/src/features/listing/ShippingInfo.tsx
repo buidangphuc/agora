@@ -37,7 +37,7 @@ export function ShippingInfoFallback() {
 
 /**
  * PDP shipping row. Signed in with a default address: that city's fee from
- * team-order. Anonymous, no default address or a failed quote: the range.
+ * order. Anonymous, no default address or a failed quote: the range.
  */
 export async function ShippingInfo({ signedIn }: { signedIn: boolean }) {
   let city: string | null = null;

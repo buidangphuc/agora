@@ -36,10 +36,9 @@ SERVICES = {
         "depends_on": {"team-identity-migrate": {}},
         "environment": {"KAFKA_BROKERS": "redpanda:9092", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel-collector:4317"},
     },
-    "team-order": {
-        "image": "team-order:local",
-        "build": {"context": "/r/team-order"},
-        "container_name": "team-order-svc",
+    "order": {
+        "image": "agora-order:local",
+        "build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/ordering/order"}},
         "environment": {"UPSTREAM_IDENTITY_ADDR": "team-identity-svc:50053"},
     },
     "team-referral": {"image": "team-referral:local", "build": {"context": "/r/team-referral"}, "container_name": "team-referral-svc"},
@@ -50,7 +49,7 @@ SERVICES = {
         "ports": [{"published": "8080", "target": 8080}],
         "environment": {
             "JWKS_URL": "http://team-identity-svc:50063/.well-known/jwks.json",
-            "UPSTREAM_ORDER_ADDR": "team-order-svc:50055",
+            "UPSTREAM_ORDER_ADDR": "order:50055",
             "UPSTREAM_REFERRAL_ADDR": "team-referral-svc:50062",
             "TRUSTED_PROXIES": "team-frontend-svc",
             "CORS_ORIGINS": "http://localhost:3000",
@@ -82,7 +81,7 @@ def test_closure_adds_the_init_job_of_every_service_it_starts():
 
 
 def test_closure_follows_owner_upstreams_and_optional_hosts_on_request():
-    assert "team-identity" in ae.closure(SERVICES, {"team-order"})
+    assert "team-identity" in ae.closure(SERVICES, {"order"})
     assert "otel-collector" in ae.closure(SERVICES, {"team-identity"}, with_optional=True)
 
 
@@ -99,7 +98,7 @@ def test_override_renames_containers_keeps_aliases_and_retags_owners():
     assert ov["team-identity"]["networks"]["default"]["aliases"] == ["team-identity-svc"]
     assert ov["team-identity"]["image"] == "team-identity:q7"
     assert ov["team-identity-migrate"]["image"] == "team-identity:q7"
-    assert "image" not in ov["team-order"]
+    assert not {"image", "container_name", "networks"} & set(ov.get("order", {}))
 
 
 def test_override_remaps_ports_redpanda_and_localhost_env():
@@ -122,8 +121,8 @@ def test_rewrite_local_only_touches_published_ports():
 
 def test_owners_from_slices_skips_contract_owner(tmp_path):
     p = tmp_path / "slices.yaml"
-    p.write_text("slices:\n  - {id: a, owner: platform-core}\n  - {id: b, owner: team-order}\n  - {id: c, owner: team-order}\n")
-    assert ae.owners_from_slices(p) == ["team-order"]
+    p.write_text("slices:\n  - {id: a, owner: platform-core}\n  - {id: b, owner: order}\n  - {id: c, owner: order}\n")
+    assert ae.owners_from_slices(p) == ["order"]
 
 
 def test_k8s_value_maps_container_names_redis_and_public_urls():
@@ -345,12 +344,12 @@ def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
 
 
 def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
-    (tmp_path / "team-order").mkdir()
-    (tmp_path / "team-order" / "buf.gen.yaml").write_text("version: v2\n")
+    (tmp_path / "contexts/ordering/order").mkdir(parents=True)
+    (tmp_path / "contexts/ordering/order" / "buf.gen.yaml").write_text("version: v2\n")
     (tmp_path / "team-referral").mkdir()
     contract = str(tmp_path / "platform-core" / "packages" / "proto")
     services = {
-        "team-order": {"image": "team-order:local", "build": {"context": str(tmp_path / "team-order")}},
+        "order": {"image": "agora-order:local", "build": {"context": str(tmp_path / "contexts/ordering/order")}},
         "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}},
         "team-ai": {
             "image": "team-ai:local",
@@ -362,7 +361,7 @@ def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
         },
     }
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
-    assert got == {"team-order", "team-referral", "team-ai"}
+    assert got == {"order", "team-referral", "team-ai"}
 
 
 def _frontends(src):
@@ -426,11 +425,11 @@ def test_preview_frontend_builds_from_the_repository_root(monkeypatch, tmp_path)
 
 def test_one_per_image_prefers_the_service_named_like_its_dir():
     services = {
-        "team-order": {"image": "team-order:local", "build": {"context": "/r/team-order"}},
-        "team-order-consumer": {"image": "team-order:local", "build": {"context": "/r/team-order"}},
+        "order": {"image": "agora-order:local", "build": {"context": "/r/contexts/ordering/order"}},
+        "order-consumer": {"image": "agora-order:local", "build": {"context": "/r/contexts/ordering/order"}},
         "team-referral": SERVICES["team-referral"],
     }
-    assert ae.one_per_image(services, {"team-order-consumer", "team-order", "team-referral"}, "/r") == ["team-order", "team-referral"]
+    assert ae.one_per_image(services, {"order-consumer", "order", "team-referral"}, "/r") == ["order", "team-referral"]
 
 
 def _plan_args(**kw):
@@ -449,8 +448,8 @@ def test_plan_builds_branch_changes_without_slices(monkeypatch):
 def test_plan_adds_explicit_services_to_branch_changes(monkeypatch):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-referral/main.go"])
-    _, _, owners, _ = ae.cmd_plan(_plan_args(services=["team-order"]))
-    assert owners == ["team-order", "team-referral"]
+    _, _, owners, _ = ae.cmd_plan(_plan_args(services=["order"]))
+    assert owners == ["order", "team-referral"]
 
 
 def test_plan_without_changes_or_names_exits(monkeypatch):
@@ -483,7 +482,7 @@ def test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy(monke
     assert wrong == []
     assert env["team-ai"]["CHAT_BACKEND"] == "mock"
     assert env["team-ai"]["RAG_ENABLED"] == "false"
-    assert env["team-order"]["PAYMENT_DEADLINE"] == "45s"
+    assert env["order"]["PAYMENT_DEADLINE"] == "45s"
     assert env["team-payment"]["PAYOUT_HOLD_WINDOW"] == "20s"
 
 
@@ -659,7 +658,7 @@ def test_feature_env_exports_env_minio_redis_and_containers(monkeypatch, tmp_pat
     assert e["FLIPT_CONTAINER"] == "q7-flipt-1"
     assert e["VERIFICATION_CONTAINER"] == "q7-team-verification-svc"
     assert e["SELLER_CONTAINER"] == "q7-team-frontend-seller-svc"
-    assert e["ORDER_CONTAINER"] == "q7-team-order-svc"
+    assert e["ORDER_CONTAINER"] == "q7-order-1"
 
 
 def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_path):
@@ -763,7 +762,7 @@ def test_slice_extras_add_recsys_for_a_recsys_slice_id(tmp_path):
 
 def test_slice_extras_add_nothing_for_unrelated_slices(tmp_path):
     doc = "- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/checkout.feature`\n"
-    p = _slices(tmp_path, [{"id": "c", "owner": "team-order"}], {"c": doc})
+    p = _slices(tmp_path, [{"id": "c", "owner": "order"}], {"c": doc})
     assert ae.slice_extras(p, tmp_path) == set()
 
 
@@ -781,9 +780,9 @@ def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypa
     doc = "`platform-e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
     p = _slices(tmp_path, [{"id": "b", "owner": "team-referral"}], {"b": doc})
     (tmp_path / "team-referral").mkdir()
-    _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["team-order"]))
+    _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["order"]))
     assert "platform-recsys" not in owners
-    assert {"platform-recsys", "mlflow", "minio", "minio-init", "team-order"} <= set(run_set)
+    assert {"platform-recsys", "mlflow", "minio", "minio-init", "order"} <= set(run_set)
 
 
 def test_compose_up_retries_once_after_a_failed_first_up(monkeypatch):
@@ -809,15 +808,15 @@ def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
 
 
 @pytest.mark.parametrize("path", [
-    "platform-core/packages/go-sdk/pkg/outbox/relayer.go",
+    "packages/go/pkg/outbox/relayer.go",
     "platform-core/packages/proto/platform/order/v1/order.proto",
     "go.mod",
     "go.sum",
     "infra/docker/go.Dockerfile",
 ])
 def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path, path):
-    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path / n)}} for n in ("team-order", "team-gateway", "platform-forecast")}
-    assert ae.changed_builders(services, tmp_path, [path]) == {"team-order", "team-gateway"}
+    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path / ("contexts/ordering/order" if n == "order" else n))}} for n in ("order", "team-gateway", "platform-forecast")}
+    assert ae.changed_builders(services, tmp_path, [path]) == {"order", "team-gateway"}
 
 
 def test_changed_builders_rebuilds_the_images_that_copy_the_shared_python_package(tmp_path):
@@ -827,19 +826,19 @@ def test_changed_builders_rebuilds_the_images_that_copy_the_shared_python_packag
 
 
 def test_a_shared_dockerfile_builds_the_unit_named_by_its_argument():
-    svc = {"build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "team-order"}}}
-    assert ae.build_dir("/r", svc) == "team-order"
+    svc = {"build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/ordering/order"}}}
+    assert ae.build_dir("/r", svc) == "contexts/ordering/order"
 
 
 def _renamed(monkeypatch):
     data = yaml.safe_load((Path(__file__).parent / "fixtures/units.yaml").read_text(encoding="utf-8"))
-    entry = {k: v for k, v in data["units"].pop("team-order").items() if k not in ("target_path", "target_id")}
-    data["units"]["order"] = {**entry, "path": "contexts/ordering/order", "name": "order"}
+    entry = {k: v for k, v in data["units"].pop("team-payment").items() if k not in ("target_path", "target_id")}
+    data["units"]["payment"] = {**entry, "path": "contexts/payment/payment", "name": "payment"}
     moved = ae.units.UnitMap(data, Path("/r"))
     monkeypatch.setattr(ae, "unit_map", lambda src=None: moved)
-    services = {k: v for k, v in SERVICES.items() if k != "team-order"}
-    services["order"] = {"image": "agora-order:local", "build": {"context": "/r/contexts/ordering/order"}}
-    services["order-migrate"] = {"image": "agora-order:local"}
+    services = {**SERVICES}
+    services["payment"] = {"image": "agora-payment:local", "build": {"context": "/r/contexts/payment/payment"}}
+    services["payment-migrate"] = {"image": "agora-payment:local"}
     return services
 
 
@@ -847,14 +846,14 @@ def test_a_moved_and_renamed_unit_is_still_found(monkeypatch, tmp_path):
     services = _renamed(monkeypatch)
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)
-    assert ae.changed_builders(services, "/r", ["contexts/ordering/order/main.go"]) == {"order"}
-    assert ae.resolve_builders(services, ["order"], "/r") == ["order"]
-    assert ae.one_per_image(services, {"order"}, "/r") == ["order"]
-    e = ae.e2e_exports({"env": "q7", "project": "q7", "src": str(tmp_path), "ports": {}, "owners": ["order"]})
-    assert e["ORDER_CONTAINER"] == "q7-order-1"
-    assert e["PLP_ORDER_IMAGE"] == "agora-order:q7"
-    monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "agora-order:q7\nteam-identity:q7\npostgres:q7\n")
-    assert ae.env_images("q7") == ["agora-order:q7", "team-identity:q7"]
+    assert ae.changed_builders(services, "/r", ["contexts/payment/payment/main.go"]) == {"payment"}
+    assert ae.resolve_builders(services, ["payment"], "/r") == ["payment"]
+    assert ae.one_per_image(services, {"payment"}, "/r") == ["payment"]
+    e = ae.e2e_exports({"env": "q7", "project": "q7", "src": str(tmp_path), "ports": {}, "owners": ["payment"]})
+    assert e["PAYMENT_CONTAINER"] == "q7-payment-1"
+    assert e["PLP_PAYMENT_IMAGE"] == "agora-payment:q7"
+    monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "agora-payment:q7\nteam-identity:q7\npostgres:q7\n")
+    assert ae.env_images("q7") == ["agora-payment:q7", "team-identity:q7"]
 
 
 def test_every_name_the_tool_asks_for_is_a_unit_of_the_real_map():

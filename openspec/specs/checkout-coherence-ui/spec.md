@@ -30,7 +30,7 @@ The checkout page SHALL obtain every figure from `OrderService.PreviewCheckout` 
 - **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `a failed preview raises and shows no total`
 
 #### Scenario: Checkout coherence: an empty preview selection returns to the cart
-- **WHEN** `PreviewCheckout` fails with `ErrorInfo.reason` `CART_EMPTY` of domain `team-order`, whatever the message says
+- **WHEN** `PreviewCheckout` fails with `ErrorInfo.reason` `CART_EMPTY` of domain `order`, whatever the message says
 - **THEN** the page redirects to `/cart`
 - **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `cart is empty redirects to the cart`
 
@@ -61,7 +61,7 @@ The checkout payment step SHALL offer one shop-voucher field per group and one p
 #### Scenario: Checkout coherence: another shop's voucher is refused for a group
 - **WHEN** a buyer who is not the owner of shop A's voucher scope applies shop A's voucher code to shop B's group at checkout (forbidden scope)
 - **THEN** group B shows the server's refusal reason, its discount stays "-", and the summary total equals the sum of the group totals without that voucher
-- **VERIFIED BY**: `team-order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`
 
 #### Scenario: Checkout coherence: two shop vouchers and a platform voucher place discounted orders
 - **WHEN** a buyer with items of two shops applies shop A's voucher, shop B's voucher and one platform voucher and places the order
@@ -100,11 +100,11 @@ The PDP SHALL show "Nhận hàng dự kiến dd/mm" for a signed-in buyer with a
 #### Scenario: Checkout coherence: the delivery date matches the mock rule end to end
 - **WHEN** a buyer with a default address in "Hà Nội" opens a PDP and checkout, and another buyer with city "Cần Thơ" does the same
 - **THEN** the Hà Nội pages show today + 2 days and the Cần Thơ pages today + 4 days as dd/mm in Asia/Ho_Chi_Minh, and an anonymous PDP shows no date
-- **VERIFIED BY**: `team-order/internal/order/order_test.go` `TestShippingETAOtherCityFourDays`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/order_test.go` `TestShippingETAOtherCityFourDays`
 
 ### Requirement: An order is placed only at the address the buyer saw
 
-The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrderForm` SHALL send it as `confirmed_address` together with `address_id`. `checkoutAction` SHALL choose by `ErrorInfo.reason` of domain `team-order`, never by the message text: it SHALL map `ADDRESS_CHANGED` to `addressChanged: true` with a fixed message, `ADDRESS_NOT_FOUND` to a fixed message with a link to the address step, and UNAVAILABLE to a fixed retry message; `PlaceOrderForm` SHALL on `addressChanged` release the lock and call `router.refresh()`. Every other known reason SHALL have its own fixed Vietnamese text, and an unknown or missing reason SHALL show the generic message. Address fields SHALL NOT appear in the URL, analytics events or logs.
+The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrderForm` SHALL send it as `confirmed_address` together with `address_id`. `checkoutAction` SHALL choose by `ErrorInfo.reason` of domain `order`, never by the message text: it SHALL map `ADDRESS_CHANGED` to `addressChanged: true` with a fixed message, `ADDRESS_NOT_FOUND` to a fixed message with a link to the address step, and UNAVAILABLE to a fixed retry message; `PlaceOrderForm` SHALL on `addressChanged` release the lock and call `router.refresh()`. Every other known reason SHALL have its own fixed Vietnamese text, and an unknown or missing reason SHALL show the generic message. Address fields SHALL NOT appear in the URL, analytics events or logs.
 
 #### Scenario: Checkout coherence: the confirmed address is sent with the order
 - **WHEN** the buyer presses "Đặt hàng" with the preview address shown at confirm
@@ -112,12 +112,12 @@ The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrde
 - **VERIFIED BY**: `team-frontend/src/features/order/PlaceOrderForm.test.tsx` `sends the confirmed address`
 
 #### Scenario: Checkout coherence: an edited address is refused and refreshed
-- **WHEN** `CreateOrder` fails with `ErrorInfo.reason` `ADDRESS_CHANGED` of domain `team-order`
+- **WHEN** `CreateOrder` fails with `ErrorInfo.reason` `ADDRESS_CHANGED` of domain `order`
 - **THEN** the action returns `addressChanged: true` with the fixed message, no `purchase` event is tracked, the form is unlocked and `router.refresh()` is called once
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `maps address changed`
 
 #### Scenario: Checkout coherence: a missing address is explained
-- **WHEN** `CreateOrder` fails with `ErrorInfo.reason` `ADDRESS_NOT_FOUND` of domain `team-order` (including a buyer who has addresses but no default and sent an empty `address_id`; the server never falls back to the first address)
+- **WHEN** `CreateOrder` fails with `ErrorInfo.reason` `ADDRESS_NOT_FOUND` of domain `order` (including a buyer who has addresses but no default and sent an empty `address_id`; the server never falls back to the first address)
 - **THEN** the action returns the fixed message and the form offers a link to the address step; no other reason is mapped to it
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `maps address not found and leaves other preconditions generic`
 

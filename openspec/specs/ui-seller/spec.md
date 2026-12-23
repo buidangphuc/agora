@@ -256,7 +256,7 @@ shown only while the order is shippable. An unknown order or one not belonging t
 
 - **WHEN** `updateOrderStatusAction` returns `{ ok: false, error }`
 - **THEN** an error toast and an `Alert` with the error are shown and the order status is unchanged
-- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ShipOrderButton.test.tsx` `a failure keeps the Modal open with an Alert and toast`, `team-order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
+- **VERIFIED BY**: `team-frontend-seller/src/features/seller/ShipOrderButton.test.tsx` `a failure keeps the Modal open with an Alert and toast`, `contexts/ordering/order/internal/order/transitions_test.go` `TestUpdateOrderStatus_EveryPairForTheSeller`
 
 #### Scenario: Unknown order is a not-found state
 

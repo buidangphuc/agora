@@ -12,7 +12,7 @@ Every `buf.gen*.yaml` of a consumer SHALL name that directory as its only input 
 `scripts/repo_doctor.py` SHALL exit non-zero when a unit holds another `.proto` file or when an input points elsewhere.
 
 #### Scenario: A second proto file is rejected
-- **WHEN** `repo_doctor` runs on a workspace where `team-order/proto/platform/order/v1/order.proto` exists
+- **WHEN** `repo_doctor` runs on a workspace where `contexts/ordering/order/proto/platform/order/v1/order.proto` exists
 - **THEN** it exits non-zero and names that file and `platform-core/packages/proto`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_proto_file_outside_the_source_fails_the_doctor`
 

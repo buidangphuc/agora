@@ -133,17 +133,17 @@ def test_contract_provides_counts(tree):
 
 
 def test_ownership_wrong_owner(tree):
-    edit_slices(tree, lambda s: s["payout-holdback"].update(owner="team-order"))
+    edit_slices(tree, lambda s: s["payout-holdback"].update(owner="order"))
     v, _ = run(tree)
     assert [r for r, _ in v] == ["ownership"] and "payout-holdback" in v[0][1]
 
 
 def test_ownership_scenario_in_two_manifests(tree):
-    other = tree / "team-order"
+    other = tree / "order"
     other.mkdir()
-    add_unit(tree, "team-order", "contexts/ordering/order")
+    add_unit(tree, "order", "contexts/ordering/order")
     (other / "FEATURES.yaml").write_text(
-        "repo: team-order\nfeatures:\n  - {id: o.x, title: Hold payout on dispute, status: todo}\n")
+        "repo: order\nfeatures:\n  - {id: o.x, title: Hold payout on dispute, status: todo}\n")
     (tree / "team-payment/FEATURES.yaml").write_text(
         "repo: team-payment\nfeatures:\n  - {id: p.x, title: 'Hold payout on dispute', capability: payout-holdback}\n")
     v, _ = run(tree)
@@ -171,7 +171,7 @@ def test_owner_may_be_named_by_its_final_id(tree):
 
 
 def test_manifest_outside_the_map_is_a_violation(tree, capsys):
-    (tree / "team-order").mkdir()
-    (tree / "team-order/FEATURES.yaml").write_text("repo: team-order\nfeatures: []\n")
+    (tree / "contexts/ordering/order").mkdir(parents=True)
+    (tree / "contexts/ordering/order/FEATURES.yaml").write_text("repo: order\nfeatures: []\n")
     assert c.main(["--slices", str(tree / "plans/x/slices.yaml"), "--root", str(tree), "--proto-dir", str(tree / "proto")]) == 1
-    assert "team-order/ has a FEATURES.yaml" in capsys.readouterr().out
+    assert "contexts/ordering/order/ has a FEATURES.yaml" in capsys.readouterr().out

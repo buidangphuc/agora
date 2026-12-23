@@ -37,7 +37,7 @@ FREE_SHIPPING_FROM = 500_000
 
 
 def price_for(amount: int) -> int:
-    """Listing price whose one-item order pays exactly `amount` (team-order adds a 35000 shipping
+    """Listing price whose one-item order pays exactly `amount` (the order service adds a 35000 shipping
     fee below a 500000 subtotal)."""
     return amount if amount >= FREE_SHIPPING_FROM else amount - SHIPPING_FEE
 
@@ -70,7 +70,7 @@ def pay(w: OicWorld, b: Actor, order_id: str) -> str:
 
 
 def place_and_pay(w: OicWorld, b: Actor, listing: str = "L", qty: int = 1) -> tuple[str, str]:
-    """A fresh order of `listing`, paid and `Paid` at team-order: (order id, transaction id)."""
+    """A fresh order of `listing`, paid and `Paid` at the order service: (order id, transaction id)."""
     order_id = o.place_order(w, b, listing, qty)
     tx_id = pay(w, b, order_id)
     o.wait_status(w, b, order_id, o.PAID)

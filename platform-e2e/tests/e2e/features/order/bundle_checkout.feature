@@ -1,12 +1,12 @@
 @order @buyer @seller
 Feature: A buyer adds a seller bundle to the cart and pays its combo price
-  team-order adds one tagged cart line per bundle listing with the discount allocated pro rata,
+  order adds one tagged cart line per bundle listing with the discount allocated pro rata,
   drops the bundle when a line is changed, and at checkout prices a valid bundle at its combo
   price or refuses it with the price-changed error. Everything goes through the gateway; bundles
   and listings are seeded through the real API (stored-before-the-rules bundles are inserted into
   team-domain's table because CreateBundle refuses them now).
   (openspec change order-bundle-checkout, initiative seller-centre; the migration idempotency
-  scenario is a not-testable entry in team-order/FEATURES.yaml)
+  scenario is a not-testable entry in contexts/ordering/order/FEATURES.yaml)
 
   Scenario: Adding a bundle creates one tagged line per listing
     Given a seller with a published bundle of listings priced 100000 and 50000 at bundle price 120000

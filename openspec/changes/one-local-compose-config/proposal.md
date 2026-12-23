@@ -34,7 +34,7 @@ none
 
 ## Non-goals
 
-Moving or renaming compose files and services, the `build:` sections, and the defaults that team-order still repeats: its block
+Moving or renaming compose files and services, the `build:` sections, and the defaults that `order` still repeats: its block
 changes with its move.
 
 ## Non-functional requirements

@@ -61,7 +61,7 @@ class OneFilePerService(unittest.TestCase):
                         self.assertLessEqual(shared["global"]["env"].items(), env_map.items())
 
     def test_a_service_value_overrides_the_shared_env_in_the_job_and_the_container(self):
-        docs = helm("team-order", sets=["env.KAFKA_BROKERS=other:9092"])
+        docs = helm("order", sets=["env.KAFKA_BROKERS=other:9092"])
         for c in [container(workload(docs)), container(jobs(docs)[0])]:
             self.assertEqual([e["value"] for e in c["env"] if e["name"] == "KAFKA_BROKERS"], ["other:9092"])
 

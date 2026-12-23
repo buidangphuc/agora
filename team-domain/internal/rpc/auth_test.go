@@ -117,7 +117,7 @@ func TestUserPrincipalCannotCallReservationRPCs(t *testing.T) {
 // Scenario: Domain SDK: A user principal cannot call a reservation RPC (a service still needs the scope).
 func TestServicePrincipalReservationScope(t *testing.T) {
 	h, _ := reservationFixture()
-	noScope := typedCtx("service-team-order", "service", "listing.read")
+	noScope := typedCtx("service-order", "service", "listing.read")
 	for cname, call := range reservationCalls(h) {
 		t.Run("missing scope/"+cname, func(t *testing.T) {
 			st := status.Convert(call(noScope))
@@ -126,7 +126,7 @@ func TestServicePrincipalReservationScope(t *testing.T) {
 			}
 		})
 	}
-	svc := typedCtx("service-team-order", "service", "listing.read", "listing.write")
+	svc := typedCtx("service-order", "service", "listing.read", "listing.write")
 	if _, err := h.ReserveStock(svc, &listingv1.ReserveStockRequest{ListingId: "L-1", Quantity: 1, ReservationId: "r-1"}); err != nil {
 		t.Fatalf("service principal with listing.write must reserve: %v", err)
 	}

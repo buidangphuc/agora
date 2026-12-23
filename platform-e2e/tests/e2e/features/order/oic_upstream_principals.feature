@@ -1,6 +1,6 @@
 @order
-Feature: team-order commits stock as the order service
-  The checkout's stock hold is committed by team-order's own service principal, not the buyer's scopes,
+Feature: order commits stock as the order service
+  The checkout's stock hold is committed by order's own service principal, not the buyer's scopes,
   so a placed order keeps its stock after the reservation TTL.
   (port-order-inventory-correctness / order-upstream-principals)
 

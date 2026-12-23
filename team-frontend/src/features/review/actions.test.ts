@@ -62,7 +62,7 @@ describe("createReviewAction", () => {
 
   it("maps Unavailable", async () => {
     vi.mocked(createReview).mockRejectedValue(
-      new ConnectError("team-order down", Code.Unavailable),
+      new ConnectError("order down", Code.Unavailable),
     );
     const res = await createReviewAction("l1", 5, "x", "o1");
     expect(res).toEqual({

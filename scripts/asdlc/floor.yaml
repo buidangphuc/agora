@@ -6,7 +6,7 @@ features:
   manual: 0
   not-testable: 7061
 compose_services: 47
-codegen_files: 22
+codegen_files: 20
 routed_files:
   auth: 515
   payment: 122

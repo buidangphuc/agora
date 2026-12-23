@@ -27,7 +27,7 @@ var (
 // maxHideReasonRunes bounds the moderation reason after trimming.
 const maxHideReasonRunes = 500
 
-// OrderVerifier consults team-order to confirm a buyer completed an order for a
+// OrderVerifier consults the order service to confirm a buyer completed an order for a
 // listing. Implemented by internal/upstream.OrderClient.
 type OrderVerifier interface {
 	VerifyPurchase(ctx context.Context, buyerID, listingID, orderID string) (verified bool, sellerID string, err error)

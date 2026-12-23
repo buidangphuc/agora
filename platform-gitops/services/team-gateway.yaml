@@ -26,7 +26,7 @@ env:
   UPSTREAM_LISTING_ADDR: "team-domain:50051"
   UPSTREAM_SEARCH_ADDR: "team-search:50052"
   UPSTREAM_ENGAGEMENT_ADDR: "team-engagement:50054"
-  UPSTREAM_ORDER_ADDR: "team-order:50055"
+  UPSTREAM_ORDER_ADDR: "order:50055"
   UPSTREAM_PAYMENT_ADDR: "team-payment:50056"
   UPSTREAM_CHAT_ADDR: "team-chat:50057"
   UPSTREAM_AI_ADDR: "team-ai:50060"
@@ -36,7 +36,7 @@ env:
   UPSTREAM_ANALYTICS_ADDR: "team-analytics:50059"   # cockpit orders (Service added in platform/team-analytics)
   UPSTREAM_REFERRAL_ADDR: "team-referral:50062"
   UPSTREAM_VERIFICATION_ADDR: "team-verification:50064"
-  UPSTREAM_AUDIT_ADDR: "team-audit:50066"
+  UPSTREAM_AUDIT_ADDR: "audit:50066"
   # Only the in-cluster frontend (Next.js server) may supply X-Forwarded-For; resolved
   # by Service name and re-resolved every 30s. Never list an untrusted network.
   TRUSTED_PROXIES: "team-frontend"

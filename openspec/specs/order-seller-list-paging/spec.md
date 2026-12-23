@@ -22,37 +22,37 @@ seller's orders matching `statuses`/`status_filter` and `query`. The seller SHAL
 
 - **WHEN** a seller owning 30 orders calls `ListSellerOrders` with `page = {}` (set, `page_size` 0)
 - **THEN** the response holds 20 orders and a non-empty `next_cursor`
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersPaged_DefaultPageSizeIs20`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersPaged_DefaultPageSizeIs20`
 
 #### Scenario: Seller orders: Page size above the maximum is clamped
 
 - **WHEN** a seller owning 150 orders calls `ListSellerOrders` with `page_size = 1000`
 - **THEN** the response holds 100 orders and a non-empty `next_cursor`
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_PageSizeAboveMaximumIsClamped`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_PageSizeAboveMaximumIsClamped`
 
 #### Scenario: A negative page size is rejected
 
 - **WHEN** a seller calls `ListSellerOrders` with `page_size = -1`
 - **THEN** the call fails with INVALID_ARGUMENT and no order is returned
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_NegativePageSizeIsRejected`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_NegativePageSizeIsRejected`
 
 #### Scenario: An unknown cursor is rejected
 
 - **WHEN** a seller calls `ListSellerOrders` with `cursor = "not-a-cursor"`
 - **THEN** the call fails with INVALID_ARGUMENT and no order is returned
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_UnknownCursorIsRejected`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_UnknownCursorIsRejected`
 
 #### Scenario: A cursor never reaches another seller's orders
 
 - **WHEN** seller B reuses a `next_cursor` obtained by seller A while seller A owns 30 orders and seller B owns 2
 - **THEN** every returned order belongs to seller B
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_CursorNeverReachesAnotherSellersOrders`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_CursorNeverReachesAnotherSellersOrders`
 
 #### Scenario: A seller with no orders gets an empty page
 
 - **WHEN** a seller owning no order calls `ListSellerOrders` with `page = {}`
 - **THEN** the response holds 0 orders, `page.total` is 0, `next_cursor` is empty and `status_counts` holds 5 entries of count 0
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersPaged_ASellerWithNoOrdersGetsAnEmptyPage`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersPaged_ASellerWithNoOrdersGetsAnEmptyPage`
 
 #### Scenario: An unauthenticated caller is denied
 
@@ -69,7 +69,7 @@ seller's orders matching `statuses`/`status_filter` and `query`. The seller SHAL
 
 - **WHEN** the migrations run on an empty database
 - **THEN** `orders` has an index on `(seller_id, status, created_at DESC, id DESC)`
-- **VERIFIED BY**: `team-order/internal/store/migration_test.go` `TestSellerListIndexExists`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/migration_test.go` `TestSellerListIndexExists`
 
 ### Requirement: ListSellerOrders filters by status
 
@@ -81,25 +81,25 @@ seller's orders matching `statuses`/`status_filter` and `query`. The seller SHAL
 
 - **WHEN** a seller owning 3 PAID, 2 SHIPPED and 1 CANCELLED order calls `ListSellerOrders` with `statuses = [PAID]` and `page = {}`
 - **THEN** the response holds exactly the 3 PAID orders and `page.total` is 3
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_OneStatusTab`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_OneStatusTab`
 
 #### Scenario: Seller orders: Several statuses are OR-ed
 
 - **WHEN** the same seller calls with `statuses = [SHIPPED, CANCELLED]`
 - **THEN** the response holds the 2 SHIPPED and the 1 CANCELLED order and `page.total` is 3
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_SeveralStatusesAreOred`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersStatuses_SeveralStatusesAreOred`
 
 #### Scenario: statuses wins over status_filter
 
 - **WHEN** the same seller calls with `status_filter = CANCELLED` and `statuses = [PAID]`
 - **THEN** the response holds the 3 PAID orders
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_StatusesWinsOverStatusFilter`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_StatusesWinsOverStatusFilter`
 
 #### Scenario: Seller orders: An unspecified status is rejected
 
 - **WHEN** a seller calls with `statuses = [ORDER_STATUS_UNSPECIFIED]`
 - **THEN** the call fails with INVALID_ARGUMENT and no order is returned
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_UnspecifiedStatusIsRejectedWithNoCounts`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_UnspecifiedStatusIsRejectedWithNoCounts`
 
 ### Requirement: ListSellerOrders searches by order id prefix or item title
 
@@ -112,55 +112,55 @@ having an item whose title contains `query`, both case-insensitive. `%`, `_` and
 
 - **WHEN** a seller with one order containing "Áo thun Đỏ" and another containing "Quần jean" calls with `query = "áo thun"`
 - **THEN** the response holds only the first order and `page.total` is 1
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_ItemTitleSubstring`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_ItemTitleSubstring`
 
 #### Scenario: Order id prefix
 
 - **WHEN** a seller calls with `query` equal to the first 8 characters of one of the seller's order ids
 - **THEN** the response holds that order and every other own order sharing the prefix, and no order without it unless an item title matches
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_OrderIDPrefix`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_OrderIDPrefix`
 
 #### Scenario: Seller orders: Query and status combine
 
 - **WHEN** the seller has a PAID and a SHIPPED order both containing "Áo thun" and calls with `query = "áo"` and `statuses = [SHIPPED]`
 - **THEN** the response holds only the SHIPPED order
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_CombinesWithStatusesUsingAnd`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_CombinesWithStatusesUsingAnd`
 
 #### Scenario: Seller orders: LIKE wildcards match literally
 
 - **WHEN** a seller with items "Giảm 50% áo" and "Giảm 500 áo" calls with `query = "50%"`
 - **THEN** the response holds only the order with "Giảm 50% áo"
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_LikeWildcardsMatchLiterally`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_LikeWildcardsMatchLiterally`
 
 #### Scenario: Seller orders: A query of exactly 100 runes is accepted, 101 is rejected
 
 - **WHEN** a seller calls with a `query` of 100 runes, then with one of 101 runes
 - **THEN** the first call succeeds with 0 orders and the second fails with INVALID_ARGUMENT
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_QueryOfExactly100RunesIsAccepted101IsRejected`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_QueryOfExactly100RunesIsAccepted101IsRejected`
 
 #### Scenario: Seller orders: A blank query is ignored
 
 - **WHEN** a seller calls with `query = "   "`
 - **THEN** the response equals the response for an empty `query`
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_BlankQueryIsIgnored`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_BlankQueryIsIgnored`
 
 #### Scenario: Seller orders: No match returns an empty page
 
 - **WHEN** a seller calls with `query = "zzzz-no-such-title"`
 - **THEN** the response holds 0 orders, `page.total` is 0 and `next_cursor` is empty
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_NoMatchReturnsAnEmptyPage`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_NoMatchReturnsAnEmptyPage`
 
 #### Scenario: Another seller's orders are never returned
 
 - **WHEN** seller B, owning no order matching, calls with the exact title or id of seller A's order as `query`
 - **THEN** the response holds 0 orders and `page.total` is 0
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_NeverMatchesAnotherSellersOrders`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersQuery_NeverMatchesAnotherSellersOrders`
 
 #### Scenario: Seller orders: The query text is not logged
 
 - **WHEN** a seller calls with `query = "secret-needle-title"`
-- **THEN** no log line of `team-order-svc` for that call contains "secret-needle-title"
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_QueryTextIsNotLogged`
+- **THEN** no log line of `order` for that call contains "secret-needle-title"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_QueryTextIsNotLogged`
 
 ### Requirement: ListSellerOrders returns stable status counts
 
@@ -171,25 +171,25 @@ and CANCELLED in that order, counting all the seller's orders with `query` appli
 
 - **WHEN** a seller owning 3 PAID, 2 SHIPPED and 1 CANCELLED order calls with `statuses = [PAID]`
 - **THEN** `status_counts` is PENDING 0, PAID 3, SHIPPED 2, COMPLETED 0, CANCELLED 1
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_IgnoreTheSelectedTab`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_IgnoreTheSelectedTab`
 
 #### Scenario: Counts never include another seller's orders
 
 - **WHEN** seller B owning 2 PAID orders calls while seller A owns 3 PAID orders
 - **THEN** `status_counts` for seller B shows PAID 2 and no count from seller A
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_NeverIncludeAnotherSellersOrders`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_NeverIncludeAnotherSellersOrders`
 
 #### Scenario: A rejected request returns no counts
 
 - **WHEN** a seller calls with `statuses = [ORDER_STATUS_UNSPECIFIED]`
 - **THEN** the call fails with INVALID_ARGUMENT and the response carries no `status_counts`
-- **VERIFIED BY**: `team-order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_UnspecifiedStatusIsRejectedWithNoCounts`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_UnspecifiedStatusIsRejectedWithNoCounts`
 
 #### Scenario: Counts follow the query
 
 - **WHEN** the same seller calls with a `query` matching one PAID and one SHIPPED order
 - **THEN** `status_counts` is PENDING 0, PAID 1, SHIPPED 1, COMPLETED 0, CANCELLED 0
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_FollowTheQuery`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersCounts_FollowTheQuery`
 
 ### Requirement: Unset page keeps the full-list behaviour
 
@@ -200,10 +200,10 @@ this change, with empty `next_cursor`, `page.total` equal to the number of order
 
 - **WHEN** a seller owning 250 orders calls `ListSellerOrders` with only `status_filter = PAID` and no `page`, 120 orders being PAID
 - **THEN** the response holds all 120 PAID orders newest first, `next_cursor` is empty and `page.total` is 120
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersLegacy_UnpagedCallReturnsTheFullList`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersLegacy_UnpagedCallReturnsTheFullList`
 
 #### Scenario: Legacy call without any field
 
 - **WHEN** a seller owning 6 orders calls `ListSellerOrders` with an empty request
 - **THEN** the response holds all 6 orders newest first
-- **VERIFIED BY**: `team-order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersLegacy_EmptyFilterReturnsEveryOwnOrder`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/seller_orders_paged_test.go` `TestListSellerOrdersLegacy_EmptyFilterReturnsEveryOwnOrder`

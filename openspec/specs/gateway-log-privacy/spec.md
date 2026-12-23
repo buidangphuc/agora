@@ -77,7 +77,7 @@ The gateway SHALL load `LOG_KEY_FP_SECRET` through `sdkconfig.LogKeyFP` and SHAL
 
 #### Scenario: GW-FP-10 whitespace-only secret is treated as empty
 - **WHEN** config is loaded with ENV=staging and `LOG_KEY_FP_SECRET` set to `"   "` (boundary case)
-- **THEN** config load SHALL fail as in GW-FP-9, because `LogKeyFP.ResolveFor` already tests `strings.TrimSpace(Secret) == ""` (verified in `platform-core/packages/go-sdk/pkg/config/groups.go`) and nothing reaches `NewFingerprinter` untrimmed-empty
+- **THEN** config load SHALL fail as in GW-FP-9, because `LogKeyFP.ResolveFor` already tests `strings.TrimSpace(Secret) == ""` (verified in `packages/go/pkg/config/groups.go`) and nothing reaches `NewFingerprinter` untrimmed-empty
 - **VERIFIED BY**: `team-gateway/internal/config` `TestGWFP10_WhitespaceOnlyLogKeySecretFailsBoot`
 
 #### Scenario: GW-FP-10b local ENV uses the SDK default
@@ -109,7 +109,7 @@ The secret SHALL be declared where the gateway env is declared, mirroring team-i
 - **VERIFIED BY**: `scripts/asdlc/tests/test_gateway_log_key_fp_secret_declared.py` `test_GW_FP_12c_vault_seeds_key_into_gateway_bag`
 
 ### Requirement: `principal` is a forbidden log key repo-wide
-`platform-core/packages/go-sdk/.golangci.yml` SHALL list `principal` under sloglint `forbidden-keys`.
+`packages/go/.golangci.yml` SHALL list `principal` under sloglint `forbidden-keys`.
 
 #### Scenario: GW-FP-13a lint rejects the raw key
 - **WHEN** golangci-lint with the go-sdk config runs on a file containing `slog.Info("x", "principal", id)`

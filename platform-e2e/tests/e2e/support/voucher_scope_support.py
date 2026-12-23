@@ -22,7 +22,7 @@ from tests.e2e.support import plp_stack as stack
 
 SERVICE = "platform.promotion.v1.VoucherService"
 GATEWAY_VOUCHER = "/platform.promotion.v1.VoucherService/"
-ORDER_PRINCIPAL = "service-team-order"
+ORDER_PRINCIPAL = "service-order"
 RESERVE_SCOPE = "promotion.reserve"
 UNSPECIFIED = "VOUCHER_SCOPE_UNSPECIFIED"
 

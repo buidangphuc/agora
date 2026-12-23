@@ -28,7 +28,7 @@ import (
 
 // ── shared fakes for the review handler tests (also used by engagement_test.go) ──
 
-// reviewVerifier is a fake team-order: eligible only for "buyer|order|listing".
+// reviewVerifier is a fake of the order service: eligible only for "buyer|order|listing".
 type reviewVerifier struct {
 	orders map[string]string // key -> seller
 	err    error
@@ -46,7 +46,7 @@ func (v *reviewVerifier) VerifyPurchase(_ context.Context, buyerID, listingID, o
 
 type auditEvent struct{ actor, review, listing, reason string }
 
-// auditSpy is a fake team-audit writer: records events, can be forced to fail.
+// auditSpy is a fake of the audit service writer: records events, can be forced to fail.
 type auditSpy struct {
 	events  []auditEvent
 	generic []auditx.Event

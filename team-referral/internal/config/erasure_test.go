@@ -117,7 +117,7 @@ func TestErasureComposeTopicsAreCreated(t *testing.T) {
 func TestErasureComposeConsumerEnv(t *testing.T) {
 	// REF-4, REF-6: each service that consumes UserErased runs with its own group and DLQ: the code default, which compose does not change
 	want := map[string][]string{
-		"team-order":    {"ORDER_ERASURE_CONSUMER_GROUP=team-order.erasure", "ORDER_ERASURE_DLQ_TOPIC=identity.events.order.dlq"},
+		"order":         {"ORDER_ERASURE_CONSUMER_GROUP=order.erasure", "ORDER_ERASURE_DLQ_TOPIC=identity.events.order.dlq"},
 		"team-payment":  {"PAYMENT_ERASURE_CONSUMER_GROUP=team-payment.erasure", "PAYMENT_ERASURE_DLQ_TOPIC=identity.events.payment.dlq"},
 		"team-referral": {"REFERRAL_ERASURE_CONSUMER_GROUP=team-referral-erasure", "REFERRAL_ERASURE_DLQ_TOPIC=identity.events.referral.dlq"},
 	}

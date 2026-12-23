@@ -58,10 +58,10 @@ describe("error reasons", () => {
   it("reads the first reason, or the first one of a domain", () => {
     const err = refused(
       { reason: "UPSTREAM", domain: "team-payment" },
-      { reason: "OUT_OF_STOCK", domain: "team-order" },
+      { reason: "OUT_OF_STOCK", domain: "order" },
     );
     expect(errorReason(err)).toBe("UPSTREAM");
-    expect(errorReason(err, "team-order")).toBe("OUT_OF_STOCK");
+    expect(errorReason(err, "order")).toBe("OUT_OF_STOCK");
     expect(errorReasons(err)).toEqual(["UPSTREAM", "OUT_OF_STOCK"]);
     expect(orderErrorReason(err)).toBe("OUT_OF_STOCK");
   });
@@ -75,7 +75,7 @@ describe("error reasons", () => {
 
   it("maps an order refusal to its message and anything else to the generic one", () => {
     const refusals = new Map([["OUT_OF_STOCK", "Hết hàng"]]);
-    const known = refused({ reason: "OUT_OF_STOCK", domain: "team-order" });
+    const known = refused({ reason: "OUT_OF_STOCK", domain: "order" });
     expect(orderErrorMessage(known, refusals)).toBe("Hết hàng");
     expect(orderErrorMessage(new Error("db down"), refusals)).toMatch(
       /^Có lỗi xảy ra/,

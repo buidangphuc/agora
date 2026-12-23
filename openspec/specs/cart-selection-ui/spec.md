@@ -154,7 +154,7 @@ After a successful `AddToCart` from the PDP the "Mua ngay" action SHALL open `/c
 #### Scenario: Cart selection: Mua ngay on an existing line checks out the merged quantity
 - **WHEN** the cart already holds the variant with quantity 2 and the buyer presses "Mua ngay" with quantity 1
 - **THEN** the checkout shows that line with quantity 3 and no other cart line
-- **VERIFIED BY**: `team-order/internal/store/bundle_lines_test.go` `TestBundlePlainAddItemUnchanged`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/bundle_lines_test.go` `TestBundlePlainAddItemUnchanged`
 
 #### Scenario: Cart selection: the action returns the matching line id
 - **WHEN** `addToCartAction("L", "V", 1)` gets a cart with lines (L,V) and (L,W) from the gateway

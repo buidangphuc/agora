@@ -1,5 +1,6 @@
 PROTO_DIR := platform-core/packages/proto
-LINT_CONFIG := $(CURDIR)/platform-core/packages/go-sdk/.golangci.yml
+GO_SHARED := packages/go
+LINT_CONFIG := $(CURDIR)/packages/go/.golangci.yml
 PYTHON ?= python3
 
 BIN_team-analytics := consumer
@@ -14,12 +15,12 @@ help: ## Show this help
 
 .PHONY: go-unit
 go-unit:
-	@test -n "$(UNIT)" || { echo "set UNIT=<directory of a Go unit>, e.g. UNIT=team-audit" >&2; exit 2; }
-	@test -f "$(UNIT)/go.mod" || { echo "UNIT=$(UNIT): no go.mod there" >&2; exit 2; }
+	@test -n "$(UNIT)" || { echo "set UNIT=<directory of a Go unit>, e.g. UNIT=contexts/audit/audit" >&2; exit 2; }
+	@test -f "$(UNIT)/go.mod" || test -d "$(UNIT)/cmd" || { echo "UNIT=$(UNIT): neither a go.mod nor a cmd/ there" >&2; exit 2; }
 
 .PHONY: proto
-proto: go-unit ## Generate the gRPC stubs of UNIT with buf
-	cd $(UNIT) && buf generate
+proto: go-unit ## Generate the gRPC stubs of UNIT with buf (the shared ones for a unit of the root module)
+	cd $(or $(patsubst %/buf.gen.yaml,%,$(wildcard $(UNIT)/buf.gen.yaml)),$(GO_SHARED)) && buf generate
 
 .PHONY: build
 build: go-unit ## Build all packages of UNIT
@@ -55,12 +56,12 @@ migrate: go-unit ## Apply the migrations of UNIT to DATABASE_URL
 	cd $(UNIT) && go run ./cmd/$(BIN) migrate up
 
 .PHONY: tidy
-tidy: go-unit ## Run go mod tidy in UNIT
+tidy: go-unit ## Run go mod tidy in the module of UNIT
 	cd $(UNIT) && go mod tidy
 
 .PHONY: docker
-docker: go-unit ## Build the image UNIT:dev
-	docker build -t $(notdir $(UNIT)):dev --build-arg BIN=$(BIN) $(UNIT)
+docker: go-unit ## Build the image UNIT:dev (a unit of the root module from infra/docker/go.Dockerfile)
+	docker build -t $(notdir $(UNIT)):dev $(if $(wildcard $(UNIT)/Dockerfile),--build-arg BIN=$(BIN) $(UNIT),-f infra/docker/go.Dockerfile --build-arg UNIT=$(UNIT) .)
 
 .PHONY: contract-lint
 contract-lint: ## Lint the proto contract

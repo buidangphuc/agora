@@ -12,37 +12,37 @@ TBD - created by archiving change audit-go-sdk-v1. Update Purpose after archive.
 #### Scenario: Load reads the environment
 - **WHEN** `ENV=local`, `GRPC_PORT=51000` and `DATABASE_URL=postgres://x/y` are set
 - **THEN** `Load` returns `Port` 51000 and `Postgres.URL` `postgres://x/y` with `DB_MAX_CONNS` 10 and `OTel.Enabled` false
-- **VERIFIED BY**: team-audit `internal/config` `TestLoadReadsEnvironment`
+- **VERIFIED BY**: `audit` `internal/config` `TestLoadReadsEnvironment`
 
 #### Scenario: A missing database URL fails the load
 - **WHEN** `ENV=local` and `GRPC_PORT=50066` are set and `DATABASE_URL` is missing
 - **THEN** `Load` returns an error whose text contains `DATABASE_URL`
-- **VERIFIED BY**: team-audit `internal/config` `TestLoadRequiresDatabaseURL`
+- **VERIFIED BY**: `audit` `internal/config` `TestLoadRequiresDatabaseURL`
 
 #### Scenario: A missing port or environment fails the load
 - **WHEN** `Load` runs once with `GRPC_PORT` empty and once with `ENV` empty
 - **THEN** each call returns an error naming `GRPC_PORT` and `ENV` respectively
-- **VERIFIED BY**: team-audit `internal/config` `TestLoadRequiresGRPCPort`
+- **VERIFIED BY**: `audit` `internal/config` `TestLoadRequiresGRPCPort`
 
 #### Scenario: Strict ENV refuses reflection before validation
 - **WHEN** `ENV=production`, `GRPC_REFLECTION_ENABLED=true` and `DATABASE_URL` is missing
 - **THEN** `Load` returns the reflection refusal and not the `DATABASE_URL` error
-- **VERIFIED BY**: team-audit `internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
+- **VERIFIED BY**: `audit` `internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
 
 #### Scenario: Reflection is off by default and accepted locally
 - **WHEN** `ENV=local` is loaded once without `GRPC_REFLECTION_ENABLED` and once with it set to true
 - **THEN** the first load has `ReflectionEnabled` false and the second has it true
-- **VERIFIED BY**: team-audit `internal/config` `TestReflectionDefaultsOffAndLocalAccepts`
+- **VERIFIED BY**: `audit` `internal/config` `TestReflectionDefaultsOffAndLocalAccepts`
 
 #### Scenario: No dependency enable flag is declared
 - **WHEN** the declared environment keys of `Settings` are listed
 - **THEN** no key ending in `_ENABLED` other than `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` exists and neither `DATABASE_ENABLED` nor `MOCK_DATA` is present
-- **VERIFIED BY**: team-audit `internal/config` `TestNoDependencyEnableFlags`
+- **VERIFIED BY**: `audit` `internal/config` `TestNoDependencyEnableFlags`
 
 #### Scenario: .env.example matches the declared keys
 - **WHEN** `.env.example` is compared with the declared keys
 - **THEN** every declared key appears once and no other key appears
-- **VERIFIED BY**: team-audit `internal/config` `TestEnvExampleInSync`
+- **VERIFIED BY**: `audit` `internal/config` `TestEnvExampleInSync`
 
 ### Requirement: The audit trail always uses Postgres and never an in-memory store
 
@@ -51,17 +51,17 @@ TBD - created by archiving change audit-go-sdk-v1. Update Purpose after archive.
 #### Scenario: An unreachable database fails boot locally
 - **WHEN** `Run` starts with `ENV=local` and a `DATABASE_URL` pointing at a closed port
 - **THEN** `Run` returns an error within 10 seconds and nothing listens on `GRPC_PORT`
-- **VERIFIED BY**: team-audit `internal/app` `TestRunFailsWhenDatabaseUnreachable`
+- **VERIFIED BY**: `audit` `internal/app` `TestRunFailsWhenDatabaseUnreachable`
 
 #### Scenario: The server binary does not link the in-memory store
 - **WHEN** the test lists the dependencies of `./cmd/server`
 - **THEN** the list contains no package whose path ends in `storetest`, otherwise the test fails
-- **VERIFIED BY**: team-audit `internal/app` `TestServerBinaryExcludesInMemoryStore`
+- **VERIFIED BY**: `audit` `internal/app` `TestServerBinaryExcludesInMemoryStore`
 
 #### Scenario: A written event is durable
 - **WHEN** a service principal holding `audit.write` writes an event through a running `Run` and the test then reads `audit_events` directly
 - **THEN** the table holds exactly one row with that action and actor
-- **VERIFIED BY**: team-audit `internal/app` `TestRunWriteIsCommittedToPostgres`
+- **VERIFIED BY**: `audit` `internal/app` `TestRunWriteIsCommittedToPostgres`
 
 ### Requirement: Migrations are embedded and applied only by the migrate up subcommand
 
@@ -70,32 +70,32 @@ The migrations SHALL be embedded in the binary from `internal/store/migrations` 
 #### Scenario: An empty database is migrated by migrate up
 - **WHEN** `app.Migrate` (the `migrate up` command) runs against an empty Postgres database
 - **THEN** it returns nil, the table `audit_events` and the index `idx_audit_events_action_created` exist and `schema_migrations.version` is 1
-- **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpMigratesEmptyDatabase`
+- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpMigratesEmptyDatabase`
 
 #### Scenario: A database already at version 1 is unchanged
 - **WHEN** `migrate up` runs against a database that holds version 1 and 3 audit rows
 - **THEN** it returns nil, the rows are unchanged and the version stays 1
-- **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpLeavesMigratedDatabaseUnchanged`
+- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpLeavesMigratedDatabaseUnchanged`
 
 #### Scenario: A dirty migration state fails migrate up
 - **WHEN** `migrate up` runs against a database whose `schema_migrations` row is marked dirty
 - **THEN** it returns an error and the schema is not changed
-- **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpFailsWhenMigrationStateIsDirty`
+- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpFailsWhenMigrationStateIsDirty`
 
 #### Scenario: Run does not migrate
 - **WHEN** `Run` starts against an empty Postgres database
 - **THEN** `audit_events` and `schema_migrations` do not exist after boot
-- **VERIFIED BY**: team-audit `internal/app` `TestRunDoesNotMigrate`
+- **VERIFIED BY**: `audit` `internal/app` `TestRunDoesNotMigrate`
 
 #### Scenario: The migrate up subcommand is dispatched by main
 - **WHEN** the built `cmd/server` binary runs with the arguments `migrate up` against an unreachable database
 - **THEN** it exits non-zero within 10 seconds and starts no listener
-- **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpSubcommandExitsNonZeroOnUnreachableDatabase`
+- **VERIFIED BY**: `audit` `internal/app` `TestMigrateUpSubcommandExitsNonZeroOnUnreachableDatabase`
 
 #### Scenario: The initial migration creates and drops the action index
 - **WHEN** migration `0001_init` is applied up and then down on an empty database
 - **THEN** the index exists after up and is absent after down
-- **VERIFIED BY**: team-audit `internal/store` `TestInitialMigrationActionIndex`
+- **VERIFIED BY**: `audit` `internal/store` `TestInitialMigrationActionIndex`
 
 ### Requirement: Readiness follows Postgres and liveness does not
 
@@ -104,17 +104,17 @@ The server SHALL register a `postgres` health check. The overall status (`""`) S
 #### Scenario: Readiness fails while liveness stays serving
 - **WHEN** the database pool is closed under a running service
 - **THEN** the overall health status is NOT_SERVING within one interval and the `liveness` status is SERVING
-- **VERIFIED BY**: team-audit `internal/app` `TestReadinessFollowsDatabaseLivenessDoesNot`
+- **VERIFIED BY**: `audit` `internal/app` `TestReadinessFollowsDatabaseLivenessDoesNot`
 
 #### Scenario: Shutdown drains health first
 - **WHEN** the context passed to `Run` is cancelled while a client holds a health watch open
 - **THEN** the watch reports NOT_SERVING for both `""` and `liveness` while the stream is still open, and `Run` returns nil
-- **VERIFIED BY**: team-audit `internal/app` `TestShutdownDrainsHealthFirst`
+- **VERIFIED BY**: `audit` `internal/app` `TestShutdownDrainsHealthFirst`
 
 #### Scenario: An unknown health service name is not found
 - **WHEN** a client checks health for the service name `nope`
 - **THEN** the call fails with `NotFound`
-- **VERIFIED BY**: team-audit `internal/app` `TestUnknownHealthServiceNotFound`
+- **VERIFIED BY**: `audit` `internal/app` `TestUnknownHealthServiceNotFound`
 
 ### Requirement: WriteAuditEvent is service-only and QueryAuditLog is admin-only through the SDK auth package
 
@@ -123,42 +123,42 @@ The server SHALL register a `postgres` health check. The overall status (`""`) S
 #### Scenario: A service with audit.write writes on behalf of a user
 - **WHEN** a service principal holding `audit.write` writes an event with `actor_id` `u-1`
 - **THEN** the call succeeds and the stored event has actor `u-1`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestWriteAuditEventServicePrincipalMayActOnBehalf`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestWriteAuditEventServicePrincipalMayActOnBehalf`
 
 #### Scenario: An anonymous write is refused
 - **WHEN** a caller with no principal or the anonymous principal calls `WriteAuditEvent`
 - **THEN** the call fails with `Unauthenticated` and nothing is stored
-- **VERIFIED BY**: team-audit `internal/rpc` `TestWriteAuditEventRequiresAuthentication`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestWriteAuditEventRequiresAuthentication`
 
 #### Scenario: A user, an admin or a scopeless service cannot write
 - **WHEN** a user, a user holding `admin` and `audit.write`, and a service without `audit.write` each call `WriteAuditEvent`
 - **THEN** each call fails with `PermissionDenied` and nothing is stored
-- **VERIFIED BY**: team-audit `internal/rpc` `TestWriteAuditEventRejectsNonServiceCallers`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestWriteAuditEventRejectsNonServiceCallers`
 
 #### Scenario: A non-admin cannot query
 - **WHEN** a user principal without the scope `admin` calls `QueryAuditLog` with any filter
 - **THEN** the call fails with `PermissionDenied` and the repository is not called
-- **VERIFIED BY**: team-audit `internal/rpc` `TestQueryAuditLogAdminOnly`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogAdminOnly`
 
 #### Scenario: An anonymous query is refused
 - **WHEN** a caller with no principal calls `QueryAuditLog`
 - **THEN** the call fails with `Unauthenticated` and the repository is not called
-- **VERIFIED BY**: team-audit `internal/rpc` `TestQueryAuditLogUnauthenticated`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogUnauthenticated`
 
 #### Scenario: Authorization precedes validation
 - **WHEN** a non-admin user queries with `created_after` later than `created_before`
 - **THEN** the call fails with `PermissionDenied` and not `InvalidArgument`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestQueryAuditLogAuthBeforeValidation`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogAuthBeforeValidation`
 
 #### Scenario: The forwarded principal metadata is honoured over the wire
 - **WHEN** over a real gRPC connection a bare call, a service call with `audit.write` and an admin call with `admin` are made
 - **THEN** the bare calls fail with `Unauthenticated`, the service write succeeds and the admin query returns that one event
-- **VERIFIED BY**: team-audit `internal/rpc` `TestWireAuthorization`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestWireAuthorization`
 
 #### Scenario: Reflection is not served by default
 - **WHEN** a client calls server reflection on a server built with default settings
 - **THEN** the call fails with `Unimplemented`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestReflectionOffByDefault`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestReflectionOffByDefault`
 
 ### Requirement: Errors are mapped once in transport through the grpcx table
 
@@ -167,32 +167,32 @@ The server SHALL register a `postgres` health check. The overall status (`""`) S
 #### Scenario: An empty action is invalid
 - **WHEN** a service principal holding `audit.write` writes an event with an empty action
 - **THEN** the call fails with `InvalidArgument` and nothing is stored
-- **VERIFIED BY**: team-audit `internal/rpc` `TestWriteAuditEventValidation`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestWriteAuditEventValidation`
 
 #### Scenario: An inverted time range is invalid
 - **WHEN** an admin queries with `created_after` 12:00:00 and `created_before` 10:00:00
 - **THEN** the call fails with `InvalidArgument` and the repository is not called
-- **VERIFIED BY**: team-audit `internal/rpc` `TestQueryAuditLogInvertedRangeInvalidArgument`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogInvertedRangeInvalidArgument`
 
 #### Scenario: A storage failure is generic and not leaked
 - **WHEN** the repository fails with an error whose text contains `password=secret`
 - **THEN** the call fails with `Internal` and message `internal error`, and the response text does not contain `secret`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestInternalErrorIsGenericAndNotLeaked`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestInternalErrorIsGenericAndNotLeaked`
 
 #### Scenario: A cancelled request returns Canceled
 - **WHEN** the repository returns `context.Canceled` for an admin query
 - **THEN** the call fails with `Canceled` and not `Internal`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestCanceledRequestMapsToCanceled`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestCanceledRequestMapsToCanceled`
 
 #### Scenario: A timed-out request returns DeadlineExceeded
 - **WHEN** the repository returns `context.DeadlineExceeded` for a write
 - **THEN** the call fails with `DeadlineExceeded` and not `Internal`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestDeadlineExceededMapsToDeadlineExceeded`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestDeadlineExceededMapsToDeadlineExceeded`
 
 #### Scenario: A duplicate primary key returns AlreadyExists
 - **WHEN** Postgres rejects an insert with SQLSTATE `23505` on `audit_events_pkey`
 - **THEN** the call fails with `AlreadyExists` and message `already exists`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestUniqueViolationMapsToAlreadyExists`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestUniqueViolationMapsToAlreadyExists`
 
 ### Requirement: The query cursor and page size keep their format
 
@@ -201,17 +201,17 @@ The server SHALL register a `postgres` health check. The overall status (`""`) S
 #### Scenario: The cursor is a decimal offset
 - **WHEN** an admin queries a target holding 25 events with page size 20
 - **THEN** `next_cursor` equals `20`, `page.total` equals 25 and the second page holds 5 events with an empty `next_cursor`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestQueryAuditLogCursorPaging`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogCursorPaging`
 
 #### Scenario: A malformed or negative cursor starts at the first page
 - **WHEN** an admin queries with cursor `zz` and then with cursor `-5`
 - **THEN** both calls succeed and return the same first page as an empty cursor
-- **VERIFIED BY**: team-audit `internal/rpc` `TestMalformedCursorStartsAtFirstPage`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestMalformedCursorStartsAtFirstPage`
 
 #### Scenario: Page size is clamped to the default and the maximum
 - **WHEN** an admin queries with page size 0, 100 and 101 over 150 events
 - **THEN** the pages hold 20, 100 and 100 events
-- **VERIFIED BY**: team-audit `internal/rpc` `TestPageSizeClamp`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestPageSizeClamp`
 
 ### Requirement: Query behaviour is identical on Postgres and the test fake
 
@@ -220,71 +220,71 @@ The Postgres repository and `storetest.Memory` SHALL return the same event ids i
 #### Scenario: The same filter table gives the same result on both stores
 - **WHEN** the same table of filters runs against both stores over the same seeded events
 - **THEN** both return the same event ids in the same order and the same total
-- **VERIFIED BY**: team-audit `internal/store` `TestRepositoryFilterParity`
+- **VERIFIED BY**: `audit` `internal/store` `TestRepositoryFilterParity`
 
 #### Scenario: A hostile filter value is matched literally
 - **WHEN** the Postgres store queries with action `x' OR '1'='1` over a table holding other events
 - **THEN** it returns an empty page without an error and every stored row is intact
-- **VERIFIED BY**: team-audit `internal/store` `TestQueryFilterValueIsBound`
+- **VERIFIED BY**: `audit` `internal/store` `TestQueryFilterValueIsBound`
 
 ### Requirement: Logs carry SDK identifiers and omit filter values
 
-The service SHALL log through `logx` (JSON, `service=team-audit`, principal and trace ids from the request context). A log line SHALL NOT contain the value of an `actor_id`, `target_id` or `action` filter, or any event metadata value. The server SHALL recover a handler panic as `Internal` without stopping the process.
+The service SHALL log through `logx` (JSON, `service=audit`, principal and trace ids from the request context). A log line SHALL NOT contain the value of an `actor_id`, `target_id` or `action` filter, or any event metadata value. The server SHALL recover a handler panic as `Internal` without stopping the process.
 
 #### Scenario: A query does not log its filter values
 - **WHEN** an admin queries with action `secret-action` and target id `secret-target` and the repository fails
 - **THEN** the captured log output contains no `secret-action` and no `secret-target`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestQueryFiltersAreNotLogged`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestQueryFiltersAreNotLogged`
 
 #### Scenario: A refused query logs no filter values
 - **WHEN** a user without the scope `admin` queries with action `secret-action`
 - **THEN** the call fails with `PermissionDenied` and the captured log output contains no `secret-action`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestRefusedQueryLogsNoFilterValues`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestRefusedQueryLogsNoFilterValues`
 
 #### Scenario: A panicking repository does not kill the process
 - **WHEN** the repository panics during an admin query and the next query is made
 - **THEN** the first call fails with `Internal` and the second call succeeds
-- **VERIFIED BY**: team-audit `internal/rpc` `TestPanicIsRecoveredAsInternal`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestPanicIsRecoveredAsInternal`
 
-### Requirement: team-audit builds on a tagged go-sdk release with the ADR-0016 layout
+### Requirement: audit builds on a tagged go-sdk release with the ADR-0016 layout
 
-`team-audit/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint as a `tool` directive. The repo SHALL contain no `third_party` directory. The code SHALL be laid out as `cmd/server/main.go`, `internal/app`, `internal/config`, `internal/rpc`, `internal/audit` and `internal/store`; the packages `internal/handler`, `internal/service`, `internal/repository`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist. `internal/audit` SHALL NOT import `google.golang.org/grpc` or generated code. The root `Makefile` SHALL run its gate with `UNIT=team-audit` and lint with `platform-core/packages/go-sdk/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
+`contexts/audit/audit/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint as a `tool` directive. The repo SHALL contain no `third_party` directory. The code SHALL be laid out as `cmd/server/main.go`, `internal/app`, `internal/config`, `internal/rpc`, `internal/audit` and `internal/store`; the packages `internal/handler`, `internal/service`, `internal/repository`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist. `internal/audit` SHALL NOT import `google.golang.org/grpc` or generated code. The root `Makefile` SHALL run its gate with `UNIT=contexts/audit/audit` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
 
 #### Scenario: The module requires a tagged SDK release
 - **WHEN** the layout test reads `go.mod`
 - **THEN** it finds exactly one require line for the SDK module, at a version matching `^v\d+\.\d+\.\d+$`, the golangci-lint `tool` line, no `replace` line and no `third_party` directory
-- **VERIFIED BY**: team-audit `internal/app` `TestModuleRequiresSDKTag`
+- **VERIFIED BY**: `audit` `internal/app` `TestModuleRequiresSDKTag`
 
 #### Scenario: A legacy package or a transport import in the domain is refused
 - **WHEN** the layout test lists `internal/` and the imports of `internal/audit`
 - **THEN** none of the five legacy package directories exists and `internal/audit` imports neither `google.golang.org/grpc` nor `generated/`, otherwise the test fails
-- **VERIFIED BY**: team-audit `internal/app` `TestLayoutFollowsADR0016`
+- **VERIFIED BY**: `audit` `internal/app` `TestLayoutFollowsADR0016`
 
 #### Scenario: The Makefile uses the shared files without copies
-- **WHEN** the files of `team-audit` are listed
+- **WHEN** the files of `audit` are listed
 - **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: team-audit `internal/app` `TestMakefileUsesSharedFiles`
+- **VERIFIED BY**: `audit` `internal/app` `TestMakefileUsesSharedFiles`
 
 ### Requirement: Audit event ids are full UUIDs
 
-`team-audit` SHALL generate every audit event id as `audit_` followed by a full 36-character UUID (42 characters in total), in the Postgres writer and in the in-memory test store. Ids already stored SHALL be left unchanged. A primary-key collision SHALL still return `AlreadyExists`.
+`audit` SHALL generate every audit event id as `audit_` followed by a full 36-character UUID (42 characters in total), in the Postgres writer and in the in-memory test store. Ids already stored SHALL be left unchanged. A primary-key collision SHALL still return `AlreadyExists`.
 
 #### Scenario: Generated ids carry a full UUID
 - **WHEN** an audit event is written
 - **THEN** its id matches `^audit_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` and fits the `VARCHAR(64)` column
-- **VERIFIED BY**: team-audit `internal/store` `TestNewEventIDIsFullUUID`
+- **VERIFIED BY**: `audit` `internal/store` `TestNewEventIDIsFullUUID`
 
 #### Scenario: Many events never collide on id
 - **WHEN** 100000 ids are generated
 - **THEN** all are distinct
-- **VERIFIED BY**: team-audit `internal/store` `TestNewEventIDHundredThousandDistinct`
+- **VERIFIED BY**: `audit` `internal/store` `TestNewEventIDHundredThousandDistinct`
 
 #### Scenario: A duplicate primary key still returns AlreadyExists
 - **WHEN** an insert hits an existing id
 - **THEN** the call fails `AlreadyExists`
-- **VERIFIED BY**: team-audit `internal/rpc` `TestUniqueViolationMapsToAlreadyExists`
+- **VERIFIED BY**: `audit` `internal/rpc` `TestUniqueViolationMapsToAlreadyExists`
 
 #### Scenario: Previously stored short ids stay readable
 - **WHEN** a row with id `audit_1a2b3c4d` exists and the audit log is queried
 - **THEN** the row is returned unchanged
-- **VERIFIED BY**: team-audit `internal/store` `TestLegacyShortIDRowStillListed`
+- **VERIFIED BY**: `audit` `internal/store` `TestLegacyShortIDRowStillListed`

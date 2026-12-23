@@ -7,7 +7,7 @@ Only a buyer with a completed order can review, once per order and listing, and 
 
 ### Requirement: A review requires the caller's completed order
 
-`EngagementService.CreateReview` SHALL require a non-empty `order_id` and SHALL store a review only when team-order reports that order as belonging to the caller, in status `ORDER_STATUS_COMPLETED`, and containing `listing_id`. The stored review SHALL have `verified_purchase=true` and the order's `seller_id`. An ineligible order SHALL return `FailedPrecondition` with one fixed message regardless of which condition failed.
+`EngagementService.CreateReview` SHALL require a non-empty `order_id` and SHALL store a review only when `order` reports that order as belonging to the caller, in status `ORDER_STATUS_COMPLETED`, and containing `listing_id`. The stored review SHALL have `verified_purchase=true` and the order's `seller_id`. An ineligible order SHALL return `FailedPrecondition` with one fixed message regardless of which condition failed.
 
 #### Scenario: Completed order is reviewed
 - **WHEN** a buyer calls CreateReview with rating 5 for a listing contained in the buyer's COMPLETED order
@@ -34,17 +34,17 @@ Only a buyer with a completed order can review, once per order and listing, and 
 - **THEN** ratings 0 and 6 return `InvalidArgument` with no row, and ratings 1 and 5 are stored
 - **VERIFIED BY**: team-engagement `internal/service` `TestCreateReviewRatingBounds`
 
-### Requirement: CreateReview fails closed when team-order cannot answer
+### Requirement: CreateReview fails closed when order cannot answer
 
-When the order verifier returns an error or times out, `CreateReview` SHALL return `Unavailable`, SHALL store no row, and SHALL enqueue no `ReviewCreated` event. A review SHALL never be stored as unverified by `CreateReview`. The verifier SHALL always exist: `UPSTREAM_ORDER_ADDR` is required by the settings in every `ENV`, so a service without a team-order address does not start and no code path stores or skips verification for lack of a client.
+When the order verifier returns an error or times out, `CreateReview` SHALL return `Unavailable`, SHALL store no row, and SHALL enqueue no `ReviewCreated` event. A review SHALL never be stored as unverified by `CreateReview`. The verifier SHALL always exist: `UPSTREAM_ORDER_ADDR` is required by the settings in every `ENV`, so a service without an `order` address does not start and no code path stores or skips verification for lack of a client.
 
 #### Scenario: Verifier returns an error
-- **WHEN** team-order returns an error for GetOrder during CreateReview
+- **WHEN** `order` returns an error for GetOrder during CreateReview
 - **THEN** the call returns `Unavailable`, the reviews table has 0 new rows and the outbox has 0 new `ReviewCreated` rows
 - **VERIFIED BY**: team-engagement `internal/engagement` `TestCreateReviewVerifierErrorUnavailable`
 
 #### Scenario: Verifier times out
-- **WHEN** team-order does not answer within the SDK's fixed 2 s bound
+- **WHEN** `order` does not answer within the SDK's fixed 2 s bound
 - **THEN** the call returns `Unavailable` within 2 s plus 500 ms and 0 rows are written
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestVerifyPurchaseTimeoutIsError`, `internal/engagement` `TestCreateReviewVerifierErrorUnavailable`
 
@@ -54,7 +54,7 @@ When the order verifier returns an error or times out, `CreateReview` SHALL retu
 - **VERIFIED BY**: team-engagement `internal/config` `TestLoadRefusesEmptyOrderAddr`
 
 #### Scenario: Upstream not-found is not an outage
-- **WHEN** team-order answers `NotFound` for the order id
+- **WHEN** `order` answers `NotFound` for the order id
 - **THEN** the call returns `FailedPrecondition` (not `Unavailable`) and 0 rows are written
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestVerifyPurchaseNotFoundIsIneligible`
 

@@ -212,7 +212,7 @@ func TestGetReturn_DisputeEscalation_NotFoundIsErrReturnNotFound(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute escalation: Team-order unavailable fails closed
+// Scenario: Dispute escalation: Order unavailable fails closed
 func TestGetReturn_DisputeEscalation_UpstreamFailureFailsClosed(t *testing.T) {
 	c, _ := newReturnClient(t)
 	for _, id := range []string{"ret-boom", "ret-down", "ret-denied"} {

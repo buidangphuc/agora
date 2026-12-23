@@ -1,6 +1,6 @@
 @buyer @needsBuyer @needsListing @needsOrder @order @integration
 Feature: A paid order is published to order.events
-  As the platform, when an order transitions to PAID, team-order writes an outbox row in
+  As the platform, when an order transitions to PAID, order writes an outbox row in
   the same transaction and its relayer publishes an OrderPaidEvent (with line items),
   wrapped in an EventEnvelope and keyed by order_id, to the order.events Kafka topic
   that team-analytics consumes into order_facts (ADR-0013).

@@ -31,7 +31,7 @@ func NewOrderClient(addr string, timeout time.Duration) (*OrderClient, error) {
 		sdkupstream.WithTimeout(timeout),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("dial team-order at %s: %w", addr, err)
+		return nil, fmt.Errorf("dial order at %s: %w", addr, err)
 	}
 	return &OrderClient{conn: conn, svc: orderv1.NewOrderServiceClient(conn)}, nil
 }

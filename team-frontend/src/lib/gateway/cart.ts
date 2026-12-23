@@ -127,7 +127,7 @@ export async function getCartWithShopNames(): Promise<ViewCart> {
 }
 
 /**
- * Reorder: re-add every item of a past order into the caller's cart (team-order
+ * Reorder: re-add every item of a past order into the caller's cart (order
  * resolves the order's lines and merges them in). Returns the updated cart.
  */
 export async function reorder(orderId: string): Promise<ViewCart> {

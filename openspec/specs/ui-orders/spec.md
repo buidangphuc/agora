@@ -67,7 +67,7 @@ local copy of the orders array.
 
 - **WHEN** the reorder action returns `{ ok: false, error }`
 - **THEN** an error toast shows the error, the button becomes enabled again, and the buyer stays on the list
-- **VERIFIED BY**: `team-order/internal/order/cart_test.go` `TestCartService_Reorder_DeletedListingFails`, `team-frontend/src/features/order/OrderActionButtons.test.tsx` `toasts the error and stays put on failure`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/cart_test.go` `TestCartService_Reorder_DeletedListingFails`, `team-frontend/src/features/order/OrderActionButtons.test.tsx` `toasts the error and stays put on failure`
 
 #### Scenario: Cancelling an order uses a confirmation Modal
 
@@ -80,7 +80,7 @@ local copy of the orders array.
 
 - **WHEN** the cancel action returns `{ ok: false, error }`
 - **THEN** an error toast shows and the Modal stays open with the confirm button enabled
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderActionButtons.test.tsx` `keeps the Modal open and enabled when the action fails`, `team-order/internal/order/transitions_test.go` `TestAllowedFrom_MatchesTheTableForEveryPair`
+- **VERIFIED BY**: `team-frontend/src/features/order/OrderActionButtons.test.tsx` `keeps the Modal open and enabled when the action fails`, `contexts/ordering/order/internal/order/transitions_test.go` `TestAllowedFrom_MatchesTheTableForEveryPair`
 
 ### Requirement: Order screens show only real data
 
@@ -223,7 +223,7 @@ kept. The component SHALL be server-compatible (no `"use client"`) and be wrappe
 
 - **WHEN** the saga steps are order SUCCESS and payment PENDING
 - **THEN** the payment step renders as pending, no `timeline-failure` item exists, and no error `Alert` is shown
-- **VERIFIED BY**: `team-frontend/src/features/order/OrderTimeline.test.tsx` `shows a pending saga step without a failure item or alert`, `team-order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
+- **VERIFIED BY**: `team-frontend/src/features/order/OrderTimeline.test.tsx` `shows a pending saga step without a failure item or alert`, `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
 
 #### Scenario: No tracking information shows Empty
 
@@ -261,7 +261,7 @@ testids `return-section`, `return-reason`, `return-amount`, `return-submit`, `re
 
 - **WHEN** `createReturnRequestAction` returns `{ ok: false, error }`
 - **THEN** an error toast shows the error, the Modal stays open and the submit button is enabled again
-- **VERIFIED BY**: `team-frontend/src/features/order/ReturnRequestSection.test.tsx` `keeps the Modal open and toasts the error when the action fails`, `team-order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+- **VERIFIED BY**: `team-frontend/src/features/order/ReturnRequestSection.test.tsx` `keeps the Modal open and toasts the error when the action fails`, `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
 
 #### Scenario: The buyer sees the return status without a refund button
 

@@ -1,6 +1,6 @@
 """Static manifest checks: the synchronous calls of units.yaml are open in the network policies.
 
-Every service that reads UPSTREAM_AUDIT_ADDR points at team-audit (audited admin mutations fail closed
+Every service that reads UPSTREAM_AUDIT_ADDR points at audit (audited admin mutations fail closed
 when it is unset), and the NetworkPolicy of a called service (ADR-0010) admits every declared caller.
 Run: python3 -m unittest discover -s platform-gitops/tests -v   (from the repo root)
 """
@@ -8,20 +8,17 @@ import re
 import subprocess
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, WORKSPACE, baseline, of_kind, yq_docs, yq_json
+from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, baseline, go_units, of_kind, unit_dir, yq_docs, yq_json
 
-AUDIT_ADDR = "team-audit:50066"
+AUDIT_ADDR = "audit:50066"
 AUDIT_READ = re.compile(r'env:"UPSTREAM_AUDIT_ADDR"|Getenv\("UPSTREAM_AUDIT_ADDR"\)|config\.Audit\b')
 COMPOSE_ONLY = {"platform-langfuse"}
 POD_LABEL = {("team-search", "team-ai"): "team-search-indexer"}
 
 
 def audit_callers() -> set:
-    callers = set()
-    for cfg in WORKSPACE.glob("team-*/internal/config/config.go"):
-        if AUDIT_READ.search(cfg.read_text()):
-            callers.add(cfg.parents[2].name)
-    return callers
+    configs = {name: unit_dir(name) / "internal/config/config.go" for name in go_units()}
+    return {name for name, cfg in configs.items() if AUDIT_READ.search(cfg.read_text())}
 
 
 def allow_from(values: dict) -> list:
@@ -46,7 +43,7 @@ def render_policies(svc: str, *extra: str) -> list:
 
 class AuditWiring(unittest.TestCase):
     def test_config_scan_and_context_map_name_the_same_audit_callers(self):
-        self.assertEqual(audit_callers(), declared_callers()["team-audit"])
+        self.assertEqual(audit_callers(), declared_callers()["audit"])
 
     def test_every_audit_caller_sets_upstream_audit_addr(self):
         for svc in sorted(audit_callers()):

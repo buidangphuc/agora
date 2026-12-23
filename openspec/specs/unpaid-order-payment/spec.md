@@ -46,7 +46,7 @@ When team-payment consumes `OrderCancelled` with `previous_status` PENDING, the 
 
 ### Requirement: A cancelled payment cannot be settled
 
-`ProcessMockPayment` SHALL refuse a CANCELLED transaction, for both success and failure simulation, with `FAILED_PRECONDITION`, leaving the status CANCELLED, and SHALL keep checking buyer-or-admin first. Before a success settle it SHALL re-read the order from team-order (`GetOrder`): a CANCELLED order refuses the settle with `FAILED_PRECONDITION` "payment cancelled" and voids the PENDING or FAILED transaction to CANCELLED, and an unreachable team-order refuses with `UNAVAILABLE` without settling. The settle SHALL proceed only when the re-read order is PENDING; any other status (PAID, SHIPPED, COMPLETED, RETURNED, or any status other than PENDING and CANCELLED) refuses with `FAILED_PRECONDITION` `order is not awaiting payment`, writes no `PaymentSettled` outbox row and leaves the transaction exactly as it was (the stray transaction is not voided). This precondition applies to every settle path that reaches the settle step (mock and any real-provider path), not only `ProcessMockPayment`.
+`ProcessMockPayment` SHALL refuse a CANCELLED transaction, for both success and failure simulation, with `FAILED_PRECONDITION`, leaving the status CANCELLED, and SHALL keep checking buyer-or-admin first. Before a success settle it SHALL re-read the order from `order` (`GetOrder`): a CANCELLED order refuses the settle with `FAILED_PRECONDITION` "payment cancelled" and voids the PENDING or FAILED transaction to CANCELLED, and an unreachable `order` refuses with `UNAVAILABLE` without settling. The settle SHALL proceed only when the re-read order is PENDING; any other status (PAID, SHIPPED, COMPLETED, RETURNED, or any status other than PENDING and CANCELLED) refuses with `FAILED_PRECONDITION` `order is not awaiting payment`, writes no `PaymentSettled` outbox row and leaves the transaction exactly as it was (the stray transaction is not voided). This precondition applies to every settle path that reaches the settle step (mock and any real-provider path), not only `ProcessMockPayment`.
 
 #### Scenario: Paying a cancelled transaction is refused
 - **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on a CANCELLED transaction
@@ -69,12 +69,12 @@ When team-payment consumes `OrderCancelled` with `previous_status` PENDING, the 
 - **VERIFIED BY**: team-payment `internal/service` `TestSettleLosingToVoidIsRefused`
 
 #### Scenario: Settle on an order already cancelled upstream is refused and voided
-- **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on PENDING transaction "P-4" whose order team-order GetOrder reports CANCELLED (the transaction was opened after the cancel event was consumed)
+- **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on PENDING transaction "P-4" whose order `order` GetOrder reports CANCELLED (the transaction was opened after the cancel event was consumed)
 - **THEN** the call returns `FAILED_PRECONDITION` "payment cancelled", "P-4" reads `PAYMENT_STATUS_CANCELLED` and no `PaymentSettled` outbox row is written
 - **VERIFIED BY**: team-payment `internal/service` `TestProcessMockPaymentRereadsCancelledOrder`
 
-#### Scenario: Settle is not attempted when team-order is unreachable
-- **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on a PENDING transaction and team-order GetOrder returns `UNAVAILABLE`
+#### Scenario: Settle is not attempted when order is unreachable
+- **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on a PENDING transaction and `order` GetOrder returns `UNAVAILABLE`
 - **THEN** the call returns `UNAVAILABLE`, the transaction still reads PENDING and no `PaymentSettled` outbox row is written
 - **VERIFIED BY**: team-payment `internal/handler` `TestProcessMockPaymentOrderUnavailableNoSettle`
 
@@ -89,7 +89,7 @@ When team-payment consumes `OrderCancelled` with `previous_status` PENDING, the 
 - **VERIFIED BY**: team-payment `internal/handler` `TestCreatePaymentCancelledOrderRefused`
 
 #### Scenario: Settle on an order that is no longer pending is refused and leaves the transaction
-- **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on PENDING transaction "P-7" whose order team-order GetOrder reports SHIPPED
+- **WHEN** the buyer calls ProcessMockPayment with simulate_success=true on PENDING transaction "P-7" whose order `order` GetOrder reports SHIPPED
 - **THEN** the call returns `FAILED_PRECONDITION` `order is not awaiting payment`, "P-7" still reads `PAYMENT_STATUS_PENDING` and no `PaymentSettled` outbox row is written
 - **VERIFIED BY**: team-payment `internal/payment` `TestProcessMockPaymentRefusesNonPendingOrder`
 

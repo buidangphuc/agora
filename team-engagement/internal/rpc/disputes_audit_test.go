@@ -157,7 +157,7 @@ func TestResolveDisputeEmptyResolutionAudited(t *testing.T) {
 func TestResolveDisputeAuditDownIsUnavailable(t *testing.T) {
 	f := newDisputeAuditFixture(t)
 	id := f.seed(t, store.DisputeStatusInvestigating)
-	f.audit.err = errors.New("team-audit down")
+	f.audit.err = errors.New("audit down")
 	if got := status.Code(f.resolve(adminCtx(), id, stResolved, "x")); got != codes.Unavailable {
 		t.Fatalf("want Unavailable, got %v", got)
 	}
@@ -166,10 +166,10 @@ func TestResolveDisputeAuditDownIsUnavailable(t *testing.T) {
 	}
 }
 
-// Scenario: Dispute audit: Other dispute RPCs ignore team-audit availability
+// Scenario: Dispute audit: Other dispute RPCs ignore audit availability
 func TestDisputeReadWriteIndependentOfAudit(t *testing.T) {
 	f := newDisputeAuditFixture(t)
-	f.audit.err = errors.New("team-audit down")
+	f.audit.err = errors.New("audit down")
 	res, err := f.h.CreateDispute(userCtx("buyer-1"), &engagementv1.CreateDisputeRequest{OrderId: "order-1", DefendantId: "seller-1", Reason: "broken"})
 	if err != nil {
 		t.Fatalf("CreateDispute: %v", err)
@@ -213,7 +213,7 @@ func TestResolveDisputeNonAdminDeniedNoAudit(t *testing.T) {
 // Scenario: Dispute audit: Authorization precedes validation
 func TestResolveDisputeAuthBeforeValidationAndAudit(t *testing.T) {
 	f := newDisputeAuditFixture(t)
-	f.audit.err = errors.New("team-audit down")
+	f.audit.err = errors.New("audit down")
 	if got := status.Code(f.resolve(userCtx("buyer-1"), "", stResolved, "x")); got != codes.PermissionDenied {
 		t.Fatalf("want PermissionDenied, got %v", got)
 	}
@@ -246,7 +246,7 @@ func TestResolveDisputeNotFoundNoAudit(t *testing.T) {
 	if got := status.Code(f.resolve(adminCtx(), "nope", stResolved, "x")); got != codes.NotFound {
 		t.Fatalf("want NotFound, got %v", got)
 	}
-	f.audit.err = errors.New("team-audit down")
+	f.audit.err = errors.New("audit down")
 	if got := status.Code(f.resolve(adminCtx(), "nope", stResolved, "x")); got != codes.NotFound {
 		t.Fatalf("audit down: want NotFound, got %v", got)
 	}

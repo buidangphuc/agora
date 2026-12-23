@@ -319,7 +319,7 @@ def link_expiry(world: World) -> None:
 
 @then(
     parsers.parse(
-        'team-audit holds {n:d} kyc.document_view events for the submission of seller "{name}" by the seeded admin'
+        'audit holds {n:d} kyc.document_view events for the submission of seller "{name}" by the seeded admin'
     )
 )
 def audit_views(world: World, n: int, name: str) -> None:

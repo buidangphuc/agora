@@ -1,7 +1,7 @@
 # return-refund-settlement Specification
 
 ## Purpose
-Defines how an approved RMA return actually refunds the buyer. `team-order` records the return's refund as a durable
+Defines how an approved RMA return actually refunds the buyer. `order` records the return's refund as a durable
 fact, and `team-payment` applies it once to the order's payment and the seller's ledger. A return can never take
 back more than the order and the payment still allow.
 
@@ -10,7 +10,7 @@ back more than the order and the payment still allow.
 ### Requirement: Refunding a return records one ReturnRefunded fact in the same transaction
 
 `UpdateReturnStatus` to `REFUNDED` SHALL succeed only for a return that is `APPROVED`, as a compare-and-set on that
-status. In the same transaction it SHALL write one `ReturnRefunded` fact to `order.events` through `team-order`'s
+status. In the same transaction it SHALL write one `ReturnRefunded` fact to `order.events` through `order`'s
 outbox, keyed by the order id. The fact SHALL carry:
 
 - the return id, the order id, the buyer and the seller;
@@ -25,7 +25,7 @@ cash-on-delivery refunds are handled outside the system`, the return SHALL keep 
 written. Approving and rejecting such a return stay allowed.
 
 A transition that is refused or lost to a concurrent transition SHALL write no fact. Concurrent refunds of one return SHALL leave exactly one winner, the others failing with
-`FAILED_PRECONDITION`. Only the order's seller or an admin SHALL be able to make the transition. `team-order` SHALL
+`FAILED_PRECONDITION`. Only the order's seller or an admin SHALL be able to make the transition. `order` SHALL
 NOT call `team-payment` to refund.
 
 #### Scenario: Refunding an approved return emits one ReturnRefunded with the stored amount
@@ -35,21 +35,21 @@ NOT call `team-payment` to refund.
 - **THEN** the return reads `REFUNDED`
 - **AND** `order.events` carries exactly one `ReturnRefunded` record for that return, keyed by the order id, with
   `refund_amount` 200000
-- **VERIFIED BY**: `team-order/internal/store/return_cas_test.go` `TestReturnRefundedOutbox_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRefundedOutbox_Postgres`
 
 #### Scenario: Refunding a pending return is refused and emits nothing
 
 - **WHEN** the seller moves a `PENDING` return straight to `REFUNDED`
 - **THEN** the call fails with `FAILED_PRECONDITION` and the return stays `PENDING`
 - **AND** `order.events` carries no `ReturnRefunded` record for it
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 #### Scenario: Concurrent refunds of one return emit one fact
 
 - **WHEN** the seller sends eight concurrent `UpdateReturnStatus` calls moving one `APPROVED` return to `REFUNDED`
 - **THEN** exactly one succeeds and the others fail with `FAILED_PRECONDITION`
 - **AND** `order.events` carries exactly one `ReturnRefunded` record for that return
-- **VERIFIED BY**: `team-order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
 
 #### Scenario: Refunding a return on an order never paid online is refused
 
@@ -60,14 +60,14 @@ NOT call `team-payment` to refund.
 - **AND** the return still reads `APPROVED`
 - **AND** `order.events` carries no `ReturnRefunded` record for it, and `order.events.payment-settlement.dlq` has no
   record for it
-- **VERIFIED BY**: `team-order/internal/order/return_refund_test.go` `TestUpdateReturnStatus_CODRefundRefused`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestUpdateReturnStatus_CODRefundRefused`
 
 #### Scenario: The buyer cannot refund their own return
 
 - **WHEN** the buyer of an order moves its `APPROVED` return to `REFUNDED` through the gateway
 - **THEN** the call fails with `PERMISSION_DENIED`, the return stays `APPROVED`, and no `ReturnRefunded` record is
   written
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 ### Requirement: team-payment refunds a return exactly once from its fact
 
@@ -125,7 +125,7 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 
 ### Requirement: A return never refunds more than the order and the payment still allow
 
-`team-order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
+`order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
 returnable remainder: the order total minus the refund amounts of the order's returns that are not `REJECTED`.
 
 - A request without an amount SHALL default to the remainder. A remainder of 0 SHALL refuse the request with
@@ -143,21 +143,21 @@ be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT 
 - **WHEN** a paid order of 500000 has an open return of 300000 and the buyer requests a second return of 300000
 - **THEN** the call fails with `INVALID_ARGUMENT`
 - **AND** a second return of 200000 is accepted
-- **VERIFIED BY**: `team-order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
 
 #### Scenario: A rejected return frees its amount for a new return
 
 - **WHEN** a paid order of 500000 has a return of 500000 that the seller rejects, and the buyer then requests a return
   of 500000
 - **THEN** the new return is accepted as `PENDING`
-- **VERIFIED BY**: `team-order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
 
 #### Scenario: Concurrent return requests cannot exceed the order total
 
 - **WHEN** the buyer of a paid order of 500000 sends eight concurrent return requests of 100000
 - **THEN** exactly five are accepted and three fail with `INVALID_ARGUMENT`
 - **AND** `ListOrderReturns` lists five returns totalling 500000
-- **VERIFIED BY**: `team-order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
 
 #### Scenario: An RMA refund larger than what remains refunds only the remainder
 
@@ -180,7 +180,7 @@ be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT 
 
 ### Requirement: A ReturnRefunded that cannot be applied is parked
 
-`team-order` never emits a `ReturnRefunded` for an order that was not paid online, so this is a defensive fallback.
+`order` never emits a `ReturnRefunded` for an order that was not paid online, so this is a defensive fallback.
 A `ReturnRefunded` that is well-formed but whose order has no `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED` payment SHALL
 be parked on `order.events.payment-settlement.dlq` and write nothing. The same SHALL apply to a `ReturnRefunded` that lacks a return id or an order id,
 or has a non-positive amount. Later records SHALL still be applied.
@@ -213,4 +213,4 @@ route it without logic of its own.
 
 - **WHEN** a buyer who did not place the order calls `ListOrderReturns` for it through the gateway
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestListOrderReturns_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestListOrderReturns_Handler`

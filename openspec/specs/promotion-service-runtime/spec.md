@@ -100,7 +100,7 @@ team-promotion SHALL load its settings with `config.Load` from go-sdk. `ENV`, `G
 
 ### Requirement: Readiness follows the database and liveness does not
 
-team-promotion SHALL serve gRPC health with the overall status `""` driven by a `postgres` checker and the service `liveness` reporting process liveness only. Overall health SHALL turn NOT_SERVING within two check intervals after the database stops answering; `liveness` SHALL stay SERVING in that case. WHEN shutdown starts, THEN both statuses SHALL turn NOT_SERVING before the server stops accepting RPCs, and an in-flight RPC SHALL complete. Readiness SHALL consist of the `postgres` check only; Kafka and Flipt SHALL NOT be readiness checkers, and no upstream check is registered (a team-domain or team-audit outage fails only the calls that need it, closed).
+team-promotion SHALL serve gRPC health with the overall status `""` driven by a `postgres` checker and the service `liveness` reporting process liveness only. Overall health SHALL turn NOT_SERVING within two check intervals after the database stops answering; `liveness` SHALL stay SERVING in that case. WHEN shutdown starts, THEN both statuses SHALL turn NOT_SERVING before the server stops accepting RPCs, and an in-flight RPC SHALL complete. Readiness SHALL consist of the `postgres` check only; Kafka and Flipt SHALL NOT be readiness checkers, and no upstream check is registered (a team-domain or `audit` outage fails only the calls that need it, closed).
 
 #### Scenario: Ready and live after boot
 - **WHEN** `app.Run` has started against a reachable database
@@ -300,7 +300,7 @@ Handlers SHALL authorize with `auth.RequirePrincipal`, `auth.RequireScopes` and 
 
 ### Requirement: Upstream clients run as the right principal and are bounded
 
-The team-domain listing client SHALL forward the caller's principal and request id, SHALL add the scope `listing.read` when absent, SHALL wait for a ready connection, and SHALL be bounded by the SDK 2 s call bound (no service setting changes it). `UPSTREAM_DOMAIN_ADDR` SHALL be required in every `ENV`, so no code path runs without a listing client. The team-audit client SHALL send the service principal `service-team-promotion` of type `service` with scope `audit.write` and never the admin's principal, and its write SHALL be bounded by the 2 s `auditx` bound. `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV`, so an audit writer always exists.
+The team-domain listing client SHALL forward the caller's principal and request id, SHALL add the scope `listing.read` when absent, SHALL wait for a ready connection, and SHALL be bounded by the SDK 2 s call bound (no service setting changes it). `UPSTREAM_DOMAIN_ADDR` SHALL be required in every `ENV`, so no code path runs without a listing client. The `audit` client SHALL send the service principal `service-team-promotion` of type `service` with scope `audit.write` and never the admin's principal, and its write SHALL be bounded by the 2 s `auditx` bound. `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV`, so an audit writer always exists.
 
 #### Scenario: Listing lookup runs as the caller with listing.read
 - **WHEN** a seller principal with scope `listing.write` triggers a listing ownership lookup
@@ -318,7 +318,7 @@ The team-domain listing client SHALL forward the caller's principal and request 
 - **VERIFIED BY**: team-promotion `internal/upstream` `TestAuditClientUsesServicePrincipal`
 
 #### Scenario: A slow audit write is bounded
-- **WHEN** team-audit does not answer a write
+- **WHEN** `audit` does not answer a write
 - **THEN** the gate returns `Unavailable` "audit trail unavailable" within 2.5 s
 - **VERIFIED BY**: team-promotion `internal/upstream` `TestAuditClientTimeoutBounded`
 

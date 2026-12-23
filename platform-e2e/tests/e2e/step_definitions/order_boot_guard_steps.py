@@ -1,6 +1,6 @@
-"""team-order boot guard: a deployed ENV needs DATABASE_URL (deploy-go-sdk-v1 / deploy-runtime).
+"""Order service boot guard: a deployed ENV needs DATABASE_URL (deploy-go-sdk-v1 / deploy-runtime).
 
-Runs the real team-order image as a black box with `docker run --rm`; the assertions are the exit code and the
+Runs the real order image as a black box with `docker run --rm`; the assertions are the exit code and the
 log, nothing in-process.
 """
 
@@ -13,13 +13,13 @@ from pytest_bdd import given, then, when
 
 from tests.e2e.support.world import World
 
-IMAGE = os.environ.get("ORDER_BOOT_IMAGE", "team-order:local")
+IMAGE = os.environ.get("ORDER_BOOT_IMAGE", "agora-order:local")
 PRODUCTION_BASE = {
     "ENV": "production",
     "GRPC_PORT": "50056",
     "KAFKA_BROKERS": "redpanda:9092",
     "LOG_KEY_FP_SECRET": "boot-guard-log-key-fp-secret",
-    "UPSTREAM_AUDIT_ADDR": "team-audit:50055",
+    "UPSTREAM_AUDIT_ADDR": "audit:50055",
     "UPSTREAM_DOMAIN_ADDR": "team-domain:50051",
     "UPSTREAM_IDENTITY_ADDR": "team-identity:50053",
     "UPSTREAM_PROMOTION_ADDR": "team-promotion:50061",
@@ -34,8 +34,8 @@ def _run(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(args, capture_output=True, text=True, timeout=120, check=False)
 
 
-@given("the team-order image")
-def team_order_image(world: World) -> None:
+@given("the order image")
+def order_image(world: World) -> None:
     probe = subprocess.run(
         ["docker", "image", "inspect", IMAGE], capture_output=True, text=True, check=False
     )

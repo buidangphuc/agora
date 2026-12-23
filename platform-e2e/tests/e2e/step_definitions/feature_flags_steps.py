@@ -1,7 +1,7 @@
 """Checkout kill-switch (OpenFeature + Flipt) step definitions (wire-openfeature).
 
 Toggles `checkout-enabled` through Flipt's API and asserts the effect end-to-end:
-OFF hides the UI checkout entry and makes team-order reject CreateOrder with a
+OFF hides the UI checkout entry and makes the order service reject CreateOrder with a
 FailedPrecondition; ON restores it — no redeploy. Flags are evaluated server-side
 only, so the browser must never receive a flag SDK or the Flipt address.
 """
@@ -70,7 +70,7 @@ def open_cart_page(world: World) -> None:
 
 
 # ── Order placement ──────────────────────────────────────────────────────
-@then("the buyer can place the order through the gateway to team-order")
+@then("the buyer can place the order through the gateway to order")
 def buyer_can_place_order(world: World) -> None:
     _try_place_order(world)
     err = world.state.extra.get("order_error")

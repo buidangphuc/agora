@@ -32,7 +32,7 @@ from tests.e2e.support import plp_stack as stack
 PROTO_FILE = "platform/promotion/v1/promotion.proto"
 SERVICE = "platform.promotion.v1.FlashSaleService"
 GATEWAY_FLASH = "/platform.promotion.v1.FlashSaleService/"
-ORDER_PRINCIPAL = "service-team-order"
+ORDER_PRINCIPAL = "service-order"
 RESERVE_SCOPE = "promotion.reserve"
 
 # (id, type, scopes) per principal kind the scenarios use.
@@ -143,7 +143,7 @@ def seed_flash_campaign(
     """CreateCampaign through the gateway; the new campaign id.
 
     `token` is the owning seller's (or an admin's). An admin call is audited first and fails closed
-    with 503 when team-audit is not in the stack (promotion-admin-audit), so scenarios seed as the
+    with 503 when audit is not in the stack (promotion-admin-audit), so scenarios seed as the
     listing owner, which is audit-free.
     """
     now = datetime.now(UTC)

@@ -1,28 +1,28 @@
 # order-facts Specification
 
 ## Purpose
-Defines how paid orders reach analytics: team-order publishes settlement events through an outbox, team-analytics ingests them into order_facts (with the buyer), and revenue figures are aggregated from those facts.
+Defines how paid orders reach analytics: `order` publishes settlement events through an outbox, team-analytics ingests them into order_facts (with the buyer), and revenue figures are aggregated from those facts.
 
 ## Requirements
 
 ### Requirement: Transactional Outbox for Order Settlement
-When an order transitions to `PAID`, `team-order` MUST atomically persist an outbox event containing the order's line items and monetary details in the same database transaction.
+When an order transitions to `PAID`, `order` MUST atomically persist an outbox event containing the order's line items and monetary details in the same database transaction.
 
 #### Scenario: Order settlement commits an outbox event atomically
 - Given an order in `PENDING` status with line items
 - When the order transitions to `PAID`
 - Then an outbox event is stored in `order_outbox_events` with status `pending` and the exact line item quantities and prices
-- **VERIFIED BY**: `team-order/internal/store/outbox_v1_pg_test.go` `TestPaidTransitionWritesOutboxRow`, `team-order/internal/events/envelope_test.go` `TestPaidEnvelopeMatchesContract`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/outbox_v1_pg_test.go` `TestPaidTransitionWritesOutboxRow`, `contexts/ordering/order/internal/events/envelope_test.go` `TestPaidEnvelopeMatchesContract`
 
 ### Requirement: Order Events Publishing to Kafka
-A background relayer in `team-order` MUST read pending outbox events, produce them to the `order.events` Kafka topic wrapped in `platform.events.v1.EventEnvelope`, and update outbox status to `published`.
+A background relayer in `order` MUST read pending outbox events, produce them to the `order.events` Kafka topic wrapped in `platform.events.v1.EventEnvelope`, and update outbox status to `published`.
 
 #### Scenario: Relayer publishes pending order events to Kafka
 - Given pending records in `order_outbox_events`
 - When the outbox relayer runs a sweep
 - Then events are published to `order.events` partitioned by `order_id`
 - And the outbox records are marked `published` with a `published_at` timestamp
-- **VERIFIED BY**: `team-order/internal/events/relayer_test.go` `TestRelayerPublishesWithinPollInterval`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/relayer_test.go` `TestRelayerPublishesWithinPollInterval`
 
 ### Requirement: Analytics Ingestion into order_facts
 `team-analytics` MUST consume `order.events`, unpack line items, and append them into the columnar `order_facts` warehouse table with deduplication support.

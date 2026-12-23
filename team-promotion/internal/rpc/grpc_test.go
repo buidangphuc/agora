@@ -135,8 +135,8 @@ func TestCheckoutPathAllowedForServicePrincipal(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	// team-order calls reserve/commit/release as a service principal with no admin/seller scope.
-	svc := principalCtx(t, "service-team-order", "service", "identity.read", "promotion.reserve")
+	// the order service calls reserve/commit/release as a service principal with no admin/seller scope.
+	svc := principalCtx(t, "service-order", "service", "identity.read", "promotion.reserve")
 	if _, err := vc.ValidateAndReserve(svc, &promotionv1.ValidateAndReserveRequest{
 		ReservationId: "r1", Code: "SVC10", BuyerId: "b1", CartSubtotal: 1000, SellerId: "seller-1",
 	}); err != nil {

@@ -27,8 +27,8 @@ units:
     cluster: chart
     risk: [auth, pii]
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
     specs:
       - admin-bootstrap
@@ -45,7 +45,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
     specs: []
   team-domain:
     path: team-domain
@@ -60,7 +60,7 @@ units:
     risk: []
     calls:
       team-ai: [UPSTREAM_AI_ADDR]
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-promotion: [UPSTREAM_PROMOTION_ADDR]
     specs:
       - inventory-reservations
@@ -85,11 +85,9 @@ units:
       - search-read-model-deletes
       - search-retrieval
       - search-stock-read-model
-  team-order:
-    path: team-order
-    target_path: contexts/ordering/order
-    target_id: order
-    name: team-order
+  order:
+    path: contexts/ordering/order
+    name: order
     kind: go
     subdomain: core
     port: 50055
@@ -97,7 +95,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-domain: [UPSTREAM_DOMAIN_ADDR]
       team-identity: [UPSTREAM_IDENTITY_ADDR]
       team-promotion: [UPSTREAM_PROMOTION_ADDR]
@@ -119,8 +117,8 @@ units:
     cluster: chart
     risk: [payment]
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-verification: [UPSTREAM_VERIFICATION_ADDR]
     specs:
       - payment-access-control
@@ -141,9 +139,9 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-domain: [UPSTREAM_DOMAIN_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
     specs:
       - promo-vouchers
@@ -174,8 +172,8 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-audit: [UPSTREAM_AUDIT_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
     specs:
       - engagement-facts
       - review-pagination
@@ -341,11 +339,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-audit:
-    path: team-audit
-    target_path: contexts/audit/audit
-    target_id: audit
-    name: team-audit
+  audit:
+    path: contexts/audit/audit
+    name: audit
     kind: go
     subdomain: generic
     port: 50066
@@ -367,14 +363,14 @@ units:
     calls:
       team-ai: [UPSTREAM_AI_ADDR, UPSTREAM_RECOMMENDATION_ADDR]
       team-analytics: [UPSTREAM_ANALYTICS_ADDR]
-      team-audit: [UPSTREAM_AUDIT_ADDR]
+      audit: [UPSTREAM_AUDIT_ADDR]
       team-chat: [UPSTREAM_CHAT_ADDR]
       team-domain: [UPSTREAM_LISTING_ADDR]
       team-engagement: [UPSTREAM_ENGAGEMENT_ADDR]
       team-eval: [UPSTREAM_EVAL_ADDR]
       team-identity: [UPSTREAM_IDENTITY_ADDR, JWKS_URL]
       team-notification: [UPSTREAM_NOTIFICATION_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
       team-promotion: [UPSTREAM_PROMOTION_ADDR]
       team-referral: [UPSTREAM_REFERRAL_ADDR]
@@ -482,9 +478,11 @@ shared:
     target_path: contracts
     risk: [proto]
   go-sdk:
-    path: platform-core/packages/go-sdk
-    target_path: packages/go
+    path: packages/go
     kind: go
+    risk: []
+  go-image:
+    path: infra/docker
     risk: []
   modelregistry:
     path: platform-core/packages/py-modelregistry
@@ -508,9 +506,9 @@ inputs:
   go:
     - "{proto}/"
     - "{go-sdk}/"
-    - "?go.mod"
-    - "?go.sum"
-    - "?infra/docker/go.Dockerfile"
+    - go.mod
+    - go.sum
+    - "{go-image}/go.Dockerfile"
   web:
     - "{proto}/"
     - package.json

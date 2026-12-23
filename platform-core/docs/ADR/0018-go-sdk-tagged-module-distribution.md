@@ -1,6 +1,6 @@
 # ADR-0018 — Go SDK tagged module distribution
 
-**Status:** Accepted · **Date:** 2026-10-22 · **Relates to:** ADR-0016
+**Status:** Superseded by ADR-0023 · **Date:** 2026-10-22 · **Relates to:** ADR-0016
 
 ## Context
 

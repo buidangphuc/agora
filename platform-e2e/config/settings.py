@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     # TrackingEvent envelopes so the e2e can consume + assert them.
     kafka_brokers: str = Field(default="localhost:9092")
     kafka_analytics_topic: str = Field(default="analytics.events")
-    # Order domain facts (ADR-0013): team-order's outbox relayer produces
+    # Order domain facts (ADR-0013): the order service's outbox relayer produces
     # OrderPaidEvent envelopes here.
     kafka_order_topic: str = Field(default="order.events")
     # Feature flags (wire-openfeature): Flipt REST/HTTP endpoint used to toggle

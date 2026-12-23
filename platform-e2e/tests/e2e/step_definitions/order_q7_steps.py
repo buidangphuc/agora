@@ -20,7 +20,7 @@ READ_SCOPE = "order.read"
 
 
 def _order_addr() -> str:
-    return os.getenv("Q7_ORDER_ADDR", "team-order-svc:50055")
+    return os.getenv("Q7_ORDER_ADDR", "order:50055")
 
 
 def _grpcurl_image() -> str:

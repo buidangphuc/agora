@@ -13,7 +13,7 @@ env:
   UPSTREAM_LISTING_ADDR: "team-domain.marketplace.svc:50051"
   UPSTREAM_SEARCH_ADDR: "team-search.marketplace.svc:50052"
   UPSTREAM_ENGAGEMENT_ADDR: "team-engagement.marketplace.svc:50054"
-  UPSTREAM_ORDER_ADDR: "team-order.marketplace.svc:50055"
+  UPSTREAM_ORDER_ADDR: "order.marketplace.svc:50055"
   UPSTREAM_PAYMENT_ADDR: "team-payment.marketplace.svc:50056"
   UPSTREAM_CHAT_ADDR: "team-chat.marketplace.svc:50057"
   UPSTREAM_AI_ADDR: "team-ai.marketplace.svc:50060"
@@ -23,7 +23,7 @@ env:
   UPSTREAM_ANALYTICS_ADDR: "team-analytics.marketplace.svc:50059"
   UPSTREAM_REFERRAL_ADDR: "team-referral.marketplace.svc:50062"
   UPSTREAM_VERIFICATION_ADDR: "team-verification.marketplace.svc:50064"
-  UPSTREAM_AUDIT_ADDR: "team-audit.marketplace.svc:50066"
+  UPSTREAM_AUDIT_ADDR: "audit.marketplace.svc:50066"
   UPSTREAM_EVAL_ADDR: "team-eval.marketplace.svc:50067"
   JWKS_URL: "http://team-identity.marketplace.svc:50063/.well-known/jwks.json"
 secrets:

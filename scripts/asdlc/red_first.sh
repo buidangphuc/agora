@@ -47,7 +47,7 @@ ROOT=$(git rev-parse --show-toplevel) || exit 2
 cd "$ROOT"
 unit_path() { bash "$(dirname "${BASH_SOURCE[0]}")/../unit_path.sh" "$1" "$ROOT"; }
 E2E_DIR=$(unit_path e2e) && PROTO_DIR=$(unit_path proto) && FE_CONTRACT=$(unit_path web-contract) &&
-  MODELREGISTRY=$(unit_path modelregistry) || exit 2
+  MODELREGISTRY=$(unit_path modelregistry) && GO_SHARED=$(unit_path go-sdk) || exit 2
 if [ -z "$BASE" ]; then
   for m in main origin/main master; do
     if git rev-parse --verify -q "$m" >/dev/null; then BASE=$(git merge-base "$m" "$HEAD_REF") && break; fi
@@ -125,6 +125,10 @@ if [ -n "$ONLY" ]; then
 fi
 
 go_names() { git show "$HEADSHA:$1" | grep -oE '^func (Test[A-Za-z0-9_]*)\(' | sed -E 's/^func (.*)\(/\1/' | paste -sd'|' -; }
+gen_dir() { # gen_dir <worktree> <relfile> -> dir of the buf.gen.yaml that makes the stubs of this test
+  nearest_up "$1" "$2" buf.gen.yaml && return 0
+  [[ "$2" == *.go && -f "$1/$GO_SHARED/buf.gen.yaml" ]] && echo "$GO_SHARED"
+}
 nearest_up() { # nearest_up <worktree> <relfile> <marker>  -> dir (relative) containing marker
   local d; d=$(dirname "$2")
   while :; do
@@ -210,7 +214,7 @@ if [ $(( ${#GO_T[@]} + ${#PY_T[@]} + ${#TS_T[@]} )) -gt 0 ]; then
   for f in "${GO_T[@]-}" "${TS_T[@]-}"; do
     [ -z "$f" ] && continue
     for wt in "$WT_BASE" "$WT_HEAD"; do
-      mod=$(nearest_up "$wt" "$f" buf.gen.yaml) || continue
+      mod=$(gen_dir "$wt" "$f") || continue
       [[ " ${GEN_MODS[*]-} " == *" $mod "* ]] || GEN_MODS+=("$mod")
     done
   done
@@ -281,7 +285,7 @@ check_file() { # check_file <kind> <relfile>
   if [ "$kind" = ts ] && [[ " ${GEN_FAIL[*]-} " == *" $FE_CONTRACT "* ]]; then
     RESULTS+=("$f|n/a|n/a|FAIL: buf generate failed in $FE_CONTRACT (see ERROR above; not a test result)"); FAIL=1; return
   fi
-  if [ "$kind" != py ] && mod=$(nearest_up "$WT_HEAD" "$f" buf.gen.yaml) && [[ " ${GEN_FAIL[*]-} " == *" $mod "* ]]; then
+  if [ "$kind" != py ] && mod=$(gen_dir "$WT_HEAD" "$f") && [[ " ${GEN_FAIL[*]-} " == *" $mod "* ]]; then
     RESULTS+=("$f|n/a|n/a|FAIL: buf generate failed in $mod (see ERROR above; not a test result)"); FAIL=1; return
   fi
   if why=$(exempt_reason "$f"); then

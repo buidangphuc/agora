@@ -51,7 +51,7 @@ features:
     priority: P1
     summary: "admin approves a pending KYC; gateway 200, seller verified, exactly one kyc.review event with decision approve and the seller's user_id."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     preconditions:
       login: admin
     api:
@@ -70,7 +70,7 @@ features:
     priority: P1
     summary: "admin rejects a pending KYC; gateway 200, seller rejected not verified, exactly one kyc.review event with decision reject."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     preconditions:
       login: admin
     api:
@@ -88,20 +88,20 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.audit-down-blocks-approval
-    title: "KYC approval fails closed while team-audit is down"
+    title: "KYC approval fails closed while audit is down"
     persona: admin
     priority: P1
-    summary: "with team-audit stopped the approval returns 503 unavailable and the seller stays unverified; after restart the approval returns 200 with exactly one event."
+    summary: "with audit stopped the approval returns 503 unavailable and the seller stays unverified; after restart the approval returns 200 with exactly one event."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     preconditions:
       login: admin
     api:
       exercised: [verification.v1.SubmitKyc, verification.v1.ReviewKyc, verification.v1.GetVerificationStatus, audit.v1.QueryAuditLog]
     acceptance:
       - "Given a seller with a pending KYC submission and an admin logged in"
-      - "When team-audit is stopped and the admin approves the seller's KYC submission"
-      - "Then the gateway returns 503 unavailable and the seller is not verified; after team-audit restarts the approval returns 200 with exactly one kyc.review event"
+      - "When audit is stopped and the admin approves the seller's KYC submission"
+      - "Then the gateway returns 503 unavailable and the seller is not verified; after audit restarts the approval returns 200 with exactly one kyc.review event"
     tags: [admin, security, audit, destructive]
     status: automated
     covered_by: "services/verification_kyc_audit.feature::KYC approval is refused while the audit service is down (Audit down blocks approval end to end)"
@@ -112,7 +112,7 @@ features:
     priority: P1
     summary: "a buyer approving their own KYC gets 403 and QueryAuditLog returns no event for the submission."
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     preconditions:
       login: buyer
     api:
@@ -1443,12 +1443,12 @@ features:
     title: "Reason code is audited"
     persona: admin
     priority: P1
-    summary: "kyc-documents: team-audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
+    summary: "kyc-documents: audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     acceptance:
       - "When an admin rejects a submission with reason_code document_expired"
-      - "Then team-audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
+      - "Then audit holds one kyc.review event for that submission whose metadata reason_code is document_expired"
     tags: [verification, kyc-documents]
     status: not-testable
     tests:
@@ -1594,12 +1594,12 @@ features:
     title: "Admin opens a document"
     persona: admin
     priority: P1
-    summary: "kyc-documents: the response expires_at is 5 minutes (+-30 s) ahead, a GET of url returns the uploaded bytes, and team-audit holds exactly one kyc.document_view event by that admin for that submission"
+    summary: "kyc-documents: the response expires_at is 5 minutes (+-30 s) ahead, a GET of url returns the uploaded bytes, and audit holds exactly one kyc.document_view event by that admin for that submission"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     acceptance:
       - "When an admin calls GetKycDocumentUrl with a pending submission id and index 0"
-      - "Then the response expires_at is 5 minutes (+-30 s) ahead, a GET of url returns the uploaded bytes, and team-audit holds exactly one kyc.document_view event by that admin for that submission"
+      - "Then the response expires_at is 5 minutes (+-30 s) ahead, a GET of url returns the uploaded bytes, and audit holds exactly one kyc.document_view event by that admin for that submission"
     tags: [verification, kyc-documents]
     status: automated
     covered_by: "verification/kyc_documents.feature::Admin opens a document"
@@ -1610,9 +1610,9 @@ features:
     priority: P1
     summary: "kyc-documents: the call fails UNAVAILABLE and the response contains no url"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     acceptance:
-      - "When team-audit is unavailable and an admin calls GetKycDocumentUrl"
+      - "When audit is unavailable and an admin calls GetKycDocumentUrl"
       - "Then the call fails UNAVAILABLE and the response contains no url"
     tags: [verification, kyc-documents]
     status: automated
@@ -1624,7 +1624,7 @@ features:
     priority: P1
     summary: "kyc-documents: the first call fails INVALID_ARGUMENT and the second fails NOT_FOUND, and neither writes an audit event"
     entry_route: /account/verification
-    services: [team-verification, team-gateway, team-identity, team-audit]
+    services: [team-verification, team-gateway, team-identity, audit]
     acceptance:
       - "When an admin calls GetKycDocumentUrl with index 3 on a submission with 3 documents, or with an unknown submission id"
       - "Then the first call fails INVALID_ARGUMENT and the second fails NOT_FOUND, and neither writes an audit event"

@@ -132,7 +132,7 @@ rejecting and an empty `reason_code` when approving, and SHALL record it in the 
 
 #### Scenario: Reason code is audited
 - **WHEN** an admin rejects a submission with `reason_code` `document_expired`
-- **THEN** team-audit holds one `kyc.review` event for that submission whose metadata `reason_code` is `document_expired`
+- **THEN** `audit` holds one `kyc.review` event for that submission whose metadata `reason_code` is `document_expired`
 - **VERIFIED BY**: `team-verification/internal/store/documents_test.go` `TestReviewWithReasonStoresTheRejectionOnce`, `team-verification/internal/rpc/kyc_documents_test.go` `TestReviewKycReasonCodeIsAudited`
 
 #### Scenario: Another user cannot read a status
@@ -187,11 +187,11 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 
 #### Scenario: Admin opens a document
 - **WHEN** an admin calls `GetKycDocumentUrl` with a pending submission id and index 0
-- **THEN** the response `expires_at` is 5 minutes (+-30 s) ahead, a GET of `url` returns the uploaded bytes, and team-audit holds exactly one `kyc.document_view` event by that admin for that submission
+- **THEN** the response `expires_at` is 5 minutes (+-30 s) ahead, a GET of `url` returns the uploaded bytes, and `audit` holds exactly one `kyc.document_view` event by that admin for that submission
 - **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Admin opens a document
 
 #### Scenario: Audit outage blocks the document
-- **WHEN** team-audit is unavailable and an admin calls `GetKycDocumentUrl`
+- **WHEN** `audit` is unavailable and an admin calls `GetKycDocumentUrl`
 - **THEN** the call fails `UNAVAILABLE` and the response contains no `url`
 - **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Audit outage blocks the document
 

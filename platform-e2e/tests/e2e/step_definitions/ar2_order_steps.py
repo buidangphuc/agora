@@ -3,7 +3,7 @@
 Black box through the gateway with distinct real users (seller, buyer b1, buyer b2). The
 "admin without order.admin" caller is a token signed with the LOCAL dev identity key carrying
 only the `admin` scope (edge_tokens.sign_dev_token): it passes the gateway's admin policy, so
-only team-order's own check can refuse it. Everything else (orders, stock, order status)
+only the order service's own check can refuse it. Everything else (orders, stock, order status)
 reuses the OIC steps.
 """
 

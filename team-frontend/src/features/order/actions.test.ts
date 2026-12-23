@@ -44,7 +44,7 @@ const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
   { no: 2, name: "domain", kind: "scalar", T: 9 },
 ]);
 
-const refusal = (reason: string, code: Code, domain = "team-order") =>
+const refusal = (reason: string, code: Code, domain = "order") =>
   new ConnectError("reworded server text", code, undefined, [
     new ErrorInfo({ reason, domain }),
   ]);

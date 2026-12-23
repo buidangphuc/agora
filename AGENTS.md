@@ -13,9 +13,9 @@ you must not break, and the recipe for adding features. Read this first.
 ## 1. What this is
 
 An **AI-first marketplace** (Shopee-like) in **one git repository** of
-independently built units, one top-level directory each: `platform-core` holds the
-contract + infra + rules; each `team-*` directory holds exactly one service or web
-app. "Repo" below means such a directory. The units form **ten bounded contexts**: read
+independently built units, one directory each: `platform-core` holds the
+contract + infra + rules; each `team-*` directory, and each `contexts/<context>/<unit>` of the
+root Go module (ADR-0023), holds exactly one service or web app. "Repo" below means such a directory. The units form **ten bounded contexts**: read
 [`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
 a unit or a call between units. Services talk **gRPC**, defined once in
 `platform-core/packages/proto`. Browsers reach services only through one edge
@@ -38,7 +38,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **team-domain** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
 | **team-search** | Go | Consumes `listing.events` → OpenSearch; search/suggest (read-model) | :50052 |
 | **team-engagement** | Go | Favorites, stats, reviews, Q&A, disputes | :50054 |
-| **team-order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
+| **order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
 | **team-payment** | Go | Mock payment transactions, refund & seller wallet payouts | :50056 |
 | **team-chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
 | **team-notification**| Go | In-app notification center | :50058 |
@@ -52,7 +52,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **team-promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
 | **team-referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
 | **team-verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
-| **team-audit** | Go | Audit event log (owns its DB) | :50066 |
+| **audit** | Go | Audit event log (owns its DB) | :50066 |
 | **team-eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
 | **platform-recsys** | Python | Offline ALS recommendation model trainer + candidate indexing (owns DB/Qdrant collection) | — |
 | **platform-modelserve** | Python | Internal ML model serving router + Hugging Face TEI / vLLM runtime integration (ADR-0011) | :8100 (router HTTP) |
@@ -60,6 +60,11 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **platform-featurestore** | Python | Batch job (`python -m featurestore materialize`) that turns warehouse Parquet exports into an offline snapshot and Redis online features; not a server (no port, proto, events or DB) | — |
 | **platform-langfuse** | Python | Langfuse bootstrap and experiment CLI (`python -m langfuse_setup bootstrap`, `experiment`), LLM-judge evaluator prompts and the `chat-mock` dataset; the Langfuse stack itself is the compose profile `langfuse` in `platform-core/infra` (ADR-0019) | host :3030 (Langfuse UI) |
 | **platform-forecast** | Python | Nightly batch job (`python -m forecast run`) that reads the `order_facts.parquet` export and writes p10/p50/p90 per listing to Redis DB 3 (`fc:v1:*`); not a server (no port, proto, events or DB) | — |
+
+Shared Go packages (not a service): **`packages/go`** — config, logging, auth, Kafka, Postgres and gRPC wiring of every Go
+service, plus the generated contract in `packages/go/gen` (gitignored). They are source of the one root Go module (`go.mod`,
+ADR-0023), like every unit under `contexts/`. A `team-*` Go service that has not moved keeps its own `go.mod` and requires the
+last released SDK, `v1.2.0`.
 
 Shared library (not a service): **`platform-core/packages/py-modelregistry`** (package
 `modelregistry`) — the MLflow registry client + publish gate that every trainer runs in-process
@@ -89,9 +94,9 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
    `platform.events.v1.EventEnvelope`. Scheduled work is a batch job
    or a ticker in the owning service, not a queue message.
 6. **Admin mutations audit first, fail closed.** Every call by a caller holding
-   the `admin` scope (team-order: `order.admin`; team-promotion:
+   the `admin` scope (order: `order.admin`; team-promotion:
    `promotion.admin`) to a catalogued admin mutation
-   RPC writes a team-audit event first (`AuditService.WriteAuditEvent`, action
+   RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns
    the resource. The write goes via the service's own service principal holding
    `audit.write` (never the caller's principal). If the audit write fails, the
@@ -118,7 +123,8 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
   events don't carry). Search is hybrid by default:
   lexical plus semantic (k-NN on embeddings from modelserve), fused by RRF; see `team-search/README.md`.
 - **Proto distribution (ADR-0021).** `.proto` files live only in `platform-core/packages/proto`.
-  Each consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
+  The Go units of the root module share `packages/go/gen`, generated by `packages/go/buf.gen.yaml` for the whole contract.
+  Every other consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
   runs `buf generate` **in its own tree** (`team-ai`: `scripts/gen_proto.py`; the three apps share `fe-platform/packages/contract`). Generated code is gitignored.
   platform-core never writes into another unit. `scripts/repo_doctor.py` fails on a second copy.
 
@@ -201,9 +207,9 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 **b) New capability in an existing context** → a package in a service of that
 context, with its own tables if it needs them. No new service.
 
-**c) New service** (only when the decision rule below says so) → a new `team-*`
-directory. Copy the shape of an existing Go service (config + bootstrap + gRPC
-transport + interceptors + migrations), add its proto to platform-core, add a gateway
+**c) New service** (only when the decision rule below says so) → a new
+directory `contexts/<context>/<name>` in the root Go module. Copy the shape of `contexts/audit/audit` (config, wiring, gRPC
+transport, domain package, store with migrations), add its proto to platform-core, add a gateway
 forwarder, and add the unit and its calls to `units.yaml`.
 
 **Decision rule — new service or not (ADR-0020):** split only for a named reason
@@ -221,7 +227,7 @@ split or a merge in an ADR.
   with `env:`/`default:` struct tags + a `.env.example` drift gate; bootstrap
   Resources/lifecycle (pgxpool + health); gRPC transport + interceptors;
   in-process gRPC tests on ephemeral ports. `gofmt` + `go vet` + `go test` clean.
-- **Go dependency pins** (all modules `go 1.26`; do not bump without checking): franz-go
+- **Go dependency pins** (the root `go.mod` and the modules of the units outside it, all `go 1.26`; do not bump without checking): franz-go
   `v1.22.1`, opensearch-go/v2 `v2.3.0`, golang-jwt/v5 `v5.2.2`, rs/cors `v1.11.0`,
   golang.org/x/time `v0.11.0`.
 - **Frontend**: three Next.js 15 App Router apps (buyer `team-frontend` :3000,

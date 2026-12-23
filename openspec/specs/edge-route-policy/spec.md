@@ -57,7 +57,7 @@ failures, and which tokens and request headers it accepts, as defence in depth i
 
 - **WHEN** a buyer calls `ForceFailSaga` through the gateway on their own `Pending` order
 - **THEN** the gateway answers HTTP 403 and the order is still `Pending` with its stock still held
-- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_ForceFailSaga_AdminOnly`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_ForceFailSaga_AdminOnly`
 
 ### Requirement: Upstream failures are reported without internal detail
 
@@ -69,7 +69,7 @@ gateway SHALL log the original error with the request id.
 
 #### Scenario: An unreachable upstream is reported without internal detail
 
-- **WHEN** team-audit is stopped and the seeded admin calls `QueryAuditLog` through the gateway
+- **WHEN** `audit` is stopped and the seeded admin calls `QueryAuditLog` through the gateway
 - **THEN** the gateway answers HTTP 503 `service unavailable` or HTTP 504 `upstream timed out`, and the body contains no host, port, dial or load-balancer text
 - **VERIFIED BY**: `team-gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`
 

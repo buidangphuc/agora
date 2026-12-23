@@ -165,7 +165,7 @@ describe("AuditPage", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("shows the unavailable message, no raw error, no table (team-audit unavailable)", async () => {
+  it("shows the unavailable message, no raw error, no table (audit unavailable)", async () => {
     vi.mocked(queryAuditLog).mockResolvedValue({
       status: "unavailable",
     } as never);

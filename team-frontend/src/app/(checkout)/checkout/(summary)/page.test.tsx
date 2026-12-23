@@ -210,7 +210,7 @@ describe("/checkout page redirects and gates", () => {
         "reworded server text",
         Code.FailedPrecondition,
         undefined,
-        [new ErrorInfo({ reason: "CART_EMPTY", domain: "team-order" })],
+        [new ErrorInfo({ reason: "CART_EMPTY", domain: "order" })],
       ),
     );
     expect(await redirectOf({ step: "shipping", addr: "a2" })).toBe("/cart");

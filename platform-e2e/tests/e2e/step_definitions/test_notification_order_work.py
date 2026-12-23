@@ -1,7 +1,7 @@
 # ruff: noqa: F811
 """Binds notification/order_work.feature (notification-order-work, q10-order-lifecycle).
 
-Black box through the gateway with real, distinct users: orders are driven through team-order,
+Black box through the gateway with real, distinct users: orders are driven through the order service,
 and each user's feed is read with ListNotifications. Every "no notification" assertion sits in a
 scenario that also asserts the positive notification for the same event, so it cannot pass
 vacuously.

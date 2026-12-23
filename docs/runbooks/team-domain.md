@@ -12,7 +12,7 @@
 
 ## Dependencies
 - upstream `team-ai` (`UPSTREAM_AI_ADDR=team-ai:50060`)
-- upstream `team-audit` (`UPSTREAM_AUDIT_ADDR=team-audit:50066`)
+- upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
 - upstream `team-promotion` (`UPSTREAM_PROMOTION_ADDR=team-promotion:50061`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - Postgres (own database, `platform/postgres`; `DATABASE_URL` from Vault)

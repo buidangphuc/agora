@@ -94,7 +94,7 @@ func (w *recordingAuditWriter) got() []auditx.Event {
 var auditFailures = map[string]error{
 	"upstream error": status.Error(codes.Internal, "audit db down"),
 	"timeout":        context.DeadlineExceeded,
-	"unavailable":    status.Error(codes.Unavailable, "team-audit down"),
+	"unavailable":    status.Error(codes.Unavailable, "audit down"),
 	"plain error":    errors.New("dial tcp: refused"),
 }
 

@@ -23,12 +23,12 @@ def given_order_admin(oic):
     s.login_admin(oic)
 
 
-@given("team-audit is stopped")
+@given("audit is stopped")
 def given_audit_stopped(oic, world: World):
     aud.stop_audit(world)
 
 
-@when("team-audit is running again")
+@when("audit is running again")
 def when_audit_running(oic, world: World):
     aud.start_audit(world)
 

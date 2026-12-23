@@ -167,7 +167,7 @@ func (f *ListingForwarder) GetCategory(
 }
 
 // ReserveStock and ReleaseStock are intentionally NOT forwarded: they are
-// internal service-to-service RPCs called by team-order over gRPC with a service
+// internal service-to-service RPCs called by the order service over gRPC with a service
 // principal, never by a browser. The embedded UnimplementedListingServiceHandler
 // answers `unimplemented` (HTTP 501) for every caller at the edge.
 

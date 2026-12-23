@@ -24,7 +24,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 | listing `ListingService` | team-domain (`UPSTREAM_LISTING_ADDR`) |
 | search `SearchService` | team-search (`UPSTREAM_SEARCH_ADDR`) |
 | engagement `EngagementService` | team-engagement (`UPSTREAM_ENGAGEMENT_ADDR`) |
-| order `CartService` (including `AddBundleToCart`, authenticated callers only), `OrderService` | team-order (`UPSTREAM_ORDER_ADDR`) |
+| order `CartService` (including `AddBundleToCart`, authenticated callers only), `OrderService` | `order` (`UPSTREAM_ORDER_ADDR`) |
 | payment `PaymentService` | team-payment (`UPSTREAM_PAYMENT_ADDR`) |
 | chat `ChatService` | team-chat (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to team-ai (`UPSTREAM_AI_ADDR`) |
 | ai `AIService` | team-ai (`UPSTREAM_AI_ADDR`) |
@@ -33,7 +33,7 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 | notification `NotificationService` | team-notification (`UPSTREAM_NOTIFICATION_ADDR`) |
 | analytics `AnalyticsQueryService` | team-analytics (`UPSTREAM_ANALYTICS_ADDR`) |
 | referral `ReferralService`, sharing `SharingService` | team-referral (`UPSTREAM_REFERRAL_ADDR`) |
-| verification / audit | team-verification / team-audit (`UPSTREAM_*_ADDR`) |
+| verification / audit | team-verification / `audit` (`UPSTREAM_*_ADDR`) |
 | eval `LabelingService`, `EvalAdminService`, `FeedbackService` | team-eval (`UPSTREAM_EVAL_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:187`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
@@ -186,7 +186,7 @@ is not covered by that gate.
 | `UPSTREAM_ANALYTICS_ADDR` | `team-analytics-svc:50059` | |
 | `UPSTREAM_REFERRAL_ADDR` | `team-referral-svc:50062` | |
 | `UPSTREAM_VERIFICATION_ADDR` | `team-verification-svc:50064` | |
-| `UPSTREAM_AUDIT_ADDR` | `team-audit-svc:50066` | |
+| `UPSTREAM_AUDIT_ADDR` | `audit:50066` | |
 | `UPSTREAM_EVAL_ADDR` | none, **required** | team-eval; empty fails startup (`.env.example` uses `team-eval-svc:50067`, the root compose file `team-eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
 | `TRACK_RATE_LIMIT_RPS` / `TRACK_RATE_LIMIT_BURST` | `5` / `20` | `/api/track` bucket per user or IP |

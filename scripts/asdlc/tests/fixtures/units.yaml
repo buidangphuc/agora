@@ -55,11 +55,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-order:
-    path: team-order
-    target_path: contexts/ordering/order
-    target_id: order
-    name: team-order
+  order:
+    path: contexts/ordering/order
+    name: order
     kind: go
     subdomain: core
     port: 50055
@@ -268,11 +266,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-audit:
-    path: team-audit
-    target_path: contexts/audit/audit
-    target_id: audit
-    name: team-audit
+  audit:
+    path: contexts/audit/audit
+    name: audit
     kind: go
     subdomain: generic
     port: 50066
@@ -369,8 +365,7 @@ shared:
     target_path: contracts
     risk: [proto]
   go-sdk:
-    path: platform-core/packages/go-sdk
-    target_path: packages/go
+    path: packages/go
     kind: go
     risk: []
   modelregistry:
@@ -391,7 +386,7 @@ shared:
     target_path: infra/cluster
     risk: []
 inputs:
-  go: ['{proto}/', '{go-sdk}/', '?go.mod', '?go.sum', '?infra/docker/go.Dockerfile']
+  go: ['{proto}/', '{go-sdk}/', go.mod, go.sum, '?infra/docker/go.Dockerfile']
   web: ['{proto}/', package.json, package-lock.json, '{web}/package.json', '{web}/packages/', '{web}/scripts/patch-']
   web-packages: ['{proto}/', package.json, package-lock.json]
   ai: ['{proto}/']

@@ -46,7 +46,7 @@ image or cluster kind of a unit differs from compose, the database list or `plat
 
 #### Scenario: A map entry that names something unknown fails the doctor
 
-- **WHEN** `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice
+- **WHEN** `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `order` twice
 - **THEN** `repo_doctor` exits non-zero and names the wrong entry
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_map_entry_naming_an_unknown_unit_fails_the_doctor`, `test_unit_listed_in_two_contexts_fails_the_doctor`, `test_spec_mapping_without_a_spec_fails_the_doctor`
 
@@ -58,20 +58,20 @@ image or cluster kind of a unit differs from compose, the database list or `plat
 
 #### Scenario: A listed unit without a directory fails the doctor
 
-- **WHEN** `units.yaml` lists `team-order` and the directory `team-order` does not exist
-- **THEN** `repo_doctor` exits non-zero and names `team-order` and `units.yaml`
+- **WHEN** `units.yaml` lists `order` and the directory `order` does not exist
+- **THEN** `repo_doctor` exits non-zero and names `order` and `units.yaml`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_unit_without_a_directory_fails_the_doctor`
 
 #### Scenario: A manifest outside the listed units fails the doctor
 
-- **WHEN** `team-order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `team-order/nested`
-- **THEN** `repo_doctor` exits non-zero and names `team-order/nested` and `FEATURES.yaml`
+- **WHEN** `contexts/ordering/order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `contexts/ordering/order/nested`
+- **THEN** `repo_doctor` exits non-zero and names `contexts/ordering/order/nested` and `FEATURES.yaml`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_features_file_outside_the_map_fails_the_doctor`
 
 #### Scenario: A map that disagrees with the deployment fails the doctor
 
-- **WHEN** `units.yaml` gives `team-order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use
-- **THEN** `repo_doctor` exits non-zero and names `team-order` and the wrong value
+- **WHEN** `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use
+- **THEN** `repo_doctor` exits non-zero and names `order` and the wrong value
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_map_that_disagrees_with_the_deployment_fails_the_doctor`
 
 ### Requirement: Counts stay at or above a committed floor
@@ -101,7 +101,7 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 
 #### Scenario: An undeclared upstream in compose fails the doctor
 
-- **WHEN** `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `team-order`
+- **WHEN** `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `order`
 - **THEN** `repo_doctor` exits non-zero and names the caller, the callee and the setting
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_undeclared_compose_upstream_fails_the_doctor`
 
@@ -113,7 +113,7 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 
 #### Scenario: An undeclared team-ai upstream fails the doctor
 
-- **WHEN** `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `team-order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://team-order-svc:50055`
+- **WHEN** `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`
 - **THEN** `repo_doctor` exits non-zero in each case and names `team-ai` and the setting
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_undeclared_team_ai_compose_upstream_fails_the_doctor`, `test_undeclared_team_ai_code_upstream_fails_the_doctor`
 
@@ -125,7 +125,7 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 
 #### Scenario: A declared call nobody uses is reported
 
-- **WHEN** `units.yaml` declares a call from `team-referral` to `team-audit` that neither compose nor `team-referral` code uses
+- **WHEN** `units.yaml` declares a call from `team-referral` to `audit` that neither compose nor `team-referral` code uses
 - **THEN** `repo_doctor` prints a warning naming both units and the setting, and exits zero
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_declared_call_nobody_uses_is_reported`
 

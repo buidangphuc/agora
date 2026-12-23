@@ -8,7 +8,7 @@ deployed. It owns four things that every `team-*` / `platform-*` repo consumes:
 | The gRPC / Protobuf **contract** (single source of truth) | `packages/proto/` |
 | The shared local **infra** (Postgres, Redis, Kafka-compatible broker, ...) | `infra/` |
 | **Architecture docs and ADRs** (the rules) | `docs/`, `docs/ADR/` |
-| The Go **SDK**, the model registry library and the demo **seed tools** | `packages/go-sdk/`, `packages/py-modelregistry/`, `tools/` |
+| The model registry library and the demo **seed tools** | `packages/py-modelregistry/`, `tools/` |
 
 Bounded context: the platform contract and local runtime. It holds no business logic
 and no database of its own.
@@ -131,8 +131,7 @@ Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are i
 
 `buf generate` uses **remote BSR plugins** (`buf.build/...` in `buf.gen.yaml`), so it
 needs network. Output goes only to `./gen/{go,python,jvm,ts}`, a verification artifact.
-`packages/go-sdk` (`pkg/auth`, `pkg/config`, `pkg/resilience`) has its own `go.mod`
-(Go 1.26) and unit tests; run `go test ./...` there.
+The shared Go packages are not here: they are `packages/go` in the root Go module (ADR-0023).
 
 ## Spec and verification
 

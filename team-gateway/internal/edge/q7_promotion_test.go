@@ -134,6 +134,6 @@ func TestHasCompletedOrderNotRouted(t *testing.T) {
 		t.Fatalf("HasCompletedOrder with a buyer token = %d %s, want 501 or 404", res.StatusCode, b)
 	}
 	if n := ord.calls.Load(); n != 0 {
-		t.Fatalf("team-order received %d HasCompletedOrder calls, want 0", n)
+		t.Fatalf("order received %d HasCompletedOrder calls, want 0", n)
 	}
 }

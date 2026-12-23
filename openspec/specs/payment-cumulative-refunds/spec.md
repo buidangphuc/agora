@@ -142,7 +142,7 @@ and its refunds, oldest first. Each refund SHALL carry:
 `GetPayment` SHALL return the payment to three callers:
 
 - the order's buyer;
-- the order's seller, as reported by `team-order`;
+- the order's seller, as reported by `order`;
 - a principal with the `admin` scope.
 
 Every other caller SHALL get `PERMISSION_DENIED`.

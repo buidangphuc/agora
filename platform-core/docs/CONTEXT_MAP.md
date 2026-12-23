@@ -26,14 +26,14 @@ seen.
 |---|---|---|
 | Identity & Trust | `team-identity` (generic), `team-verification` (supporting) | `identity_db`: users, sessions, consents, addresses, login history, handoff codes. `verification_db`: KYC submissions, documents and upload grants, plus the encrypted KYC bucket |
 | Catalog & Discovery | `team-domain`, `team-search` (core) | `listing_db`: listings, variants, categories, storefronts, bundles, stock reservations. `search_db`: saved searches, plus the OpenSearch read model |
-| Ordering | `team-order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
+| Ordering | `order` (core) | `order_db`: carts, orders, sagas, shipments, returns, listing sales |
 | Payment | `team-payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
 | Promotion & Growth | `team-promotion`, `team-referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
 | Community | `team-engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
 | Messaging | `team-chat`, `team-notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
 | AI | `team-ai`, `team-eval`, `platform-modelserve`, `platform-langfuse`, `platform-finetune`, `platform-recsys`, `platform-featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
 | Analytics | `team-analytics`, `platform-forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
-| Audit | `team-audit` (generic) | `audit_db`: audit events |
+| Audit | `audit` (generic) | `audit_db`: audit events |
 
 Outside the contexts: `team-gateway` (edge), the three `team-frontend*` apps (delivery), and `platform-core`,
 `platform-gitops`, `platform-e2e`, `fe-platform` (shared contract and tooling).

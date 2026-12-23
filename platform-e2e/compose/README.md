@@ -13,8 +13,8 @@ workspace root so that relative build contexts resolve:
 
 | Service | Setting | Why |
 |---|---|---|
-| team-domain, team-order | `RESERVATION_TTL=20s`, `RESERVATION_SWEEP_INTERVAL=2s` | expired holds are visible in seconds; placed orders are committed and never swept |
-| team-order | `PAYMENT_DEADLINE=45s`, `PAYMENT_REMINDER_BEFORE=30s`, `LIFECYCLE_SWEEP_INTERVAL=2s`, `AUTO_COMPLETE_AFTER=12s`, `RETURN_WINDOW=20s`, `RETURN_AUTO_APPROVE_AFTER=30s`, `SHIP_BY_AFTER=60s` | order lifecycle; the auto-approval stays above the auto-complete time, so a return opened right after shipping is still PENDING then |
+| team-domain, `order` | `RESERVATION_TTL=20s`, `RESERVATION_SWEEP_INTERVAL=2s` | expired holds are visible in seconds; placed orders are committed and never swept |
+| `order` | `PAYMENT_DEADLINE=45s`, `PAYMENT_REMINDER_BEFORE=30s`, `LIFECYCLE_SWEEP_INTERVAL=2s`, `AUTO_COMPLETE_AFTER=12s`, `RETURN_WINDOW=20s`, `RETURN_AUTO_APPROVE_AFTER=30s`, `SHIP_BY_AFTER=60s` | order lifecycle; the auto-approval stays above the auto-complete time, so a return opened right after shipping is still PENDING then |
 | team-payment | `PAYOUT_HOLD_WINDOW=20s` | a fresh sale can be paid out (default 7 days) |
 | team-search-indexer | `TOMBSTONE_TTL=30s`, `TOMBSTONE_PURGE_INTERVAL=2s` | the purge scenario; only deleted-listing tombstones are purged |
 | team-promotion | `NEW_USER_VERDICT_TIMEOUT=2s`, `NEW_USER_VERDICT_SWEEP_INTERVAL=1s` | new-user vouchers without a referral verdict |
@@ -28,7 +28,7 @@ Host ports: `llm-fake` 18099, `modelserve-router` 18100, `tei-fake` 18110, all o
 ## `preview.yaml`
 
 `agora_env.py preview up` renders this file on the base, without `standing.yaml`. It takes the short timers of
-team-domain, team-order, team-payment and team-promotion from `standing.yaml` (`extends`) and turns RAG off. It
+team-domain, `order`, team-payment and team-promotion from `standing.yaml` (`extends`) and turns RAG off. It
 leaves out the LLM fake, the embedding fake and every value tuned for them, because the preview chart does not
 deploy them: chat answers from the mock backend and team-search keeps the settings of its chart values.
 
@@ -46,7 +46,7 @@ deploy them: chat answers from the mock backend and team-search keeps the settin
 | `ga4-fixture.override.yaml` | `test_ga4_export_import.py`, `test_recsys_consent_context.py` | team-analytics `MOCK_DATA=ga4export` with the fixture dataset |
 | `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
 | `handoff-ttl.override.yaml` | the hand-off TTL scenario | team-identity `ENV=test`, `HANDOFF_TTL_OVERRIDE=5s`; the other hand-off scenarios need the 60 s default |
-| `referral-reward.override.yaml` | `referral/referral_reward.feature` | team-referral 1 s sweep and a daily cap of 2, team-order `RETURN_WINDOW=3s` (replaces the standing 20 s) |
+| `referral-reward.override.yaml` | `referral/referral_reward.feature` | team-referral 1 s sweep and a daily cap of 2, `order` `RETURN_WINDOW=3s` (replaces the standing 20 s) |
 
 ## The LLM fake (change ai-path-resilience)
 

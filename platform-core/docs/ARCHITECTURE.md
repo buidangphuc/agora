@@ -62,7 +62,7 @@ is rebuilt by replaying its topic, so it holds nothing the events don't carry.
 The purchase path is made durable so state cannot silently diverge across the
 order/domain/payment seam (SA review criticals):
 
-- **Durable saga + compensation** (`ADR/0007`): team-order persists reservation/saga
+- **Durable saga + compensation** (`ADR/0007`): `order` persists reservation/saga
   state before external effects; compensations run on a fresh context and are
   retried/parked, never discarded.
 - **Inventory reservation model** (`ADR/0008`): `ReserveStock` is idempotent on a
@@ -70,7 +70,7 @@ order/domain/payment seam (SA review criticals):
   carry a TTL swept back to available stock if a checkout crashes.
 - **Payment↔order event integration** (`ADR/0009`): settle is event-carried —
   team-payment emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
-  transactional outbox; team-order consumes it idempotently to reach PAID (no
+  transactional outbox; `order` consumes it idempotently to reach PAID (no
   fire-and-forget RPC dual-write). Consumers commit offsets only after the handler
   succeeds, retrying then routing poison records to `<topic>.dlq`; read-model docs
   carry a monotonic `version` guard.

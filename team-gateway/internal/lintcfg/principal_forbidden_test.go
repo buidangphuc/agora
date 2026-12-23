@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const sharedConfig = "../../../platform-core/packages/go-sdk/.golangci.yml"
+const sharedConfig = "../../../packages/go/.golangci.yml"
 
 func runLint(t *testing.T, target string) string {
 	t.Helper()
