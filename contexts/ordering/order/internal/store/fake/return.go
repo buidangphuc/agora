@@ -14,13 +14,41 @@ type InMemoryReturnRepository struct {
 	mu               sync.RWMutex
 	returns          map[string]store.OrderReturn
 	autoApproveAfter time.Duration
+	autoRefundAfter  time.Duration
+	orderSource      store.OrderRepository
 }
 
 func NewInMemoryReturnRepository(opts ...store.ReturnRepoOption) *InMemoryReturnRepository {
 	return &InMemoryReturnRepository{
 		returns:          make(map[string]store.OrderReturn),
 		autoApproveAfter: store.ResolveReturnAutoApproveAfter(opts...),
+		autoRefundAfter:  store.ResolveReturnAutoRefundAfter(opts...),
 	}
+}
+
+func (r *InMemoryReturnRepository) SetOrderSource(src store.OrderRepository) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.orderSource = src
+}
+
+func (r *InMemoryReturnRepository) paidOnline(ctx context.Context, orderID string) (paid, known bool) {
+	if r.orderSource == nil {
+		return false, false
+	}
+	o, err := r.orderSource.GetOrder(ctx, orderID)
+	return err == nil && o.PaidAt != nil, err == nil
+}
+
+func (r *InMemoryReturnRepository) move(ctx context.Context, ret store.OrderReturn, to store.ReturnStatus) store.OrderReturn {
+	ret.Status = to
+	ret.UpdatedAt = time.Now()
+	ret.AutoRefundAt = nil
+	if paid, _ := r.paidOnline(ctx, ret.OrderID); paid && to == store.ReturnStatusApproved {
+		ret.AutoRefundAt = store.StampAfter(ret.UpdatedAt, r.autoRefundAfter)
+	}
+	r.returns[ret.ID] = ret
+	return ret
 }
 
 func (r *InMemoryReturnRepository) CreateReturn(_ context.Context, ret store.OrderReturn) (store.OrderReturn, error) {
@@ -104,7 +132,7 @@ func (r *InMemoryReturnRepository) ListReturnsByOrder(_ context.Context, orderID
 	return res, nil
 }
 
-func (r *InMemoryReturnRepository) TransitionReturn(_ context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) TransitionReturn(ctx context.Context, id string, from, to store.ReturnStatus) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -115,30 +143,41 @@ func (r *InMemoryReturnRepository) TransitionReturn(_ context.Context, id string
 	if ret.Status != from {
 		return store.OrderReturn{}, store.ErrReturnStatusConflict
 	}
-	ret.Status = to
-	ret.UpdatedAt = time.Now()
-	r.returns[id] = ret
-	return ret, nil
+	if to == store.ReturnStatusRefunded || to == store.ReturnStatusSettledOutside {
+		if paid, known := r.paidOnline(ctx, ret.OrderID); known && paid != (to == store.ReturnStatusRefunded) {
+			return store.OrderReturn{}, store.ErrReturnEndingNotAllowed
+		}
+	}
+	return r.move(ctx, ret, to), nil
 }
 
 // ListAutoApprovable: PENDING returns with auto_approve_at <= now, oldest first.
 func (r *InMemoryReturnRepository) ListAutoApprovable(_ context.Context, now time.Time, limit int) ([]store.OrderReturn, error) {
+	return r.due(store.ReturnStatusPending, now, limit, func(ret store.OrderReturn) *time.Time { return ret.AutoApproveAt }), nil
+}
+
+func (r *InMemoryReturnRepository) ListAutoRefundable(_ context.Context, now time.Time, limit int) ([]store.OrderReturn, error) {
+	return r.due(store.ReturnStatusApproved, now, limit, func(ret store.OrderReturn) *time.Time { return ret.AutoRefundAt }), nil
+}
+
+func (r *InMemoryReturnRepository) due(status store.ReturnStatus, now time.Time, limit int, deadline func(store.OrderReturn) *time.Time) []store.OrderReturn {
 	res := r.filter(func(ret store.OrderReturn) bool {
-		return ret.Status == store.ReturnStatusPending && ret.AutoApproveAt != nil && !ret.AutoApproveAt.After(now)
+		at := deadline(ret)
+		return ret.Status == status && at != nil && !at.After(now)
 	})
 	sort.Slice(res, func(i, j int) bool {
-		if !res[i].AutoApproveAt.Equal(*res[j].AutoApproveAt) {
-			return res[i].AutoApproveAt.Before(*res[j].AutoApproveAt)
+		if a, b := deadline(res[i]), deadline(res[j]); !a.Equal(*b) {
+			return a.Before(*b)
 		}
 		return res[i].ID < res[j].ID
 	})
 	if limit > 0 && len(res) > limit {
 		res = res[:limit]
 	}
-	return res, nil
+	return res
 }
 
-func (r *InMemoryReturnRepository) ReapproveReturn(_ context.Context, id string, orderTotal int64) (store.OrderReturn, error) {
+func (r *InMemoryReturnRepository) ReapproveReturn(ctx context.Context, id string, orderTotal int64) (store.OrderReturn, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ret, ok := r.returns[id]
@@ -157,8 +196,5 @@ func (r *InMemoryReturnRepository) ReapproveReturn(_ context.Context, id string,
 	if _, err := store.ReturnRemainder(ret.RefundAmount, orderTotal, taken); err != nil {
 		return store.OrderReturn{}, err
 	}
-	ret.Status = store.ReturnStatusApproved
-	ret.UpdatedAt = time.Now()
-	r.returns[id] = ret
-	return ret, nil
+	return r.move(ctx, ret, store.ReturnStatusApproved), nil
 }
