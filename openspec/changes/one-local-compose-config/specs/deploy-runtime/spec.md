@@ -27,7 +27,7 @@
 #### Scenario: The topic job reads the topic list
 
 - **WHEN** the `redpanda-init` service and `topics.txt` are read
-- **THEN** the service mounts the file and creates the topics in it, and the list is sorted and has no duplicate
+- **THEN** the service mounts the file and creates the topics in it, and the test fails when the list is not sorted, has a duplicate or holds an invalid name
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_the_topic_job_creates_the_topics_of_the_mounted_file`
 
 ### Requirement: Compose repeats no code default of a Go service
@@ -47,5 +47,5 @@ A Go service in `docker-compose.services.yaml` SHALL NOT set a key to its code d
 #### Scenario: Every environment uses the standing overlay
 
 - **WHEN** `agora_env.py` picks the overlays of a new environment
-- **THEN** it picks `standing.yaml`, and no other overlay repeats a value of that file
+- **THEN** it picks `standing.yaml`, and the test fails when another overlay repeats a value of that file
 - **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_every_env_runs_the_standing_overlay`; `scripts/asdlc/tests/test_compose_lint.py` `test_no_scenario_overlay_repeats_the_standing_settings`

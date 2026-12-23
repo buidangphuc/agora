@@ -2238,7 +2238,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the `redpanda-init` service and `topics.txt` are read"
-      - "Then the service mounts the file and creates the topics in it, and the list is sorted and has no duplicate"
+      - "Then the service mounts the file and creates the topics in it, and the test fails when the list is not sorted, has a duplicate or holds an invalid name"
     tags: [ops, unit]
     status: not-testable
     tests:
@@ -2278,7 +2278,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When `agora_env.py` picks the overlays of a new environment"
-      - "Then it picks `standing.yaml`, and no other overlay repeats a value of that file"
+      - "Then it picks `standing.yaml`, and the test fails when another overlay repeats a value of that file"
     tags: [ops, unit]
     status: not-testable
     tests:
