@@ -92,8 +92,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `repo_doctor` runs on a workspace with a directory `platform-ghost` that `contexts.yaml` does not list"
-      - "Then it exits non-zero and names `platform-ghost` and `contexts.yaml`"
+      - "When `repo_doctor` runs on a workspace with a directory `platform-ghost` that `units.yaml` does not list"
+      - "Then it exits non-zero and names `platform-ghost` and `units.yaml`"
     tags: [ops]
     status: not-testable
     tests:
@@ -111,7 +111,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `repo_doctor` runs on a workspace without `platform-core/docs/contexts.yaml`"
+      - "When `repo_doctor` runs on a workspace without `units.yaml`"
       - "Then it exits non-zero and names the missing file"
     tags: [ops]
     status: not-testable
@@ -130,7 +130,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `contexts.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice"
+      - "When `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice"
       - "Then `repo_doctor` exits non-zero and names the wrong entry"
     tags: [ops]
     status: not-testable
@@ -152,12 +152,108 @@ features:
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
       - "When `repo_doctor` runs on the workspace"
-      - "Then it exits zero and prints no line about `contexts.yaml`"
+      - "Then it exits zero and prints no line about `units.yaml`"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "scripts/asdlc/tests/test_repo_doctor.py::test_real_workspace_matches_the_context_map"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-no-directory
+    title: "A listed unit without a directory fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "A listed unit without a directory fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `units.yaml` lists `team-order` and the directory `team-order` does not exist"
+      - "Then `repo_doctor` exits non-zero and names `team-order` and `units.yaml`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_unit_without_a_directory_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-stray-manifest
+    title: "A manifest outside the listed units fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "A manifest outside the listed units fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `team-order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `team-order/nested`"
+      - "Then `repo_doctor` exits non-zero and names `team-order/nested` and `FEATURES.yaml`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_features_file_outside_the_map_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.ctx-deployment
+    title: "A map that disagrees with the deployment fails the doctor"
+    persona: admin
+    priority: P1
+    summary: "A map that disagrees with the deployment fails the doctor"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `units.yaml` gives `team-order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use"
+      - "Then `repo_doctor` exits non-zero and names `team-order` and the wrong value"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_map_that_disagrees_with_the_deployment_fails_the_doctor"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.floor-count
+    title: "A count under the floor fails the check"
+    persona: admin
+    priority: P1
+    summary: "A count under the floor fails the check"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/units.py --check on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `scripts/asdlc/floor.yaml` holds a higher number of units, manifests, compose services, codegen files or automated features than the workspace has"
+      - "Then the check reports the count, its floor and the floor file"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_units.py::test_a_count_under_the_floor_fails"
+        - "scripts/asdlc/tests/test_units.py::test_a_feature_count_under_the_floor_fails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.floor-missing
+    title: "A missing floor fails the check"
+    persona: admin
+    priority: P1
+    summary: "A missing floor fails the check"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: runs scripts/units.py --check on a temp workspace or the real one (repo-coherence)."
+    acceptance:
+      - "When `scripts/asdlc/floor.yaml` does not exist, or has no number for the manifests"
+      - "Then the check fails and names what is missing"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_units.py::test_a_missing_floor_file_or_floor_fails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-call
     title: "An undeclared upstream in compose fails the doctor"
@@ -247,7 +343,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `contexts.yaml` declares a call from `team-sharing` to `team-audit` that neither compose nor `team-sharing` code uses"
+      - "When `units.yaml` declares a call from `team-sharing` to `team-audit` that neither compose nor `team-sharing` code uses"
       - "Then `repo_doctor` prints a warning naming both units and the setting, and exits zero"
     tags: [ops]
     status: not-testable

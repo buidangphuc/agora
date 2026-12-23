@@ -117,11 +117,12 @@ into the PR.
 |---|---|---|
 | `specs` | `openspec validate --strict`, `spec_lint`, scenario ↔ `FEATURES.yaml` cross-check on changed changes | yes |
 | `features` | `features.py --strict` (manifests valid, every `covered_by` resolves) | yes |
-| `repo` | `repo_doctor`, `asdlc_config --check`, `check_gates` | yes |
+| `repo` | `repo_doctor`, `asdlc_config --check`, `check_gates`; locally also `units.py --check` (unit map and count floor) | yes |
 | `proto` | `buf lint`, `buf breaking` vs base | yes |
 | `tests-asdlc` | unit tests of the ASDLC scripts, `no_self_mock` | yes |
 | `tdd` | red-first proof (Go, Python) | no |
 | `security` | gitleaks, Trivy (HIGH/CRITICAL), semgrep (advisory) | no |
+| `go`, `python`, `web` | only in `ci_local.sh`, by default: the suites of the changed units of `units.yaml` | no |
 | `mutation` | mutation testing; on `workflow_dispatch` or the `mutation` label, advisory | no |
 | `security-review` | Claude security review on PRs, only when an `ANTHROPIC_API_KEY` secret exists | no |
 

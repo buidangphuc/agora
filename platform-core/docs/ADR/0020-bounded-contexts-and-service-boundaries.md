@@ -17,9 +17,9 @@ the boundary between groups of services. Measured on the current code:
 ## Decision
 
 1. **Ten bounded contexts**, described in `platform-core/docs/CONTEXT_MAP.md` and listed in
-   `platform-core/docs/contexts.yaml`. Every `team-*`, `platform-*` and `fe-*` directory has exactly one place there: a
+   `units.yaml` at the repository root. Every unit has exactly one place there: a
    context with a subdomain kind (core, supporting or generic), or a group outside the contexts.
-2. **Synchronous calls are declared.** `contexts.yaml` lists each allowed caller, callee and address setting. A new call
+2. **Synchronous calls are declared.** `units.yaml` lists each allowed caller, callee and address setting. A new call
    is a reviewed change to that file. Prefer an event when the caller does not need the answer in the same request.
 3. **`scripts/repo_doctor.py` enforces both** in the `repo` CI job.
 4. **Rule for a new service.** Add a package to a service of the same context by default. Split only for a named reason
@@ -38,8 +38,8 @@ the boundary between groups of services. Measured on the current code:
 5. **Rule for a merge.** The same lists, read the other way: merge two units of one context when no reason to split still
    holds and the merge removes a call, a transaction problem or a unit nobody needs apart. Never merge across contexts.
 6. **Record it.** A split or a merge needs an ADR that names the winning reasons and the ones that lost, plus the change to
-   `contexts.yaml`.
-7. **The spec to unit mapping** moves from `CODEOWNERS` to `specs` in `contexts.yaml`. `CODEOWNERS` names the real owner.
+   `units.yaml`.
+7. **The spec to unit mapping** moves from `CODEOWNERS` to `specs` in `units.yaml`. `CODEOWNERS` names the real owner.
 
 No service is merged or moved by this decision. `team-sharing` into `team-referral` is the only merge candidate, and it
 would save two containers. `team-audit` stays separate: many services write to it, and its write is audit first, fail closed.

@@ -79,7 +79,7 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
    which remains authoritative even where the edge also gates.
 3. **Each service owns its DB.** No service holds another's DB connection string.
    Need another service's data? Call its gRPC — never join across DBs. A new
-   synchronous call between units is declared in `platform-core/docs/contexts.yaml`
+   synchronous call between units is declared in `units.yaml`
    (ADR-0020); `scripts/repo_doctor.py` fails on an undeclared one.
 4. **Contract is source of truth.** A message/RPC is defined only in
    `platform-core/packages/proto`. Never hand-edit generated code. A proto change
@@ -200,7 +200,7 @@ context, with its own tables if it needs them. No new service.
 **c) New service** (only when the decision rule below says so) → a new `team-*`
 directory. Copy the shape of an existing Go service (config + bootstrap + gRPC
 transport + interceptors + migrations), add its proto to platform-core, add a gateway
-forwarder, and add the unit and its calls to `platform-core/docs/contexts.yaml`.
+forwarder, and add the unit and its calls to `units.yaml`.
 
 **Decision rule — new service or not (ADR-0020):** split only for a named reason
 (unrelated scope, volatility, scaling, faults, security, growth) that outweighs the
@@ -279,7 +279,7 @@ so many changes/agents run in parallel (each change is an isolated
 ## 10. Deeper docs
 
 - `platform-core/docs/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
-- `platform-core/docs/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in `contexts.yaml`.
+- `platform-core/docs/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in the root `units.yaml`.
 - `platform-core/docs/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
 - `platform-core/docs/AGENT_GUIDE.md` — contract workflow + merge gate.
 - `platform-core/docs/ADR/` — ADRs 0001 to 0021: async broker,

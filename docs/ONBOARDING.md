@@ -49,7 +49,7 @@ Do not start a new change when the WIP limit is reached; finish or archive one f
 | Agents / skills / hooks | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` (implementer cannot edit tests) |
 | Config | `asdlc.config.yaml` |
 | Metrics | `metrics/` (`README.md`; `$PY scripts/asdlc/metrics.py`), baseline `docs/asdlc/baseline.md` |
-| Ownership | `CODEOWNERS` (review owner); unit -> context and spec -> unit in `platform-core/docs/contexts.yaml` |
+| Ownership | `CODEOWNERS` (review owner); unit -> context and spec -> unit in `units.yaml` |
 
 ## Rules that bite
 
