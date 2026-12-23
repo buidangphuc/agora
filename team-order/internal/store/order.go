@@ -77,10 +77,10 @@ type Order struct {
 	VoucherCode     string
 	DiscountAmount  int64
 	// PaidAt is when the Pending -> Paid compare-and-set succeeded; nil when the
-	// order was never paid or was paid before migration 0007.
+	// order was never paid.
 	PaidAt *time.Time
 	// PaymentDueAt is the deadline of an unpaid online-pay order, snapshotted at
-	// placement; nil for COD and for orders placed before migration 0008.
+	// placement; nil for COD.
 	PaymentDueAt *time.Time
 	// CancelReason is the closed orderv1.CancelReason code stored by the claim that
 	// won the move to Cancelled; 0 = unspecified.

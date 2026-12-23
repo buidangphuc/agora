@@ -283,7 +283,7 @@ team-order SHALL write the audit event of `ForceFailSaga`, admin `UpdateOrderSta
 
 ### Requirement: The order.events outbox is written in the transition's transaction and relayed by the SDK relayer
 
-Every first transition to PAID, every won claim to CANCELLED, every placement, payment reminder, completion, return request, return refund and shipment SHALL write its order event with `outbox.Store.EnqueueTx` inside the transition's own transaction, so a failed enqueue rolls the transition back. The `outbox.Relayer` SHALL publish pending rows to `ORDER_EVENTS_TOPIC` keyed by the order id with `seq` order per order, and SHALL run in every ENV. Event ids and payload bytes SHALL be unchanged. Migrations `0012` to `0021` SHALL upgrade `order_outbox_events` to the SDK shape without reordering pending rows and without a write lock beyond step `0014`, and migration `0022` SHALL requeue rows parked as `failed` by the old relayer so the SDK relayer publishes them. Published rows SHALL be purged after 7 days by `Store.Purge` run on a schedule inside the service. The first rollout SHALL scale the old pods to 0 before any new pod starts (a one-time Recreate), so two relayers never run together.
+Every first transition to PAID, every won claim to CANCELLED, every placement, payment reminder, completion, return request, return refund and shipment SHALL write its order event with `outbox.Store.EnqueueTx` inside the transition's own transaction, so a failed enqueue rolls the transition back. The `outbox.Relayer` SHALL publish pending rows to `ORDER_EVENTS_TOPIC` keyed by the order id with `seq` order per order, and SHALL run in every ENV. Event ids and payload bytes SHALL be unchanged. Published rows SHALL be purged after 7 days by `Store.Purge` run on a schedule inside the service.
 
 #### Scenario: A paid transition writes its outbox row in the same transaction
 - **WHEN** a PENDING order is moved to PAID
@@ -309,16 +309,6 @@ Every first transition to PAID, every won claim to CANCELLED, every placement, p
 - **WHEN** an order has pending rows `OrderPlaced`, `OrderPaidEvent`, `OrderShipped` enqueued in that order and the relayer runs
 - **THEN** the recording publisher receives them in that order
 - **VERIFIED BY**: team-order `internal/events` `TestRelayerKeepsPerOrderSequence`
-
-#### Scenario: The outbox upgrade keeps pending events in order
-- **WHEN** 5 pending rows written under the old table shape are upgraded with migrations `0012` to `0022` and the relayer then runs
-- **THEN** they are published in `(created_at, event_id)` order and each keeps its `event_id` and payload bytes
-- **VERIFIED BY**: team-order `internal/store` `TestOutboxUpgradeKeepsPendingOrder`
-
-#### Scenario: The upgrade requeues rows parked as failed
-- **WHEN** 2 rows with status `failed` and 1 row with status `published` written under the old table shape are upgraded with migrations `0012` to `0022` and the relayer then runs
-- **THEN** the 2 formerly failed rows are published once each in `seq` order, and the published row is not published again
-- **VERIFIED BY**: team-order `internal/store` `TestOutboxUpgradeRequeuesFailedRows`
 
 #### Scenario: Published rows older than 7 days are purged
 - **WHEN** the purge component runs while the table holds a published row aged 8 days, a published row aged 6 days and a pending row aged 8 days
@@ -458,25 +448,25 @@ The reservation sweep and the lifecycle sweep (payment reminders and unpaid-orde
 
 ### Requirement: The processed-events ledger is keyed per consumer
 
-Migration `0011` SHALL replace the primary key of `processed_events` with `(consumer, event_id)` without deleting rows. The migrations `0001` to `0022` SHALL apply in order on an empty database and each `down` migration SHALL reverse its `up`.
+The primary key of `processed_events` SHALL be `(consumer, event_id)`. The migrations SHALL apply in order on an empty database and each `down` migration SHALL reverse its `up`.
 
-#### Scenario: The key swap keeps existing rows
-- **WHEN** 3 rows exist in `processed_events` under the old primary key and migration `0011` runs
-- **THEN** the table still has 3 rows and the primary key columns are `consumer, event_id`
-- **VERIFIED BY**: team-order `internal/store` `TestProcessedEventsPKMigrationKeepsRows`
+#### Scenario: The key covers the consumer and the event id
+- **WHEN** the migrations run on an empty database
+- **THEN** the primary key columns of `processed_events` are `consumer, event_id`
+- **VERIFIED BY**: team-order `internal/store` `TestProcessedEventsPrimaryKey`
 
 #### Scenario: All migrations apply and reverse
-- **WHEN** migrations `0001` to `0022` are applied to an empty database and then all `down` migrations are applied in reverse
+- **WHEN** every migration is applied to an empty database and then all `down` migrations are applied in reverse
 - **THEN** every step succeeds and no table of the service remains
 - **VERIFIED BY**: team-order `internal/store` `TestMigrationsApplyAndReverse`
 
 ### Requirement: Migrations run only through the migrate subcommand
 
-The `server` binary SHALL accept the subcommand `migrate up`, which applies the migrations embedded in the binary (`migrations/embed.go`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success and non-zero on any failure. Starting the service without a subcommand SHALL NOT apply any migration: boot opens Postgres and serves, and a missing schema surfaces as an error of the first query, never as an automatic migration. Local compose and gitops run `migrate up` from the same service image (deploy track).
+The `server` binary SHALL accept the subcommand `migrate up`, which applies the migrations embedded in the binary (`internal/store/migrations.go`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success and non-zero on any failure. Starting the service without a subcommand SHALL NOT apply any migration: boot opens Postgres and serves, and a missing schema surfaces as an error of the first query, never as an automatic migration. Local compose and gitops run `migrate up` from the same service image (deploy track).
 
 #### Scenario: migrate up applies the embedded migrations and exits
 - **WHEN** `server migrate up` runs against an empty Postgres with `ENV=local`
-- **THEN** it exits 0, the tables of migrations `0001` to `0022` exist and a second run exits 0 with no change
+- **THEN** it exits 0, the tables of the service exist and a second run exits 0 with no change
 - **VERIFIED BY**: team-order `cmd/server` `TestMigrateUpAppliesEmbeddedMigrations`
 
 #### Scenario: migrate up against an unreachable Postgres fails

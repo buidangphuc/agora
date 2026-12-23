@@ -16,7 +16,7 @@ import (
 //   - ListOrdersByCheckout(ctx, checkoutID string) ([]Order, error) on the Postgres and
 //     in-memory order repositories: every order carrying that checkout_id, none for an
 //     unknown or empty id.
-//   - migration 0010 adds the three columns, defaulting to '' / '' / 0 for existing rows.
+//   - the three columns default to '' / '' / 0.
 
 type checkoutRepo interface {
 	store.OrderRepository

@@ -29,7 +29,7 @@ func newPGOutbox(ctx context.Context, t testing.TB) *pgOutbox {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(ctx, dsn, os.DirFS("../../migrations")); err != nil {
+	if err := migrate.Up(ctx, dsn, os.DirFS("../store/migrations")); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	st, err := outbox.NewStore(pool, outboxTable)

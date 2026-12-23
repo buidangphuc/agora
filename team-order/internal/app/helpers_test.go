@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"io/fs"
 	"net"
 	"strconv"
 	"strings"
@@ -20,7 +21,7 @@ import (
 
 	"github.com/buidangphuc/team-order/internal/app"
 	"github.com/buidangphuc/team-order/internal/config"
-	"github.com/buidangphuc/team-order/migrations"
+	"github.com/buidangphuc/team-order/internal/store"
 )
 
 const (
@@ -37,7 +38,11 @@ func freshURL(t *testing.T) string {
 func migratedURL(t *testing.T) string {
 	t.Helper()
 	url := freshURL(t)
-	if err := migrate.Up(context.Background(), url, migrations.FS); err != nil {
+	files, err := fs.Sub(store.Migrations, "migrations")
+	if err != nil {
+		t.Fatalf("migrations: %v", err)
+	}
+	if err := migrate.Up(context.Background(), url, files); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return url

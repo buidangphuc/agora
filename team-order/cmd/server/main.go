@@ -16,7 +16,7 @@ import (
 
 	"github.com/buidangphuc/team-order/internal/app"
 	"github.com/buidangphuc/team-order/internal/config"
-	"github.com/buidangphuc/team-order/migrations"
+	"github.com/buidangphuc/team-order/internal/store"
 )
 
 type migrateSettings struct {
@@ -36,7 +36,11 @@ func migrateUp(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := migrate.Up(ctx, s.Postgres.URL, fs.FS(migrations.FS)); err != nil {
+	files, err := fs.Sub(store.Migrations, "migrations")
+	if err != nil {
+		return fmt.Errorf("migrations: %w", err)
+	}
+	if err := migrate.Up(ctx, s.Postgres.URL, files); err != nil {
 		host := "unknown"
 		if u, perr := url.Parse(s.Postgres.URL); perr == nil && u.Host != "" {
 			host = u.Host

@@ -117,7 +117,7 @@ On each lifecycle sweep tick, `team-order` SHALL, for every order with status Pe
 - **VERIFIED BY**: `team-order/internal/order/lifecycle_test.go` `TestExpirySkipsCodOrder`
 
 #### Scenario: Order expiry: An order without a deadline is never expired
-- **WHEN** the sweep runs for a Pending online order placed before migration 0008 (`payment_due_at` NULL)
+- **WHEN** the sweep runs for a Pending online order whose `payment_due_at` is NULL
 - **THEN** the order is still Pending
 - **VERIFIED BY**: team-order `internal/service` `TestExpirySkipsOrderWithoutDeadline`
 

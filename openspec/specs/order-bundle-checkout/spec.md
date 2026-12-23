@@ -166,9 +166,9 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 - **THEN** the call fails with the price-changed error, the process does not panic, and no stock or voucher reservation exists
 - **VERIFIED BY**: team-order `internal/order` `TestBundleLinesGoneAtSecondReadIsDropped`
 
-### Requirement: Existing carts and orders are unchanged by the bundle migration
+### Requirement: Lines without a bundle are plain lines
 
-The migration SHALL be additive: existing cart and order rows SHALL have `bundle_id` empty and `bundle_discount` 0, and
+Cart and order rows written without bundle data SHALL have `bundle_id` empty and `bundle_discount` 0, and
 the plain `AddToCart`, `GetCart`, `PreviewCheckout` and `CreateOrder` paths SHALL price lines exactly as before.
 
 #### Scenario: A plain cart is priced as before
@@ -177,8 +177,8 @@ the plain `AddToCart`, `GetCart`, `PreviewCheckout` and `CreateOrder` paths SHAL
 - **THEN** `Cart.bundle_discount_total` is 0, the subtotal equals `unit_price * quantity` and the preview totals equal those of the previous release
 - **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestCartBundleTagDropOverWire`, `team-order/internal/order/preview_test.go` `TestPreviewCheckoutSelectsItemIDs_MultishopCheckout`
 
-#### Scenario: Re-running the migration changes nothing
+#### Scenario: Rows written without bundle data are plain lines
 
-- **WHEN** migration `0025_bundle_lines` is applied twice to a database with existing cart and order rows
-- **THEN** the second run reports no error and no row changes its `bundle_id` or `bundle_discount`
-- **VERIFIED BY**: `team-order/migrations/migration_0025_test.go` `TestBundleLinesMigrationIdempotent`
+- **WHEN** a cart row and an order item row are inserted without `bundle_id` and `bundle_discount`
+- **THEN** both rows read `bundle_id` empty and `bundle_discount` 0
+- **VERIFIED BY**: `team-order/internal/store/migration_test.go` `TestBundleLinesDefaultToPlain`
