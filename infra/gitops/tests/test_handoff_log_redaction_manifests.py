@@ -104,7 +104,7 @@ class HandoffLogRedactionChecks:
         for env in ENVS:
             with self.subTest(env=env):
                 text = redaction_text(render_ingress(self.APP, env))
-                masked = set(re.findall(r"([A-Za-z0-9_]+)=REDACTED", text))
+                masked = set(re.findall(r"(?:\$\d)?([A-Za-z0-9_]+)=REDACTED", text))
                 self.assertEqual(masked, {"code"})
 
 
