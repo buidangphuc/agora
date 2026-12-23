@@ -131,7 +131,7 @@ The system SHALL answer `Recommend` within a serve-path budget of under 15ms (p9
 - **THEN** `Recommend` returns an OK response with zero items within `RECS_RETRIEVE_TIMEOUT_MS` + 50 ms and does not return the popularity fallback
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_in_stock_lookup.py` `timeout fails closed within budget`
 
-### Requirement: A recommendation serving contract exists in platform-core
+### Requirement: A recommendation serving contract exists in the shared contract
 
 The platform SHALL define a `platform.recommendation.v1.RecommendationService` gRPC service in
 `contracts` with a single `Recommend(RecommendRequest) returns (RecommendResponse)`

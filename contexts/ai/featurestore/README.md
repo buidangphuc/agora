@@ -134,4 +134,4 @@ The compose `featurestore` service (profile `featurestore`) is owned by the root
 
 ## Links
 
-Root `AGENTS.md`; change `openspec/changes/archive/2026-10-09-featurestore-materialization`; ADR-0015 (platform-core, change task 1.3).
+Root `AGENTS.md`; change `openspec/changes/archive/2026-10-09-featurestore-materialization`; ADR-0015.

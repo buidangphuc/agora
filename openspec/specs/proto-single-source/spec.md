@@ -42,7 +42,7 @@ context `contract`. A change of the contract SHALL make the feature environment 
 #### Scenario: ai generates from the source
 - **WHEN** `scripts/gen_proto.py` collects its input
 - **THEN** every file comes from `contracts`, and each package that a collected file imports is collected too
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_gen_proto.py` `test_protos_come_from_the_platform_core_contract`, `test_collected_protos_include_every_package_they_import`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_gen_proto.py` `test_protos_come_from_the_shared_contract`, `test_collected_protos_include_every_package_they_import`
 
 #### Scenario: A contract change rebuilds its consumers
 - **WHEN** a file under `contracts` changes

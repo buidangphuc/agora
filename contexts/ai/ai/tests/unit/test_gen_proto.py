@@ -10,7 +10,7 @@ UNIT = Path(__file__).resolve().parents[2]
 CONTRACT = UNIT.parents[2] / "contracts"
 
 
-def test_protos_come_from_the_platform_core_contract() -> None:
+def test_protos_come_from_the_shared_contract() -> None:
     protos = gen_proto.collect_protos()
 
     assert protos

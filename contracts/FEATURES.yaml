@@ -13356,7 +13356,7 @@ features:
       - "ai generates from the source (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
-    notes: "one-proto-source: VERIFIED BY contexts/ai/ai/tests/unit/test_gen_proto.py test_protos_come_from_the_platform_core_contract and test_collected_protos_include_every_package_they_import. Repository rule, not producible end to end."
+    notes: "one-proto-source: VERIFIED BY contexts/ai/ai/tests/unit/test_gen_proto.py test_protos_come_from_the_shared_contract and test_collected_protos_include_every_package_they_import. Repository rule, not producible end to end."
 
   - id: protosource.rebuild
     title: "A contract change rebuilds its consumers"

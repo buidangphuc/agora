@@ -4,7 +4,7 @@ Black box, nothing mocked and nothing in-process:
   * dataset scenarios run the real featurestore job image (`dataset`) on synthetic warehouse
     inputs written by a throw-away driver run inside that image, and read the v2 datasets back;
   * nearline scenarios produce protobuf EventEnvelope/TrackingEvent messages (hand-encoded from the public
-    proto, field numbers per platform-core) onto a scratch Kafka topic, drain it with the real recsys image
+    proto, field numbers per contracts) onto a scratch Kafka topic, drain it with the real recsys image
     (`python -m recsys.nearline`, drain mode) and read the stack's Redis through redis-cli;
   * the export scenario posts beacons through the gateway and reads the analytics volume.
 Environment: KAFKA_BROKERS (host side, e.g. localhost:19092), STACK_NETWORK (e.g. agora_default),

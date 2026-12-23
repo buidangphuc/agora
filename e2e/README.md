@@ -168,8 +168,8 @@ Ruff and black use line length 100, Python 3.10+. There is no CI workflow in thi
 
 ## Spec and verification
 
-- `e2e` has no `FEATURES.yaml` of its own. Each owning repo ships
-  `<repo>/FEATURES.yaml` (21 today); `scripts/features.py` globs `*/FEATURES.yaml`, validates
+- `e2e` has no `FEATURES.yaml` of its own. Each owning unit ships
+  `<unit>/FEATURES.yaml` (27 today); `scripts/features.py` reads them through `units.yaml`, validates
   against `schemas/features.schema.json`, checks that each `covered_by`
   (`<path under tests/e2e/features>::<Scenario name>`) resolves to a real scenario, and prints
   coverage. Convention and schema: `docs/FEATURE_MANIFEST.md`.
