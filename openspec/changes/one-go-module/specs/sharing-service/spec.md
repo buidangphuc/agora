@@ -6,7 +6,7 @@
 
 #### Scenario: No vendored or copied build files
 - **WHEN** the paths `third_party`, `Makefile`, `make` and `.golangci.yml` of `referral` are looked up
-- **THEN** none exists
+- **THEN** none exists, otherwise the test fails and names the path
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`
 
 ## REMOVED Requirements
