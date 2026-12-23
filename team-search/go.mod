@@ -21,7 +21,7 @@ require (
 )
 
 require (
-	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.1
+	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.2.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.11.0
 	go.opentelemetry.io/proto/otlp v1.11.0

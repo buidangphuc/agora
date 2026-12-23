@@ -3,7 +3,7 @@ module github.com/buidangphuc/team-identity
 go 1.26.0
 
 require (
-	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.1
+	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.2.0
 	github.com/golang-jwt/jwt/v5 v5.2.2
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.11.0
