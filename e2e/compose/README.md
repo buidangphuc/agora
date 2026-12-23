@@ -14,7 +14,7 @@ workspace root so that relative build contexts resolve:
 | Service | Setting | Why |
 |---|---|---|
 | `listing`, `order` | `RESERVATION_TTL=20s`, `RESERVATION_SWEEP_INTERVAL=2s` | expired holds are visible in seconds; placed orders are committed and never swept |
-| `order` | `PAYMENT_DEADLINE=45s`, `PAYMENT_REMINDER_BEFORE=30s`, `LIFECYCLE_SWEEP_INTERVAL=2s`, `AUTO_COMPLETE_AFTER=12s`, `RETURN_WINDOW=20s`, `RETURN_AUTO_APPROVE_AFTER=30s`, `SHIP_BY_AFTER=60s` | order lifecycle; the auto-approval stays above the auto-complete time, so a return opened right after shipping is still PENDING then |
+| `order` | `PAYMENT_DEADLINE=45s`, `PAYMENT_REMINDER_BEFORE=30s`, `LIFECYCLE_SWEEP_INTERVAL=2s`, `AUTO_COMPLETE_AFTER=12s`, `RETURN_WINDOW=20s`, `RETURN_AUTO_APPROVE_AFTER=30s`, `RETURN_AUTO_REFUND_AFTER=90s`, `SHIP_BY_AFTER=60s` | order lifecycle; the auto-approval stays above the auto-complete time, so a return opened right after shipping is still PENDING then; the automatic refund leaves 90 s for a scenario to answer an approved return, so one that needs it APPROVED for longer uses a cash-on-delivery order |
 | `payment` | `PAYOUT_HOLD_WINDOW=20s` | a fresh sale can be paid out (default 7 days) |
 | search-indexer | `TOMBSTONE_TTL=30s`, `TOMBSTONE_PURGE_INTERVAL=2s` | the purge scenario; only deleted-listing tombstones are purged |
 | `promotion` | `NEW_USER_VERDICT_TIMEOUT=2s`, `NEW_USER_VERDICT_SWEEP_INTERVAL=1s` | new-user vouchers without a referral verdict |

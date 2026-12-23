@@ -73,6 +73,7 @@ type Lifecycle struct {
 	AutoCompleteAfter      string `env:"AUTO_COMPLETE_AFTER" default:"168h"`
 	ReturnWindow           string `env:"RETURN_WINDOW" default:"360h"`
 	ReturnAutoApproveAfter string `env:"RETURN_AUTO_APPROVE_AFTER" default:"72h"`
+	ReturnAutoRefundAfter  string `env:"RETURN_AUTO_REFUND_AFTER" default:"72h"`
 	ShipByAfter            string `env:"SHIP_BY_AFTER" default:"48h"`
 }
 
@@ -82,6 +83,7 @@ func (l Lifecycle) Validate() error {
 		{"AUTO_COMPLETE_AFTER", l.AutoCompleteAfter},
 		{"RETURN_WINDOW", l.ReturnWindow},
 		{"RETURN_AUTO_APPROVE_AFTER", l.ReturnAutoApproveAfter},
+		{"RETURN_AUTO_REFUND_AFTER", l.ReturnAutoRefundAfter},
 		{"SHIP_BY_AFTER", l.ShipByAfter},
 	} {
 		d, err := time.ParseDuration(strings.TrimSpace(c.raw))
@@ -134,6 +136,9 @@ func (s *Settings) AutoCompleteAfter() time.Duration {
 func (s *Settings) ReturnWindow() time.Duration { return strictDuration(s.Lifecycle.ReturnWindow) }
 func (s *Settings) ReturnAutoApproveAfter() time.Duration {
 	return strictDuration(s.Lifecycle.ReturnAutoApproveAfter)
+}
+func (s *Settings) ReturnAutoRefundAfter() time.Duration {
+	return strictDuration(s.Lifecycle.ReturnAutoRefundAfter)
 }
 func (s *Settings) ShipByAfter() time.Duration { return strictDuration(s.Lifecycle.ShipByAfter) }
 

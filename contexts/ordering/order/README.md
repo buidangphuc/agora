@@ -230,6 +230,7 @@ Read by `internal/config/config.go` (struct tags are the source of truth). Defau
 | `AUTO_COMPLETE_AFTER` | `168h` | Go duration: how long after shipping an order auto-completes (`OrderCompleted`, completed by the timer). Strict: malformed, zero or negative stops startup |
 | `RETURN_WINDOW` | `360h` | Go duration: how long after completion a return may be requested. Strict, same rule |
 | `RETURN_AUTO_APPROVE_AFTER` | `72h` | Go duration: how long a return waits before it is auto-approved. Strict, same rule |
+| `RETURN_AUTO_REFUND_AFTER` | `72h` | Go duration: how long after its approval a return of an online-paid order waits for the seller before the system refunds it. Stamped at the approval. Strict, same rule |
 | `SHIP_BY_AFTER` | `48h` | Go duration: the seller's ship-by deadline after payment. Strict, same rule |
 
 Drift gate: `TestEnvExampleInSync` (`internal/config/config_test.go`) fails if `.env.example` and the declared env keys differ in either direction (run by `make check-env UNIT=contexts/ordering/order`). `.env.example` points `DATABASE_URL` at `localhost:5437`; compose uses `postgres:5432`.
