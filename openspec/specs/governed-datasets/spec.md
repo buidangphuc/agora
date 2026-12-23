@@ -1,7 +1,7 @@
 # governed-datasets Specification
 
 ## Purpose
-Defines the governed, point-in-time training dataset (als_interactions) built by platform-featurestore, its manifest,
+Defines the governed, point-in-time training dataset (als_interactions) built by featurestore, its manifest,
 and the rule that recsys trains only from it and records the dataset lineage on every model.
 
 ## Requirements

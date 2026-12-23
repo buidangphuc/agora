@@ -8,7 +8,7 @@ Container, image and wrapper names come from the environment with the local `ago
 compose defaults:
 
     GATEWAY_CONTAINER      agora-gateway-1
-    AI_CONTAINER           agora-team-ai-svc
+    AI_CONTAINER           agora-ai-1
     PAYMENT_CONTAINER      agora-payment-1
     GATEWAY_BOOT_IMAGE     agora-gateway:local
     IDENTITY_BOOT_IMAGE    agora-identity:local   (falls back to IDENTITY_IMAGE)
@@ -44,7 +44,7 @@ def gateway_container() -> str:
 
 
 def ai_container() -> str:
-    return os.getenv("AI_CONTAINER", "agora-team-ai-svc")
+    return os.getenv("AI_CONTAINER", "agora-ai-1")
 
 
 def payment_container() -> str:

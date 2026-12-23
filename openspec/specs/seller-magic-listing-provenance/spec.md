@@ -1,7 +1,7 @@
 # seller-magic-listing-provenance Specification
 
 ## Purpose
-Defines how seller Magic Listing interaction beacons carry the `request_id` and `model_version` returned by team-ai.
+Defines how seller Magic Listing interaction beacons carry the `request_id` and `model_version` returned by ai.
 
 ## Requirements
 
@@ -9,7 +9,7 @@ Defines how seller Magic Listing interaction beacons carry the `request_id` and 
 The seller app SHALL map `request_id` and `model_version` from `MagicListingResponse` into the Magic Listing view model and SHALL send them as `impressionId` and `modelVersion` on the item of every `ai_interaction` beacon for that suggestion (`shown`, `accepted`), keeping `properties` exactly `surface` and `action`.
 
 #### Scenario: Shown beacon carries provenance
-- **WHEN** the seller generates a Magic Listing suggestion and team-ai returns `request_id` R and `model_version` M
+- **WHEN** the seller generates a Magic Listing suggestion and ai returns `request_id` R and `model_version` M
 - **THEN** one `ai_interaction` beacon with `properties` `{surface: "magic_listing", action: "shown"}` is queued with `impressionId` R and `modelVersion` M
 - **VERIFIED BY**: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` "shown beacon carries request id and model version"
 
@@ -29,14 +29,14 @@ The seller app SHALL map `request_id` and `model_version` from `MagicListingResp
 - **VERIFIED BY**: `team-frontend-seller/src/lib/analytics/ai.test.ts` "provenance never enters properties"
 
 #### Scenario: Provenance reaches the warehouse
-- **WHEN** a seller generates a Magic Listing suggestion on the stack with team-ai on the mock backend
+- **WHEN** a seller generates a Magic Listing suggestion on the stack with ai on the mock backend
 - **THEN** the stored `ai_interaction` event has `model_version` equal to the response `model_version` and a non-empty `impression_id`
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/seller/seller_forecast_card.feature` `Provenance reaches the warehouse`
 
 ### Requirement: Missing provenance is omitted, not invented
 The seller app SHALL omit `impressionId` and `modelVersion` from the beacon when `request_id` or `model_version` is an empty string, and SHALL NOT substitute a placeholder or a client-generated id.
 
-#### Scenario: Older team-ai returns no provenance
+#### Scenario: Older ai returns no provenance
 - **WHEN** `MagicListing` returns empty `request_id` and `model_version`
 - **THEN** the beacon has no `impressionId` and no `modelVersion` key and the suggestion is still shown
 - **VERIFIED BY**: `team-frontend-seller/src/lib/analytics/ai.test.ts` "empty provenance is omitted"

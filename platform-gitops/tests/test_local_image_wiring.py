@@ -8,7 +8,7 @@ from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, local_services, of_
 WORKSPACE = ROOT.parent
 REG = "localhost:5001"
 RAW_APPS = ("recsys", "featurestore", "analytics", "search-indexer", "modelserve")
-KNOWN_UNPUSHED = {"platform-forecast"}
+KNOWN_UNPUSHED = {"forecast"}
 COMPOSE_FILES = ("docker-compose.services.yaml", "docker-compose.yaml", "platform-core/infra/docker-compose.yaml")
 
 
@@ -128,7 +128,7 @@ class PushList(unittest.TestCase):
     def test_modelserve_runs_only_pushed_local_images(self):
         repos = {key for key, _ in push_list()}
         deployments = {d["metadata"]["name"]: d for d in of_kind(kustomize(ROOT / "platform/modelserve"), "Deployment")}
-        for name in ("modelserve-router", "tei-embed", "tei-rerank"):
+        for name in ("modelserve", "tei-embed", "tei-rerank"):
             with self.subTest(deployment=name):
                 images = [c["image"] for c in containers_of(deployments[name]["spec"]["template"]["spec"])]
                 self.assertTrue(images)

@@ -30,7 +30,7 @@ none
 ## Impact
 
 - `docker-compose.services.yaml`, `platform-core/infra`, `platform-e2e/compose`, `scripts/repo_doctor.py`, `scripts/devenv/agora_env.py`.
-- An e2e environment with team-ai needs the `llm-fake` image.
+- An e2e environment with ai needs the `llm-fake` image.
 
 ## Non-goals
 

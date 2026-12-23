@@ -87,7 +87,7 @@ autoscaling:
     #   - type: prometheus
     #     metadata:
     #       serverAddress: http://prometheus.marketplace.svc:9090
-    #       query: sum(rate(teamai_grpc_requests_total[30s]))
+    #       query: sum(rate(ai_grpc_requests_total[30s]))
     #       threshold: "5"
 
 # Progressive delivery via Argo Rollouts (add-canary-deploys). OPT-IN: when
@@ -115,7 +115,7 @@ rollout:
       - setWeight: 100
   analysis:
     # In-cluster Prometheus from add-prometheus-infra (carries the gateway's
-    # per-upstream RED series exported by the otel-collector, and team-ai's).
+    # per-upstream RED series exported by the otel-collector, and ai's).
     prometheusAddress: http://prometheus.marketplace.svc:9090
     intervalSeconds: 30      # analysis measurement interval
     count: 3                 # measurements per analysis run before it concludes

@@ -1,7 +1,7 @@
 """Steps for search/hybrid_retrieval.feature and search/hybrid_indexing.feature
 (change add-hybrid-retrieval-platform, spec search-retrieval).
 
-Everything the buyer sees goes through the gateway; the model server is the platform-modelserve
+Everything the buyer sees goes through the gateway; the model server is the modelserve
 router in front of the deterministic TEI fake (`compose/standing.yaml`), and the fake's
 request log is where "an embedding was / was not requested" is observed. Vectors and the
 `vector_pending` flag are read from the OpenSearch read-model document, the way the tombstone
@@ -203,8 +203,8 @@ def replay(world: World) -> None:
             os.getenv("SEARCH_INDEXER_CONTAINER", "agora-search-indexer-1")
         )["DATABASE_URL"],
         "OPENSEARCH_INDEX": index,
-        "MODEL_SERVER_URL": "http://modelserve-router:8100",
-        "UPSTREAM_AI_ADDR": os.getenv("HRP_AI_INTERNAL", "team-ai-svc:50060"),
+        "MODEL_SERVER_URL": "http://modelserve:8100",
+        "UPSTREAM_AI_ADDR": os.getenv("HRP_AI_INTERNAL", "ai:50060"),
     }
     args = ["run", "-d", "--name", name, "--network", network, "--entrypoint", "/indexer"]
     for key, value in env.items():

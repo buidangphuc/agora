@@ -11,7 +11,7 @@ core/
 ├── config/           # Pydantic Settings (mixin package)
 ├── errors.py         # AppError hierarchy + response envelope + validation formatter
 ├── health.py         # HealthService — generic check registry
-├── grpc_metrics.py   # teamai_grpc_requests_total counter, rendered at GET /metrics
+├── grpc_metrics.py   # ai_grpc_requests_total counter, rendered at GET /metrics
 ├── logging.py        # loguru ↔ stdlib bridge + request_id context injection
 ├── middleware.py     # 4 ASGI middleware classes
 ├── pagination.py     # PaginationParams + ListResponse generic

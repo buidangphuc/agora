@@ -10,11 +10,11 @@ of a user's data, and deployment and health.
 
 `EvalAdminService.RecordEvalRun(RecordEvalRunRequest { run_id, commit_sha, suite, repeated FeatureResult { feature, passed,
 total, tolerated_failure_rate } })` SHALL store a run summary (run id, commit sha, suite, per-feature pass rate, counts and
-tolerated failure rate, timestamp; no case ids). It SHALL require scope `eval.run`, held only by service principal `service-team-ai`
+tolerated failure rate, timestamp; no case ids). It SHALL require scope `eval.run`, held only by service principal `service-ai`
 and granted to no role; scope `eval.admin` SHALL NOT authorise it. Storage is idempotent on (run id, feature).
 
 #### Scenario: EO-01 A run summary is stored
-- **WHEN** principal `service-team-ai` with scope `eval.run` records run "r1", commit "abc123", suite "l1" with feature price passed 18 of total 20
+- **WHEN** principal `service-ai` with scope `eval.run` records run "r1", commit "abc123", suite "l1" with feature price passed 18 of total 20
 - **THEN** the run history shows pass rate 0.9 for price under r1 and metric `eval_l1_pass_rate{feature="price"}` is 0.9
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestRecordEvalRunStoresSummary_EO01`
 
@@ -28,13 +28,13 @@ and granted to no role; scope `eval.admin` SHALL NOT authorise it. Storage is id
 - **THEN** the call fails INVALID_ARGUMENT and nothing is stored
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestImpossibleCountsRejected_EO03`
 
-#### Scenario: EO-04 Only service-team-ai records runs
+#### Scenario: EO-04 Only service-ai records runs
 - **WHEN** a principal with only `ai:use`, only `eval.label`, or an admin holding `eval.admin` but not `eval.run` calls RecordEvalRun
 - **THEN** the call fails PERMISSION_DENIED and nothing is stored
-- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestOnlyServiceTeamAIRecordsRuns_EO04`
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestOnlyServiceAIRecordsRuns_EO04`
 
 #### Scenario: EO-18 A run with zero total is stored without a rate
-- **WHEN** `service-team-ai` records a feature with passed 0 and total 0
+- **WHEN** `service-ai` records a feature with passed 0 and total 0
 - **THEN** the call succeeds and the feature's pass rate is unset, not 0 or NaN
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestZeroTotalHasNoRate_EO18`
 

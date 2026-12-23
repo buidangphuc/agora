@@ -1,6 +1,6 @@
 """Steps for frontend/buyer_ai_surfaces.feature (change buyer-ai-surfaces-ui).
 
-Black box: the assistant page is driven in a real browser (team-ai in mock mode); the Server Action
+Black box: the assistant page is driven in a real browser (ai in mock mode); the Server Action
 traffic, the stream route and the beacons sent to /api/track are what is asserted.
 """
 

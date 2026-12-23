@@ -1,1 +1,1 @@
-"""platform-modelserve test suite."""
+"""modelserve test suite."""

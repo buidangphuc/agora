@@ -1,9 +1,9 @@
-"""Boot guard of team-ai's production-only settings validation (black box, `docker run`).
+"""Boot guard of ai's production-only settings validation (black box, `docker run`).
 
-The real team-ai image is started on the stack network with the compose environment plus
+The real ai image is started on the stack network with the compose environment plus
 the offending setting; the assertions are the exit code and the log. The other
 production-only validations (weak API key, wildcard hosts) are satisfied, so the refusal can
-only come from the docs guard. team-ai reads `ENVIRONMENT`; `ENV` is passed too, since the
+only come from the docs guard. ai reads `ENVIRONMENT`; `ENV` is passed too, since the
 spec names it. The rate-limit boot guard no longer exists: the limits are always on, in Redis.
 """
 
@@ -37,7 +37,7 @@ def _image() -> str:
 
 
 def _env(environment: str) -> dict[str, str]:
-    env = pe.compose_env("team-ai")
+    env = pe.compose_env("ai")
     env.update(
         ENVIRONMENT=environment,
         ENV=environment,
@@ -60,8 +60,8 @@ def _docker_run(world: World, env: dict[str, str], *flags: str) -> tuple[str, li
     return name, [*cmd, _image()]
 
 
-@given("the team-ai image")
-def team_ai_image(world: World) -> None:
+@given("the ai image")
+def ai_image(world: World) -> None:
     _x(world)["apr_image"] = _image()
 
 
@@ -73,7 +73,7 @@ def start_production(world: World) -> None:
     except subprocess.TimeoutExpired as exc:
         pe.docker("rm", "-f", name, check=False)
         raise AssertionError(
-            f"team-ai kept running instead of refusing to boot: {exc.stdout}"
+            f"ai kept running instead of refusing to boot: {exc.stdout}"
         ) from exc
     _x(world)["apr_boot"] = proc
 
@@ -100,7 +100,7 @@ def local_boots(world: World) -> None:
         log = out.stdout + out.stderr
         assert SETTING not in log, f"the guard tripped in a local ENV:\n{log}"
         if state != "running":
-            raise AssertionError(f"team-ai exited ({state}) in a local ENV:\n{log}")
+            raise AssertionError(f"ai exited ({state}) in a local ENV:\n{log}")
         if "Uvicorn running" in log or "gRPC" in log or "grpc" in log:
             return
         time.sleep(1)

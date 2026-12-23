@@ -25,7 +25,7 @@ interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are
 | `MarkThreadRead` | Same participant check. Resets only the caller's unread counter. |
 | `SearchMessages` | Any authenticated user; `ILIKE` search limited to threads the caller participates in. A blank query returns an empty result. |
 | `ListQuickReplies` | Any authenticated user; `seller_id` may be any seller, and an empty one defaults to the caller. Returns four built-in Vietnamese defaults if the seller has no rows. |
-| `StreamChat` | Not implemented here (`Unimplemented` from the embedded server). The gateway serves it by forwarding to `team-ai`. |
+| `StreamChat` | Not implemented here (`Unimplemented` from the embedded server). The gateway serves it by forwarding to `ai`. |
 
 Paging: the service clamps `page_size` to 1..100 (default 20 for `ListThreads`, 50 for messages
 and search); `next_cursor` is the next page number as a string.

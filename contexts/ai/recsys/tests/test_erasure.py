@@ -344,7 +344,7 @@ def test_aue23_poison_logs_carry_no_raw_id(caplog):
 
 def test_aue19_settings_defaults_and_env(monkeypatch):
     s = Settings()
-    assert s.erasure_consumer_group == "platform-recsys.erasure"
+    assert s.erasure_consumer_group == "recsys.erasure"
     assert s.erasure_dlq_topic == DLQ
     monkeypatch.setenv("ERASURE_CONSUMER_GROUP", "g-x")
     monkeypatch.setenv("ERASURE_DLQ_TOPIC", "t-x")

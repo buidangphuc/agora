@@ -26,7 +26,7 @@ spec:
             - { name: KAFKA_CONSUMER_GROUP, value: "search.indexer" }
             - { name: IDENTITY_EVENTS_TOPIC, value: "identity.events" }
             - { name: KAFKA_ERASURE_CONSUMER_GROUP, value: "search.erasure" }
-            # Index-time embedding via platform-modelserve (fail-open to vector_pending).
-            - { name: MODEL_SERVER_URL, value: "http://modelserve-router.marketplace.svc:8100" }
+            # Index-time embedding via modelserve (fail-open to vector_pending).
+            - { name: MODEL_SERVER_URL, value: "http://modelserve.marketplace.svc:8100" }
             # Tag classification (AIService.ClassifyTags, scope ai.classify); fail-open to tags_pending.
-            - { name: UPSTREAM_AI_ADDR, value: "team-ai:50060" }
+            - { name: UPSTREAM_AI_ADDR, value: "ai:50060" }

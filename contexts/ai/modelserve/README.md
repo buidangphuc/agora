@@ -1,4 +1,4 @@
-# platform-modelserve
+# modelserve
 
 Internal ML serving router (ADR-0011). A small Python 3.12 / FastAPI service on `:8100` that sits
 in front of upstream inference runtimes (Hugging Face Text Embeddings Inference and vLLM). It adds
@@ -6,9 +6,9 @@ an HTTP contract adapter, a Redis embedding cache and a global in-flight limit w
 
 - **Bounded context:** platform (ML inference plumbing). It owns no business data, no database and no
   proto contract. The only state is the Redis embedding cache.
-- **Status:** the router runs in the root `docker-compose.services.yaml` as `modelserve-router`
+- **Status:** the router runs in the root `docker-compose.services.yaml` as `modelserve`
   (no host port), with `tei-fake` (a deterministic TEI stand-in, dim 384) as the upstream for embed,
-  rerank and generate. team-ai depends on it for RAG embeddings (`RAG_EMBED_SERVER_URL`). No real TEI
+  rerank and generate. ai depends on it for RAG embeddings (`RAG_EMBED_SERVER_URL`). No real TEI
   or vLLM service is in the compose stack.
 - **Runtimes are not provisioned here.** Real embeddings, `/rerank` and `/generate` need a TEI embed
   server, a TEI reranker and a vLLM server that you supply yourself.
@@ -38,10 +38,10 @@ shapes: a bare list, `{"embeddings": ...}`, or OpenAI `{"data": [{"embedding": .
 
 | Consumer | Setting | Notes |
 |---|---|---|
-| team-ai | `RAG_ENABLED=true` with `RAG_EMBED_SERVER_URL=http://modelserve-router:8100`, `RAG_EMBED_DIM` | Required when RAG is on; the URL has no default. Calls `POST /embed` with `{"texts": [...]}`. Dim default 384 must match the TEI model (the local compose uses bge-small, 384). |
+| ai | `RAG_ENABLED=true` with `RAG_EMBED_SERVER_URL=http://modelserve:8100`, `RAG_EMBED_DIM` | Required when RAG is on; the URL has no default. Calls `POST /embed` with `{"texts": [...]}`. Dim default 384 must match the TEI model (the local compose uses bge-small, 384). |
 | `search` | `MODEL_SERVER_URL` (default `http://localhost:8100`), `ENABLE_RERANKER` (default `false`) | Calls `/embed` and, if enabled, `/rerank`, with 2 s timeouts. Embed errors fall back to lexical search. |
 
-`platform-recsys` has no reference to modelserve.
+`recsys` has no reference to modelserve.
 
 ## 2. Events
 
@@ -89,7 +89,7 @@ Metrics: `modelserve_in_flight_requests{endpoint}`, `modelserve_admission_reject
 Root stack, from the repo root (router, Redis and the deterministic `tei-fake`; no host port):
 
 ```bash
-docker compose up -d --build modelserve-router
+docker compose up -d --build modelserve
 ```
 
 Standalone, run the router directly:
@@ -114,7 +114,7 @@ Docker image: `Dockerfile` (python:3.12-alpine, `EXPOSE 8100`, `HEALTHCHECK` on 
 | `make format` | `ruff format .` |
 | `make test` | `pytest -v tests/` |
 
-CI (root `.github/workflows/services-ci.yml`, job `platform-modelserve`, Python 3.12) runs
+CI (root `.github/workflows/services-ci.yml`, job `modelserve`, Python 3.12) runs
 `make lint` then `make test`. `pyproject.toml` declares `requires-python >=3.10`. Dependencies are
 declared in `pyproject.toml` and locked in `uv.lock`; the image installs from the lock.
 
@@ -148,7 +148,7 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 ## 9. Known gaps
 
 - No authn/authz on any endpoint; it relies on network isolation.
-- In the root compose only against `tei-fake`; wired into team-ai (RAG embeddings) there, not into `search`.
+- In the root compose only against `tei-fake`; wired into ai (RAG embeddings) there, not into `search`.
 - `/rerank` and `/generate` have no runtime anywhere in the repo.
 - No streaming for `/generate` or chat completions.
 - The vLLM proxy is e2e-tested against the TEI fake's stand-in, not a real vLLM; the rerank and chat paths have no real runtime.

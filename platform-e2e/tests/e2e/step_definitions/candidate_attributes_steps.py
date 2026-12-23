@@ -1,6 +1,6 @@
 """Steps for recsys-candidate-attributes (area cattr-e2e). Every scenario is @destructive.
 
-Black box: the real platform-recsys image publishes a live generation (recsys_job_flow, live mode)
+Black box: the real recsys image publishes a live generation (recsys_job_flow, live mode)
 over the rgp fixture dataset with an item_attributes@v2 snapshot named by the run key
 "@item_attributes" ({listing_id: status or null}); Recommend is then called through the gateway
 as the logged-in buyer with placement `cart_cross_sell` and `contextListingIds`.

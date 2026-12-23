@@ -1,4 +1,4 @@
-"""Run the real platform-forecast job against the stack (forecast-nightly-job).
+"""Run the real forecast job against the stack (forecast-nightly-job).
 
 Modelled on ofb_flow / fsm_job_flow: `docker run --rm --network <stack>` of the job image.
 
@@ -7,7 +7,7 @@ Modelled on ofb_flow / fsm_job_flow: `docker run --rm --network <stack>` of the 
   and returns exit code, stdout and stderr apart (the stdout summary line is part of the contract).
 * `Redis` is the host RESP client for the stack Redis on DB 3 (GET, TTL, KEYS, DEL).
 
-Environment: FORECAST_IMAGE (platform-forecast:local); the volume and Redis host/port come from
+Environment: FORECAST_IMAGE (agora-forecast:local); the volume and Redis host/port come from
 fsm_job_flow (FSM_ANALYTICS_VOLUME, FSM_REDIS_HOST, FSM_REDIS_PORT). STACK_NETWORK from the e2e settings.
 """
 
@@ -31,7 +31,7 @@ _TIMEOUT_S = 600
 
 
 def image() -> str:
-    return os.getenv("FORECAST_IMAGE", "platform-forecast:local")
+    return os.getenv("FORECAST_IMAGE", "agora-forecast:local")
 
 
 @dataclass(frozen=True)

@@ -13,7 +13,7 @@ differs. Tools read it through `scripts/units.py`. `scripts/repo_doctor.py` chec
 - fails when the port, database, image or cluster kind of a unit differs from compose, `postgres-init` or `platform-gitops`;
 - fails when `docker-compose.services.yaml` gives a unit the address of another unit and the call is not declared, or
   sets an `UPSTREAM_*_ADDR` that names no unit;
-- fails when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names (a bind address such as
+- fails when `ai` code reads an `*_ADDR` setting that no declared `ai` call names (a bind address such as
   `:9464` is ignored), or when the default of an `*_ADDR` or `*_URL` setting names a unit it has no declared call to;
 - warns when a declared call is used neither by compose nor by the caller's code.
 
@@ -31,16 +31,16 @@ seen.
 | Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
 | Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
 | Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
-| AI | `team-ai`, `eval`, `platform-modelserve`, `platform-langfuse`, `platform-finetune`, `platform-recsys`, `platform-featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
-| Analytics | `analytics`, `platform-forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
+| AI | `ai`, `eval`, `modelserve`, `langfuse-setup`, `finetune`, `recsys`, `featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
+| Analytics | `analytics`, `forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
 | Audit | `audit` (generic) | `audit_db`: audit events |
 
 Outside the contexts: `gateway` (edge), the three `team-frontend*` apps (delivery), and `contracts`,
 `platform-gitops`, `platform-e2e`, `fe-platform` (shared contract and tooling).
 
 No service call or event connects Engagement with Messaging, or Analytics with AI, so they are separate contexts. Analytics
-and AI are still linked by a batch file export: `platform-featurestore` reads the Parquet files that `analytics` writes to the
-shared `analytics_data` volume and builds the datasets `platform-recsys` trains on.
+and AI are still linked by a batch file export: `featurestore` reads the Parquet files that `analytics` writes to the
+shared `analytics_data` volume and builds the datasets `recsys` trains on.
 
 ## Synchronous calls
 
@@ -110,7 +110,7 @@ One side is missing for these event types:
 | AI | Catalog & Discovery | Customer/supplier for screening, tags and embeddings; the assistant reads the catalog back |
 | Audit | order, promotion, domain, payment, identity, engagement, verification | Open host service; the caller fails closed |
 | all | Analytics | Conformist consumer |
-| Analytics | AI | Customer/supplier through the Parquet export that `platform-featurestore` reads |
+| Analytics | AI | Customer/supplier through the Parquet export that `featurestore` reads |
 
 ## Known weak spots
 
@@ -118,4 +118,4 @@ One side is missing for these event types:
 - `promotion` also holds seller monetisation (`internal/subscription`, `internal/sponsored`).
 - `verification` has no direct call to or from `identity`; the grouping is by language.
 - Share links live in `referral` ([ADR-0022](ADR/0022-merge-sharing-into-referral.md)) but have no code link to referral codes; a listing or shop link uses them too.
-- `chat.proto` carries both buyer-seller chat and AI token streaming, which the gateway routes to `team-ai`.
+- `chat.proto` carries both buyer-seller chat and AI token streaming, which the gateway routes to `ai`.

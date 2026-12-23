@@ -1,4 +1,4 @@
-"""The placement schema: team-ai's placements.yaml, typed, validated at load."""
+"""The placement schema: ai's placements.yaml, typed, validated at load."""
 
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from app.modules.business.recommendation.placements import (
 )
 
 
-def test_the_shipped_file_declares_the_three_team_ai_placements() -> None:
+def test_the_shipped_file_declares_the_three_ai_placements() -> None:
     placements = load_placements()
     assert set(placements.by_id) == {"home_feed", "similar_items", "cart_cross_sell"}
 
@@ -47,7 +47,7 @@ def test_an_unknown_placement_gets_the_home_feed_config() -> None:
     assert placements.get("nope") is placements.get("home_feed")
 
 
-def test_the_yaml_is_the_team_ai_file_verbatim() -> None:
+def test_the_yaml_is_the_ai_file_verbatim() -> None:
     text = PLACEMENTS_FILE.read_text(encoding="utf-8")
     assert text.startswith("# Recommendation Placements Configuration (ADR-0012)")
     assert "deduplicate_sellers: false" in text  # unenforced keys are kept, not dropped

@@ -1,4 +1,4 @@
-"""Unit and pipeline integration tests for platform-forecast."""
+"""Unit and pipeline integration tests for forecast."""
 
 import datetime
 from unittest.mock import MagicMock

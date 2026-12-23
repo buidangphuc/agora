@@ -59,9 +59,9 @@ export function AiReviewSummaryCard({
 }
 
 /**
- * AI-generated summary of a listing's reviews (team-ai SummarizeReviews via the
+ * AI-generated summary of a listing's reviews (ai SummarizeReviews via the
  * gateway). An async server component rendered inside a Suspense boundary, so a
- * slow team-ai never delays the page's first byte. Renders nothing when the
+ * slow ai never delays the page's first byte. Renders nothing when the
  * listing has no reviews or the service is unavailable or fails.
  */
 export async function AiReviewSummary({

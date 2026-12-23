@@ -6,7 +6,7 @@ User points carry no attributes.
 
 Names (recsys-generations):
 - ``item_als_vectors`` / ``user_als_vectors`` are ALIASES, a deprecated compatibility shim for
-  readers that predate pointer-resolved collections (serving-switch-atomicity). team-ai now names
+  readers that predate pointer-resolved collections (serving-switch-atomicity). ai now names
   ``<alias>__<serving generation>`` from ``recs:v1:serving`` itself, so the aliases decide nothing for
   it; they still point at the serving generation's collections and are removable in a later release.
 - ``item_als_vectors__<gen>`` / ``user_als_vectors__<gen>``: the vectors of one ``model_version``,

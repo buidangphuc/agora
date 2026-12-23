@@ -273,15 +273,15 @@ verified caller without `promotion.admin`, including a token that carries `admin
 
 ### Requirement: RecordEvalRun is not routed at the edge
 
-`gateway` SHALL NOT route `EvalAdminService/RecordEvalRun`. For every caller, anonymous or authenticated, including one holding `eval.admin`, it SHALL answer `unimplemented` (HTTP 501) without contacting `eval`. Only `service-team-ai` (scope `eval.run`) calling `eval` directly over internal gRPC, not through the gateway, can record an L1 run. For every routed eval call the gateway SHALL overwrite any client-supplied principal metadata (id, type, scopes) with values resolved from the verified token, so no external caller can act as `service-eval-synth` or `service-team-ai`.
+`gateway` SHALL NOT route `EvalAdminService/RecordEvalRun`. For every caller, anonymous or authenticated, including one holding `eval.admin`, it SHALL answer `unimplemented` (HTTP 501) without contacting `eval`. Only `service-ai` (scope `eval.run`) calling `eval` directly over internal gRPC, not through the gateway, can record an L1 run. For every routed eval call the gateway SHALL overwrite any client-supplied principal metadata (id, type, scopes) with values resolved from the verified token, so no external caller can act as `service-eval-synth` or `service-ai`.
 
 #### Scenario: The admin cannot record an eval run through the gateway
 - **WHEN** the seeded admin, then an anonymous caller, calls `RecordEvalRun` through the gateway
 - **THEN** each call answers HTTP 501 with code `unimplemented` and no L1 run is stored
 - **VERIFIED BY**: `gateway` `internal/edge` `TestRecordEvalRunNotRouted`
 
-#### Scenario: A client claiming service-team-ai cannot record an eval run
-- **WHEN** an external caller sends `RecordEvalRun` with the headers `x-principal-id: service-team-ai` and `x-principal-scopes: eval.run`, with and without a token
+#### Scenario: A client claiming service-ai cannot record an eval run
+- **WHEN** an external caller sends `RecordEvalRun` with the headers `x-principal-id: service-ai` and `x-principal-scopes: eval.run`, with and without a token
 - **THEN** each call answers HTTP 501 `unimplemented` and `eval` receives no call
 - **VERIFIED BY**: `gateway` `internal/edge` `TestRecordEvalRunForgedServicePrincipalNotRouted`
 

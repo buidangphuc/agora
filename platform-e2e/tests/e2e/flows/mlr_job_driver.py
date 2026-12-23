@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-recsys job image (mounted at /work by mlr_job_flow).
+"""Runs INSIDE the recsys job image (mounted at /work by mlr_job_flow).
 
 Black-box driver for the ML recsys changes (add-recsys-nearline-signals, add-recsys-drift-monitoring,
 wire-two-tower-batch-pipeline). It executes the real entrypoints (`python -m recsys`,

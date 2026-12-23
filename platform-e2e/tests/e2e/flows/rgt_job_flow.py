@@ -1,4 +1,4 @@
-"""Run the real platform-recsys image against the stack for recsys-gbdt-trainer.
+"""Run the real recsys image against the stack for recsys-gbdt-trainer.
 
 Same isolation as mlr_job_flow (a Redis DB and Qdrant collections per xdist worker, serving data never
 touched), with the driver rgt_job_driver.py.

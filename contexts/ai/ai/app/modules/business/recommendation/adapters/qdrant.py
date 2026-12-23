@@ -1,4 +1,4 @@
-"""Candidate retrieval from the Qdrant collection platform-recsys trains.
+"""Candidate retrieval from the Qdrant collection recsys trains.
 
 Read-only: this service never creates or writes the collection."""
 
@@ -151,7 +151,7 @@ class QdrantCandidateSource:
             )
             return False
         vectors = info.config.params.vectors
-        # platform-recsys writes one unnamed vector per point.
+        # recsys writes one unnamed vector per point.
         ok = (
             isinstance(vectors, models.VectorParams)
             and vectors.size == self._vector_dim

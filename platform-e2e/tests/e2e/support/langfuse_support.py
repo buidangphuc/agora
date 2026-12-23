@@ -3,7 +3,7 @@
 Langfuse is read through its public API on the host (`LANGFUSE_URL`, default http://localhost:3030)
 with the headless-init project key pair. Traces are found the way R2 prescribes: list traces tagged
 `chat` inside the scenario window and match `metadata.request_id` on the client side. Bootstrap and
-the experiment run as one-off containers of the `langfuse-bootstrap` service through the stack's
+the experiment run as one-off containers of the `langfuse-setup` service through the stack's
 compose wrapper (`DC_WRAPPER`).
 """
 
@@ -109,7 +109,7 @@ def dc_run(*args: str, timeout: int = 600) -> subprocess.CompletedProcess[str]:
 
 
 def bootstrap() -> subprocess.CompletedProcess[str]:
-    return dc_run("run", "--rm", "langfuse-bootstrap")
+    return dc_run("run", "--rm", "langfuse-setup")
 
 
 def experiment(run_name: str) -> subprocess.CompletedProcess[str]:
@@ -118,7 +118,7 @@ def experiment(run_name: str) -> subprocess.CompletedProcess[str]:
         "--rm",
         "-e",
         f"GATEWAY_URL={experiment_gateway_url()}",
-        "langfuse-bootstrap",
+        "langfuse-setup",
         "experiment",
         "--dataset",
         DATASET,
@@ -131,15 +131,15 @@ def experiment(run_name: str) -> subprocess.CompletedProcess[str]:
 def apply_overlay_and_restore(world, token: str) -> None:
     def restore() -> None:
         apr.fake_set_mode(judge="ok")
-        apr.dc("up", "-d", "--no-deps", "team-ai")
+        apr.dc("up", "-d", "--no-deps", "ai")
         pe.wait_healthy(pe.ai_container(), 120)
 
     world.add_cleanup(restore)
-    apr.dc("--profile", "langfuse", "-f", str(OVERLAY), "up", "-d", "--no-deps", "team-ai")
+    apr.dc("--profile", "langfuse", "-f", str(OVERLAY), "up", "-d", "--no-deps", "ai")
     pe.wait_healthy(pe.ai_container(), 120)
     env = apr.ai_env()
     assert env.get("LANGFUSE_BASE_URL") == "http://langfuse-web:3000", (
-        "team-ai did not pick up compose/langfuse-local.override.yaml "
+        "ai did not pick up compose/langfuse-local.override.yaml "
         f"(LANGFUSE_BASE_URL={env.get('LANGFUSE_BASE_URL')!r})"
     )
     deadline = time.monotonic() + 120

@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import units  # noqa: E402
 
 ALLOW = re.compile(r"asdlc:\s*allow-mock\b")
-OWN_PY_ROOTS = ("app", "team_ai", "internal", "src.api")
+OWN_PY_ROOTS = ("app", "ai", "internal", "src.api")
 SKIP_PARTS = {".venv", "node_modules", "__pycache__", ".git"}
 FIXTURE_PREFIX = "scripts/asdlc/tests/fixtures/"
 

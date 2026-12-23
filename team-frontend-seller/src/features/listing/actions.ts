@@ -88,7 +88,7 @@ function readInput(formData: FormData) {
 }
 
 /**
- * Server Action: generate SEO title/description/price via team-ai (through the
+ * Server Action: generate SEO title/description/price via ai (through the
  * gateway). There is no local fallback: when the AI call fails the seller gets
  * an error and keeps editing by hand (no invented suggestions).
  */

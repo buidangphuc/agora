@@ -64,7 +64,7 @@ describe("ai gateway wrapper", () => {
     expect(res.modelVersion).toBe("mock:v1");
   });
 
-  // Scenario: Older team-ai returns no provenance (gateway mapping)
+  // Scenario: Older ai returns no provenance (gateway mapping)
   it("magicListing keeps empty provenance empty and never invents an id", async () => {
     stubAi({
       magicListing: vi.fn().mockResolvedValue({

@@ -1,11 +1,11 @@
-"""Helpers for the platform-modelserve contract scenarios (area ms).
+"""Helpers for the modelserve contract scenarios (area ms).
 
 The router and the TEI fake come from `platform-e2e/compose/standing.yaml`; they are
 reached on the host ports that overlay publishes:
 
-    MODELSERVE_URL           default http://localhost:18100   the platform-modelserve router
+    MODELSERVE_URL           default http://localhost:18100   the modelserve router
     TEI_FAKE_URL             default http://localhost:18110   the deterministic TEI / vLLM stand-in
-    MS_ROUTER_CONTAINER      default agora-modelserve-router-1  `docker stop` target of the outage scenarios
+    MS_ROUTER_CONTAINER      default agora-modelserve-1  `docker stop` target of the outage scenarios
 
 The fake keeps a request log (`/_requests`), so "the router did not call the upstream" is observed
 on the upstream itself, never inferred from the router's reply. Every text carries a per-run unique
@@ -32,7 +32,7 @@ def fake_url() -> str:
 
 
 def router_container() -> str:
-    return os.getenv("MS_ROUTER_CONTAINER", "agora-modelserve-router-1")
+    return os.getenv("MS_ROUTER_CONTAINER", "agora-modelserve-1")
 
 
 def uid() -> str:
@@ -64,8 +64,8 @@ def fake_vectors(texts: list[str]) -> list[list[float]]:
     return resp.json()
 
 
-def conforms_to_team_ai_parser(data: Any, count: int, expected_dim: int = EMBED_DIM) -> None:
-    """The rules of team-ai `_extract_vectors` (app/modules/ai/rag/embeddings.py), raised as asserts."""
+def conforms_to_ai_parser(data: Any, count: int, expected_dim: int = EMBED_DIM) -> None:
+    """The rules of ai `_extract_vectors` (app/modules/ai/rag/embeddings.py), raised as asserts."""
     assert (
         isinstance(data, dict) and "embeddings" in data
     ), f"no 'embeddings' key: {str(data)[:200]}"

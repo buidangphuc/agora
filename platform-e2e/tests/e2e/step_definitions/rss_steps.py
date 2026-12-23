@@ -1,7 +1,7 @@
 """Steps for recs-serving-safeguards (area rss-e2e), through the gateway and the storefront.
 
 Destructive scenarios save every Redis key they write and restore it exactly in teardown; the
-Redis outage restores the container and waits until team-ai serves a real model again.
+Redis outage restores the container and waits until ai serves a real model again.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ def _x(world: World) -> dict:
 
 # ── Redis outage ─────────────────────────────────────────────────────────
 @when(
-    "the Redis used by team-ai is stopped and a buyer requests homepage recommendations through the gateway"
+    "the Redis used by ai is stopped and a buyer requests homepage recommendations through the gateway"
 )
 def rss_redis_outage(world: World) -> None:
     def settle() -> None:
@@ -73,7 +73,7 @@ def rss_open_home_with_row(world: World) -> None:
             [{"listing_id": i, "score": 10.0 - n, "visible": True} for n, i in enumerate(wanted)]
         ),
     )
-    # The pointer is memoised by team-ai: wait until the buyer's own list is what is served.
+    # The pointer is memoised by ai: wait until the buyer's own list is what is served.
     rss.await_recommend(world, lambda r: rss.ids(r)[:1] == wanted[:1], "seeded list not served")
     beacons = _record_beacons(world)
     world.navigate_to(PageName.HOME)

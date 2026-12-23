@@ -15,7 +15,7 @@ _CURRENT_TTL_S = 5.0
 
 
 class RedisFeatureStore:
-    """Reads one view's online rows written by platform-featurestore (decoded responses).
+    """Reads one view's online rows written by featurestore (decoded responses).
 
     ``fs:<view>:current`` names the version (memoised 5 s); rows are the flat JSON at
     ``fs:<view>:v<N>:<listing_id>``. A missing key gives no entry; any Redis error gives ``{}``

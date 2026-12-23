@@ -1,4 +1,4 @@
-"""AI shopping-assistant steps (drives the /assistant chat, needs team-ai up)."""
+"""AI shopping-assistant steps (drives the /assistant chat, needs ai up)."""
 
 from __future__ import annotations
 

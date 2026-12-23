@@ -1,4 +1,4 @@
-"""Publish through the shared model registry (py-modelregistry, MLflow).
+"""Publish through the shared model registry (modelregistry, MLflow).
 
 Both register sites (`pipeline/stages.py`, `tune/promote.py`) call `publish`: the model is already
 on disk, the shared gate decides, and a rejection is a normal outcome (no exception).

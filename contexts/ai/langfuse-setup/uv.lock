@@ -442,7 +442,7 @@ wheels = [
 ]
 
 [[package]]
-name = "platform-langfuse"
+name = "langfuse-setup"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

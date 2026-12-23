@@ -10,7 +10,7 @@ behaviour joins and A/B guardrails read it instead of Langfuse.
 
 Every `EVAL_LANGFUSE_POLL_INTERVAL` (default 60 s) the service SHALL read assistant traces (Langfuse tag `assistant`)
 that are new or changed and store one row per trace in `eval_trace_snapshots`, idempotent on trace id, holding exactly:
-trace id, `request_id` (trace metadata), HMAC user id (the trace user id as set by team-ai; empty on synthetic traces),
+trace id, `request_id` (trace metadata), HMAC user id (the trace user id as set by ai; empty on synthetic traces),
 tags, feature (from tag `feature:<id>`), arm (from tag `arm:<id>`), `guard_verdict` (`pass|fail|error|none`), `latency_ms`,
 `token_cost`, the trace timestamp and `question_hash` (HMAC-SHA256 under `EVAL_USER_HMAC_KEY` of the lower-cased, whitespace-collapsed question; never the text; used by the repeat-question rule of `eval-covert`). Text (question, answer, cards, context) SHALL be copied into `eval_items` only for a trace selected into a batch (drawn items and the gold-pool items `CreateBatch` copies) or a
 review item. Each poll SHALL also refresh the judge scores (`relevance`, `groundedness`, `safety_scope`, `language_tone`)

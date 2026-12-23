@@ -26,7 +26,7 @@ flowchart TD
   subgraph Seller_Flow["1. Seller Listing & SKU Creation (Online Path)"]
     Seller["Seller in Storefront / Cockpit"]
     ListingForm["Listing & Variant Matrix Form (Parent + N SKUs)"]
-    ClassifyAPI["POST /api/v1/ai/tags/classify-sku-hierarchy<br/>(team-ai :8000 / gateway :8080)"]
+    ClassifyAPI["POST /api/v1/ai/tags/classify-sku-hierarchy<br/>(ai :8000 / gateway :8080)"]
     TagClassifier["TagClassifierService<br/>• SPU Feature Extractor<br/>• Granular SKU Variant Matcher<br/>• Tag Inheritance Resolver"]
     AutoTags["SPU Common Tags + Granular SKU Facets"]
   end
@@ -76,7 +76,7 @@ sequenceDiagram
   autonumber
   actor Seller
   participant FE as Frontend Seller Portal
-  participant AI as team-ai (:8000)
+  participant AI as ai (:8000)
   participant Registry as Taxonomy Registry
   participant Search as search (:50052)
 

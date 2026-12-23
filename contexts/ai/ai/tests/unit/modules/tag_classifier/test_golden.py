@@ -1,4 +1,4 @@
-"""Golden replay: the new service reproduces what team-ai's TagClassifierService recorded."""
+"""Golden replay: the new service reproduces what ai's TagClassifierService recorded."""
 
 import json
 from pathlib import Path
@@ -42,7 +42,7 @@ async def _run(service: TagClassifierService, step: dict[str, Any]) -> dict[str,
 
 
 def test_fixture_names_its_source():
-    assert GOLDEN["source"].startswith("team-ai@")
+    assert GOLDEN["source"].startswith("ai@")
 
 
 def test_fixture_covers_the_e2e_paths():
@@ -72,7 +72,7 @@ def test_fixture_covers_the_e2e_paths():
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
-async def test_replay_matches_team_ai(case: dict[str, Any]):
+async def test_replay_matches_ai(case: dict[str, Any]):
     service = TagClassifierService(store=None)
     for step in case["steps"]:
         assert await _run(service, step) == step["response"], step["op"]

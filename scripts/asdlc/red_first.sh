@@ -3,7 +3,7 @@
 #   red_first.sh [--base REF] [--head REF] [--dry-run] [--only go,python,ts] [--allow-empty] [--allow-dirty]
 # unit/integration: tests added/changed in base..head are run at BASE (new tests copied into a
 #   temp worktree of base) and must FAIL (compile error counts), then at HEAD and must PASS.
-# Paths of the e2e unit, the proto source, the web contract and py-modelregistry come from units.yaml.
+# Paths of the e2e unit, the proto source, the web contract and modelregistry come from units.yaml.
 # e2e (files of the e2e unit): first commit touching e2e files must precede the first commit touching
 #   implementation files (non-test, outside the e2e unit) of the same range. Contract commits, whose
 #   implementation files are all under the proto source, carry no e2e by design and are
@@ -256,11 +256,11 @@ run_test() { # run_test <worktree> <kind> <relfile> -> exit status of the test c
     py)
       mod=$(nearest_up "$wt" "$f" pyproject.toml) || mod=$(dirname "$f")
       local PY; PY=$(py_for "$mod")
-      # Services whose gRPC stubs are generated, not committed (team-ai): build them once per worktree.
+      # Services whose gRPC stubs are generated, not committed (ai): build them once per worktree.
       if [ -f "$wt/$mod/scripts/gen_proto.py" ] && [ ! -e "$wt/$mod/.redfirst-proto" ]; then
         (cd "$wt/$mod" && "$PY" -m scripts.gen_proto >"$SCRATCH/proto.log" 2>&1) && touch "$wt/$mod/.redfirst-proto"
       fi
-      # The module and the shared in-repo package (py-modelregistry) must resolve from
+      # The module and the shared in-repo package (modelregistry) must resolve from
       # THIS worktree, never from an install of the head checkout, or base runs import head code.
       # Absolute paths, so test subprocesses with another cwd see them too.
       local pp="$wt/$mod:$wt/$mod/src"

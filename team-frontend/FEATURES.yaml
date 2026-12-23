@@ -293,23 +293,23 @@ features:
     covered_by: "tracking/emit_tracking.feature::A browsing beacon becomes a tracking event on analytics.events"
 
   - id: recommendations.for-you-row
-    title: Buyer sees a "Gợi ý cho bạn" recommendations row from team-ai
+    title: Buyer sees a "Gợi ý cho bạn" recommendations row from ai
     persona: buyer
     priority: P2
     summary: >-
       The home page (context HOMEPAGE, no seed) and the product-detail page
       (context SIMILAR_ITEMS, seeded with the current listing id) render a "Gợi ý
-      cho bạn" row populated from team-ai (RecommendationService/Recommend) via
+      cho bạn" row populated from ai (RecommendationService/Recommend) via
       the gateway using the caller's session. The RPC returns listing ids +
       scores only; the frontend hydrates each id into a product card through the
       existing gateway listing client. Server-only — the browser never calls
-      team-ai directly (Rule 1). On the local stack team-ai serves the ALS model
-      the platform-recsys job trains from the exported tracking events
+      ai directly (Rule 1). On the local stack ai serves the ALS model
+      the recsys job trains from the exported tracking events
       (serve-trained-recs-locally). When the service is UNAVAILABLE the row is
       hidden and the page still renders.
     entry_route: /
     related_routes: ["/listing/{id}"]
-    services: [team-ai, gateway, team-frontend]
+    services: [ai, gateway, team-frontend]
     api:
       exercised: [recommendation.v1.Recommend]
     preconditions:
@@ -319,11 +319,11 @@ features:
         recs_row: "text:Gợi ý cho bạn"
     acceptance:
       - Given a logged-in buyer opens the page carrying the recommendations row
-      - Then the "Gợi ý cho bạn" row is populated with product cards sourced from team-ai via the gateway (not a client-side mock or hardcoded list)
+      - Then the "Gợi ý cho bạn" row is populated with product cards sourced from ai via the gateway (not a client-side mock or hardcoded list)
       - And when the recommendation service returns UNAVAILABLE the page still renders and the row is hidden
     tags: [buyer, recommendations]
     status: automated
-    covered_by: "recommendations/recommendations.feature::Logged-in buyer sees a recommendations row sourced from team-ai"
+    covered_by: "recommendations/recommendations.feature::Logged-in buyer sees a recommendations row sourced from ai"
 
   - id: ui.brand-scale-config
     title: "The brand scale resolves from the config"
@@ -2661,12 +2661,12 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - "When team-ai responds slowly (>2s) to SummarizeReviews"
+      - "When ai responds slowly (>2s) to SummarizeReviews"
       - "Then the page's header, price and actions are visible before the summary, and a `Skeleton` holds the summary's space until it resolves"
     tags: [buyer, destructive]
     status: automated
     covered_by: "frontend/uif_product_detail.feature::The summary does not block the page"
-    notes: "@destructive: team-ai is docker-paused (callers hang), header/price/actions are visible with the summary Skeleton, then unpaused and the summary card replaces it; passed twice serially."
+    notes: "@destructive: ai is docker-paused (callers hang), header/price/actions are visible with the summary Skeleton, then unpaused and the summary card replaces it; passed twice serially."
 
   - id: listing.an-unavailable-ai-service-hides-the-block
     title: "An unavailable AI service hides the block"
@@ -2684,7 +2684,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-frontend/src/features/review/AiReviewSummary.test.tsx::renders nothing when the summary call rejects (team-ai UNAVAILABLE)"
+        - "team-frontend/src/features/review/AiReviewSummary.test.tsx::renders nothing when the summary call rejects (ai UNAVAILABLE)"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.a-slow-recommendation-call-does-not-block-the-page
@@ -2702,7 +2702,7 @@ features:
     tags: [buyer, destructive]
     status: automated
     covered_by: "frontend/uif_product_detail.feature::The summary does not block the page"
-    notes: "@destructive: team-ai is docker-paused, the page renders with one Skeleton row; passed twice serially."
+    notes: "@destructive: ai is docker-paused, the page renders with one Skeleton row; passed twice serially."
 
   - id: listing.unavailable-recommendations-are-hidden
     title: "Unavailable recommendations are hidden"
@@ -5901,7 +5901,7 @@ features:
       Skeleton, never delay the page, hide when their service is unavailable and keep
       the similar_items attribution.
     entry_route: /listing/{listing_id}
-    services: [team-frontend, team-ai, engagement, analytics]
+    services: [team-frontend, ai, engagement, analytics]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -5909,7 +5909,7 @@ features:
       key_elements:
         recommendations: "text:Gợi ý cho bạn"
     acceptance:
-      - "When team-ai responds slowly to SummarizeReviews"
+      - "When ai responds slowly to SummarizeReviews"
       - "Then the header, price and actions are visible before the summary and a Skeleton holds its space until it resolves"
       - "When SummarizeReviews fails with UNAVAILABLE"
       - "Then the reviews section renders with no AI block, no error text and no leftover skeleton"
@@ -5926,7 +5926,7 @@ features:
     tags: [buyer, ui, recommendations]
     status: planned
     notes: >-
-      Scenarios live in recommendations/recommendations.feature, which cannot be collected in the e2e venv (needs pandas and platform-recsys).
+      Scenarios live in recommendations/recommendations.feature, which cannot be collected in the e2e venv (needs pandas and recsys).
 
   - id: checkout.idempotency-replay-no-second-order
     title: A replayed checkout submission creates no second order
@@ -6199,7 +6199,7 @@ features:
     priority: P1
     summary: "Storefront beacons carry the server request id"
     entry_route: /
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -6218,11 +6218,11 @@ features:
     priority: P2
     summary: "The trained recommendations row on the home page renders cards and emits a viewable impression to the data layer"
     entry_route: /
-    services: [team-ai, gateway, team-frontend]
+    services: [ai, gateway, team-frontend]
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer opens the home page while team-ai serves a trained generation"
+      - "When a buyer opens the home page while ai serves a trained generation"
       - "Then the Gợi ý cho bạn row shows product cards and a viewable impression event is emitted to the data layer for the recommendations row"
     tags: [buyer, recommendations, journey]
     status: automated
@@ -9007,7 +9007,7 @@ features:
       - "The helper sends only allowlisted keys"
     tags: [tracking, ai-interaction, unit]
     status: not-testable
-    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `fe-platform/packages/analytics/src/ai.test.ts` `sends only surface and action`"
+    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock ai or without a browser, AGENTS.md 9b). Verified by: `fe-platform/packages/analytics/src/ai.test.ts` `sends only surface and action`"
 
   - id: frontend-ai-interaction-events.a-failing-tracker-never-breaks-the-ai-action
     title: "A failing tracker never breaks the AI action"
@@ -9019,14 +9019,14 @@ features:
       - "A failing tracker never breaks the AI action"
     tags: [tracking, ai-interaction, unit]
     status: not-testable
-    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `fe-platform/packages/analytics/src/ai.test.ts` `swallows tracker failure`"
+    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock ai or without a browser, AGENTS.md 9b). Verified by: `fe-platform/packages/analytics/src/ai.test.ts` `swallows tracker failure`"
 
   - id: frontend-ai-interaction-events.ai-events-are-accepted-by-the-collector-and-carry-no-free-text
     title: "AI events are accepted by the collector and carry no free text"
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9041,7 +9041,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9063,14 +9063,14 @@ features:
       - "A reply without cards reports nothing"
     tags: [tracking, ai-interaction, unit]
     status: not-testable
-    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards`"
+    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards`"
 
   - id: frontend-ai-interaction-events.clicking-a-product-card-reports-accepted-with-the-listing
     title: "Clicking a product card reports accepted with the listing"
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9087,7 +9087,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9104,7 +9104,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -9121,7 +9121,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -9138,7 +9138,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -9155,7 +9155,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -9177,14 +9177,14 @@ features:
       - "No suggestions or a failed load reports nothing"
     tags: [tracking, ai-interaction, unit]
     status: not-testable
-    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot`"
+    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot`"
 
   - id: frontend-ai-interaction-events.not-the-owner-of-the-thread-no-copilot-and-no-copilot-events
     title: "Not the owner of the thread, no copilot and no copilot events"
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9201,7 +9201,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/listing/{id}"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -9218,7 +9218,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/listing/{id}"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -13375,7 +13375,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Row shows for a cart with items"
     entry_route: /cart
-    services: [team-frontend, gateway, team-ai, order]
+    services: [team-frontend, gateway, ai, order]
     preconditions:
       login: buyer
     acceptance:
@@ -13392,7 +13392,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Row is hidden for an empty cart"
     entry_route: /cart
-    services: [team-frontend, gateway, team-ai, order]
+    services: [team-frontend, gateway, ai, order]
     preconditions:
       login: buyer
     acceptance:
@@ -13453,7 +13453,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Beacons carry the recommendation identity"
     entry_route: /cart
-    services: [team-frontend, gateway, team-ai, order]
+    services: [team-frontend, gateway, ai, order]
     preconditions:
       login: buyer
     acceptance:
@@ -15250,7 +15250,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15265,7 +15265,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15330,7 +15330,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15395,7 +15395,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15437,7 +15437,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15455,7 +15455,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15495,7 +15495,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     acceptance:
       - "The home entry points to the assistant page"
     tags: [ai-surfaces, buyer-ai-surfaces-ui]
@@ -15558,7 +15558,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/chat"
-    services: [team-frontend, gateway, team-ai]
+    services: [team-frontend, gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -15649,7 +15649,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, identity, team-ai, eval]
+    services: [team-frontend, gateway, identity, ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15666,7 +15666,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, identity, team-ai, eval]
+    services: [team-frontend, gateway, identity, ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15683,7 +15683,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, identity, team-ai, eval]
+    services: [team-frontend, gateway, identity, ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15700,7 +15700,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, identity, team-ai, eval]
+    services: [team-frontend, gateway, identity, ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15717,7 +15717,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, identity, team-ai, eval]
+    services: [team-frontend, gateway, identity, ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15734,7 +15734,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, identity, team-ai, eval]
+    services: [team-frontend, gateway, identity, ai, eval]
     preconditions:
       login: buyer
     acceptance:
@@ -15749,7 +15749,7 @@ features:
     persona: buyer
     priority: P2
     entry_route: "/assistant"
-    services: [team-frontend, gateway, identity, team-ai, eval]
+    services: [team-frontend, gateway, identity, ai, eval]
     preconditions:
       login: buyer
     acceptance:

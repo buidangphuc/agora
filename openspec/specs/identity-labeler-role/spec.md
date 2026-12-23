@@ -270,7 +270,7 @@ granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service pr
 
 ### Requirement: Service-only scopes consent.read and eval.run are granted to no role
 
-`consent.read` SHALL be held only by service principal `service-eval` and `eval.run` only by `service-team-ai`.
+`consent.read` SHALL be held only by service principal `service-eval` and `eval.run` only by `service-ai`.
 Both SHALL appear in `serviceOnlyScopes` of `coverage_test.go` and SHALL be held by none of `admin`, `seller`, `buyer`,
 `labeler`. Service principals SHALL be recognised from internal gRPC metadata as in the existing pattern (`order`
 `servicePrincipalID`), without token issuance.
@@ -280,10 +280,10 @@ Both SHALL appear in `serviceOnlyScopes` of `coverage_test.go` and SHALL be held
 - **THEN** `consent.read` and `eval.run` appear in `serviceOnlyScopes` and are held by none of `admin`, `seller`, `buyer`, `labeler`
 - **VERIFIED BY**: `contexts/identity/identity/internal/authz/coverage_test.go` `TestServiceOnlyScopesGrantedToNoRole`
 
-#### Scenario: eval.run is held only by service-team-ai
-- **WHEN** the service-principal scope table is read for `service-team-ai`, `service-eval` and `service-notification`
-- **THEN** only `service-team-ai` holds `eval.run` and only `service-eval` holds `consent.read`
-- **VERIFIED BY**: `contexts/identity/identity/internal/authz/service_principals_test.go` `TestEvalRunHeldOnlyByServiceTeamAI`
+#### Scenario: eval.run is held only by service-ai
+- **WHEN** the service-principal scope table is read for `service-ai`, `service-eval` and `service-notification`
+- **THEN** only `service-ai` holds `eval.run` and only `service-eval` holds `consent.read`
+- **VERIFIED BY**: `contexts/identity/identity/internal/authz/service_principals_test.go` `TestEvalRunHeldOnlyByServiceAI`
 
 #### Scenario: A service principal is recognised from metadata without a token
 - **WHEN** an internal gRPC call arrives with service-principal metadata `service-eval` and no bearer token

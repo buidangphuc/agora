@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-featurestore job image (mounted at /work by ofb_flow).
+"""Runs INSIDE the featurestore job image (mounted at /work by ofb_flow).
 
 The host venv has neither duckdb nor pyarrow; the image has both. Reads /work/plan.json and prints
 one JSON line on stdout.

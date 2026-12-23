@@ -44,7 +44,7 @@ func localEnv(t *testing.T) {
 	t.Setenv("GRPC_PORT", "50051")
 	t.Setenv("DATABASE_URL", "postgresql://x/y")
 	t.Setenv("UPSTREAM_AUDIT_ADDR", "audit:50066")
-	t.Setenv("UPSTREAM_AI_ADDR", "team-ai:50051")
+	t.Setenv("UPSTREAM_AI_ADDR", "ai:50051")
 	t.Setenv("UPSTREAM_PROMOTION_ADDR", "promotion:50061")
 }
 
@@ -464,13 +464,13 @@ func TestReservationInvalidFallsBackWithWarning(t *testing.T) {
 
 func TestAIUpstreamFromEnv(t *testing.T) {
 	localEnv(t)
-	t.Setenv("UPSTREAM_AI_ADDR", "team-ai:50051")
+	t.Setenv("UPSTREAM_AI_ADDR", "ai:50051")
 	t.Setenv("UPSTREAM_AI_TIMEOUT_SECONDS", "1.5")
 	s, err := config.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := valueByEnv(t, s, "UPSTREAM_AI_ADDR"); got != "team-ai:50051" {
+	if got := valueByEnv(t, s, "UPSTREAM_AI_ADDR"); got != "ai:50051" {
 		t.Errorf("UPSTREAM_AI_ADDR = %v", got)
 	}
 	if got := valueByEnv(t, s, "UPSTREAM_AI_TIMEOUT_SECONDS"); got != 1.5 {

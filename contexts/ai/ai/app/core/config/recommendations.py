@@ -1,7 +1,7 @@
 """Recommendation serving settings.
 
-Names and defaults match team-ai. The service only reads what ``platform-recsys`` and
-``platform-featurestore`` write (a Qdrant collection, Redis lists and rows), so a mismatch of
+Names and defaults match ai. The service only reads what ``recsys`` and
+``featurestore`` write (a Qdrant collection, Redis lists and rows), so a mismatch of
 collection, dimension or distance is a startup contract break, not a silent empty result.
 """
 
@@ -37,10 +37,10 @@ class RecommendationSettingsMixin(BaseModel):
     # own model version.
     RECS_MODEL_VERSION: str = "serving-fallback"
 
-    # platform-featurestore's Redis. Empty = off: ranking runs without online features.
+    # featurestore's Redis. Empty = off: ranking runs without online features.
     RECS_FEATURESTORE_REDIS_URL: str = ""
 
-    # platform-recsys's nearline CTR Redis. Empty = off: ranking runs on its prior CTR.
+    # recsys's nearline CTR Redis. Empty = off: ranking runs on its prior CTR.
     # Weighted impressions below the minimum count as no usable data.
     RECS_NEARLINE_REDIS_URL: str = ""
     RECS_NEARLINE_PREFIX: str = "recs:nearline"
@@ -53,8 +53,8 @@ class RecommendationSettingsMixin(BaseModel):
     RECS_FLIPT_TIMEOUT_MS: int = Field(default=50, gt=0)
     RECS_EXPERIMENT_SALT: str = ""
 
-    # the search service's gRPC address and the service principal team-ai sends on stock lookups
+    # the search service's gRPC address and the service principal ai sends on stock lookups
     # (``in_stock_only`` placements); the scopes are comma-separated.
     RECS_SEARCH_ADDR: str = "localhost:50052"
-    RECS_SEARCH_PRINCIPAL_ID: str = "team-ai"
+    RECS_SEARCH_PRINCIPAL_ID: str = "ai"
     RECS_SEARCH_PRINCIPAL_SCOPES: str = "search:read"

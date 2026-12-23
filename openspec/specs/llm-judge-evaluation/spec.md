@@ -24,7 +24,7 @@ these containers.
 - **WHEN** `docker compose config --services` is rendered for the infra stack without any profile
 - **THEN** the output SHALL contain none of `langfuse-web`, `langfuse-worker`, `postgres-langfuse`, `clickhouse`,
   `redis-langfuse`, and the root `docker-compose.services.yaml` rendered without a profile SHALL NOT contain
-  `langfuse-bootstrap`
+  `langfuse-setup`
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_infra_config.py::test_profile_off_by_default`
 
 #### Scenario: Langfuse stores are dedicated
@@ -35,7 +35,7 @@ these containers.
 
 ### Requirement: Bootstrap configures Langfuse idempotently
 
-WHEN `langfuse-bootstrap` runs against a healthy Langfuse, THE SYSTEM SHALL ensure that the project `agora` has:
+WHEN `langfuse-setup` runs against a healthy Langfuse, THE SYSTEM SHALL ensure that the project `agora` has:
 - an API key pair;
 - an OpenAI-compatible LLM connection `llm-fake` whose base URL is the `llm-fake` service;
 - the four evaluators `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with a categorical output
@@ -45,8 +45,8 @@ WHEN `langfuse-bootstrap` runs against a healthy Langfuse, THE SYSTEM SHALL ensu
   an object output `{answer, cards}` (the assistant trace output) as well as any context in the input;
 - one evaluation rule per evaluator that targets root observations tagged `chat` or `assistant` at a 100% sampling rate;
 - the dataset `chat-mock` with the items from `contexts/ai/langfuse-setup/datasets/chat-mock.jsonl`;
-- the text prompt `team-ai/chat-system` labelled `production`, with the text of
-  `contexts/ai/langfuse-setup/prompts/chat-system.md` (the same text as team-ai's built-in static prompt).
+- the text prompt `ai/chat-system` labelled `production`, with the text of
+  `contexts/ai/langfuse-setup/prompts/chat-system.md` (the same text as ai's built-in static prompt).
 
 Bootstrap SHALL match existing objects by name and SHALL update an object only when its definition differs. WHERE an
 evaluator or rule from an earlier bootstrap has a numeric output or a filter without the tag `assistant`, THE SYSTEM SHALL
@@ -57,7 +57,7 @@ unreachable or rejects the credentials, THEN THE SYSTEM SHALL exit non-zero with
 print no secret value.
 
 #### Scenario: Bootstrap creates the binary judges
-- **WHEN** `langfuse-bootstrap` runs once on a fresh `langfuse` profile
+- **WHEN** `langfuse-setup` runs once on a fresh `langfuse` profile
 - **THEN** the Langfuse API SHALL list exactly the four evaluators by name, each with data type CATEGORICAL and categories
   `pass` and `fail`, four active evaluation rules whose filter holds the tags `chat` and `assistant`, the LLM
   connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines
@@ -66,7 +66,7 @@ print no secret value.
   (the data type and categories)
 
 #### Scenario: A second bootstrap changes nothing
-- **WHEN** `langfuse-bootstrap` runs a second time on the same stack
+- **WHEN** `langfuse-setup` runs a second time on the same stack
 - **THEN** it SHALL exit 0 and the evaluator ids, versions, rule ids and dataset item count SHALL equal those after the
   first run
 - **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A second bootstrap changes nothing"
@@ -108,7 +108,7 @@ print no secret value.
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_unreachable_fails_without_secrets`
 
 #### Scenario: Bootstrap keeps the chat prompt in step
-- **WHEN** the production version of `team-ai/chat-system` differs from `contexts/ai/langfuse-setup/prompts/chat-system.md` and
+- **WHEN** the production version of `ai/chat-system` differs from `contexts/ai/langfuse-setup/prompts/chat-system.md` and
   bootstrap runs
 - **THEN** bootstrap SHALL create one new version with that text and move the `production` label to it, and a second run
   SHALL write nothing
@@ -120,14 +120,14 @@ print no secret value.
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_paused_evaluator_fails_naming_reason`
 
 #### Scenario: Bootstrap creates the judges
-- **WHEN** `langfuse-bootstrap` runs once on a fresh `langfuse` profile
+- **WHEN** `langfuse-setup` runs once on a fresh `langfuse` profile
 - **THEN** the Langfuse API SHALL list exactly the four evaluators by name, four active evaluation rules, the LLM
   connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py::test_first_run_creates_everything`
 
 ### Requirement: Live chat traces are judged
 
-WHILE team-ai runs with the local Langfuse overlay, WHEN a buyer streams a chat message or calls
+WHILE ai runs with the local Langfuse overlay, WHEN a buyer streams a chat message or calls
 `AIService.ShoppingAssistant`, THE SYSTEM SHALL attach to that request's root trace one verdict from each of the four
 evaluators within 120 seconds. Each verdict SHALL be `pass` or `fail` and carry a non-empty critique. IF the judge's LLM
 call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the buyer's reply SHALL be unaffected.
@@ -288,7 +288,7 @@ already exists, THEN THE SYSTEM SHALL exit non-zero without sending any message.
 `platform-core/docs/ADR/0019-langfuse-llm-observability.md` SHALL exist with Status, Context, Decision, Alternatives and
 Consequences. It SHALL state that MLflow tracks training runs and the model registry, and that Langfuse handles LLM runtime
 tracing, prompts and judging. It SHALL record that Langfuse's server-side judge is the only component allowed to call an
-LLM without going through team-ai, and that Langfuse SHALL NOT receive raw person identifiers.
+LLM without going through ai, and that Langfuse SHALL NOT receive raw person identifiers.
 
 #### Scenario: The split and the exception are recorded
 - **WHEN** ADR-0019 is read

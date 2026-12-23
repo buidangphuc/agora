@@ -3,7 +3,7 @@
 Black box through the gateway with the Connect streaming envelope (see
 tests/e2e/support/pear_edge_support.py). The model provider is the LLM fake: the directive
 `[[fake primary=hang fb1=hang fb2=hang]]` makes every provider call hang, so the stream is still
-open when the token expires or its session is revoked. team-ai's own first-token timeout is 2 s
+open when the token expires or its session is revoked. ai's own first-token timeout is 2 s
 per target and the chain has 3 targets (llm-fake overlay), so without the gateway's cut the stream would
 end after about 6 s with `unavailable`, never `unauthenticated`.
 
@@ -29,7 +29,7 @@ from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.world import World
 
 HOLD = "[[fake primary=hang fb1=hang fb2=hang]]"
-# team-ai's chain (2 s first-token timeout x 3 targets) ends a held stream after about 6 s.
+# ai's chain (2 s first-token timeout x 3 targets) ends a held stream after about 6 s.
 REVOKE_CUT_S = 4.0
 LIVE_CONSUMER_S = 30.0
 

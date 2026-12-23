@@ -1,8 +1,8 @@
 @recommendations @ai
 Feature: Serving ranks with the nearline position-debiased CTR (add-recsys-nearline-signals, wire-debiased-ctr-ranker-features)
-  team-ai reads the position-debiased CTR that the recsys nearline consumer keeps in Redis
+  ai reads the position-debiased CTR that the recsys nearline consumer keeps in Redis
   (`recs:nearline:ctr:<listing_id>`) and ranks GBDT placements with it. The scenarios write that hash
-  as the consumer would and read the order through the gateway. They need the team-ai image built with
+  as the consumer would and read the order through the gateway. They need the ai image built with
   the nearline reader and `RECS_NEARLINE_REDIS_URL` pointing at the stack's Redis DB 0.
 
   Scenario: Serving ranks with the nearline CTR written by the consumer

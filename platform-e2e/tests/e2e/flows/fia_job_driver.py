@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-featurestore job image (mounted at /work by fia_flow).
+"""Runs INSIDE the featurestore job image (mounted at /work by fia_flow).
 
 Helper for featurestore-item-attributes. Reads /work/plan.json, prints one JSON line on stdout.
 

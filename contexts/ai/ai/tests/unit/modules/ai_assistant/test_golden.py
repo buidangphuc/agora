@@ -1,4 +1,4 @@
-"""Golden replay: the new services reproduce what team-ai's AIAssistantService recorded."""
+"""Golden replay: the new services reproduce what ai's AIAssistantService recorded."""
 
 import json
 from pathlib import Path
@@ -46,7 +46,7 @@ async def _replay(case: dict[str, Any]) -> dict[str, Any]:
 
 
 def test_fixture_names_its_source():
-    assert GOLDEN["source"].startswith("team-ai@")
+    assert GOLDEN["source"].startswith("ai@")
 
 
 def test_fixture_covers_every_flow_and_branch():
@@ -80,5 +80,5 @@ def test_fixture_covers_every_flow_and_branch():
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: f"{c['flow']}-{c['name']}")
-async def test_replay_matches_team_ai(case: dict[str, Any]):
+async def test_replay_matches_ai(case: dict[str, Any]):
     assert await _replay(case) == case["response"]

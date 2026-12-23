@@ -63,14 +63,14 @@ topic provisioning by the `redpanda-init` hook alone is not enough because the h
 
 ### Requirement: Every cluster workload pulls an image the local registry can serve
 
-The model-serving Deployments of `platform-gitops` (`modelserve-router`, `tei-embed`, `tei-rerank`) SHALL pull from
+The model-serving Deployments of `platform-gitops` (`modelserve`, `tei-embed`, `tei-rerank`) SHALL pull from
 `localhost:5001` an image that `deploy/images/images.sh` pushes, with the tag set by the kustomization of their
 app; the TEI pods run the compose stand-in `tei-fake`, which is built for the node's architecture.
 
 #### Scenario: The modelserve images come from the local registry
 
 - **WHEN** the modelserve app of platform-gitops is rendered with kustomize and the image list is read
-- **THEN** every container image of modelserve-router, tei-embed and tei-rerank is a localhost:5001 repo that the push list ships, tei-embed and tei-rerank run tei-fake, and no image is pulled from ghcr.io or carries the `agora/` prefix
+- **THEN** every container image of modelserve, tei-embed and tei-rerank is a localhost:5001 repo that the push list ships, tei-embed and tei-rerank run tei-fake, and no image is pulled from ghcr.io or carries the `agora/` prefix
 - **VERIFIED BY**: `platform-gitops/tests/test_local_image_wiring.py` `test_modelserve_runs_only_pushed_local_images`
 
 ### Requirement: Each gitops path has one owning Application

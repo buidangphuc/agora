@@ -12,7 +12,7 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
    - FastAPI CPU serve (`serve/local.py`)
    - Triton python-backend MME (`package.py`)
    - SageMaker deploy (`serve/deploy_sagemaker.py`)
-   - shared MLflow registry through py-modelregistry (`registry/__init__.py`: `publish`, `preflight`)
+   - shared MLflow registry through modelregistry (`registry/__init__.py`: `publish`, `preflight`)
    - champion/previous aliases and rollback via `python -m modelregistry`
 3. **GPU perf platform** (`perf/`): tuning for training throughput, inference, profiling and kernel autotuning. It is task-agnostic and **bound to hardware** (see the "Perf platform" section).
 
@@ -29,7 +29,7 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
   - `perf.yaml`: perf grids, objectives and constraints.
 - `components/` holds stage logic. `pipeline/stages.py` wires config to components. `cli.py` dispatches and imports the training stack only for stage commands.
 - `registry/`:
-  - `publish`: submits the saved model to py-modelregistry (model `finetune-classifier`) with lineage `data_version`, `train_hw` (`cpu` without a GPU), `eval_protocol`. `preflight` runs before any stage.
+  - `publish`: submits the saved model to modelregistry (model `finetune-classifier`) with lineage `data_version`, `train_hw` (`cpu` without a GPU), `eval_protocol`. `preflight` runs before any stage.
 - `perf/`:
   - `hw.py`: fingerprint and role binding.
   - `store.py`: hardware-bound results.
@@ -56,7 +56,7 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
 - **Fine-tune, don't train from scratch.** To change architecture, swap `model.base_model`.
 - **No leakage.** `val` selects, `test` is touched once, and label names come from TRAIN only.
 - **Objective reports, loss selects.** The trainer keeps the best checkpoint on `eval_loss`. `metrics.objective` is what evaluation reports and what the gate and `tune` ranking read by NAME, so they stay task-agnostic.
-- **Storage always; promotion gated.** A model is always saved to disk, then submitted to the shared registry; the gate (policy `finetune-classifier` in py-modelregistry `policies.yaml`) decides `champion`. A rejection is recorded on the version and exits 0. Exit codes: 0 done, 1 registry unreachable or unexpected, 2 PolicyError. Rollback: `python -m modelregistry rollback finetune-classifier`.
+- **Storage always; promotion gated.** A model is always saved to disk, then submitted to the shared registry; the gate (policy `finetune-classifier` in modelregistry `policies.yaml`) decides `champion`. A rejection is recorded on the version and exits 0. Exit codes: 0 done, 1 registry unreachable or unexpected, 2 PolicyError. Rollback: `python -m modelregistry rollback finetune-classifier`.
 - **Lineage.** Both register sites (`pipeline/stages.py`, `tune/promote.py`) pass the trainer's MLflow `run_id` (in `train_stats.json`), scalar metrics and the lineage tags above.
 - **Tracking ≠ registry.** MLflow logs metrics and curves, with perf runs in experiment `perf`. The registry is the model store.
 

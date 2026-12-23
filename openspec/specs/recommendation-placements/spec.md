@@ -23,9 +23,9 @@ context lines; the response score is the ranker's and results SHALL be in descen
 - **THEN** the response is not an error and its items are the `global_popular` listings
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_cart_cross_similarity.py` `test_empty_context_ends_at_global_popular`
 
-#### Scenario: Context over the limit is rejected by team-ai
+#### Scenario: Context over the limit is rejected by ai
 
-- **WHEN** a unit test calls the team-ai Recommend servicer with 51 `context_listing_ids`
+- **WHEN** a unit test calls the ai Recommend servicer with 51 `context_listing_ids`
 - **THEN** the call aborts with `INVALID_ARGUMENT` and no candidate lookup runs
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_recommend_servicer.py` `context over the limit is rejected`
 
@@ -49,12 +49,12 @@ context lines; the response score is the ranker's and results SHALL be in descen
 
 ### Requirement: The gateway caps and forwards cart context
 
-The gateway `RecommendationForwarder.Recommend` SHALL forward `context_listing_ids` to team-ai unchanged and SHALL reject a request with more than 50 ids with `INVALID_ARGUMENT` without calling team-ai.
+The gateway `RecommendationForwarder.Recommend` SHALL forward `context_listing_ids` to ai unchanged and SHALL reject a request with more than 50 ids with `INVALID_ARGUMENT` without calling ai.
 
 #### Scenario: Gateway rejects 51 ids
 
 - **WHEN** a client calls `RecommendationService.Recommend` on the gateway with 51 `context_listing_ids`
-- **THEN** the response is `INVALID_ARGUMENT` and team-ai receives no call
+- **THEN** the response is `INVALID_ARGUMENT` and ai receives no call
 - **VERIFIED BY**: `edge/gateway/internal/edge/recommendation_context_test.go` `TestRecommendRejects51ContextIdsWithoutUpstreamCall_GatewayRejects51Ids`
 
 #### Scenario: Gateway forwards context ids
@@ -99,7 +99,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 
 ### Requirement: Placement filters change the output
 
-`ranking/filter.py` SHALL apply each `filters` key a placement enables and no other: `in_stock_only`, `deduplicate_sellers`, `exclude_seed`, `exclude_cart_items`. `in_stock_only` SHALL keep a candidate only when its live search stock (the projected base stock, no variant rollup) is greater than 0. team-ai SHALL apply the other filters and ranking first, then read the stock of only the top ranked candidates through `SearchService.GetListingStock`: the first `limit` x 2 candidates, capped at 20 distinct ids, in at most 10 ids per call (so at most 2 calls). A candidate whose entry has no `stock`, or has no entry, SHALL be dropped alone. If fewer than `limit` candidates remain, team-ai SHALL refill by looking up the next ranked candidates (up to 10 ids per call) until `limit` is reached, the candidates are exhausted or the `RECS_RETRIEVE_TIMEOUT_MS` budget is spent; a spent budget with an incomplete result SHALL return the in-stock candidates found so far. If any lookup call fails, times out or returns a malformed response (an entry count or order that does not match the request), team-ai SHALL drop every candidate of that placement, return an empty item list for it and SHALL NOT fail the RPC. The outgoing call SHALL carry team-ai's service principal with scope `search:read`. The `in_stock` value carried by the Qdrant payload or the Redis entry SHALL NOT be used for an `in_stock_only` placement, and a candidate whose `in_stock` is unknown SHALL never pass `in_stock_only`. A placement without `in_stock_only` SHALL make no stock lookup. `cart_cross_sell` SHALL enable `in_stock_only`, `deduplicate_sellers` and `exclude_cart_items`.
+`ranking/filter.py` SHALL apply each `filters` key a placement enables and no other: `in_stock_only`, `deduplicate_sellers`, `exclude_seed`, `exclude_cart_items`. `in_stock_only` SHALL keep a candidate only when its live search stock (the projected base stock, no variant rollup) is greater than 0. ai SHALL apply the other filters and ranking first, then read the stock of only the top ranked candidates through `SearchService.GetListingStock`: the first `limit` x 2 candidates, capped at 20 distinct ids, in at most 10 ids per call (so at most 2 calls). A candidate whose entry has no `stock`, or has no entry, SHALL be dropped alone. If fewer than `limit` candidates remain, ai SHALL refill by looking up the next ranked candidates (up to 10 ids per call) until `limit` is reached, the candidates are exhausted or the `RECS_RETRIEVE_TIMEOUT_MS` budget is spent; a spent budget with an incomplete result SHALL return the in-stock candidates found so far. If any lookup call fails, times out or returns a malformed response (an entry count or order that does not match the request), ai SHALL drop every candidate of that placement, return an empty item list for it and SHALL NOT fail the RPC. The outgoing call SHALL carry ai's service principal with scope `search:read`. The `in_stock` value carried by the Qdrant payload or the Redis entry SHALL NOT be used for an `in_stock_only` placement, and a candidate whose `in_stock` is unknown SHALL never pass `in_stock_only`. A placement without `in_stock_only` SHALL make no stock lookup. `cart_cross_sell` SHALL enable `in_stock_only`, `deduplicate_sellers` and `exclude_cart_items`.
 
 #### Scenario: Cart items and out-of-stock excluded
 
@@ -182,7 +182,7 @@ The `category_popular` strategy SHALL return popular listings from the category 
 #### Scenario: Too few in stock triggers a refill
 
 - **WHEN** a unit test serves `limit` 8 where 12 of the first 16 ranked candidates have stock 0 and later ranked candidates are in stock
-- **THEN** team-ai looks up the next ranked candidates and the response has 8 in-stock items in rank order
+- **THEN** ai looks up the next ranked candidates and the response has 8 in-stock items in rank order
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_in_stock_lookup.py` `refill from next ranked candidates`
 
 #### Scenario: Refill stops when candidates are exhausted
@@ -224,12 +224,12 @@ The `category_popular` strategy SHALL return popular listings from the category 
 #### Scenario: The lookup carries the service principal
 
 - **WHEN** a unit test captures the metadata of the outgoing `GetListingStock` call
-- **THEN** it carries team-ai's service principal credential with scope `search:read`
+- **THEN** it carries ai's service principal credential with scope `search:read`
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_in_stock_lookup.py` `lookup carries service principal with search read`
 
 #### Scenario: Lookup without a valid principal fails closed
 
-- **WHEN** `search` rejects the call with `UNAUTHENTICATED` or `PERMISSION_DENIED` (team-ai principal lacks `search:read`)
+- **WHEN** `search` rejects the call with `UNAUTHENTICATED` or `PERMISSION_DENIED` (ai principal lacks `search:read`)
 - **THEN** `Recommend` on an `in_stock_only` placement returns OK with zero items
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_in_stock_lookup.py` `test_lookup_carries_service_principal_rejection_raises_lookup_error`
 

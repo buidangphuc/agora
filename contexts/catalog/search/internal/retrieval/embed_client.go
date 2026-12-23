@@ -18,7 +18,7 @@ type EmbedClient interface {
 	EmbedBatch(ctx context.Context, texts []string) ([][]float32, error)
 }
 
-// HTTPEmbedClient connects to platform-modelserve or TEI via HTTP.
+// HTTPEmbedClient connects to modelserve or TEI via HTTP.
 type HTTPEmbedClient struct {
 	baseURL    string
 	httpClient *http.Client

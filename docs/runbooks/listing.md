@@ -11,7 +11,7 @@
 | Logs | `kubectl -n marketplace logs deploy/listing --tail=200` |
 
 ## Dependencies
-- upstream `team-ai` (`UPSTREAM_AI_ADDR=team-ai:50060`)
+- upstream `ai` (`UPSTREAM_AI_ADDR=ai:50060`)
 - upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
 - upstream `promotion` (`UPSTREAM_PROMOTION_ADDR=promotion:50061`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
@@ -19,7 +19,7 @@
 - Vault via ExternalSecret (`svc/listing/config` -> Secret `listing-env`); a missing secret shows as `CreateContainerConfigError`
 
 ## Alerts that can point here
-- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (team-ai, otel-collector).
+- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (ai, otel-collector).
 Alert delivery in the local stack: Alertmanager -> `webhook-logger` (`kubectl -n marketplace logs deploy/webhook-logger`). See `docs/runbooks/alerts.md`.
 
 ## Triage

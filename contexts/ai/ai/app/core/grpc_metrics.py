@@ -1,7 +1,7 @@
 """In-process gRPC request counter, exposed at HTTP ``/metrics`` for Prometheus.
 
 The service is IO-bound, so request rate (not CPU) is the autoscaling signal: KEDA
-scales on ``rate(teamai_grpc_requests_total[..])``. asyncio is single-threaded, so a
+scales on ``rate(ai_grpc_requests_total[..])``. asyncio is single-threaded, so a
 plain counter is safe.
 """
 
@@ -16,9 +16,9 @@ def hit() -> None:
 
 def render() -> str:
     return (
-        "# HELP teamai_grpc_requests_total Total gRPC requests handled.\n"
-        "# TYPE teamai_grpc_requests_total counter\n"
-        f"teamai_grpc_requests_total {_total}\n"
+        "# HELP ai_grpc_requests_total Total gRPC requests handled.\n"
+        "# TYPE ai_grpc_requests_total counter\n"
+        f"ai_grpc_requests_total {_total}\n"
     )
 
 

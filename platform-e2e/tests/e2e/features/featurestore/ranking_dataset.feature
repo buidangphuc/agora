@@ -4,7 +4,7 @@ Feature: Impressions become labelled ranking rows
   and add-to-cart events that carry the same impression_id. It runs here as the real job image: the first three
   scenarios against the real analytics export (one batch of beacons posted through the gateway edge, one export
   cycle waited out), the last against synthetic inputs built inside the image. Needs the rebuilt
-  platform-featurestore image. (recsys-gbdt-trainer / governed-datasets)
+  featurestore image. (recsys-gbdt-trainer / governed-datasets)
 
   Scenario: A clicked impression becomes a positive training row
     When a buyer is shown listings in one recommendation row and clicks one of them with the same impressionId, the export cycle completes, and the dataset job runs

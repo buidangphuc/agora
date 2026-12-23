@@ -7705,11 +7705,11 @@ features:
       unit:
         - "contexts/identity/identity/internal/authz/coverage_test.go::TestServiceOnlyScopesGrantedToNoRole"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: identity.labeler-role-eval-run-is-held-only-by-service-team-ai-and-consent-read-only-by-service-eval
-    title: "eval.run is held only by service-team-ai and consent.read only by service-eval"
+  - id: identity.labeler-role-eval-run-is-held-only-by-service-ai-and-consent-read-only-by-service-eval
+    title: "eval.run is held only by service-ai and consent.read only by service-eval"
     persona: admin
     priority: P1
-    summary: "eval.run is held only by service-team-ai and consent.read only by service-eval (change eval-labeler-role)"
+    summary: "eval.run is held only by service-ai and consent.read only by service-eval (change eval-labeler-role)"
     entry_route: /
     services: [identity, gateway, audit, postgres, redpanda]
     preconditions:
@@ -7717,12 +7717,12 @@ features:
     api:
       exercised: [identity.v1.AccountAdminService.CreateLabeler, identity.v1.AuthService.Login, identity.v1.AuthService.ChangePassword, identity.v1.ConsentLookupService.GetUserConsent]
     acceptance:
-      - "eval.run is held only by service-team-ai and consent.read only by service-eval"
+      - "eval.run is held only by service-ai and consent.read only by service-eval"
     tags: [auth, labeler_role]
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/identity/internal/authz/service_principals_test.go::TestEvalRunHeldOnlyByServiceTeamAI"
+        - "contexts/identity/identity/internal/authz/service_principals_test.go::TestEvalRunHeldOnlyByServiceAI"
         - "contexts/identity/identity/internal/rpc/consent_lookup_test.go::TestGetUserConsentRPC_ServiceWithoutScopeDenied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: identity.labeler-role-a-service-principal-is-recognised-from-metadata-without-a-token
@@ -8261,17 +8261,17 @@ features:
         - "edge/gateway/internal/edge/accountadmin_labeler_test.go::TestCreateLabelerNeedsAdminScope"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: identity.labeler-role-eval-run-held-only-by-service-team-ai
-    title: "eval.run is held only by service-team-ai"
+  - id: identity.labeler-role-eval-run-held-only-by-service-ai
+    title: "eval.run is held only by service-ai"
     persona: admin
     priority: P1
     entry_route: /
     acceptance:
-      - "WHEN the service-principal scope table is read for `service-team-ai`, `service-eval` and `service-notification`"
-      - "THEN only `service-team-ai` holds `eval.run` and only `service-eval` holds `consent.read`"
+      - "WHEN the service-principal scope table is read for `service-ai`, `service-eval` and `service-notification`"
+      - "THEN only `service-ai` holds `eval.run` and only `service-eval` holds `consent.read`"
     tags: [eval-labeler-role]
     status: not-testable
     tests:
       unit:
-        - "contexts/identity/identity/internal/authz/service_principals_test.go::TestEvalRunHeldOnlyByServiceTeamAI"
+        - "contexts/identity/identity/internal/authz/service_principals_test.go::TestEvalRunHeldOnlyByServiceAI"
     notes: "VERIFIED BY the tests above; no e2e scenario."

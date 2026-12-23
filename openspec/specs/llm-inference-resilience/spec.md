@@ -1,17 +1,17 @@
 # llm-inference-resilience Specification
 
 ## Purpose
-Defines how `team-ai` selects, protects, meters, prompts, redacts and observes calls to the external LLM on the
+Defines how `ai` selects, protects, meters, prompts, redacts and observes calls to the external LLM on the
 chat path (`StreamChat` with `CHAT_BACKEND=llm_router`), and the eval gate that proves it.
 
 ## Requirements
 
 ### Requirement: The chat path routes each request and falls back only before the first chunk
 
-With `CHAT_BACKEND=llm_router`, team-ai SHALL choose the model target for each `StreamChat` request through the router
+With `CHAT_BACKEND=llm_router`, ai SHALL choose the model target for each `StreamChat` request through the router
 (not once at startup), walking the ordered chain `CHAT_MODEL` then every entry of `CHAT_FALLBACK_MODELS` once: a target
 is called at most once per request and is never retried before the next one. The only repeats a provider sees are the
-SDK's own retries, bounded by `LLM_MAX_RETRIES`. team-ai SHALL report the outcome of every call to that target's breaker.
+SDK's own retries, bounded by `LLM_MAX_RETRIES`. ai SHALL report the outcome of every call to that target's breaker.
 On a transient failure before any text has been streamed to the caller it SHALL try the next target. A deterministic
 failure (a 4xx caused by the request) SHALL fail the call at once without trying another target. After the first chunk
 of text a failure SHALL end the stream with an error and SHALL NOT switch models, so one reply never mixes two models.
@@ -104,26 +104,26 @@ SHALL NOT be recorded as a failure, and SHALL re-raise the cancellation.
 #### Scenario: A slow primary opens its breaker through the caller budget
 - **WHEN** `ainvoke(timeout=0.05)` is called `LLM_BREAKER_FAILURE_THRESHOLD` times against a primary that answers after 1 s
 - **THEN** each call raises `TimeoutError`, the primary's breaker is open, and the next call is served by the first fallback target without calling the primary
-- **VERIFIED BY**: team-ai tests/unit/modules/test_llm_runtime.py test_caller_budget_expiry_opens_primary_breaker
+- **VERIFIED BY**: ai tests/unit/modules/test_llm_runtime.py test_caller_budget_expiry_opens_primary_breaker
 
 #### Scenario: A budget expiry on a half-open probe re-opens the breaker and frees the lease
 - **WHEN** the primary's breaker is half-open and the probe call expires its caller budget
 - **THEN** the breaker re-opens for a fresh cooldown and the probe lease is not held past the call
-- **VERIFIED BY**: team-ai tests/unit/modules/test_llm_runtime.py test_budget_expiry_on_probe_releases_lease
+- **VERIFIED BY**: ai tests/unit/modules/test_llm_runtime.py test_budget_expiry_on_probe_releases_lease
 
 #### Scenario: An outside cancellation releases the lease without counting
 - **WHEN** a task awaiting `ainvoke` is cancelled while the primary is being called
 - **THEN** the `CancelledError` propagates, the breaker's failure count is unchanged and the lease is released
-- **VERIFIED BY**: team-ai tests/unit/modules/test_llm_runtime.py test_outside_cancellation_releases_lease_without_failure
+- **VERIFIED BY**: ai tests/unit/modules/test_llm_runtime.py test_outside_cancellation_releases_lease_without_failure
 
 #### Scenario: A gRPC-deadline cut-off is still not counted
 - **WHEN** the calling request's deadline expires during a call that has a caller budget longer than the deadline
 - **THEN** the call fails with `DEADLINE_EXCEEDED` and the target's breaker failure count is unchanged
-- **VERIFIED BY**: team-ai tests/unit/modules/test_llm_runtime.py test_deadline_cut_attempt_does_not_count_against_its_breaker
+- **VERIFIED BY**: ai tests/unit/modules/test_llm_runtime.py test_deadline_cut_attempt_does_not_count_against_its_breaker
 
 ### Requirement: Token usage is captured and metered against quota
 
-team-ai SHALL record the provider-reported input and output token counts of each completed reply, with the target, in
+ai SHALL record the provider-reported input and output token counts of each completed reply, with the target, in
 its structured log. It SHALL always meter quota, counted in Redis under `QUOTA_REDIS_PREFIX`, and reserve the principal's quota under a server-minted
 reservation id before calling the model (one reply unit per call), finalize it on success, and refund it when no chunk
 was delivered. A principal whose quota is exhausted SHALL get `RESOURCE_EXHAUSTED` and no model request SHALL be made.
@@ -131,7 +131,7 @@ was delivered. A principal whose quota is exhausted SHALL get `RESOURCE_EXHAUSTE
 #### Scenario: Usage is recorded for a completed reply
 
 - **WHEN** a buyer's chat reply completes and the fake provider reported 11 input and 7 output tokens
-- **THEN** team-ai's log has one usage line for that request id with 11 input tokens, 7 output tokens and the target
+- **THEN** ai's log has one usage line for that request id with 11 input tokens, 7 output tokens and the target
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/chat/test_llm_chat_service.py` `test_usage_is_logged_without_user_text`
 
 #### Scenario: An exhausted quota refuses the call
@@ -152,7 +152,7 @@ was delivered. A principal whose quota is exhausted SHALL get `RESOURCE_EXHAUSTE
 SHALL answer `RESOURCE_EXHAUSTED` when the limit is exceeded, without calling the model. Anonymous callers SHALL be keyed
 by the client IP the gateway forwards (`x-client-ip`), so one visitor cannot exhaust the bucket of every other anonymous
 visitor; a forwarded principal with an empty id SHALL be treated as anonymous. The limit and the quota can no longer be
-switched off or moved to process memory, so team-ai has no boot guard for them (flag-trim).
+switched off or moved to process memory, so ai has no boot guard for them (flag-trim).
 
 #### Scenario: One buyer over the limit does not affect another
 
@@ -213,9 +213,9 @@ Text sent to the model SHALL always be redacted:
 - Vietnamese mobile numbers (`0` or `+84` followed by 9 digits, spaces or dots allowed);
 - 9-digit CMND or 12-digit CCCD numbers that follow an ID keyword (`CMND`, `CCCD`, `căn cước`).
 
-Bare digit strings without an ID keyword (prices, order numbers) SHALL NOT be masked. User text in team-ai's own log lines
+Bare digit strings without an ID keyword (prices, order numbers) SHALL NOT be masked. User text in ai's own log lines
 (`ShoppingAssistant`, `ChatCopilot`) SHALL carry the same masks. There is no setting that logs raw user text. Langfuse
-traces are not redacted by team-ai.
+traces are not redacted by ai.
 
 #### Scenario: Phone and citizen ID are masked before the model
 
@@ -232,7 +232,7 @@ traces are not redacted by team-ai.
 #### Scenario: Assistant logs carry redacted text
 
 - **WHEN** a buyer asks the Shopping Assistant through the gateway a question containing "a.b@example.com"
-- **THEN** no team-ai log line contains "a.b@example.com"
+- **THEN** no ai log line contains "a.b@example.com"
 
 ### Requirement: Chat attempts are traced when Langfuse is configured
 
@@ -244,40 +244,40 @@ When both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set, each chat mod
 - the trace tags, including `chat` for buyer chat, as tags of the Langfuse trace.
 
 The raw principal id SHALL NOT appear anywhere in the exported trace. IF Langfuse is enabled and
-`LANGFUSE_USER_ID_HMAC_KEY` is empty, THEN team-ai SHALL refuse to start and name the missing setting. When either Langfuse
+`LANGFUSE_USER_ID_HMAC_KEY` is empty, THEN ai SHALL refuse to start and name the missing setting. When either Langfuse
 key is empty, no trace callback SHALL be attached and replies SHALL be unaffected. A failure to export a trace SHALL NOT
 fail or delay a chat reply.
 
 #### Scenario: A chat trace carries the request id
-- **WHEN** team-ai runs with Langfuse enabled against the fake provider's ingestion endpoint and a buyer streams a chat
+- **WHEN** ai runs with Langfuse enabled against the fake provider's ingestion endpoint and a buyer streams a chat
   message with `X-Request-Id` "e2e-trace-<random>"
 - **THEN** the fake ingestion endpoint SHALL receive a trace containing "e2e-trace-<random>" and the HMAC of the buyer's id,
   and SHALL NOT receive the buyer's raw id
 
 #### Scenario: Chat tags reach the Langfuse trace
-- **WHEN** team-ai builds the trace config for a buyer chat attempt
+- **WHEN** ai builds the trace config for a buyer chat attempt
 - **THEN** the tags SHALL also be passed as the `langfuse_tags` metadata, the key the Langfuse SDK promotes to trace tags
   for a model called outside a chain
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_trace_tags_also_travel_as_langfuse_tags_metadata`
 
 #### Scenario: Langfuse without a pseudonym key refuses to start
-- **WHEN** team-ai settings load with both Langfuse keys set and `LANGFUSE_USER_ID_HMAC_KEY` empty
+- **WHEN** ai settings load with both Langfuse keys set and `LANGFUSE_USER_ID_HMAC_KEY` empty
 - **THEN** loading SHALL fail with an error naming `LANGFUSE_USER_ID_HMAC_KEY`
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_enabled_without_hmac_key_fails`
 
 ### Requirement: The eval gate runs the deterministic cases
 
-`make eval` in team-ai SHALL grade the completions surface against the built-in echo handler with the deterministic
+`make eval` in ai SHALL grade the completions surface against the built-in echo handler with the deterministic
 evaluators (`exact`, `contains`), exit zero at a pass rate of at least the gate threshold, and print a JSON report. A case
 that needs a judge SHALL be skipped, and reported as skipped, when `JUDGE_CHAT_MODEL` is empty.
 
 Known gap: the rewritten gate no longer includes chat resilience cases (primary 429 fallback, all targets failing, a
-failure after the first chunk; these are covered by team-ai's unit tests only) and no longer fails on an unscored judge
+failure after the first chunk; these are covered by ai's unit tests only) and no longer fails on an unscored judge
 case.
 
 #### Scenario: The eval gate scores the deterministic cases
 
-- **WHEN** `make eval` runs in team-ai with no judge configured
+- **WHEN** `make eval` runs in ai with no judge configured
 - **THEN** it exits zero with a pass rate of 100% and the judge cases skipped
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_run_eval_entry.py` `test_eval_gate_passes_on_default_dataset`
 
@@ -288,19 +288,19 @@ After the last chunk of a streamed reply, THE SYSTEM SHALL check the full text f
 #### Scenario: A reply asserting warranty is tagged
 - **WHEN** the model streams "Sản phẩm này bảo hành chính hãng 12 tháng" and the stream completes
 - **THEN** the trace carries the tag `unverified_claim`, the counter is 1 and the caller received every chunk unchanged
-- **VERIFIED BY**: team-ai tests/unit/modules/chat/test_llm_chat_service.py test_unverified_claim_reply_is_tagged_not_blocked
+- **VERIFIED BY**: ai tests/unit/modules/chat/test_llm_chat_service.py test_unverified_claim_reply_is_tagged_not_blocked
 
 #### Scenario: A reply without such a claim is not tagged
 - **WHEN** the model streams a reply that names no warranty, authenticity or returns fact
 - **THEN** the trace carries no `unverified_claim` tag and the counter is unchanged
-- **VERIFIED BY**: team-ai tests/unit/modules/chat/test_llm_chat_service.py test_plain_reply_is_not_tagged
+- **VERIFIED BY**: ai tests/unit/modules/chat/test_llm_chat_service.py test_plain_reply_is_not_tagged
 
 #### Scenario: A failing check does not fail the stream
 - **WHEN** the claim check raises after the last chunk
 - **THEN** the call ends with status OK and the reply is finalized against the quota
-- **VERIFIED BY**: team-ai tests/unit/modules/chat/test_llm_chat_service.py test_claim_check_error_never_fails_stream
+- **VERIFIED BY**: ai tests/unit/modules/chat/test_llm_chat_service.py test_claim_check_error_never_fails_stream
 
 #### Scenario: A failed stream is not checked
 - **WHEN** the stream ends with an error after the second chunk
 - **THEN** no claim check runs and no `unverified_claim` tag is set
-- **VERIFIED BY**: team-ai tests/unit/modules/chat/test_llm_chat_service.py test_failed_stream_is_not_claim_checked
+- **VERIFIED BY**: ai tests/unit/modules/chat/test_llm_chat_service.py test_failed_stream_is_not_claim_checked

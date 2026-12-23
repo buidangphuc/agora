@@ -1,6 +1,6 @@
 all:
   refused outside local and test: [GRPC_REFLECTION_ENABLED]
-team-ai:
+ai:
   the cluster runs the code default: [ENVIRONMENT]
   recommendation experiments are off in the cluster: [RECS_FLIPT_URL, RECS_EXPERIMENT_SALT]
   read by no code, the setting is ERASURE_TOPIC: [IDENTITY_EVENTS_TOPIC]

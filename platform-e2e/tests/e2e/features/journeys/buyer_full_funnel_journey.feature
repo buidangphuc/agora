@@ -40,7 +40,7 @@ Feature: Buyer Full Funnel Journey
     And the page analytics dataLayer holds exactly 1 "begin_checkout" event
     And the page analytics dataLayer holds at least 1 "apply_promotion" event
 
-  # serve-trained-recs-locally: team-ai serves the trained generation (Qdrant backend),
+  # serve-trained-recs-locally: ai serves the trained generation (Qdrant backend),
   # so the home row renders cards and its row impressions reach the data layer.
   @needsBuyer
   Scenario: Home page shows AI recommendations with viewable impressions

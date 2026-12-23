@@ -192,7 +192,7 @@ def test_sdk_export_serialises_card_facts_into_the_root_observation_output():
         tracer_provider=TracerProvider(),
     )
     tracker = LangfuseLLMTracker(
-        instance_id="t", service_name="team-ai.test", client=client
+        instance_id="t", service_name="ai.test", client=client
     )
     tracker.export_trace(
         LLMTraceContext(

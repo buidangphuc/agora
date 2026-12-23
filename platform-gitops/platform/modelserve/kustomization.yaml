@@ -5,7 +5,7 @@ kind: Kustomization
 resources:
   - modelserve.yaml
 images:
-  - name: localhost:5001/platform-modelserve
+  - name: localhost:5001/agora-modelserve
     newTag: sha-26f0039817dc
   - name: localhost:5001/tei-fake
     newTag: sha-ead800669078

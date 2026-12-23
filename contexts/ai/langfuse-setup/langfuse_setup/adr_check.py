@@ -7,7 +7,7 @@ REQUIRED_STATEMENTS = {
     "status line": r"\*\*Status:\*\*",
     "MLflow tracks training runs and the model registry": r"MLflow[^.\n]*training runs[^.\n]*model registry",
     "Langfuse handles LLM runtime tracing, prompts and judging": r"Langfuse[^.\n]*runtime[^.\n]*tracing[^.\n]*judging",
-    "judge exception to the team-ai rule": r"server-side judge is the only component[^.\n]*without going through team-ai",
+    "judge exception to the ai rule": r"server-side judge is the only component[^.\n]*without going through ai",
     "no-raw-identifier rule": r"Langfuse must not receive raw person identifiers",
 }
 

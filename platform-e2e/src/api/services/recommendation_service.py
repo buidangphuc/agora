@@ -2,11 +2,11 @@
 
 Wraps the gateway Connect/JSON RPC
 `POST /platform.recommendation.v1.RecommendationService/Recommend`, which the
-gateway forwards read-only to team-ai over gRPC (no gateway-side business logic).
+gateway forwards read-only to ai over gRPC (no gateway-side business logic).
 The frontend reaches recommendations only through this gateway path — never
-team-ai directly — so this client exercises the SAME path the browser's Server
+ai directly — so this client exercises the SAME path the browser's Server
 Action uses, letting a scenario prove the row is sourced from the real gateway →
-team-ai chain (not a client-side mock).
+ai chain (not a client-side mock).
 
 The RPC returns listing ids + ranks only (recommendation never owns listing
 content, Rule 3); card hydration happens in the frontend via the listing client.

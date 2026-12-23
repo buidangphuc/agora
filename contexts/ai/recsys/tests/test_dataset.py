@@ -127,7 +127,7 @@ def test_age_guard_disabled(tmp_path):
 
 
 def test_featurestore_manifest_as_of_passes_guard(tmp_path):
-    # RAT-49: the form platform-featurestore writes, 100 minutes old, 1500 window
+    # RAT-49: the form featurestore writes, 100 minutes old, 1500 window
     write_dataset(tmp_path, sample_rows(), as_of=_stamp(100))
     ds = resolve_dataset(Settings(dataset_dir=str(tmp_path), max_dataset_age_minutes=1500), now=NOW)
     assert ds.manifest["as_of"] == "2026-10-13T10:20:00Z"

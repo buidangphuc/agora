@@ -14,7 +14,7 @@ from tests.e2e.flows.recsys_stock_flow import seed_stock
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
-# `RANKING_FEATURES` of the artifact (platform-recsys contract, team-ai recommend/features.py).
+# `RANKING_FEATURES` of the artifact (recsys contract, ai recommend/features.py).
 FEATURES = [
     "item_popularity.views_7d",
     "item_popularity.clicks_7d",

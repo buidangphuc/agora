@@ -39,7 +39,7 @@ def main():
         if "JWKS_URL" in env:
             deps.append(f"- identity JWKS `{env['JWKS_URL']}`")
         config = paths[name] / "internal/config/config.go"
-        if name == "team-ai" or (config.is_file() and re.search(r"^\s+Kafka\s+sdkconfig\.Kafka", config.read_text(), re.M)):
+        if name == "ai" or (config.is_file() and re.search(r"^\s+Kafka\s+sdkconfig\.Kafka", config.read_text(), re.M)):
             deps.append(f"- Kafka/Redpanda `{shared['KAFKA_BROKERS']}`")
         for k in ("REDIS_HOST", "RECS_QDRANT_URL"):
             if env.get(k):
@@ -54,10 +54,10 @@ def main():
         if name == "gateway":
             alerts += ["- `HighErrorRate` (edge gRPC error rate > 5% for 2m): find the failing upstream by `rpc_service`/status labels in Prometheus, then use that service's runbook.",
                        "- `HighLatencyP95` (edge p95 > 500ms for 5m): same, per upstream."]
-        if name == "team-ai":
-            alerts.append("- `ServiceDown` (`up{job=\"team-ai\"} == 0` for 1m): pod not ready or `/metrics` unreachable on 8000.")
+        if name == "ai":
+            alerts.append("- `ServiceDown` (`up{job=\"ai\"} == 0` for 1m): pod not ready or `/metrics` unreachable on 8000.")
         if not alerts:
-            alerts.append("- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (team-ai, otel-collector).")
+            alerts.append("- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (ai, otel-collector).")
         if name == "gateway":
             rollback = ("Canary service (Rollout + AnalysisTemplate `gateway-canary`).\n"
                         "- Stop a bad canary: `scripts/rollback.sh gateway --env staging --abort`\n"

@@ -1,8 +1,8 @@
 @recsys @recommendations @batch
 Feature: ML recsys changes run end to end (add-recsys-nearline-signals, add-recsys-drift-monitoring, wire-two-tower-batch-pipeline)
-  The real platform-recsys job image runs against the stack in an isolated namespace (a dedicated Redis DB and
+  The real recsys job image runs against the stack in an isolated namespace (a dedicated Redis DB and
   Qdrant collections, see mlr_job_flow). Nearline scenarios feed it through the gateway edge (POST /api/track ->
-  analytics.events -> `python -m recsys.nearline`). Needs the rebuilt platform-recsys image.
+  analytics.events -> `python -m recsys.nearline`). Needs the rebuilt recsys image.
 
   Scenario: User recent views update nearline signals
     Given a buyer is logged in

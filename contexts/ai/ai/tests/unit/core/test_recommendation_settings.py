@@ -25,7 +25,7 @@ RECS_KEYS = (
     "RECS_EXPERIMENT_SALT",
 )
 
-# The RECS_* and REDIS_* values platform-gitops sets for team-ai in production,
+# The RECS_* and REDIS_* values platform-gitops sets for ai in production,
 # minus RECS_CACHE_TTL_SECONDS (dropped).
 GITOPS_VALUES = {
     "ENVIRONMENT": "production",
@@ -47,7 +47,7 @@ GITOPS_VALUES = {
 }
 
 
-def test_defaults_are_team_ais():
+def test_defaults_are_ais():
     settings = build_test_settings()
 
     assert settings.RECS_QDRANT_URL == "http://localhost:6333"

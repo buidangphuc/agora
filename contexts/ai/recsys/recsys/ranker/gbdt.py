@@ -1,6 +1,6 @@
 """A small numpy LambdaMART: histogram-binned regression trees fitted to LambdaRank gradients.
 
-Why not LightGBM/XGBoost: the model must be scored by a service that takes no new dependency (team-ai), so it
+Why not LightGBM/XGBoost: the model must be scored by a service that takes no new dependency (ai), so it
 is exported as plain JSON (``agora-gbdt/1``, see ``to_artifact``) and the trainer needs nothing beyond numpy.
 The data is one window of impressions with a handful of features, so a few hundred nodes are enough.
 

@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: platform-recsys
+  name: recsys
   namespace: argocd
   annotations:
     # After the warehouse + shared infra (Qdrant/Redis); same post-infra slot as

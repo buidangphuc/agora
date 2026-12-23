@@ -10,7 +10,7 @@ and contracted labellers reach synthetic traces only.
 
 `NextTask` SHALL return only `remaining` and a `BlindTask` holding `task_id`, `question`, `answer`, `cards` (each `platform.eval.v1.Card
 { title, price, currency, image_url }`) and `context` (at most 16 KiB; longer context is truncated at snapshot time; empty when the trace has no `metadata.context`,
-which team-ai does not export: the grounding facts travel in `cards`). The service SHALL NOT include
+which ai does not export: the grounding facts travel in `cards`). The service SHALL NOT include
 the judge verdict or critique, the source of the item (batch, guard tag, sample, gold, repeat, double), the A/B arm,
 the model or prompt version, the trace id, the HMAC user id or the control kind in any response field, error text or
 log line reachable by the labeller.
@@ -39,7 +39,7 @@ log line reachable by the labeller.
 
 For a principal holding scope `eval.label` and lacking scope `eval.admin`, the service SHALL build queues, serve tasks and
 accept labels only for items tagged `synthetic`, whatever the batch audience, with the filter applied in the store
-query. The tag SHALL be taken as set by team-ai (which sets it only when the forwarded principal has type `service` and id
+query. The tag SHALL be taken as set by ai (which sets it only when the forwarded principal has type `service` and id
 `service-eval-synth`); `eval` SHALL NOT derive it from client input or trace metadata.
 
 #### Scenario: EL-04 A labeler queue never holds a real trace
@@ -72,7 +72,7 @@ query. The tag SHALL be taken as set by team-ai (which sets it only when the for
 - **THEN** CreateBatch succeeds, both items are copied with an empty context and the trace's cards, and no error is raised
 - **VERIFIED BY**: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchTraceWithoutContextCopiesEmptyContext`, `contexts/ai/eval/internal/langfuse/client_test.go` `TestListTracesPagesAndMapsFields_ES01`
 
-#### Scenario: EL-08 A trace is synthetic only when tagged by team-ai
+#### Scenario: EL-08 A trace is synthetic only when tagged by ai
 - **WHEN** Langfuse holds a trace tagged assistant without tag synthetic whose metadata claims synthetic
 - **THEN** the item is stored with synthetic false and is never served to a labeler
 - **VERIFIED BY**: `contexts/ai/eval/internal/sampling/audience_test.go` `TestSyntheticOnlyFromTag_EL08`

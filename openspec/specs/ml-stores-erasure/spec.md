@@ -5,9 +5,9 @@ TBD - created by archiving change analytics-user-erasure. Update Purpose after a
 
 ## Requirements
 
-### Requirement: platform-recsys erases the user's serving state
+### Requirement: recsys erases the user's serving state
 
-A long-running `python -m recsys.erasure` process SHALL consume `identity.events` in group `platform-recsys.erasure`, act only on `platform.identity.v1.UserErased`, and delete the Redis keys `recs:v1:gen:*:user:<id>`, `recs:v1:user:<id>`, `recs:nearline:user:<id>:items` and `recs:nearline:user:<id>:cats`, and every Qdrant point with payload `user_key` = id in each collection named `user_als_vectors__*`. Offsets SHALL be committed only after the deletions succeeded. Undecodable records and a `UserErased` with an empty `user_id` SHALL go to `identity.events.recsys.dlq` and be committed past. Other envelope types SHALL be skipped.
+A long-running `python -m recsys.erasure` process SHALL consume `identity.events` in group `recsys.erasure`, act only on `platform.identity.v1.UserErased`, and delete the Redis keys `recs:v1:gen:*:user:<id>`, `recs:v1:user:<id>`, `recs:nearline:user:<id>:items` and `recs:nearline:user:<id>:cats`, and every Qdrant point with payload `user_key` = id in each collection named `user_als_vectors__*`. Offsets SHALL be committed only after the deletions succeeded. Undecodable records and a `UserErased` with an empty `user_id` SHALL go to `identity.events.recsys.dlq` and be committed past. Other envelope types SHALL be skipped.
 
 #### Scenario: AUE-19 Recommendation and nearline keys are removed
 - **WHEN** a `UserErased` for U arrives while Redis holds U's keys under two generations, the legacy key and both nearline keys, and Qdrant holds U's vector in the serving user collection
@@ -34,7 +34,7 @@ A long-running `python -m recsys.erasure` process SHALL consume `identity.events
 - **THEN** the log output contains zero occurrences of U's id and reports deleted-key counts
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_erasure.py` `test_aue23_logs_carry_no_raw_id_and_report_counts`
 
-### Requirement: platform-featurestore drops pseudonymised entities and stale user rows
+### Requirement: featurestore drops pseudonymised entities and stale user rows
 
 The featurestore input views `events`, `facts` and `orders` SHALL exclude rows whose `user_key`, `user_id` or `buyer_id` starts with `erased:`; `registry/sql/*` and `registry/features.lock` SHALL stay unchanged. After writing the new rows and before moving the `current` and `meta` pointers, `materialize` SHALL delete every online key of the views `user_activity` and `user_preferences` whose entity is absent from the new snapshot. A run refused for its row counts publishes no snapshot and SHALL delete no online key; the keys of a user erased since the last accepted run SHALL then go with the next accepted run, or when their `FEATURESTORE_ONLINE_TTL_SECONDS` (48 h) ends, whichever is first. The offline snapshot and the `als_interactions@v1` dataset SHALL contain no `erased:` entity.
 
@@ -63,9 +63,9 @@ The featurestore input views `events`, `facts` and `orders` SHALL exclude rows w
 - **THEN** no online key is written or deleted, so the keys of the last accepted run expire on their own TTL
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_publishes_no_file_and_no_online_key`
 
-### Requirement: team-ai erases the user's chat and counter state
+### Requirement: ai erases the user's chat and counter state
 
-team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.events` in group `team-ai.user-erasure`, acting only on `platform.identity.v1.UserErased`, and SHALL delete `chat:session:<quote(id)>:*` and every key under `QUOTA_REDIS_PREFIX` and `RATE_LIMIT_REDIS_PREFIX:principal` that embeds the principal `user:<id>`. The chat quota writer SHALL key an authenticated principal's counters and idempotency keys by `user:<id>` (`caller_key`), so those keys are among the keys deleted; reservation hashes `QUOTA_REDIS_PREFIX:r:<reservation_id>` are not scanned and SHALL expire by their TTL (seconds to the end of the quota window plus the margin, at most 25 hours with the default window). Offsets SHALL be committed after the deletions. Undecodable records and an empty `user_id` SHALL go to `identity.events.team-ai.dlq`. A different user's keys, including one whose id has the erased id as a prefix, SHALL NOT be deleted.
+ai SHALL run an erasure addon on its aiokafka stack consuming `identity.events` in group `ai.user-erasure`, acting only on `platform.identity.v1.UserErased`, and SHALL delete `chat:session:<quote(id)>:*` and every key under `QUOTA_REDIS_PREFIX` and `RATE_LIMIT_REDIS_PREFIX:principal` that embeds the principal `user:<id>`. The chat quota writer SHALL key an authenticated principal's counters and idempotency keys by `user:<id>` (`caller_key`), so those keys are among the keys deleted; reservation hashes `QUOTA_REDIS_PREFIX:r:<reservation_id>` are not scanned and SHALL expire by their TTL (seconds to the end of the quota window plus the margin, at most 25 hours with the default window). Offsets SHALL be committed after the deletions. Undecodable records and an empty `user_id` SHALL go to `identity.events.ai.dlq`. A different user's keys, including one whose id has the erased id as a prefix, SHALL NOT be deleted.
 
 #### Scenario: AUE-28 Chat sessions, quota and rate-limit keys are removed
 - **WHEN** a `UserErased` for U arrives while Redis holds three chat sessions, a quota counter and a rate-limit counter of U
@@ -84,8 +84,8 @@ team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.eve
 
 #### Scenario: AUE-31 Poison record goes to the DLQ
 - **WHEN** an undecodable record and a `UserErased` with an empty `user_id` are consumed
-- **THEN** both are published to `identity.events.team-ai.dlq`, no key is deleted and the offsets advance
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_31_poison_records_go_to_dlq_and_offsets_advance`, `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq`
+- **THEN** both are published to `identity.events.ai.dlq`, no key is deleted and the offsets advance
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_31_poison_records_go_to_dlq_and_offsets_advance`, `contexts/ai/ai/tests/unit/modules/erasure/test_erasure_addon.py` `test_aue_31_open_consumes_identity_events_and_parks_on_ai_dlq`
 
 #### Scenario: AUE-32 No raw id in logs
 - **WHEN** U's erasure is processed with debug logging
@@ -95,26 +95,26 @@ team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.eve
 #### Scenario: AUE-33 Keys written by the real chat quota writer are removed
 - **WHEN** an authenticated user U completes a chat reply through the quota service and a `UserErased` for U is consumed
 - **THEN** the counter `quota:c:user:<U>:chat:<window>` and the idempotency key written by that reply no longer exist, and V's counter written the same way is present
-- **VERIFIED BY**: team-ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_33_real_quota_writer_keys_are_removed
+- **VERIFIED BY**: ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_33_real_quota_writer_keys_are_removed
 
 #### Scenario: AUE-34 The chat quota writer keys by the principal key
 - **WHEN** an authenticated user with id `u1` completes a chat reply
 - **THEN** the quota counter is stored under `user:u1` and no key under the quota prefix embeds the raw id without the `user:` segment
-- **VERIFIED BY**: team-ai tests/unit/modules/chat/test_llm_chat_service.py test_quota_subject_is_caller_key
+- **VERIFIED BY**: ai tests/unit/modules/chat/test_llm_chat_service.py test_quota_subject_is_caller_key
 
 #### Scenario: AUE-35 A reservation hash is left to its TTL
 - **WHEN** a `UserErased` for U is consumed while U holds a live reservation hash `quota:r:<id>`
 - **THEN** that hash is not deleted by the consumer and its TTL does not exceed the seconds to the end of the window plus the margin
-- **VERIFIED BY**: team-ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_35_reservation_hash_expires_by_ttl
+- **VERIFIED BY**: ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_35_reservation_hash_expires_by_ttl
 
 #### Scenario: AUE-36 A prefix-sharing quota subject is not matched
 - **WHEN** U's id is `abc`, another user has id `abcd` with a quota counter written by the quota service, and U is erased
 - **THEN** the counter of `abcd` is present
-- **VERIFIED BY**: team-ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_36_prefix_sharing_quota_subject_kept
+- **VERIFIED BY**: ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_36_prefix_sharing_quota_subject_kept
 
 ### Requirement: Local stack wires the erasure consumers
 
-`docker-compose.services.yaml` SHALL create topics `identity.events.analytics.dlq`, `identity.events.recsys.dlq` and `identity.events.team-ai.dlq`, pass the consumer environment to each service, and start the recsys erasure process as a long-running non-root service. With every service up, a `UserErased` on `identity.events` SHALL leave all three DLQs empty.
+`docker-compose.services.yaml` SHALL create topics `identity.events.analytics.dlq`, `identity.events.recsys.dlq` and `identity.events.ai.dlq`, pass the consumer environment to each service, and start the recsys erasure process as a long-running non-root service. With every service up, a `UserErased` on `identity.events` SHALL leave all three DLQs empty.
 
 #### Scenario: AUE-33 End to end across the stores
 - **WHEN** a `UserErased` for a seeded user is produced, then one Parquet export cycle and one `materialize` run complete

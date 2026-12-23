@@ -197,7 +197,7 @@ def bucket_unchanged(rctx: dict, bucket: str) -> None:
 
 # ── gate_against_real_server ─────────────────────────────────────────────
 def _lib(code: str, env: dict) -> dict:
-    """Run python code against the monorepo copy of py-modelregistry; the last stdout line is JSON."""
+    """Run python code against the monorepo copy of modelregistry; the last stdout line is JSON."""
     full_env = {**os.environ, "PYTHONPATH": str(LIB_SRC), "MLFLOW_TRACKING_URI": mlflow_url(), **env}
     p = subprocess.run(
         [sys.executable, "-c", textwrap.dedent(code)],

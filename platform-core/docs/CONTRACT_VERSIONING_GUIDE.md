@@ -73,5 +73,5 @@ listingv2.RegisterListingServiceServer(grpcServer, v2Handler)
 
 Contract chỉ có một nguồn: `contracts` (ADR-0021). Không copy file `.proto` sang service khác.
 1. `make contract-check`: `buf lint` và `buf breaking`.
-2. Sinh lại mã: `make proto` cho mọi unit Go (`npm run proto` ở một app bất kỳ cho cả ba frontend, `make proto` với `team-ai`).
+2. Sinh lại mã: `make proto` cho mọi unit Go (`npm run proto` ở một app bất kỳ cho cả ba frontend, `make proto` với `ai`).
 3. `contracts/consumer_codegen_test.sh` sinh mã và build mọi consumer.

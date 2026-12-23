@@ -33,7 +33,7 @@ def llm_other_buyer(world: World) -> None:
 
 @given("the primary target is serving")
 def primary_is_serving(world: World) -> None:
-    """Other scenarios share team-ai's breakers; wait out a cooldown another one left open."""
+    """Other scenarios share ai's breakers; wait out a cooldown another one left open."""
     x = _x(world)
     cooldown = apr.ai_int("LLM_BREAKER_COOLDOWN_SECONDS", 5)
     deadline = time.monotonic() + 2 * cooldown + 10

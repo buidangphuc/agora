@@ -4,7 +4,7 @@
 Real users are registered through the gateway and seeded through public RPCs and the tracking beacon;
 `UserErased` is produced to the real `identity.events` topic. Observations are read-only copies of the
 DuckDB warehouse, the Parquet exports (job image), the broker, Redis and Qdrant, and the gateway's
-analytics RPCs. Nothing is mocked. Redis/Qdrant/team-ai users are synthetic ids (no RPC creates those
+analytics RPCs. Nothing is mocked. Redis/Qdrant/ai users are synthetic ids (no RPC creates those
 keys); every key and collection a scenario creates is removed at teardown.
 """
 
@@ -262,7 +262,7 @@ def parquet_clean_anon(aue_world, name):
     aue.wait_parquet([_uid(aue_world, name), anon["A1"], anon["A2"]], present=False)
 
 
-# ── recsys / team-ai / featurestore ─────────────────────────────────────
+# ── recsys / ai / featurestore ─────────────────────────────────────
 def _recsys_keys(uid: str) -> list[str]:
     return [
         f"recs:v1:gen:e2eg1:user:{uid}",
@@ -438,13 +438,13 @@ def dlq_topics_exist(aue_world):
     assert not missing, f"DLQ topics missing on the broker: {missing}"
 
 
-@then("the analytics, recsys and team-ai erasure consumer groups exist")
+@then("the analytics, recsys and ai erasure consumer groups exist")
 def groups_exist(aue_world):
     from tests.e2e.support import plp_stack as stack
 
     missing = [
         g
-        for g in (aue.ANALYTICS_GROUP, aue.RECSYS_GROUP, aue.TEAM_AI_GROUP)
+        for g in (aue.ANALYTICS_GROUP, aue.RECSYS_GROUP, aue.AI_GROUP)
         if not stack.group_exists(g)
     ]
     assert not missing, f"erasure consumer groups not running: {missing}"

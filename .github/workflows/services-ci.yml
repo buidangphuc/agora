@@ -14,10 +14,10 @@ permissions:
   contents: read
 
 jobs:
-  # Mirrors contexts/ai/ai/docs/agents/project.md "Checks". `.env.example` is team-ai's; the eval gate and the
+  # Mirrors contexts/ai/ai/docs/agents/project.md "Checks". `.env.example` is ai's; the eval gate and the
   # core-only import read it through `--env-file`.
-  team-ai-uv:
-    name: team-ai lint, types, tests, eval gate
+  ai-uv:
+    name: ai lint, types, tests, eval gate
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -55,8 +55,8 @@ jobs:
       - name: Eval gate (deterministic cases; judge cases are skipped without a judge)
         run: uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8
 
-  team-ai-core-only:
-    name: team-ai boots on core dependencies only
+  ai-core-only:
+    name: ai boots on core dependencies only
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -74,8 +74,8 @@ jobs:
       - name: Import main
         run: uv run --no-dev --env-file .env.example python -c "import main; print('ok')"
 
-  platform-recsys:
-    name: platform-recsys Lint, Test & Eval
+  recsys:
+    name: recsys Lint, Test & Eval
     runs-on: ubuntu-latest
     env:
       UV_PYTHON: "3.10"
@@ -107,8 +107,8 @@ jobs:
 
   # Offline tests only: no GPU, dataset or network. Installs from uv.lock (pip's resolver
   # hangs on dvc/sagemaker/triton); `modelregistry` comes from [tool.uv.sources].
-  platform-finetune:
-    name: platform-finetune Tests
+  finetune:
+    name: finetune Tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -127,8 +127,8 @@ jobs:
       - name: Run offline tests
         run: uv run --no-sync pytest tests -q
 
-  platform-forecast:
-    name: platform-forecast Tests
+  forecast:
+    name: forecast Tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -147,8 +147,8 @@ jobs:
       - name: Run tests
         run: uv run --no-sync pytest tests -q
 
-  platform-modelserve:
-    name: platform-modelserve Lint, Test & Conformance
+  modelserve:
+    name: modelserve Lint, Test & Conformance
     runs-on: ubuntu-latest
     env:
       UV_PYTHON: "3.12"
@@ -168,8 +168,8 @@ jobs:
       - name: Run unit & contract conformance tests
         run: make test
 
-  py-modelregistry:
-    name: py-modelregistry Lint, Types & Tests
+  modelregistry:
+    name: modelregistry Lint, Types & Tests
     runs-on: ubuntu-latest
     env:
       UV_PYTHON: "3.10"

@@ -1794,7 +1794,7 @@ wheels = [
 ]
 
 [[package]]
-name = "platform-recsys"
+name = "recsys"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

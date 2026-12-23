@@ -87,7 +87,7 @@ def test_context_kept_without_regression(tmp_path, reg, monkeypatch):
     assert s["context_metrics"]["without_context"]["ndcg@10"] == 0.90
     assert s["context_metrics"]["without_context"]["recall@10"] == 0.60
     assert result.decision.outcome == "promotable", result.reason
-    # team-ai accepts only RANKING_FEATURES: context is evaluate-and-report, never published
+    # ai accepts only RANKING_FEATURES: context is evaluate-and-report, never published
     assert list(result.artifact["features"]) == list(contract.RANKING_FEATURES)
 
 

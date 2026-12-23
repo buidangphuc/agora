@@ -2,7 +2,7 @@
 
 Implements real-time recents, category affinity, co-views, and position-debiased CTR (IPS).
 
-Redis key layout (the contract team-ai reads; none of it is generation-scoped, none of it is touched
+Redis key layout (the contract ai reads; none of it is generation-scoped, none of it is touched
 by publish, rollback or retention, and every key carries the nearline TTL):
 
 - ``recs:nearline:user:{actor}:items``   ZSET  member listing_id, score event epoch seconds; the 50

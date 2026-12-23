@@ -2,7 +2,7 @@
 # (plain Prometheus here, no prometheus-operator, so no PrometheusRule CRD).
 # Metrics are the ones that exist in this repo:
 #   marketplace_rpc_client_call_duration_seconds_{count,bucket}  gateway gRPC client RED, via otel-collector:8889
-#   up{job=...}                                                   scrape jobs in prometheus.yaml (team-ai, otel-collector)
+#   up{job=...}                                                   scrape jobs in prometheus.yaml (ai, otel-collector)
 # Each alert carries a runbook annotation (docs/runbooks/<service>.md, or alerts.md for ServiceDown).
 apiVersion: v1
 kind: ConfigMap
@@ -35,7 +35,7 @@ data:
       - name: marketplace-availability
         rules:
           - alert: ServiceDown
-            expr: up{job=~"team-ai|otel-collector"} == 0
+            expr: up{job=~"ai|otel-collector"} == 0
             for: 1m
             labels: { severity: critical }
             annotations:

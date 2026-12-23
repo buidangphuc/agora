@@ -13,11 +13,11 @@ INDEXER_KEYS = (
 )
 
 
-def test_defaults_have_team_ai_names() -> None:
+def test_defaults_have_ai_names() -> None:
     settings = build_test_settings()
 
     assert settings.LISTING_INDEXER_TOPIC == "listing.events"
-    assert settings.LISTING_INDEXER_GROUP == "team-ai-indexer"
+    assert settings.LISTING_INDEXER_GROUP == "ai.indexer"
 
 
 def test_rag_needs_kafka_brokers() -> None:

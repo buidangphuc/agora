@@ -31,7 +31,7 @@ SETTINGS = get_settings()
 REPO_ROOT = Path(__file__).resolve().parents[4]
 REDIS_CONTAINER = os.getenv("REDIS_CONTAINER", "agora-redis-1")
 RECS_USER_KEY = "recs:v1:user:{user_id}"
-# Since recsys-generation-publish, team-ai reads the serving generation's keys when the
+# Since recsys-generation-publish, ai reads the serving generation's keys when the
 # pointer recs:v1:serving is set, and the unscoped keys only when it is absent.
 RECS_GEN_USER_KEY = "recs:v1:gen:{gen}:user:{user_id}"
 HOMEPAGE = "RECOMMENDATION_CONTEXT_HOMEPAGE"

@@ -1,11 +1,11 @@
-# platform-finetune Specification
+# finetune Specification
 
 ## Purpose
 TBD - created by archiving change add-platform-finetune. Update Purpose after archive.
 
 ## Requirements
 
-### Requirement: The finetune pipeline is imported with history as platform-finetune
+### Requirement: The finetune pipeline is imported with history as finetune
 
 The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree add --prefix=platform-finetune` from the MLOps repo branch `main`, so that its commit history is kept and `artifacts/` is not tracked. The import SHALL NOT contain `ops/docker-compose.yml`. Each of `serve/local.py`, `package.py`, `optimize.py`, `serve_analyzer.py`, `serve/triton.py` and `serve/deploy_sagemaker.py` SHALL start with a "NOT PORTED" notice and SHALL have no compose service and no gitops manifest. The offline test suite SHALL NOT import any of the six files. The imported tree and history SHALL contain no secrets.
 
@@ -20,7 +20,7 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 - **VERIFIED BY**: `platform-e2e` `test_pft_import.py::test_serving_files_marked_not_ported`
 
 #### Scenario: The offline suite does not import the not-ported files
-- **WHEN** `pytest tests/` runs in `platform-finetune` and the imported module names are inspected
+- **WHEN** `pytest tests/` runs in `finetune` and the imported module names are inspected
 - **THEN** none of `datascience.serve.local`, `datascience.package`, `datascience.optimize`, `datascience.serve_analyzer`, `datascience.serve.triton` and `datascience.serve.deploy_sagemaker` is in `sys.modules`
 - **VERIFIED BY**: `contexts/ai/finetune/tests/test_import_hygiene.py::test_not_ported_files_not_imported`
 
@@ -30,7 +30,7 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 - **VERIFIED BY**: `platform-e2e` `test_pft_import.py::test_artifacts_untracked`
 
 #### Scenario: The imported history has no secrets
-- **WHEN** detect-secrets scans `platform-finetune` (tree and subtree history)
+- **WHEN** detect-secrets scans `finetune` (tree and subtree history)
 - **THEN** it reports zero findings
 - **VERIFIED BY**: `platform-e2e` `test_pft_import.py::test_detect_secrets_zero_findings`
 
@@ -39,7 +39,7 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 `packages/python/modelregistry/policies.yaml` SHALL contain the entry `finetune-classifier: {primary: macro_f1, min_relative_improvement: 0.01, floors: {macro_f1: 0.5}}`. `config/params.yaml` SHALL NOT contain `gate.enabled` or `gate.on_fail`, and `GateFailed` SHALL NOT be raised on the register path. The trainer SHALL resolve the policy file by `policies_path`, then env `MODELREGISTRY_POLICIES`, then the packaged file, and the job image SHALL set `MODELREGISTRY_POLICIES`.
 
 #### Scenario: The entry has the agreed values
-- **WHEN** `policies.yaml` is loaded through py-modelregistry
+- **WHEN** `policies.yaml` is loaded through modelregistry
 - **THEN** `finetune-classifier` has `primary` `macro_f1`, `min_relative_improvement` 0.01 and `floors` `{macro_f1: 0.5}`
 - **VERIFIED BY**: `contexts/ai/finetune/tests/test_policy.py::test_finetune_policy_values`
 
@@ -60,7 +60,7 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 
 ### Requirement: A passing candidate becomes champion through the shared gate
 
-After `evaluate`, and in `promote <variant>`, the pipeline SHALL save the model to disk and then call py-modelregistry `submit` with model `finetune-classifier`, the `run_id` of the MLflow run the trainer created, the scalar metrics, the model directory and lineage. WHEN the decision is promotable, alias `champion` SHALL point to the new version and the previous holder SHALL carry alias `previous`. Thresholds are inclusive.
+After `evaluate`, and in `promote <variant>`, the pipeline SHALL save the model to disk and then call modelregistry `submit` with model `finetune-classifier`, the `run_id` of the MLflow run the trainer created, the scalar metrics, the model directory and lineage. WHEN the decision is promotable, alias `champion` SHALL point to the new version and the previous holder SHALL carry alias `previous`. Thresholds are inclusive.
 
 #### Scenario: Candidate passing floor and improvement becomes champion
 - **WHEN** a candidate with `macro_f1=0.90` is submitted while champion v1 (`macro_f1=0.80`) was submitted with the same `lineage.eval_protocol`
@@ -171,11 +171,11 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 
 ### Requirement: The training image and compose job run the pipeline against agora infra
 
-`contexts/ai/finetune/Dockerfile` SHALL build the training image, and `docker-compose.services.yaml` SHALL define service `platform-finetune` under profile `jobs` with `MLFLOW_TRACKING_URI=http://mlflow:5050` and MinIO credentials from agora infra. The service SHALL NOT start without the `jobs` profile.
+`contexts/ai/finetune/Dockerfile` SHALL build the training image, and `docker-compose.services.yaml` SHALL define service `finetune` under profile `jobs` with `MLFLOW_TRACKING_URI=http://mlflow:5050` and MinIO credentials from agora infra. The service SHALL NOT start without the `jobs` profile.
 
 #### Scenario: The service is in the jobs profile only
 - **WHEN** `docker compose config --services` is run without profiles, and then with `--profile jobs`
-- **THEN** `platform-finetune` is absent in the first output and present in the second, with `MLFLOW_TRACKING_URI` equal to `http://mlflow:5050`
+- **THEN** `finetune` is absent in the first output and present in the second, with `MLFLOW_TRACKING_URI` equal to `http://mlflow:5050`
 - **VERIFIED BY**: `platform-e2e` `test_pft_deploy.py::test_compose_service_in_jobs_profile`
 
 #### Scenario: The image builds without a GPU
@@ -209,15 +209,15 @@ The trainer SHALL create the MLflow run and pass its `run_id` to `submit`, and t
 
 ### Requirement: CI runs the offline tests without a GPU or dataset
 
-`.github/workflows/services-ci.yml` SHALL have a job `platform-finetune` with `timeout-minutes: 10` that installs the CPU dev extras and runs `pytest tests/` in `platform-finetune`. The tests SHALL pass with no GPU, no dataset download and no running MLflow server (a local file store is used).
+`.github/workflows/services-ci.yml` SHALL have a job `finetune` with `timeout-minutes: 10` that installs the CPU dev extras and runs `pytest tests/` in `finetune`. The tests SHALL pass with no GPU, no dataset download and no running MLflow server (a local file store is used).
 
 #### Scenario: The CI job exists and is bounded
 - **WHEN** the workflow file is parsed
-- **THEN** a job `platform-finetune` runs `pytest` with working directory `platform-finetune`, has `timeout-minutes` 10 and no GPU runner label
+- **THEN** a job `finetune` runs `pytest` with working directory `finetune`, has `timeout-minutes` 10 and no GPU runner label
 - **VERIFIED BY**: `platform-e2e` `test_pft_deploy.py::test_ci_job_offline`
 
 #### Scenario: The suite passes with the network blocked
-- **WHEN** `pytest tests/` runs in `platform-finetune` with network access disabled and no `artifacts/` dataset
+- **WHEN** `pytest tests/` runs in `finetune` with network access disabled and no `artifacts/` dataset
 - **THEN** all tests pass
 - **VERIFIED BY**: `contexts/ai/finetune/tests` full run via `make -C contexts/ai/finetune test`
 

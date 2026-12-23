@@ -1,6 +1,6 @@
 """Usage logging, per-principal quota and the per-principal rate limit (through the gateway).
 
-The quota and the limit are read from the running team-ai container
+The quota and the limit are read from the running ai container
 (`QUOTA_CHAT_REPLIES_PER_WINDOW`, `RATE_LIMIT_PRINCIPAL_PER_MINUTE`), never copied. Each
 scenario registers its own buyers, so parallel scenarios do not share a quota or a bucket.
 The rate-limit scenario scripts every target to answer 400: a request-caused failure does
@@ -64,7 +64,7 @@ def stream_past_limit(world: World) -> None:
     x = _x(world)
     limit = apr.ai_int("RATE_LIMIT_PRINCIPAL_PER_MINUTE", 20)
     x["apr_limit"] = limit
-    # team-ai's limiter is a sliding-window counter over fixed windows: a burst that straddles
+    # ai's limiter is a sliding-window counter over fixed windows: a burst that straddles
     # a window boundary is counted with a weighted slice of the previous window, which can
     # move the cut-off by one. Start the burst well inside a window so "the first `limit`
     # pass, the rest fail" is exact.

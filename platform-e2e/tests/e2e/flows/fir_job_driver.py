@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-recsys job image (mounted at /work by fir_job_flow).
+"""Runs INSIDE the recsys job image (mounted at /work by fir_job_flow).
 
 Black-box driver for featurestore-item-attributes on the recsys side: it executes the real
 `python -m recsys` against the stack's Redis and Qdrant in an isolated namespace (a dedicated Redis

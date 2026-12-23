@@ -57,7 +57,7 @@ def rank_rows(seed: int = 7, signal: bool = True) -> list[dict]:
 
 
 def write_rank_dataset(directory: Path, rows: list[dict], as_of: str = "20261005T020000Z") -> Path:
-    """The dataset the way platform-featurestore writes it: ``as_of=<stamp>.parquet`` and its manifest."""
+    """The dataset the way featurestore writes it: ``as_of=<stamp>.parquet`` and its manifest."""
     directory.mkdir(parents=True, exist_ok=True)
     parquet = directory / f"as_of={as_of}.parquet"
     df = pd.DataFrame(

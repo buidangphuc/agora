@@ -12,4 +12,4 @@ Feature: The model input carries a system prompt and bounded session history, an
   Scenario: Assistant logs carry redacted text
     Given a freshly registered buyer for the LLM checks
     When the buyer asks the Shopping Assistant through the gateway a question containing "a.b@example.com"
-    Then no team-ai log line contains "a.b@example.com"
+    Then no ai log line contains "a.b@example.com"

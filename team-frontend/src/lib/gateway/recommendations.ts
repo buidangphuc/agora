@@ -2,7 +2,7 @@
  * Server-side recommendation data functions. They wrap the gateway
  * RecommendationService RPC and map the proto response to plain view models so
  * React Server Components and Server Actions stay free of proto types. The
- * frontend never calls team-ai directly — every call goes through the gateway
+ * frontend never calls ai directly — every call goes through the gateway
  * (Rule 1).
  *
  * The Recommend RPC returns listing ids + scores only (never hydrated cards):
@@ -26,7 +26,7 @@ export { RecommendationContext };
 // The recs RPC returns listing ids + scores only (no stock/price), so
 // out-of-stock listings are only discovered after we hydrate each id into a
 // card. To still fill the requested display count after dropping sold-out
-// items, over-fetch from team-ai: ask for `limit * OVERFETCH_FACTOR` ids
+// items, over-fetch from ai: ask for `limit * OVERFETCH_FACTOR` ids
 // (capped) and trim back to `limit` after the stock filter.
 const OVERFETCH_FACTOR = 3;
 const OVERFETCH_CAP = 60;

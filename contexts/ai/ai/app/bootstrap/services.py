@@ -106,7 +106,7 @@ def build_assistant_dependencies(settings: Settings) -> AssistantDependencies:
         llm = build_llm_instance(
             settings,
             instance_id="grpc-assistant",
-            service_name="team-ai.assistant",
+            service_name="ai.assistant",
             tags=("grpc", "assistant"),
         )
         replier = LLMAssistantReplier(
@@ -134,7 +134,7 @@ def build_assistant_dependencies(settings: Settings) -> AssistantDependencies:
         tracker = build_langfuse_tracker(
             settings,
             instance_id="grpc-assistant",
-            service_name="team-ai.assistant",
+            service_name="ai.assistant",
             tags=("grpc", "assistant"),
         )
     flipt: httpx.AsyncClient | None = None

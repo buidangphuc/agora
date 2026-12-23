@@ -66,7 +66,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		upstream.WithTimeout(classifyTimeout),
 	)
 	if err != nil {
-		return fmt.Errorf("dial team-ai at %s: %w", s.Taxonomy.AIAddr, err)
+		return fmt.Errorf("dial ai at %s: %w", s.Taxonomy.AIAddr, err)
 	}
 	stack.Push(func(context.Context) error { return aiConn.Close() })
 	classifier := taxonomy.NewGRPCClassifier(aiConn)

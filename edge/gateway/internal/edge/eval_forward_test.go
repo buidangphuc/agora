@@ -225,9 +225,9 @@ func TestRecordEvalRunNotRouted(t *testing.T) {
 	}
 }
 
-// Scenario: edge-route-policy: A client claiming service-team-ai cannot record an eval run
+// Scenario: edge-route-policy: A client claiming service-ai cannot record an eval run
 func TestRecordEvalRunForgedServicePrincipalNotRouted(t *testing.T) {
-	hdr := map[string]string{"x-principal-id": "service-team-ai", "x-principal-scopes": "eval.run"}
+	hdr := map[string]string{"x-principal-id": "service-ai", "x-principal-scopes": "eval.run"}
 	for _, scopes := range [][]string{nil, {"eval.run"}} {
 		up := &evalFake{}
 		code, body := callEval(t, up, evalRecordRunPath, `{}`, scopes, hdr)

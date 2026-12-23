@@ -24,18 +24,18 @@ context: |
     chat            — buyer↔seller chat :50057
     notification    — in-app notifications :50058
     analytics       — analytics warehouse + read-only query service, GA4 relay :50059
-    team-ai         — FastAPI + gRPC AI (RAG assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
+    ai         — FastAPI + gRPC AI (RAG assistant, magic-listing, chat-copilot, recommendations) :8000 / :50060
     promotion       — vouchers, flash sales, subscriptions, sponsored listings :50061
     referral        — referral codes, rewards and share links :50062
     verification    — seller/user KYC :50064
     audit           — append-only audit trail :50066
     eval            — LLM eval labeling, review items, buyer feedback :50067
-    platform-recsys — offline ALS recommendation trainer + candidate indexing, nearline worker
-    platform-modelserve — internal ML model serving router + TEI/vLLM runtimes :8100
-    platform-featurestore — batch job: warehouse exports to offline snapshot and Redis features
-    platform-forecast — nightly demand forecast batch job
-    platform-finetune — LLM fine-tune batch job
-    platform-langfuse — Langfuse bootstrap and experiment CLI
+    recsys — offline ALS recommendation trainer + candidate indexing, nearline worker
+    modelserve — internal ML model serving router + TEI/vLLM runtimes :8100
+    featurestore — batch job: warehouse exports to offline snapshot and Redis features
+    forecast — nightly demand forecast batch job
+    finetune — LLM fine-tune batch job
+    langfuse-setup — Langfuse bootstrap and experiment CLI
 
   Non-negotiable architecture rules (see platform-core/docs + ADRs):
     1. Frontend/BFF talks ONLY to the gateway; never call a service directly.

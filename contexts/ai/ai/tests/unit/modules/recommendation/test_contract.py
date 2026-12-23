@@ -1,4 +1,4 @@
-"""The formats shared with platform-recsys and platform-featurestore, pinned inline."""
+"""The formats shared with recsys and featurestore, pinned inline."""
 
 import uuid
 
@@ -26,7 +26,7 @@ from app.modules.business.recommendation.ranking.rows import (
     popularity,
 )
 
-# uuid5(namespace, "listing-1") as platform-recsys recsys/load/qdrant.py computes it.
+# uuid5(namespace, "listing-1") as recsys recsys/load/qdrant.py computes it.
 PRODUCER_POINT_ID = "25a4b2d5-6531-5357-90f2-06e92d1e1191"
 
 

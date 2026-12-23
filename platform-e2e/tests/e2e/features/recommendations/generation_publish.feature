@@ -3,7 +3,7 @@ Feature: A promoted model goes live as one generation (recsys-generation-publish
   The recsys job publishes a promoted model under keys and a Qdrant collection scoped to its
   model_version, and only then moves the `item_als_vectors` alias and `recs:v1:serving`. The previous
   generation is kept for rollback, degenerate candidates are rejected before the metric gate, and
-  team-ai serves the generation `recs:v1:serving` names.
+  ai serves the generation `recs:v1:serving` names.
 
   # Every scenario here rewrites the shared serving pointer, the alias and the registry, which every
   # other recommendation scenario reads, so the whole feature is @destructive (serial lane). The

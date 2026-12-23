@@ -1,4 +1,4 @@
-"""recsys/registry_client.py: the only module that talks to py-modelregistry (RAT-19/25/26/50/58).
+"""recsys/registry_client.py: the only module that talks to modelregistry (RAT-19/25/26/50/58).
 
 INTERFACE ASSUMPTIONS (the implementer may not change these without telling the test author):
   ALS_MODEL / GBDT_MODEL / TWO_TOWER_MODEL      "recsys-als" / "recsys-gbdt" / "recsys-two-tower"

@@ -8,7 +8,7 @@ Publish order (a crash before step 3 leaves serving exactly as it was):
   4. delete every generation that is neither serving nor previous (best effort: a failure is logged, the
      generation stays published)
 
-The Redis pointer is the serving decision for BOTH stores: team-ai names its Qdrant collection from
+The Redis pointer is the serving decision for BOTH stores: ai names its Qdrant collection from
 ``recs:v1:serving``. The aliases are a deprecated shim for older readers, so a crash between the alias
 move and the pointer switch leaves current readers on one consistent generation.
 """

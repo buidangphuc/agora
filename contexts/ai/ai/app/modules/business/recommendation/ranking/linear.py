@@ -9,7 +9,7 @@ from app.modules.business.recommendation.ranking.filter import (
 from app.modules.business.recommendation.ranking.rows import item_feature, popularity
 from app.modules.business.recommendation.schemas import Candidate, RecommendedItem
 
-# team-ai's fixed ranker scored [similarity, category_match, popularity, price, freshness,
+# ai's fixed ranker scored [similarity, category_match, popularity, price, freshness,
 # ctr, cvr] with weights [0.30, 0.25, 0.15, 0.05, 0.05, 0.10, 0.10]. A query carries no
 # category, and no view provides price, freshness or cvr, so those slots were always 0.0 and
 # only these three weights act.

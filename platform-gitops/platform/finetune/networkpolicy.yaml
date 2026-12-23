@@ -3,10 +3,10 @@
 # so 443 cannot be used to reach other in-cluster services (ADR-0010).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: { name: platform-finetune, namespace: marketplace }
+metadata: { name: finetune, namespace: marketplace }
 spec:
   podSelector:
-    matchLabels: { app: platform-finetune }
+    matchLabels: { app: finetune }
   policyTypes: [Ingress, Egress]
   egress:
     - to:

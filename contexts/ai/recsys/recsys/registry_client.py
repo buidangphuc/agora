@@ -1,4 +1,4 @@
-"""The only module that talks to py-modelregistry (and MLflow).
+"""The only module that talks to modelregistry (and MLflow).
 
 Nothing personal leaves the job: params, metrics, run names and artifact files are checked against
 allow-lists BEFORE any registry call, and the ALS artifact holds item factors only (never user factors).

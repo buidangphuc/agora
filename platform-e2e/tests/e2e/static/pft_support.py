@@ -1,4 +1,4 @@
-"""Shared helpers for the platform-finetune static tests (git, file and manifest reads only)."""
+"""Shared helpers for the finetune static tests (git, file and manifest reads only)."""
 
 from __future__ import annotations
 

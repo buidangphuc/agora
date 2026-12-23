@@ -1,4 +1,4 @@
-"""Run the real platform-recsys image against the stack for the ML recsys changes.
+"""Run the real recsys image against the stack for the ML recsys changes.
 
 `docker run` on the stack network with mlr_job_driver.py as the program (see its docstring for the
 plan). Each pytest-xdist worker has its own Redis DB (10+N) and Qdrant collections `e2e_mlr_gwN_*`,

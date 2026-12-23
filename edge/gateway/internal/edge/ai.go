@@ -10,7 +10,7 @@ import (
 )
 
 // AIForwarder implements the Connect AIServiceHandler by forwarding to the
-// upstream team-ai gRPC service. The four generation RPCs are sent once with
+// upstream ai gRPC service. The four generation RPCs are sent once with
 // the AI deadline (callAI): no retry on Unavailable.
 type AIForwarder struct {
 	aiv1connect.UnimplementedAIServiceHandler

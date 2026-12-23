@@ -1,12 +1,12 @@
 @ai @buyer @destructive @needsModelserveOverlay @assistant_guard
 Feature: The shopping assistant classifies each reply and guards high-risk answers with a judge (change eval-inline-guard)
-  team-ai runs with compose/assistant-guard.override.yaml on top of standing.yaml: the replier and
+  ai runs with compose/assistant-guard.override.yaml on top of standing.yaml: the replier and
   the judge (router role judge, model guard-judge) are llm-fake. The judge verdict of each call is scripted
   by a directive in the question; traces are read from the fake's Langfuse ingestion. Buyers go through the
-  gateway. Serial lane: team-ai is recreated with other guard settings and restored when the run ends.
+  gateway. Serial lane: ai is recreated with other guard settings and restored when the run ends.
 
   Background:
-    Given team-ai runs with the assistant guard overlay and the default guard settings
+    Given ai runs with the assistant guard overlay and the default guard settings
     And a buyer exists
 
   Scenario: A passing hold reply is returned unchanged

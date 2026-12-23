@@ -14,9 +14,9 @@ env:
   GRPC_PORT: "50051"
   # audit sink: audited admin mutations fail closed (Unavailable) when unset.
   UPSTREAM_AUDIT_ADDR: "audit:50066"
-  # Listing screening (Q6 trust): keyword matcher + team-ai screener; unset => every
+  # Listing screening (Q6 trust): keyword matcher + ai screener; unset => every
   # publish goes to pending_review.
-  UPSTREAM_AI_ADDR: "team-ai:50060"
+  UPSTREAM_AI_ADDR: "ai:50060"
   UPSTREAM_PROMOTION_ADDR: "promotion:50061"
 probes:
   livenessService: liveness
@@ -25,4 +25,4 @@ migrate:
 secrets:
   enabled: true
 networkPolicy:
-  allowFrom: [gateway, order, notification, promotion, chat, team-ai]
+  allowFrom: [gateway, order, notification, promotion, chat, ai]

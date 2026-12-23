@@ -356,7 +356,7 @@ wheels = [
 ]
 
 [[package]]
-name = "platform-modelserve"
+name = "modelserve"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

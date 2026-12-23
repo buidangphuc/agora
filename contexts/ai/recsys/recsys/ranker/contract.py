@@ -2,9 +2,9 @@
 
 ``RANKING_FEATURES`` are featurestore registry names written ``<view>.<feature>``. The trainer builds its
 input vector in exactly this order from the featurestore offline snapshots, and the artifact it publishes
-carries the list, so a reader can refuse a model whose list is not the one it serves (team-ai's
+carries the list, so a reader can refuse a model whose list is not the one it serves (ai's
 ``recommend/features.py::RANKING_FEATURES``). ``tests/test_ranker_contract.py`` fails when this tuple
-drifts from ``contexts/ai/featurestore/registry/features.yaml`` or from team-ai's tuple.
+drifts from ``contexts/ai/featurestore/registry/features.yaml`` or from ai's tuple.
 """
 
 from __future__ import annotations
@@ -31,10 +31,10 @@ FEATURE_VIEWS: dict[str, int] = {"item_popularity": 1, "item_attributes": 1}
 # The slot serving replaces with the nearline position-debiased CTR when usable; the trainer mirrors it.
 CTR_FEATURE = "item_popularity.ctr_7d"
 
-# A missing or null value is this (the serving defaults of team-ai's recommend/features.py).
+# A missing or null value is this (the serving defaults of ai's recommend/features.py).
 DEFAULT_VALUE = 0.0
 
-# Incumbent fixed weights (team-ai GBDTRankerAdapter) for the two slots the contract can fill: the baseline.
+# Incumbent fixed weights (ai GBDTRankerAdapter) for the two slots the contract can fill: the baseline.
 BASELINE_POPULARITY_WEIGHT = 0.15
 BASELINE_CTR_WEIGHT = 0.10
 POPULARITY_SATURATION = 500.0

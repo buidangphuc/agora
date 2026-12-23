@@ -48,7 +48,7 @@ imported by the pipeline, the CLI entry points or the tests: `serve/local.py`, `
 
 ## Registry
 
-Models are published to the shared registry (py-modelregistry on MLflow, model `finetune-classifier`;
+Models are published to the shared registry (modelregistry on MLflow, model `finetune-classifier`;
 policy in `packages/python/modelregistry/src/modelregistry/policies.yaml`). Set
 `MLFLOW_TRACKING_URI`. Promote or roll back with `python -m modelregistry promote|rollback finetune-classifier`.
 
@@ -56,4 +56,4 @@ policy in `packages/python/modelregistry/src/modelregistry/policies.yaml`). Set
 
 - [docs/usage.md](docs/usage.md): pipeline, commands, install profiles, config files, GPU smoke runbook
 - [docs/agents/project.md](docs/agents/project.md): checks, tracker, rules for contributors
-- [../../../openspec/specs/](../../../openspec/specs/): specs `platform-finetune`, `llm-finetune`, `qat`, `quant-report`, `quant-schemes` (repo root)
+- [../../../openspec/specs/](../../../openspec/specs/): specs `finetune`, `llm-finetune`, `qat`, `quant-report`, `quant-schemes` (repo root)

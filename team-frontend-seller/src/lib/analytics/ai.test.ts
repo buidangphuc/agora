@@ -64,7 +64,7 @@ describe("trackAiInteraction provenance", () => {
     ]);
   });
 
-  // Scenario: Older team-ai returns no provenance
+  // Scenario: Older ai returns no provenance
   it("empty provenance is omitted", () => {
     trackAiInteraction("magic_listing", "shown", "lst_1", {
       impressionId: "",

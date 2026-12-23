@@ -2,17 +2,17 @@
 
 Everything goes through the public gateway (Connect streaming on ``ChatService/StreamChat``);
 the only side channels are the two the spec names: the fake provider's own record of what it
-received (``LLM_FAKE_URL``, published by compose/standing.yaml) and team-ai's
+received (``LLM_FAKE_URL``, published by compose/standing.yaml) and ai's
 container log (``AI_CONTAINER``).
 
 Environment (defaults match the local ``agora`` stack):
 
     LLM_FAKE_URL     http://localhost:18099   the fake provider on the host
-    AI_CONTAINER     agora-team-ai-svc        team-ai, for ``docker logs`` / ``docker inspect``
+    AI_CONTAINER     agora-ai-1        ai, for ``docker logs`` / ``docker inspect``
     DC_WRAPPER       the stack's compose wrapper (used by the tracing scenario)
 
 Settings the scenarios depend on (timeouts, quota, limits, system prompt) are read from the
-running team-ai container's environment, so the numbers in the overlay are not copied here.
+running ai container's environment, so the numbers in the overlay are not copied here.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def fake_ingested(contains: str) -> list[dict]:
     return resp.json()["ingested"]
 
 
-# ── team-ai ──────────────────────────────────────────────────────────────
+# ── ai ──────────────────────────────────────────────────────────────
 def ai_env() -> dict[str, str]:
     return pe.container_env(pe.ai_container())
 

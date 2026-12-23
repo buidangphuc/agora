@@ -1,4 +1,4 @@
-"""gRPC transport settings: the platform-contract server (team-ai env names)."""
+"""gRPC transport settings: the platform-contract server (ai env names)."""
 
 from __future__ import annotations
 

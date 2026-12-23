@@ -3,7 +3,7 @@ syntax = "proto3";
 // search (Go) owns this: a read-model built by consuming listing events
 // (ADR-0002) and indexing into OpenSearch. Starts lexical (free-text + filter +
 // suggest); the engine is swappable to hybrid/semantic later WITHOUT changing
-// this contract (ADR-0005) — embeddings come from team-ai's model-server seam.
+// this contract (ADR-0005) — embeddings come from ai's model-server seam.
 package platform.search.v1;
 
 import "google/protobuf/timestamp.proto";

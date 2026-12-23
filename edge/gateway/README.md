@@ -26,9 +26,9 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 | engagement `EngagementService` | `engagement` (`UPSTREAM_ENGAGEMENT_ADDR`) |
 | order `CartService` (including `AddBundleToCart`, authenticated callers only), `OrderService` | `order` (`UPSTREAM_ORDER_ADDR`) |
 | payment `PaymentService` | `payment` (`UPSTREAM_PAYMENT_ADDR`) |
-| chat `ChatService` | `chat` (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to team-ai (`UPSTREAM_AI_ADDR`) |
-| ai `AIService` | team-ai (`UPSTREAM_AI_ADDR`) |
-| recommendation `RecommendationService` | team-ai (`UPSTREAM_RECOMMENDATION_ADDR`) |
+| chat `ChatService` | `chat` (`UPSTREAM_CHAT_ADDR`); `StreamChat` goes to ai (`UPSTREAM_AI_ADDR`) |
+| ai `AIService` | ai (`UPSTREAM_AI_ADDR`) |
+| recommendation `RecommendationService` | ai (`UPSTREAM_RECOMMENDATION_ADDR`) |
 | promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService` | `promotion` (`UPSTREAM_PROMOTION_ADDR`) |
 | notification `NotificationService` | `notification` (`UPSTREAM_NOTIFICATION_ADDR`) |
 | analytics `AnalyticsQueryService` | `analytics` (`UPSTREAM_ANALYTICS_ADDR`) |
@@ -46,7 +46,7 @@ Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenti
 
 `AccountAdminService.CreateLabeler` needs the `admin` scope at the edge and is forwarded to `identity` as a write, never retried (`internal/edge/accountadmin.go:62`).
 
-`SearchService.GetListingStock` is not forwarded: `SearchForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only, team-ai calls `search` directly).
+`SearchService.GetListingStock` is not forwarded: `SearchForwarder` does not implement it, so the edge returns `Unimplemented` (service-to-service only, ai calls `search` directly).
 
 `RecommendationService.Recommend` rejects more than 50 `context_listing_ids` with `INVALID_ARGUMENT` before any upstream call (no truncation).
 
@@ -179,8 +179,8 @@ is not covered by that gate.
 | `UPSTREAM_ORDER_ADDR` | `localhost:50055` | |
 | `UPSTREAM_PAYMENT_ADDR` | `localhost:50056` | |
 | `UPSTREAM_CHAT_ADDR` | `localhost:50057` | |
-| `UPSTREAM_AI_ADDR` | `localhost:50060` | team-ai; also used for `StreamChat` |
-| `UPSTREAM_RECOMMENDATION_ADDR` | `localhost:50060` | team-ai |
+| `UPSTREAM_AI_ADDR` | `localhost:50060` | ai; also used for `StreamChat` |
+| `UPSTREAM_RECOMMENDATION_ADDR` | `localhost:50060` | ai |
 | `UPSTREAM_PROMOTION_ADDR` | `localhost:50061` | |
 | `UPSTREAM_NOTIFICATION_ADDR` | `localhost:50058` | |
 | `UPSTREAM_ANALYTICS_ADDR` | `analytics:50059` | |

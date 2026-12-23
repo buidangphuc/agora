@@ -15,7 +15,7 @@ const (
 // recommendations:read, ai:use) plus the `admin` marker, `order.admin` (the order service admin overrides and
 // ForceFailSaga) and `promotion.admin` (the promotion service admin-only voucher and campaign RPCs and the admin
 // branch of its mixed RPCs; the gateway service edge policy), all granted to the admin role only.
-// recommendations:read and ai:use are the team-ai gates (gateway-and-ai-hardening D7,
+// recommendations:read and ai:use are the ai gates (gateway-and-ai-hardening D7,
 // order-domain-correctness); they are not in the gateway's public (anonymous) scope set.
 //
 // Seven SERVICE-ONLY scopes are deliberately granted to NO role; they live only on a
@@ -28,7 +28,7 @@ const (
 //     (Reserve/Commit/ReleaseFlashSaleStock), held by service-order
 //   - audit.write       the audit service WriteAuditEvent, held by audit-producing services
 //   - identity.read     the identity service GetPublicProfiles, held by the notification service
-//   - features.read     FeatureService online serving, held by service-team-ai
+//   - features.read     FeatureService online serving, held by service-ai
 //   - features.dataset  FeatureService BuildDataset/GetDatasetBuild, held by the recsys trainer
 //
 // See TestServiceOnlyScopesGrantedToNoRole.

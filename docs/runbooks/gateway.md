@@ -11,7 +11,7 @@
 | Logs | `kubectl -n marketplace logs deploy/gateway --tail=200` |
 
 ## Dependencies
-- upstream `team-ai` (`UPSTREAM_AI_ADDR=team-ai:50060`)
+- upstream `ai` (`UPSTREAM_AI_ADDR=ai:50060`)
 - upstream `analytics` (`UPSTREAM_ANALYTICS_ADDR=analytics:50059`)
 - upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
 - upstream `chat` (`UPSTREAM_CHAT_ADDR=chat:50057`)
@@ -23,7 +23,7 @@
 - upstream `order` (`UPSTREAM_ORDER_ADDR=order:50055`)
 - upstream `payment` (`UPSTREAM_PAYMENT_ADDR=payment:50056`)
 - upstream `promotion` (`UPSTREAM_PROMOTION_ADDR=promotion:50061`)
-- upstream `team-ai` (`UPSTREAM_RECOMMENDATION_ADDR=team-ai:50060`)
+- upstream `ai` (`UPSTREAM_RECOMMENDATION_ADDR=ai:50060`)
 - upstream `referral` (`UPSTREAM_REFERRAL_ADDR=referral:50062`)
 - upstream `search` (`UPSTREAM_SEARCH_ADDR=search:50052`)
 - upstream `verification` (`UPSTREAM_VERIFICATION_ADDR=verification:50064`)

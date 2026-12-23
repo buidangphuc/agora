@@ -5,7 +5,7 @@ from app.core.config import Settings
 from tests.factories import build_test_settings
 
 
-def test_transport_defaults_match_team_ai_contract():
+def test_transport_defaults_match_ai_contract():
     settings = build_test_settings()
 
     assert settings.GRPC_HOST == "0.0.0.0"

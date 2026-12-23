@@ -1,6 +1,6 @@
 @search
 Feature: Search listing stock lookup
-  As a service such as team-ai
+  As a service such as ai
   I want to read the live projected stock of up to 10 listings by id
   So that I can drop sold-out candidates without running a search
 

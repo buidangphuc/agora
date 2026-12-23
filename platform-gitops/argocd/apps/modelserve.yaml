@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: platform-modelserve
+  name: modelserve
   namespace: argocd
   annotations:
     # Model serving is platform capability infra (wave 0)

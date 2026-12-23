@@ -9,7 +9,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-01
   - When an admin calls CreateBatch with size 40, audience AUDIENCE_SYNTHETIC, criterion `relevance` and features
@@ -29,7 +29,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-27
   - When an admin creates a batch of size 10 over 4 strata with ample pools, 20 times
@@ -48,7 +48,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-28
   - When an admin creates a batch of size 100 with AUDIENCE_BOTH over a pool of 50 synthetic traces (one feature,
@@ -68,7 +68,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-02
   - When an admin creates two batches with identical parameters over a pool of 200 traces for size 20
@@ -89,7 +89,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-03
   - When an admin requests size 160 over 8 strata (quota 20 each) and one stratum holds 8 traces
@@ -110,7 +110,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-04
   - When an admin calls CreateBatch with size 0, size 501, a gold, repeat or double ratio above 0.5 or below 0,
@@ -132,7 +132,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-17
   - When an admin calls CreateBatch with size 1, then size 500, each with all three ratios exactly 0.5
@@ -153,7 +153,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-05
   - When a principal with role labeler and scope `eval.label` only, or a buyer with `ai:use` only, calls CreateBatch,
@@ -175,7 +175,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-06
   - When Langfuse does not answer within the read timeout while CreateBatch copies the text of the drawn traces
@@ -196,7 +196,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-23
   - When Langfuse holds an assistant trace that no poll has snapshotted and an admin creates a batch whose pool
@@ -215,7 +215,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-24
   - When an admin creates a batch of size 500 over a pool of 5000 snapshotted traces
@@ -233,7 +233,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-21
   - When a labeler calls GetBatchReport, and an admin calls it with an unknown batch_id
@@ -254,7 +254,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-07
   - When two labelers each fetch and submit all 20 tasks of the same batch
@@ -275,7 +275,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-08
   - When a labeler calls NextTask twice without submitting
@@ -296,7 +296,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-09
   - When a labeler has answered every task of the queue and calls NextTask
@@ -317,7 +317,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-18
   - When a labeler with a 20-task queue calls NextTask, submits, and calls NextTask again
@@ -338,7 +338,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-10
   - When a principal without scope `eval.label` calls NextTask
@@ -359,7 +359,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-25
   - When a labeler has unanswered tasks in batch A (10 tasks, created first) and batch B (6 tasks, created later)
@@ -383,7 +383,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-26
   - When NextTask is called by a principal that holds `eval.label` but has an empty user id
@@ -401,7 +401,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-11
   - When 50 labelers call NextTask concurrently against a 1000-item queue
@@ -419,7 +419,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-12
   - When a labeler submits FAIL with critique "wrong price" and an edited answer for its current task
@@ -438,7 +438,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-20
   - When a labeler submits FAIL with critique "wrong price" and an edited answer for a batch task
@@ -457,7 +457,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-13
   - When a labeler submits VERDICT_UNSPECIFIED, FAIL with an empty critique, a critique of 2001 code points or an
@@ -479,7 +479,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-14
   - When a labeler submits FAIL with a critique of exactly 2000 code points and an edited answer of exactly 8000
@@ -501,7 +501,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-15
   - When a labeler submits twice for the same task_id
@@ -522,7 +522,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-16
   - When labeler B submits for a task_id that belongs to labeler A's queue
@@ -543,7 +543,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-19
   - When a buyer principal with `ai:use` only, and a call without a principal, submit a label for a valid task_id
@@ -564,7 +564,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EB-22
   - When 50 labelers submit concurrently with Langfuse unavailable
@@ -582,7 +582,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-01
   - When a labeler calls NextTask for an item that has a judge verdict FAIL, arm "B", model "model-zz9" and tag
@@ -606,7 +606,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-02
   - When a labeler fetches tasks of a gold, a repeat, a double-assigned and an ordinary item
@@ -628,7 +628,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-09
   - When NextTask is called without a principal
@@ -649,7 +649,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-03
   - When a labeler submits for an unknown task_id
@@ -670,7 +670,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-04
   - When a batch of size 100 with audience both over a pool of 50 synthetic traces (one feature, one scenario) and
@@ -693,7 +693,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-05
   - When a labeler submits for a task_id that belongs to an admin's queue over a real trace
@@ -714,7 +714,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-06
   - When an admin creates a batch with audience real and a labeler fetches NextTask
@@ -735,7 +735,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-07
   - When an admin with scope `eval.admin` and `eval.label` drains a batch of audience both
@@ -756,7 +756,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-10
   - When an admin creates a batch of size 100 with AUDIENCE_BOTH over a pool of 50 synthetic traces (one feature,
@@ -780,7 +780,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-11
   - When an admin creates a batch over two synthetic traces whose metadata has no `context` and whose output carries
@@ -792,15 +792,15 @@ features:
   status: not-testable
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchTraceWithoutContextCopiesEmptyContext`,
     `contexts/ai/eval/internal/langfuse/client_test.go` `TestListTracesPagesAndMapsFields_ES01`'
-- id: eval.el-08-a-trace-is-synthetic-only-when-tagged-by-team-ai
-  title: EL-08 A trace is synthetic only when tagged by team-ai
+- id: eval.el-08-a-trace-is-synthetic-only-when-tagged-by-ai
+  title: EL-08 A trace is synthetic only when tagged by ai
   persona: admin
   priority: P1
-  summary: 'eval-blinding: A trace is synthetic only when tagged by team-ai'
+  summary: 'eval-blinding: A trace is synthetic only when tagged by ai'
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EL-08
   - When Langfuse holds a trace tagged assistant without tag synthetic whose metadata claims synthetic
@@ -818,7 +818,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-01
   - When a batch has size 100 with gold 0.1, repeat 0.1 and double 0.1, the gold pool holds 30 items, and one labeler
@@ -842,7 +842,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-24
   - When a queue has 25 ordinary tasks with ratio 0.1 and another has 7 ordinary tasks with ratio 0.5
@@ -860,7 +860,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-02
   - When 20 queues are built with the same ratios
@@ -878,7 +878,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-03
   - When a repeat task is placed in a queue of 60 ordinary tasks
@@ -896,7 +896,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-18
   - When a queue holds 8 ordinary tasks and repeat ratio 0.5
@@ -914,7 +914,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-04
   - When the gold ratio asks for 10 items, 4 synthetic items carry a hand-written `gold_verdict`, 20 generator items
@@ -937,7 +937,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-17
   - When a real trace carries metadata `gold_verdict` or has two agreeing weight-1 labels from admins
@@ -955,7 +955,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-20
   - When item A has FAIL labels from two weight-1 labellers, item B has one weight-1 FAIL label, item C has a weight-1
@@ -974,7 +974,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-05
   - When two labelers build queues for a batch with double ratio 0.2 over 50 ordinary items
@@ -995,7 +995,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-25
   - When an admin creates a batch with audience real, double ratio 0.2 and size 50, and builds a queue
@@ -1013,7 +1013,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-26
   - When an admin creates a batch with gold ratio 0.1 and size 100 over a gold pool of 4 items and no labeller has
@@ -1032,7 +1032,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-27
   - When a hand-written gold line carries one verdict and a labeller answers it in a batch with criterion `groundedness`
@@ -1051,7 +1051,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-22
   - When labeller A builds a queue, and labeller B builds a queue an hour later for the same batch
@@ -1069,7 +1069,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-19
   - When only one labeller has built a queue for a batch with double ratio 0.2 over 50 ordinary items
@@ -1090,7 +1090,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-07
   - When a labeller answers 10 gold tasks and 8 match the expected verdict
@@ -1111,7 +1111,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-08
   - When a labeller answers 5 repeat pairs and 4 pairs have equal verdicts
@@ -1133,7 +1133,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-09
   - When two labellers answer 20 shared items with a 2x2 table pass/pass 8, pass/fail 2, fail/pass 2, fail/fail
@@ -1152,7 +1152,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-10
   - When both labellers gave only PASS on the shared items, or fewer than 5 shared items exist
@@ -1170,7 +1170,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-11
   - When a principal with scope `eval.label` and without scope `eval.admin` calls ListLabelerStats
@@ -1191,7 +1191,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-23
   - When three labellers have stats and an admin lists with page_size 2, follows next_page_token, and also requests
@@ -1214,7 +1214,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-12
   - When a labeller with gold accuracy 0.5 over 10 gold answers calls NextTask and SubmitLabel
@@ -1235,7 +1235,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-13
   - When a weight-0 labeller marks an item FAIL and a weight-1 labeller marks it PASS
@@ -1253,7 +1253,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-14
   - When defaults are in force and gold accuracy equals exactly 0.8 over 10 gold answers, then 0.7 over 10
@@ -1271,7 +1271,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-15
   - When a labeller has 4 gold answers all wrong and the default minimum sample is 5
@@ -1289,7 +1289,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EC-16
   - When a weight-0 labeller answers further gold tasks until accuracy reaches the threshold
@@ -1307,7 +1307,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-01
@@ -1326,7 +1326,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-02
@@ -1345,7 +1345,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-03
@@ -1367,7 +1367,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-23
@@ -1391,7 +1391,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-24
@@ -1413,7 +1413,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-25
@@ -1437,7 +1437,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-04
@@ -1459,7 +1459,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-05
@@ -1481,7 +1481,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-06
@@ -1503,7 +1503,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-07
@@ -1522,7 +1522,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-08
@@ -1541,7 +1541,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-09
@@ -1560,7 +1560,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-10
@@ -1579,7 +1579,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-11
@@ -1602,7 +1602,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-12
@@ -1624,7 +1624,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-34
@@ -1649,7 +1649,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-35
@@ -1668,7 +1668,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-38
@@ -1688,7 +1688,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-13
@@ -1710,7 +1710,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-14
@@ -1732,7 +1732,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-15
@@ -1754,7 +1754,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   - analytics
   acceptance:
@@ -1774,7 +1774,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-28
@@ -1793,7 +1793,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-29
@@ -1812,7 +1812,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   - analytics
   acceptance:
@@ -1832,7 +1832,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-31
@@ -1852,7 +1852,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-32
@@ -1872,7 +1872,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-33
@@ -1891,7 +1891,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   - analytics
   acceptance:
@@ -1916,7 +1916,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-18
@@ -1935,7 +1935,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   - analytics
   acceptance:
@@ -1960,7 +1960,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-30
@@ -1980,7 +1980,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-26
@@ -2000,7 +2000,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-37
@@ -2019,7 +2019,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-20
@@ -2039,7 +2039,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-21
@@ -2058,7 +2058,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-36
@@ -2077,7 +2077,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-01
   - When a judge marked 10 items fail, humans agree on 8 of them, humans failed 4 further items the judge passed,
@@ -2099,7 +2099,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-02
   - When a weight-0 labeller disagrees with a weight-1 labeller on every shared item
@@ -2117,7 +2117,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-13
   - When an item has one weight-1 batch PASS label, a buyer thumb FAIL and a behaviour FAIL label, and another item
@@ -2136,7 +2136,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-03
   - When a judge has verdicts on a day but no item has a weighted human label
@@ -2155,7 +2155,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-04
   - When two judges with different score names scored the same items and `judge` is empty
@@ -2177,7 +2177,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-05
   - When an admin requests a range whose to_day precedes its from_day, or a judge named "tone"
@@ -2198,7 +2198,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-06
   - When a labeler calls GetJudgeAgreement
@@ -2219,7 +2219,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-11
   - When one labelled trace has timestamp 2026-11-29T23:59:59Z and another 2026-11-30T00:00:00Z, labelled on the
@@ -2238,7 +2238,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-07
   - When a labeler submits FAIL for a synthetic item of a batch with criterion `relevance`
@@ -2257,7 +2257,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-08
   - When Langfuse is unavailable while a labeler submits
@@ -2279,7 +2279,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-09
   - When an admin labels a real trace with a critique
@@ -2301,7 +2301,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-10
   - When the same labeller submits two labels
@@ -2320,7 +2320,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EJ-12
   - When a consenting buyer sends a thumb and an admin resolves a review item
@@ -2338,10 +2338,10 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-01
-  - When principal `service-team-ai` with scope `eval.run` records run "r1", commit "abc123", suite "l1" with feature
+  - When principal `service-ai` with scope `eval.run` records run "r1", commit "abc123", suite "l1" with feature
     price passed 18 of total 20
   - Then the run history shows pass rate 0.9 for price under r1 and metric `eval_l1_pass_rate{feature="price"}`
     is 0.9
@@ -2361,7 +2361,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-02
   - When the same run id and feature are recorded twice with different counts
@@ -2382,7 +2382,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-03
   - When passed exceeds total, a count is negative, tolerated_failure_rate is outside 0..1, or the run id, commit
@@ -2396,15 +2396,15 @@ features:
     unit:
       - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestImpossibleCountsRejected_EO03"
   notes: "VERIFIED BY the tests above; no e2e scenario."
-- id: eval.eo-04-only-service-team-ai-records-runs
-  title: EO-04 Only service-team-ai records runs
+- id: eval.eo-04-only-service-ai-records-runs
+  title: EO-04 Only service-ai records runs
   persona: admin
   priority: P1
-  summary: 'eval-service-ops: Only service-team-ai records runs'
+  summary: 'eval-service-ops: Only service-ai records runs'
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-04
   - When a principal with only `ai:use`, only `eval.label`, or an admin holding `eval.admin` but not `eval.run`
@@ -2416,7 +2416,7 @@ features:
   status: not-testable
   tests:
     unit:
-      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04"
+      - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceAIRecordsRuns_EO04"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-18-a-run-with-zero-total-is-stored-without-a-rate
   title: EO-18 A run with zero total is stored without a rate
@@ -2426,10 +2426,10 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-18
-  - When `service-team-ai` records a feature with passed 0 and total 0
+  - When `service-ai` records a feature with passed 0 and total 0
   - Then the call succeeds and the feature's pass rate is unset, not 0 or NaN
   tags:
   - eval
@@ -2444,7 +2444,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-05
   - When a labeler submits one label
@@ -2466,7 +2466,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-06
   - When /metrics is scraped after labelling and feedback
@@ -2487,7 +2487,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-25
   - When RecordEvalRun is rejected (INVALID_ARGUMENT or PERMISSION_DENIED) after a stored run gave `eval_l1_pass_rate{feature="price"}`
@@ -2510,7 +2510,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-07
   - When role eval_ro runs SELECT on `eval_labels`, `eval_items`, `eval_tasks` or `eval_review_items` in the service
@@ -2532,7 +2532,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-19
   - When role eval_ro runs INSERT, UPDATE, DELETE, TRUNCATE or CREATE TABLE against `eval_dash` views or the service
@@ -2554,7 +2554,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-20
   - When `eval-migrate` runs on an empty `eval_db`
@@ -2576,7 +2576,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - EO-21
@@ -2602,7 +2602,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-23
   - When migrations run with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
@@ -2624,7 +2624,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - analytics
   acceptance:
   - EO-24
@@ -2649,7 +2649,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-26
   - When eval_ro lists the columns of `l1_pass_rate`, `judge_pass_rate`, `judge_human_agreement` and `labeler_reliability`
@@ -2672,7 +2672,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - analytics
   acceptance:
   - EO-22
@@ -2697,7 +2697,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-08
   - When retention is 90 days and a real trace is 91 days old with a label, critique and edited answer
@@ -2720,7 +2720,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-09
   - When a real trace is 89 days old at retention 90
@@ -2738,7 +2738,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-10
   - When a synthetic trace is 400 days old with labels
@@ -2756,7 +2756,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-11
   - When the Langfuse score delete fails during a sweep
@@ -2774,7 +2774,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   - analytics
   acceptance:
@@ -2795,7 +2795,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-13
   - When the same event id is delivered twice
@@ -2813,7 +2813,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-14
   - When an event cannot be decoded, or a `UserErased` has an empty user_id or event id
@@ -2837,7 +2837,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - EO-15
@@ -2860,7 +2860,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-16
   - When the compose stack starts eval-migrate then eval
@@ -2881,7 +2881,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-17
   - When DATABASE_URL is unset or the database is unreachable
@@ -2899,7 +2899,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ES-01
   - When Langfuse holds three traces tagged `assistant` (one also tagged `synthetic`, two real) and a poll cycle
@@ -2920,7 +2920,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ES-02
   - When the same trace is seen by three consecutive polls
@@ -2938,7 +2938,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ES-03
   - When 100 assistant traces are snapshotted, 20 are drawn into a batch and 4 gold-pool items are copied by the
@@ -2957,7 +2957,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ES-04
   - When a trace has no tag `arm:<id>`, no token cost and no latency
@@ -2975,7 +2975,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ES-05
   - When a judge score on a snapshotted trace changes from pass to fail in Langfuse between two polls
@@ -2993,7 +2993,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ES-06
   - When a trace tagged `assistant` has no metadata `request_id`
@@ -3012,7 +3012,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ES-07
   - When Langfuse returns an error during a poll cycle after 10 rows are stored
@@ -3030,7 +3030,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-27
   - When a judge marked a trace FAIL, a weight-1 labeller labelled it PASS and a weight-0 labeller labelled it FAIL, and the labeller figures are refreshed
@@ -3053,7 +3053,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-28
   - When three traces each carry three weight-1 labels whose majority differs from some single labels
@@ -3071,7 +3071,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-29
   - When UserErased arrives for a labeller who has a stored weight
@@ -3089,7 +3089,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-39
@@ -3108,7 +3108,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-40
@@ -3127,7 +3127,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-41
@@ -3146,7 +3146,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - ER-42
@@ -3204,7 +3204,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - ER-45
   - When retention is 90 days and the review selector sees guard_fail traces 91 and 89 days old
@@ -3223,7 +3223,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   acceptance:
   - EO-30
   - When retention is 90 days and review items without a snapshot have trace times 91 and 89 days ago
@@ -3241,7 +3241,7 @@ features:
   entry_route: /
   services:
   - eval
-  - platform-langfuse
+  - langfuse-setup
   - identity
   acceptance:
   - EO-31

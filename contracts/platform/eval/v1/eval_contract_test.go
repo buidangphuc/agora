@@ -647,5 +647,5 @@ func TestScopesDocumented(t *testing.T) {
 
 // Scenario: A scope is not granted to a role where documented otherwise
 func TestEvalRunScopeNotRoleGranted(t *testing.T) {
-	needAll(t, "RecordEvalRun", declDoc(t, src(t), "rpc", "RecordEvalRun"), "eval.run", "service-team-ai", "no role")
+	needAll(t, "RecordEvalRun", declDoc(t, src(t), "rpc", "RecordEvalRun"), "eval.run", "service-ai", "no role")
 }

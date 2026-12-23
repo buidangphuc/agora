@@ -11,7 +11,7 @@ service AIService {
   rpc ChatCopilot(ChatCopilotRequest) returns (ChatCopilotResponse);
   // Summarize Reviews: condenses many buyer reviews into pros/cons + sentiment.
   rpc SummarizeReviews(SummarizeReviewsRequest) returns (SummarizeReviewsResponse);
-  // Classify Tags: canonical SPU tags and per-variant (SKU) attributes of a listing, from team-ai's
+  // Classify Tags: canonical SPU tags and per-variant (SKU) attributes of a listing, from ai's
   // tag taxonomy. Internal: called by search's indexer as a service principal (scope
   // "ai.classify"); the gateway does not route it.
   rpc ClassifyTags(ClassifyTagsRequest) returns (ClassifyTagsResponse);

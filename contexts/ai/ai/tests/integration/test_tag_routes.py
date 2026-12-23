@@ -1,4 +1,4 @@
-"""Tag routes: scopes on every route, team-ai bodies."""
+"""Tag routes: scopes on every route, ai bodies."""
 
 import base64
 

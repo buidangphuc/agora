@@ -1,7 +1,7 @@
 /**
  * Server-side AI data functions. They wrap the gateway AIService RPCs and map
  * proto messages to plain view models (bigint → number) so React components and
- * Server Actions stay free of proto types. The frontend never calls team-ai
+ * Server Actions stay free of proto types. The frontend never calls ai
  * directly — every call goes through the gateway (Rule 1).
  */
 import "server-only";
@@ -111,6 +111,6 @@ export async function summarizeReviews(
       modelVersion: res.modelVersion,
     };
   } catch {
-    return null; // team-ai unavailable — hide the block
+    return null; // ai unavailable — hide the block
   }
 }

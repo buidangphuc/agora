@@ -1,7 +1,7 @@
 # flag-trim Specification
 
 ## Purpose
-Defines team-ai's settings surface: the four switches that remain, the limits and behaviours that are always on, what the RAG switch covers, and how observability turns on. Ported from the team-ai rewrite change `flag-trim`.
+Defines ai's settings surface: the four switches that remain, the limits and behaviours that are always on, what the RAG switch covers, and how observability turns on. Ported from the ai rewrite change `flag-trim`.
 
 ## Requirements
 
@@ -21,12 +21,12 @@ Settings SHALL NOT have these fields:
 #### Scenario: removed keys in an env file
 - **WHEN** a `.env` file passed to Settings contains any removed key
 - **THEN** Settings validation fails
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_team_ai_runtime.py` `test_removed_flags_are_rejected_in_env_files`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_removed_flags_are_rejected_in_env_files`
 
 #### Scenario: gitops environment still validates
-- **WHEN** Settings are built from the values in `platform-gitops/services/team-ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`
+- **WHEN** Settings are built from the values in `platform-gitops/services/ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`
 - **THEN** validation passes
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_team_ai_runtime.py` `test_gitops_environment_validates`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/core/test_ai_runtime.py` `test_gitops_environment_validates`
 
 #### Scenario: docs default
 - **WHEN** `ENVIRONMENT=production` and `DOCS_ENABLED` is unset

@@ -1,7 +1,7 @@
 # feature-materialization Specification
 
 ## Purpose
-Defines how platform-featurestore materialises versioned, point-in-time feature views from the warehouse's Parquet
+Defines how featurestore materialises versioned, point-in-time feature views from the warehouse's Parquet
 exports into an offline snapshot with a manifest and versioned Redis online keys, and the parity gate between them.
 
 ## Requirements
@@ -133,7 +133,7 @@ against that run's offline snapshot, and SHALL exit non-zero, naming the mismatc
 
 #### Scenario: Recsys resolves the last accepted snapshot after a refused run
 
-- **WHEN** one run is accepted, the next run is refused for a sharp drop or for empty required views, and platform-recsys resolves its feature and attribute snapshots
+- **WHEN** one run is accepted, the next run is refused for a sharp drop or for empty required views, and recsys resolves its feature and attribute snapshots
 - **THEN** it resolves the snapshots of the accepted run
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_refused_run_visibility.py` `test_recsys_resolves_the_accepted_snapshot_after_a_refused_run`
 

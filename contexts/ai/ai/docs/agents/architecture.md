@@ -1,6 +1,6 @@
 # Architecture
 
-Where code lives and how it is wired. This repo is team-ai, the AI service of the agora platform, not a plugin platform: a new domain is wired into the composition root by hand.
+Where code lives and how it is wired. This repo is ai, the AI service of the agora platform, not a plugin platform: a new domain is wired into the composition root by hand.
 
 ## Runtime
 
@@ -57,7 +57,7 @@ Prefer existing repo patterns over new abstractions.
 - Adding a domain: write a servicer under `app/transport/grpc/servicers/<domain>.py` and a `<domain>_service_registration(services, ...)` returning one `GrpcServiceRegistration` (service name, `register`, optional `rate_limited_methods`), then add it to `default_grpc_services_factory` in `app/bootstrap/grpc.py`. AIService (`servicers/ai.py`) is the example: each RPC runs `ensure_scopes` first, then a `@map_errors`-wrapped method that builds the pydantic request, calls the composed `resources.ai_assistant` bundle and maps the result to proto; ClassifyTags is the internal exception: it also requires a `service` principal and a title of 2+ characters, and calls `resources.tag_classifier`. The taxonomy always lives in its own Redis database (`TaxonomyAddon`, restored once at startup). Tests inject their own `grpc_services_factory` into `create_app`.
 - Streaming: the business service (`ChatService.stream`) owns the stream and its errors; the servicer (`servicers/chat.py`) only maps deltas to `StreamChatResponse` and `ChatError` subclasses to fixed status and message pairs.
 - `serve_grpc` runs inside the API lifespan after `open_runtime` has composed the services, whenever `init_resources` is true (there is no flag; `GRPC_PORT=0` binds an ephemeral port in tests), and stops before the runtime closes. It is not a `BootstrapAddon`: addons open before the services exist, and servicers need the services. The four services are `AIService`, `ChatService`, `RecommendationService` and `SearchService` (`SearchListings` only; `servicers/search.py` reads `resources.rag_service`).
-- Request counts are exposed at `GET /metrics` (`teamai_grpc_requests_total`).
+- Request counts are exposed at `GET /metrics` (`ai_grpc_requests_total`).
 
 ### Platform modules (`app/modules/platform`)
 
@@ -104,7 +104,7 @@ Leave bootstrap alone when the service already has its dependencies. Touch boots
 
 ## Wire contracts
 
-The gRPC contract (`contracts`, ADR-0021) and the team-ai HTTP routes under `/api/v1/ai` are consumed by `gateway` and `search`. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
+The gRPC contract (`contracts`, ADR-0021) and the ai HTTP routes under `/api/v1/ai` are consumed by `gateway` and `search`. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
 
 ```text
 existing RPC or route stays the same

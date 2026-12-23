@@ -1,7 +1,7 @@
 """Binds journeys/buyer_full_funnel_journey.feature to its step definitions.
 
 Both scenarios run against the real stack. The recommendations scenario needs the
-platform-recsys training job to have run (serve-trained-recs-locally): team-ai then
+recsys training job to have run (serve-trained-recs-locally): ai then
 serves the "Gợi ý cho bạn" row from Qdrant + Redis.
 """
 

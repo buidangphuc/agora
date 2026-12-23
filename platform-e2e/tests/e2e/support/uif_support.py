@@ -68,7 +68,7 @@ def _probe_with(path: str, body: dict, role: str | None, own_id: str = "") -> Ca
 PROBES: dict[str, Callable[[], bool]] = {
     "listing": _probe_with("/platform.listing.v1.ListingService/GetListing", {"id": "x"}, None),
     "order": _probe_with("/platform.order.v1.CartService/GetCart", {}, "buyer"),
-    "team-ai": _probe_with(
+    "ai": _probe_with(
         "/platform.ai.v1.AIService/SummarizeReviews",
         {"listingId": "x", "reviews": [{"rating": 5, "comment": "ok"}]},
         "buyer",

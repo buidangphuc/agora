@@ -1,4 +1,4 @@
-"""Configuration for platform-forecast batch pipeline."""
+"""Configuration for forecast batch pipeline."""
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

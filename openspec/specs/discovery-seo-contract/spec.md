@@ -146,7 +146,7 @@ The engagement events proto SHALL define `message ListingRatingChanged` with `st
 - **VERIFIED BY**: `contracts/platform/engagement/v1/discovery_compat_test.go` "TestDiscovery_ReviewEventsUnchanged"
 
 ### Requirement: Recommendation context from the cart
-`RecommendRequest` SHALL add `repeated string context_listing_ids = 6` for cart lines, documented as at most 50 ids with longer lists rejected with INVALID_ARGUMENT at both the gateway and team-ai, and SHALL keep `seed_listing_id = 3` and fields 1 to 5 unchanged.
+`RecommendRequest` SHALL add `repeated string context_listing_ids = 6` for cart lines, documented as at most 50 ids with longer lists rejected with INVALID_ARGUMENT at both the gateway and ai, and SHALL keep `seed_listing_id = 3` and fields 1 to 5 unchanged.
 
 #### Scenario: Field present with stable number
 - **WHEN** the descriptor of `platform.recommendation.v1.RecommendRequest` is inspected
@@ -160,7 +160,7 @@ The engagement events proto SHALL define `message ListingRatingChanged` with `st
 
 #### Scenario: The 50-id cap is documented
 - **WHEN** the comment on `context_listing_ids` in recommendation.proto is read
-- **THEN** it contains the texts `max 50` and `INVALID_ARGUMENT`, and states that both the gateway and team-ai reject longer lists, with no truncation
+- **THEN** it contains the texts `max 50` and `INVALID_ARGUMENT`, and states that both the gateway and ai reject longer lists, with no truncation
 - **VERIFIED BY**: `contracts/platform/recommendation/v1/discovery_compat_test.go` "TestDiscovery_ContextCapDocumented"
 
 ### Requirement: Search performance query

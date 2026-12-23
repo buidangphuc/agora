@@ -1,29 +1,29 @@
-# platform-modelserve — Internal ML model serving router + TEI / vLLM runtimes (ADR-0011).
-# Reconciled by the platform-modelserve ArgoCD Application (path platform/modelserve, kustomize, sync-wave 0).
+# modelserve — Internal ML model serving router + TEI / vLLM runtimes (ADR-0011).
+# Reconciled by the modelserve ArgoCD Application (path platform/modelserve, kustomize, sync-wave 0).
 # Runtimes are the deterministic tei-fake image from the local registry (no model download, no volume).
-# Ingress to the router (:8100) is restricted via NetworkPolicy so only team-ai and search (+ its indexer) can reach it.
+# Ingress to the router (:8100) is restricted via NetworkPolicy so only ai and search (+ its indexer) can reach it.
 
 # ── 1. ModelServe Router (Port :8100) ─────────────────────────────────────────
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: modelserve-router
+  name: modelserve
   namespace: marketplace
   labels:
-    app: modelserve-router
+    app: modelserve
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: modelserve-router
+      app: modelserve
   template:
     metadata:
       labels:
-        app: modelserve-router
+        app: modelserve
     spec:
       containers:
         - name: router
-          image: localhost:5001/platform-modelserve
+          image: localhost:5001/agora-modelserve
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -38,7 +38,7 @@ spec:
             # No vLLM on the local cluster: tei-fake also serves /v1/chat/completions, as in compose.
             - name: VLLM_URL
               value: "http://tei-embed.marketplace.svc:8101"
-            # Embedding cache on DB 4, as in compose: DB 0 is the recsys nearline CTR store team-ai reads.
+            # Embedding cache on DB 4, as in compose: DB 0 is the recsys nearline CTR store ai reads.
             - name: REDIS_URL
               value: "redis://valkey.marketplace.svc:6379/4"
             - name: EMBED_CACHE_ENABLED
@@ -70,13 +70,13 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: modelserve-router
+  name: modelserve
   namespace: marketplace
   labels:
-    app: modelserve-router
+    app: modelserve
 spec:
   selector:
-    app: modelserve-router
+    app: modelserve
   ports:
     - name: http
       port: 8100
@@ -205,23 +205,23 @@ spec:
       targetPort: 8102
 ---
 # ── 4. NetworkPolicy: Service-to-Service Zero-Trust (ADR-0010 / ADR-0011) ─────
-# Internal isolation: only team-ai, search, search-indexer and prometheus can access modelserve-router :8100.
+# Internal isolation: only ai, search, search-indexer and prometheus can access modelserve :8100.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: modelserve-router-isolation
+  name: modelserve-isolation
   namespace: marketplace
 spec:
   podSelector:
     matchLabels:
-      app: modelserve-router
+      app: modelserve
   policyTypes:
     - Ingress
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app: team-ai
+              app: ai
         - podSelector:
             matchLabels:
               app: search

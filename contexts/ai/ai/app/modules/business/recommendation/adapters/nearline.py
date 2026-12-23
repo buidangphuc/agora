@@ -10,7 +10,7 @@ from app.modules.business.recommendation.contract.keys import nearline_ctr_key
 
 
 class RedisNearlineSignals:
-    """Reads the position-debiased CTR the platform-recsys nearline consumer maintains.
+    """Reads the position-debiased CTR the recsys nearline consumer maintains.
 
     ``<prefix>:ctr:<listing_id>`` is a HASH with float fields ``clicks_ips`` and
     ``imprs_ips`` (inverse-propensity weighted click and impression sums over the TTL

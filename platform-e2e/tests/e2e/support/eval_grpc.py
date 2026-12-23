@@ -54,8 +54,8 @@ def buyer(user_id: str | None = None) -> Principal:
     return Principal(user_id or new_id("e2e-buyer"), "user", (BUYER_SCOPE,))
 
 
-def service_team_ai() -> Principal:
-    return Principal("service-team-ai", "service", (RUN_SCOPE,))
+def service_ai() -> Principal:
+    return Principal("service-ai", "service", (RUN_SCOPE,))
 
 
 @dataclass

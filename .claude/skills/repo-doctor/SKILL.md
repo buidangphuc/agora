@@ -31,7 +31,7 @@ it reports; you (or the right skill) fix.
    `packages/go/gen` (codegen not run), missing `FEATURES.yaml`.
    Against ADR-0021: a `.proto` file outside `contracts`, or a `buf.gen*.yaml` that reads another input (❌).
    Against `units.yaml` (ADR-0020): a unit without a context or a directory, a directory or
-   `FEATURES.yaml` outside the map, an address of another unit in compose or in `team-ai`
+   `FEATURES.yaml` outside the map, an address of another unit in compose or in `ai`
    settings with no declared call, a map entry that names an unknown unit or spec (❌), a declared call nobody uses (⚠️).
    → ❌ = runtime-breaking, block. ⚠️ = doc/wiring drift, fix or justify.
 

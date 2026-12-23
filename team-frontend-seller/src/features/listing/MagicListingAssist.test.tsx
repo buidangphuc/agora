@@ -193,7 +193,7 @@ describe("MagicListingAssist provenance", () => {
     );
   });
 
-  // Scenario: Older team-ai returns no provenance
+  // Scenario: Older ai returns no provenance
   it("empty provenance still shows the suggestion and sends no invented ids", async () => {
     vi.mocked(magicListingAction).mockResolvedValue({
       ok: true,

@@ -67,7 +67,7 @@ invalid thresholds). `make eval` runs this suite after the smoke cases.
 
 After an L1 run, `scripts/run_history.py` records the per-feature counts in
 `eval` with `RecordEvalRun` over internal gRPC at `UPSTREAM_EVAL_ADDR`, as the
-service principal `service-team-ai` with scope `eval.run`. The run id is
+service principal `service-ai` with scope `eval.run`. The run id is
 derived from the commit and the suite (`--suite`, default the cases file
 stem), so a rerun on the same commit is idempotent; the commit comes from
 `COMMIT_SHA`, then `git rev-parse HEAD`, then `unknown`. The call has a 3 s
@@ -84,7 +84,7 @@ unreachable `eval` or a rejection prints a warning and the run goes on.
 
 `scripts/generate_cases.py` fills the Langfuse datasets
 `assistant-<feature>-<scenario>` (20 cells) with generated Vietnamese
-questions for the platform-langfuse experiment:
+questions for the langfuse-setup experiment:
 
     LANGFUSE_BASE_URL=http://localhost:3030 LANGFUSE_PUBLIC_KEY=... LANGFUSE_SECRET_KEY=... \
     CHAT_MODEL=openai:llm-fake python -m scripts.generate_cases --seed 0

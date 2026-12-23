@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-recsys job image (mounted at /work by rgt_job_flow).
+"""Runs INSIDE the recsys job image (mounted at /work by rgt_job_flow).
 
 Black-box driver for recsys-gbdt-trainer: it executes the real `python -m recsys` against the stack's Redis and
 Qdrant in an isolated namespace (a dedicated Redis DB and Qdrant collections named after it; serving data is

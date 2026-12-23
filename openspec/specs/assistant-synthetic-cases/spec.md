@@ -59,7 +59,7 @@ model target SHALL be `llm-fake`; no other target is used unless `CHAT_MODEL` is
 ### Requirement: The experiment runner sends assistant items as the synthetic service principal
 
 WHEN `python -m langfuse_setup experiment --dataset assistant-<feature>-<scenario> --run-name <name>` runs, THE SYSTEM
-SHALL call `AIService.ShoppingAssistant` directly over gRPC at `TEAM_AI_GRPC_ADDR` (not through the gateway) for every
+SHALL call `AIService.ShoppingAssistant` directly over gRPC at `UPSTREAM_AI_ADDR` (not through the gateway) for every
 dataset item with `user_id` "" and no request id, with principal metadata `x-principal-id=service-eval-synth`, `x-principal-type=service` and
 `x-principal-scopes=ai:use`, and SHALL NOT register or use a buyer account for these datasets. THE SYSTEM SHALL read
 `request_id` from the response, find the Langfuse trace by metadata `request_id` (up to `--trace-timeout`, default 60 s) and
@@ -74,18 +74,18 @@ step `gold` before any item is upserted or sent. Missing Langfuse keys SHALL exi
 - **WHEN** a run over `assistant-price-one_match` completes
 - **THEN** every resulting Langfuse trace SHALL have the tags `assistant`, `synthetic`, `feature:price` and `scenario:one_match`
 - **AND** the experiment summary SHALL report `items` equal to the dataset size
-- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_runner_calls_team_ai_as_the_synthetic_service_principal` and
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_runner_calls_ai_as_the_synthetic_service_principal` and
   `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py::test_synthetic_principal_service_eval_synth_gets_synthetic_tag`
 
-#### Scenario: EXP-2 an unreachable team-ai stops the run
-- **WHEN** `TEAM_AI_GRPC_ADDR` is unset or the address does not answer, and an `assistant-*` dataset is requested
-- **THEN** the command SHALL exit 1 at step `team-ai` within 30 s
+#### Scenario: EXP-2 an unreachable ai stops the run
+- **WHEN** `UPSTREAM_AI_ADDR` is unset or the address does not answer, and an `assistant-*` dataset is requested
+- **THEN** the command SHALL exit 1 at step `ai` within 30 s
 - **AND** no buyer registration request SHALL be made
-- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_unreachable_team_ai_stops_without_buyer_fallback`
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_unreachable_ai_stops_without_buyer_fallback`
 
 #### Scenario: EXP-3 a denied principal is reported
-- **WHEN** team-ai answers `PERMISSION_DENIED` or `UNAUTHENTICATED` for the service principal
-- **THEN** the command SHALL exit 1 at step `team-ai-auth` with the gRPC status code
+- **WHEN** ai answers `PERMISSION_DENIED` or `UNAUTHENTICATED` for the service principal
+- **THEN** the command SHALL exit 1 at step `ai-auth` with the gRPC status code
 - **AND** the run SHALL NOT continue with another identity
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_denied_principal_reports_status_only`
 
@@ -96,7 +96,7 @@ step `gold` before any item is upserted or sent. Missing Langfuse keys SHALL exi
 
 #### Scenario: EXP-5 an unknown or empty assistant dataset is rejected
 - **WHEN** the dataset name does not match `assistant-<feature>-<scenario>` for a known cell, or the dataset has zero items
-- **THEN** the command SHALL exit 1 at step `dataset` without any team-ai call
+- **THEN** the command SHALL exit 1 at step `dataset` without any ai call
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_unknown_or_empty_dataset_rejected`
 
 #### Scenario: EXP-6 the chat-mock run is unchanged
@@ -106,11 +106,11 @@ step `gold` before any item is upserted or sent. Missing Langfuse keys SHALL exi
 
 #### Scenario: EXP-10 missing Langfuse keys stop the run
 - **WHEN** an `assistant-*` run starts with `LANGFUSE_PUBLIC_KEY` or `LANGFUSE_SECRET_KEY` unset
-- **THEN** the command SHALL exit 1 at step `langfuse-config` with no team-ai call and no key printed
+- **THEN** the command SHALL exit 1 at step `langfuse-config` with no ai call and no key printed
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_missing_langfuse_keys_exit_1_without_printing_keys`
 
 #### Scenario: EXP-11 a trace that never appears stops the run
-- **WHEN** team-ai returns a `request_id` and no Langfuse trace with that metadata `request_id` exists within `--trace-timeout`
+- **WHEN** ai returns a `request_id` and no Langfuse trace with that metadata `request_id` exists within `--trace-timeout`
 - **THEN** the command SHALL exit 1 at step `trace-lookup` naming the item id (not the request text), within the timeout plus 5 s
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_trace_not_found_exits_1_at_trace_lookup`
 
@@ -123,7 +123,7 @@ step `gold` before any item is upserted or sent. Missing Langfuse keys SHALL exi
 
 #### Scenario: EXP-12 a gold line without a known criterion stops the run
 - **WHEN** a gold line of the requested cell has no `expected_output.criterion` or one outside the four judge criteria
-- **THEN** the command SHALL exit 1 at step `gold` naming the file (not the line text), with no gold item upserted and no team-ai call
+- **THEN** the command SHALL exit 1 at step `gold` naming the file (not the line text), with no gold item upserted and no ai call
 - **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_experiment_assistant.py::test_gold_line_without_known_criterion_fails_gold_step`
 
 ### Requirement: The experiment runner waits for binary judge verdicts and reports pass rates

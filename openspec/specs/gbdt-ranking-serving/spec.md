@@ -1,18 +1,18 @@
 # gbdt-ranking-serving Specification
 
 ## Purpose
-Defines how team-ai ranks `gbdt` placement candidates with the generation-pinned trained GBDT artifact, and when it must fall back to the untrained ranker.
+Defines how ai ranks `gbdt` placement candidates with the generation-pinned trained GBDT artifact, and when it must fall back to the untrained ranker.
 
 ## Requirements
 
 ### Requirement: Serving ranks with the trained GBDT model of its generation when it is usable
 
-For a `gbdt` placement with online features, team-ai SHALL read `recs:v1:gen:<generation>:ranker` for the request's pinned
+For a `gbdt` placement with online features, ai SHALL read `recs:v1:gen:<generation>:ranker` for the request's pinned
 serving generation and, when the artifact has `format` `agora-gbdt/1` and a `features` list equal to `RANKING_FEATURES`, rank
 candidates by its score (higher first, retrieval similarity as tie-break), with each feature read from the `item_popularity`
 and `item_attributes` online rows (0.0 when missing, null or not finite) and `item_popularity.ctr_7d` replaced by the nearline
 debiased CTR when usable. The parsed model SHALL be cached per generation and reloaded when the serving generation changes.
-When the key is absent, unparseable, of another format, or its feature list differs, or the feature store gave no rows, team-ai
+When the key is absent, unparseable, of another format, or its feature list differs, or the feature store gave no rows, ai
 SHALL rank with the built-in fixed weights, never fail or degrade the request, and report `ranker_source` (`trained` or
 `fixed`), `ranker_fallback` (the reason) and `ranker_fallbacks` (artifacts rejected so far) in `explain`.
 

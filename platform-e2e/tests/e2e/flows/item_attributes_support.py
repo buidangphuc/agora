@@ -1,7 +1,7 @@
-"""The item_attributes@v2 snapshot every platform-recsys training run needs (shared by the job drivers).
+"""The item_attributes@v2 snapshot every recsys training run needs (shared by the job drivers).
 
 Copied next to `driver.py` into /work by every job flow and imported by the driver INSIDE the
-platform-recsys image, so it uses only pandas and pyarrow. The job refuses a training run without a
+recsys image, so it uses only pandas and pyarrow. The job refuses a training run without a
 readable snapshot (exit 2, `attributes=missing`); `default_env` gives a run the default one: every
 listing of its dataset LISTING_STATUS_PUBLISHED. A dataset that cannot be read yields no snapshot, so
 a run without a dataset still fails on the dataset check first.

@@ -71,9 +71,9 @@ class Response:
         self.request_id = request_id
 
 
-def team_ai_caller(address: str):
+def ai_caller(address: str):
     if not address:
-        raise StepError("team-ai", "TEAM_AI_GRPC_ADDR is not set")
+        raise StepError("ai", "UPSTREAM_AI_ADDR is not set")
     import grpc
 
     channel = grpc.insecure_channel(address)
@@ -128,5 +128,5 @@ class LangfuseTraces:
         self.api.request("trace-patch", "POST", "/api/public/ingestion", json={"batch": [event]})
 
 
-def team_ai_address() -> str:
-    return os.environ.get("TEAM_AI_GRPC_ADDR", "")
+def ai_address() -> str:
+    return os.environ.get("UPSTREAM_AI_ADDR", "")

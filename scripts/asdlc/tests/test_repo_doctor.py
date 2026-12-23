@@ -194,11 +194,11 @@ def test_upstream_that_names_no_unit_fails_the_doctor(workspace):
     assert lines_with(run, "❌", "chat", "UPSTREAM_GHOST_ADDR")
 
 
-def test_undeclared_team_ai_compose_upstream_fails_the_doctor(workspace):
-    add_env(workspace, "team-ai", "ASSISTANT_ORDER_ADDR=order:50055")
+def test_undeclared_ai_compose_upstream_fails_the_doctor(workspace):
+    add_env(workspace, "ai", "ASSISTANT_ORDER_ADDR=order:50055")
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "team-ai", "order", "ASSISTANT_ORDER_ADDR")
+    assert lines_with(run, "❌", "ai", "order", "ASSISTANT_ORDER_ADDR")
 
 
 @pytest.mark.parametrize(
@@ -211,18 +211,18 @@ def test_undeclared_team_ai_compose_upstream_fails_the_doctor(workspace):
         ('ASSISTANT_LISTING_ADDR: str = "order:50055"', ["ASSISTANT_LISTING_ADDR", "order"]),
     ],
 )
-def test_undeclared_team_ai_code_upstream_fails_the_doctor(workspace, line, names):
+def test_undeclared_ai_code_upstream_fails_the_doctor(workspace, line, names):
     add_ai_setting(workspace, line)
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert len(lines_with(run, "❌", "team-ai", CONTEXTS, *names)) == 1, run.stdout
+    assert len(lines_with(run, "❌", "ai", CONTEXTS, *names)) == 1, run.stdout
 
 
 @pytest.mark.parametrize(
     "line",
     ['METRICS_ADDR: str = ":9464"', 'DOCS_URL: str = "https://example.com"', 'RECS_SEARCH_ADDR: str = "search:50052"'],
 )
-def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspace, line):
+def test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspace, line):
     add_ai_setting(workspace, line)
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout

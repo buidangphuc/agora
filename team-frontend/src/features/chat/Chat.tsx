@@ -90,7 +90,7 @@ export function Chat({
 
   const isSeller = !!activeThread && activeThread.sellerId === currentUserId;
 
-  // Ask team-ai (through the gateway) for reply suggestions based on the last
+  // Ask ai (through the gateway) for reply suggestions based on the last
   // buyer message in the active thread.
   async function loadCopilot() {
     if (!activeThread) return;

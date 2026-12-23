@@ -15,7 +15,7 @@ DROPPED = (
     "reason=dropped_more_than_50_percent\n"
 )
 MISMATCH = "parity mismatch view=user_activity entity=u feature=views_7d online=1 offline=2\n"
-STEPS = ["featurestore-job@early", "featurestore-job", "featurestore-dataset", "platform-recsys"]
+STEPS = ["featurestore@early", "featurestore", "featurestore-dataset", "recsys"]
 
 
 def chain(monkeypatch, results):

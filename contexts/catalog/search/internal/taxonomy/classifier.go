@@ -1,8 +1,8 @@
-// Package taxonomy is the search service's client for team-ai's tag classifier over
+// Package taxonomy is the search service's client for ai's tag classifier over
 // gRPC (AIService.ClassifyTags). The
 // indexer calls it while projecting a listing event so the read-model carries
 // canonical SPU tags and per-variant (SKU) attributes (add-tag-classifier-filter-
-// enrichment). team-ai owns the taxonomy; the search service only stores what it returns
+// enrichment). ai owns the taxonomy; the search service only stores what it returns
 // and holds no taxonomy of its own (AGENTS.md rule 3: a call, never a shared DB).
 package taxonomy
 
@@ -47,14 +47,14 @@ type Classifier interface {
 	Classify(ctx context.Context, l Listing) (Classification, error)
 }
 
-// GRPCClassifier calls team-ai's AIService.ClassifyTags over a connection built
+// GRPCClassifier calls ai's AIService.ClassifyTags over a connection built
 // with upstream.NewClient (service principal ai.classify and the call deadline are
 // the connection's options).
 type GRPCClassifier struct {
 	client aiv1.AIServiceClient
 }
 
-// NewGRPCClassifier wraps a connection to team-ai.
+// NewGRPCClassifier wraps a connection to ai.
 func NewGRPCClassifier(conn grpc.ClientConnInterface) *GRPCClassifier {
 	return &GRPCClassifier{client: aiv1.NewAIServiceClient(conn)}
 }
@@ -63,7 +63,7 @@ func NewGRPCClassifier(conn grpc.ClientConnInterface) *GRPCClassifier {
 func (c *GRPCClassifier) Classify(ctx context.Context, l Listing) (Classification, error) {
 	title := strings.TrimSpace(l.Title)
 	if len([]rune(title)) < 2 {
-		return Classification{}, nil // team-ai requires a 2+ character title; nothing to classify.
+		return Classification{}, nil // ai requires a 2+ character title; nothing to classify.
 	}
 	req := &aiv1.ClassifyTagsRequest{Title: title, Description: l.Description, CategoryId: l.CategoryID}
 	for _, v := range l.Variants {
@@ -77,7 +77,7 @@ func (c *GRPCClassifier) Classify(ctx context.Context, l Listing) (Classificatio
 	}
 	res, err := c.client.ClassifyTags(ctx, req)
 	if err != nil {
-		return Classification{}, fmt.Errorf("team-ai ClassifyTags: %w", err)
+		return Classification{}, fmt.Errorf("ai ClassifyTags: %w", err)
 	}
 	return build(l, res), nil
 }

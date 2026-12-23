@@ -113,7 +113,7 @@ async def test_tracing_runs_before_auth_so_rejected_calls_are_counted():
         with pytest.raises(grpc.aio.AioRpcError):
             await _unary(channel, ECHO)(b"")
 
-    assert "teamai_grpc_requests_total 1" in grpc_metrics.render()
+    assert "ai_grpc_requests_total 1" in grpc_metrics.render()
 
 
 async def test_rate_limit_runs_after_auth_and_only_on_registered_methods():

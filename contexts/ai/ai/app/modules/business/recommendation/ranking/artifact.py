@@ -1,4 +1,4 @@
-"""The trained GBDT ranker published by platform-recsys (artifact ``agora-gbdt/1``).
+"""The trained GBDT ranker published by recsys (artifact ``agora-gbdt/1``).
 
 ``recs:v1:gen:<generation>:ranker`` holds the LambdaMART as JSON. The loader reads the key of
 the request's serving generation, accepts it only when its ``features`` equal

@@ -13,7 +13,7 @@ import (
 const maxContextListingIDs = 50
 
 // RecommendationForwarder implements the Connect RecommendationServiceHandler by
-// forwarding to the upstream team-ai gRPC service. Recommend is read-shaped (no
+// forwarding to the upstream ai gRPC service. Recommend is read-shaped (no
 // state change, no Kafka emit), so it goes through callRead. The gateway holds
 // no retrieval/ranking/filtering logic — it verifies auth once and forwards the
 // x-principal-* metadata downstream (Rules 1–2).

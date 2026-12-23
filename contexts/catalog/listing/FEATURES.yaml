@@ -1208,7 +1208,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [listing, gateway, team-ai, audit, search]
+    services: [listing, gateway, ai, audit, search]
     preconditions:
       login: admin
     api:
@@ -1225,7 +1225,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [listing, gateway, team-ai, audit, search]
+    services: [listing, gateway, ai, audit, search]
     preconditions:
       login: admin
     api:
@@ -1246,7 +1246,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [listing, gateway, team-ai, audit, search]
+    services: [listing, gateway, ai, audit, search]
     preconditions:
       login: admin
     api:
@@ -1660,15 +1660,15 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestScreenListingTimeoutBounded` and listing `internal/listing` `TestCreateWithEventScreenTimeoutPendingReview`. Not producible end to end through the gateway (unit level)."
 
-  - id: listing.moderation-auto-screen-unconfigured-team-ai-fails-safe
-    title: "Auto-screen: Unconfigured team-ai fails safe"
+  - id: listing.moderation-auto-screen-unconfigured-ai-fails-safe
+    title: "Auto-screen: Unconfigured ai fails safe"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change domain-listing-moderation.
     entry_route: /
     services: [listing]
     acceptance:
-      - "Auto-screen: Unconfigured team-ai fails safe"
+      - "Auto-screen: Unconfigured ai fails safe"
     tags: [admin, moderation, unit]
     status: not-testable
     notes: "VERIFIED BY listing `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`. Not producible end to end through the gateway (unit level)."
@@ -1796,7 +1796,7 @@ features:
     priority: P1
     summary: Listing moderation through the gateway (change domain-listing-moderation, initiative q6-trust-enforcement).
     entry_route: /
-    services: [listing, gateway, team-ai, audit, search]
+    services: [listing, gateway, ai, audit, search]
     preconditions:
       login: admin
     api:
@@ -2916,15 +2916,15 @@ features:
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestScreenListingUsesServicePrincipal`. Not producible end to end through the gateway (unit level)."
 
-  - id: domain-go-sdk.a-hung-team-ai-is-cut-off-at-the-bound
-    title: "Domain SDK: A hung team-ai is cut off at the bound"
+  - id: domain-go-sdk.a-hung-ai-is-cut-off-at-the-bound
+    title: "Domain SDK: A hung ai is cut off at the bound"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change domain-go-sdk-v1.
     entry_route: /
     services: [listing]
     acceptance:
-      - "Domain SDK: A hung team-ai is cut off at the bound"
+      - "Domain SDK: A hung ai is cut off at the bound"
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY listing `internal/screen` `TestScreenListingTimeoutBounded`. Not producible end to end through the gateway (unit level)."

@@ -43,14 +43,14 @@ class FeaturestoreManifests(unittest.TestCase):
         self.fs = docs_of("platform/featurestore/featurestore.yaml")
         self.rx = docs_of("platform/recsys/cronjob.yaml")
         self.fs_cron = one(self.fs, "CronJob", "featurestore")
-        self.rx_cron = one(self.rx, "CronJob", "platform-recsys")
+        self.rx_cron = one(self.rx, "CronJob", "recsys")
 
     def test_materialize_then_parity_then_dataset_without_overlap(self):
         pod = pod_of(self.fs_cron)
         self.assertEqual([c["args"] for c in pod["initContainers"]], [["materialize"], ["parity"]])
         self.assertEqual([c["args"] for c in pod["containers"]], [["dataset"]])
         images = {c["image"].rsplit("/", 1)[-1].split(":")[0] for c in pod["initContainers"] + pod["containers"]}
-        self.assertEqual(images, {"platform-featurestore"})
+        self.assertEqual(images, {"featurestore"})
         self.assertEqual(self.fs_cron["spec"]["concurrencyPolicy"], "Forbid")
 
     def test_featurestore_is_scheduled_before_recsys_and_synced_by_an_application(self):
@@ -129,7 +129,7 @@ class RecsysFreshnessGuard(unittest.TestCase):
     def setUp(self):
         rx = docs_of("platform/recsys/cronjob.yaml")
         self.cfg = config(rx, "recsys-config")
-        command = pod_of(one(rx, "CronJob", "platform-recsys"))["initContainers"][0]["command"]
+        command = pod_of(one(rx, "CronJob", "recsys"))["initContainers"][0]["command"]
         self.assertEqual(command[:2], ["sh", "-c"])
         self.script = command[2]
         tmp = tempfile.TemporaryDirectory()

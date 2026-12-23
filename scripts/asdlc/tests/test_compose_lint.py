@@ -52,7 +52,7 @@ def test_no_infra_image_floats_on_latest():
 
 
 def test_forecast_job_reads_the_export_read_only_as_a_non_root_user():
-    job = services(SERVICES)["forecast-job"]
+    job = services(SERVICES)["forecast"]
     assert job["profiles"] == ["forecast"]
     assert "analytics_data:/data:ro" in job["volumes"]
     assert "REDIS_URL=redis://redis:6379/3" in job["environment"]

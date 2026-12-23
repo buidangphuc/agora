@@ -200,7 +200,7 @@ async def test_payload_has_only_pinned_fields_L1_POST_4(
     assert REPLY_TEXT not in captured.out + captured.err
 
 
-async def test_principal_metadata_is_service_team_ai_with_eval_run_L1_POST_4(
+async def test_principal_metadata_is_service_ai_with_eval_run_L1_POST_4(
     tmp_path, monkeypatch, recorder
 ):
     cases, thresholds = _setup(tmp_path, monkeypatch, bad=0)
@@ -210,7 +210,7 @@ async def test_principal_metadata_is_service_team_ai_with_eval_run_L1_POST_4(
     await _go(cases, thresholds)
 
     md = rec.metadata[0]
-    assert md["x-principal-id"] == "service-team-ai"
+    assert md["x-principal-id"] == "service-ai"
     assert md["x-principal-type"] == "service"
     assert "eval.run" in md["x-principal-scopes"].split(",")
 

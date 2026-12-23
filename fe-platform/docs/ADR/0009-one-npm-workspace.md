@@ -14,7 +14,7 @@ ADR-0006 packed five packages into tarballs committed in three apps, because eac
 
 - The repository root SHALL be the only npm workspace: the three apps, `fe-platform`, its `packages/*` and `templates/*`, in their present directories, with one `package-lock.json`. Shared dev tools and `overrides` live in the root `package.json`; npm ignores `overrides` anywhere else.
 - Apps SHALL depend on `@fe-platform/*` with the range `*`, so npm always links the workspace package and never asks a registry for the name.
-- Images SHALL build from the repository root. Each Dockerfile has its own `Dockerfile.dockerignore` allow-list. `platform-recsys` has one too, and there is no root `.dockerignore`.
+- Images SHALL build from the repository root. Each Dockerfile has its own `Dockerfile.dockerignore` allow-list. `recsys` has one too, and there is no root `.dockerignore`.
 - The React patches SHALL live once in `fe-platform/scripts/patch-next.mjs`. Every app's `dev` and `build` run it, because the apps share one `next`. The seller and admin apps therefore also get the boundary patch, which only the buyer app had.
 - `.changeset/` moves to the repository root, where the changesets CLI looks for it. The published packages, their versions and the registry flow of ADR-0004 stay for consumers outside this repository.
 

@@ -1,6 +1,6 @@
-"""Langfuse tracing of chat attempts (destructive: reconfigures team-ai).
+"""Langfuse tracing of chat attempts (destructive: reconfigures ai).
 
-The standing stack runs with Langfuse off. This scenario recreates team-ai with
+The standing stack runs with Langfuse off. This scenario recreates ai with
 compose/llm-fake-langfuse.override.yaml layered on the stack wrapper (Langfuse's ingestion
 API is the fake's own `/api/public/ingestion`), and teardown recreates it without the
 overlay and waits until chat answers again. If the Langfuse SDK exports asynchronously, the
@@ -39,28 +39,28 @@ def _wait_chat(token: str, timeout_s: float = 120) -> None:
         except httpx.HTTPError as exc:
             last = str(exc)
         time.sleep(1)
-    raise TimeoutError(f"chat did not answer through the gateway after team-ai restart ({last})")
+    raise TimeoutError(f"chat did not answer through the gateway after ai restart ({last})")
 
 
-@given("team-ai runs with Langfuse enabled against the fake provider's ingestion endpoint")
+@given("ai runs with Langfuse enabled against the fake provider's ingestion endpoint")
 def langfuse_on(world: World) -> None:
     x = _x(world)
     token = pe.register(world, "buyer")
     x["apr_token"] = token
 
     def restore() -> None:
-        apr.dc("up", "-d", "--no-deps", "team-ai")
+        apr.dc("up", "-d", "--no-deps", "ai")
         pe.wait_healthy(pe.ai_container(), 120)
         _wait_chat(token)
 
     world.add_cleanup(restore)
     apr.fake_reset()
-    apr.dc("-f", str(OVERLAY), "up", "-d", "--no-deps", "team-ai")
+    apr.dc("-f", str(OVERLAY), "up", "-d", "--no-deps", "ai")
     pe.wait_healthy(pe.ai_container(), 120)
     env = apr.ai_env()
     assert env.get("LANGFUSE_PUBLIC_KEY") and env.get(
         "LANGFUSE_SECRET_KEY"
-    ), "team-ai did not pick up the Langfuse keys; is the wrapper applying the overlay?"
+    ), "ai did not pick up the Langfuse keys; is the wrapper applying the overlay?"
     _wait_chat(token)
 
 

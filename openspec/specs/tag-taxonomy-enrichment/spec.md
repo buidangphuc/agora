@@ -1,7 +1,7 @@
 # tag-taxonomy-enrichment Specification
 
 ## Purpose
-Defines how listings are enriched with classified tags: team-ai's internal tag classification and taxonomy mining and promotion, the SPU tags and per-variant SKU attributes the search read model stores, the filters and dynamic facets search offers on them, and the search page that shows them.
+Defines how listings are enriched with classified tags: ai's internal tag classification and taxonomy mining and promotion, the SPU tags and per-variant SKU attributes the search read model stores, the filters and dynamic facets search offers on them, and the search page that shows them.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ The system SHALL provide high-performance online inference endpoints (`POST /api
 - **GIVEN** a parent listing with multiple child SKU variants (e.g. "Titan Tự Nhiên / 256GB" and "Xanh Navy / 512GB")
 - **WHEN** hierarchical classification is invoked via `/api/v1/ai/tags/classify-sku-hierarchy`
 - **THEN** each SKU inherits common parent SPU tags while resolving its specific variant dimensions (`color`, `capacity`, `size`, `material`), and outputs an OpenSearch 2.11 nested document structure.
-- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_team_ai`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/tag_classifier/test_golden.py` `test_replay_matches_ai`
 
 ### Requirement: Offline Candidate Exploration and Mining
 
@@ -44,7 +44,7 @@ The system SHALL provide a promotion gating engine (`POST /api/v1/ai/tags/promot
 
 ### Requirement: Search Read-Model Carries Classified SPU Tags and Nested SKU Attributes
 
-The search indexer SHALL classify every created or updated listing through team-ai's tag classifier (gRPC `AIService.ClassifyTags`, called as a service principal) and store, on the listing's OpenSearch document, its canonical SPU tags as `group:slug` keywords (`facet_tags`) and one object per variant in a `nested` field (`skus`) with that variant's own attributes (`attrs`), price, stock and `is_in_stock`. A listing whose variant carries `is_in_stock = true` only when that variant's stock is above zero. A classifier failure SHALL NOT fail or delay indexing: the document is written with `tags_pending` and keeps the tags it already had.
+The search indexer SHALL classify every created or updated listing through ai's tag classifier (gRPC `AIService.ClassifyTags`, called as a service principal) and store, on the listing's OpenSearch document, its canonical SPU tags as `group:slug` keywords (`facet_tags`) and one object per variant in a `nested` field (`skus`) with that variant's own attributes (`attrs`), price, stock and `is_in_stock`. A listing whose variant carries `is_in_stock = true` only when that variant's stock is above zero. A classifier failure SHALL NOT fail or delay indexing: the document is written with `tags_pending` and keeps the tags it already had.
 
 #### Scenario: Listing Events Index SPU Tags
 
@@ -54,10 +54,10 @@ The search indexer SHALL classify every created or updated listing through team-
 
 #### Scenario: Classifier Outage Does Not Block Indexing
 
-- **GIVEN** team-ai's tag classifier is unreachable or answers an error
+- **GIVEN** ai's tag classifier is unreachable or answers an error
 - **WHEN** a listing event is indexed
 - **THEN** the listing is searchable by its title, its document carries `tags_pending`, and the tags it had before stay stored.
-- **VERIFIED BY**: Go test `contexts/catalog/search/internal/consumer/listing_test.go` › `TestListingEventHandler_ClassifierOutageDoesNotFailIngestion` and `contexts/catalog/search/internal/index/attributes_integration_test.go` › `TestIT_Attr_TagsPendingKeepsStoredTags`. Not verifiable end to end: it needs team-ai stopped, which no scenario may do to the shared stack.
+- **VERIFIED BY**: Go test `contexts/catalog/search/internal/consumer/listing_test.go` › `TestListingEventHandler_ClassifierOutageDoesNotFailIngestion` and `contexts/catalog/search/internal/index/attributes_integration_test.go` › `TestIT_Attr_TagsPendingKeepsStoredTags`. Not verifiable end to end: it needs ai stopped, which no scenario may do to the shared stack.
 
 ### Requirement: SKU Filters Match One In-Stock Variant
 
@@ -115,7 +115,7 @@ The `/search` page SHALL render one filter group per `facets.skus` and `facets.t
 
 ### Requirement: Tag routes require an authenticated principal
 
-Every tag route of team-ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hierarchy`, `/explore`, `/promote` and `GET /api/v1/ai/tags`) SHALL require a bearer token that team-ai verifies itself against its `AUTH_API_KEYS`: comma-separated `subject:scope|scope:sha256hex` entries, where the digest is the sha256 of the raw token, so no raw token is configured. The read routes (`classify`, `classify-sku-hierarchy`, list) SHALL accept a principal holding scope `ai.classify` or `admin`; the mutating routes (`explore`, `promote`) SHALL accept only a principal holding scope `admin`. A request without a valid token SHALL be refused with 401 and a valid token that lacks the scope with 403, and a refused request SHALL NOT change the taxonomy. A user's JWT SHALL NOT be accepted (only the gateway verifies JWTs).
+Every tag route of ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hierarchy`, `/explore`, `/promote` and `GET /api/v1/ai/tags`) SHALL require a bearer token that ai verifies itself against its `AUTH_API_KEYS`: comma-separated `subject:scope|scope:sha256hex` entries, where the digest is the sha256 of the raw token, so no raw token is configured. The read routes (`classify`, `classify-sku-hierarchy`, list) SHALL accept a principal holding scope `ai.classify` or `admin`; the mutating routes (`explore`, `promote`) SHALL accept only a principal holding scope `admin`. A request without a valid token SHALL be refused with 401 and a valid token that lacks the scope with 403, and a refused request SHALL NOT change the taxonomy. A user's JWT SHALL NOT be accepted (only the gateway verifies JWTs).
 
 #### Scenario: Anonymous tag requests are refused
 
@@ -148,11 +148,11 @@ Every tag route of team-ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hier
 
 ### Requirement: Tag taxonomy survives a restart
 
-team-ai SHALL always store its canonical tags and exploring candidates in Redis and load them at startup, so that a tag promoted through `POST /api/v1/ai/tags/promote` is still canonical, and an explored candidate still a candidate, after team-ai restarts. A promotion SHALL be durable before it is acknowledged: if the store cannot be written the call SHALL answer 503 and leave the taxonomy unchanged. The REST routes and gRPC `ClassifyTags` SHALL answer from the same registry. A store outage at startup SHALL NOT stop the service, which serves the seed taxonomy until the store can be read.
+ai SHALL always store its canonical tags and exploring candidates in Redis and load them at startup, so that a tag promoted through `POST /api/v1/ai/tags/promote` is still canonical, and an explored candidate still a candidate, after ai restarts. A promotion SHALL be durable before it is acknowledged: if the store cannot be written the call SHALL answer 503 and leave the taxonomy unchanged. The REST routes and gRPC `ClassifyTags` SHALL answer from the same registry. A store outage at startup SHALL NOT stop the service, which serves the seed taxonomy until the store can be read.
 
 #### Scenario: Promoted and exploring tags survive a restart
 
-- **WHEN** an admin promotes a tag, a second candidate is explored but left exploring, and team-ai is restarted
+- **WHEN** an admin promotes a tag, a second candidate is explored but left exploring, and ai is restarted
 - **THEN** after the restart the promoted tag is canonical (listed as promoted and carried by a classification, with its bound synonym) and the other is still an exploring candidate
 - **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_taxonomy_restart.py` `test_promoted_tag_and_candidates_survive_restart`, `contexts/ai/ai/tests/unit/modules/tag_classifier/test_store.py` `test_restore_overlays_the_seed_and_survives_a_new_service`
 
@@ -176,6 +176,6 @@ team-ai SHALL always store its canonical tags and exploring candidates in Redis 
 
 #### Scenario: Persistence is always on, in its own database
 
-- **WHEN** team-ai starts with the default settings
+- **WHEN** ai starts with the default settings
 - **THEN** the taxonomy is stored in Redis database `TAXONOMY_REDIS_DATABASE` (default 5), and setting it to the same database as `REDIS_DATABASE` fails startup
 - **VERIFIED BY**: contexts/ai/ai/tests/unit/core/test_taxonomy_settings.py. Not verifiable end to end: the stack always runs with persistence on.

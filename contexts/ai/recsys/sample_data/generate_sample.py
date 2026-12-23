@@ -1,6 +1,6 @@
 """Generate a tiny governed `als_interactions` dataset (parquet + manifest) for local runs.
 
-Mirrors what platform-featurestore writes: ``as_of=<stamp>.parquet`` with the columns
+Mirrors what featurestore writes: ``as_of=<stamp>.parquet`` with the columns
 user_key, listing_id, weight, interactions, last_occurred_at, and the
 ``as_of=<stamp>.manifest.json`` beside it. Uses pandas + pyarrow only (no Spark).
 

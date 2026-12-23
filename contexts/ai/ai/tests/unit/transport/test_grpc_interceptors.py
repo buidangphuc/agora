@@ -140,7 +140,7 @@ async def test_every_rpc_is_counted_including_health_and_streams() -> None:
         await channel.unary_unary(HEALTH)(b"")
         async for _ in channel.unary_stream(STREAM)(b""):
             pass
-    assert "teamai_grpc_requests_total 3" in grpc_metrics.render()
+    assert "ai_grpc_requests_total 3" in grpc_metrics.render()
 
 
 # --- Auth ----------------------------------------------------------------------

@@ -13,7 +13,7 @@ vi.mock("@/lib/analytics/ai", () => ({ trackAiInteraction: vi.fn() }));
 beforeEach(() => vi.clearAllMocks());
 
 describe("AiReviewSummary", () => {
-  it("renders nothing when the summary call rejects (team-ai UNAVAILABLE)", async () => {
+  it("renders nothing when the summary call rejects (ai UNAVAILABLE)", async () => {
     vi.mocked(summarizeReviews).mockRejectedValue(new Error("unavailable"));
     const out = await AiReviewSummary({
       listingId: "L",
@@ -22,7 +22,7 @@ describe("AiReviewSummary", () => {
     expect(out).toBeNull();
   });
 
-  it("renders nothing when team-ai returns no summary or the reviews fail to load", async () => {
+  it("renders nothing when ai returns no summary or the reviews fail to load", async () => {
     vi.mocked(summarizeReviews).mockResolvedValue(null);
     expect(
       await AiReviewSummary({

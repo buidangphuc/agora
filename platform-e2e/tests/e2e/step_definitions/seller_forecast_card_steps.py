@@ -129,7 +129,7 @@ def denied(fcc: fsv.Ctx, code: str) -> None:
 
 @then(
     "the warehouse holds an ai_interaction event of that seller whose model_version is the one "
-    "team-ai serves and whose impression_id is not empty"
+    "ai serves and whose impression_id is not empty"
 )
 def stored_provenance(world: World) -> None:
     seller = world.state.seeded_seller

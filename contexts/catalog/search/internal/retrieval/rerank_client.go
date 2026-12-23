@@ -23,7 +23,7 @@ type RerankDoc struct {
 	Text string
 }
 
-// HTTPRerankClient calls platform-modelserve /rerank.
+// HTTPRerankClient calls modelserve /rerank.
 type HTTPRerankClient struct {
 	baseURL    string
 	httpClient *http.Client

@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-recsys job image (mounted at /work by recsys_job_flow).
+"""Runs INSIDE the recsys job image (mounted at /work by recsys_job_flow).
 
 It drives the real batch job as a black box against the stack's Redis and Qdrant,
 inside an isolated namespace: a dedicated Redis DB and dedicated Qdrant collections.
@@ -15,7 +15,7 @@ The live serving data (Redis DB 0 and the default collections) is never touched.
    "recsys done: {...}" log line), and snapshots the stores.
 4. It writes everything to /work/result.json and cleans the namespace up again.
 
-Live plans (recsys-generation-publish) publish vectors that team-ai serves, so ALS_RANK is the serving
+Live plans (recsys-generation-publish) publish vectors that ai serves, so ALS_RANK is the serving
 dimension (RECS_VECTOR_DIM, default 64) instead of the namespace plans' 4. They skip the namespace: they publish to the stack's own serving
 data (DB 0, the default collections and their aliases), optionally forgetting every generation first
 ("reset"), and leave what they published in place. A run may name a dataset variant ("@fixture") and
@@ -54,7 +54,7 @@ WORK = "/work"
 PLAN = json.load(open(f"{WORK}/plan.json"))  # noqa: SIM115
 NS = PLAN["namespace"]
 # "live" plans (recsys-generation-publish, destructive lane) publish to the stack's serving data
-# (Redis DB 0, the default collections / aliases) so team-ai, and the gateway in front of it, read
+# (Redis DB 0, the default collections / aliases) so ai, and the gateway in front of it, read
 # what the job published. Default plans stay in the per-worker namespace.
 LIVE = bool(PLAN.get("live"))
 ITEMS = "item_als_vectors" if LIVE else f"{NS}_items"
@@ -184,7 +184,7 @@ def _reset_live(redis: Redis, qdrant: QdrantClient) -> None:
 
     The MLflow registry is not touched here (callers reset or seed it).
 
-    The unscoped v1 keys and any real (non-generation) collection are left alone, so team-ai's
+    The unscoped v1 keys and any real (non-generation) collection are left alone, so ai's
     fallback and the first publish's legacy migration keep working.
     """
     for pattern in (f"{PREFIX}:gen:*",):

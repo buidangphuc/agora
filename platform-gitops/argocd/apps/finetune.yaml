@@ -1,10 +1,10 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: platform-finetune
+  name: finetune
   namespace: argocd
   annotations:
-    # Scheduled workload: runs only on its cron, so a late wave is harmless (cf. platform-recsys).
+    # Scheduled workload: runs only on its cron, so a late wave is harmless (cf. recsys).
     argocd.argoproj.io/sync-wave: "4"
 spec:
   project: default

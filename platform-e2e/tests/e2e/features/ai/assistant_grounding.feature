@@ -2,7 +2,7 @@
 Feature: Shopping assistant grounded in live catalog search
   The assistant builds its product cards from search hits hydrated with listing listings, so a
   card exists only for a published in-stock listing and carries the domain's title and price. Everything
-  goes through the gateway (Connect JSON). Needs team-ai with ASSISTANT_BACKEND=mock, search and
+  goes through the gateway (Connect JSON). Needs ai with ASSISTANT_BACKEND=mock, search and
   listing (change ai-assistant-grounding). The destructive scenario stops search and restores it.
 
   Scenario: A published in-stock listing becomes a card

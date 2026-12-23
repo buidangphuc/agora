@@ -150,8 +150,8 @@ async def test_metrics_endpoint_exposes_request_counter(path):
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/plain; version=0.0.4")
-    assert "# TYPE teamai_grpc_requests_total counter" in response.text
-    assert "teamai_grpc_requests_total 2" in response.text
+    assert "# TYPE ai_grpc_requests_total counter" in response.text
+    assert "ai_grpc_requests_total 2" in response.text
 
 
 async def test_metrics_endpoint_exposes_the_assistant_guard_and_arm_series():
@@ -170,7 +170,7 @@ async def test_metrics_endpoint_exposes_the_assistant_guard_and_arm_series():
     assert response.status_code == 200
     assert 'eval_assistant_replies_total{arm="treatment"} 1' in response.text
     assert "eval_guard_decisions_total{" in response.text
-    assert "teamai_grpc_requests_total" in response.text
+    assert "ai_grpc_requests_total" in response.text
 
 
 async def test_metrics_endpoint_exposes_the_chat_claim_counter():

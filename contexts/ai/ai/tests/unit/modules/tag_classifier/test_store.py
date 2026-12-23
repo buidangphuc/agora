@@ -1,4 +1,4 @@
-"""RedisTaxonomyStore keeps team-ai's Redis format; the service restores it over the seed."""
+"""RedisTaxonomyStore keeps ai's Redis format; the service restores it over the seed."""
 
 from collections.abc import Awaitable
 from typing import cast

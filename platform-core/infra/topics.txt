@@ -7,6 +7,7 @@ engagement.events
 engagement.events.analytics.dlq
 engagement.events.order.dlq
 identity.events
+identity.events.ai.dlq
 identity.events.analytics-relay.dlq
 identity.events.analytics.dlq
 identity.events.chat.dlq
@@ -21,7 +22,6 @@ identity.events.promotion.dlq
 identity.events.recsys.dlq
 identity.events.referral.dlq
 identity.events.search.dlq
-identity.events.team-ai.dlq
 identity.events.verification.dlq
 listing.events
 listing.events.analytics.dlq

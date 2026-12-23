@@ -30,7 +30,7 @@ Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → com
 
 Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true`.
 
-Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion` and `notification` (`UPSTREAM_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), team-ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed).
+Callers (root compose): `gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `promotion` and `notification` (`UPSTREAM_LISTING_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and `promotion` `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-listing`, scope `promotion.read`, fails closed).
 
 ## Events
 
@@ -99,7 +99,7 @@ Read in `internal/config/config.go` (struct tags are the source of truth). `make
 | `RESERVATION_SWEEP_INTERVAL` | `1m` (Go duration): sweeper period |
 | `UPSTREAM_AUDIT_ADDR` | empty: `audit` gRPC address. Admin listing update/delete are audited (`listing.admin_update` / `listing.admin_delete`) before applying and fail closed with `Unavailable` when audit is unset or down; owner writes are never audited |
 | `UPSTREAM_CALL_TIMEOUT_SECONDS` | `2`: per-call audit timeout, single attempt |
-| `UPSTREAM_AI_ADDR` | empty: team-ai gRPC address for listing auto-screening (`ScreenListing`, service principal `ai.classify`). Empty fails safe: no verdict, never ALLOW |
+| `UPSTREAM_AI_ADDR` | empty: ai gRPC address for listing auto-screening (`ScreenListing`, service principal `ai.classify`). Empty fails safe: no verdict, never ALLOW |
 | `UPSTREAM_PROMOTION_ADDR` | required: `promotion` gRPC address; `SubscriptionService.GetEntitlements` (service principal) supplies the seller plan limits `max_listings` / `featured_listings` (`-1` = unlimited). Malformed limits or a call over 2 s fail closed with `Unavailable` |
 | `UPSTREAM_AI_TIMEOUT_SECONDS` | `2`: per-call screen timeout, single attempt, capped by the inbound deadline |
 | `SCREEN_TERMS_FILE` | empty: embedded prohibited-terms list. When set, the file (one term per line, `#` comments) replaces it; a missing file stops start-up. Matching ignores case and diacritics |

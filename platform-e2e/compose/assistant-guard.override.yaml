@@ -1,5 +1,5 @@
 services:
-  team-ai:
+  ai:
     environment:
       ASSISTANT_BACKEND: llm_router
       JUDGE_CHAT_MODEL: openai:guard-judge

@@ -1,7 +1,7 @@
-"""Runs INSIDE the platform-recsys job image (mounted at /work by recsys_job.py).
+"""Runs INSIDE the recsys job image (mounted at /work by recsys_job.py).
 
 Black-box driver for the recsys-auto-train scenarios. It acts on the stack's LIVE serving data
-(Redis DB 0, the default Qdrant collections and aliases) because the scenarios assert what team-ai
+(Redis DB 0, the default Qdrant collections and aliases) because the scenarios assert what ai
 `Recommend` answers. It reuses `_write_dataset`, `_fixture_events` and `_reset_live` of
 tests/e2e/flows/recsys_job_driver.py (copied to /work/driver.py by the host side) and gives every
 training run with a dataset the default all-published item_attributes@v2 snapshot of

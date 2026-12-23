@@ -12,7 +12,7 @@ Go 1.26, a package tree of the root module (`go.mod` at the repository root, ADR
 |---|---|---|
 | `LabelingService` | `NextTask`, `SubmitLabel` | scope `eval.label` (roles `labeler`, `admin`) |
 | `EvalAdminService` | `CreateBatch`, `GetBatchReport`, `ListLabelerStats`, `GetJudgeAgreement`, `ListReviewItems`, `ResolveReviewItem` | scope `eval.admin` |
-| `EvalAdminService` | `RecordEvalRun` | scope `eval.run`, service principal `service-team-ai` only |
+| `EvalAdminService` | `RecordEvalRun` | scope `eval.run`, service principal `service-ai` only |
 | `FeedbackService` | `RecordAssistantFeedback` | scope `ai:use` |
 
 Handlers live in `internal/rpc` and are registered on the gRPC server by `internal/app/app.go`. Every list RPC pages with `page_size` (≤ 100) and `page_token`. Tasks are blind: no verdict, source, arm, model or control marker reaches a labeler.

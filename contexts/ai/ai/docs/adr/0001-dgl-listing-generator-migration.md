@@ -1,6 +1,6 @@
 # ADR 0001 — Migrating the DGL listing generator onto the AI platform
 
-- **Status:** Accepted (planning). Superseded: capability removed in team-ai-runtime. The DGL generator code and the Postgres, Mongo, queue and task capabilities this plan relied on no longer exist in this repo; kept as history.
+- **Status:** Accepted (planning). Superseded: capability removed in ai-runtime. The DGL generator code and the Postgres, Mongo, queue and task capabilities this plan relied on no longer exist in this repo; kept as history.
 - **Date:** 2026-06-02
 - **Deciders:** phuc.buidang
 - **Source system:** `bds-genai-dgl` (`/Users/phuc.buidang/Documents/GitHub/bds-genai-dgl`)

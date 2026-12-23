@@ -58,7 +58,7 @@ func TestDiscovery_RecommendRequestWireCompatible(t *testing.T) {
 func TestDiscovery_ContextCapDocumented(t *testing.T) {
 	fd, _ := dsFile(t, dsRecProto)
 	c := dsFieldComment(t, fd, "RecommendRequest", "context_listing_ids")
-	dsCheck(t, "RecommendRequest.context_listing_ids", c, "max 50", "INVALID_ARGUMENT", "gateway", "team-ai")
+	dsCheck(t, "RecommendRequest.context_listing_ids", c, "max 50", "INVALID_ARGUMENT", "gateway", "ai")
 	if !strings.Contains(strings.ToLower(c), "no truncation") {
 		t.Errorf("RecommendRequest.context_listing_ids: comment must state there is no truncation; got:\n%s", c)
 	}

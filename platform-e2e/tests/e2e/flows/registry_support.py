@@ -1,9 +1,9 @@
 """MLflow registry helpers for the job drivers (change recsys-auto-train).
 
 Copied next to `driver.py` into /work by every job flow and imported by the driver INSIDE the
-platform-recsys image, where it reaches MLflow at MLFLOW_TRACKING_URI (default http://mlflow:5050).
+recsys image, where it reaches MLflow at MLFLOW_TRACKING_URI (default http://mlflow:5050).
 Standard library only for the REST reads; champions are seeded through the library's public `seed`
-(py-modelregistry is installed in the image). It replaces the removed promotion levers and the
+(modelregistry is installed in the image). It replaces the removed promotion levers and the
 Redis registry:
 
 - a fresh run promotes because the registry was reset (no champion) or holds a weak champion;

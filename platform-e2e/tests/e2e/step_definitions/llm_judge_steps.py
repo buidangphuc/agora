@@ -1,6 +1,6 @@
 """Langfuse judge scenarios (destructive, tagged @langfuse).
 
-Each scenario that needs live chat traces recreates team-ai with
+Each scenario that needs live chat traces recreates ai with
 compose/langfuse-local.override.yaml (profile `langfuse` stack must be running) and restores the
 standing configuration and the fake's `judge` mode in teardown. Langfuse is read through its public
 API; see support/langfuse_support.py.
@@ -33,8 +33,8 @@ def langfuse_bootstrapped(world: World) -> None:
     assert run.returncode == 0, f"bootstrap failed ({run.returncode}): {run.stderr[-600:]}"
 
 
-@given("team-ai runs against the local Langfuse with the dev keys and the fake judge is healthy")
-def team_ai_on_local_langfuse(world: World) -> None:
+@given("ai runs against the local Langfuse with the dev keys and the fake judge is healthy")
+def ai_on_local_langfuse(world: World) -> None:
     x = _x(world)
     token = pe.register(world, "buyer")
     x["lf_token"] = token
@@ -54,14 +54,14 @@ def health_version(world: World) -> None:
     assert resp.json().get("version") == lf.PINNED_VERSION, resp.text[:200]
 
 
-@when("langfuse-bootstrap runs once")
+@when("langfuse-setup runs once")
 def bootstrap_once(world: World) -> None:
     run = lf.bootstrap()
     _x(world)["lf_runs"] = [run]
     _x(world)["lf_snapshots"] = [lf.snapshot()] if run.returncode == 0 else []
 
 
-@when("langfuse-bootstrap runs a second time on the same stack")
+@when("langfuse-setup runs a second time on the same stack")
 def bootstrap_twice(world: World) -> None:
     x = _x(world)
     run = lf.bootstrap()

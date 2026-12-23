@@ -2,7 +2,7 @@
 Feature: Buyer AI surfaces show the grounded unary assistant answer and report provenance
   The assistant page sends one ShoppingAssistant call per question, no stream route exists, cards report
   impressions with the placement and the reply request id, and the home entry opens the assistant page.
-  team-ai runs in mock mode with ASSISTANT_BACKEND=mock; needs ai-assistant-grounding and
+  ai runs in mock mode with ASSISTANT_BACKEND=mock; needs ai-assistant-grounding and
   analytics-experiment-reports deployed on the stack (change buyer-ai-surfaces-ui).
 
   @needsBuyer

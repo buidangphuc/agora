@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-forecast job image (mounted at /work by fnj_job_flow).
+"""Runs INSIDE the forecast job image (mounted at /work by fnj_job_flow).
 
 The host venv has neither duckdb nor pyarrow; the image has duckdb. Reads /work/plan.json and prints
 one JSON line on stdout.

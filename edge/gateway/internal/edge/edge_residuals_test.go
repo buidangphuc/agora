@@ -66,7 +66,7 @@ type fakeAI struct {
 
 func (f *fakeAI) MagicListing(context.Context, *aiv1.MagicListingRequest, ...grpc.CallOption) (*aiv1.MagicListingResponse, error) {
 	f.calls.Add(1)
-	return nil, status.Error(codes.Unavailable, "team-ai down")
+	return nil, status.Error(codes.Unavailable, "ai down")
 }
 
 type countPub struct {

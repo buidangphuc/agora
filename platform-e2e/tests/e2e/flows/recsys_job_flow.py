@@ -1,4 +1,4 @@
-"""Run the real platform-recsys batch job against the stack, in an isolated namespace.
+"""Run the real recsys batch job against the stack, in an isolated namespace.
 
 The job image is started with `docker run` on the stack network, with
 recsys_job_driver.py mounted as its program. The driver runs `python -m recsys` one or

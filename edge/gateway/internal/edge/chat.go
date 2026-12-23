@@ -14,7 +14,7 @@ import (
 type ChatForwarder struct {
 	chatv1connect.UnimplementedChatServiceHandler
 	client chatv1.ChatServiceClient
-	// aiChat is team-ai's ChatService, used only for StreamChat (AI token stream).
+	// aiChat is ai's ChatService, used only for StreamChat (AI token stream).
 	aiChat chatv1.ChatServiceClient
 	edge   *Edge
 }
@@ -23,7 +23,7 @@ func NewChatForwarder(client, aiChat chatv1.ChatServiceClient, edge *Edge) *Chat
 	return &ChatForwarder{client: client, aiChat: aiChat, edge: edge}
 }
 
-// StreamChat forwards the AI token stream from team-ai's ChatService to the
+// StreamChat forwards the AI token stream from ai's ChatService to the
 // browser (via Connect server-streaming). No callRead timeout wrapper — this is
 // a long-lived stream; each upstream delta is relayed as it arrives.
 func (f *ChatForwarder) StreamChat(

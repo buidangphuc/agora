@@ -5,8 +5,8 @@ import {
 } from "@/lib/gateway/recommendations";
 
 /**
- * "Gợi ý cho bạn" — a recommendations row populated from team-ai via the
- * gateway (Rule 1). Server-only: the browser never calls team-ai directly.
+ * "Gợi ý cho bạn" — a recommendations row populated from ai via the
+ * gateway (Rule 1). Server-only: the browser never calls ai directly.
  *
  * - Home ("for you"): no seed, context HOMEPAGE.
  * - PDP ("similar items"): seeded with the current listing id, context

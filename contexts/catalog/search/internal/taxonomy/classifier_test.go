@@ -140,7 +140,7 @@ func TestClassify_ErrorsAreErrorsNotEmptyAnswers(t *testing.T) {
 	}
 	c := classifierFor(t, "127.0.0.1:1", time.Second)
 	if _, err := c.Classify(context.Background(), taxonomy.Listing{Title: "Tai nghe"}); err == nil {
-		t.Error("unreachable team-ai must be an error")
+		t.Error("unreachable ai must be an error")
 	}
 }
 
@@ -148,7 +148,7 @@ func TestClassify_TooShortTitleIsNothingToClassify(t *testing.T) {
 	f := &fakeAI{err: status.Error(13, "must not be called")}
 	res, err := serve(t, f, time.Second).Classify(context.Background(), taxonomy.Listing{Title: " a "})
 	if err != nil || len(res.FacetTags) != 0 || f.gotReq != nil {
-		t.Errorf("res=%+v err=%v called=%v: must not call team-ai", res, err, f.gotReq != nil)
+		t.Errorf("res=%+v err=%v called=%v: must not call ai", res, err, f.gotReq != nil)
 	}
 }
 
@@ -171,7 +171,7 @@ func TestClassifierCallCarriesServicePrincipal(t *testing.T) {
 }
 
 // Scenario "The classifier call never carries an end-user principal": even when the
-// indexing context holds a user principal, team-ai only sees the service one.
+// indexing context holds a user principal, ai only sees the service one.
 func TestClassifierCallNeverCarriesEndUserPrincipal(t *testing.T) {
 	f := &fakeAI{resp: &aiv1.ClassifyTagsResponse{}}
 	c := serve(t, f, time.Second)

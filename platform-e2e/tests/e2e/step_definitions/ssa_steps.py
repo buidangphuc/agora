@@ -1,6 +1,6 @@
 """Steps for serving-switch-atomicity (area ssa-e2e).
 
-Black box: the real platform-recsys image publishes generations (same driver as
+Black box: the real recsys image publishes generations (same driver as
 recsys-generation-publish), similar items are read through the gateway as a logged-in buyer, and the
 serving pointer / aliases are read and written in the stack's real Redis and Qdrant (host-published
 ports). Each generation's item collection gets a marker point (listing id ``ssa-marker-<version>``)
@@ -30,7 +30,7 @@ from tests.e2e.support.world import World
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 ITEM_ALIAS = "item_als_vectors"
 SEED = "rgp-item-0-0"  # in every fixture dataset of the job driver
-# Must equal platform-recsys recsys/load/qdrant.py `_NS` (point id = uuid5(NS, listing id)).
+# Must equal recsys recsys/load/qdrant.py `_NS` (point id = uuid5(NS, listing id)).
 _NS = uuid.UUID("6f7a1e2c-9b3d-4c5a-8e21-0d9f4a2b1c00")
 _SETTLE_S = 20.0  # the 5 s pointer memo plus slack
 _POLL_S = 0.5

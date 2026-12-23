@@ -15,7 +15,7 @@ you must not break, and the recipe for adding features. Read this first.
 An **AI-first marketplace** (Shopee-like) in **one git repository** of
 independently built units, one directory each: `contracts` holds the gRPC contract;
 each `contexts/<context>/<unit>` and `edge/gateway` hold one Go service of the root Go module
-(ADR-0023); each `team-*` directory holds one web app or `team-ai`; `platform-core` holds the infra,
+(ADR-0023); each `team-*` directory holds one web app or `ai`; `platform-core` holds the infra,
 the ADRs and the seed tools. "Repo" below means such a directory. The units form **ten bounded contexts**: read
 [`platform-core/docs/CONTEXT_MAP.md`](platform-core/docs/CONTEXT_MAP.md) before adding
 a unit or a call between units. Services talk **gRPC**, defined once in
@@ -48,19 +48,19 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ gateway (Conn
 | **team-frontend-seller** | TS | Next.js 15 seller app: `/seller` centre, `/sell`, seller login (`?next=`) with its own `seller_session`/`seller_refresh` session, "Không có quyền" at `/forbidden`, logout clears only `seller_*` (ADR-0006) | :3001 |
 | **team-frontend-admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
 | **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, analytics, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`) | — |
-| **team-ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
+| **ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
 | **analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
 | **promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
 | **referral** | Go | Referral codes, invite tracking and rewards; short share links (`SharingService`, ADR-0022) (owns its DB) | :50062 |
 | **verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
 | **audit** | Go | Audit event log (owns its DB) | :50066 |
 | **eval** | Go | LLM eval labeling: Langfuse trace snapshots, blind labeling batches, labeler reliability, judge agreement and write-back, review items, buyer feedback, L1 run history; `eval_dash` read views for dashboards (owns `eval_db`) | :50067 (metrics HTTP 9467) |
-| **platform-recsys** | Python | Offline ALS recommendation model trainer + candidate indexing (owns DB/Qdrant collection) | — |
-| **platform-modelserve** | Python | Internal ML model serving router + Hugging Face TEI / vLLM runtime integration (ADR-0011) | :8100 (router HTTP) |
-| **platform-finetune** | Python | LLM fine-tune pipeline imported from MLOps (Qwen2.5-0.5B on AG News); weekly gated training job publishing `finetune-classifier` to the shared registry; no consumer yet | — |
-| **platform-featurestore** | Python | Batch job (`python -m featurestore materialize`) that turns warehouse Parquet exports into an offline snapshot and Redis online features; not a server (no port, proto, events or DB) | — |
-| **platform-langfuse** | Python | Langfuse bootstrap and experiment CLI (`python -m langfuse_setup bootstrap`, `experiment`), LLM-judge evaluator prompts and the `chat-mock` dataset; the Langfuse stack itself is the compose profile `langfuse` in `platform-core/infra` (ADR-0019) | host :3030 (Langfuse UI) |
-| **platform-forecast** | Python | Nightly batch job (`python -m forecast run`) that reads the `order_facts.parquet` export and writes p10/p50/p90 per listing to Redis DB 3 (`fc:v1:*`); not a server (no port, proto, events or DB) | — |
+| **recsys** | Python | Offline ALS recommendation model trainer + candidate indexing (owns DB/Qdrant collection) | — |
+| **modelserve** | Python | Internal ML model serving router + Hugging Face TEI / vLLM runtime integration (ADR-0011) | :8100 (router HTTP) |
+| **finetune** | Python | LLM fine-tune pipeline imported from MLOps (Qwen2.5-0.5B on AG News); weekly gated training job publishing `finetune-classifier` to the shared registry; no consumer yet | — |
+| **featurestore** | Python | Batch job (`python -m featurestore materialize`) that turns warehouse Parquet exports into an offline snapshot and Redis online features; not a server (no port, proto, events or DB) | — |
+| **langfuse-setup** | Python | Langfuse bootstrap and experiment CLI (`python -m langfuse_setup bootstrap`, `experiment`), LLM-judge evaluator prompts and the `chat-mock` dataset; the Langfuse stack itself is the compose profile `langfuse` in `platform-core/infra` (ADR-0019) | host :3030 (Langfuse UI) |
+| **forecast** | Python | Nightly batch job (`python -m forecast run`) that reads the `order_facts.parquet` export and writes p10/p50/p90 per listing to Redis DB 3 (`fc:v1:*`); not a server (no port, proto, events or DB) | — |
 
 Shared Go packages (not a service): **`packages/go`** — config, logging, auth, Kafka, Postgres and gRPC wiring of every Go
 service, plus the generated contract in `packages/go/gen` (gitignored). They are source of the one root Go module (`go.mod`,
@@ -127,7 +127,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 - **Proto distribution (ADR-0021).** `.proto` files live only in `contracts`.
   All Go units share `packages/go/gen`, which `make proto` writes from `contracts/buf.gen.yaml` for the whole contract.
   Every other consumer's `buf.gen.yaml` reads them there, lists the packages it uses under `paths`, and
-  runs `buf generate` **in its own tree** (`team-ai`: `scripts/gen_proto.py`; the three apps share `fe-platform/packages/contract`). Generated code is gitignored.
+  runs `buf generate` **in its own tree** (`ai`: `scripts/gen_proto.py`; the three apps share `fe-platform/packages/contract`). Generated code is gitignored.
   `scripts/repo_doctor.py` fails on a second copy.
 
 ## 5. Local run
@@ -170,9 +170,9 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 
 ## 5b. Training & model registry (ADR-0017)
 
-- **Trainers** (batch jobs, no port): `platform-recsys` (ALS; GBDT ranker and Two-Tower when
-  `ENABLE_GBDT` / `ENABLE_TWO_TOWER`) and `platform-finetune`. Locally:
-  `docker compose --profile jobs run --rm platform-recsys` (or `platform-finetune`, CPU).
+- **Trainers** (batch jobs, no port): `recsys` (ALS; GBDT ranker and Two-Tower when
+  `ENABLE_GBDT` / `ENABLE_TWO_TOWER`) and `finetune`. Locally:
+  `docker compose --profile jobs run --rm recsys` (or `finetune`, CPU).
 - **Schedules** (`platform-gitops/platform/`): recsys CronJob nightly `0 3 * * *` (03:00 UTC), after
   the featurestore materialization at 02:15; forecast CronJob `45 2 * * *` (after the analytics export); finetune CronJob weekly `0 4 * * 0` (Sun 04:00 UTC) on
   the GPU pool (one `nvidia.com/gpu`).
@@ -180,7 +180,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
   `recsys-als`, `recsys-gbdt`, `recsys-two-tower`, `finetune-classifier`. Aliases `champion` (should
   be served) and `previous` (prior holder); audit in `gate.*` / `lineage.*` tags. Per-trainer
   registries are gone (ADR-0017 supersedes ADR-0014).
-- **One gate**: `py-modelregistry`, run inside each trainer. Policies per model in
+- **One gate**: `modelregistry`, run inside each trainer. Policies per model in
   `packages/python/modelregistry/src/modelregistry/policies.yaml` (`primary`,
   `min_relative_improvement`, `guards`, `floors`; override path via `MODELREGISTRY_POLICIES`).
 - **Two-phase**: `evaluate` (registers the version, tags `promotable`/`rejected`, moves no alias) →
@@ -199,7 +199,7 @@ a verify-only party that holds no signing material; it fetches identity's JWKS.)
 **a) New field / RPC on an existing domain**
 1. Edit the `.proto` in `contracts`. Keep it **non-breaking**
    (add fields/RPCs; never renumber/remove). `buf lint` + `buf breaking` must pass.
-2. Regenerate (`make proto` at the root for all Go units; `npm run proto` in any one app for all three; `make proto` in `team-ai`).
+2. Regenerate (`make proto` at the root for all Go units; `npm run proto` in any one app for all three; `make proto` in `ai`).
 3. Implement handler/service/repository in that one repo. Add a DB migration if a
    new column/table is needed.
 4. Route it in `gateway` (add a forwarder method) + surface it in the app that owns the

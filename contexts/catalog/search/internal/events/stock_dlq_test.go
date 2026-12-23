@@ -104,7 +104,7 @@ func TestListingEventHandler_ClassifierOutageLogsListingIDAsAttribute(t *testing
 	t.Cleanup(func() { slog.SetDefault(prev) })
 
 	idx := &mockIndex{}
-	cls := &taxonomy.MockClassifier{Err: errors.New("team-ai down")}
+	cls := &taxonomy.MockClassifier{Err: errors.New("ai down")}
 	if err := events.NewListingEventHandler(idx, nil, cls)(context.Background(),
 		rec(makeEnvelope(t, "platform.listing.v1.ListingChanged", tagChanged()))); err != nil {
 		t.Fatal(err)
@@ -121,7 +121,7 @@ func TestListingEventHandler_ClassifierOutageLogsListingIDAsAttribute(t *testing
 			if a.Key == "listing_id" && a.Value.String() == "l-tag" {
 				found = true
 			}
-			if strings.Contains(a.Value.String(), "team-ai down") && strings.Contains(a.Value.String(), "l-tag") {
+			if strings.Contains(a.Value.String(), "ai down") && strings.Contains(a.Value.String(), "l-tag") {
 				t.Errorf("listing id inside an error string: %q", a.Value.String())
 			}
 			return true

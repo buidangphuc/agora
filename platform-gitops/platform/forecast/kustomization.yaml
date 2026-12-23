@@ -3,5 +3,5 @@ kind: Kustomization
 resources:
   - forecast.yaml
 images:
-  - name: localhost:5001/platform-forecast
+  - name: localhost:5001/agora-forecast
     newTag: latest

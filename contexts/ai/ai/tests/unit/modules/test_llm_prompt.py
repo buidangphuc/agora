@@ -33,13 +33,13 @@ def _tracker(client: Any = None) -> LangfuseLLMTracker:
     return LangfuseLLMTracker(instance_id="t", service_name="s", client=client)
 
 
-async def test_langfuse_prompt_named_team_ai_chat_system_is_used():
+async def test_langfuse_prompt_named_ai_chat_system_is_used():
     client = _Client(prompt=_Prompt("  Be brief.  "))
 
     text = await PromptProvider(_tracker(client)).system_prompt()
 
-    assert CHAT_SYSTEM_PROMPT_NAME == "team-ai/chat-system"
-    assert client.requested == ["team-ai/chat-system"]
+    assert CHAT_SYSTEM_PROMPT_NAME == "ai/chat-system"
+    assert client.requested == ["ai/chat-system"]
     assert text == "Be brief."
 
 
@@ -72,7 +72,7 @@ async def test_a_configured_fallback_replaces_the_static_prompt():
     assert await failing.system_prompt() == "custom"
 
 
-def test_static_prompt_is_team_ais_text_verbatim():
+def test_static_prompt_is_ais_text_verbatim():
     assert STATIC_SYSTEM_PROMPT.startswith(
         "You are the shopping assistant of an online marketplace."
     )

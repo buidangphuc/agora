@@ -74,7 +74,7 @@ def flipt_container() -> str:
 
 
 def run_seed_script() -> subprocess.CompletedProcess[str]:
-    """Run team-ai's idempotent flag seeding against the stack's Flipt."""
+    """Run ai's idempotent flag seeding against the stack's Flipt."""
     return subprocess.run(
         [sys.executable, str(SEED_SCRIPT), "--url", get_settings().flipt_url.rstrip("/")],
         capture_output=True,

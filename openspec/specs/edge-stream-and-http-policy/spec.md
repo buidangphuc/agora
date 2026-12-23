@@ -76,9 +76,9 @@ log line per request.
 `AI_CALL_TIMEOUT_SECONDS` (default 30) instead of the read deadline. The `edge.request` log line SHALL carry the number
 of upstream attempts.
 
-#### Scenario: A generation call is not retried when team-ai is down
+#### Scenario: A generation call is not retried when ai is down
 
-- **WHEN** team-ai is stopped and a logged-in seller calls `MagicListing` through the gateway with `X-Request-Id`
+- **WHEN** ai is stopped and a logged-in seller calls `MagicListing` through the gateway with `X-Request-Id`
   "e2e-ai-<random>"
 - **THEN** the call fails with `unavailable`, and the gateway's `edge.request` log line for "e2e-ai-<random>" reports
   one upstream attempt

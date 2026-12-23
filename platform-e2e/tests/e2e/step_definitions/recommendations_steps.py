@@ -1,12 +1,12 @@
 """Recommendations row ("Gợi ý cho bạn") step definitions (surface-recommendations).
 
 Asserts the user-facing row on home (context HOMEPAGE) and PDP (context
-SIMILAR_ITEMS, seeded by the listing), AND that it is sourced from team-ai
+SIMILAR_ITEMS, seeded by the listing), AND that it is sourced from ai
 through the gateway `RecommendationService/Recommend` — not a client-side mock
-and not a direct browser call to team-ai. The gateway probe uses the buyer token
+and not a direct browser call to ai. The gateway probe uses the buyer token
 already active on the service factory (set by `login_via_api`), i.e. the SAME
 session the server components use, so a non-empty response proves the real
-frontend → gateway → team-ai path. Needs the live stack + team-ai
+frontend → gateway → ai path. Needs the live stack + ai
 with the training-job Qdrant/Redis data populated.
 """
 
@@ -60,22 +60,22 @@ def call_recommend_with_session(world: World) -> None:
         world.state.extra["recs_error"] = exc
 
 
-@then("the gateway forwards the request to team-ai over gRPC with the x-principal-* metadata")
+@then("the gateway forwards the request to ai over gRPC with the x-principal-* metadata")
 def gateway_forwards_with_principal(world: World) -> None:
-    # team-ai answers only for a forwarded principal holding listing.read (no
+    # ai answers only for a forwarded principal holding listing.read (no
     # principal → UNAUTHENTICATED, no scope → PERMISSION_DENIED), so a successful
     # response proves the gateway forwarded the caller's x-principal-* metadata.
     err = world.state.extra["recs_error"]
     assert err is None, f"gateway Recommend failed: {err}"
-    assert world.state.extra["recs_response"].get("items"), "team-ai returned no items"
+    assert world.state.extra["recs_response"].get("items"), "ai returned no items"
 
 
-@then("the gateway returns team-ai's product list unchanged with no gateway-side business logic")
+@then("the gateway returns ai's product list unchanged with no gateway-side business logic")
 def gateway_returns_list_unchanged(world: World) -> None:
     res = world.state.extra["recs_response"]
     items = res["items"]
-    # team-ai's own ordering survives the hop: ranks 1..n in order, scores best-first,
-    # and the model_version is the trained generation team-ai stamped.
+    # ai's own ordering survives the hop: ranks 1..n in order, scores best-first,
+    # and the model_version is the trained generation ai stamped.
     assert [it.get("rank") for it in items] == list(range(1, len(items) + 1)), items
     scores = [float(it.get("score", 0.0)) for it in items]
     assert scores == sorted(scores, reverse=True), scores
@@ -91,13 +91,13 @@ def row_populated(world: World) -> None:
     assert row.card_count() > 0, "recommendations row rendered no product cards"
 
 
-@then("the row is sourced from team-ai via the gateway, not a client-side mock")
+@then("the row is sourced from ai via the gateway, not a client-side mock")
 def row_sourced_via_gateway(world: World) -> None:
     _probe_gateway(world, context=CONTEXT_HOMEPAGE)
     items = world.state.extra["recs_items"]
     assert items, (
         "gateway Recommend returned no items — the row cannot be sourced from "
-        "team-ai (is the training-job data populated?)"
+        "ai (is the training-job data populated?)"
     )
     # The RPC returns id-only items (Rule 3); those ids must be the /listing/<id>
     # cards hydrated into the row — proving the row reflects the RPC response and
@@ -113,7 +113,7 @@ def row_sourced_via_gateway(world: World) -> None:
     world.logger.info(f"Recommend returned {len(items)} item(s) via the gateway")
 
 
-@then("the row is seeded with the current listing via the gateway to team-ai")
+@then("the row is seeded with the current listing via the gateway to ai")
 def row_seeded_by_listing(world: World) -> None:
     listing = world.state.listing
     assert listing and listing.listing_id, "no seeded listing in scenario state"
@@ -121,7 +121,7 @@ def row_seeded_by_listing(world: World) -> None:
     items = world.state.extra["recs_items"]
     assert items, (
         "gateway Recommend (SIMILAR_ITEMS, seeded) returned no items — the PDP "
-        "row cannot be sourced from team-ai"
+        "row cannot be sourced from ai"
     )
 
 
@@ -134,13 +134,13 @@ def recommendations_via_rpc(world: World) -> None:
     assert world.state.extra["recs_items"], "gateway Recommend returned no items"
 
 
-@then("the browser markup carries no team-ai address or recommendation service client")
-def no_teamai_in_markup(world: World) -> None:
+@then("the browser markup carries no ai address or recommendation service client")
+def no_ai_in_markup(world: World) -> None:
     content = world.page.content().lower()
-    # Server-only surfacing (Rule 1): the browser must never learn team-ai's
+    # Server-only surfacing (Rule 1): the browser must never learn ai's
     # address nor ship a recommendation gRPC client.
-    for banned in ("team-ai", ":50060", "recommendationservice", "recommend_pb"):
-        assert banned not in content, f"team-ai/recs client leaked into the browser: {banned!r}"
+    for banned in ("ai", ":50060", "recommendationservice", "recommend_pb"):
+        assert banned not in content, f"ai/recs client leaked into the browser: {banned!r}"
 
 
 # ── Graceful degradation ───────────────────────────────────────────────────

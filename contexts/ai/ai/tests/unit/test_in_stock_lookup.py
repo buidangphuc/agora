@@ -353,7 +353,7 @@ async def _search_lookup(servicer: _Search, **kw: Any):
     channel = grpc.aio.insecure_channel(f"127.0.0.1:{port}")
     lookup = GrpcStockLookup(
         channel,
-        principal_id=kw.pop("principal_id", "team-ai"),
+        principal_id=kw.pop("principal_id", "ai"),
         principal_scopes=kw.pop("principal_scopes", ("search:read",)),
     )
     return server, channel, lookup
@@ -361,7 +361,7 @@ async def _search_lookup(servicer: _Search, **kw: Any):
 
 async def test_lookup_carries_service_principal_with_search_read():
     servicer = _Search({"a": 3})
-    server, channel, lookup = await _search_lookup(servicer, principal_id="team-ai-x")
+    server, channel, lookup = await _search_lookup(servicer, principal_id="ai-x")
     try:
         entries = await lookup.lookup(["a", "b"], timeout_s=2.0)
     finally:
@@ -371,7 +371,7 @@ async def test_lookup_carries_service_principal_with_search_read():
     assert [(e.listing_id, e.stock) for e in entries] == [("a", 3), ("b", None)]
     [md] = servicer.metadata
     assert md["x-principal-type"] == "service"
-    assert md["x-principal-id"] == "team-ai-x"
+    assert md["x-principal-id"] == "ai-x"
     scopes = {s.strip() for s in md["x-principal-scopes"].split(",")}
     assert scopes == {"search:read"}
 

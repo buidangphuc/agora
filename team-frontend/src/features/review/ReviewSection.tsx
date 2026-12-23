@@ -17,7 +17,7 @@ import { ReviewRatingFilter } from "./ReviewRatingFilter";
 
 const STARS = [5, 4, 3, 2, 1];
 
-/** Footprint of the AI summary card while team-ai answers. */
+/** Footprint of the AI summary card while ai answers. */
 export function AiSummarySkeleton() {
   return (
     <Card padded>

@@ -710,7 +710,7 @@ features:
     priority: P1
     summary: "A listing's category and price reach the listing export"
     entry_route: "/"
-    services: [analytics, platform-featurestore]
+    services: [analytics, featurestore]
     preconditions:
       login: seller
     acceptance:
@@ -727,7 +727,7 @@ features:
     priority: P1
     summary: "An edited listing's attributes replace the old ones"
     entry_route: "/"
-    services: [analytics, platform-featurestore]
+    services: [analytics, featurestore]
     preconditions:
       login: seller
     acceptance:

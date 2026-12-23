@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "platform-langfuse"
+name = "langfuse-setup"
 version = "0.1.0"
 description = "Langfuse bootstrap (evaluators, rules, dataset) and dataset experiment runner for the agora chatbot."
 requires-python = ">=3.12"

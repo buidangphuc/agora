@@ -1,4 +1,4 @@
-"""The GBDT ranker's feature list is the registry's, in order, and team-ai's (recsys-gbdt-trainer)."""
+"""The GBDT ranker's feature list is the registry's, in order, and ai's (recsys-gbdt-trainer)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from recsys.ranker import contract, gbdt
 
 REPO = pathlib.Path(__file__).resolve().parents[4]
 REGISTRY = REPO / "contexts/ai/featurestore" / "registry" / "features.yaml"
-TEAM_AI = REPO / "contexts/ai/ai" / "app" / "modules" / "business" / "recommend" / "features.py"
+AI = REPO / "contexts/ai/ai" / "app" / "modules" / "business" / "recommend" / "features.py"
 
 
 def test_the_list_is_the_item_popularity_features_in_registry_order_then_price():
@@ -31,7 +31,7 @@ def test_the_list_is_the_item_popularity_features_in_registry_order_then_price()
     assert names[7] == "item_attributes.price" and contract.CTR_FEATURE in names
 
 
-@pytest.mark.skipif(not REGISTRY.exists(), reason="platform-featurestore is not checked out")
+@pytest.mark.skipif(not REGISTRY.exists(), reason="featurestore is not checked out")
 def test_the_list_matches_the_featurestore_registry():
     views = {(v["name"], v["version"]): v for v in yaml.safe_load(REGISTRY.read_text())["views"]}
     for view, version in contract.FEATURE_VIEWS.items():
@@ -44,15 +44,15 @@ def test_the_list_matches_the_featurestore_registry():
     assert views[("item_attributes", 1)]["features"]["price"] == "int"
 
 
-@pytest.mark.skipif(not TEAM_AI.exists(), reason="team-ai is not checked out")
-def test_the_list_matches_team_ais():
-    tree = ast.parse(TEAM_AI.read_text())
+@pytest.mark.skipif(not AI.exists(), reason="ai is not checked out")
+def test_the_list_matches_ais():
+    tree = ast.parse(AI.read_text())
     values = [
         ast.literal_eval(node.value)
         for node in ast.walk(tree)
         if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "RANKING_FEATURES"
     ]
-    assert values, "team-ai recommend/features.py has no RANKING_FEATURES"
+    assert values, "ai recommend/features.py has no RANKING_FEATURES"
     assert tuple(values[0]) == contract.RANKING_FEATURES
 
 

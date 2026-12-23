@@ -1,4 +1,4 @@
-"""Governed training dataset resolution (written by platform-featurestore).
+"""Governed training dataset resolution (written by featurestore).
 
 Files live at ``<DATASET_DIR>/as_of=<YYYYMMDDTHHMMSSZ>.parquet`` with an
 ``as_of=<stamp>.manifest.json`` beside each. ``DATASET_PATH`` (an explicit file)

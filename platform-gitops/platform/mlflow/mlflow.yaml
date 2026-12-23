@@ -93,11 +93,11 @@ spec:
     - from:
         - podSelector:
             matchLabels:
-              app: platform-recsys
+              app: recsys
         # The finetune slice does not exist yet: its trainer pods must carry this label.
         - podSelector:
             matchLabels:
-              app: platform-finetune
+              app: finetune
         - podSelector:
             matchLabels:
               app: prometheus

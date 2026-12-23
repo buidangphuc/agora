@@ -82,7 +82,7 @@ var cockpitRoster = []serviceRow{
 	{name: "payment", port: 50056, rpcServices: []string{"platform.payment.v1.PaymentService"}},
 	{name: "chat", port: 50057, rpcServices: []string{"platform.chat.v1.ChatService"}},
 	{name: "notification", port: 50058, rpcServices: []string{"platform.notification.v1.NotificationService"}},
-	{name: "team-ai", port: 8000, rpcServices: []string{"platform.ai.v1.AIService"}},
+	{name: "ai", port: 8000, rpcServices: []string{"platform.ai.v1.AIService"}},
 }
 
 // CockpitConfig carries the cockpit's fixed upstream endpoints. Each empty

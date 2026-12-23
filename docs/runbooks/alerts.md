@@ -6,7 +6,7 @@ Pipeline: Prometheus rules (`platform-gitops/platform/monitoring/alerts.yaml`) -
 |---|---|---|---|
 | `HighErrorRate` | edge gRPC non-OK ratio > 5% for 2m and > 0.05 req/s | `marketplace_rpc_client_call_duration_seconds_count` | critical |
 | `HighLatencyP95` | edge p95 > 500 ms for 5m | `marketplace_rpc_client_call_duration_seconds_bucket` | warning |
-| `ServiceDown` | `up{job=~"team-ai\|otel-collector"} == 0` for 1m | scrape `up` | critical |
+| `ServiceDown` | `up{job=~"ai\|otel-collector"} == 0` for 1m | scrape `up` | critical |
 | `Ga4ReconcileDivergence` | GA4 vs first-party event count diverges > 35% for 5m (`ga4_reconcile_diff_ratio > 0.35`, `analytics`) | `ga4_reconcile_diff_ratio` | warning |
 
 The gateway RED series only exist while the gateway exports OTLP to `otel-collector` (`OTEL_ENABLED=true`: set in the staging-on-kind overlay, not in the plain local gateway).
@@ -22,7 +22,7 @@ curl -s -XPOST localhost:9093/api/v2/alerts -H 'Content-Type: application/json' 
 sleep 15; kubectl -n marketplace logs deploy/webhook-logger --tail=5     # expect a firing ServiceDown line
 kill %1
 ```
-Real firing (human-approved): `kubectl -n marketplace scale deploy/team-ai --replicas=0` is reverted by ArgoCD/KEDA, so prefer the synthetic alert above, or stop the pod's `/metrics` by scaling otel-collector to 0 for 90s and let `ServiceDown{job="otel-collector"}` fire (ArgoCD selfHeal will restore it afterwards).
+Real firing (human-approved): `kubectl -n marketplace scale deploy/ai --replicas=0` is reverted by ArgoCD/KEDA, so prefer the synthetic alert above, or stop the pod's `/metrics` by scaling otel-collector to 0 for 90s and let `ServiceDown{job="otel-collector"}` fire (ArgoCD selfHeal will restore it afterwards).
 
 Check rules/state: `kubectl -n marketplace port-forward svc/prometheus 9090:9090` then `http://localhost:9090/alerts`.
 

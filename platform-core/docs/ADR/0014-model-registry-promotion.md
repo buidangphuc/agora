@@ -4,7 +4,7 @@
 
 ## Context
 
-Recommendation and machine learning models in `platform-recsys` are retrained on scheduled batches. Previously, each training run immediately overwrote active serving keys or swapped versions without an automated validation gate.
+Recommendation and machine learning models in `recsys` are retrained on scheduled batches. Previously, each training run immediately overwrote active serving keys or swapped versions without an automated validation gate.
 
 Deploying unvalidated model artifacts introduces catastrophic risks:
 1. **Model Degradation / Performance Regressions**: A noisy training run or corrupted warehouse batch could deploy an inferior model that degrades ranking metrics (NDCG@K, Recall@K).
@@ -13,7 +13,7 @@ Deploying unvalidated model artifacts introduces catastrophic risks:
 
 ## Decision
 
-Establish an automated **Model Registry and Promotion Gate** in `platform-recsys`:
+Establish an automated **Model Registry and Promotion Gate** in `recsys`:
 
 1. **Model Registry Metadata**: Every trained model produces a structured metadata manifest recording:
    - `model_name` & `model_version` (e.g., `als_20260920_090000`).
@@ -38,10 +38,10 @@ Establish an automated **Model Registry and Promotion Gate** in `platform-recsys
 
 - **Manual Approval Gate**: Incompatible with daily scheduled retraining and autonomous ML operations.
 - **Blind Swap Without Metrics Gate**: High risk of silent degradation during data drift or transient pipeline errors.
-- **Heavyweight External Model Registry (e.g., MLflow server / S3)**: Over-engineered for current architecture; a lightweight, Redis/metadata-backed registry in `platform-recsys` provides complete reproducibility with zero extra infra overhead.
+- **Heavyweight External Model Registry (e.g., MLflow server / S3)**: Over-engineered for current architecture; a lightweight, Redis/metadata-backed registry in `recsys` provides complete reproducibility with zero extra infra overhead.
 
 ## Consequences
 
 - Retraining jobs will safely discard regressions without impacting live traffic.
-- Serving services (`team-ai`) resolve model generation dynamically from the champion registry pointer.
+- Serving services (`ai`) resolve model generation dynamically from the champion registry pointer.
 - Model lineage is fully auditable.

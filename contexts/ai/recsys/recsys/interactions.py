@@ -1,6 +1,6 @@
 """Governed dataset → ALS-ready (user, item, weight) triples.
 
-The dataset (platform-featurestore ``als_interactions``) already carries stitched
+The dataset (featurestore ``als_interactions``) already carries stitched
 user keys and the final per-pair ``weight``; this module uses the weight AS GIVEN
 (no event map, no decay) and only prunes sparse users/items.
 

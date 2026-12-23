@@ -17,7 +17,7 @@ than the recsys CronJob, SHALL forbid concurrent runs, and SHALL be synced by an
 
 - **WHEN** the featurestore CronJob manifest is rendered
 - **THEN** its init containers run `materialize` then `parity`, and its main container runs `dataset`, all from the
-  `platform-featurestore` image, with `concurrencyPolicy` `Forbid`
+  `featurestore` image, with `concurrencyPolicy` `Forbid`
 - **VERIFIED BY**: `platform-gitops/tests/test_featurestore_manifests.py` `test_materialize_then_parity_then_dataset_without_overlap`
 
 #### Scenario: The featurestore is scheduled before recsys

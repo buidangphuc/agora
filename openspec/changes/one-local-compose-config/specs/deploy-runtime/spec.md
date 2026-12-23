@@ -53,5 +53,5 @@ A Go service in `docker-compose.services.yaml` SHALL NOT set a key to its code d
 #### Scenario: A preview does not depend on the fakes
 
 - **WHEN** `agora_env.py preview up` writes the chart values
-- **THEN** team-ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed
+- **THEN** ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed
 - **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_a_preview_gets_no_setting_that_needs_a_service_it_does_not_deploy`

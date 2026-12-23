@@ -38,7 +38,7 @@ def _resolve_weights(sv):
         return None
     raise NotImplementedError(
         "model_source: registry (S3 pull) was removed with the local registry; the shared MLflow "
-        "registry (py-modelregistry) is the model store and serving is NOT PORTED"
+        "registry (modelregistry) is the model store and serving is NOT PORTED"
     )
 
 

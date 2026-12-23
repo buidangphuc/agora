@@ -13,13 +13,13 @@ scrape_configs:
     static_configs:
       - targets: ["otel-collector:8889"]
 
-  # team-ai already serves a Prometheus-text /metrics (teamai_grpc_requests_total,
-  # used by KEDA); scrape it directly. team-ai-svc is its network alias on the
-  # shared platform-core_default network (matches UPSTREAM_AI_ADDR=team-ai-svc).
-  - job_name: "team-ai"
+  # ai already serves a Prometheus-text /metrics (ai_grpc_requests_total,
+  # used by KEDA); scrape it directly. ai is its network alias on the
+  # shared platform-core_default network (matches UPSTREAM_AI_ADDR=ai).
+  - job_name: "ai"
     metrics_path: /metrics
     static_configs:
-      - targets: ["team-ai-svc:8000"]
+      - targets: ["ai:8000"]
 
   - job_name: "eval"
     metrics_path: /metrics

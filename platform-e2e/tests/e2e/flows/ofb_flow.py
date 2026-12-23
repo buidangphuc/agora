@@ -1,4 +1,4 @@
-"""Drives the real platform-featurestore job image for order-facts-buyer.
+"""Drives the real featurestore job image for order-facts-buyer.
 
 Same image and stack as fsm_job_flow (it reuses its image/volume/Online helpers), but every run
 writes to Redis DB 3 so these scenarios never overwrite the `fs:*:current|meta` pointers that the

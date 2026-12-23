@@ -295,12 +295,12 @@ error toast plus an inline `Alert`. A logged-out visitor SHALL see a login promp
 ### Requirement: AI review summary streams and hides gracefully
 
 `AiReviewSummary` SHALL be rendered inside the "Đánh giá" section in a `Suspense` boundary with a `Skeleton` of the
-card's height, and SHALL NOT delay the first byte of the page. When team-ai is unavailable, returns no summary,
+card's height, and SHALL NOT delay the first byte of the page. When ai is unavailable, returns no summary,
 or the listing has no reviews, the block SHALL render nothing (no error, no empty card, no layout gap).
 
 #### Scenario: The summary does not block the page
 
-- **WHEN** team-ai responds slowly (>2s) to SummarizeReviews
+- **WHEN** ai responds slowly (>2s) to SummarizeReviews
 - **THEN** the page's header, price and actions are visible before the summary, and a `Skeleton` holds the
   summary's space until it resolves
 
@@ -308,7 +308,7 @@ or the listing has no reviews, the block SHALL render nothing (no error, no empt
 
 - **WHEN** SummarizeReviews fails with UNAVAILABLE
 - **THEN** the reviews section renders normally with no AI block, no error text and no leftover skeleton
-- **VERIFIED BY**: `team-frontend/src/features/review/AiReviewSummary.test.tsx` `renders nothing when the summary call rejects (team-ai UNAVAILABLE)`
+- **VERIFIED BY**: `team-frontend/src/features/review/AiReviewSummary.test.tsx` `renders nothing when the summary call rejects (ai UNAVAILABLE)`
 
 ### Requirement: The similar-items row streams, hides gracefully and keeps attribution
 

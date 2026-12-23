@@ -1,6 +1,6 @@
 """Offline recsys pipeline: evaluation, model registry and promotion gate.
 
-Black-box: every scenario runs the real platform-recsys job image (`python -m recsys`)
+Black-box: every scenario runs the real recsys job image (`python -m recsys`)
 against the stack's Redis and Qdrant, in a per-worker namespace (recsys_job_flow), and
 asserts on what the job reports, what it leaves in the stores and what it registers in MLflow.
 Nothing is mocked and nothing runs in-process.

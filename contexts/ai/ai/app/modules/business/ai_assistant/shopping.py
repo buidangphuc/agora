@@ -73,7 +73,7 @@ class MockAssistantReplier:
         return AssistantReply(_build_assistant_reply(text, cards), MOCK_BACKEND)
 
 
-ASSISTANT_SYSTEM_PROMPT_NAME: Final = "team-ai/assistant-system"
+ASSISTANT_SYSTEM_PROMPT_NAME: Final = "ai/assistant-system"
 ASSISTANT_SYSTEM_PROMPT: Final = (
     "Bạn là trợ lý mua sắm. Chỉ giới thiệu các sản phẩm trong danh sách, "
     "giữ nguyên tên và giá, in đậm tên sản phẩm bằng **tên**. "

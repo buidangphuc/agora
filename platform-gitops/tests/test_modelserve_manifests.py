@@ -9,7 +9,7 @@ class ModelserveManifests(unittest.TestCase):
         found = [
             p
             for p in of_kind(docs, "NetworkPolicy")
-            if p["spec"]["podSelector"].get("matchLabels") == {"app": "modelserve-router"}
+            if p["spec"]["podSelector"].get("matchLabels") == {"app": "modelserve"}
         ]
         self.assertEqual(len(found), 1)
         spec = found[0]["spec"]
@@ -19,7 +19,7 @@ class ModelserveManifests(unittest.TestCase):
             self.assertEqual(list(peer), ["podSelector"])
         self.assertEqual(
             {p["podSelector"]["matchLabels"]["app"] for p in peers},
-            {"team-ai", "search", "search-indexer", "prometheus"},
+            {"ai", "search", "search-indexer", "prometheus"},
         )
         for rule in spec["ingress"]:
             self.assertEqual([(p["protocol"], p["port"]) for p in rule["ports"]], [("TCP", 8100)])

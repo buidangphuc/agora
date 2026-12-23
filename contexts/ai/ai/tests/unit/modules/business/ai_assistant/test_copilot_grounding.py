@@ -362,7 +362,7 @@ class _Channel:
 def _reader(channel: _Channel) -> GrpcListingReader:
     return GrpcListingReader(
         channel,  # type: ignore[arg-type]
-        principal_id="team-ai",
+        principal_id="ai",
         principal_scopes=["listing.read"],
     )
 

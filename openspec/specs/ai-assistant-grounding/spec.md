@@ -143,7 +143,7 @@ The system SHALL NOT write the raw `user_id` to any log line, and SHALL NOT send
 
 #### Scenario: No raw buyer id in logs
 - **WHEN** a buyer with a known user id asks the assistant a question
-- **THEN** no team-ai log line produced by the call contains that user id
+- **THEN** no ai log line produced by the call contains that user id
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_assistant_grounding.py` `test_user_id_never_logged`
 
 #### Scenario: Prompt carries redacted text and catalog facts only
@@ -162,14 +162,14 @@ The system SHALL NOT write the raw `user_id` to any log line, and SHALL NOT send
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_caller_without_the_shopper_scope_is_denied_before_grounding`
 
 ### Requirement: Demo catalog and assistant RAG path are removed
-The system SHALL NOT serve any built-in demo catalog card, and the assistant SHALL NOT read team-ai's Qdrant RAG store, whatever the value of `RAG_ENABLED`.
+The system SHALL NOT serve any built-in demo catalog card, and the assistant SHALL NOT read ai's Qdrant RAG store, whatever the value of `RAG_ENABLED`.
 
 #### Scenario: No demo cards with RAG disabled
-- **WHEN** team-ai runs with `RAG_ENABLED=false` and a buyer asks for a t-shirt
+- **WHEN** ai runs with `RAG_ENABLED=false` and a buyer asks for a t-shirt
 - **THEN** the response contains only cards whose listing ids exist in `listing`
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_no_demo_cards_when_nothing_is_grounded`
 
 #### Scenario: Invalid backend value is rejected at boot
-- **WHEN** team-ai starts with `ASSISTANT_BACKEND=llm_router` and the optional `ai` extra is not installed
+- **WHEN** ai starts with `ASSISTANT_BACKEND=llm_router` and the optional `ai` extra is not installed
 - **THEN** startup fails with an error naming `ASSISTANT_BACKEND`
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/bootstrap/test_assistant_addon.py` `test_llm_backend_without_the_ai_extra_fails_at_boot`; `contexts/ai/ai/tests/unit/core/test_assistant_settings.py` `test_invalid_backend_value_is_rejected_at_boot`

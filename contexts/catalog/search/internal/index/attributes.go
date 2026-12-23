@@ -10,7 +10,7 @@ import (
 // Dynamic attribute facets (add-tag-classifier-filter-enrichment).
 //
 // The read-model carries two shapes of classified tags, both written by the
-// indexer from team-ai's tag classifier:
+// indexer from ai's tag classifier:
 //
 //   - facet_tags: a flat keyword array of "group:slug" entries for the listing's
 //     canonical SPU tags (e.g. "connectivity:bluetooth-5-3"). One keyword field

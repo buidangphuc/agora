@@ -121,7 +121,7 @@ spec:
                        identity.events.promotion.dlq referral.events.promotion.dlq \
                        identity.events.search.dlq \
                        identity.events.analytics-relay.dlq identity.events.eval.dlq \
-                       identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq \
+                       identity.events.analytics.dlq identity.events.recsys.dlq identity.events.ai.dlq \
                        identity.events.listing.dlq identity.events.verification.dlq \
                        identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq \
                        identity.events.engagement.dlq identity.events.chat.dlq identity.events.notification.dlq \

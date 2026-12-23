@@ -1,6 +1,6 @@
 """Steps for tracking/ai_interaction_events.feature (frontend-ai-interaction-events).
 
-Black box: the AI surfaces are driven through the real pages (team-ai in mock mode); the outcome is
+Black box: the AI surfaces are driven through the real pages (ai in mock mode); the outcome is
 the set of `ai_interaction` beacons the browser sends to /api/track (support/ai_events_support.py).
 """
 

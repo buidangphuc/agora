@@ -8,7 +8,7 @@ from langfuse_setup import experiment as legacy
 from langfuse_setup.assistant_experiment import run_assistant_experiment
 from langfuse_setup.cli import main
 from langfuse_setup.errors import StepError
-from langfuse_setup.team_ai import team_ai_caller
+from langfuse_setup.ai import ai_caller
 from tests.conftest import SECRET, FakeLangfuse
 from tests.test_experiment import FakeDataset, FakeGateway, FakeSdk
 
@@ -141,35 +141,35 @@ def no_buyer(monkeypatch):
     monkeypatch.setattr(legacy, "register_buyer", boom)
 
 
-def test_unreachable_team_ai_stops_without_buyer_fallback(settings, no_buyer):
+def test_unreachable_ai_stops_without_buyer_fallback(settings, no_buyer):
     fake = FakeLangfuse()
     put_items(fake, 3)
     assistant = FakeAssistant(error=FakeRpcError("UNAVAILABLE"))
     with pytest.raises(StepError) as raised:
         run(fake, settings, assistant, FakeTraces())
-    assert raised.value.step == "team-ai"
+    assert raised.value.step == "ai"
     assert len(assistant.calls) == 1
     assert not any("/Register" in p for _, p in fake.write_calls)
 
 
-def test_unreachable_team_ai_deadline_exceeded_stops(settings, no_buyer):
+def test_unreachable_ai_deadline_exceeded_stops(settings, no_buyer):
     fake = FakeLangfuse()
     put_items(fake, 3)
     with pytest.raises(StepError) as raised:
         run(fake, settings, FakeAssistant(error=FakeRpcError("DEADLINE_EXCEEDED")), FakeTraces())
-    assert raised.value.step == "team-ai"
+    assert raised.value.step == "ai"
 
 
-def test_unreachable_team_ai_unset_address_exit_1_at_team_ai(monkeypatch, capsys):
+def test_unreachable_ai_unset_address_exit_1_at_ai(monkeypatch, capsys):
     monkeypatch.setenv("LANGFUSE_BASE_URL", "http://127.0.0.1:9")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-lf-public")
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", SECRET)
     monkeypatch.delenv("GATEWAY_URL", raising=False)
-    monkeypatch.delenv("TEAM_AI_GRPC_ADDR", raising=False)
+    monkeypatch.delenv("UPSTREAM_AI_ADDR", raising=False)
     code = main(["experiment", "--dataset", DATASET, "--run-name", "run-1"])
     err = capsys.readouterr().err
     assert code == 1
-    assert "'team-ai'" in err
+    assert "'ai'" in err
     assert SECRET not in err
 
 
@@ -180,7 +180,7 @@ def test_denied_principal_reports_status_only(settings, no_buyer, status):
     assistant = FakeAssistant(error=FakeRpcError(status))
     with pytest.raises(StepError) as raised:
         run(fake, settings, assistant, FakeTraces())
-    assert raised.value.step == "team-ai-auth"
+    assert raised.value.step == "ai-auth"
     assert status in raised.value.detail
     assert len(assistant.calls) == 1
 
@@ -231,12 +231,12 @@ def test_missing_langfuse_keys_exit_1_without_printing_keys(monkeypatch, capsys)
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", SECRET)
     monkeypatch.delenv("GATEWAY_URL", raising=False)
-    monkeypatch.setenv("TEAM_AI_GRPC_ADDR", "127.0.0.1:1")
+    monkeypatch.setenv("UPSTREAM_AI_ADDR", "127.0.0.1:1")
     code = main(["experiment", "--dataset", DATASET, "--run-name", "run-1"])
     err = capsys.readouterr().err
     assert code == 1
     assert "'langfuse-config'" in err
-    assert "'team-ai'" not in err
+    assert "'ai'" not in err
     assert SECRET not in err
 
 
@@ -245,7 +245,7 @@ def test_missing_langfuse_secret_key_exit_1_at_langfuse_config(monkeypatch, caps
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-lf-public")
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
     monkeypatch.delenv("GATEWAY_URL", raising=False)
-    monkeypatch.setenv("TEAM_AI_GRPC_ADDR", "127.0.0.1:1")
+    monkeypatch.setenv("UPSTREAM_AI_ADDR", "127.0.0.1:1")
     code = main(["experiment", "--dataset", DATASET, "--run-name", "run-1"])
     err = capsys.readouterr().err
     assert code == 1
@@ -376,14 +376,14 @@ def test_judge_timeout_reports_unjudged(settings):
     assert clock.now <= 600 + 30
 
 
-def test_the_runner_image_installs_grpc_for_the_team_ai_caller():
-    """team_ai_caller imports grpc, so the locked runtime dependencies must include it."""
+def test_the_runner_image_installs_grpc_for_the_ai_caller():
+    """ai_caller imports grpc, so the locked runtime dependencies must include it."""
     import tomllib
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
     lock = tomllib.loads((root / "uv.lock").read_text())
-    project = next(p for p in lock["package"] if p["name"] == "platform-langfuse")
+    project = next(p for p in lock["package"] if p["name"] == "langfuse-setup")
     names = [d["name"] for d in project["dependencies"]]
     assert "grpcio" in names, names
     dockerfile = (root / "Dockerfile").read_text()
@@ -391,7 +391,7 @@ def test_the_runner_image_installs_grpc_for_the_team_ai_caller():
     assert "uv sync --frozen" in dockerfile
 
 
-def test_runner_calls_team_ai_as_the_synthetic_service_principal():
+def test_runner_calls_ai_as_the_synthetic_service_principal():
     import grpc
 
     seen = []
@@ -408,7 +408,7 @@ def test_runner_calls_team_ai_as_the_synthetic_service_principal():
     port = server.add_insecure_port("127.0.0.1:0")
     server.start()
     try:
-        response = team_ai_caller(f"127.0.0.1:{port}")("cau hoi", "")
+        response = ai_caller(f"127.0.0.1:{port}")("cau hoi", "")
     finally:
         server.stop(None)
     assert response.request_id == "req"

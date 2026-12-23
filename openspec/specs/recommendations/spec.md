@@ -6,32 +6,32 @@ Recommendations specification covering serving, offline evaluation, and model pr
 
 ## Requirements
 
-### Requirement: Gateway forwards Recommend to team-ai without business logic
+### Requirement: Gateway forwards Recommend to ai without business logic
 
 The system SHALL expose `platform.recommendation.v1.RecommendationService/Recommend` at the
-gateway as a read-only forwarder to team-ai's gRPC service, verifying auth once and forwarding
+gateway as a read-only forwarder to ai's gRPC service, verifying auth once and forwarding
 `x-principal-{id,type,scopes}` downstream, holding no retrieval, ranking, or filtering logic
 itself (architecture Rules 1–2). The frontend SHALL reach recommendations only through this
-gateway path, never by calling team-ai directly.
+gateway path, never by calling ai directly.
 
-#### Scenario: Recommend routes through the gateway to team-ai
+#### Scenario: Recommend routes through the gateway to ai
 
 - **WHEN** the frontend calls `Recommend` through the gateway with the caller's session
-- **THEN** the gateway forwards the request to team-ai over gRPC with the forwarded
-  `x-principal-*` metadata and returns team-ai's product list unchanged (no gateway-side business
+- **THEN** the gateway forwards the request to ai over gRPC with the forwarded
+  `x-principal-*` metadata and returns ai's product list unchanged (no gateway-side business
   logic)
 
 ### Requirement: A "Gợi ý cho bạn" recommendations row is shown to buyers
 
 The system SHALL render a **"Gợi ý cho bạn"** recommendations row, on the home page and/or the
-product-detail page, populated from `team-ai` (`RecommendationService/Recommend`) via the gateway
+product-detail page, populated from `ai` (`RecommendationService/Recommend`) via the gateway
 using the caller's session, displaying up to ten product cards. On the product-detail page the
-row SHALL be seeded with the current listing id; the browser SHALL never call team-ai directly.
+row SHALL be seeded with the current listing id; the browser SHALL never call ai directly.
 
-#### Scenario: Logged-in buyer sees a recommendations row sourced from team-ai
+#### Scenario: Logged-in buyer sees a recommendations row sourced from ai
 
 - **WHEN** a logged-in buyer opens the page carrying the recommendations row
-- **THEN** the "Gợi ý cho bạn" row is populated with product cards sourced from team-ai via the
+- **THEN** the "Gợi ý cho bạn" row is populated with product cards sourced from ai via the
   gateway (not a client-side mock or hardcoded list)
 
 #### Scenario: Recommendations are unavailable without breaking the page
@@ -40,10 +40,10 @@ row SHALL be seeded with the current listing id; the browser SHALL never call te
 - **THEN** the page still renders and the "Gợi ý cho bạn" row is hidden or empty rather than
   erroring the whole page
 
-### Requirement: team-ai serves the Recommend RPC over gRPC
+### Requirement: ai serves the Recommend RPC over gRPC
 
 The system SHALL implement `platform.recommendation.v1.RecommendationService/Recommend` in
-`team-ai` as a new recommend module exposed on team-ai's gRPC listen port, returning up to ten
+`ai` as a new recommend module exposed on ai's gRPC listen port, returning up to ten
 recommended products for the request's `user_id` / `seed_listing_id`. The servicer SHALL be a
 thin transport (parse, scope-check, map) over the module, holding no retrieval or ranking logic
 itself.
@@ -51,18 +51,18 @@ itself.
 #### Scenario: Recommend returns a Top-10 product list
 
 - **WHEN** a caller invokes `RecommendationService/Recommend` with a `user_id`
-- **THEN** team-ai returns a `RecommendResponse` carrying at most ten recommended product cards
+- **THEN** ai returns a `RecommendResponse` carrying at most ten recommended product cards
   produced by the recommend module (not an empty or mocked response)
 
 ### Requirement: Recommendations are always on
 
-team-ai SHALL register the recommend module on its gRPC server in every environment; there is no flag that turns
+ai SHALL register the recommend module on its gRPC server in every environment; there is no flag that turns
 recommendations off. `Recommend` SHALL abort with gRPC status `UNAVAILABLE` only when the vector collection does not match
 the producer's contract.
 
 #### Scenario: Recommend is served without any enabling setting
 
-- **WHEN** team-ai starts with default settings except for the backend endpoints
+- **WHEN** ai starts with default settings except for the backend endpoints
 - **THEN** `Recommend` answers instead of `UNAVAILABLE`/`UNIMPLEMENTED`
 
 ### Requirement: Two-stage retrieval then ranking with business-rule filtering
@@ -182,7 +182,7 @@ content and the serving layer hydrates cards from the owning services (Rule 3).
 
 ### Requirement: An offline batch job trains ALS from the behavioral warehouse
 
-The platform SHALL provide a `platform-recsys` PySpark batch job that reads the behavioral
+The platform SHALL provide a `recsys` PySpark batch job that reads the behavioral
 warehouse (`tracking_events` — DuckDB/Parquet local, BigQuery prod), maps rows over a rolling
 interaction window to implicit-feedback `(user, item, weight)` triples (user = `principal_id` when
 present else `anonymous_id`; item = `listing_id`; weight derived from `event_type`), and fits a
@@ -200,7 +200,7 @@ request path.
 ### Requirement: The job publishes item and user vectors to Qdrant
 
 The job SHALL load the ALS **item factors** and **user factors** into Qdrant (`:6333`, the instance
-`team-ai` already targets) as two collections — item vectors (for item-item similarity) and user
+`ai` already targets) as two collections — item vectors (for item-item similarity) and user
 vectors (for personalized "for-you") — each point payload carrying the source id and the
 `model_version` of the run, so the online serving layer can nearest-neighbor query them.
 
@@ -427,7 +427,7 @@ a tracking event or cannot be decoded SHALL be skipped and counted, not stop the
 
 Nearline keys (`recs:nearline:*`) SHALL NOT be scoped to a model generation and SHALL NOT be written, moved or deleted
 by publishing a generation, by retention or by rollback; they expire by their own TTL (24 hours). Their layout is the
-contract team-ai reads (see `design.md`).
+contract ai reads (see `design.md`).
 
 #### Scenario: A generation switch leaves nearline keys alone
 
@@ -446,7 +446,7 @@ rates inflated by favourable display positions.
 - **WHEN** two candidates have accumulated identical raw click-through rates, but one item's
   impressions occurred at consistently worse positions
 - **THEN** the item shown at worse positions receives the higher `historical_ctr` feature value
-- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`). The accumulation of positions happens in the platform-recsys consumer, outside team-ai.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`). The accumulation of positions happens in the recsys consumer, outside ai.
 
 #### Scenario: Debiased value changes the ranking score
 
@@ -676,11 +676,11 @@ The system SHALL provide a GBDT re-ranking model in `contexts/ai/recsys/recsys/r
 - **WHEN** candidates are ranked by the GBDT model versus raw similarity cosine score on the evaluation holdout dataset
 - **THEN** the GBDT ranker achieves a higher `ndcg@10` than the baseline cosine sorting
 
-- **VERIFIED BY**: contexts/ai/recsys/tests/test_ranker.py › test_gbdt_ranker_outperforms_raw_cosine_ndcg. Not verifiable end to end: the NDCG comparison is offline arithmetic over a labelled holdout; no deployed surface takes a holdout and returns both rankings, and the serving path (team-ai) exposes only the re-ranked list, never the raw-cosine baseline.
+- **VERIFIED BY**: contexts/ai/recsys/tests/test_ranker.py › test_gbdt_ranker_outperforms_raw_cosine_ndcg. Not verifiable end to end: the NDCG comparison is offline arithmetic over a labelled holdout; no deployed surface takes a holdout and returns both rankings, and the serving path (ai) exposes only the re-ranked list, never the raw-cosine baseline.
 
 ### Requirement: Placement-specific recommendation execution
 
-The recommendation service in `team-ai` SHALL route requests by `placement_id` (`home_feed`, `similar_items`, `cart_cross_sell`) and execute the 4-tier fallback ladder when candidates are sparse or cold-start conditions occur.
+The recommendation service in `ai` SHALL route requests by `placement_id` (`home_feed`, `similar_items`, `cart_cross_sell`) and execute the 4-tier fallback ladder when candidates are sparse or cold-start conditions occur.
 
 #### Scenario: Home feed surfaces personalized recommendations with popularity fallback
 
@@ -714,9 +714,9 @@ failure SHALL NOT stop event consumption.
 - **THEN** no export runs
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/config/config_test.go` `TestDefaultsOfNewKeys_ALocalENVFillsTheDefaults`
 
-### Requirement: team-ai reads the trained item vectors by listing id
+### Requirement: ai reads the trained item vectors by listing id
 
-team-ai's Qdrant backend SHALL look up a seed listing by the producer's point id
+ai's Qdrant backend SHALL look up a seed listing by the producer's point id
 (uuid5 of the listing id in the shared namespace), and SHALL return the payload
 `listing_id` of each hit as the candidate id, never the Qdrant point id.
 
@@ -730,17 +730,17 @@ team-ai's Qdrant backend SHALL look up a seed listing by the producer's point id
 ### Requirement: The local stack serves trained recommendations
 
 The local compose stack SHALL provide a runnable training job that reads the exported
-tracking events and fills Qdrant and Redis, and team-ai SHALL serve recommendations
+tracking events and fills Qdrant and Redis, and ai SHALL serve recommendations
 from them. The compose job SHALL reach the stack's MLflow service for its registry gate and fails closed when it cannot.
 
-_Migration note (recsys-auto-train): the compose `platform-recsys` job now needs `mlflow` (profile of the infra stack) in addition to qdrant and redis; `trained_recs_local.feature` is re-pointed._
+_Migration note (recsys-auto-train): the compose `recsys` job now needs `mlflow` (profile of the infra stack) in addition to qdrant and redis; `trained_recs_local.feature` is re-pointed._
 
 #### Scenario: Home page shows trained recommendations
 
 - **WHEN** the training job has run against the stack's tracking events and a buyer opens
   the home page
 - **THEN** the "Gợi ý cho bạn" row shows product cards for real listings, sourced from
-  team-ai
+  ai
 
 ### Requirement: The two-tower stage reads item attributes and user preferences
 
@@ -928,7 +928,7 @@ The ranker MAY use `session_source`, `session_medium` and `session_campaign` as 
 request-time campaign boost and `RecommendRequest` SHALL NOT change. The training run SHALL evaluate the model with and without
 them on the same time-based split and SHALL enable them only when the with-context `ndcg@k` and `recall@k` are both not lower than
 the baseline. The decision and both metric sets SHALL be recorded in the run report. Columns absent from the input SHALL disable
-the feature without failing the run. Until the serving ranker (team-ai) accepts a feature list other than
+the feature without failing the run. Until the serving ranker (ai) accepts a feature list other than
 `RANKING_FEATURES`, the published artifact SHALL keep exactly `RANKING_FEATURES`; `context_features=enabled` records that
 the context variant qualified, not that it was published (Clarifications R3 Q6).
 

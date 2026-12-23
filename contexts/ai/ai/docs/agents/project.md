@@ -1,6 +1,6 @@
 # Project facts for agents
 
-team-ai: the AI service of the agora platform. Redis and recommendations are mandatory; gRPC, the rate limit, quota and taxonomy persistence are always on. Four switches remain: `CHAT_BACKEND`, `RAG_ENABLED`, `AI_USE_SCOPE_REQUIRED`, `DOCS_ENABLED`.
+ai: the AI service of the agora platform. Redis and recommendations are mandatory; gRPC, the rate limit, quota and taxonomy persistence are always on. Four switches remain: `CHAT_BACKEND`, `RAG_ENABLED`, `AI_USE_SCOPE_REQUIRED`, `DOCS_ENABLED`.
 
 ## Feedback loops
 <!-- read by: diagnosing-bugs, tdd -->
@@ -11,7 +11,7 @@ team-ai: the AI service of the agora platform. Redis and recommendations are man
 
 ## Checks
 <!-- read by: pre-commit-ci. Mirror CI exactly. -->
-- Source: .github/workflows/services-ci.yml, job `team-ai-uv` (last read: 2026-10-18)
+- Source: .github/workflows/services-ci.yml, job `ai-uv` (last read: 2026-10-18)
 - `uv sync --frozen --dev --all-extras`
 - `uv run --all-extras python -m scripts.gen_proto` (generates the git-ignored gRPC stubs; run before pyright/pytest)
 - `uv run ruff format --check app tests scripts`

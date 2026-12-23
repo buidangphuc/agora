@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "platform-modelserve"
+name = "modelserve"
 version = "0.1.0"
 description = "Model Serving Router — Redis vector caching, admission control, and Hugging Face TEI / vLLM runtime proxying (ADR-0011)."
 requires-python = ">=3.10"

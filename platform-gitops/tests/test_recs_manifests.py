@@ -85,13 +85,13 @@ class Qdrant(unittest.TestCase):
         peers = [p for rule in spec["ingress"] for p in rule["from"]]
         for peer in peers:
             self.assertEqual(list(peer), ["podSelector"])
-        self.assertEqual({p["podSelector"]["matchLabels"]["app"] for p in peers}, {"team-ai", "platform-recsys"})
+        self.assertEqual({p["podSelector"]["matchLabels"]["app"] for p in peers}, {"ai", "recsys"})
 
 
-class TeamAiStores(unittest.TestCase):
-    def test_team_ai_env_points_at_the_cluster_stores_the_jobs_write(self):
-        rendered = env_of(container(workload(helm("team-ai"))))
-        env = {**code_defaults("team-ai"), **rendered}
+class AIStores(unittest.TestCase):
+    def test_ai_env_points_at_the_cluster_stores_the_jobs_write(self):
+        rendered = env_of(container(workload(helm("ai"))))
+        env = {**code_defaults("ai"), **rendered}
         recsys = one(docs_of("platform/recsys/cronjob.yaml"), "ConfigMap", "recsys-config")["data"]
         fs = one(docs_of("platform/featurestore/featurestore.yaml"), "ConfigMap", "featurestore-config")["data"]
         cluster = services()
@@ -112,12 +112,12 @@ class TeamAiStores(unittest.TestCase):
 class Nearline(unittest.TestCase):
     def test_nearline_consumer_is_wired_to_the_cluster_brokers(self):
         docs = docs_of("platform/recsys/nearline.yaml")
-        dep = one(docs, "Deployment", "platform-recsys-nearline")
+        dep = one(docs, "Deployment", "recsys-nearline")
         self.assertEqual(dep["spec"]["replicas"], 1)
         pod = dep["spec"]["template"]["spec"]
         c = pod["containers"][0]
         self.assertEqual(c["command"], ["python", "-m", "recsys.nearline"])
-        self.assertEqual(c["image"].rsplit("/", 1)[-1].split(":")[0], "platform-recsys")
+        self.assertEqual(c["image"].rsplit("/", 1)[-1].split(":")[0], "recsys")
         self.assertEqual(c["envFrom"], [{"configMapRef": {"name": "recsys-nearline-config"}}])
         env = dict(one(docs, "ConfigMap", "recsys-nearline-config")["data"])
         env.update(env_of(c))
@@ -140,10 +140,10 @@ class Nearline(unittest.TestCase):
         cases = (
             (
                 "platform/recsys/cronjob.yaml",
-                "platform-recsys",
+                "recsys",
                 {("qdrant", (6333, 6334)), ("valkey", (6379,)), ("mlflow", (5050,))},
             ),
-            ("platform/recsys/nearline.yaml", "platform-recsys-nearline", {("redpanda", (9092,)), ("valkey", (6379,))}),
+            ("platform/recsys/nearline.yaml", "recsys-nearline", {("redpanda", (9092,)), ("valkey", (6379,))}),
         )
         for rel, app, stores in cases:
             with self.subTest(app=app):
@@ -153,19 +153,19 @@ class Nearline(unittest.TestCase):
                 self.assertEqual(sorted(spec["policyTypes"]), ["Egress", "Ingress"])
                 self.assertFalse(spec.get("ingress"))
                 self.assertEqual(egress(policy), {DNS, *stores})
-        cron = one(docs_of("platform/recsys/cronjob.yaml"), "CronJob", "platform-recsys")
+        cron = one(docs_of("platform/recsys/cronjob.yaml"), "CronJob", "recsys")
         self.assertEqual(
-            cron["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]["app"], "platform-recsys"
+            cron["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]["app"], "recsys"
         )
 
 
 class Delivery(unittest.TestCase):
     def test_recommendation_images_are_on_the_push_list(self):
         push = {key: source for key, source in push_list()}
-        self.assertEqual(push.get("platform-featurestore"), "platform-featurestore:local")
-        self.assertEqual(push.get("platform-recsys"), "platform-recsys:local")
+        self.assertEqual(push.get("featurestore"), "agora-featurestore:local")
+        self.assertEqual(push.get("recsys"), "agora-recsys:local")
         values = docs_of("envs/local.yaml")[0]["images"]
-        self.assertLessEqual({"platform-featurestore", "platform-recsys"}, set(values))
+        self.assertLessEqual({"featurestore", "recsys"}, set(values))
         used = set()
         for rel in (
             "platform/recsys/cronjob.yaml",
@@ -173,7 +173,7 @@ class Delivery(unittest.TestCase):
             "platform/featurestore/featurestore.yaml",
         ):
             used |= set(re.findall(r"localhost:5001/([a-z0-9-]+)", (ROOT / rel).read_text()))
-        self.assertEqual(used, {"platform-recsys", "platform-featurestore"})
+        self.assertEqual(used, {"recsys", "featurestore"})
 
     def test_qdrant_and_nearline_are_synced_by_an_application(self):
         for rel in ("platform/infra/qdrant.yaml", "platform/recsys/nearline.yaml"):

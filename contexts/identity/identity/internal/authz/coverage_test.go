@@ -22,8 +22,8 @@ var enforcedScopes = []enforcedScope{
 	{"search:write", "search"},
 	{"engagement:read", "engagement"},
 	{"engagement:write", "engagement"},
-	{"recommendations:read", "team-ai"},
-	{"ai:use", "team-ai"},
+	{"recommendations:read", "ai"},
+	{"ai:use", "ai"},
 	{"order.admin", "order (ForceFailSaga with admin; admin override on GetOrder, GetSagaState, UpdateOrderStatus, shipment and return RPCs)"},
 	{"promotion.admin", "promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), gateway edge policy"},
 	{"eval.label", "eval"},
@@ -39,10 +39,10 @@ var serviceOnlyScopes = []enforcedScope{
 	{"promotion.reserve", "promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-order)"},
 	{"audit.write", "audit (WriteAuditEvent; held by any audit-producing service)"},
 	{"identity.read", "identity (GetPublicProfiles for a service principal, held by notification)"},
-	{"features.read", "analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-team-ai)"},
-	{"features.dataset", "analytics FeatureService BuildDataset/GetDatasetBuild (held by service-platform-recsys, the recsys trainer)"},
+	{"features.read", "analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-ai)"},
+	{"features.dataset", "analytics FeatureService BuildDataset/GetDatasetBuild (held by service-recsys, the recsys trainer)"},
 	{"consent.read", "identity ConsentLookupService GetUserConsent (held by service-eval)"},
-	{"eval.run", "eval run RPCs (held by service-team-ai)"},
+	{"eval.run", "eval run RPCs (held by service-ai)"},
 }
 
 // serviceOnlyHeld returns every (role, scope) pair in the given role table that grants a

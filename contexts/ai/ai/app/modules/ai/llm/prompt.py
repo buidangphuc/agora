@@ -15,7 +15,7 @@ from loguru import logger
 
 from app.modules.ai.llm.langfuse import LangfuseLLMTracker
 
-CHAT_SYSTEM_PROMPT_NAME: Final = "team-ai/chat-system"
+CHAT_SYSTEM_PROMPT_NAME: Final = "ai/chat-system"
 
 STATIC_SYSTEM_PROMPT: Final[str] = (
     "You are the shopping assistant of an online marketplace. Help buyers find "

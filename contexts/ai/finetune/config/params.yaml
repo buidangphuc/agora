@@ -54,7 +54,7 @@ training:
 
 metrics:
   compute: [accuracy, macro_f1, micro_f1]   # accuracy|macro_f1|micro_f1|pr_auc|mcc
-  objective: macro_f1        # what the publish gate reads (py-modelregistry policy `finetune-classifier`) (the trainer keeps the lowest-eval_loss checkpoint)
+  objective: macro_f1        # what the publish gate reads (modelregistry policy `finetune-classifier`) (the trainer keeps the lowest-eval_loss checkpoint)
   per_class: true            # per-class P/R/F1 + confusion matrix
   error_dump: true           # write misclassified examples
   bootstrap_ci: true         # metric +/- 95% CI on test
@@ -68,7 +68,7 @@ tracking:
   log_histograms: false      # TB-only: weight + gradient histograms every N steps (debug convergence)
 
 registry:
-  name: finetune-classifier  # model name in the shared registry; gate thresholds live in py-modelregistry policies.yaml
+  name: finetune-classifier  # model name in the shared registry; gate thresholds live in modelregistry policies.yaml
 
 # Opt-in: apply the training-throughput config tuned for this box (`datascience perf tune train`).
 # A result tuned on a different GPU stops training with a hardware-mismatch error.

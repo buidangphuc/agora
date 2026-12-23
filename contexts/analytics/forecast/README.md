@@ -1,4 +1,4 @@
-# platform-forecast
+# forecast
 
 Nightly batch job (ADR-0013): reads the paid order lines that `analytics` exports to
 `order_facts.parquet`, forecasts 14 days of p10/p50/p90 units per `(seller_id, listing_id)` and
@@ -6,7 +6,7 @@ writes them to Redis DB 3 under `fc:v1:*`. It is not a server: no port, proto, e
 
 `analytics` serves `GetDemandForecast` by reading these keys (`FORECAST_REDIS_URL`, analytics-forecast-serving).
 
-Bounded context: platform capability (precedent: `platform-featurestore`).
+Bounded context: platform capability (precedent: `featurestore`).
 
 ## 1. Contract
 
@@ -50,7 +50,7 @@ No database, no migrations.
 ## 5. Run locally
 
 ```bash
-docker compose --profile forecast run --rm forecast-job
+docker compose --profile forecast run --rm forecast
 ```
 
 Mounts `analytics_data` read-only at `/data`, runs as uid 1001, writes Redis DB 3. In the cluster the

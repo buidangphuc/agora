@@ -33,7 +33,7 @@ func NewAIClient(addr string, callTimeout time.Duration) (*AIClient, error) {
 	}
 	conn, err := upstream.NewClient(addr, opts...)
 	if err != nil {
-		return nil, fmt.Errorf("dial team-ai at %s: %w", addr, err)
+		return nil, fmt.Errorf("dial ai at %s: %w", addr, err)
 	}
 	return &AIClient{conn: conn, svc: aiv1.NewAIServiceClient(conn)}, nil
 }
@@ -42,7 +42,7 @@ func (c *AIClient) Close() error {
 	return c.conn.Close()
 }
 
-// ScreenListing returns team-ai's verdict; any failure is an error (caller fails safe).
+// ScreenListing returns ai's verdict; any failure is an error (caller fails safe).
 func (c *AIClient) ScreenListing(ctx context.Context, in ScreenInput) (*aiv1.ScreenListingResponse, error) {
 	res, err := c.svc.ScreenListing(ctx, &aiv1.ScreenListingRequest{
 		ListingId:   in.ListingID,

@@ -169,7 +169,7 @@ describe("hidden blocks", () => {
   });
 
   it("RecommendationsRow hides when the recommendation call fails", async () => {
-    getRecommendations.mockRejectedValue(new Error("team-ai down"));
+    getRecommendations.mockRejectedValue(new Error("ai down"));
     expect(await RecommendationsRow({})).toBeNull();
   });
 

@@ -4,7 +4,7 @@
 # CPU-buildable: nothing here needs a GPU at build time. PyPI's linux torch wheel bundles the CUDA
 # runtime, so the same image trains on the nvidia.com/gpu node and builds on a plain CPU host.
 #
-# Build context is this directory (docker build contexts/ai/finetune). py-modelregistry lives in the
+# Build context is this directory (docker build contexts/ai/finetune). modelregistry lives in the
 # monorepo (packages/python/modelregistry), outside that context, so docker-compose.services.yaml
 # passes it as the named build context `modelregistry`. Without it (plain `docker build`) the image
 # still builds but has no registry library, and `python main.py run` fails closed on import.
@@ -19,12 +19,12 @@ ENV PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
     PATH="/opt/venv/bin:${PATH}"
-# MODELREGISTRY_POLICIES is deliberately unset: the policies.yaml packaged in py-modelregistry holds the
+# MODELREGISTRY_POLICIES is deliberately unset: the policies.yaml packaged in modelregistry holds the
 # finetune-classifier gate. Set it only to override with another file.
 
 WORKDIR /repo/contexts/ai/finetune
 
-# The `train` + `cpu` extras from uv.lock, which names py-modelregistry as
+# The `train` + `cpu` extras from uv.lock, which names modelregistry as
 # ../../../packages/python/modelregistry, so the image keeps the layout of the monorepo.
 COPY --from=modelregistry / /repo/packages/python/modelregistry/
 COPY pyproject.toml uv.lock README.md main.py ./

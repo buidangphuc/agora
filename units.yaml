@@ -53,7 +53,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-ai: [UPSTREAM_AI_ADDR]
+      ai: [UPSTREAM_AI_ADDR]
       audit: [UPSTREAM_AUDIT_ADDR]
       promotion: [UPSTREAM_PROMOTION_ADDR]
     specs:
@@ -70,8 +70,8 @@ units:
     cluster: chart
     risk: []
     calls:
-      platform-modelserve: [MODEL_SERVER_URL]
-      team-ai: [UPSTREAM_AI_ADDR]
+      modelserve: [MODEL_SERVER_URL]
+      ai: [UPSTREAM_AI_ADDR]
     specs:
       - search-query-correctness
       - search-read-model-deletes
@@ -187,18 +187,15 @@ units:
       identity: [UPSTREAM_IDENTITY_ADDR]
     specs:
       - buyer-notifications
-  team-ai:
+  ai:
     path: contexts/ai/ai
-    target_path: contexts/ai/ai
-    target_id: ai
-    name: team-ai
     kind: python
     subdomain: core
     port: 8000
     cluster: chart
     risk: []
     calls:
-      platform-modelserve: [RAG_EMBED_SERVER_URL]
+      modelserve: [RAG_EMBED_SERVER_URL]
       listing: [ASSISTANT_LISTING_ADDR]
       eval: [UPSTREAM_EVAL_ADDR]
       search: [RECS_SEARCH_ADDR]
@@ -222,12 +219,8 @@ units:
     calls:
       identity: [UPSTREAM_IDENTITY_ADDR]
     specs: []
-  platform-featurestore:
+  featurestore:
     path: contexts/ai/featurestore
-    target_path: contexts/ai/featurestore
-    target_id: featurestore
-    name: featurestore-job
-    images: [platform-featurestore]
     kind: python
     subdomain: core
     cluster: manifest
@@ -236,37 +229,26 @@ units:
     specs:
       - feature-materialization
       - featurestore-cluster-job
-  platform-finetune:
+  finetune:
     path: contexts/ai/finetune
-    target_path: contexts/ai/finetune
-    target_id: finetune
-    name: platform-finetune
     kind: python
     subdomain: core
     cluster: manifest
     risk: []
     calls: {}
     specs: []
-  platform-langfuse:
+  langfuse-setup:
     path: contexts/ai/langfuse-setup
-    target_path: contexts/ai/langfuse-setup
-    target_id: langfuse-setup
-    name: langfuse-bootstrap
-    images: [platform-langfuse]
     kind: python
     subdomain: core
     cluster: none
     risk: []
     calls:
-      team-ai: [TEAM_AI_GRPC_ADDR]
+      ai: [UPSTREAM_AI_ADDR]
       gateway: [GATEWAY_URL]
     specs: []
-  platform-modelserve:
+  modelserve:
     path: contexts/ai/modelserve
-    target_path: contexts/ai/modelserve
-    target_id: modelserve
-    name: modelserve-router
-    images: [modelserve-router, platform-modelserve]
     kind: python
     subdomain: core
     port: 8100
@@ -275,11 +257,8 @@ units:
     calls: {}
     specs:
       - model-serving
-  platform-recsys:
+  recsys:
     path: contexts/ai/recsys
-    target_path: contexts/ai/recsys
-    target_id: recsys
-    name: platform-recsys
     kind: python
     subdomain: core
     cluster: manifest
@@ -303,12 +282,8 @@ units:
       - seller-analytics-access
       - tracking
       - tracking-data-quality
-  platform-forecast:
+  forecast:
     path: contexts/analytics/forecast
-    target_path: contexts/analytics/forecast
-    target_id: forecast
-    name: forecast-job
-    images: [platform-forecast]
     kind: python
     subdomain: supporting
     cluster: manifest
@@ -335,7 +310,7 @@ units:
     cluster: chart
     risk: []
     calls:
-      team-ai: [UPSTREAM_AI_ADDR, UPSTREAM_RECOMMENDATION_ADDR]
+      ai: [UPSTREAM_AI_ADDR, UPSTREAM_RECOMMENDATION_ADDR]
       analytics: [UPSTREAM_ANALYTICS_ADDR]
       audit: [UPSTREAM_AUDIT_ADDR]
       chat: [UPSTREAM_CHAT_ADDR]
@@ -457,7 +432,6 @@ shared:
     risk: []
   modelregistry:
     path: packages/python/modelregistry
-    target_path: packages/python/modelregistry
     kind: python
     risk: []
   compose:

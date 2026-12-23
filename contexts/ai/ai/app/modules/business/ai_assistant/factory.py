@@ -75,7 +75,7 @@ def build_copilot_service(
         llm = runtime.build_llm_instance(
             settings,
             instance_id="grpc-copilot",
-            service_name="team-ai.copilot",
+            service_name="ai.copilot",
             tags=("grpc", "copilot"),
         )
         drafter = LLMCopilotDrafter(

@@ -336,7 +336,7 @@ export function ChatView({
               )}
             </div>
 
-            {/* ✨ AI Seller Copilot Quick Replies (from team-ai via the gateway) */}
+            {/* ✨ AI Seller Copilot Quick Replies (from ai via the gateway) */}
             {isSeller && (
               <div className="px-4 py-2 bg-gradient-to-r from-primary-50/90 to-blue-50/60 border-t border-primary-100 flex items-center gap-2 overflow-x-auto text-xs [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <button

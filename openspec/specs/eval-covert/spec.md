@@ -84,7 +84,7 @@ review item keeps the trace's timestamp and HMAC user id so retention and erasur
 
 `FeedbackService.RecordAssistantFeedback(RecordAssistantFeedbackRequest { request_id, helpful })` SHALL, for a caller
 with scope `ai:use`, run these checks in this order: (1) `request_id` is 1..128 characters, else INVALID_ARGUMENT; (2) ownership: look the
-request_id up in the trace snapshot and require that the snapshot HMAC user id equals the HMAC of the caller's user id with `EVAL_USER_HMAC_KEY` (equal to team-ai's
+request_id up in the trace snapshot and require that the snapshot HMAC user id equals the HMAC of the caller's user id with `EVAL_USER_HMAC_KEY` (equal to ai's
 `LANGFUSE_USER_ID_HMAC_KEY`); a request_id whose snapshot belongs to another user gives NOT_FOUND and no consent lookup is made, while a request_id with no
 snapshot yet goes on to the consent check and is kept as a pending vote (below);
 (3) consent: `ConsentLookupService.GetUserConsent(user_id, purpose = CONSENT_PURPOSE_ANALYTICS)` (called as principal `service-eval` holding scope

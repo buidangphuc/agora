@@ -18,10 +18,10 @@ func holds(principal, scope string) bool {
 	return false
 }
 
-func TestEvalRunHeldOnlyByServiceTeamAI(t *testing.T) { // scenario: eval.run is held only by service-team-ai
-	principals := []string{"service-team-ai", "service-eval", "service-notification"}
+func TestEvalRunHeldOnlyByServiceAI(t *testing.T) { // scenario: eval.run is held only by service-ai
+	principals := []string{"service-ai", "service-eval", "service-notification"}
 	for _, p := range principals {
-		if got, want := holds(p, "eval.run"), p == "service-team-ai"; got != want {
+		if got, want := holds(p, "eval.run"), p == "service-ai"; got != want {
 			t.Errorf("%s holds eval.run = %v, want %v", p, got, want)
 		}
 		if got, want := holds(p, "consent.read"), p == "service-eval"; got != want {
@@ -30,13 +30,13 @@ func TestEvalRunHeldOnlyByServiceTeamAI(t *testing.T) { // scenario: eval.run is
 	}
 }
 
-func TestServicePrincipalTableKeepsExistingGrants(t *testing.T) { // scenario: eval.run is held only by service-team-ai
+func TestServicePrincipalTableKeepsExistingGrants(t *testing.T) { // scenario: eval.run is held only by service-ai
 	if !holds("service-notification", "identity.read") {
 		t.Error("service-notification must keep identity.read")
 	}
 }
 
-func TestUnknownServicePrincipalHoldsNothing(t *testing.T) { // scenario: eval.run is held only by service-team-ai
+func TestUnknownServicePrincipalHoldsNothing(t *testing.T) { // scenario: eval.run is held only by service-ai
 	for _, p := range []string{"", "service-unknown", "service-eval-synth", "buyer-1"} {
 		if got := authz.ServiceScopes(p); len(got) != 0 {
 			t.Errorf("%q must hold no scopes, got %v", p, got)

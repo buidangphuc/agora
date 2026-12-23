@@ -209,7 +209,7 @@ services:
     environment:
       <<: *go-kafka-env
       UPSTREAM_AUDIT_ADDR: audit:50066
-      UPSTREAM_AI_ADDR: team-ai-svc:50060
+      UPSTREAM_AI_ADDR: ai:50060
       UPSTREAM_PROMOTION_ADDR: promotion:50061
       DATABASE_URL: *listing-db
       GRPC_PORT: "50051"
@@ -248,7 +248,7 @@ services:
         condition: service_healthy
       redpanda:
         condition: service_healthy
-      team-ai:
+      ai:
         condition: service_started
     environment:
       <<: *go-kafka-env
@@ -256,7 +256,7 @@ services:
       OPENSEARCH_URL: http://opensearch:9200
       # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
       # A failed call never blocks ingestion: the listing is indexed with tags_pending.
-      UPSTREAM_AI_ADDR: team-ai-svc:50060
+      UPSTREAM_AI_ADDR: ai:50060
 
   engagement:
     build:
@@ -514,8 +514,8 @@ services:
       - UPSTREAM_CHAT_ADDR=chat:50057
       - UPSTREAM_NOTIFICATION_ADDR=notification:50058
       - UPSTREAM_PROMOTION_ADDR=promotion:50061
-      - UPSTREAM_AI_ADDR=team-ai-svc:50060
-      - UPSTREAM_RECOMMENDATION_ADDR=team-ai-svc:50060
+      - UPSTREAM_AI_ADDR=ai:50060
+      - UPSTREAM_RECOMMENDATION_ADDR=ai:50060
       - JWKS_URL=http://identity:50063/.well-known/jwks.json
       - CORS_ORIGINS=http://localhost:3000,http://team-frontend:3000,http://127.0.0.1:3000,http://localhost:3001,http://team-frontend-seller:3001,http://localhost:3002,http://team-frontend-admin:3002
       - RATE_LIMIT_RPS=1000
@@ -549,7 +549,7 @@ services:
     ports:
       - "8080:8080"
 
-  team-ai:
+  ai:
     build:
       context: ./contexts/ai/ai
       dockerfile: Dockerfile
@@ -559,15 +559,14 @@ services:
         # qdrant-client is core (trained-recommendations reader + RAG store).
         # ai: llama-index + the qdrant vector store. kafka: aiokafka (+ snappy) for the listing indexer.
         UV_EXTRAS: "ai kafka"
-    image: team-ai:local
-    container_name: team-ai-svc
+    image: agora-ai:local
     restart: on-failure:5
     depends_on:
       search:
         condition: service_started
       listing:
         condition: service_started
-      modelserve-router:
+      modelserve:
         condition: service_healthy
       qdrant:
         condition: service_healthy
@@ -580,55 +579,55 @@ services:
       - GRPC_HOST=0.0.0.0
       - GRPC_PORT=50060
       - IDENTITY_EVENTS_TOPIC=identity.events
-      - ERASURE_CONSUMER_GROUP=team-ai.user-erasure
-      - ERASURE_DLQ_TOPIC=identity.events.team-ai.dlq
+      - ERASURE_CONSUMER_GROUP=ai.user-erasure
+      - ERASURE_DLQ_TOPIC=identity.events.ai.dlq
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       # Internal tag routes (/api/v1/ai/tags/*, tag-routes-authz): a service key (scope ai.classify) for
-      # reads and an admin key (admin|ai.classify) for explore/promote. team-ai stores only sha256 hashes
+      # reads and an admin key (admin|ai.classify) for explore/promote. ai stores only sha256 hashes
       # and compose cannot hash, so the default holds the hashes of the local tokens
-      # agora-local-team-ai-service / agora-local-team-ai-admin. Override the whole value via
-      # TEAM_AI_AUTH_API_KEYS in .env (see .env.example).
-      - AUTH_API_KEYS=${TEAM_AI_AUTH_API_KEYS:-team-ai-service:ai.classify:83f245da1bcaead8711fd273279db20d6cd78c19ae9ed28bf911c18f0c256573,team-ai-admin:admin|ai.classify:0a7196c2b14008bbb9d4959f7ed61f859292c7b64c706c0c5a701cde5d8bef1b}
+      # agora-local-ai-service / agora-local-ai-admin. Override the whole value via
+      # AI_AUTH_API_KEYS in .env (see .env.example).
+      - AUTH_API_KEYS=${AI_AUTH_API_KEYS:-ai-service:ai.classify:e9c9331c9fd4619eae0c0be8f35ac953bb07b9d7a012744339280284904fb80b,ai-admin:admin|ai.classify:74bd87be1bc174206497c345e7e4af4bd74eae1b40ab451e605f5a18ffd9f0a8}
       # Promoted/explored tags always survive restarts (tag-taxonomy-persistence): Redis DB 5, tagtax:v1:*.
       # The gRPC rate limit, the per-principal HTTP rate limit and the chat quota are always on, in this Redis.
       - CHAT_BACKEND=mock
       # Recommendations (serve-recommendations-teamai) — reuses GRPC_PORT, no new
-      # port. Served from what the platform-recsys job (below, profile "jobs")
+      # port. Served from what the recsys job (below, profile "jobs")
       # writes to Qdrant + Redis; until it has run, Recommend answers empty and the
       # home row stays hidden.
       - RECS_QDRANT_URL=http://qdrant:6333
       - RECS_QDRANT_COLLECTION=item_als_vectors
       - RECS_CACHE_PREFIX=recs
       - RECS_CACHE_SCHEMA_VERSION=v1
-      # Online item features from platform-featurestore (its own Redis DB 2), recs-serving-safeguards.
+      # Online item features from featurestore (its own Redis DB 2), recs-serving-safeguards.
       - RECS_FEATURESTORE_REDIS_URL=redis://redis:6379/2
-      # Nearline position-debiased CTR written by platform-recsys-nearline (add-recsys-nearline-signals),
+      # Nearline position-debiased CTR written by recsys-nearline (add-recsys-nearline-signals),
       # read per request for GBDT placements; an outage leaves the request on prior CTRs.
       - RECS_NEARLINE_REDIS_URL=redis://redis:6379/0
       - RECS_RETRIEVE_TIMEOUT_MS=15
       - RECS_FLIPT_URL=http://flipt:8080
       - RECS_EXPERIMENT_SALT=${RECS_EXPERIMENT_SALT:-local-experiment-salt}
       - RECS_SEARCH_ADDR=search:50052
-      - RECS_SEARCH_PRINCIPAL_ID=team-ai
+      - RECS_SEARCH_PRINCIPAL_ID=ai
       - RECS_SEARCH_PRINCIPAL_SCOPES=search:read
       - ASSISTANT_BACKEND=mock
       - ASSISTANT_LISTING_ADDR=listing:50051
       # Shopping assistant grounding (assistant-rag-default-on): ON by default. RAG_ENABLED also starts the Kafka
       # listing indexer and requires RAG_QDRANT_URL, RAG_EMBED_SERVER_URL and KAFKA_BROKERS. The indexer feeds a
-      # Qdrant RAG collection (embedded through modelserve-router -> tei-fake, below) and ShoppingAssistant
+      # Qdrant RAG collection (embedded through modelserve -> tei-fake, below) and ShoppingAssistant
       # answers with real listings. The e2e stack turns it off (platform-e2e/compose/standing.yaml).
       - RAG_ENABLED=true
       - RAG_QDRANT_URL=http://qdrant:6333
       - RAG_QDRANT_COLLECTION=rag_documents
-      - RAG_EMBED_SERVER_URL=http://modelserve-router:8100
+      - RAG_EMBED_SERVER_URL=http://modelserve:8100
       - RAG_EMBED_DIM=384
       - KAFKA_BROKERS=redpanda:9092
     ports:
-      - "${TEAM_AI_HOST_PORT:-8001}:8000"   # override when 8001 is taken on the host
+      - "${AI_HOST_PORT:-8001}:8000"   # override when 8001 is taken on the host
       - "50060:50060"
 
-  # Embedding path for team-ai's RAG store (assistant-rag-default-on). tei-fake is a lightweight deterministic
+  # Embedding path for ai's RAG store (assistant-rag-default-on). tei-fake is a lightweight deterministic
   # stand-in for Hugging Face TEI (dim 384, no model download); swap TEI_*_URL for a real TEI to use real embeddings.
   # No host ports here; platform-e2e/compose/standing.yaml publishes them for the tests.
   tei-fake:
@@ -636,10 +635,10 @@ services:
       context: ./platform-e2e/fakes/tei_fake
     image: tei-fake:local
 
-  modelserve-router:
+  modelserve:
     build:
       context: ./contexts/ai/modelserve
-    image: modelserve-router:local
+    image: agora-modelserve:local
     depends_on:
       tei-fake:
         condition: service_healthy
@@ -657,24 +656,23 @@ services:
       UPSTREAM_TIMEOUT_SECONDS: "30"
 
   # Offline ALS training job (serve-trained-recs-locally) — a batch, not a server:
-  #   docker compose --profile jobs run --rm platform-recsys
+  #   docker compose --profile jobs run --rm recsys
   # Reads the als_interactions dataset from the featurestore volume (read-only,
   # built by featurestore-dataset) and writes
-  # item/user vectors to Qdrant and the recs:v1:* lists to Redis for team-ai.
-  # Nearline signals: consumes analytics.events into recs:nearline:* (Redis DB 0, TTL 24 h); the contract team-ai
+  # item/user vectors to Qdrant and the recs:v1:* lists to Redis for ai.
+  # Nearline signals: consumes analytics.events into recs:nearline:* (Redis DB 0, TTL 24 h); the contract ai
   # reads is in openspec/changes/add-recsys-nearline-signals/design.md. Same image as the batch job.
-  platform-recsys-nearline:
+  recsys-nearline:
     build:
       context: .
       dockerfile: contexts/ai/recsys/Dockerfile
-    image: platform-recsys:local
-    container_name: platform-recsys-nearline
+    image: agora-recsys:local
     entrypoint: ["python", "-m", "recsys.nearline"]
     restart: unless-stopped
     environment:
       - KAFKA_BROKERS=redpanda:9092
       - KAFKA_ANALYTICS_TOPIC=analytics.events
-      - NEARLINE_CONSUMER_GROUP=platform-recsys-nearline
+      - NEARLINE_CONSUMER_GROUP=recsys.nearline
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
@@ -683,18 +681,17 @@ services:
       redpanda:
         condition: service_healthy
 
-  platform-recsys-erasure:
+  recsys-erasure:
     build:
       context: .
       dockerfile: contexts/ai/recsys/Dockerfile
-    image: platform-recsys:local
-    container_name: platform-recsys-erasure
+    image: agora-recsys:local
     entrypoint: ["python", "-m", "recsys.erasure"]
     restart: unless-stopped
     environment:
       - KAFKA_BROKERS=redpanda:9092
       - IDENTITY_EVENTS_TOPIC=identity.events
-      - ERASURE_CONSUMER_GROUP=platform-recsys.erasure
+      - ERASURE_CONSUMER_GROUP=recsys.erasure
       - ERASURE_DLQ_TOPIC=identity.events.recsys.dlq
       - REDIS_HOST=redis
       - REDIS_PORT=6379
@@ -709,11 +706,11 @@ services:
       redpanda-init:
         condition: service_completed_successfully
 
-  platform-recsys:
+  recsys:
     build:
       context: .
       dockerfile: contexts/ai/recsys/Dockerfile
-    image: platform-recsys:local
+    image: agora-recsys:local
     profiles: ["jobs"]
     environment:
       - DATASET_DIR=/features/datasets/als_interactions/v1
@@ -736,16 +733,16 @@ services:
       - mlflow
 
   # Weekly fine-tuning job (add-platform-finetune) — a batch, not a server:
-  #   docker compose --profile jobs run --rm platform-finetune
+  #   docker compose --profile jobs run --rm finetune
   # Trains on a GPU in the cluster (CronJob platform/finetune); here it runs on CPU. Tracks to the agora
-  # MLflow, artifacts to MinIO, and publishes through the shared py-modelregistry gate. py-modelregistry
+  # MLflow, artifacts to MinIO, and publishes through the shared modelregistry gate. modelregistry
   # is outside the build context, hence the named additional context.
-  platform-finetune:
+  finetune:
     build:
       context: ./contexts/ai/finetune
       additional_contexts:
         modelregistry: ./packages/python/modelregistry
-    image: platform-finetune:local
+    image: agora-finetune:local
     profiles: ["jobs"]
     environment:
       - MLFLOW_TRACKING_URI=http://mlflow:5050
@@ -756,15 +753,15 @@ services:
       - mlflow
 
   # Feature materialisation job (featurestore-materialization) — a batch, not a server:
-  #   docker compose --profile featurestore run --rm featurestore-job
+  #   docker compose --profile featurestore run --rm featurestore
   # Reads the Parquet that analytics exports to the shared volume, writes an
   # offline snapshot + manifest to /features and the fs:<view>:* keys to Redis DB 2.
   # AS_OF (RFC 3339) pins the point in time; unset means now.
-  featurestore-job:
+  featurestore:
     build:
       context: ./contexts/ai/featurestore
       dockerfile: Dockerfile
-    image: platform-featurestore:local
+    image: agora-featurestore:local
     profiles: ["featurestore"]
     environment:
       - FEATURESTORE_INPUT_DIR=/data
@@ -781,14 +778,14 @@ services:
     depends_on:
       - redis
 
-  # Dataset build (featurestore-datasets) — run after featurestore-job; writes
-  # /features/datasets/<name>/<version>/ that the platform-recsys job reads:
+  # Dataset build (featurestore-datasets) — run after featurestore; writes
+  # /features/datasets/<name>/<version>/ that the recsys job reads:
   #   docker compose --profile featurestore run --rm featurestore-dataset
   featurestore-dataset:
     build:
       context: ./contexts/ai/featurestore
       dockerfile: Dockerfile
-    image: platform-featurestore:local
+    image: agora-featurestore:local
     profiles: ["featurestore"]
     environment:
       - FEATURESTORE_INPUT_DIR=/data
@@ -805,12 +802,12 @@ services:
     depends_on:
       - redis
 
-  langfuse-bootstrap:
+  langfuse-setup:
     build:
       context: ./contexts/ai/langfuse-setup
       dockerfile: Dockerfile
       target: job
-    image: platform-langfuse:local
+    image: agora-langfuse-setup:local
     profiles: ["langfuse"]
     restart: "no"
     environment:
@@ -824,15 +821,15 @@ services:
         condition: service_healthy
 
   # Nightly demand forecast (forecast-nightly-job) — a batch, not a server:
-  #   docker compose --profile forecast run --rm forecast-job
+  #   docker compose --profile forecast run --rm forecast
   # Reads order_facts.parquet from the analytics export volume (read-only) and writes the
   # fc:v1:* keys to Redis DB 3. AS_OF (RFC 3339) pins the point in time; unset means now.
-  forecast-job:
+  forecast:
     build:
       context: ./contexts/analytics/forecast
       dockerfile: Dockerfile
       target: job
-    image: platform-forecast:local
+    image: agora-forecast:local
     profiles: ["forecast"]
     environment:
       - INPUT_DIR=/data
@@ -856,7 +853,7 @@ services:
       <<: *go-kafka-env
       GRPC_PORT: "50059"
       # On the volume so tracking events survive restarts; the export feeds the
-      # platform-recsys training job (serve-trained-recs-locally).
+      # recsys training job (serve-trained-recs-locally).
       PARQUET_EXPORT_PATH: /data/tracking_events.parquet
       PARQUET_EXPORT_INTERVAL_SECONDS: "300"
       FORECAST_REDIS_URL: redis://redis:6379/3

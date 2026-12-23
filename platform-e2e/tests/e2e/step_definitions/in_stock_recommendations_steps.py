@@ -3,7 +3,7 @@
 Black box: listings are real (created and sold out through the gateway as a seller, projected into
 search by listing.events), the serving Qdrant collection and Redis popular list carry their ids with
 `in_stock=true`, and search is stopped and started with docker. See
-flows/recsys_stock_flow.py for the private team-ai without the `search:read` scope.
+flows/recsys_stock_flow.py for the private ai without the `search:read` scope.
 """
 
 from __future__ import annotations

@@ -6,9 +6,9 @@ also publish them to `listing.events` (the real search indexer path) with a stoc
 projects it exactly as for a listing created through the gateway.
 
     QDRANT_URL                          serving Qdrant (default http://localhost:6333)
-    RECS_STOCK_PRINCIPAL_SCOPES_ENV     team-ai variable that holds the scopes of its search principal
+    RECS_STOCK_PRINCIPAL_SCOPES_ENV     ai variable that holds the scopes of its search principal
                                         (default RECS_SEARCH_PRINCIPAL_SCOPES)
-    RECS_STOCK_AI_PORT                  team-ai gRPC port (default 50060)
+    RECS_STOCK_AI_PORT                  ai gRPC port (default 50060)
 """
 
 from __future__ import annotations

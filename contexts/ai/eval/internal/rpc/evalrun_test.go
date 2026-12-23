@@ -20,7 +20,7 @@ import (
 
 func asRunner() context.Context {
 	return auth.WithPrincipal(context.Background(), auth.Principal{
-		ID: "service-team-ai", Type: auth.TypeService, Scopes: []string{"eval.run"},
+		ID: "service-ai", Type: auth.TypeService, Scopes: []string{"eval.run"},
 	})
 }
 
@@ -156,7 +156,7 @@ func TestImpossibleCountsRejected_EO03(t *testing.T) {
 	}
 }
 
-func TestOnlyServiceTeamAIRecordsRuns_EO04(t *testing.T) {
+func TestOnlyServiceAIRecordsRuns_EO04(t *testing.T) {
 	callers := map[string]func() context.Context{
 		"ai use only":     asBuyer,
 		"eval label only": asLabeler,
@@ -243,7 +243,7 @@ func TestMetricsHoldNoIdentifiers_EO06(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := scrape(t, m)
-	for _, forbidden := range []string{"labeler-user-id-77", "hmac-" + trace, "req-" + trace, trace, "run-id-xyz", "abc123", "service-team-ai"} {
+	for _, forbidden := range []string{"labeler-user-id-77", "hmac-" + trace, "req-" + trace, trace, "run-id-xyz", "abc123", "service-ai"} {
 		if strings.Contains(body, forbidden) {
 			t.Fatalf("/metrics contains identifier %q", forbidden)
 		}
@@ -269,7 +269,7 @@ func TestRejectedRunLeavesMetricsUnchanged_EO25(t *testing.T) {
 	}
 }
 
-func TestOnlyServiceTeamAIRecordsRuns_L1Reject(t *testing.T) {
+func TestOnlyServiceAIRecordsRuns_L1Reject(t *testing.T) {
 	admin, pool, _ := runEnv(t)
 	other := auth.WithPrincipal(context.Background(), auth.Principal{
 		ID: "service-order", Type: auth.TypeService, Scopes: []string{"eval.run"},

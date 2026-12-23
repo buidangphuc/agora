@@ -1,4 +1,4 @@
-"""Redis keys written by platform-recsys and platform-featurestore, read here.
+"""Redis keys written by recsys and featurestore, read here.
 
 Every builder mirrors its producer (``contexts/ai/recsys/recsys/config.py``,
 ``recsys/nearline/signals.py``, ``contexts/ai/featurestore/featurestore/online.py``). A change
@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class ServingKeys:
-    """The serving cache of platform-recsys, on the serving Redis.
+    """The serving cache of recsys, on the serving Redis.
 
     ``<prefix>:<schema>:serving`` names the generation being served. Its keys are
     ``<prefix>:<schema>:gen:<gen>:...``; with no generation the legacy unscoped keys apply.

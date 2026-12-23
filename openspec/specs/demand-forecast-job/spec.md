@@ -1,7 +1,7 @@
 # demand-forecast-job Specification
 
 ## Purpose
-Defines the nightly platform-forecast job that reads the warehouse export, computes a 14-day per-listing demand forecast and publishes it to Redis `fc:v1:seller:*` for `analytics` to serve.
+Defines the nightly forecast job that reads the warehouse export, computes a 14-day per-listing demand forecast and publishes it to Redis `fc:v1:seller:*` for `analytics` to serve.
 
 ## Requirements
 
@@ -138,15 +138,15 @@ and `status`, and SHALL print the same JSON as one stdout line. An export with n
 
 ### Requirement: The job runs as a hardened nightly batch
 
-The repo SHALL ship a non-root image whose entrypoint is `python -m forecast`, a docker-compose service `forecast-job` in profile
+The repo SHALL ship a non-root image whose entrypoint is `python -m forecast`, a docker-compose service `forecast` in profile
 `forecast` that mounts `analytics_data` read-only and writes Redis DB 3, and a platform-gitops CronJob `forecast` scheduled
 `45 2 * * *` that forbids concurrent runs, runs non-root with a read-only root filesystem, mounts the export read-only and is
-admitted by a NetworkPolicy allowing only DNS and valkey. The root `AGENTS.md` SHALL list platform-forecast and the repo SHALL
+admitted by a NetworkPolicy allowing only DNS and valkey. The root `AGENTS.md` SHALL list forecast and the repo SHALL
 carry a `FEATURES.yaml`, a services-ci job and a `.env.example` that matches the settings.
 
 #### Scenario: FNJ-18 The compose job runs as a non-root user
 
-- **WHEN** `docker compose --profile forecast run --rm forecast-job` starts
+- **WHEN** `docker compose --profile forecast run --rm forecast` starts
 - **THEN** the container user id is 1001 and the export mount is read-only
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_lint.py` `test_forecast_job_reads_the_export_read_only_as_a_non_root_user`
 

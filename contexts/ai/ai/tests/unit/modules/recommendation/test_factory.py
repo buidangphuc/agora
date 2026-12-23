@@ -25,7 +25,7 @@ from app.modules.business.recommendation.schemas import RecommendationQuery
 
 @dataclass(frozen=True)
 class RecsSettings:
-    """The ``RECS_*`` names the factory reads, with team-ai's defaults."""
+    """The ``RECS_*`` names the factory reads, with ai's defaults."""
 
     RECS_QDRANT_COLLECTION: str = "item_als_vectors"
     RECS_VECTOR_DIM: int = 64

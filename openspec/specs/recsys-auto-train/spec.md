@@ -133,7 +133,7 @@ The job SHALL run, in this order: (1) `evaluate` every candidate (ALS first; GBD
 
 #### Scenario: RAT-15 Gate pass swaps the generation pointer
 - **WHEN** the ALS candidate is `promotable` with generation `g2` while `recs:v1:serving` names `g1`
-- **THEN** `recs:v1:serving` names `g2`, `recs:v1:previous` names `g1`, and team-ai `Recommend` answers from `g2`'s lists and vectors
+- **THEN** `recs:v1:serving` names `g2`, `recs:v1:previous` names `g1`, and ai `Recommend` answers from `g2`'s lists and vectors
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_pipeline_generations.py` `test_successive_promotions_keep_two_generations_and_move_the_pointers`
 
 #### Scenario: RAT-16 Gate fail keeps the previous generation
@@ -187,7 +187,7 @@ At job start, before any training, the job SHALL run a registry reachability pre
 
 ### Requirement: A stale dataset is refused
 
-`MAX_DATASET_AGE_MINUTES` SHALL be an integer of 0 or more (a negative or non-numeric value is a configuration error, exit 2). When it is positive, the job SHALL refuse to train if the newest `als_interactions` snapshot's `as_of` is older than that many minutes: it SHALL exit with status 2 before Spark starts, register no model version and publish nothing. The value 0 disables the check. The gitops init container `dataset-fresh` SHALL remain. The manifest `as_of` SHALL be read in both the form platform-featurestore writes (`2026-10-09T12:00:00Z`) and the compact form (`20261009T120000Z`), as UTC; any other value SHALL be a configuration error (exit 2).
+`MAX_DATASET_AGE_MINUTES` SHALL be an integer of 0 or more (a negative or non-numeric value is a configuration error, exit 2). When it is positive, the job SHALL refuse to train if the newest `als_interactions` snapshot's `as_of` is older than that many minutes: it SHALL exit with status 2 before Spark starts, register no model version and publish nothing. The value 0 disables the check. The gitops init container `dataset-fresh` SHALL remain. The manifest `as_of` SHALL be read in both the form featurestore writes (`2026-10-09T12:00:00Z`) and the compact form (`20261009T120000Z`), as UTC; any other value SHALL be a configuration error (exit 2).
 
 #### Scenario: RAT-22 A 26-hour-old dataset is refused
 - **WHEN** the newest snapshot is 26 hours old and `MAX_DATASET_AGE_MINUTES=1500`
@@ -209,25 +209,25 @@ At job start, before any training, the job SHALL run a registry reachability pre
 - **THEN** the job exits 2 before starting Spark
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_config.py::test_max_dataset_age_bounds`
 
-#### Scenario: RAT-49 A manifest written by platform-featurestore passes the guard
+#### Scenario: RAT-49 A manifest written by featurestore passes the guard
 - **WHEN** the newest snapshot's manifest holds `as_of` `2026-10-09T12:00:00Z` written by the featurestore writer, 100 minutes before now, and `MAX_DATASET_AGE_MINUTES=1500`
 - **THEN** the job proceeds to training
-- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_featurestore_manifest_as_of_passes_guard
+- **VERIFIED BY**: recsys tests/test_dataset.py test_featurestore_manifest_as_of_passes_guard
 
 #### Scenario: RAT-50 A stale featurestore-form manifest is refused
 - **WHEN** the manifest `as_of` is `2026-10-08T00:00:00Z`, 26 hours before now, and `MAX_DATASET_AGE_MINUTES=1500`
 - **THEN** the job exits 2 naming the age and `MAX_DATASET_AGE_MINUTES`
-- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_stale_featurestore_manifest_is_refused
+- **VERIFIED BY**: recsys tests/test_dataset.py test_stale_featurestore_manifest_is_refused
 
 #### Scenario: RAT-51 A compact manifest is still accepted
 - **WHEN** the manifest `as_of` is `20261009T120000Z`, 100 minutes before now
 - **THEN** the job proceeds to training
-- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_compact_manifest_as_of_still_accepted
+- **VERIFIED BY**: recsys tests/test_dataset.py test_compact_manifest_as_of_still_accepted
 
 #### Scenario: RAT-52 An unparseable as_of is a configuration error
 - **WHEN** the manifest `as_of` is `yesterday` and `MAX_DATASET_AGE_MINUTES=1500`
 - **THEN** the job exits 2 with "is not a UTC timestamp" before starting Spark
-- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_unparseable_as_of_is_config_error
+- **VERIFIED BY**: recsys tests/test_dataset.py test_unparseable_as_of_is_config_error
 
 ### Requirement: Nothing personal reaches MLflow
 
@@ -357,7 +357,7 @@ Each run SHALL write its quantile sketches (`weight`, `user_items`, `item_users`
 
 ### Requirement: The nightly schedule runs the full chain unattended
 
-The gitops CronJob `platform-recsys` SHALL set `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and `MLFLOW_TRACKING_URI=http://mlflow:5050`, SHALL allow egress to MLflow TCP 5050, SHALL keep the schedule `0 3 * * *` after the featurestore `15 2 * * *` run, and SHALL set `activeDeadlineSeconds: 3600` so that the whole job is bounded to 60 minutes. The compose `platform-recsys` job service SHALL set the same three variables.
+The gitops CronJob `recsys` SHALL set `ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and `MLFLOW_TRACKING_URI=http://mlflow:5050`, SHALL allow egress to MLflow TCP 5050, SHALL keep the schedule `0 3 * * *` after the featurestore `15 2 * * *` run, and SHALL set `activeDeadlineSeconds: 3600` so that the whole job is bounded to 60 minutes. The compose `recsys` job service SHALL set the same three variables.
 
 #### Scenario: RAT-33 The manifest enables all three models and reaches MLflow
 - **WHEN** the manifests under `platform-gitops/platform/recsys/` are rendered

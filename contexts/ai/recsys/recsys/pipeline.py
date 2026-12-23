@@ -1,7 +1,7 @@
 """End-to-end offline batch: governed dataset → triples → ALS → registry gate → Qdrant + Redis.
 
 Orchestrates the seams. The heavy Spark work (read, map, index, fit) stays in
-the executors; the collected factor matrices are evaluated and gated (py-modelregistry, two phases:
+the executors; the collected factor matrices are evaluated and gated (modelregistry, two phases:
 ``evaluate`` every candidate, publish, then ``apply`` each) before being loaded into the artifact stores.
 Optionally trains the GBDT ranker and the Two-Tower retrieval model on governed snapshots and publishes
 them with the generation when enabled and the ALS candidate is promotable.

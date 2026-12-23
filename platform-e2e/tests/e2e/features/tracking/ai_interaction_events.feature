@@ -2,7 +2,7 @@
 Feature: AI surfaces report shown, accepted and edited as ai_interaction beacons with no free text
   The shopping assistant, the seller chat copilot, Magic Listing and the PDP review summary each send
   `ai_interaction` beacons (surface, action and at most a listing id) through the tracking queue to the
-  gateway. team-ai runs in its default mock mode, never a real LLM (frontend-ai-interaction-events).
+  gateway. ai runs in its default mock mode, never a real LLM (frontend-ai-interaction-events).
   Scenario names equal the spec scenario titles; the beacons are captured in the browser.
 
   # ── Shopping assistant ────────────────────────────────────────────────

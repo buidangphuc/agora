@@ -5,7 +5,7 @@
 The deploy-runtime capability governs how the shared Helm chart `platform-gitops/charts/service`
 renders health probes and resources so services are safe to run beyond a local kind cluster. It
 covers both service shapes on the platform — HTTP edge services (`gateway`, team-frontend,
-team-ai HTTP) and gRPC services (`listing`, `identity`, `engagement`, `order`,
+ai HTTP) and gRPC services (`listing`, `identity`, `engagement`, `order`,
 `payment`, `chat`, `notification`) — ensuring each is health-probed, restartable, and
 autoscalable. Environments (staging/prod overlays) and progressive delivery (canary) are separate
 capabilities/changes.
@@ -114,33 +114,33 @@ the `Deployment`, and the `Rollout` SHALL omit a static `replicas` so the HPA ow
 - **THEN** `helm template` emits an `autoscaling/v2` HPA whose `scaleTargetRef` is `kind: Rollout`
   (`apiVersion: argoproj.io/v1alpha1`) and the `Rollout` has no hard-coded `replicas`
 
-### Requirement: team-ai accepts traffic only from its gRPC callers and Prometheus
+### Requirement: ai accepts traffic only from its gRPC callers and Prometheus
 
-The team-ai deployment SHALL ship an ingress NetworkPolicy that admits only these pods:
+The ai deployment SHALL ship an ingress NetworkPolicy that admits only these pods:
 - `app: gateway`, the edge caller;
 - `app: search-indexer`, the caller of the internal `AIService.ClassifyTags` (scope `ai.classify`);
 - `app: listing`, the caller of the internal `AIService.ScreenListing` (listing screening before publish);
 - `app: prometheus`, the KEDA scaling metric source.
 
-#### Scenario: team-ai renders an ingress allow-list
+#### Scenario: ai renders an ingress allow-list
 
-- **WHEN** `charts/service` is rendered for team-ai with its service values
-- **THEN** a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: gateway`,
+- **WHEN** `charts/service` is rendered for ai with its service values
+- **THEN** a `NetworkPolicy` selects `app: ai` and its only ingress sources are `app: gateway`,
   `app: search-indexer`, `app: listing` and `app: prometheus`
-- **VERIFIED BY**: `platform-gitops/tests/test_audit_wiring_manifests.py` `test_team_ai_renders_exactly_its_ingress_allow_list`
+- **VERIFIED BY**: `platform-gitops/tests/test_audit_wiring_manifests.py` `test_ai_renders_exactly_its_ingress_allow_list`
 
-### Requirement: Local compose gives team-ai no database credentials
+### Requirement: Local compose gives ai no database credentials
 
-team-ai owns no database and has no database settings, so the root compose file SHALL NOT give it any `POSTGRES_*`,
+ai owns no database and has no database settings, so the root compose file SHALL NOT give it any `POSTGRES_*`,
 `DATABASE_*` or `DB_*` variable, and in particular never the credentials of another service. Its only secret is
 `AUTH_API_KEYS` (sha256 digests of API tokens), which defaults to the digests of the local placeholder tokens and can be
-replaced through `TEAM_AI_AUTH_API_KEYS`, documented in the root `.env.example`.
+replaced through `AI_AUTH_API_KEYS`, documented in the root `.env.example`.
 
-#### Scenario: The team-ai container does not hold database credentials
+#### Scenario: The ai container does not hold database credentials
 
-- **WHEN** the running `team-ai-svc` container's environment is inspected
+- **WHEN** the running `ai` container's environment is inspected
 - **THEN** none of its variables starts with `POSTGRES_`, `DATABASE_` or `DB_`, and none holds `listing_svc` or `listing_pass`
-- **VERIFIED BY**: `contexts/ai/recsys/tests/test_compose_wiring.py` `test_team_ai_container_holds_no_database_credentials`
+- **VERIFIED BY**: `contexts/ai/recsys/tests/test_compose_wiring.py` `test_ai_container_holds_no_database_credentials`
 
 ### Requirement: Every database service migrates through a PreSync Job running the service image
 
@@ -538,7 +538,7 @@ Every setting that the code of a chart service requires, and every key its compo
 
 ### Requirement: Network policies admit every declared caller
 
-The `networkPolicy.allowFrom` of each service SHALL contain every caller that `calls` in `platform-core/docs/contexts.yaml` declares for it, by pod label; a caller in another namespace cannot be admitted by a pod label and is left out. A called service without a policy SHALL be one with a public ingress. `networkPolicy.enabled` in the environment file SHALL switch the policies on or off; it is off locally (ADR-0010) and in previews, and team-ai turns its own policy on locally.
+The `networkPolicy.allowFrom` of each service SHALL contain every caller that `calls` in `platform-core/docs/contexts.yaml` declares for it, by pod label; a caller in another namespace cannot be admitted by a pod label and is left out. A called service without a policy SHALL be one with a public ingress. `networkPolicy.enabled` in the environment file SHALL switch the policies on or off; it is off locally (ADR-0010) and in previews, and ai turns its own policy on locally.
 
 #### Scenario: A declared caller that a policy misses is flagged
 

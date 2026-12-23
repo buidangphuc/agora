@@ -32,7 +32,7 @@ def history_empty(l1: L1State) -> None:
     assert st.count("eval_l1_runs") == 0
 
 
-@when("the L1 suite runs in team-ai with a fresh commit and suite name against eval")
+@when("the L1 suite runs in ai with a fresh commit and suite name against eval")
 def run_suite(l1: L1State) -> None:
     l1.commit = sp.unique("e2e-commit")
     l1.suite = sp.unique("e2e-l1")

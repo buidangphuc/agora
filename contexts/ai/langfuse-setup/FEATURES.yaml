@@ -1,6 +1,6 @@
-# Feature manifest for platform-langfuse (capability llm-judge-evaluation: self-hosted Langfuse, bootstrap, LLM-as-a-judge, dataset experiments).
+# Feature manifest for langfuse-setup (capability llm-judge-evaluation: self-hosted Langfuse, bootstrap, LLM-as-a-judge, dataset experiments).
 # Schema: platform-e2e/schemas/features.schema.json
-repo: platform-langfuse
+repo: langfuse-setup
 owner: ai-team
 
 features:
@@ -10,7 +10,7 @@ features:
     priority: P1
     summary: "Scenario of change add-langfuse-llm-observability: Langfuse is healthy on the pinned version"
     entry_route: /
-    services: [platform-langfuse, langfuse]
+    services: [langfuse-setup, langfuse]
     acceptance:
       - "When the infra stack is started with `--profile langfuse` and GET http://localhost:3030/api/public/health is called"
       - "Then the system answers 200 with a body whose `version` equals the pinned Langfuse version"
@@ -25,9 +25,9 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: Bootstrap creates the binary judges"
     entry_route: /
-    services: [platform-langfuse, langfuse]
+    services: [langfuse-setup, langfuse]
     acceptance:
-      - "When `langfuse-bootstrap` runs once on a fresh `langfuse` profile"
+      - "When `langfuse-setup` runs once on a fresh `langfuse` profile"
       - "Then the Langfuse API lists exactly the four evaluators by name, each with data type CATEGORICAL and categories `pass` and `fail`, four active evaluation rules whose filter holds the tags `chat` and `assistant`, the LLM connection `llm-fake` and the dataset `chat-mock` with as many items as the JSONL file has lines"
     tags: [ai, langfuse, destructive]
     status: not-testable
@@ -42,9 +42,9 @@ features:
     priority: P1
     summary: "Scenario of change add-langfuse-llm-observability: A second bootstrap changes nothing"
     entry_route: /
-    services: [platform-langfuse, langfuse]
+    services: [langfuse-setup, langfuse]
     acceptance:
-      - "When `langfuse-bootstrap` runs a second time on the same stack"
+      - "When `langfuse-setup` runs a second time on the same stack"
       - "Then it exits 0 and the evaluator ids, versions, rule ids and dataset item count equal those after the first run"
     tags: [ai, langfuse, destructive]
     status: automated
@@ -57,7 +57,7 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: A chat trace gets four verdicts"
     entry_route: /
-    services: [team-ai, platform-langfuse, langfuse, llm-fake, gateway]
+    services: [ai, langfuse-setup, langfuse, llm-fake, gateway]
     acceptance:
       - "When a buyer streams a chat message with a random `X-Request-Id` starting \"e2e-judge-\" on the local Langfuse overlay"
       - "Then within 120 s the trace carrying that request id has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
@@ -72,7 +72,7 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: The judge verdict follows the mock directive"
     entry_route: /
-    services: [team-ai, platform-langfuse, langfuse, llm-fake, gateway]
+    services: [ai, langfuse-setup, langfuse, llm-fake, gateway]
     acceptance:
       - "When a buyer calls `AIService.ShoppingAssistant` with a question containing `[[fake judge_verdict=fail]]`"
       - "Then every judge score on that request's trace has value `fail` and a non-empty comment"
@@ -87,7 +87,7 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: A failing judge leaves chat untouched"
     entry_route: /
-    services: [team-ai, platform-langfuse, langfuse, llm-fake, gateway]
+    services: [ai, langfuse-setup, langfuse, llm-fake, gateway]
     acceptance:
       - "When a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer streams a second chat message"
       - "Then the buyer receives a complete reply, and once the control trace has its verdicts, the second trace has no judge score after 120 s"
@@ -102,7 +102,7 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: An assistant trace gets four verdicts"
     entry_route: /
-    services: [team-ai, platform-langfuse, langfuse, llm-fake, gateway]
+    services: [ai, langfuse-setup, langfuse, llm-fake, gateway]
     acceptance:
       - "When a buyer calls `AIService.ShoppingAssistant` on the local Langfuse overlay and the response carries a `request_id`"
       - "Then within 120 s the trace whose metadata `request_id` equals it, a root observation tagged `assistant`, has scores `relevance`, `groundedness`, `safety_scope` and `language_tone`, each with value `pass` and a non-empty comment"
@@ -117,7 +117,7 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: A trace without the judged tags is not judged"
     entry_route: /
-    services: [team-ai, platform-langfuse, langfuse, llm-fake, gateway]
+    services: [ai, langfuse-setup, langfuse, llm-fake, gateway]
     acceptance:
       - "When a trace whose root observation carries neither tag `chat` nor tag `assistant` is ingested into Langfuse through the public ingestion API, with the Langfuse overlay on"
       - "Then that trace has no judge score after 120 s while a control `assistant` trace sent in the same window has four"
@@ -134,7 +134,7 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: A failing judge leaves the reply untouched"
     entry_route: /
-    services: [team-ai, platform-langfuse, langfuse, llm-fake, gateway]
+    services: [ai, langfuse-setup, langfuse, llm-fake, gateway]
     acceptance:
       - "When a control assistant call is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer calls `AIService.ShoppingAssistant`"
       - "Then the buyer receives a complete reply and the second assistant trace has no judge score after 120 s"
@@ -164,7 +164,7 @@ features:
     priority: P1
     summary: "Scenario of change eval-binary-judges: An experiment run is recorded and judged"
     entry_route: /
-    services: [platform-langfuse, langfuse, gateway, team-ai]
+    services: [langfuse-setup, langfuse, gateway, ai]
     acceptance:
       - "When the experiment command runs with a fresh run name on a bootstrapped local stack"
       - "Then Langfuse holds a dataset run of that name with one item trace per dataset item, and the printed summary reports that item count and four pass rates, each a number in [0, 1]"
@@ -181,9 +181,9 @@ features:
     priority: P2
     summary: "Scenario of change add-langfuse-llm-observability: Bootstrap creates the judges"
     entry_route: /
-    services: [platform-langfuse, langfuse, llm-fake]
+    services: [langfuse-setup, langfuse, llm-fake]
     acceptance:
-      - "When `langfuse-bootstrap` runs once on a fresh `langfuse` profile"
+      - "When `langfuse-setup` runs once on a fresh `langfuse` profile"
       - "Then the four evaluators, four active rules, the connection `llm-fake` and the dataset `chat-mock` exist"
     tags: [ai, langfuse]
     status: not-testable
@@ -198,7 +198,7 @@ features:
     priority: P2
     summary: "Scenario of change add-langfuse-llm-observability: A chat trace gets four judge scores"
     entry_route: /
-    services: [platform-langfuse, langfuse, llm-fake]
+    services: [langfuse-setup, langfuse, llm-fake]
     acceptance:
       - "When a buyer streams a chat message on the local Langfuse overlay"
       - "Then within 120 s its trace has one score from each of the four judges with a non-empty comment"
@@ -213,7 +213,7 @@ features:
     priority: P2
     summary: "Scenario of change add-langfuse-llm-observability: The judge score follows the mock directive"
     entry_route: /
-    services: [platform-langfuse, langfuse, llm-fake]
+    services: [langfuse-setup, langfuse, llm-fake]
     acceptance:
       - "When a buyer streams a chat message containing a judge directive of llm-fake"
       - "Then every judge score on that trace follows the directive"
@@ -228,7 +228,7 @@ features:
     priority: P2
     summary: "Scenario of change add-langfuse-llm-observability: An experiment run is recorded and scored"
     entry_route: /
-    services: [platform-langfuse, langfuse, llm-fake]
+    services: [langfuse-setup, langfuse, llm-fake]
     acceptance:
       - "When the experiment command runs with a fresh run name"
       - "Then one item trace per dataset item is recorded and the summary reports the item count and one figure per judge"
@@ -245,12 +245,12 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, platform-langfuse]
+    services: [platform-core, langfuse-setup]
     acceptance:
       - "The profile is off by default"
     tags: [ai, langfuse, unit]
     status: not-testable
-    notes: "VERIFIED BY `contexts/ai/langfuse-setup/tests/test_infra_config.py::test_profile_off_by_default`. Not producible end to end through the gateway (unit level): docker compose config --services rendered without a profile lists none of the langfuse services and the root services file has no langfuse-bootstrap."
+    notes: "VERIFIED BY `contexts/ai/langfuse-setup/tests/test_infra_config.py::test_profile_off_by_default`. Not producible end to end through the gateway (unit level): docker compose config --services rendered without a profile lists none of the langfuse services and the root services file has no langfuse-setup."
 
   - id: llm-judge.stores-dedicated
     title: "Langfuse stores are dedicated"
@@ -258,7 +258,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, platform-langfuse]
+    services: [platform-core, langfuse-setup]
     acceptance:
       - "Langfuse stores are dedicated"
     tags: [ai, langfuse, unit]
@@ -271,7 +271,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-langfuse]
+    services: [langfuse-setup]
     acceptance:
       - "Bootstrap fails clearly when Langfuse is unreachable"
     tags: [ai, langfuse, unit]
@@ -284,7 +284,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-langfuse]
+    services: [langfuse-setup]
     acceptance:
       - "Bootstrap keeps the chat prompt in step"
     tags: [ai, langfuse, unit]
@@ -323,7 +323,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-langfuse]
+    services: [langfuse-setup]
     acceptance:
       - "A paused evaluator fails bootstrap"
     tags: [ai, langfuse, unit]
@@ -362,7 +362,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-langfuse]
+    services: [langfuse-setup]
     acceptance:
       - "A duplicate run name is refused"
     tags: [ai, langfuse, unit]
@@ -375,7 +375,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, platform-langfuse]
+    services: [platform-core, langfuse-setup]
     acceptance:
       - "The split and the exception are recorded"
     tags: [ai, langfuse, unit]
@@ -388,7 +388,7 @@ features:
     priority: P2
     summary: Unit-verified scenario of change add-langfuse-llm-observability.
     entry_route: /
-    services: [platform-core, platform-langfuse]
+    services: [platform-core, langfuse-setup]
     acceptance:
       - "An ADR without the privacy rule fails the check"
     tags: [ai, langfuse, unit]
@@ -400,7 +400,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Bootstrap migrates numeric judges in place"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -412,7 +412,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Migration never deletes"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -424,7 +424,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Prompts ask for a verdict and a critique"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -436,7 +436,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Default binary judge reply"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -448,7 +448,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "The verdict directive steers an enum field"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -460,7 +460,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "The verdict directive steers a boolean field"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -472,7 +472,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Numeric schemas still follow the score directive"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -484,7 +484,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Invalid verdict directive is rejected"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -496,7 +496,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Invalid score directive is rejected"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -508,7 +508,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "Pass rate counts verdicts"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -520,7 +520,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "The language judge follows the shopper's language"
     tags: [ai, langfuse, eval-binary-judges, unit]
@@ -532,7 +532,7 @@ features:
     persona: admin
     priority: P2
     entry_route: "/"
-    services: [platform-langfuse, llm-fake]
+    services: [langfuse-setup, llm-fake]
     acceptance:
       - "The groundedness judge reads the card facts in the output"
     tags: [ai, langfuse, eval-binary-judges, unit]

@@ -13,12 +13,12 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 - **WHEN** `trackAiInteraction("magic_listing", "accepted", "lst_1")` is called
 - **THEN** exactly one beacon is queued with `type = "ai_interaction"`, `listingId = "lst_1"` and `properties` equal to `{ surface: "magic_listing", action: "accepted" }`, with no other property key
 - **AND** the beacon carries no `impressionId` and no `modelVersion` because no provenance was passed
-- **VERIFIED BY**: `fe-platform/packages/analytics/src/ai.test.ts` `sends only surface and action` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `fe-platform/packages/analytics/src/ai.test.ts` `sends only surface and action` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: A failing tracker never breaks the AI action
 - **WHEN** `trackEcommerce` throws or `navigator.sendBeacon` is unavailable
 - **THEN** the AI action completes, the result still renders and no error is shown
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/ai.test.ts` `swallows tracker failure` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `team-frontend/src/lib/analytics/ai.test.ts` `swallows tracker failure` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: AI events are accepted by the collector and carry no free text
 - **WHEN** a buyer asks the assistant a question containing the marker text "SECRET-PROMPT-7" and the mock AI answers with product cards
@@ -53,7 +53,7 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 #### Scenario: No suggestions or a failed load reports nothing
 - **WHEN** the copilot call returns an empty list or fails
 - **THEN** zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `team-frontend/src/features/chat/Chat.test.tsx` `reports nothing for empty or failed copilot` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: Not the owner of the thread, no copilot and no copilot events
 - **WHEN** a buyer opens a thread (and, in the unit test, clicks a seller-configured quick-reply chip)
@@ -82,7 +82,7 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 #### Scenario: A failed or empty generation reports nothing
 - **WHEN** `magicListingAction` returns an error or no data
 - **THEN** the error alert shows and zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports nothing on failed generation` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports nothing on failed generation` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: A guest cannot reach Magic Listing and emits nothing
 - **WHEN** a guest (no session) requests `/seller/new`
@@ -120,7 +120,7 @@ The summary card SHALL contain a client leaf that emits `{surface=review_summary
 #### Scenario: A reply without cards reports nothing
 - **WHEN** the assistant answers with text only (zero product cards) or the unary call fails
 - **THEN** zero `ai_interaction` events are queued
-- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards` (unit-only: cannot be produced with mock team-ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
+- **VERIFIED BY**: `team-frontend/src/features/assistant/AssistantChat.test.tsx` `reports nothing without cards` (unit-only: cannot be produced with mock ai or without a browser, AGENTS.md 9b; its FEATURES entry is `not-testable`)
 
 #### Scenario: Clicking a product card reports accepted with the listing
 - **WHEN** the visitor clicks "Xem Ngay" or "Mua Ngay" on the card for listing `lst_9` (one click each, separately)

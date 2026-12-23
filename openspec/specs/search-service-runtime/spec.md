@@ -340,11 +340,11 @@ The indexer SHALL log `key_fp`, the first 12 lowercase hex characters of HMAC-SH
 - **THEN** it returns an error that names `LOG_KEY_FP_SECRET`
 - **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestIndexerLoadRequiresLogKeyFPSecretInStrictEnv`
 
-### Requirement: The indexer needs Kafka and team-ai and classifies as a service principal
+### Requirement: The indexer needs Kafka and ai and classifies as a service principal
 
 `LoadIndexer` SHALL require `UPSTREAM_AI_ADDR` in every `ENV` and `KAFKA_BROKERS` when `ENV` is strict. The classifier SHALL call `AIService.ClassifyTags` through `upstream.NewClient` as service principal `service-search` with the single scope `ai.classify` and a 2 second timeout. A classifier error SHALL NOT fail ingestion: the document is written with `tags_pending` and keeps the tags it already had.
 
-#### Scenario: A missing team-ai address refuses boot
+#### Scenario: A missing ai address refuses boot
 
 - **WHEN** `LoadIndexer` runs with `ENV=local` and no `UPSTREAM_AI_ADDR`
 - **THEN** it returns an error that names `UPSTREAM_AI_ADDR`
@@ -358,13 +358,13 @@ The indexer SHALL log `key_fp`, the first 12 lowercase hex characters of HMAC-SH
 
 #### Scenario: The classifier call carries the service principal
 
-- **WHEN** the classifier classifies a listing against a test team-ai server
+- **WHEN** the classifier classifies a listing against a test ai server
 - **THEN** the server sees `x-principal-id` `service-search`, `x-principal-type` `service` and `x-principal-scopes` `ai.classify`
 - **VERIFIED BY**: `contexts/catalog/search/internal/taxonomy` `TestClassifierCallCarriesServicePrincipal`
 
 #### Scenario: The classifier call never carries an end-user principal
 
-- **WHEN** the indexer classifies a listing while a test team-ai server records the metadata of the call
+- **WHEN** the indexer classifies a listing while a test ai server records the metadata of the call
 - **THEN** the recorded principal type is `service` and the only recorded scope is `ai.classify`
 - **VERIFIED BY**: `contexts/catalog/search/internal/taxonomy` `TestClassifierCallCarriesServicePrincipal`
 

@@ -64,11 +64,11 @@ The gitops repo SHALL contain `platform/mlflow` manifests and an ArgoCD applicat
 
 ### Requirement: CI runs the library checks
 
-`.github/workflows/services-ci.yml` SHALL contain a job `py-modelregistry` that runs lint, type check and the offline pytest suite of `packages/python/modelregistry`, and SHALL trigger on changes under that path.
+`.github/workflows/services-ci.yml` SHALL contain a job `modelregistry` that runs lint, type check and the offline pytest suite of `packages/python/modelregistry`, and SHALL trigger on changes under that path.
 
 #### Scenario: Job triggers on library changes
 - **WHEN** a pull request changes a file under `packages/python/modelregistry/**`
-- **THEN** the `py-modelregistry` job is scheduled by the workflow path filter
+- **THEN** the `modelregistry` job is scheduled by the workflow path filter
 - **VERIFIED BY**: `tests/test_ci_workflow.py::test_job_and_path_filter_present`
 
 #### Scenario: A failing test fails the job

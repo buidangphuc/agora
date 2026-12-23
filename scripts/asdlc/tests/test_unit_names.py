@@ -22,7 +22,7 @@ OLD = {uid: {"listing": "domain"}.get(uid, uid) for uid in GO}
 HISTORY = ("plans", "metrics", "openspec/changes/archive", "platform-core/docs/ADR", "packages/go/CHANGELOG.md",
            "fe-platform/docs/experiments", "docs/asdlc/baseline.md", "platform-e2e/env", ".gitleaksignore")
 PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
-CALLERS = {"identity": {"eval", "notification", "team-ai"}, "eval": {"team-ai"}}
+CALLERS = {"identity": {"eval", "notification", "ai"}, "eval": {"ai"}}
 
 
 def documents(path: str) -> list[dict]:

@@ -2,19 +2,19 @@
 
 ## Purpose
 
-The AI assistant capability exposes team-ai's three AI features to the marketplace
+The AI assistant capability exposes ai's three AI features to the marketplace
 through the standard edge path: the frontend calls the gateway (Connect), the gateway
-forwards to team-ai over gRPC (verifying the JWT once and forwarding `x-principal-*`),
-and team-ai serves `platform.ai.v1.AIService`. The model backend is pluggable
+forwards to ai over gRPC (verifying the JWT once and forwarding `x-principal-*`),
+and ai serves `platform.ai.v1.AIService`. The model backend is pluggable
 (`CHAT_BACKEND=mock` by default; `llm_router` for a real LLM). The frontend never calls
-team-ai directly.
+ai directly.
 
 ## Requirements
 
 ### Requirement: Shopping Assistant chatbot answers through the gateway
 
 The system SHALL let a buyer ask the AI shopping assistant a question at `/assistant` and
-receive a grounded reply, product cards, and suggested follow-ups produced by `team-ai`
+receive a grounded reply, product cards, and suggested follow-ups produced by `ai`
 (`platform.ai.v1.AIService/ShoppingAssistant`), routed exclusively through the gateway — never
 called directly from the browser.
 
@@ -22,34 +22,34 @@ called directly from the browser.
 
 - **WHEN** a logged-in buyer opens `/assistant` and asks for a product recommendation
 - **THEN** the assistant returns a reply referencing catalog products, with product cards and
-  follow-up suggestions, sourced from team-ai via the gateway (not a client-side mock)
+  follow-up suggestions, sourced from ai via the gateway (not a client-side mock)
 
 ### Requirement: Magic Listing fills the seller form through the gateway
 
 The system SHALL let a seller on `/seller/new`, after entering a title, trigger "AI Tạo Mô Tả"
-to fill the description, suggested category, and price range from `team-ai`
+to fill the description, suggested category, and price range from `ai`
 (`platform.ai.v1.AIService/MagicListing`) via the gateway.
 
 #### Scenario: Seller generates a listing description
 
 - **WHEN** a logged-in seller enters a title and clicks the AI generate button on the
   new-listing form
-- **THEN** the description and a suggested price range are filled from team-ai via the gateway
+- **THEN** the description and a suggested price range are filled from ai via the gateway
   (not a hardcoded template)
 
 ### Requirement: Chat Copilot suggests seller replies through the gateway
 
 The system SHALL offer a seller, inside a buyer conversation, up to three quick reply
-suggestions from `team-ai` (`platform.ai.v1.AIService/ChatCopilot`), routed through the gateway.
+suggestions from `ai` (`platform.ai.v1.AIService/ChatCopilot`), routed through the gateway.
 
 #### Scenario: Seller sees copilot reply suggestions
 
 - **WHEN** a logged-in seller opens a buyer conversation
-- **THEN** up to three quick-reply suggestions from team-ai are shown, retrieved via the gateway
+- **THEN** up to three quick-reply suggestions from ai are shown, retrieved via the gateway
 
 ### Requirement: Real-time listing content indexing for AI RAG
 
-The system SHALL provide a Kafka consumer in `team-ai` subscribing to `listing.events` that continuously indexes created/updated listings into the RAG vector store and removes deleted listings. The consumer SHALL run for the lifetime of the application when enabled, and SHALL tolerate redelivery and failing records without stalling.
+The system SHALL provide a Kafka consumer in `ai` subscribing to `listing.events` that continuously indexes created/updated listings into the RAG vector store and removes deleted listings. The consumer SHALL run for the lifetime of the application when enabled, and SHALL tolerate redelivery and failing records without stalling.
 
 #### Scenario: Created listing is indexed into RAG
 
@@ -85,7 +85,7 @@ The system SHALL provide a Kafka consumer in `team-ai` subscribing to `listing.e
 #### Scenario: The consumer runs with the application
 
 - **WHEN** `RAG_ENABLED=true`
-- **THEN** application startup starts the consumer on `listing.events` (group `team-ai-indexer`), a crashed consumer is restarted, and shutdown stops it
+- **THEN** application startup starts the consumer on `listing.events` (group `ai.indexer`), a crashed consumer is restarted, and shutdown stops it
 - **AND** `RAG_ENABLED=true` without `RAG_QDRANT_URL`, `RAG_EMBED_SERVER_URL` or `KAFKA_BROKERS` fails startup
 - **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/listing_indexer/test_consumer.py. Not verifiable end to end: the effect of the consumer is only visible in the RAG store (see design.md).
 
@@ -122,8 +122,8 @@ When a RAG store is configured, `AIService.ShoppingAssistant` SHALL answer from 
 
 ### Requirement: The local stack runs the assistant grounded by default
 
-The shipped local compose stack SHALL start team-ai with `RAG_ENABLED=true` (which also starts the Kafka listing indexer, the Qdrant store and the model_server embeddings), so that
-`AIService.ShoppingAssistant` answers from indexed listings without any extra overlay. The embedding path (`modelserve-router` and its
+The shipped local compose stack SHALL start ai with `RAG_ENABLED=true` (which also starts the Kafka listing indexer, the Qdrant store and the model_server embeddings), so that
+`AIService.ShoppingAssistant` answers from indexed listings without any extra overlay. The embedding path (`modelserve` and its
 embedding backend) SHALL be part of that base stack. A documented overlay SHALL switch RAG off, in which case the assistant
 answers from its built-in demo catalog. The service's code default for `RAG_ENABLED` SHALL remain `false`.
 
@@ -134,5 +134,5 @@ answers from its built-in demo catalog. The service's code default for `RAG_ENAB
 
 #### Scenario: Without a RAG store the demo catalog answers
 
-- **WHEN** team-ai runs with the RAG-off overlay and a buyer asks the assistant for a t-shirt
+- **WHEN** ai runs with the RAG-off overlay and a buyer asks the assistant for a t-shirt
 - **THEN** every product card is a demo catalog entry and none is a published listing

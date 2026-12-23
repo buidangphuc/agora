@@ -557,16 +557,16 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: edge.ai-generation-not-retried
-    title: A generation call is not retried when team-ai is down
+    title: A generation call is not retried when ai is down
     persona: seller
     priority: P1
-    summary: A generation call is not retried when team-ai is down (port-edge-authz-residuals).
+    summary: A generation call is not retried when ai is down (port-edge-authz-residuals).
     entry_route: /
     services: [gateway]
     api:
       exercised: [ai.v1.MagicListing]
     acceptance:
-      - "When team-ai is stopped and a logged-in seller calls MagicListing through the gateway with X-Request-Id \"e2e-ai-<random>\""
+      - "When ai is stopped and a logged-in seller calls MagicListing through the gateway with X-Request-Id \"e2e-ai-<random>\""
       - "Then the call fails with unavailable, and the gateway's edge.request log line for that request id reports one upstream attempt"
     tags: [security]
     status: not-testable
@@ -747,7 +747,7 @@ features:
     priority: P0
     summary: "A stream is ended when its token expires (authz-residuals-2)."
     entry_route: /
-    services: [gateway, team-ai]
+    services: [gateway, ai]
     preconditions:
       login: buyer
     api:
@@ -768,7 +768,7 @@ features:
     priority: P0
     summary: "A stream is ended when its session is revoked (authz-residuals-2)."
     entry_route: /
-    services: [gateway, identity, team-ai]
+    services: [gateway, identity, ai]
     preconditions:
       login: buyer
     api:
@@ -787,7 +787,7 @@ features:
     priority: P0
     summary: "A stream that finishes before expiry is unaffected (authz-residuals-2)."
     entry_route: /
-    services: [gateway, team-ai]
+    services: [gateway, ai]
     preconditions:
       login: buyer
     api:
@@ -3283,12 +3283,12 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Gateway rejects 51 ids"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [gateway, team-ai]
+    services: [gateway, ai]
     preconditions:
       login: buyer
     acceptance:
       - "When a client calls `RecommendationService.Recommend` on the gateway with 51 `context_listing_ids`"
-      - "Then the response is `INVALID_ARGUMENT` and team-ai receives no call"
+      - "Then the response is `INVALID_ARGUMENT` and ai receives no call"
     tags: [recsys, recommendations]
     status: not-testable
     tests:
@@ -3302,7 +3302,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-cart-cross-sell: Gateway forwards context ids"
     entry_route: /platform.recommendation.v1.RecommendationService/Recommend
-    services: [gateway, team-ai]
+    services: [gateway, ai]
     preconditions:
       login: buyer
     acceptance:
@@ -3714,11 +3714,11 @@ features:
       unit:
         - "edge/gateway/internal/edge/eval_forward_test.go::TestRecordEvalRunNotRouted"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gateway.egr-forged-team-ai-cannot-record-run
-    title: "A client claiming service-team-ai cannot record an eval run"
+  - id: gateway.egr-forged-ai-cannot-record-run
+    title: "A client claiming service-ai cannot record an eval run"
     persona: guest
     priority: P1
-    summary: "Scenario of change eval-gateway-routes: A client claiming service-team-ai cannot record an eval run"
+    summary: "Scenario of change eval-gateway-routes: A client claiming service-ai cannot record an eval run"
     entry_route: /platform.eval.v1.
     services: [gateway, eval]
     api:
@@ -3726,7 +3726,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When an external caller sends RecordEvalRun with x-principal-id service-team-ai and x-principal-scopes eval.run, with and without a token"
+      - "When an external caller sends RecordEvalRun with x-principal-id service-ai and x-principal-scopes eval.run, with and without a token"
       - "Then each call answers HTTP 501 unimplemented"
     tags: [eval-gateway-routes, authz]
     status: not-testable

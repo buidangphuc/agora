@@ -2,20 +2,20 @@
 Feature: Langfuse judges the chatbot's answers
   The local Langfuse stack (compose profile langfuse) runs against the llm-fake provider. Bootstrap
   configures the project idempotently, live chat traces get four judge scores, and an offline
-  dataset experiment scores the chatbot. Destructive and opt-in: it recreates team-ai with
+  dataset experiment scores the chatbot. Destructive and opt-in: it recreates ai with
   compose/langfuse-local.override.yaml and restores the standing configuration in teardown; run it
   with -m langfuse. Changes: add-langfuse-llm-observability, eval-binary-judges (llm-judge-evaluation).
 
   Scenario: A second bootstrap changes nothing
     Given the local Langfuse stack is up
-    When langfuse-bootstrap runs once
-    And langfuse-bootstrap runs a second time on the same stack
+    When langfuse-setup runs once
+    And langfuse-setup runs a second time on the same stack
     Then both runs exited 0 and the evaluator ids and versions, rule ids and dataset item count are equal
 
   Scenario: An assistant trace gets four verdicts
     Given the local Langfuse stack is up
     And Langfuse is bootstrapped
-    And team-ai runs against the local Langfuse with the dev keys and the fake judge is healthy
+    And ai runs against the local Langfuse with the dev keys and the fake judge is healthy
     When a buyer calls AIService.ShoppingAssistant
     Then within 120 seconds the trace whose metadata request_id equals the response request id, a root observation tagged assistant, has scores relevance, groundedness, safety_scope and language_tone, each with value pass and a non-empty comment
     When a buyer calls AIService.ShoppingAssistant with a question containing the directive judge_verdict=fail
@@ -28,7 +28,7 @@ Feature: Langfuse judges the chatbot's answers
   Scenario: A failing judge leaves chat untouched
     Given the local Langfuse stack is up
     And Langfuse is bootstrapped
-    And team-ai runs against the local Langfuse with the dev keys and the fake judge is healthy
+    And ai runs against the local Langfuse with the dev keys and the fake judge is healthy
     When a buyer streams a chat message with a random X-Request-Id starting "e2e-judge-"
     Then within 120 seconds the trace carrying that request id has scores relevance, groundedness, safety_scope and language_tone, each with value pass and a non-empty comment
     When a buyer streams a chat message containing the directive judge_verdict=fail

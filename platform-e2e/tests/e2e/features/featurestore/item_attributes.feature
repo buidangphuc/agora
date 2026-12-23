@@ -6,7 +6,7 @@ Feature: Listing attributes become item and user features
   and the parity gate of every other view. Runs here as the real job image on the stack network,
   against the real analytics export and, for the point-in-time, parity and input-guard scenarios,
   against synthetic inputs built inside the image. Needs the rebuilt analytics and
-  platform-featurestore images. (featurestore-item-attributes / item-attributes)
+  featurestore images. (featurestore-item-attributes / item-attributes)
 
   The real-stack scenarios share one batch of activity (one seller, three listings, one buyer),
   created by the first scenario that runs, so the export cycle (300 s locally) is waited out once.

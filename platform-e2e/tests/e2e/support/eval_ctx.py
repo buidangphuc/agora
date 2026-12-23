@@ -50,8 +50,8 @@ class EvalCtx:
             p = g.Principal("", "user", (g.LABEL_SCOPE,))
         elif kind == "emptybuyer":
             p = g.Principal("", "user", (g.BUYER_SCOPE,))
-        elif kind == "teamai":
-            p = g.service_team_ai()
+        elif kind == "ai":
+            p = g.service_ai()
         elif kind == "adminonly":
             p = g.Principal(g.new_id(f"e2e-{name}"), "user", ("eval.admin",))
         else:

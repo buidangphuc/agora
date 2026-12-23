@@ -49,7 +49,7 @@ def _build_llm_chat_service(
     llm = build_llm_instance(
         settings,
         instance_id="grpc-chat",
-        service_name="team-ai.chat",
+        service_name="ai.chat",
         tags=("grpc", "chat"),
     )
     ttl = settings.CHAT_HISTORY_TTL_SECONDS

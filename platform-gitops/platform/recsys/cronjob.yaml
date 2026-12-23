@@ -1,8 +1,8 @@
-# platform-recsys — offline ALS training job. A SCHEDULED batch (CronJob), not a
+# recsys — offline ALS training job. A SCHEDULED batch (CronJob), not a
 # Deployment/Service: it has no request-serving surface. It trains only from the
-# governed als_interactions dataset built by platform-featurestore (ADR-0015,
+# governed als_interactions dataset built by featurestore (ADR-0015,
 # featurestore-datasets) and writes its own artifact stores — item/user vectors into Qdrant
-# (:6333, the instance team-ai targets) and a precomputed Top-N cache into Redis
+# (:6333, the instance ai targets) and a precomputed Top-N cache into Redis
 # (:6379). Mirrors the postgres-backup CronJob shape (schedule + concurrency
 # guard + history limits); has NO Service/Ingress. Its NetworkPolicy (recs-on-cluster, end of file) allows no ingress and egress to
 # DNS, qdrant, valkey and mlflow only.
@@ -34,7 +34,7 @@ data:
   RECS_SCHEMA_VERSION: "v1"
   RECS_CACHE_TTL_SECONDS: "172800"   # 48h > nightly cadence
   # ALS hyperparameters (tunable defaults). The interaction window and event
-  # weights live in the dataset definition (platform-featurestore registry).
+  # weights live in the dataset definition (featurestore registry).
   ALS_RANK: "64"
   ALS_REG_PARAM: "0.05"
   ALS_ALPHA: "40.0"
@@ -54,7 +54,7 @@ data:
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: platform-recsys
+  name: recsys
   namespace: marketplace
 spec:
   schedule: "0 3 * * *"          # nightly 03:00 UTC — mirrors recsys-config.SCHEDULE
@@ -68,7 +68,7 @@ spec:
       activeDeadlineSeconds: 3600   # bound a run to one hour
       template:
         metadata:
-          labels: { app: platform-recsys }
+          labels: { app: recsys }
         spec:
           restartPolicy: Never
           initContainers:
@@ -95,7 +95,7 @@ spec:
                 - { name: featurestore-data, mountPath: /features, readOnly: true }
           containers:
             - name: recsys-train
-              image: localhost:5001/platform-recsys
+              image: localhost:5001/agora-recsys
               # The image ENTRYPOINT is `python -m recsys` (the batch job itself).
               envFrom:
                 - configMapRef: { name: recsys-config }
@@ -118,10 +118,10 @@ spec:
 # Batch pod: nothing connects to it; it needs DNS, Qdrant (vectors) and valkey (Top-N cache) only (ADR-0010).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: { name: platform-recsys, namespace: marketplace }
+metadata: { name: recsys, namespace: marketplace }
 spec:
   podSelector:
-    matchLabels: { app: platform-recsys }
+    matchLabels: { app: recsys }
   policyTypes: [Ingress, Egress]
   egress:
     - to:

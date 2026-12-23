@@ -18,7 +18,7 @@ from langfuse_setup.bootstrap import fail, run_bootstrap
 from langfuse_setup.errors import StepError
 from langfuse_setup.experiment import run_experiment
 from langfuse_setup.settings import load_settings
-from langfuse_setup.team_ai import LangfuseTraces, team_ai_address, team_ai_caller
+from langfuse_setup.ai import LangfuseTraces, ai_address, ai_caller
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -74,7 +74,7 @@ def _run_assistant(args: argparse.Namespace) -> int:
     except StepError as error:
         raise StepError("langfuse-config", error.detail) from None
     parse_dataset(args.dataset)
-    call_assistant = team_ai_caller(team_ai_address())
+    call_assistant = ai_caller(ai_address())
     api = LangfuseApi(settings.base_url, settings.public_key, settings.secret_key)
     sdk = Langfuse(public_key=settings.public_key, secret_key=settings.secret_key, base_url=settings.base_url)
     try:

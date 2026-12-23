@@ -40,7 +40,7 @@ markers = [
     "engagement: reviews, favorites, Q&A and disputes",
     "fintech: seller analytics, wallet and payout settlements",
     "ai: AI assistant RAG, magic listing and admin cockpit",
-    "recommendations: \"Gợi ý cho bạn\" row sourced from team-ai via the gateway (surface-recommendations)",
+    "recommendations: \"Gợi ý cho bạn\" row sourced from ai via the gateway (surface-recommendations)",
     "tracking: analytics browsing-beacon / TrackingEvent emission (emit-tracking-events)",
     "observability: admin cockpit live per-service metrics (replace-cockpit-mock-metrics)",
     "admin: admin persona / operator journeys",
@@ -50,7 +50,7 @@ markers = [
     "ads: sponsored ad slots, impression tokens and click charging (promotion-ads-serving)",
     "shop: public seller storefront and shop journeys",
     "search: catalog search and filtering journeys",
-    "modelserve: platform-modelserve router contract (compose overlay standing.yaml)",
+    "modelserve: modelserve router contract (compose overlay standing.yaml)",
     "hybrid: hybrid retrieval (lexical + semantic) through the gateway, needs compose/standing.yaml",
     "needsModelserveOverlay: needs platform-e2e/compose/standing.yaml layered on the stack",
     "chat: buyer seller messaging and threads",
@@ -106,7 +106,7 @@ markers = [
     "eval_ops: run history, metrics, dashboard views, retention and erasure (change eval-labeling-service)",
     "eval_l1: assistant L1 run history in eval (change eval-l1-synthetic)",
     "eval_synthetic: synthetic case generator and tagged experiment traces, needs the langfuse profile (change eval-l1-synthetic)",
-    "assistant_guard: shopping assistant guard, arms, synthetic tag and metrics (change eval-inline-guard); needs compose/assistant-guard.override.yaml on team-ai",
+    "assistant_guard: shopping assistant guard, arms, synthetic tag and metrics (change eval-inline-guard); needs compose/assistant-guard.override.yaml on ai",
 ]
 
 [tool.ruff]

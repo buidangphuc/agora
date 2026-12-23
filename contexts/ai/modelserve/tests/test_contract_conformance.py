@@ -1,4 +1,4 @@
-"""Contract conformance tests against team-ai's _extract_vectors parser."""
+"""Contract conformance tests against ai's _extract_vectors parser."""
 
 from __future__ import annotations
 
@@ -47,12 +47,12 @@ def _extract_vectors(
     return vectors
 
 
-def test_embed_conformance_team_ai() -> None:
+def test_embed_conformance_ai() -> None:
     async def _run():
         app = get_test_app()
         transport = ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-            # Test team-ai default format
+            # Test ai default format
             res = await client.post("/embed", json={"texts": ["one", "two", "three"]})
             assert res.status_code == 200
             data = res.json()

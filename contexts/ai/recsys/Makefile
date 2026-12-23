@@ -1,9 +1,9 @@
-# platform-recsys — offline PySpark ALS batch job.
+# recsys — offline PySpark ALS batch job.
 # Spark/PySpark run in Docker/CI; the host targets (lint/compile/host-tests)
 # need only python3. `run-local` needs PySpark + local Qdrant/Redis.
 
 PY ?= uv run --no-sync python
-IMAGE ?= localhost:5001/platform-recsys:local
+IMAGE ?= localhost:5001/agora-recsys:local
 SAMPLE ?= ./data/datasets/als_interactions/v1
 
 .PHONY: help

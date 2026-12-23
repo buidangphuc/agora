@@ -16,7 +16,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
   changes hit every consumer and need a coordinated rollout — call it out explicitly.
 - Which services **consume** this message/RPC? Grep the workspace:
   `git grep -l "gen/platform/<domain>/v1" -- '*.go'` for the Go units,
-  `git grep -l "platform/<domain>/v1" -- '*buf.gen.yaml'` for the web apps, plus `team-ai` when
+  `git grep -l "platform/<domain>/v1" -- '*buf.gen.yaml'` for the web apps, plus `ai` when
   `PACKAGES` in `contexts/ai/ai/scripts/gen_proto.py` lists the domain.
 
 ## Steps → verify
@@ -43,7 +43,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
    make -C contexts/ai/ai proto
    ```
    The Go template covers every package. An app that starts to use a package needs it, and the packages it imports,
-   under `paths` in `fe-platform/packages/contract/buf.gen.yaml`; `team-ai` needs it in `PACKAGES` of `scripts/gen_proto.py`.
+   under `paths` in `fe-platform/packages/contract/buf.gen.yaml`; `ai` needs it in `PACKAGES` of `scripts/gen_proto.py`.
    → verify: `platform-e2e/.venv/bin/python scripts/repo_doctor.py` reports no second `.proto` copy;
    `contracts/consumer_codegen_test.sh` builds every consumer.
 

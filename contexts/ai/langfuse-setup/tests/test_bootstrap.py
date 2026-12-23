@@ -119,7 +119,7 @@ def test_changed_chat_prompt_gets_a_new_production_version(settings):
     assert versions[-1]["prompt"] == d.load_chat_prompt()
 
 
-def test_chat_prompt_matches_team_ai_static_prompt():
+def test_chat_prompt_matches_ai_static_prompt():
     import ast
 
     source = (d.ROOT.parents[2] / "contexts/ai/ai" / "app" / "modules" / "ai" / "llm" / "prompt.py").read_text()

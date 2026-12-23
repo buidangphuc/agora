@@ -1,4 +1,4 @@
-"""Drives the real platform-featurestore job image for the ranking dataset (recsys-gbdt-trainer).
+"""Drives the real featurestore job image for the ranking dataset (recsys-gbdt-trainer).
 
 Reuses the image and analytics volume of fsm_job_flow. `dataset` needs no Redis, so nothing here writes to
 the stack's Redis; the dataset goes to a per-scenario temp dir.

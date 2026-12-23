@@ -33,7 +33,7 @@ METHOD = "GetListingStock"
 SCOPE = "search:read"
 
 PRINCIPALS: dict[str, tuple[str, str, str]] = {
-    "service": ("service-team-ai", "service", SCOPE),
+    "service": ("service-ai", "service", SCOPE),
     "user": ("lsl-user", "user", SCOPE),
     "service-no-scope": ("service-no-scope", "service", ""),
 }

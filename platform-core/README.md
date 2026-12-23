@@ -7,7 +7,7 @@ deployed. The gRPC contract is not here: it is `contracts/` at the repository ro
 |---|---|
 | The shared local **infra** (Postgres, Redis, Kafka-compatible broker, ...) | `infra/` |
 | **Architecture docs and ADRs** (the rules) | `docs/`, `docs/ADR/` |
-| The model registry library and the demo **seed tools** | `packages/py-modelregistry/`, `tools/` |
+| The model registry library and the demo **seed tools** | `packages/modelregistry/`, `tools/` |
 
 Bounded context: the local runtime and the rules. It holds no business logic
 and no database of its own.
@@ -103,7 +103,7 @@ Whole stack from the monorepo root (project name `platform-core`; includes
 ```bash
 docker compose up -d --build                        # infra + every service
 docker compose --profile observability up -d        # plus Grafana, Prometheus, Jaeger, Kafka UI, OTel collector
-docker compose --profile jobs run --rm platform-recsys
+docker compose --profile jobs run --rm recsys
 ```
 
 Infra only, from the repository root:
@@ -142,7 +142,7 @@ is verified in `platform-e2e`: `make -C platform-e2e features-check` and
 `make -C platform-e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
 Proto change recipe: edit `contracts` additively, `make contract-check`, then
-`make proto` for the Go units, `npm run proto` in any app and `make proto` in `team-ai`.
+`make proto` for the Go units, `npm run proto` in any app and `make proto` in `ai`.
 
 ## Gotchas
 
@@ -182,10 +182,10 @@ and `docs/AGENT_GUIDE.md`. Other docs: `CONTEXT_MAP` (data in the root `units.ya
 | 0008 | Inventory reservation model | Accepted |
 | 0009 | Payment to Order event integration | Accepted |
 | 0010 | Service-to-service zero-trust (interim) | Accepted (interim) |
-| 0011 | Model serving (platform-modelserve) | Accepted |
+| 0011 | Model serving (modelserve) | Accepted |
 | 0012 | Recommendation placement engine | Accepted |
-| 0013 | Seller demand forecasting (platform-forecast) | Accepted |
+| 0013 | Seller demand forecasting (forecast) | Accepted |
 | 0014 | Model registry and promotion gate | Superseded by ADR-0017 |
-| 0015 | Feature store materialization (platform-featurestore as a batch job) | Accepted |
+| 0015 | Feature store materialization (featurestore as a batch job) | Accepted |
 | 0016 | Go service convention and SDK distribution | Accepted |
 | 0017 | Unified model registry and publish gate | Accepted |

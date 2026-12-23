@@ -46,7 +46,7 @@ def _depends(svc: dict) -> set:
 
 def test_rat33_compose_job_sets_chain_env(services):
     # RAT-33 compose side
-    env = _env(services["platform-recsys"])
+    env = _env(services["recsys"])
     assert env.get("MLFLOW_TRACKING_URI") == "http://mlflow:5050"
     assert env.get("ENABLE_GBDT") == "true"
     assert env.get("ENABLE_TWO_TOWER") == "true"
@@ -55,12 +55,12 @@ def test_rat33_compose_job_sets_chain_env(services):
 def test_rat34_compose_job_waits_for_mlflow(services):
     # RAT-34 compose side: the registry exists as a compose service and the job depends on it.
     assert "mlflow" in _all_services()
-    assert "mlflow" in _depends(services["platform-recsys"])
+    assert "mlflow" in _depends(services["recsys"])
 
 
 def test_rat34_compose_job_points_at_snapshot_dirs(services):
     # RAT-34: GBDT and two-tower read the featurestore snapshots from the read-only /features volume.
-    svc = services["platform-recsys"]
+    svc = services["recsys"]
     env = _env(svc)
     for key in (
         "ITEM_FEATURES_DIR",
@@ -73,7 +73,7 @@ def test_rat34_compose_job_points_at_snapshot_dirs(services):
     assert "featurestore_data:/features:ro" in svc["volumes"]
 
 
-@pytest.mark.parametrize("name", ["platform-recsys", "platform-recsys-nearline"])
+@pytest.mark.parametrize("name", ["recsys", "recsys-nearline"])
 def test_build_context_is_monorepo_root(services, name):
     # Build-context follow-up: the Dockerfile needs packages/python/ and contexts/ai/recsys/ from the root.
     build = services[name]["build"]
@@ -102,10 +102,10 @@ def test_dockerignore_keeps_context_small():
     assert "venv" in joined
 
 
-def test_team_ai_container_holds_no_database_credentials():
-    team_ai = _all_services()["team-ai"]
-    env = _env(team_ai)
+def test_ai_container_holds_no_database_credentials():
+    ai = _all_services()["ai"]
+    env = _env(ai)
 
-    assert "env_file" not in team_ai
+    assert "env_file" not in ai
     assert [k for k in env if k.startswith(("DATABASE", "POSTGRES", "PG", "DB_"))] == []
     assert [k for k, v in env.items() if "postgres://" in v or "postgresql://" in v] == []

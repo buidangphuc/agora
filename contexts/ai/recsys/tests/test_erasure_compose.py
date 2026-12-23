@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[4]
 COMPOSE = ROOT / "docker-compose.services.yaml"
 TOPICS = ROOT / "platform-core/infra/topics.txt"
 ANALYTICS_CONFIG = ROOT / "contexts/analytics/analytics/internal/config/config.go"
-DLQS = ["identity.events.analytics.dlq", "identity.events.recsys.dlq", "identity.events.team-ai.dlq"]
+DLQS = ["identity.events.analytics.dlq", "identity.events.recsys.dlq", "identity.events.ai.dlq"]
 
 
 @pytest.fixture(scope="module")
@@ -55,15 +55,15 @@ def test_aue33_analytics_consumer_env(services, key, value):
     assert _env(services["analytics"]).get(key, default) == value
 
 
-def test_aue33_team_ai_consumer_env(services):
-    env = _env(services["team-ai"])
+def test_aue33_ai_consumer_env(services):
+    env = _env(services["ai"])
     by_suffix = {k: v for k, v in env.items() if "ERASURE" in k}
-    assert "team-ai.user-erasure" in by_suffix.values()
-    assert "identity.events.team-ai.dlq" in by_suffix.values()
+    assert "ai.user-erasure" in by_suffix.values()
+    assert "identity.events.ai.dlq" in by_suffix.values()
 
 
 def test_aue33_recsys_erasure_service_is_long_running_with_env(services):
-    svc = services["platform-recsys-erasure"]
+    svc = services["recsys-erasure"]
     assert svc["entrypoint"] == ["python", "-m", "recsys.erasure"]
     assert svc.get("restart") in ("unless-stopped", "always", "on-failure")
     assert "profiles" not in svc
@@ -71,12 +71,12 @@ def test_aue33_recsys_erasure_service_is_long_running_with_env(services):
     assert env["KAFKA_BROKERS"] == "redpanda:9092"
     assert env["REDIS_HOST"] == "redis"
     assert env["QDRANT_URL"] == "http://qdrant:6333"
-    assert env["ERASURE_CONSUMER_GROUP"] == "platform-recsys.erasure"
+    assert env["ERASURE_CONSUMER_GROUP"] == "recsys.erasure"
     assert env["ERASURE_DLQ_TOPIC"] == "identity.events.recsys.dlq"
 
 
 def test_aue34_recsys_erasure_waits_for_topic_init_and_is_non_root(services):
-    svc = services["platform-recsys-erasure"]
+    svc = services["recsys-erasure"]
     dep = _depends(svc)
     assert "redpanda" in dep and "redpanda-init" in dep
     assert svc.get("user") not in ("0", 0, "root", "0:0", "root:root")
@@ -86,5 +86,5 @@ def test_aue34_recsys_erasure_waits_for_topic_init_and_is_non_root(services):
 
 
 def test_aue34_consumers_wait_for_topic_init(services):
-    for name in ("analytics", "team-ai"):
+    for name in ("analytics", "ai"):
         assert "redpanda-init" in _depends(services[name]), name

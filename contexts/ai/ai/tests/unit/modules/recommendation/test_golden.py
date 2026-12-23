@@ -1,4 +1,4 @@
-"""Golden replay: the new service reproduces what team-ai's RecommendationService recorded."""
+"""Golden replay: the new service reproduces what ai's RecommendationService recorded."""
 
 import json
 from pathlib import Path
@@ -124,7 +124,7 @@ async def _replay(case: dict[str, Any]) -> dict[str, Any]:
 
 
 def test_fixture_names_its_source() -> None:
-    assert GOLDEN["source"].startswith("team-ai@")
+    assert GOLDEN["source"].startswith("ai@")
 
 
 def test_fixture_covers_the_ladder() -> None:
@@ -166,7 +166,7 @@ def test_fixture_cases_differ_where_the_scenario_says_they_do() -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
-async def test_replay_matches_team_ai(case: dict[str, Any]) -> None:
+async def test_replay_matches_ai(case: dict[str, Any]) -> None:
     assert await _replay(case) == case["result"]
 
 

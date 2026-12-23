@@ -379,7 +379,7 @@ func TestListingEventHandler_IndexesClassifiedTagsAndSkus(t *testing.T) {
 // written (searchable by title) and marked tags_pending so the index keeps old tags.
 func TestListingEventHandler_ClassifierOutageDoesNotFailIngestion(t *testing.T) {
 	idx := &mockIndex{}
-	cls := &taxonomy.MockClassifier{Err: errors.New("team-ai down")}
+	cls := &taxonomy.MockClassifier{Err: errors.New("ai down")}
 	h := events.NewListingEventHandler(idx, nil, cls)
 	if err := h(context.Background(), rec(makeEnvelope(t, "platform.listing.v1.ListingChanged", tagChanged()))); err != nil {
 		t.Fatalf("handler failed on classifier outage: %v", err)

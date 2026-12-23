@@ -17,7 +17,7 @@ def test_export_trace_reaches_the_installed_langfuse_sdk_with_tags_and_metadata(
     )
     tracker = LangfuseLLMTracker(
         instance_id="t",
-        service_name="team-ai.test",
+        service_name="ai.test",
         client=client,
         user_id_hmac_key="k",
     )
@@ -54,7 +54,7 @@ def test_export_trace_sets_the_root_observation_input_and_output():
         tracer_provider=TracerProvider(),
     )
     tracker = LangfuseLLMTracker(
-        instance_id="t", service_name="team-ai.test", client=client
+        instance_id="t", service_name="ai.test", client=client
     )
     tracker.export_trace(
         LLMTraceContext(

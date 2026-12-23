@@ -1,14 +1,14 @@
-"""Qdrant naming written by platform-recsys (``recsys/load/qdrant.py``)."""
+"""Qdrant naming written by recsys (``recsys/load/qdrant.py``)."""
 
 import uuid
 
 # Point ids in the trained collections are uuid5(namespace, listing_id); the listing id
-# itself is in the payload. MUST equal platform-recsys ``recsys/load/qdrant.py`` ``_NS``.
+# itself is in the payload. MUST equal recsys ``recsys/load/qdrant.py`` ``_NS``.
 POINT_ID_NAMESPACE = uuid.UUID("6f7a1e2c-9b3d-4c5a-8e21-0d9f4a2b1c00")
 
 
 def point_id(listing_id: str) -> str:
-    """The Qdrant point id platform-recsys stores for ``listing_id``."""
+    """The Qdrant point id recsys stores for ``listing_id``."""
     return str(uuid.uuid5(POINT_ID_NAMESPACE, listing_id))
 
 

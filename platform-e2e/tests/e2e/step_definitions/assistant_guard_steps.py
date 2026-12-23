@@ -17,7 +17,7 @@ given("search is stopped")(search_stopped)
 Q = r'"(?P<q>[^"]*)"'
 
 
-@given("team-ai runs with the assistant guard overlay and the default guard settings")
+@given("ai runs with the assistant guard overlay and the default guard settings")
 def overlay_default(world: World) -> None:
     g.apply_env()
 

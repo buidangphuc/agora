@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-featurestore job image (mounted at /work by fsm_job_flow).
+"""Runs INSIDE the featurestore job image (mounted at /work by fsm_job_flow).
 
 A read-only inspector: the host venv has neither duckdb nor pyarrow, the image has both.
 It reads /work/plan.json, prints one JSON line on stdout and never writes to /data or /features.

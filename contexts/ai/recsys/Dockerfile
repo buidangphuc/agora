@@ -19,7 +19,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /repo/contexts/ai/recsys
 
 # Build context is the monorepo root (docker build -f contexts/ai/recsys/Dockerfile .): uv.lock
-# installs py-modelregistry from ../../../packages/python/modelregistry, so
+# installs modelregistry from ../../../packages/python/modelregistry, so
 # the image keeps the layout of the monorepo under /repo.
 COPY packages/python/modelregistry/ /repo/packages/python/modelregistry/
 COPY contexts/ai/recsys/pyproject.toml contexts/ai/recsys/uv.lock ./

@@ -4,7 +4,7 @@ Feature: Recommendation inputs honour personalisation consent (recsys-consent-an
   events may feed per-buyer recommendation data. The featurestore dataset job runs as the real image on synthetic
   warehouse inputs; the nearline consumer runs as the real recsys image against a scratch Kafka topic and the
   stack's Redis; the export scenario drives beacons through the gateway and reads the analytics volume. Needs the
-  rebuilt platform-featurestore, platform-recsys and analytics images.
+  rebuilt featurestore, recsys and analytics images.
 
   Scenario: Denied buyer is served popular recommendations
     Given a buyer is logged in

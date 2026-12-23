@@ -1,4 +1,4 @@
-"""Feature names shared with platform-featurestore and the platform-recsys GBDT trainer.
+"""Feature names shared with featurestore and the recsys GBDT trainer.
 
 ``ITEM_POPULARITY_FEATURES`` mirrors ``item_popularity@v1`` in
 ``contexts/ai/featurestore/registry/features.yaml``: the online rows at

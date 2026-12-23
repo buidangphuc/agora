@@ -51,7 +51,7 @@ LISTING_BATCH_GET_STOREFRONTS = "/platform.listing.v1.ListingService/BatchGetSto
 SEARCH_LISTINGS = "/platform.search.v1.SearchService/SearchListings"
 SEARCH_SUGGEST = "/platform.search.v1.SearchService/Suggest"
 
-# platform.recommendation.v1 (surface-recommendations: gateway forwards to team-ai)
+# platform.recommendation.v1 (surface-recommendations: gateway forwards to ai)
 RECOMMENDATION_RECOMMEND = "/platform.recommendation.v1.RecommendationService/Recommend"
 
 # platform.order.v1

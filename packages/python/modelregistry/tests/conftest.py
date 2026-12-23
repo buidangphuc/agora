@@ -1,4 +1,4 @@
-"""Shared fixtures for the py-modelregistry offline suite.
+"""Shared fixtures for the modelregistry offline suite.
 
 State is prepared with the raw MLflow client (never through the library under test)
 against a file store in tmp_path. Network faults use local stub TCP listeners.

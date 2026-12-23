@@ -1,5 +1,5 @@
-# Qdrant — vector store for recommendations (recs-on-cluster). platform-recsys writes the item/user ALS
-# vectors here nightly; team-ai reads them. Reconciled by infra-shared (wave 0).
+# Qdrant — vector store for recommendations (recs-on-cluster). recsys writes the item/user ALS
+# vectors here nightly; ai reads them. Reconciled by infra-shared (wave 0).
 # Image tag matches platform-core/infra/docker-compose.yaml: qdrant-client 1.19 rejects a server more than one
 # minor version apart. No auth, like compose; reachability is limited by the NetworkPolicy below.
 # RWO claim: single-node kind cluster.
@@ -74,7 +74,7 @@ spec:
     - { name: http, port: 6333, targetPort: 6333 }
     - { name: grpc, port: 6334, targetPort: 6334 }
 ---
-# Only the recommendation reader (team-ai) and writer (platform-recsys job) may reach Qdrant (ADR-0010).
+# Only the recommendation reader (ai) and writer (recsys job) may reach Qdrant (ADR-0010).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -86,9 +86,9 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: { app: team-ai }
+            matchLabels: { app: ai }
         - podSelector:
-            matchLabels: { app: platform-recsys }
+            matchLabels: { app: recsys }
       ports:
         - { protocol: TCP, port: 6333 }
         - { protocol: TCP, port: 6334 }

@@ -129,7 +129,7 @@ features:
       Search queries retrieve products via concurrent lexical (BM25) and semantic
       (k-NN dense vector) strategies, fused via in-process RRF with fail-open resiliency.
     entry_route: /search
-    services: [search, platform-modelserve]
+    services: [search, modelserve]
     preconditions:
       login: buyer
     api:
@@ -768,7 +768,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, team-ai, team-frontend]
+    services: [search, gateway, listing, ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -787,7 +787,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, team-ai, team-frontend]
+    services: [search, gateway, listing, ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -808,7 +808,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, team-ai, team-frontend]
+    services: [search, gateway, listing, ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -830,7 +830,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, team-ai, team-frontend]
+    services: [search, gateway, listing, ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -851,7 +851,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, team-ai, team-frontend]
+    services: [search, gateway, listing, ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -872,7 +872,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, gateway, listing, team-ai, team-frontend]
+    services: [search, gateway, listing, ai, team-frontend]
     preconditions:
       login: buyer
     api:
@@ -892,7 +892,7 @@ features:
     priority: P1
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [gateway, team-ai]
+    services: [gateway, ai]
     preconditions:
       login: buyer
     api:
@@ -911,13 +911,13 @@ features:
     priority: P2
     summary: "Change add-tag-classifier-filter-enrichment, capability tag-taxonomy-enrichment."
     entry_route: /search
-    services: [search, team-ai]
+    services: [search, ai]
     preconditions:
       login: buyer
     api:
       exercised: [search.v1.SearchListings]
     acceptance:
-      - "Given team-ai's tag classifier is unreachable or answers an error"
+      - "Given ai's tag classifier is unreachable or answers an error"
       - "When a listing event is indexed"
       - "Then the listing is searchable by its title, its document carries `tags_pending`, and the tags it had before stay stored"
     tags: [buyer, search]
@@ -925,7 +925,7 @@ features:
     notes: >-
       VERIFIED BY contexts/catalog/search/internal/events/listing_test.go TestListingEventHandler_ClassifierOutageDoesNotFailIngestion and
       internal/index/attributes_integration_test.go TestIT_Attr_TagsPendingKeepsStoredTags. Not verifiable end to end: it needs
-      team-ai stopped, which no scenario may do to the shared stack. Reason also recorded in the change's design.md (D6).
+      ai stopped, which no scenario may do to the shared stack. Reason also recorded in the change's design.md (D6).
 
   # change add-hybrid-retrieval-platform (spec search-retrieval): one entry per spec scenario, titles equal the spec's.
 
@@ -935,7 +935,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: SEARCH_MODE_LEXICAL returns the keyword match with a positive BM25 score."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -954,7 +954,7 @@ features:
     priority: P1
     summary: "SEARCH_MODE_SEMANTIC finds a listing by a word that is only a semantic alias of its title."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -975,7 +975,7 @@ features:
     priority: P1
     summary: "Both legs overlap in time."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -993,7 +993,7 @@ features:
     priority: P1
     summary: "RRF boost for an item in both lists."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1011,7 +1011,7 @@ features:
     priority: P1
     summary: "k=60 flattens the rank curve."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1029,7 +1029,7 @@ features:
     priority: P1
     summary: "Strategy weights are deployment configuration."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1047,7 +1047,7 @@ features:
     priority: P1
     summary: "A slow embedding (4 s) must not hold the search: lexical hits come back in under 3.5 s."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1070,7 +1070,7 @@ features:
     priority: P1
     summary: "With the modelserve router stopped, a hybrid search still answers from lexical."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1083,7 +1083,7 @@ features:
     tags: [buyer, search, hybrid, destructive]
     status: automated
     covered_by: "search/hybrid_retrieval.feature::Model server unavailability fails open"
-    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). @destructive: stops the modelserve-router container (restored in teardown); serial lane only."
+    notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml). @destructive: stops the modelserve container (restored in teardown); serial lane only."
 
   - id: search.hrp-degraded-search-responses-maintain-facet-aggregations
     title: "Degraded search responses maintain facet aggregations"
@@ -1091,7 +1091,7 @@ features:
     priority: P1
     summary: "A degraded hybrid search returns the same facets as the lexical search (categories, price ranges, sellers; no rating is indexed)."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1114,7 +1114,7 @@ features:
     priority: P1
     summary: "No search_mode behaves as hybrid: a semantic-only alias still finds the listing and the embedding was requested."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1137,7 +1137,7 @@ features:
     priority: P1
     summary: "SEARCH_MODE_LEXICAL never calls the model server (observed on the fake's request log, with a hybrid positive control)."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1161,7 +1161,7 @@ features:
     priority: P1
     summary: "SEARCH_MODE_SEMANTIC ranks the nearest listing first and requests the query embedding."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1184,7 +1184,7 @@ features:
     priority: P1
     summary: "With ENABLE_RERANKER the top fused candidates go to /rerank and the reranker order is applied."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1205,7 +1205,7 @@ features:
     priority: P1
     summary: "A failing /rerank leaves the RRF order untouched."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1228,7 +1228,7 @@ features:
     priority: P1
     summary: "The indexer vectorizes a published listing through the model server."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: seller
     api:
@@ -1248,7 +1248,7 @@ features:
     priority: P1
     summary: "A failing embedding indexes the listing with vector_pending and parks nothing on the DLQ."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: seller
     api:
@@ -1270,7 +1270,7 @@ features:
     priority: P1
     summary: "A ListingPricingChanged updates the price and leaves the vector alone."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: seller
     api:
@@ -1294,7 +1294,7 @@ features:
     priority: P1
     summary: "A second indexer with a new group replays listing.events onto a new index."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: seller
     api:
@@ -1314,7 +1314,7 @@ features:
     priority: P1
     summary: "A stale ListingChanged is rejected by the external version guard."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: seller
     api:
@@ -1336,7 +1336,7 @@ features:
     priority: P1
     summary: "Inside the window both legs contribute: a lexical-only and a semantic-only listing are in one hybrid page."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1357,7 +1357,7 @@ features:
     priority: P1
     summary: "Cursor 250 (past the 200 window) is served by the lexical offset query: no embedding is requested."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1381,7 +1381,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: in_stock=true constrains the k-NN leg, so a sold-out semantic twin is not returned."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1403,7 +1403,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: a price range constrains the k-NN leg."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1427,7 +1427,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: total and facets are computed over the fused candidates, not the lexical leg or the k-NN k."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1451,7 +1451,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: a nonexistent term yields no k-NN neighbours above the similarity floor, so zero hits and total 0."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1474,7 +1474,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: a semantic alias still finds its listing (cosine 1) while an unrelated one is dropped."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -1496,7 +1496,7 @@ features:
     priority: P1
     summary: "Change add-hybrid-retrieval-platform: the total is the three keyword matches and there is no next page."
     entry_route: /search
-    services: [search, gateway, listing, platform-modelserve]
+    services: [search, gateway, listing, modelserve]
     preconditions:
       login: buyer
     api:
@@ -2113,15 +2113,15 @@ features:
     status: not-testable
     notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestIndexerLoadRequiresLogKeyFPSecretInStrictEnv` Not producible end to end through the gateway (unit level)."
 
-  - id: runtime.sdk-a-missing-team-ai-address-refuses-boot
-    title: "A missing team-ai address refuses boot"
+  - id: runtime.sdk-a-missing-ai-address-refuses-boot
+    title: "A missing ai address refuses boot"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change search-go-sdk-v1 (capability search-service-runtime)."
     entry_route: /
     services: [search]
     acceptance:
-      - "A missing team-ai address refuses boot"
+      - "A missing ai address refuses boot"
     tags: [go-sdk, unit]
     status: not-testable
     notes: "VERIFIED BY `contexts/catalog/search/internal/config` `TestIndexerLoadRequiresAIAddr` Not producible end to end through the gateway (unit level)."

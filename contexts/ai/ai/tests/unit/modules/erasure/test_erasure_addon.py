@@ -46,8 +46,8 @@ def test_aue_31_settings_defaults() -> None:
     settings = build_test_settings()
 
     assert settings.ERASURE_TOPIC == "identity.events"
-    assert settings.ERASURE_GROUP == "team-ai.user-erasure"
-    assert settings.ERASURE_DLQ_TOPIC == "identity.events.team-ai.dlq"
+    assert settings.ERASURE_GROUP == "ai.user-erasure"
+    assert settings.ERASURE_DLQ_TOPIC == "identity.events.ai.dlq"
 
 
 def test_aue_28_addon_registered() -> None:
@@ -55,7 +55,7 @@ def test_aue_28_addon_registered() -> None:
     assert ErasureAddon().name == "erasure"
 
 
-async def test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq() -> None:
+async def test_aue_31_open_consumes_identity_events_and_parks_on_ai_dlq() -> None:
     source, sink = _Idle(), _Idle()
     source_args: list[dict[str, str]] = []
     dlq_args: list[dict[str, str]] = []
@@ -80,11 +80,11 @@ async def test_aue_31_open_consumes_identity_events_and_parks_on_team_ai_dlq() -
             {
                 "brokers": "b:9092",
                 "topic": "identity.events",
-                "group": "team-ai.user-erasure",
+                "group": "ai.user-erasure",
             }
         ]
         assert dlq_args == [
-            {"brokers": "b:9092", "topic": "identity.events.team-ai.dlq"}
+            {"brokers": "b:9092", "topic": "identity.events.ai.dlq"}
         ]
 
     assert source.stopped is True

@@ -92,7 +92,7 @@ export default async function ProductDetailPage(props: {
   // The AI summary samples the newest reviews; the review list asks the server
   // for just the `?rpage=` page (and `?rating=` filter). Both are awaited inside
   // their own Suspense boundaries, so the page does not wait for them (nor for
-  // team-ai).
+  // ai).
   const reviewsPromise = listReviews(params.id);
   const reviewsPagePromise = listReviewsPage(params.id, {
     rating: query.rating,

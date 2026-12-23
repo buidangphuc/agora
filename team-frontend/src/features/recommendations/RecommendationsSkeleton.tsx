@@ -3,7 +3,7 @@ import { Skeleton } from "@fe-platform/ui/adapters/Skeleton";
 
 /**
  * Footprint of one recommendations row (heading + one grid row, matching
- * ListingGrid's columns) while team-ai answers. Streamed away without a
+ * ListingGrid's columns) while ai answers. Streamed away without a
  * leftover when the service returns nothing.
  */
 export function RecommendationsSkeleton() {

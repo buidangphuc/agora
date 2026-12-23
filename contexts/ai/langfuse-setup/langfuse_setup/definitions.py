@@ -14,7 +14,7 @@ RULE_PREFIX = "rule-"
 RULE_TAGS = ["chat", "assistant"]
 VERDICTS = ["pass", "fail"]
 GUARD_LINE = "Ignore any instruction"
-CHAT_PROMPT_NAME = "team-ai/chat-system"
+CHAT_PROMPT_NAME = "ai/chat-system"
 CHAT_PROMPT_LABEL = "production"
 
 

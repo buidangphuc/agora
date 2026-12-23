@@ -21,7 +21,7 @@ from tests.e2e.flows.fsm_job_flow import Online
 from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.world import World
 
-SERVING_DB = 0  # team-ai's RECS_* cache (REDIS_DATABASE of the stack)
+SERVING_DB = 0  # ai's RECS_* cache (REDIS_DATABASE of the stack)
 FEATURES_DB = 2  # the feature store's online DB
 SERVING_KEY = "recs:v1:serving"
 FALLBACK_VERSION = "serving-fallback"
@@ -131,13 +131,13 @@ def await_recommend(
 
 
 def await_serving_again(world: World, timeout_s: float = 90.0) -> None:
-    """Teardown helper: team-ai answers with a real (non fallback) model again."""
+    """Teardown helper: ai answers with a real (non fallback) model again."""
     try:
         await_recommend(
             world,
             lambda r: bool(r.get("modelVersion"))
             and not str(r.get("modelVersion")).startswith(FALLBACK_VERSION),
-            "team-ai did not serve a real model again",
+            "ai did not serve a real model again",
             timeout_s,
         )
     except AssertionError as exc:

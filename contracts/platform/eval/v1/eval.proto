@@ -44,7 +44,7 @@ service EvalAdminService {
   // Resolve a review item. Resolving an item twice returns FAILED_PRECONDITION.
   rpc ResolveReviewItem(ResolveReviewItemRequest) returns (ResolveReviewItemResponse);
   // Record an L1 eval run. Requires scope eval.run, held only by the service
-  // principal service-team-ai and granted to no role.
+  // principal service-ai and granted to no role.
   rpc RecordEvalRun(RecordEvalRunRequest) returns (RecordEvalRunResponse);
 }
 

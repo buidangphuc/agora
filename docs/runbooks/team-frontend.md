@@ -14,7 +14,7 @@
 - none declared beyond the cluster itself
 
 ## Alerts that can point here
-- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (team-ai, otel-collector).
+- none specific. `HighErrorRate`/`HighLatencyP95` are measured at the gateway and can be caused by this service; `ServiceDown` only covers scraped jobs (ai, otel-collector).
 Alert delivery in the local stack: Alertmanager -> `webhook-logger` (`kubectl -n marketplace logs deploy/webhook-logger`). See `docs/runbooks/alerts.md`.
 
 ## Triage

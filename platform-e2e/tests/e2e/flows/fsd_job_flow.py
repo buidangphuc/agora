@@ -1,4 +1,4 @@
-"""Run the real platform-featurestore job as `dataset` against the stack (featurestore-datasets).
+"""Run the real featurestore job as `dataset` against the stack (featurestore-datasets).
 
 Reuses the featurestore-materialization flow (image, analytics volume, offline dir, `run_job`);
 only the read-only inspector differs (fsd_job_driver.py).

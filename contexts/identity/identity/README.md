@@ -66,7 +66,7 @@ Token claims (`internal/token/jwt.go`): RS256, header `kid`; `sub`, `name`, `typ
 `sid` (session id, omitted if no session), `status` (`restricted` only, omitted otherwise; the seller app reads it), `iat`, `exp` (`JWT_TTL_SECONDS`). `identity.read` is not in
 any role, so no user token can carry it, and nothing in this service mints service tokens. The service-only
 scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-notification` `identity.read`,
-`service-eval` `consent.read`, `service-team-ai` `features.read`, `eval.run`.
+`service-eval` `consent.read`, `service-ai` `features.read`, `eval.run`.
 
 Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and admin account-deletion requests. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and `payment` `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` (`internal/upstream/obligations.go`). Vendored contracts only: `platform.common.v1.Principal`,
 `platform.events.v1.EventEnvelope`, `platform.identity.v1.*`.

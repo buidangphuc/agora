@@ -34,7 +34,7 @@ Upgrade notes:
 Upgrade notes:
 
 - A publish that ended on a deadline or a cancelled context may still be written later, so a retry can duplicate the record. Consumers dedupe on `event-id`, as at-least-once delivery already requires. A publish fails at once with `kgo.ErrMaxBuffered` when 10,000 records (`kgo.MaxBufferedRecords`) are unresolved, instead of waiting. The caller's record is updated (headers, offset) only when the publish succeeds.
-- A gRPC server without this keepalive policy (`go-sdk` before v1.1.1, or team-ai) closes a connection with `too_many_pings` after about two minutes of a call that carries no data in that time, or after several calls in a row that time out more than 30 s apart. Upgrade servers of long silent calls first, or override the client with `WithDialOptions(grpc.WithKeepaliveParams(...))`.
+- A gRPC server without this keepalive policy (`go-sdk` before v1.1.1, or ai) closes a connection with `too_many_pings` after about two minutes of a call that carries no data in that time, or after several calls in a row that time out more than 30 s apart. Upgrade servers of long silent calls first, or override the client with `WithDialOptions(grpc.WithKeepaliveParams(...))`.
 - On Linux the client also resets a connection whose sent data stays unacknowledged for 10 s.
 
 ## v1.1.0

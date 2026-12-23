@@ -19,7 +19,7 @@ import (
 
 const inboundDeadlineMargin = 500 * time.Millisecond
 
-// fakeAI is the team-ai boundary: it records what it receives.
+// fakeAI is the ai boundary: it records what it receives.
 type fakeAI struct {
 	aiv1.UnimplementedAIServiceServer
 	mu    sync.Mutex
@@ -82,7 +82,7 @@ func TestScreenListingUsesServicePrincipal(t *testing.T) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if len(f.mds) != 1 {
-		t.Fatalf("team-ai got %d calls, want 1", len(f.mds))
+		t.Fatalf("ai got %d calls, want 1", len(f.mds))
 	}
 	md := f.mds[0]
 	want := map[string]string{
@@ -124,7 +124,7 @@ func TestScreenListingReturnsVerdictAndLabels(t *testing.T) {
 	}
 }
 
-// Scenario: Domain SDK: A hung team-ai is cut off at the bound.
+// Scenario: Domain SDK: A hung ai is cut off at the bound.
 func TestScreenListingTimeoutBounded(t *testing.T) {
 	f := &fakeAI{block: true}
 	c, err := screen.NewAIClient(startAI(t, f), 300*time.Millisecond)
@@ -136,7 +136,7 @@ func TestScreenListingTimeoutBounded(t *testing.T) {
 	res, err := c.ScreenListing(t.Context(), screen.ScreenInput{Title: "t"})
 	elapsed := time.Since(start)
 	if err == nil || res != nil {
-		t.Fatalf("hung team-ai: got %v, %v; want nil result and an error", res, err)
+		t.Fatalf("hung ai: got %v, %v; want nil result and an error", res, err)
 	}
 	if elapsed > 2*time.Second {
 		t.Fatalf("call took %v; must return near the 300ms bound", elapsed)
@@ -159,7 +159,7 @@ func TestScreenListingRespectsInboundDeadline(t *testing.T) {
 	start := time.Now()
 	_, err = c.ScreenListing(ctx, screen.ScreenInput{Title: "t"})
 	if err == nil {
-		t.Fatal("want an error from a hung team-ai")
+		t.Fatal("want an error from a hung ai")
 	}
 	if got := status.Code(unwrapStatus(err)); got != codes.DeadlineExceeded {
 		t.Errorf("error code = %v, want DeadlineExceeded", got)
@@ -170,7 +170,7 @@ func TestScreenListingRespectsInboundDeadline(t *testing.T) {
 	}
 }
 
-// Scenario: Auto-screen: Unconfigured team-ai fails safe (an upstream error is an error, never ALLOW).
+// Scenario: Auto-screen: Unconfigured ai fails safe (an upstream error is an error, never ALLOW).
 func TestScreenListingUpstreamErrorIsError(t *testing.T) {
 	f := &fakeAI{err: status.Error(codes.PermissionDenied, "no scope")}
 	c, err := screen.NewAIClient(startAI(t, f), time.Second)

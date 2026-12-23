@@ -1,6 +1,6 @@
 """Placement configuration (ADR-0012): the candidate ladder and ranking of each slot.
 
-``placements.yaml`` is team-ai's file, copied verbatim. Only the fields the service enforces
+``placements.yaml`` is ai's file, copied verbatim. Only the fields the service enforces
 are declared here, and an unknown key at any level fails at load, as does a placement that
 names a strategy or ranking model this module does not implement.
 """

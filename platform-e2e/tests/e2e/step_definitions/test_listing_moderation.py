@@ -1,7 +1,7 @@
 """Binds seller/listing_moderation.feature (change domain-listing-moderation, initiative q6-trust-enforcement).
 
 Black box through the gateway (Connect JSON). Audit assertions go through support/audit_support.
-Flagged text holds the seeded keyword `replica` and the team-ai mock screen marker
+Flagged text holds the seeded keyword `replica` and the ai mock screen marker
 `screen-review-marker`, so either screen path sends it to review.
 """
 

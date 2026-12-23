@@ -1,4 +1,4 @@
-"""Scenarios: the finetune policy is declared in the shared policy file (platform-finetune spec)."""
+"""Scenarios: the finetune policy is declared in the shared policy file (finetune spec)."""
 
 import pytest
 import yaml

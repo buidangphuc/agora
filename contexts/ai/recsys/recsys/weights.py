@@ -17,7 +17,7 @@ import math
 UNKNOWN_EVENT_WEIGHT = 0.5
 
 # Reference per-event weights for the nearline / two-tower helpers. The ALS job no
-# longer uses them: its weights are computed by platform-featurestore and read from
+# longer uses them: its weights are computed by featurestore and read from
 # the governed dataset as given.
 DEFAULT_EVENT_WEIGHTS = {
     "impression": 0.5,

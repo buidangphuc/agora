@@ -1,9 +1,9 @@
 """Helpers for the nearline-CTR scenarios (area mla-e2e).
 
-The platform-recsys nearline consumer keeps `recs:nearline:ctr:<listing_id>` as a HASH of the
+The recsys nearline consumer keeps `recs:nearline:ctr:<listing_id>` as a HASH of the
 inverse-propensity weighted sums `clicks_ips` and `imprs_ips` (contract: openspec change
 add-recsys-nearline-signals, design.md). These scenarios write that hash exactly as the
-consumer would and read the result through the gateway, so they check the team-ai side of the
+consumer would and read the result through the gateway, so they check the ai side of the
 contract. Keys use unique listing ids and are deleted in teardown.
 """
 
@@ -17,7 +17,7 @@ from tests.e2e.flows.recsys_stock_flow import seed_stock
 from tests.e2e.support import rss_support as rss
 from tests.e2e.support.world import World
 
-NEARLINE_DB = rss.SERVING_DB  # the stack's team-ai Redis DB (RECS_NEARLINE_REDIS_URL points here)
+NEARLINE_DB = rss.SERVING_DB  # the stack's ai Redis DB (RECS_NEARLINE_REDIS_URL points here)
 NEARLINE_PREFIX = "recs:nearline"
 ROW_TTL_S = 300
 GAMMA = 0.5  # the consumer's IPS exponent: weight = position ** GAMMA

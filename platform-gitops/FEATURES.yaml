@@ -5,24 +5,24 @@ repo: platform-gitops
 owner: platform-team
 
 features:
-  - id: gitops.pear-team-ai-renders-an-ingress-allow-list
-    title: "team-ai renders an ingress allow-list"
+  - id: gitops.pear-ai-renders-an-ingress-allow-list
+    title: "ai renders an ingress allow-list"
     persona: admin
     priority: P0
-    summary: "team-ai renders an ingress allow-list"
+    summary: "ai renders an ingress allow-list"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
       data: "None: static `helm template` render of platform-gitops/charts/service."
     acceptance:
-      - "When `charts/service` is rendered for team-ai with its service values"
-      - "Then a `NetworkPolicy` selects `app: team-ai` and its only ingress sources are `app: gateway`, `app: search-indexer`, `app: listing` and `app: prometheus`"
+      - "When `charts/service` is rendered for ai with its service values"
+      - "Then a `NetworkPolicy` selects `app: ai` and its only ingress sources are `app: gateway`, `app: search-indexer`, `app: listing` and `app: prometheus`"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_team_ai_renders_exactly_its_ingress_allow_list"
+        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_ai_renders_exactly_its_ingress_allow_list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.pear-undocumented-in-code-env-var-fails-the-doctor
     title: "An undocumented-in-code env var fails the doctor"
@@ -275,43 +275,43 @@ features:
         - "scripts/asdlc/tests/test_repo_doctor.py::test_upstream_that_names_no_unit_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-ai-call
-    title: "An undeclared team-ai upstream fails the doctor"
+    title: "An undeclared ai upstream fails the doctor"
     persona: admin
     priority: P1
-    summary: "An undeclared team-ai upstream fails the doctor"
+    summary: "An undeclared ai upstream fails the doctor"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`"
-      - "Then `repo_doctor` exits non-zero in each case and names `team-ai` and the setting"
+      - "When `ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`"
+      - "Then `repo_doctor` exits non-zero in each case and names `ai` and the setting"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_team_ai_compose_upstream_fails_the_doctor"
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_team_ai_code_upstream_fails_the_doctor"
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_compose_upstream_fails_the_doctor"
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_undeclared_ai_code_upstream_fails_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-ai-bind
-    title: "A team-ai bind address passes the doctor"
+    title: "A ai bind address passes the doctor"
     persona: admin
     priority: P1
-    summary: "A team-ai bind address passes the doctor"
+    summary: "A ai bind address passes the doctor"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-ai` code gains the setting `METRICS_ADDR` with the default `:9464`"
+      - "When `ai` code gains the setting `METRICS_ADDR` with the default `:9464`"
       - "Then `repo_doctor` exits zero"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "scripts/asdlc/tests/test_repo_doctor.py::test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.ctx-unused
     title: "A declared call nobody uses is reported"
@@ -534,50 +534,50 @@ features:
       data: "None: static parse of platform-gitops raw manifests and helm template of charts/service."
     acceptance:
       - "When the Qdrant NetworkPolicy is rendered"
-      - "Then its only ingress sources are app team-ai and app platform-recsys"
+      - "Then its only ingress sources are app ai and app recsys"
     tags: [ops]
     status: not-testable
     tests:
       unit:
         - "platform-gitops/tests/test_recs_manifests.py::test_qdrant_admits_only_its_recommendation_clients"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.roc-team-ai-cluster-stores
-    title: "team-ai points at the cluster stores"
+  - id: gitops.roc-ai-cluster-stores
+    title: "ai points at the cluster stores"
     persona: admin
     priority: P1
-    summary: "team-ai points at the cluster stores"
+    summary: "ai points at the cluster stores"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
       data: "None: static parse of platform-gitops raw manifests and helm template of charts/service."
     acceptance:
-      - "When charts/service is rendered for team-ai with its recs service values"
+      - "When charts/service is rendered for ai with its recs service values"
       - "Then the container env enables the qdrant backend on Service qdrant and the recsys collection, reads featurestore features from valkey DB 2 and nearline signals from valkey DB 0, and the cache prefix, schema and Redis host match the recsys job config"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "platform-gitops/tests/test_recs_manifests.py::test_team_ai_env_points_at_the_cluster_stores_the_jobs_write"
+        - "platform-gitops/tests/test_recs_manifests.py::test_ai_env_points_at_the_cluster_stores_the_jobs_write"
     notes: "VERIFIED BY the tests above; no e2e scenario."
-  - id: gitops.roc-team-ai-allow-list-kept
-    title: "team-ai keeps its ingress allow-list"
+  - id: gitops.roc-ai-allow-list-kept
+    title: "ai keeps its ingress allow-list"
     persona: admin
     priority: P1
-    summary: "team-ai keeps its ingress allow-list"
+    summary: "ai keeps its ingress allow-list"
     entry_route: /
     services: [platform-gitops]
     preconditions:
       login: admin
       data: "None: static parse of platform-gitops raw manifests and helm template of charts/service."
     acceptance:
-      - "When charts/service is rendered for team-ai with its recs service values"
+      - "When charts/service is rendered for ai with its recs service values"
       - "Then its NetworkPolicy ingress sources are exactly gateway, search-indexer, listing and prometheus"
     tags: [ops]
     status: not-testable
     tests:
       unit:
-        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_team_ai_renders_exactly_its_ingress_allow_list"
+        - "platform-gitops/tests/test_audit_wiring_manifests.py::test_ai_renders_exactly_its_ingress_allow_list"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.roc-nearline-wired
     title: "The nearline consumer is wired to the cluster brokers"
@@ -591,7 +591,7 @@ features:
       data: "None: static parse of platform-gitops raw manifests and helm template of charts/service."
     acceptance:
       - "When the nearline manifest is rendered"
-      - "Then the Deployment has one replica, runs python -m recsys.nearline from the platform-recsys image, and its env names the redpanda broker, topic analytics.events and Redis host valkey, which exist as Services in the cluster"
+      - "Then the Deployment has one replica, runs python -m recsys.nearline from the recsys image, and its env names the redpanda broker, topic analytics.events and Redis host valkey, which exist as Services in the cluster"
     tags: [ops]
     status: not-testable
     tests:
@@ -629,7 +629,7 @@ features:
       data: "None: static parse of platform-gitops raw manifests and helm template of charts/service."
     acceptance:
       - "When the image script and the local values are read"
-      - "Then the push list names platform-featurestore and platform-recsys, the local values carry both image keys, and every localhost:5001 image the recsys and featurestore manifests use is on the push list"
+      - "Then the push list names featurestore and recsys, the local values carry both image keys, and every localhost:5001 image the recsys and featurestore manifests use is on the push list"
     tags: [ops]
     status: not-testable
     tests:
@@ -800,7 +800,7 @@ features:
       data: "None: static parse of platform-gitops manifests."
     acceptance:
       - "When the platform-gitops manifests are read"
-      - "Then every Application under argocd/apps has a distinct source path, and platform-modelserve syncs platform/modelserve"
+      - "Then every Application under argocd/apps has a distinct source path, and modelserve syncs platform/modelserve"
     tags: [ops]
     status: not-testable
     tests:
@@ -2089,7 +2089,7 @@ features:
     priority: P1
     summary: "removed keys in an env file"
     entry_route: /
-    services: [team-ai]
+    services: [ai]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2100,7 +2100,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "contexts/ai/ai/tests/unit/core/test_team_ai_runtime.py::test_removed_flags_are_rejected_in_env_files"
+        - "contexts/ai/ai/tests/unit/core/test_ai_runtime.py::test_removed_flags_are_rejected_in_env_files"
     notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.cdc-gitops-environment-still-validates
@@ -2109,18 +2109,18 @@ features:
     priority: P1
     summary: "gitops environment still validates"
     entry_route: /
-    services: [team-ai]
+    services: [ai]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When Settings are built from the values in `platform-gitops/services/team-ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`"
+      - "When Settings are built from the values in `platform-gitops/services/ai.yaml` as OS environment variables, plus `AUTH_API_KEYS`"
       - "Then validation passes"
     tags: [ops, unit]
     status: not-testable
     tests:
       unit:
-        - "contexts/ai/ai/tests/unit/core/test_team_ai_runtime.py::test_gitops_environment_validates"
+        - "contexts/ai/ai/tests/unit/core/test_ai_runtime.py::test_gitops_environment_validates"
     notes: "VERIFIED BY the tests above (flag-trim, consolidate-deploy-config); no e2e scenario."
 
   - id: gitops.cdc-docs-default
@@ -2129,7 +2129,7 @@ features:
     priority: P1
     summary: "docs default"
     entry_route: /
-    services: [team-ai]
+    services: [ai]
     preconditions:
       login: admin
       data: "None: static check of the repository, no stack."
@@ -2299,7 +2299,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When `agora_env.py preview up` writes the chart values"
-      - "Then team-ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed"
+      - "Then ai keeps the mock chat backend, the short timers are set, and the test fails when an overlay value names a service that is not deployed"
     tags: [ops, unit]
     status: not-testable
     tests:

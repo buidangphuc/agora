@@ -21,7 +21,6 @@ imageSources:
   audit: agora-audit:local
   order: agora-order:local
   agora-search-indexer: agora-search:local
-  platform-modelserve: modelserve-router:local
   platform-mlflow: ghcr.io/mlflow/mlflow:v3.18.2-full
 images:
   identity: sha-fa1299bec716
@@ -37,13 +36,13 @@ images:
   audit: sha-0cbd57268313
   gateway: sha-0cb4441cbbe8
   team-frontend: sha-26c131479c3a
-  team-ai: sha-6cebe4d43966
+  ai: sha-6cebe4d43966
   promotion: sha-c093899d416e
   agora-search-indexer: sha-c54d65acc3d9
   agora-analytics: sha-bcbb4d0a089c
-  platform-recsys: sha-bb214f3fd631
-  platform-featurestore: sha-222b8d04da59
-  platform-modelserve: sha-26f0039817dc
+  agora-recsys: sha-bb214f3fd631
+  agora-featurestore: sha-222b8d04da59
+  agora-modelserve: sha-26f0039817dc
   tei-fake: sha-ead800669078
   platform-mlflow: latest
-  platform-finetune: latest
+  agora-finetune: latest

@@ -1,5 +1,5 @@
 services:
-  team-ai:
+  ai:
     environment:
       RAG_ENABLED: "false"
 

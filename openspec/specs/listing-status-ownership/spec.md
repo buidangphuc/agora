@@ -101,7 +101,7 @@ Listing status is owned by the server and every content write is auto-screened b
 
 ### Requirement: Every content write is auto-screened before publish
 
-`CreateListing` and `UpdateListing` by a seller that would store `PUBLISHED` SHALL run the auto-screen on the listing text first: the local prohibited-term list, then `AIService.ScreenListing`. A keyword hit, a `REVIEW` verdict, an error or a timeout SHALL store `PENDING_REVIEW` with the flags recorded in `moderation.screen_flags`. Only an `ALLOW` verdict with no keyword hit SHALL store `PUBLISHED`. Saving a `DRAFT` and editing only price, stock or variants of a `PUBLISHED` listing SHALL NOT call the screen; editing title, description, category or images of a `PUBLISHED` listing SHALL re-screen it whatever status the request sends (`PUBLISHED`, omitted, or a server-only value). The default prohibited-term list SHALL be embedded in the binary; `SCREEN_TERMS_FILE`, when set, SHALL replace it and a missing file SHALL stop start-up. `UPSTREAM_AI_ADDR` is required in every `ENV`, so there is no unconfigured-team-ai mode.
+`CreateListing` and `UpdateListing` by a seller that would store `PUBLISHED` SHALL run the auto-screen on the listing text first: the local prohibited-term list, then `AIService.ScreenListing`. A keyword hit, a `REVIEW` verdict, an error or a timeout SHALL store `PENDING_REVIEW` with the flags recorded in `moderation.screen_flags`. Only an `ALLOW` verdict with no keyword hit SHALL store `PUBLISHED`. Saving a `DRAFT` and editing only price, stock or variants of a `PUBLISHED` listing SHALL NOT call the screen; editing title, description, category or images of a `PUBLISHED` listing SHALL re-screen it whatever status the request sends (`PUBLISHED`, omitted, or a server-only value). The default prohibited-term list SHALL be embedded in the binary; `SCREEN_TERMS_FILE`, when set, SHALL replace it and a missing file SHALL stop start-up. `UPSTREAM_AI_ADDR` is required in every `ENV`, so there is no unconfigured-ai mode.
 
 #### Scenario: Auto-screen: Clean listing publishes
 - **WHEN** a seller calls CreateListing with `status=PUBLISHED` and text that has no keyword hit while the screen returns `ALLOW`
@@ -129,13 +129,13 @@ Listing status is owned by the server and every content write is auto-screened b
 - **VERIFIED BY**: `listing` `internal/listing` `TestCreateWithEventScreenErrorPendingReview`
 
 #### Scenario: Auto-screen: AI timeout fails safe within the bound
-- **WHEN** a seller publishes a listing and team-ai does not answer within `UPSTREAM_AI_TIMEOUT_SECONDS` (2 s)
+- **WHEN** a seller publishes a listing and ai does not answer within `UPSTREAM_AI_TIMEOUT_SECONDS` (2 s)
 - **THEN** the write returns within 2.5 s with stored status `pending_review`
 - **VERIFIED BY**: `listing` `internal/screen` `TestScreenListingTimeoutBounded` and `listing` `internal/listing` `TestCreateWithEventScreenTimeoutPendingReview`
 
-#### Scenario: Auto-screen: Unconfigured team-ai fails safe
+#### Scenario: Auto-screen: Unconfigured ai fails safe
 - **WHEN** settings load with `ENV=local` and `UPSTREAM_AI_ADDR` unset (everything else valid)
-- **THEN** `Load` returns an error naming `UPSTREAM_AI_ADDR`, so the service never starts without team-ai and every publish is screened
+- **THEN** `Load` returns an error naming `UPSTREAM_AI_ADDR`, so the service never starts without ai and every publish is screened
 - **VERIFIED BY**: `listing` `internal/config` `TestUpstreamAddressesRequiredInEveryEnv`
 
 #### Scenario: Auto-screen: Draft save is not screened

@@ -1,19 +1,19 @@
-# Feature manifest for platform-modelserve (model serving platform capability).
+# Feature manifest for modelserve (model serving platform capability).
 # Schema: platform-e2e/schemas/features.schema.json
 # One entry per scenario of change add-platform-modelserve (spec model-serving); the titles equal the spec's.
 # Run with the overlay platform-e2e/compose/standing.yaml (see platform-e2e/compose/README.md).
 
-repo: platform-modelserve
+repo: modelserve
 owner: platform-ml-team
 
 features:
-  - id: modelserve.router-serves-embeddings-conforming-to-team-ai-parser
-    title: "Router serves embeddings conforming to team-ai parser"
+  - id: modelserve.router-serves-embeddings-conforming-to-ai-parser
+    title: "Router serves embeddings conforming to ai parser"
     persona: guest
     priority: P1
-    summary: "POST /embed {texts} returns {embeddings} of 384-dim vectors that satisfy team-ai _extract_vectors."
+    summary: "POST /embed {texts} returns {embeddings} of 384-dim vectors that satisfy ai _extract_vectors."
     entry_route: /embed
-    services: [platform-modelserve, redis]
+    services: [modelserve, redis]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
@@ -21,10 +21,10 @@ features:
       exercised: [modelserve.http]
     acceptance:
       - "When a client posts \"/embed\" to the router with two unique texts under the key \"texts\""
-      - "Then the router answers 200 with embeddings that pass the team-ai vector validation at dimension 384"
+      - "Then the router answers 200 with embeddings that pass the ai vector validation at dimension 384"
     tags: [modelserve, inference]
     status: automated
-    covered_by: "modelserve/model_serving.feature::Router serves embeddings conforming to team-ai parser"
+    covered_by: "modelserve/model_serving.feature::Router serves embeddings conforming to ai parser"
     notes: "needs modelserve overlay (platform-e2e/compose/standing.yaml)."
 
   - id: modelserve.router-accepts-openai-format-embeddings-request
@@ -33,7 +33,7 @@ features:
     priority: P1
     summary: "POST /v1/embeddings {input} returns the OpenAI list shape."
     entry_route: /v1/embeddings
-    services: [platform-modelserve, redis]
+    services: [modelserve, redis]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
@@ -55,7 +55,7 @@ features:
     priority: P1
     summary: "A repeated text is served from Redis; the TEI fake's request log shows no second call."
     entry_route: /embed
-    services: [platform-modelserve, redis]
+    services: [modelserve, redis]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
@@ -78,7 +78,7 @@ features:
     priority: P1
     summary: "Only the misses go upstream, in order; the answer keeps the request order."
     entry_route: /embed
-    services: [platform-modelserve, redis]
+    services: [modelserve, redis]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
@@ -103,7 +103,7 @@ features:
     priority: P1
     summary: "POST /rerank is forwarded unchanged to the TEI rerank upstream."
     entry_route: /rerank
-    services: [platform-modelserve, redis]
+    services: [modelserve, redis]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
@@ -126,7 +126,7 @@ features:
     priority: P1
     summary: "POST /v1/chat/completions is forwarded to the vLLM upstream (the TEI fake's stand-in; a real vLLM is not run)."
     entry_route: /v1/chat/completions
-    services: [platform-modelserve, redis]
+    services: [modelserve, redis]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
@@ -149,7 +149,7 @@ features:
     priority: P1
     summary: "Above MAX_QUEUE_DEPTH (10 in the overlay) the router answers 429 with Retry-After."
     entry_route: /embed
-    services: [platform-modelserve, redis]
+    services: [modelserve, redis]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
@@ -167,21 +167,21 @@ features:
         - "contexts/ai/modelserve/tests/test_router.py::test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: modelserve.networkpolicy-admits-team-ai-search-prometheus
-    title: "NetworkPolicy admits only team-ai, search and prometheus"
+  - id: modelserve.networkpolicy-admits-ai-search-prometheus
+    title: "NetworkPolicy admits only ai, search and prometheus"
     persona: guest
     priority: P1
-    summary: "Static: platform-gitops/platform/infra/modelserve.yaml allows ingress to app modelserve-router :8100 only from app team-ai, app search, app search-indexer and app prometheus."
+    summary: "Static: platform-gitops/platform/infra/modelserve.yaml allows ingress to app modelserve :8100 only from app ai, app search, app search-indexer and app prometheus."
     entry_route: /metrics
-    services: [platform-modelserve]
+    services: [modelserve]
     preconditions:
       login: guest
       data: "ModelServe router (:8100) with Redis and a TEI fake upstream, from platform-e2e/compose/standing.yaml (host port 18100)."
     api:
       exercised: [modelserve.http]
     acceptance:
-      - "When the platform-modelserve GitOps manifest is parsed"
-      - "Then a NetworkPolicy selects app modelserve-router and its only ingress sources are app team-ai, app search, app search-indexer and app prometheus on port 8100"
+      - "When the modelserve GitOps manifest is parsed"
+      - "Then a NetworkPolicy selects app modelserve and its only ingress sources are app ai, app search, app search-indexer and app prometheus on port 8100"
     tags: [modelserve, security]
     status: not-testable
     tests:

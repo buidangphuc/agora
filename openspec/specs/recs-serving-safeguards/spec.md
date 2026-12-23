@@ -1,7 +1,7 @@
 # recs-serving-safeguards Specification
 
 ## Purpose
-Defines how team-ai recommendation serving degrades instead of failing, cold-starts from the producer's popular list,
+Defines how ai recommendation serving degrades instead of failing, cold-starts from the producer's popular list,
 identifies each response for attribution, and uses online features.
 
 ## Requirements
@@ -16,13 +16,13 @@ outage). Recommendations have no on/off flag: they are always served.
 
 #### Scenario: Recommendations survive a Redis outage
 
-- **WHEN** the Redis used by team-ai is stopped and a buyer requests homepage recommendations through the gateway
+- **WHEN** the Redis used by ai is stopped and a buyer requests homepage recommendations through the gateway
 - **THEN** the call succeeds with a `model_version` that starts with `serving-fallback/serving-fallback/`
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/serving_safeguards.feature` `Recommendations survive a Redis outage`
 
 #### Scenario: An outage after a known generation still reports the fallback
 
-- **GIVEN** team-ai has served generation g1 and then every Redis read fails
+- **GIVEN** ai has served generation g1 and then every Redis read fails
 - **WHEN** a signed-in buyer requests homepage recommendations after the pointer memo expired
 - **THEN** the call succeeds with no items and its generation and tier segments are `serving-fallback`, not g1
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_an_outage_after_a_known_generation_reports_the_serving_fallback`
@@ -43,7 +43,7 @@ sample of the vector collection.
 ### Requirement: A recommendation response identifies itself for attribution
 
 Every `RecommendResponse` SHALL carry the placement the server served (`placement_id`) and a new `request_id` minted for
-that response. team-ai SHALL log one `recs.served` line per response with the request id, placement, model version, the
+that response. ai SHALL log one `recs.served` line per response with the request id, placement, model version, the
 returned listing ids and whether it was a fallback. The storefront SHALL send the response's `request_id` as the
 `impressionId` and its `placement_id` as the `placementId` on the impression and click beacons of that recommendation
 row.
@@ -51,7 +51,7 @@ row.
 #### Scenario: Two calls get distinct request ids and the served placement
 
 - **WHEN** a buyer requests homepage recommendations twice through the gateway
-- **THEN** both responses have `placement_id` "home_feed" and two different non-empty `request_id`s, and team-ai logged a
+- **THEN** both responses have `placement_id` "home_feed" and two different non-empty `request_id`s, and ai logged a
   `recs.served` line for each
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_each_response_gets_its_own_request_id`
 
@@ -75,7 +75,7 @@ named by `fs:item_popularity:current`. Among candidates with equal model scores,
 
 ### Requirement: Serving cache logs carry no key and no user id
 
-When a serving cache read fails or a cached value is malformed, team-ai SHALL log the kind of the key (`user`, `popular` or
+When a serving cache read fails or a cached value is malformed, ai SHALL log the kind of the key (`user`, `popular` or
 `ranker`) and, for a failed read, the error type. It SHALL NOT log the key, the raw user id or the error text.
 
 #### Scenario: A failed user list read logs no user id

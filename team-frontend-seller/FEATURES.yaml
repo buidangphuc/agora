@@ -1038,7 +1038,7 @@ features:
       Magic Listing shows its suggestion in a Card and changes the form only when the seller applies a field
       or all of them; a failure shows an Alert with retry and the form stays editable.
     entry_route: /seller/new
-    services: [team-frontend-seller, team-ai]
+    services: [team-frontend-seller, ai]
     preconditions:
       login: seller
     ui:
@@ -1441,7 +1441,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, gateway, team-ai]
+    services: [team-frontend-seller, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -1458,7 +1458,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, gateway, team-ai]
+    services: [team-frontend-seller, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -1476,7 +1476,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, gateway, team-ai]
+    services: [team-frontend-seller, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -1498,14 +1498,14 @@ features:
       - "A failed or empty generation reports nothing"
     tags: [tracking, ai-interaction, unit]
     status: not-testable
-    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock team-ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports nothing on failed generation`"
+    notes: "frontend-ai-interaction-events: unit-verified, not producible end to end (cannot be produced with mock ai or without a browser, AGENTS.md 9b). Verified by: `team-frontend-seller/src/features/listing/MagicListingAssist.test.tsx` `reports nothing on failed generation`"
 
   - id: frontend-ai-interaction-events.a-guest-cannot-reach-magic-listing-and-emits-nothing
     title: "A guest cannot reach Magic Listing and emits nothing"
     persona: guest
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, gateway, team-ai]
+    services: [team-frontend-seller, gateway, ai]
     preconditions:
       login: guest
     acceptance:
@@ -1522,7 +1522,7 @@ features:
     persona: seller
     priority: P2
     entry_route: "/seller/new"
-    services: [team-frontend-seller, gateway, team-ai]
+    services: [team-frontend-seller, gateway, ai]
     preconditions:
       login: seller
     acceptance:
@@ -5952,11 +5952,11 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
-      - "When the seller generates a Magic Listing suggestion and team-ai returns `request_id` R and `model_version` M"
+      - "When the seller generates a Magic Listing suggestion and ai returns `request_id` R and `model_version` M"
       - "Then one `ai_interaction` beacon with `properties` `{surface: \"magic_listing\", action: \"shown\"}` is queued with `impressionId` R and `modelVersion` M"
     tags: [seller, forecast, unit]
     status: not-testable
@@ -5968,7 +5968,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -5984,7 +5984,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6000,7 +6000,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6016,24 +6016,24 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
-      - "When a seller generates a Magic Listing suggestion on the stack with team-ai on the mock backend"
+      - "When a seller generates a Magic Listing suggestion on the stack with ai on the mock backend"
       - "Then the stored `ai_interaction` event has `model_version` equal to the response `model_version` and a non-empty `impression_id`"
     tags: [seller, forecast]
     status: automated
     covered_by: "seller/seller_forecast_card.feature::Provenance reaches the warehouse"
     notes: "seller-forecast-card: e2e seller/seller_forecast_card.feature::Provenance reaches the warehouse passed on env docs-ai-data (2026-11-16)"
 
-  - id: seller.forecast-card.older-team-ai-returns-no-provenance
-    title: "Older team-ai returns no provenance"
+  - id: seller.forecast-card.older-ai-returns-no-provenance
+    title: "Older ai returns no provenance"
     persona: seller
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6049,7 +6049,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6065,7 +6065,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -6081,7 +6081,7 @@ features:
     priority: P2
     summary: "Change seller-forecast-card, capability seller-magic-listing-provenance."
     entry_route: /seller/new
-    services: [team-frontend-seller, gateway, team-ai, analytics]
+    services: [team-frontend-seller, gateway, ai, analytics]
     preconditions:
       login: seller
     acceptance:

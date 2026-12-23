@@ -95,8 +95,8 @@ or codegen files is under the number in `scripts/asdlc/floor.yaml`, or when that
 
 `scripts/repo_doctor.py` SHALL exit non-zero when `docker-compose.services.yaml` gives a unit an address setting
 (`*_ADDR` or `*_URL`) of another unit and `units.yaml` does not declare that call, when an `UPSTREAM_*_ADDR` names no
-unit, when `team-ai` code reads an `*_ADDR` setting that no declared `team-ai` call names, or when the default of an
-`*_ADDR` or `*_URL` setting in `team-ai` code names a unit that `team-ai` has no declared call to. An `*_ADDR` whose only
+unit, when `ai` code reads an `*_ADDR` setting that no declared `ai` call names, or when the default of an
+`*_ADDR` or `*_URL` setting in `ai` code names a unit that `ai` has no declared call to. An `*_ADDR` whose only
 defaults are a port without a host, such as `:9464`, is a bind address and SHALL be ignored. It SHALL print a warning, without failing, for a declared call whose setting is used neither by compose nor by the caller's code.
 
 #### Scenario: An undeclared upstream in compose fails the doctor
@@ -111,17 +111,17 @@ defaults are a port without a host, such as `:9464`, is a bind address and SHALL
 - **THEN** `repo_doctor` exits non-zero and names `chat` and `UPSTREAM_GHOST_ADDR`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_upstream_that_names_no_unit_fails_the_doctor`
 
-#### Scenario: An undeclared team-ai upstream fails the doctor
+#### Scenario: An undeclared ai upstream fails the doctor
 
-- **WHEN** `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`
-- **THEN** `repo_doctor` exits non-zero in each case and names `team-ai` and the setting
-- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_undeclared_team_ai_compose_upstream_fails_the_doctor`, `test_undeclared_team_ai_code_upstream_fails_the_doctor`
+- **WHEN** `ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`
+- **THEN** `repo_doctor` exits non-zero in each case and names `ai` and the setting
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_undeclared_ai_compose_upstream_fails_the_doctor`, `test_undeclared_ai_code_upstream_fails_the_doctor`
 
-#### Scenario: A team-ai bind address passes the doctor
+#### Scenario: A ai bind address passes the doctor
 
-- **WHEN** `team-ai` code gains the setting `METRICS_ADDR` with the default `:9464`
+- **WHEN** `ai` code gains the setting `METRICS_ADDR` with the default `:9464`
 - **THEN** `repo_doctor` exits zero
-- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor`
 
 #### Scenario: A declared call nobody uses is reported
 

@@ -17,7 +17,7 @@ Pointers (no TTL), moved together by ONE Lua script so readers never see them di
 Generation keys carry a TTL longer than the batch cadence; the job refreshes the TTL of the
 serving and previous generations on every run so a rollback never lands on expired keys.
 With ``RECS_WRITE_LEGACY_KEYS`` (default true) the unscoped ``recs:v1:{user,item,popular}`` keys
-are written too, as a one-release shim for a reverted team-ai. Each entry is ``{listing_id, score}`` plus,
+are written too, as a one-release shim for a reverted ai. Each entry is ``{listing_id, score}`` plus,
 when the ``item_attributes@v2`` snapshot knows them, up to three scalar keys (``seller_id``, ``category_id``,
 ``visible``): ids and one flag, never hydrated listing content (Rule 3). An unknown attribute is absent.
 """

@@ -19,10 +19,10 @@ data:
         - static_configs:
             - targets: ["alertmanager.marketplace.svc:9093"]
     scrape_configs:
-      - job_name: team-ai
+      - job_name: ai
         metrics_path: /metrics
         static_configs:
-          - targets: ["team-ai.marketplace.svc:8000"]
+          - targets: ["ai.marketplace.svc:8000"]
       # Gateway RED metrics (marketplace_rpc_client_*) reach Prometheus via the
       # otel-collector's OTLP→Prometheus exporter on :8889 — mirrors the compose
       # scrape so the in-cluster Prometheus carries per-service RPS/latency too.

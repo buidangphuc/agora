@@ -142,7 +142,7 @@ func TestGetUserConsentRPC_UserPrincipalsDenied(t *testing.T) { // scenario: A u
 func TestGetUserConsentRPC_ServiceWithoutScopeDenied(t *testing.T) { // scenario: A service without the scope is denied
 	for id, scopes := range map[string]string{
 		"service-notification": "identity.read",
-		"service-team-ai":      "features.read,eval.run",
+		"service-ai":           "features.read,eval.run",
 	} {
 		t.Run(id, func(t *testing.T) {
 			fake := &fakeConsentStore{granted: map[string]bool{"u1|ANALYTICS": true}}
@@ -172,7 +172,7 @@ func TestGetUserConsentRPC_AnonymousUnauthenticated(t *testing.T) { // scenario:
 }
 
 func TestGetUserConsentRPC_OtherServiceWithScopeDenied(t *testing.T) { // scenario: A service without the scope is denied
-	for _, id := range []string{"service-notification", "service-team-ai", "service-order"} {
+	for _, id := range []string{"service-notification", "service-ai", "service-order"} {
 		t.Run(id, func(t *testing.T) {
 			fake := &fakeConsentStore{granted: map[string]bool{"u1|ANALYTICS": true}}
 			c := startConsentServer(t, fake)

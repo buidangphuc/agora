@@ -1,10 +1,10 @@
-# platform-featurestore
+# featurestore
 
 **Status: batch job** (`python -m featurestore materialize`), introduced by the OpenSpec change
 `featurestore-materialization` (AI-first 4/7). It is not a server: no port, no proto, no events, no database.
 It reads the warehouse Parquet exports and writes an offline snapshot plus an online copy in Redis (DB 2).
-team-ai reads the online item features from that Redis DB when `RECS_FEATURESTORE_REDIS_URL` is set (the root
-compose sets it to `redis://redis:6379/2`); when it is empty the feature store is off for team-ai.
+ai reads the online item features from that Redis DB when `RECS_FEATURESTORE_REDIS_URL` is set (the root
+compose sets it to `redis://redis:6379/2`); when it is empty the feature store is off for ai.
 
 ## Contract
 
@@ -60,7 +60,7 @@ Parity also checks the manifest's row counts and refuses the run (exit 3, `row c
 reason=..`) when `user_activity` or `item_popularity` has no rows, or when any view lost more than
 `FEATURESTORE_MAX_ROW_DROP_PCT` percent of its rows (default 50; exactly 50 passes, 100 turns the check off) against the
 previous manifest: the greatest earlier `as_of` that was not itself refused. The refusal is decided before anything is
-published: a refused run writes no snapshot and touches no online key, so platform-recsys and team-ai keep reading the
+published: a refused run writes no snapshot and touches no online key, so recsys and ai keep reading the
 last accepted run. Its manifest is marked `row_counts_refused`, so a retry does not accept the drop, and a refused
 repeat of an accepted `AS_OF` leaves the accepted manifest as the baseline; a refused run that
 died before its manifest leaves nothing behind. If the drop is real, run `materialize` once with `FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run
@@ -83,10 +83,10 @@ online=.. offline=..`), 4 registry drift (a definition changed without a version
 window: `user_key`, `impression_id`, `listing_id`, `position`, `label`, `occurred_at`. `label` is 2 when an `add_to_cart`
 with the same `impression_id` and `listing_id` happened at or after the impression, else 1 for a `click`, else 0. Registry
 datasets may declare `columns:` (name to `string|int|float|timestamp`); without it the `als_interactions` columns apply.
-platform-recsys' GBDT trainer reads it (change `recsys-gbdt-trainer`).
+recsys' GBDT trainer reads it (change `recsys-gbdt-trainer`).
 `rank_training@v2` (`registry/sql/rank_training_v2.sql`) has the same columns and label but counts an event only
 with personalization consent (`consent_personalization` true, `consent_version > 0`, after the user's latest opt-out);
-`als_interactions@v2` applies the same filter. platform-recsys still reads the v1 datasets by default
+`als_interactions@v2` applies the same filter. recsys still reads the v1 datasets by default
 (`DATASET_DIR`, `RANK_DATASET_DIR` in `contexts/ai/recsys/recsys/config.py`).
 
 `als_interactions@v3` is `als_interactions@v2` minus hidden reviews: a review event whose `review_id` was hidden by a
@@ -112,13 +112,13 @@ erased meanwhile stay until the next accepted run or their TTL.
 ## Run locally
 
 ```bash
-docker build -t platform-featurestore .        # job image, entrypoint python -m featurestore
+docker build -t featurestore .        # job image, entrypoint python -m featurestore
 docker build --target test -t featurestore-test . && docker run --rm featurestore-test   # unit tests
 docker run --rm -v analytics_data:/data:ro -v featurestore_data:/features \
-  -e FEATURESTORE_REDIS_URL=redis://host:6379/2 platform-featurestore materialize
+  -e FEATURESTORE_REDIS_URL=redis://host:6379/2 featurestore materialize
 ```
 
-The compose `featurestore-job` service (profile `featurestore`) is owned by the root compose change.
+The compose `featurestore` service (profile `featurestore`) is owned by the root compose change.
 
 ## Build, test and lint
 

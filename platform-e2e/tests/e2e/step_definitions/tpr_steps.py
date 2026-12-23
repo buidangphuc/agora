@@ -3,7 +3,7 @@
 Black box. The Parquet export scenarios run the real analytics image as a throwaway container
 on the stack network (own warehouse directory, own Kafka consumer groups) and observe the files it
 writes the way a reader would. The serving scenarios read Recommend through the gateway and the
-trained collection in the stack's Qdrant. The evaluation scenarios run the real platform-recsys image
+trained collection in the stack's Qdrant. The evaluation scenarios run the real recsys image
 (recsys_job_flow) and assert on what the job reports and leaves in the registry.
 """
 

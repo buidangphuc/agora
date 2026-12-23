@@ -89,7 +89,7 @@ def test_nearline_position_debiased_ctr() -> None:
     assert ctr_b > 0.0
 
 
-# ── Redis-backed layout (the contract team-ai reads) and the spec scenarios ─────────────────────
+# ── Redis-backed layout (the contract ai reads) and the spec scenarios ─────────────────────
 
 
 def _redis_store():

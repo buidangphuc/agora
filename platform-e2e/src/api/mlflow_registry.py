@@ -2,7 +2,7 @@
 
 Black box: everything here goes through the MLflow REST API of the stack (default
 http://localhost:5050); nothing imports recsys code. Registry champions are seeded by running the
-monorepo copy of `py-modelregistry` (its public `seed`) in a subprocess, exactly as
+monorepo copy of `modelregistry` (its public `seed`) in a subprocess, exactly as
 model_registry_steps does, so the e2e never imports implementation code itself.
 
     MLFLOW_URL   default http://localhost:5050
@@ -153,7 +153,7 @@ class MlflowRegistry:
             return int(resp.json()["model_version"]["version"])
         return None
 
-    # ── seeding (py-modelregistry `seed`, run as the library's own caller) ──
+    # ── seeding (modelregistry `seed`, run as the library's own caller) ──
     def seed(self, model: str, metrics: dict[str, float], *, protocol: str | None = EVAL_PROTOCOL):
         lineage = {"data_version": "e2e-seed"}
         if protocol is not None:

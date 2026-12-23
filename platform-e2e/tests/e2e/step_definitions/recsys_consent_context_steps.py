@@ -1,7 +1,7 @@
 """Steps for recsys-consent-and-context (capability recommendations).
 
 Black box, nothing mocked and nothing in-process:
-  * dataset scenarios run the real platform-featurestore job image (`dataset`) on synthetic warehouse
+  * dataset scenarios run the real featurestore job image (`dataset`) on synthetic warehouse
     inputs written by a throw-away driver run inside that image, and read the v2 datasets back;
   * nearline scenarios produce protobuf EventEnvelope/TrackingEvent messages (hand-encoded from the public
     proto, field numbers per platform-core) onto a scratch Kafka topic, drain it with the real recsys image
@@ -34,7 +34,7 @@ from tests.e2e.support.world import World
 _TIMEOUT_S = 600
 EXPORT_WAIT_S = float(os.getenv("RGD_EXPORT_WAIT_S", "390"))
 
-# ── in-image drivers (run inside platform-featurestore, which has duckdb + pyarrow) ───────────────
+# ── in-image drivers (run inside featurestore, which has duckdb + pyarrow) ───────────────
 _EXPORT = r"""
 import json
 import duckdb

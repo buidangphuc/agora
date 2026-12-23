@@ -1,4 +1,4 @@
-"""Run the real platform-recsys image against the stack for featurestore-item-attributes.
+"""Run the real recsys image against the stack for featurestore-item-attributes.
 
 Same isolation as mlr_job_flow (a Redis DB and Qdrant collections per xdist worker, serving data never
 touched), with the driver fir_job_driver.py.

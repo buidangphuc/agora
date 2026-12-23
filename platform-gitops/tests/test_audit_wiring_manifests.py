@@ -12,8 +12,8 @@ from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, baseline, 
 
 AUDIT_ADDR = "audit:50066"
 AUDIT_READ = re.compile(r'env:"UPSTREAM_AUDIT_ADDR"|Getenv\("UPSTREAM_AUDIT_ADDR"\)|config\.Audit\b')
-COMPOSE_ONLY = {"platform-langfuse"}
-POD_LABEL = {("search", "team-ai"): "search-indexer"}
+COMPOSE_ONLY = {"langfuse-setup"}
+POD_LABEL = {("search", "ai"): "search-indexer"}
 
 
 def audit_callers() -> set:
@@ -74,11 +74,11 @@ class SyncGrpcPeers(unittest.TestCase):
                 self.assertEqual(peers, allowed)
                 self.assertEqual(render_policies(svc, "-f", str(ROOT / "envs/e2e.yaml")), [])
 
-    def test_team_ai_renders_exactly_its_ingress_allow_list(self):
-        found = render_policies("team-ai")
+    def test_ai_renders_exactly_its_ingress_allow_list(self):
+        found = render_policies("ai")
         self.assertEqual(len(found), 1)
         spec = found[0]["spec"]
-        self.assertEqual(spec["podSelector"]["matchLabels"], {"app": "team-ai"})
+        self.assertEqual(spec["podSelector"]["matchLabels"], {"app": "ai"})
         self.assertIn("Ingress", spec["policyTypes"])
         peers = [p for rule in spec["ingress"] for p in rule["from"]]
         for peer in peers:

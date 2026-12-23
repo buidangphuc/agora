@@ -54,7 +54,7 @@ func (s *stockLookupIndex) ListingStocks(ctx context.Context, ids []string) (map
 	return out, nil
 }
 
-func svcCtx() context.Context { return principalCtx("team-ai", "service", "search:read") }
+func svcCtx() context.Context { return principalCtx("ai", "service", "search:read") }
 
 func lookup(t *testing.T, idx *stockLookupIndex, ids ...string) (*searchv1.GetListingStockResponse, error) {
 	t.Helper()

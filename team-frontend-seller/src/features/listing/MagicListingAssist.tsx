@@ -21,7 +21,7 @@ export interface MagicApply {
 }
 
 /**
- * Magic Listing assist: asks team-ai for a suggestion from the current title
+ * Magic Listing assist: asks ai for a suggestion from the current title
  * and category, shows it in a card and changes the form only when the seller
  * applies a field ("Áp dụng") or all of them. It never reads or writes inputs
  * itself and never overwrites anything on its own.

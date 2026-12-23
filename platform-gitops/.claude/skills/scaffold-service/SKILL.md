@@ -23,7 +23,7 @@ Ask the user for anything not given (infer sensible defaults; confirm the name):
 
 | Input | Meaning | Default |
 |---|---|---|
-| `name` | service name, e.g. `team-ai` (also the k8s Service + Vault role) | required |
+| `name` | service name, e.g. `ai` (also the k8s Service + Vault role) | required |
 | `kind` | `http` (has an HTTP port + optional ingress) / `grpc` (gRPC port) / `worker` (no inbound port) | `http` |
 | `containerPort` | the port the container listens on (e.g. `50060` gRPC, `8000` http) | `8080` |
 | `grpcPort` | extra gRPC port when the service also serves gRPC alongside http (optional) | none |
@@ -91,9 +91,9 @@ Verify after deploy: `kubectl -n <ns> get hpa <name>` (TARGETS shows `cpu: X%/50
 
 Variant rules:
 - **worker**: omit `service`, `grpcPort`, `healthPath`, `ingress` (no inbound). Keep `env`, `secrets`.
-- **grpc**: set `grpcPort` = the gRPC port; `containerPort`/`service.port` may be the HTTP/health port (e.g. team-ai: containerPort 8000, grpcPort 50060). If gRPC-only, set both to the gRPC port and drop `healthPath`.
+- **grpc**: set `grpcPort` = the gRPC port; `containerPort`/`service.port` may be the HTTP/health port (e.g. ai: containerPort 8000, grpcPort 50060). If gRPC-only, set both to the gRPC port and drop `healthPath`.
 - **http**: set `healthPath: /healthz`; add `ingress` only if externally reachable.
-- `healthPath` and `grpcPort` + `livenessService` are alternatives; team-ai is the only service with both ports.
+- `healthPath` and `grpcPort` + `livenessService` are alternatives; ai is the only service with both ports.
 
 ## 3. Register the image tag — `envs/local.yaml`
 

@@ -1,5 +1,5 @@
 {
-  "source": "team-ai@f9c8d167",
+  "source": "ai@f9c8d167",
   "cases": [
     {
       "name": "user_precomputed_gbdt_no_featurestore",

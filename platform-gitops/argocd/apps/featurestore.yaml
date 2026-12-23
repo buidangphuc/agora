@@ -4,7 +4,7 @@ metadata:
   name: featurestore
   namespace: argocd
   annotations:
-    # Scheduled batch (PVC + CronJob + NetworkPolicy): same post-infra slot as platform-recsys.
+    # Scheduled batch (PVC + CronJob + NetworkPolicy): same post-infra slot as recsys.
     argocd.argoproj.io/sync-wave: "4"
 spec:
   project: default

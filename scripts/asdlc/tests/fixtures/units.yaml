@@ -138,11 +138,8 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-ai:
+  ai:
     path: contexts/ai/ai
-    target_path: contexts/ai/ai
-    target_id: ai
-    name: team-ai
     kind: python
     subdomain: core
     port: 8000
@@ -161,47 +158,32 @@ units:
     risk: []
     calls: {}
     specs: []
-  platform-featurestore:
+  featurestore:
     path: contexts/ai/featurestore
-    target_path: contexts/ai/featurestore
-    target_id: featurestore
-    name: featurestore-job
-    images: [platform-featurestore]
     kind: python
     subdomain: core
     cluster: manifest
     risk: []
     calls: {}
     specs: []
-  platform-finetune:
+  finetune:
     path: contexts/ai/finetune
-    target_path: contexts/ai/finetune
-    target_id: finetune
-    name: platform-finetune
     kind: python
     subdomain: core
     cluster: manifest
     risk: []
     calls: {}
     specs: []
-  platform-langfuse:
+  langfuse-setup:
     path: contexts/ai/langfuse-setup
-    target_path: contexts/ai/langfuse-setup
-    target_id: langfuse-setup
-    name: langfuse-bootstrap
-    images: [platform-langfuse]
     kind: python
     subdomain: core
     cluster: manifest
     risk: []
     calls: {}
     specs: []
-  platform-modelserve:
+  modelserve:
     path: contexts/ai/modelserve
-    target_path: contexts/ai/modelserve
-    target_id: modelserve
-    name: modelserve-router
-    images: [modelserve-router, platform-modelserve]
     kind: python
     subdomain: core
     port: 8100
@@ -209,11 +191,8 @@ units:
     risk: []
     calls: {}
     specs: []
-  platform-recsys:
+  recsys:
     path: contexts/ai/recsys
-    target_path: contexts/ai/recsys
-    target_id: recsys
-    name: platform-recsys
     kind: python
     subdomain: core
     cluster: manifest
@@ -230,12 +209,8 @@ units:
     risk: []
     calls: {}
     specs: []
-  platform-forecast:
+  forecast:
     path: contexts/analytics/forecast
-    target_path: contexts/analytics/forecast
-    target_id: forecast
-    name: forecast-job
-    images: [platform-forecast]
     kind: python
     subdomain: supporting
     cluster: manifest
@@ -341,7 +316,6 @@ shared:
     risk: []
   modelregistry:
     path: packages/python/modelregistry
-    target_path: packages/python/modelregistry
     kind: python
     risk: []
   compose:

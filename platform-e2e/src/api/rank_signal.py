@@ -10,7 +10,7 @@ gate still decides, on events the pipeline reads end to end.
 Every seeded event carries the impression id prefix `rat34-` so the data is identifiable in the
 event log (an append-only log: it cannot be deleted, only recognised).
 
-    FEATURESTORE_IMAGE   image used to read the latest feature snapshots, default platform-featurestore:local
+    FEATURESTORE_IMAGE   image used to read the latest feature snapshots, default agora-featurestore:local
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ print(json.dumps(rows))
 
 
 def featurestore_image() -> str:
-    return os.getenv("FEATURESTORE_IMAGE", "platform-featurestore:local")
+    return os.getenv("FEATURESTORE_IMAGE", "agora-featurestore:local")
 
 
 def pick_listings(n: int = N_ITEMS) -> list[tuple[str, int]]:
@@ -144,8 +144,8 @@ def wait_exported(expected: int, timeout_s: float = 480.0) -> None:
 def materialize_now(wrapper: str) -> None:
     """A feature snapshot taken BEFORE the seeded impressions (the trainer joins point in time)."""
     proc = subprocess.run(
-        [wrapper, "--profile", "featurestore", "run", "--rm", "featurestore-job"],
+        [wrapper, "--profile", "featurestore", "run", "--rm", "featurestore"],
         capture_output=True, text=True, timeout=900, check=False,
         env={**os.environ, "AS_OF": ""},
     )  # fmt: skip
-    assert proc.returncode == 0, f"featurestore-job failed:\n{(proc.stdout + proc.stderr)[-2000:]}"
+    assert proc.returncode == 0, f"featurestore failed:\n{(proc.stdout + proc.stderr)[-2000:]}"

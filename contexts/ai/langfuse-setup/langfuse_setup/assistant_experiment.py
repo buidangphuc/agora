@@ -86,7 +86,7 @@ def _status_name(exc: Exception) -> str:
     return str(name) if name else type(exc).__name__
 
 
-def call_team_ai(call_assistant: Callable, message: str) -> str:
+def call_ai(call_assistant: Callable, message: str) -> str:
     try:
         response = call_assistant(message, "")
     except StepError:
@@ -94,8 +94,8 @@ def call_team_ai(call_assistant: Callable, message: str) -> str:
     except Exception as exc:  # noqa: BLE001
         status = _status_name(exc)
         if status in AUTH_STATUSES:
-            raise StepError("team-ai-auth", f"team-ai rejected the service principal ({status})") from None
-        raise StepError("team-ai", f"team-ai call failed ({status})") from None
+            raise StepError("ai-auth", f"ai rejected the service principal ({status})") from None
+        raise StepError("ai", f"ai call failed ({status})") from None
     return getattr(response, "request_id", "") or ""
 
 
@@ -139,7 +139,7 @@ def run_assistant_experiment(
     started = datetime.now(UTC) - timedelta(seconds=30)
     trace_ids: set[str] = set()
     for item in items:
-        request_id = call_team_ai(call_assistant, item.input)
+        request_id = call_ai(call_assistant, item.input)
         trace_id = wait_for_trace(traces, request_id, item.id, trace_timeout, sleep, clock)
         metadata: dict = {}
         item_meta = getattr(item, "metadata", None) or {}

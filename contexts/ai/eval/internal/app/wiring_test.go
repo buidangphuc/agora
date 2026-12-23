@@ -351,7 +351,7 @@ INSERT INTO eval_labels (task_id, item_id, labeler_id, trace_id, criterion, verd
 	eventually(t, "reliability worker to weigh the gold labeler", func() bool {
 		return rowCount(t, pool, `SELECT count(*) FROM eval_labeler_weights WHERE labeler_id = 'gold-labeler'`) == 1
 	})
-	runnerCtx := as("service-team-ai", "service", "eval.run")
+	runnerCtx := as("service-ai", "service", "eval.run")
 	record := func(id string, passed int32) error {
 		_, err := admin.RecordEvalRun(runnerCtx, &evalv1.RecordEvalRunRequest{
 			RunId: id, CommitSha: "abc123", Suite: "l1",
@@ -379,7 +379,7 @@ INSERT INTO eval_labels (task_id, item_id, labeler_id, trace_id, criterion, verd
 	notUnimplemented(t, "ListReviewItems", err)
 	_, err = admin.ResolveReviewItem(adminCtx, &evalv1.ResolveReviewItemRequest{ItemId: "00000000-0000-0000-0000-000000000000", Verdict: evalv1.Verdict_VERDICT_PASS})
 	notUnimplemented(t, "ResolveReviewItem", err)
-	_, err = admin.RecordEvalRun(as("service-team-ai", "service", "eval.run"), &evalv1.RecordEvalRunRequest{})
+	_, err = admin.RecordEvalRun(as("service-ai", "service", "eval.run"), &evalv1.RecordEvalRunRequest{})
 	notUnimplemented(t, "RecordEvalRun", err)
 	_, err = feedback.RecordAssistantFeedback(as("buyer-1", "user", "ai:use"), &evalv1.RecordAssistantFeedbackRequest{RequestId: "req-unknown", Helpful: true})
 	notUnimplemented(t, "RecordAssistantFeedback", err)

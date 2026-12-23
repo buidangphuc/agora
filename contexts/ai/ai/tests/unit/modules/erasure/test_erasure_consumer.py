@@ -1,4 +1,4 @@
-"""AUE-28..AUE-32: team-ai erasure consumer over fakeredis and fake Kafka source and DLQ sink.
+"""AUE-28..AUE-32: ai erasure consumer over fakeredis and fake Kafka source and DLQ sink.
 
 Contract the implementation must offer:
 
@@ -40,7 +40,7 @@ OTHER = "user-9b21"
 CHAT = "chat:session"
 QUOTA = "quota"
 RATE = "rate-limit"
-DLQ_TOPIC = "identity.events.team-ai.dlq"
+DLQ_TOPIC = "identity.events.ai.dlq"
 WINDOW_SECONDS = 86400
 MARGIN_SECONDS = 3600
 POLICY = QuotaPolicy(

@@ -10,13 +10,13 @@ services:
     ports:
       - "127.0.0.1:${TEI_FAKE_HOST_PORT:-18110}:8110"
 
-  modelserve-router:
+  modelserve:
     environment:
       MAX_QUEUE_DEPTH: "10"
     ports:
       - "127.0.0.1:${MODELSERVE_HOST_PORT:-18100}:8100"
 
-  team-ai:
+  ai:
     depends_on:
       llm-fake:
         condition: service_healthy
@@ -39,19 +39,19 @@ services:
 
   search:
     depends_on:
-      modelserve-router:
+      modelserve:
         condition: service_healthy
     environment:
-      MODEL_SERVER_URL: http://modelserve-router:8100
+      MODEL_SERVER_URL: http://modelserve:8100
       ENABLE_RERANKER: "true"
       HYBRID_SEMANTIC_MIN_SCORE: "0.3"
 
   search-indexer:
     depends_on:
-      modelserve-router:
+      modelserve:
         condition: service_healthy
     environment:
-      MODEL_SERVER_URL: http://modelserve-router:8100
+      MODEL_SERVER_URL: http://modelserve:8100
       TOMBSTONE_TTL: 30s
       TOMBSTONE_PURGE_INTERVAL: 2s
 

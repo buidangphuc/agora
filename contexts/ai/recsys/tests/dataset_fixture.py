@@ -1,4 +1,4 @@
-"""Write a governed dataset (parquet + manifest) the way platform-featurestore does."""
+"""Write a governed dataset (parquet + manifest) the way featurestore does."""
 
 from __future__ import annotations
 

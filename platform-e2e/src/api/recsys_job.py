@@ -207,7 +207,7 @@ def start_mlflow(registry: MlflowRegistry | None = None) -> None:
 
 
 # ── the nightly chain on the compose stack (jobs profile) ─────────────────
-EARLY_STEP = "featurestore-job@early"
+EARLY_STEP = "featurestore@early"
 
 
 @dataclass(frozen=True)
@@ -246,16 +246,16 @@ def compose_chain(wrapper: str, *, job_env: dict[str, str] | None = None) -> lis
     # The gbdt stage joins impressions to the feature snapshot taken BEFORE them (point in time),
     # so the snapshots are made present explicitly (D13): one as of 30 days ago, one as of now.
     early = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    materialize = ["--profile", "featurestore", "run", "--rm", "featurestore-job"]
+    materialize = ["--profile", "featurestore", "run", "--rm", "featurestore"]
     steps = [
         (EARLY_STEP, materialize, {"AS_OF": early}),
-        ("featurestore-job", materialize, {"AS_OF": ""}),
+        ("featurestore", materialize, {"AS_OF": ""}),
         (
             "featurestore-dataset",
             ["--profile", "featurestore", "run", "--rm", "featurestore-dataset"],
             {},
         ),
-        ("platform-recsys", ["--profile", "jobs", "run", "--rm", *flags, "platform-recsys"], {}),
+        ("recsys", ["--profile", "jobs", "run", "--rm", *flags, "recsys"], {}),
     ]
     out: list[ComposeRun] = []
     for name, args, env in steps:
@@ -283,7 +283,7 @@ print(duckdb.connect(":memory:").execute(
 
 def exported_event_rows() -> int:
     volume = os.getenv("ANALYTICS_VOLUME", "agora_analytics_data")
-    image = os.getenv("FEATURESTORE_IMAGE", "platform-featurestore:local")
+    image = os.getenv("FEATURESTORE_IMAGE", "agora-featurestore:local")
     proc = subprocess.run(
         [
             "docker",

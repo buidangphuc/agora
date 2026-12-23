@@ -1,4 +1,4 @@
-"""Run the real platform-featurestore job against the stack (featurestore-materialization).
+"""Run the real featurestore job against the stack (featurestore-materialization).
 
 Modelled on recsys_job_flow: `docker run --rm --network <stack>` of the job image.
 
@@ -9,7 +9,7 @@ Modelled on recsys_job_flow: `docker run --rm --network <stack>` of the job imag
   the e2e venv). It only touches the job's per-worker DB (see redis_db).
 
 Environment (defaults match the local `agora` compose project):
-    FEATURESTORE_IMAGE            platform-featurestore:local
+    FEATURESTORE_IMAGE            agora-featurestore:local
     FSM_ANALYTICS_VOLUME          agora_analytics_data
     FSM_REDIS_HOST / FSM_REDIS_PORT   localhost / 6380   (host-published stack Redis)
     FSM_REDIS_DB                  10 + xdist worker index
@@ -34,7 +34,7 @@ _TIMEOUT_S = 600
 
 
 def image() -> str:
-    return os.getenv("FEATURESTORE_IMAGE", "platform-featurestore:local")
+    return os.getenv("FEATURESTORE_IMAGE", "agora-featurestore:local")
 
 
 def analytics_volume() -> str:
@@ -45,7 +45,7 @@ def redis_db() -> int:
     """The job's Redis DB for this test process.
 
     Each xdist worker gets its own DB (10 + worker index). Otherwise concurrent scenarios overwrite each
-    other's `fs:*:current` and `fs:*:meta`, and the runs write into DB 2, which team-ai serves its
+    other's `fs:*:current` and `fs:*:meta`, and the runs write into DB 2, which ai serves its
     online features from.
     """
     if "FSM_REDIS_DB" in os.environ:

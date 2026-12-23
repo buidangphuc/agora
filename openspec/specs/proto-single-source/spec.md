@@ -30,7 +30,7 @@ Every `buf.gen*.yaml` outside `contracts` SHALL name that directory as its only 
 
 The Go units SHALL be one consumer: `contracts/buf.gen.yaml` SHALL be the only Go template and SHALL generate the whole contract, with the
 Connect handlers of the gateway, into the gitignored `packages/go/gen`. Every other consumer SHALL generate into its own gitignored directory with its own import prefix. The three frontend apps SHALL share
-one consumer, `fe-platform/packages/contract`. `team-ai` SHALL generate the
+one consumer, `fe-platform/packages/contract`. `ai` SHALL generate the
 packages it lists in `scripts/gen_proto.py` from the same source, and its image SHALL receive the source as the named build
 context `contract`. A change of the contract SHALL make the feature environment rebuild every image that contains generated code.
 
@@ -39,7 +39,7 @@ context `contract`. A change of the contract SHALL make the feature environment 
 - **THEN** both runs write the same tree and every service builds with the current contract
 - **VERIFIED BY**: `contracts/consumer_codegen_test.sh` check `consumers-build`
 
-#### Scenario: team-ai generates from the source
+#### Scenario: ai generates from the source
 - **WHEN** `scripts/gen_proto.py` collects its input
 - **THEN** every file comes from `contracts`, and each package that a collected file imports is collected too
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_gen_proto.py` `test_protos_come_from_the_platform_core_contract`, `test_collected_protos_include_every_package_they_import`
@@ -49,7 +49,7 @@ context `contract`. A change of the contract SHALL make the feature environment 
 - **THEN** the feature environment rebuilds each Go service, each frontend app and each service whose image takes the contract as a build context, and no other service
 - **VERIFIED BY**: `scripts/asdlc/tests/test_agora_env.py` `test_changed_builders_rebuilds_proto_consumers_on_contract_change`, `test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input`, `test_changed_builders_rebuilds_every_frontend_on_a_contract_change`
 
-#### Scenario: team-ai codegen without the contract fails
+#### Scenario: ai codegen without the contract fails
 - **WHEN** `scripts/gen_proto.py` runs where the contract directory holds no `.proto` file
 - **THEN** it exits non-zero and names the directory, so an image build without the `contract` context does not succeed
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_gen_proto.py` `test_codegen_without_the_contract_fails`

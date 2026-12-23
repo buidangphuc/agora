@@ -2,11 +2,11 @@
 (change eval-inline-guard).
 
 Black box: buyers call `AIService.ShoppingAssistant` through the gateway (Connect JSON); the eval
-service principal and principal-less calls go straight to team-ai over gRPC with grpcurl (the
+service principal and principal-less calls go straight to ai over gRPC with grpcurl (the
 gateway overwrites client principal metadata). The judge and the replier are llm-fake: the judge
 verdicts are scripted per call with a `[[fake gid=<id> script=pass+fail crit=<words>]]` directive
 inside the question (see fakes/llm_fake/server.py). Traces are read from the fake's Langfuse
-ingestion endpoint. team-ai is recreated with compose/assistant-guard.override.yaml, once per
+ingestion endpoint. ai is recreated with compose/assistant-guard.override.yaml, once per
 distinct environment, and restored when the test process exits.
 """
 
@@ -34,7 +34,7 @@ from tests.e2e.support.world import World
 
 OVERLAY = pe.REPO_ROOT / "platform-e2e" / "compose" / "assistant-guard.override.yaml"
 AI_PROTO_DIR = pe.REPO_ROOT / "contracts"
-AI_ADDR = os.getenv("TEAM_AI_GRPC_ADDR", "team-ai-svc:50060")
+AI_ADDR = os.getenv("UPSTREAM_AI_ADDR", "ai:50060")
 GUARD_JUDGE = "guard-judge"
 SYNTH_ID = "service-eval-synth"
 ARM_FLAG = "assistant-arm"
@@ -122,7 +122,7 @@ _listing_word: dict[str, str] = {}
 def publish_screened(world: World, label: str, title: str, timeout_s: float = 150) -> None:
     """Publish until the content screen lets the listing through.
 
-    listing sends a listing to review while team-ai is unreachable, and its gRPC channel keeps
+    listing sends a listing to review while ai is unreachable, and its gRPC channel keeps
     failing for a while after the restart these scenarios trigger.
     """
     deadline = time.monotonic() + timeout_s
@@ -359,7 +359,7 @@ def wait_trace(
     )
 
 
-# ── team-ai environment ──────────────────────────────────────────────────
+# ── ai environment ──────────────────────────────────────────────────
 DEFAULT_ENV = {
     "E2E_GUARD_ENABLED": "true",
     "E2E_GUARD_CONFIG": "{}",
@@ -373,7 +373,7 @@ _restore_registered = False
 
 def _dc_env(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [apr.dc_wrapper(), "-f", str(OVERLAY), "up", "-d", "--no-deps", "team-ai"],
+        [apr.dc_wrapper(), "-f", str(OVERLAY), "up", "-d", "--no-deps", "ai"],
         check=True, capture_output=True, text=True, timeout=300, env={**os.environ, **env},
     )  # fmt: skip
 
@@ -382,7 +382,7 @@ def _restore() -> None:
     if not _applied:
         return
     try:
-        apr.dc("up", "-d", "--no-deps", "team-ai")
+        apr.dc("up", "-d", "--no-deps", "ai")
         pe.wait_healthy(pe.ai_container(), 120)
     except Exception:  # noqa: BLE001
         pass
@@ -402,7 +402,7 @@ def apply_env(**overrides: str) -> None:
         _restore_registered = True
     env = apr.ai_env()
     assert env.get("JUDGE_CHAT_MODEL") == f"openai:{GUARD_JUDGE}", (
-        "team-ai did not pick up compose/assistant-guard.override.yaml "
+        "ai did not pick up compose/assistant-guard.override.yaml "
         f"(JUDGE_CHAT_MODEL={env.get('JUDGE_CHAT_MODEL')!r})"
     )
     apr.fake_reset()
@@ -487,7 +487,7 @@ def scrape_text() -> str:
     out = pe.docker("exec", pe.ai_container(), "python", "-c", script, check=False, timeout=60)
     assert (
         out.returncode == 0
-    ), f"could not scrape team-ai /metrics: {(out.stderr or out.stdout)[-300:]}"
+    ), f"could not scrape ai /metrics: {(out.stderr or out.stdout)[-300:]}"
     return out.stdout
 
 

@@ -4,7 +4,7 @@ Feature: Seller analytics shows a demand forecast card
   numbers taken from GetDemandForecast through the gateway, never recomputed or invented. A listing
   without a forecast key says there is not enough data, a failing store shows no numbers and leaves
   the page intact, and a seller cannot read another seller's forecast. Magic Listing beacons carry the
-  team-ai request id and model version into the warehouse. (seller-forecast-card)
+  ai request id and model version into the warehouse. (seller-forecast-card)
 
   Scenario: Seller with history sees the forecast
     Given a seller with a paid order line and a stored forecast of 14 days for that listing
@@ -19,4 +19,4 @@ Feature: Seller analytics shows a demand forecast card
     Given a seeded seller is logged in
     When the seller opens the new listing form for Magic Listing
     And the seller generates a Magic Listing draft
-    Then the warehouse holds an ai_interaction event of that seller whose model_version is the one team-ai serves and whose impression_id is not empty
+    Then the warehouse holds an ai_interaction event of that seller whose model_version is the one ai serves and whose impression_id is not empty

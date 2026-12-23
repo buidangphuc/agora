@@ -185,7 +185,7 @@ async def test_other_rpcs_are_unimplemented() -> None:
     assert error.code() == grpc.StatusCode.UNIMPLEMENTED
 
 
-async def test_sa_team_ai_search_sets_request_id_as_uuid4_hex() -> None:
+async def test_sa_ai_search_sets_request_id_as_uuid4_hex() -> None:
     async with _serving(FakeRag()) as stub:
         reply = await stub.SearchListings(
             search_pb2.SearchListingsRequest(query="tai nghe"),
@@ -197,7 +197,7 @@ async def test_sa_team_ai_search_sets_request_id_as_uuid4_hex() -> None:
     assert reply.request_id[16] in "89ab"
 
 
-async def test_sa_two_team_ai_calls_differ() -> None:
+async def test_sa_two_ai_calls_differ() -> None:
     async with _serving(FakeRag()) as stub:
         ids = {
             (
@@ -217,7 +217,7 @@ def test_sa_search_ranker_version_setting_defaults_to_v1() -> None:
     assert build_test_settings().SEARCH_RANKER_VERSION == "v1"
 
 
-async def test_sa_team_ai_search_model_version_defaults_to_semantic_v1(
+async def test_sa_ai_search_model_version_defaults_to_semantic_v1(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("SEARCH_RANKER_VERSION", raising=False)
@@ -234,7 +234,7 @@ async def test_sa_team_ai_search_model_version_defaults_to_semantic_v1(
     assert reply.model_version == "semantic@v1"
 
 
-async def test_sa_team_ai_search_model_version_follows_ranker_setting(
+async def test_sa_ai_search_model_version_follows_ranker_setting(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("SEARCH_RANKER_VERSION", "v7")

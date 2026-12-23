@@ -1,4 +1,4 @@
-"""Runs INSIDE the platform-featurestore job image (mounted at /work by rgd_flow).
+"""Runs INSIDE the featurestore job image (mounted at /work by rgd_flow).
 
 Helper for the ranking dataset of recsys-gbdt-trainer. Reads /work/plan.json, prints one JSON line.
 

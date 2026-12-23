@@ -1,7 +1,7 @@
 """Helpers for the ai-copilot-grounding scenarios (area ccg).
 
 Black box through the gateway (Connect JSON): the seller creates listings with ListingService and
-calls AIService.ChatCopilot with the seller's bearer token. Needs team-ai with COPILOT_BACKEND=mock
+calls AIService.ChatCopilot with the seller's bearer token. Needs ai with COPILOT_BACKEND=mock
 (the default), listing and gateway.
 """
 

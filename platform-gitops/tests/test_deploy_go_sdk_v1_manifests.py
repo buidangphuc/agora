@@ -400,7 +400,7 @@ class RemovedKeysAndEnv(unittest.TestCase):
                             checked += 1
                             value = env_of(container(workload(helm(svc, env)))).get(addr) or ""
                             host = value.split("://")[-1].split(":")[0].split(".")[0]
-                            self.assertEqual(host, "modelserve-router" if target == "platform-modelserve" else target)
+                            self.assertEqual(host, "modelserve" if target == "modelserve" else target)
         self.assertGreater(checked, 30)
         c = container(workload(kustomize(RAW["search-indexer"])), "indexer")
         self.assertTrue((env_entry(c, "UPSTREAM_AI_ADDR") or {}).get("value"))

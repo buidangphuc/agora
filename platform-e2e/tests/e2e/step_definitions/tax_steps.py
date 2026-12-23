@@ -1,4 +1,4 @@
-"""Steps for ai/tag_classifier_taxonomy.feature, black box over team-ai's REST tag routes."""
+"""Steps for ai/tag_classifier_taxonomy.feature, black box over ai's REST tag routes."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def admin_promoted(tax_ctx: dict) -> None:
 
 
 # ── Persistence across a restart (change tag-taxonomy-persistence) ────────────
-AI_CONTAINER = os.getenv("AI_CONTAINER", "agora-team-ai-svc")
+AI_CONTAINER = os.getenv("AI_CONTAINER", "agora-ai-1")
 RESTART_READY_S = 120.0
 
 
@@ -104,4 +104,4 @@ def _wait_ready() -> None:
         except httpx.HTTPError as exc:
             last = str(exc)
         time.sleep(1)
-    raise TimeoutError(f"team-ai not ready within {RESTART_READY_S}s ({last})")
+    raise TimeoutError(f"ai not ready within {RESTART_READY_S}s ({last})")

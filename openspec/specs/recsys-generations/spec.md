@@ -85,7 +85,7 @@ _Migration note (recsys-auto-train): `restore_champion` on the Redis registry is
 
 ### Requirement: Serving reads the serving generation
 
-team-ai SHALL read recommendations from the keys of the generation named by `recs:v1:serving`, caching the pointer for at
+ai SHALL read recommendations from the keys of the generation named by `recs:v1:serving`, caching the pointer for at
 most 5 seconds, and SHALL query Qdrant in the collection of that same generation
 (`<RECS_QDRANT_COLLECTION>__<generation>`), never through the alias, so one pointer read decides both stores. The
 generation SHALL be fixed once per request: the lists and the vectors of one request belong to one generation. When
@@ -125,7 +125,7 @@ reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the ser
 
 #### Scenario: An unreadable pointer keeps the last known generation
 
-- **GIVEN** team-ai has served generation g1
+- **GIVEN** ai has served generation g1
 - **WHEN** reading `recs:v1:serving` fails after the pointer memo expired
 - **THEN** similar items are read from g1's collection and reported as g1, and the next successful read is followed again
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_redis_adapters.py` `test_a_pointer_read_error_keeps_the_last_known_generation`, `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_similar_items_stay_on_the_last_known_generation_in_an_outage`

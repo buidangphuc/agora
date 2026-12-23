@@ -31,7 +31,7 @@ async def test_synthetic_principal_service_eval_synth_is_tagged():
     [
         ("b1", "user"),
         (SYNTH, "user"),
-        ("service-team-ai", "service"),
+        ("service-ai", "service"),
         ("", "service"),
         ("", ""),
         (SYNTH, ""),

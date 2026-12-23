@@ -554,7 +554,7 @@ func TestRunIndexerStopsOnCancel(t *testing.T) {
 }
 
 // Scenario: A classifier outage does not fail ingestion (wiring level: the
-// indexer starts with an unreachable team-ai and still writes the document with
+// indexer starts with an unreachable ai and still writes the document with
 // tags_pending).
 func TestRunIndexerIngestsWhileClassifierIsDown(t *testing.T) {
 	brokers := testkit.Redpanda(t)

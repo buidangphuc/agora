@@ -1,17 +1,17 @@
 # model-serving Specification
 
 ## Purpose
-Defines platform-modelserve, the internal ML serving router: the embedding contract team-ai and `search` call, the Redis embedding cache keyed by model version and input, pass-through proxying for reranking and generation, queue-depth backpressure, and its GitOps deployment and network isolation.
+Defines modelserve, the internal ML serving router: the embedding contract ai and `search` call, the Redis embedding cache keyed by model version and input, pass-through proxying for reranking and generation, queue-depth backpressure, and its GitOps deployment and network isolation.
 
 ## Requirements
 
-### Requirement: Model server implements team-ai embedding contract
+### Requirement: Model server implements ai embedding contract
 
-The system SHALL provide an HTTP router endpoint on `:8100` that accepts `POST` requests with body `{"texts": ["text1", "text2"]}` (or OpenAI-compatible payload `{"input": ["..."]}`) and returns vectors formatted as `{"embeddings": [[...], [...]]}` (or OpenAI-shaped `{"data": [{"embedding": [...]}]}`). The output SHALL conform strictly to `team-ai`'s `_extract_vectors` validation.
+The system SHALL provide an HTTP router endpoint on `:8100` that accepts `POST` requests with body `{"texts": ["text1", "text2"]}` (or OpenAI-compatible payload `{"input": ["..."]}`) and returns vectors formatted as `{"embeddings": [[...], [...]]}` (or OpenAI-shaped `{"data": [{"embedding": [...]}]}`). The output SHALL conform strictly to `ai`'s `_extract_vectors` validation.
 
-#### Scenario: Router serves embeddings conforming to team-ai parser
+#### Scenario: Router serves embeddings conforming to ai parser
 
-- **WHEN** `team-ai` sends `POST /embed` with `{"texts": ["apple", "banana"]}`
+- **WHEN** `ai` sends `POST /embed` with `{"texts": ["apple", "banana"]}`
 - **THEN** the router returns HTTP 200 with `{"embeddings": [[...], [...]]}` where each embedding has the expected dimension (e.g. 384 or 768) and passes `_extract_vectors` validation without error
 
 #### Scenario: Router accepts OpenAI format embeddings request
@@ -64,10 +64,10 @@ The model server router SHALL track pending in-flight requests and enforce a max
 
 ### Requirement: GitOps deployment and network isolation
 
-The platform model serving capability SHALL be deployable via GitOps manifests in `platform-gitops` with separate Deployments per role (router, embed, rerank, vLLM), explicit resource limits / node affinities, and a Kubernetes NetworkPolicy ensuring only the model-consuming platform services (`team-ai`, and `search` for query/index-time embedding and reranking) and prometheus can access the router port `:8100`.
+The platform model serving capability SHALL be deployable via GitOps manifests in `platform-gitops` with separate Deployments per role (router, embed, rerank, vLLM), explicit resource limits / node affinities, and a Kubernetes NetworkPolicy ensuring only the model-consuming platform services (`ai`, and `search` for query/index-time embedding and reranking) and prometheus can access the router port `:8100`.
 
-#### Scenario: NetworkPolicy admits only team-ai, search and prometheus
+#### Scenario: NetworkPolicy admits only ai, search and prometheus
 
-- **WHEN** network traffic targets port `:8100` of `platform-modelserve` in Kubernetes
-- **THEN** only pods labeled `app: team-ai`, `app: search` or `app: search-indexer` (or internal prometheus scrapers) are permitted ingress
+- **WHEN** network traffic targets port `:8100` of `modelserve` in Kubernetes
+- **THEN** only pods labeled `app: ai`, `app: search` or `app: search-indexer` (or internal prometheus scrapers) are permitted ingress
 - **VERIFIED BY**: `platform-gitops/tests/test_modelserve_manifests.py` `test_network_policy_admits_only_its_clients_and_prometheus`

@@ -71,7 +71,7 @@ shell env, then `.env`, then `env/.env.<ENV>` (`ENV` defaults to `local`; files 
 | `SEARCH_CONTAINER` | `agora-search-1` | Stopped by the search backend-failure scenario |
 | `GATEWAY_CONTAINER` | `agora-gateway-1` | Restarted by session revocation |
 | `NOTIFICATION_CONTAINER` | `agora-notification-1` | Restarted by notification hardening |
-| `RECSYS_IMAGE` | `platform-recsys:local` | Image run by the recsys job scenarios |
+| `RECSYS_IMAGE` | `agora-recsys:local` | Image run by the recsys job scenarios |
 | `STACK_NETWORK` | `platform-core_default` | Docker network for the job container |
 
 The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
@@ -114,14 +114,14 @@ available on the host.
 ### Recsys job scenarios
 
 The `@recsys` scenarios run the real
-`platform-recsys` batch job as a black box via `tests/e2e/flows/recsys_job_flow.py`: `docker run`
+`recsys` batch job as a black box via `tests/e2e/flows/recsys_job_flow.py`: `docker run`
 of `RECSYS_IMAGE` on `STACK_NETWORK`, with `recsys_job_driver.py` mounted as the program. The
 driver writes the Parquet from the scenario events, runs `python -m recsys` and snapshots the
 stores. The job refuses a run without an `item_attributes@v2` snapshot (exit 2), so the driver
 writes one marking every dataset listing published unless the run sets `@item_attributes` (a dict
 of statuses, or `null` for no snapshot). The other recsys job drivers (`fir`, `mlr`, `rgt`, and the auto-train runner `src/api/recsys_job_runner.py`) get the same default from `tests/e2e/flows/item_attributes_support.py`, copied next to each driver like `registry_support.py`. Live plans train at `RECS_VECTOR_DIM` (default 64), the
-size team-ai serves; namespace plans keep rank 4. Prerequisites: the image must be built beforehand (the root compose service
-`platform-recsys`, profile `jobs`, tags it `platform-recsys:local`), and Redis and Qdrant must
+size ai serves; namespace plans keep rank 4. Prerequisites: the image must be built beforehand (the root compose service
+`recsys`, profile `jobs`, tags it `agora-recsys:local`), and Redis and Qdrant must
 be running on the network (hosts `redis`, `qdrant`). Isolation is per xdist worker: Redis DB
 `10+N` and Qdrant collections `e2e_recsys_gwN_*`; live serving data (Redis DB 0, default
 collections) is not touched.
@@ -136,8 +136,8 @@ shortens them, and it points the services at the fakes the tests control:
 - `payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
 - `search-indexer`: 30s tombstone TTL, 2s purge interval.
 - `promotion`: 2s new-user verdict timeout.
-- `team-ai`: the `llm-fake` provider, RAG off, a 200 ms recommendation budget.
-- `search` and its indexer: `modelserve-router` in front of `tei-fake`.
+- `ai`: the `llm-fake` provider, RAG off, a 200 ms recommendation budget.
+- `search` and its indexer: `modelserve` in front of `tei-fake`.
 
 Scenarios that depend on a setting fail fast and name the file when it is missing. By hand, from the
 workspace root (add `-p <project>` for another project):

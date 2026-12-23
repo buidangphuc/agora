@@ -225,7 +225,7 @@ def test_tracker_flush_delegates_to_client():
 def test_trace_config_sends_hmac_pseudonym_and_no_raw_principal_id():
     tracker = LangfuseLLMTracker(
         instance_id="chat",
-        service_name="team-ai",
+        service_name="ai",
         client=_fake(FakeLangfuseClient()),
         callback_handler_factory=object,
         user_id_hmac_key="hmac-key",  # pragma: allowlist secret
@@ -261,7 +261,7 @@ def test_enabled_without_hmac_key_fails():
 def test_trace_tags_also_travel_as_langfuse_tags_metadata():
     tracker = LangfuseLLMTracker(
         instance_id="grpc-chat",
-        service_name="team-ai.chat",
+        service_name="ai.chat",
         client=_fake(FakeLangfuseClient()),
         callback_handler_factory=object,
         default_tags=("grpc",),

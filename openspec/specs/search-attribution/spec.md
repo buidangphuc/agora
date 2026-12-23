@@ -121,29 +121,29 @@ TBD - created by archiving change search-attribution. Update Purpose after archi
 - **THEN** `model_version` equals `lexical@v1`
 - **VERIFIED BY**: `search` `internal/rpc` `TestSearchAttributionModelVersionPerPath`
 
-### Requirement: team-ai search fills the same attribution fields
+### Requirement: ai search fills the same attribution fields
 
-The `SearchListings` servicer of `team-ai` SHALL set `request_id` to a fresh UUID v4 as 32 lowercase hex characters per call and `model_version` to `semantic@<SEARCH_RANKER_VERSION>`, reading the same env var with default `v1`.
+The `SearchListings` servicer of `ai` SHALL set `request_id` to a fresh UUID v4 as 32 lowercase hex characters per call and `model_version` to `semantic@<SEARCH_RANKER_VERSION>`, reading the same env var with default `v1`.
 
-#### Scenario: team-ai returns both fields
-- **WHEN** a client with scope `search:read` calls team-ai `SearchListings` with a query that has matches
+#### Scenario: ai returns both fields
+- **WHEN** a client with scope `search:read` calls ai `SearchListings` with a query that has matches
 - **THEN** the response `request_id` matches `^[0-9a-f]{32}$` and `model_version` equals `semantic@v1`
-- **VERIFIED BY**: team-ai `tests/unit/transport/test_search_servicer.py` `test_sa_team_ai_search_sets_request_id_as_uuid4_hex`
+- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_ai_search_sets_request_id_as_uuid4_hex`
 
-#### Scenario: Two team-ai calls differ
-- **WHEN** a client calls team-ai `SearchListings` twice with the same query
+#### Scenario: Two ai calls differ
+- **WHEN** a client calls ai `SearchListings` twice with the same query
 - **THEN** the two `request_id` values differ
-- **VERIFIED BY**: team-ai `tests/unit/transport/test_search_servicer.py` `test_sa_two_team_ai_calls_differ`
+- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_two_ai_calls_differ`
 
-#### Scenario: team-ai search unavailable
+#### Scenario: ai search unavailable
 - **WHEN** the retrieval backend is not configured
 - **THEN** the call fails with `UNAVAILABLE` and the response carries no `request_id`
-- **VERIFIED BY**: team-ai `tests/unit/transport/test_search_servicer.py` `test_sa_store_failure_returns_no_attribution_fields`
+- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_store_failure_returns_no_attribution_fields`
 
-#### Scenario: team-ai search without scope is denied
-- **WHEN** a caller without scope `search:read` calls team-ai `SearchListings`
+#### Scenario: ai search without scope is denied
+- **WHEN** a caller without scope `search:read` calls ai `SearchListings`
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: team-ai `tests/unit/transport/test_search_servicer.py` `test_sa_denied_scope_returns_no_attribution_fields`
+- **VERIFIED BY**: ai `tests/unit/transport/test_search_servicer.py` `test_sa_denied_scope_returns_no_attribution_fields`
 
 ### Requirement: Search page beacons carry the response identity
 

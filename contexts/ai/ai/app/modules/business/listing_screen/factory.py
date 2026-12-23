@@ -26,7 +26,7 @@ def _build_llm_screen_service(settings: Settings) -> ScreenService:
     llm = build_llm_instance(
         settings,
         instance_id="grpc-screen",
-        service_name="team-ai.screen",
+        service_name="ai.screen",
         tags=("grpc", "screen"),
     )
     return LLMScreenService(llm, timeout_seconds=settings.SCREEN_TIMEOUT_SECONDS)

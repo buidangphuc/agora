@@ -28,5 +28,5 @@ home, which conflicts with the local-only, cost-conscious posture of these new p
 
 - Free and simple locally; upgrade path to any backend (including Datadog) is config.
 - The go-sdk (`pkg/otelx`, `pkg/grpcx`) gives every Go service its tracing and OTLP exporter wiring.
-- LLM-specific tracing (Langfuse today) is revisited when `team-ai` is built; it can
+- LLM-specific tracing (Langfuse today) is revisited when `ai` is built; it can
   coexist with OTel or be replaced by an OTel-native LLM semconv exporter.

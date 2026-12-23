@@ -1,6 +1,6 @@
 """Steps for recs-experiment-arms (area era-e2e), through the gateway and the stack's Flipt.
 
-The flag is seeded with team-ai's seed script and driven over Flipt's REST API; teardown always
+The flag is seeded with ai's seed script and driven over Flipt's REST API; teardown always
 leaves it deleted and re-seeded (disabled, no rules) and Flipt running.
 """
 

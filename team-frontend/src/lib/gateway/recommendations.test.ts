@@ -59,7 +59,7 @@ describe("getRecommendations", () => {
         limit: 5,
       });
 
-    // Over-fetch: requested 5 cards, ask team-ai for 5 * 3 = 15 ids.
+    // Over-fetch: requested 5 cards, ask ai for 5 * 3 = 15 ids.
     expect(recommend).toHaveBeenCalledWith({
       userId: "u1",
       anonymousId: "",
@@ -114,7 +114,7 @@ describe("getRecommendations", () => {
       vi.fn().mockResolvedValue({ items: [], modelVersion: "" }),
     );
     await getRecommendations();
-    // Default limit 10 → over-fetch asks team-ai for 10 * 3 = 30 ids.
+    // Default limit 10 → over-fetch asks ai for 10 * 3 = 30 ids.
     expect(recommend).toHaveBeenCalledWith({
       userId: "",
       anonymousId: "",
@@ -153,7 +153,7 @@ describe("getRecommendations", () => {
   });
 
   it("over-fetches and trims to exactly `limit` in-stock cards when enough exist", async () => {
-    // limit 2 → over-fetch asks for 6; team-ai returns 6 ids, one sold out.
+    // limit 2 → over-fetch asks for 6; ai returns 6 ids, one sold out.
     const recommend = stubRecommend(
       vi.fn().mockResolvedValue({
         items: [

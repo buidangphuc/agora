@@ -54,6 +54,6 @@ would save two containers (done in ADR-0022). `team-audit` stays separate: many 
 ## Consequences
 
 - A new cross-context call, or a unit with no context, fails CI until the map says otherwise.
-- The check reads the root compose file and `team-ai` settings. GitOps manifests are not covered.
+- The check reads the root compose file and `ai` settings. GitOps manifests are not covered.
 - `repo_doctor.py` needs PyYAML and reports an error without it.
 - The call cycle stays. The contexts in it share one availability until a separate design reduces it.

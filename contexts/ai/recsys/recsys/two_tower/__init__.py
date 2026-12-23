@@ -1,4 +1,4 @@
-"""Two-Tower Retrieval Model package for platform-recsys."""
+"""Two-Tower Retrieval Model package for recsys."""
 
 from recsys.two_tower.item_tower import ItemTower
 from recsys.two_tower.model import TwoTowerModel

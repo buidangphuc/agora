@@ -1,6 +1,6 @@
-# platform-recsys-nearline — long-running consumer of analytics.events that keeps the recs:nearline:*
-# position-debiased CTR keys fresh in valkey DB 0 (TTL 24 h), which team-ai reads per request
-# (RECS_NEARLINE_REDIS_URL). Mirrors docker-compose `platform-recsys-nearline`: the recsys image with its
+# recsys-nearline — long-running consumer of analytics.events that keeps the recs:nearline:*
+# position-debiased CTR keys fresh in valkey DB 0 (TTL 24 h), which ai reads per request
+# (RECS_NEARLINE_REDIS_URL). Mirrors docker-compose `recsys-nearline`: the recsys image with its
 # entrypoint overridden. One replica keeps the counters single-writer. No Service (nothing connects to it).
 # No secrets: redpanda and valkey run without auth.
 apiVersion: v1
@@ -11,25 +11,25 @@ metadata:
 data:
   KAFKA_BROKERS: "redpanda:9092"
   KAFKA_ANALYTICS_TOPIC: "analytics.events"
-  NEARLINE_CONSUMER_GROUP: "platform-recsys-nearline"
+  NEARLINE_CONSUMER_GROUP: "recsys.nearline"
   REDIS_HOST: "valkey"   # the cluster Service is valkey (platform/infra/valkey.yaml)
   REDIS_PORT: "6379"
-  REDIS_DATABASE: "0"    # the DB team-ai reads via RECS_NEARLINE_REDIS_URL
+  REDIS_DATABASE: "0"    # the DB ai reads via RECS_NEARLINE_REDIS_URL
   HOME: /tmp
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: platform-recsys-nearline
+  name: recsys-nearline
   namespace: marketplace
-  labels: { app: platform-recsys-nearline }
+  labels: { app: recsys-nearline }
 spec:
   replicas: 1
   selector:
-    matchLabels: { app: platform-recsys-nearline }
+    matchLabels: { app: recsys-nearline }
   template:
     metadata:
-      labels: { app: platform-recsys-nearline }
+      labels: { app: recsys-nearline }
     spec:
       securityContext:
         runAsNonRoot: true
@@ -38,7 +38,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: nearline
-          image: localhost:5001/platform-recsys
+          image: localhost:5001/agora-recsys
           command: ["python", "-m", "recsys.nearline"]
           envFrom:
             - configMapRef: { name: recsys-nearline-config }
@@ -58,10 +58,10 @@ spec:
 # Consumer pod: nothing connects to it; it needs DNS, redpanda (analytics.events) and valkey only (ADR-0010).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: { name: platform-recsys-nearline, namespace: marketplace }
+metadata: { name: recsys-nearline, namespace: marketplace }
 spec:
   podSelector:
-    matchLabels: { app: platform-recsys-nearline }
+    matchLabels: { app: recsys-nearline }
   policyTypes: [Ingress, Egress]
   egress:
     - to:

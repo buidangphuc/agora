@@ -1,4 +1,4 @@
-"""Seed canonical taxonomy, copied verbatim from team-ai (SPU and SKU levels)."""
+"""Seed canonical taxonomy, copied verbatim from ai (SPU and SKU levels)."""
 
 from typing import Any
 

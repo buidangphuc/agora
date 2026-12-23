@@ -1,4 +1,4 @@
-"""Drives the real platform-featurestore job image for featurestore-item-attributes.
+"""Drives the real featurestore job image for featurestore-item-attributes.
 
 Reuses the image, analytics volume, per-worker Redis DB and RESP client of fsm_job_flow. Synthetic
 scenarios build their own Parquet inputs inside the image (fia_job_driver.py), so the warehouse

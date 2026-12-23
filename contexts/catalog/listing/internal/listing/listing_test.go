@@ -614,7 +614,7 @@ func TestCreateWithEventAIReviewPendingReview(t *testing.T) {
 
 // Scenario: Auto-screen: AI error fails safe.
 func TestCreateWithEventScreenErrorPendingReview(t *testing.T) {
-	f := newScreenFixture(t, "draft", &fakeAI{err: errors.New("team-ai down")})
+	f := newScreenFixture(t, "draft", &fakeAI{err: errors.New("ai down")})
 	got, err := f.svc.CreateWithEvent(context.Background(), newListing("clean text", "published"), "seller-a", noEvent)
 	if err != nil {
 		t.Fatalf("write must succeed on screen error: %v", err)
@@ -636,7 +636,7 @@ func TestCreateWithEventScreenTimeoutPendingReview(t *testing.T) {
 	}
 }
 
-// Scenario: Auto-screen: Unconfigured team-ai fails safe (service side).
+// Scenario: Auto-screen: Unconfigured ai fails safe (service side).
 func TestCreateWithEventNilScreenerPendingReview(t *testing.T) {
 	f := newScreenFixture(t, "draft", nil)
 	got, err := f.svc.CreateWithEvent(context.Background(), newListing("clean text", "published"), "seller-a", noEvent)

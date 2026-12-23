@@ -104,14 +104,14 @@ and 0 otherwise.
 
 WHEN a run finishes with a valid configuration, THE SYSTEM SHALL call `EvalAdminService.RecordEvalRun` once with the
 suite name, commit sha, run id, and per feature the counters and tolerated-failure rate and nothing else (no case ids), over internal gRPC
-(`UPSTREAM_EVAL_ADDR`) as principal `service-team-ai` with scope `eval.run` in the request metadata, and the request SHALL
+(`UPSTREAM_EVAL_ADDR`) as principal `service-ai` with scope `eval.run` in the request metadata, and the request SHALL
 have the pinned `RecordEvalRunRequest` shape (`run_id`, `commit_sha`, `suite`, repeated `FeatureResult` with `feature`,
 `passed`, `total`, `tolerated_failure_rate`). The total post time, including at most one retry on UNAVAILABLE or DEADLINE_EXCEEDED, SHALL NOT exceed 3 s. `suite` SHALL be the `--suite` value, default the cases file stem
 (`assistant_l1`); `commit_sha` SHALL be env `COMMIT_SHA`, else `git rev-parse HEAD`, else `unknown`. WHEN `UPSTREAM_EVAL_ADDR` is empty, the call is unreachable, exceeds 3 s, or is
 rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the exit code decided by the thresholds.
 
 #### Scenario: L1-POST-1 a run is recorded in eval
-- **WHEN** the suite runs against a reachable `eval` as `service-team-ai`
+- **WHEN** the suite runs against a reachable `eval` as `service-ai`
 - **THEN** `RecordEvalRun` SHALL be called once
 - **AND** the stored run SHALL carry the per-feature pass rates printed by the run
 - **VERIFIED BY**: e2e `platform-e2e` feature `eval_l1` scenario `L1-POST-1 a run is recorded in eval`
@@ -141,11 +141,11 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 - **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_run_history.py::test_run_id_is_stable_per_commit_and_suite_L1_POST_5`
 
 #### Scenario: L1-POST-6 a caller without scope eval.run cannot record a run
-- **WHEN** a user principal (buyer or admin) calls `RecordEvalRun`, or a service principal other than `service-team-ai` does
+- **WHEN** a user principal (buyer or admin) calls `RecordEvalRun`, or a service principal other than `service-ai` does
 - **THEN** `eval` SHALL answer `PERMISSION_DENIED`
 - **AND** the stored history SHALL stay unchanged
-- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_EO04` and
-  `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceTeamAIRecordsRuns_L1Reject` (another service principal)
+- **VERIFIED BY**: `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceAIRecordsRuns_EO04` and
+  `contexts/ai/eval/internal/rpc/evalrun_test.go::TestOnlyServiceAIRecordsRuns_L1Reject` (another service principal)
 
 #### Scenario: L1-POST-7 an empty UPSTREAM_EVAL_ADDR skips the post
 - **WHEN** `UPSTREAM_EVAL_ADDR` is empty or unset and every threshold holds

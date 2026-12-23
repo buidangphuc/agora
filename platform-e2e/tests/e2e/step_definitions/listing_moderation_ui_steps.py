@@ -5,7 +5,7 @@ admin_listing_moderation_ui, admin_cases_ui.
 Listings, reports and moderation decisions that are only set-up go through the gateway (Connect
 JSON); everything the change promises is asserted on the rendered page, plus the stored state read
 back through the gateway. Fresh accounts per scenario, never a shared seeded seller or buyer. The
-flagged listing holds the seeded keyword `replica` and the team-ai mock marker
+flagged listing holds the seeded keyword `replica` and the ai mock marker
 `screen-review-marker` (same fixture as seller/listing_moderation.feature).
 """
 

@@ -27,7 +27,7 @@ metadata:
   name: vault-config-script
   namespace: vault
 data:
-  SERVICES: "gateway identity listing search engagement order payment chat notification promotion team-ai audit referral verification analytics ga4-relay mlflow platform-finetune"
+  SERVICES: "gateway identity listing search engagement order payment chat notification promotion ai audit referral verification analytics ga4-relay mlflow finetune"
   config.sh: |
     #!/bin/sh
     set -e
@@ -74,32 +74,32 @@ data:
     echo "shared/jwt seeded (RS256 private key + kid; identity-only)"
     for svc in $SERVICES; do
       u=$(echo "$svc" | tr '-' '_')
-      if [ "$svc" = "team-ai" ]; then
-        # team-ai owns no database and reads none of the generic keys below; its only secret is
+      if [ "$svc" = "ai" ]; then
+        # ai owns no database and reads none of the generic keys below; its only secret is
         # AUTH_API_KEYS (tag-routes-authz): comma-separated `subject:scope|scope:sha256hex-of-token`.
         # Random per-cluster tokens, generated here so no secret is committed; only their sha256
         # goes to the pod. Service key reads (ai.classify), admin key explores/promotes
-        # (admin|ai.classify). The raw tokens go to svc/team-ai-clients/tokens, a path the team-ai
-        # policy (svc/data/team-ai/*) cannot read, for operators and the HTTP callers.
+        # (admin|ai.classify). The raw tokens go to svc/ai-clients/tokens, a path the ai
+        # policy (svc/data/ai/*) cannot read, for operators and the HTTP callers.
         # Idempotent: this Job reruns on every sync and a pod only reads its Secret at start, so
-        # existing keys are kept (rotate: `vault kv delete svc/team-ai/config`, then resync, then
+        # existing keys are kept (rotate: `vault kv delete svc/ai/config`, then resync, then
         # restart the pod).
-        if ! vault kv get -field=AUTH_API_KEYS "svc/team-ai/config" >/dev/null 2>&1; then
+        if ! vault kv get -field=AUTH_API_KEYS "svc/ai/config" >/dev/null 2>&1; then
           svc_tok="$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n')"
           adm_tok="$(head -c 32 /dev/urandom | base64 | tr -d '/+=\n')"
           svc_hash="$(printf '%s' "$svc_tok" | sha256sum | cut -d' ' -f1)"
           adm_hash="$(printf '%s' "$adm_tok" | sha256sum | cut -d' ' -f1)"
-          vault kv put "svc/team-ai/config" \
-            AUTH_API_KEYS="team-ai-service:ai.classify:${svc_hash},team-ai-admin:admin|ai.classify:${adm_hash}" >/dev/null
-          vault kv put "svc/team-ai-clients/tokens" SERVICE_TOKEN="$svc_tok" ADMIN_TOKEN="$adm_tok" >/dev/null
+          vault kv put "svc/ai/config" \
+            AUTH_API_KEYS="ai-service:ai.classify:${svc_hash},ai-admin:admin|ai.classify:${adm_hash}" >/dev/null
+          vault kv put "svc/ai-clients/tokens" SERVICE_TOKEN="$svc_tok" ADMIN_TOKEN="$adm_tok" >/dev/null
         fi
       elif [ "$svc" = "mlflow" ]; then
         # mlflow: dedicated postgres-mlflow backend (db) + MinIO artifact store (s3).
         # Dev creds, as for the other services; seeded once, kept on re-runs.
         vault kv put "svc/mlflow/db" POSTGRES_USER="mlflow" POSTGRES_PASSWORD="mlflow_pass" >/dev/null
         vault kv put "svc/mlflow/s3" AWS_ACCESS_KEY_ID="minioadmin" AWS_SECRET_ACCESS_KEY="minioadmin" >/dev/null
-      elif [ "$svc" = "platform-finetune" ]; then
-        # platform-finetune owns no secret: it only reads the MLflow artifact-store credentials
+      elif [ "$svc" = "finetune" ]; then
+        # finetune owns no secret: it only reads the MLflow artifact-store credentials
         # (svc/mlflow/s3, seeded above), granted in the policy below.
         :
       else
@@ -136,7 +136,7 @@ data:
       if [ "$svc" = "identity" ]; then
         printf 'path "svc/data/shared/jwt" { capabilities = ["read"] }\n' >> /tmp/p.hcl
       fi
-      if [ "$svc" = "platform-finetune" ]; then
+      if [ "$svc" = "finetune" ]; then
         printf 'path "svc/data/mlflow/s3" { capabilities = ["read"] }\n' >> /tmp/p.hcl
       fi
       vault policy write "$svc" /tmp/p.hcl >/dev/null

@@ -1,6 +1,6 @@
 """Steps for recsys-generation-publish (area rgp-e2e). Every scenario is @destructive.
 
-Black box: the real platform-recsys image runs on governed dataset fixtures that include the
+Black box: the real recsys image runs on governed dataset fixtures that include the
 scenario's buyer (recsys_job_flow, live mode: the stack's serving Redis DB 0, Qdrant aliases and the
 registry), and recommendations are read through the gateway as that buyer
 (RecommendationService/Recommend, `modelVersion`). Redis pointers, generation keys, Qdrant aliases
@@ -114,7 +114,7 @@ def rgp_one_model_promoted(world: World) -> None:
 @given("a model has been promoted on the good dataset and the gateway reports it")
 def rgp_one_model_promoted_and_visible(world: World) -> None:
     rgp_one_model_promoted(world)
-    # The pointer is memoised by team-ai: let it hold the first model before the next promotion.
+    # The pointer is memoised by ai: let it hold the first model before the next promotion.
     _await_gateway_version(world, _version(world, "first"), _SETTLE_S)
 
 

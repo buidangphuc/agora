@@ -1,7 +1,7 @@
 @registry
 Feature: Model registry (MLflow on the infra stack)
   A pinned MLflow 3.18.2 server on host port 5050 with a dedicated postgres-mlflow backend store and
-  the MinIO bucket mlflow-artifacts as artifact root, plus the py-modelregistry publish gate driven
+  the MinIO bucket mlflow-artifacts as artifact root, plus the modelregistry publish gate driven
   against it. Needs only postgres-mlflow, minio, minio-init and mlflow from platform-core/infra.
   Change: add-model-registry, capabilities model-registry and model-publish-gate.
 

@@ -1,8 +1,8 @@
-# platform-recsys
+# recsys
 
 Offline recommendation training job (bounded context: recommendation model artifacts). It reads
 the governed `als_interactions` dataset, trains an implicit-feedback ALS model with PySpark, evaluates it on a
-leakage-free holdout, registers it in the MLflow model registry (via `py-modelregistry`) where the
+leakage-free holdout, registers it in the MLflow model registry (via `modelregistry`) where the
 promotion gate decides, and only when the run is promotable publishes item/user vectors to **Qdrant** and precomputed Top-N lists to **Redis**.
 
 **Status:** a batch job, not a service. No gRPC/HTTP surface, no Kafka, no database of its own.
@@ -12,7 +12,7 @@ shared external dependencies it writes to, not ports it owns. It is in the root 
 
 It owns: the ALS training recipe, the evaluation protocol, its registered models in MLflow
 (`recsys-als`, `recsys-gbdt`, `recsys-two-tower`; the registry service itself is `platform/mlflow`), the `item_als_vectors` / `user_als_vectors` Qdrant collections and the `recs:v1:*` Redis keys.
-`team-ai` (`serve-recommendations-teamai`) reads those artifacts.
+`ai` (`serve-recommendations-teamai`) reads those artifacts.
 
 ## 1. Contract
 
@@ -23,7 +23,7 @@ data out.
 
 | What | Source | Detail |
 |---|---|---|
-| Governed dataset `als_interactions@v1` | Written by `platform-featurestore` (`python -m featurestore dataset`) as `<DATASET_DIR>/as_of=<YYYYMMDDTHHMMSSZ>.parquet` plus `as_of=<stamp>.manifest.json`; the root compose mounts the `featurestore_data` volume read-only at `/features` | Columns `user_key`, `listing_id`, `weight` (double), `interactions` (int), `last_occurred_at` (timestamp). Manifest keys: `name`, `version`, `as_of`, `window_days`, `rows`, `users`, `items`, `definition_sha256`, `input_watermark`, `file_sha256`, `file`. |
+| Governed dataset `als_interactions@v1` | Written by `featurestore` (`python -m featurestore dataset`) as `<DATASET_DIR>/as_of=<YYYYMMDDTHHMMSSZ>.parquet` plus `as_of=<stamp>.manifest.json`; the root compose mounts the `featurestore_data` volume read-only at `/features` | Columns `user_key`, `listing_id`, `weight` (double), `interactions` (int), `last_occurred_at` (timestamp). Manifest keys: `name`, `version`, `as_of`, `window_days`, `rows`, `users`, `items`, `definition_sha256`, `input_watermark`, `file_sha256`, `file`. |
 
 Resolution (`recsys/dataset.py`): `DATASET_PATH` (an explicit file; its manifest is the same name with
 `.parquet` replaced by `.manifest.json`) wins, otherwise the lexically latest `as_of=*.parquet` under
@@ -43,7 +43,7 @@ copied from the manifest (`sha256` is the manifest's `file_sha256`), and the run
 |---|---|---|
 | Qdrant | `item_als_vectors__<model_version>` | One generation's L2-normalised item factors, cosine, dim = `ALS_RANK`. Payload `listing_id`, `model_version`, `updated_at` plus, when the `item_attributes@v2` snapshot knows them, `seller_id`, `category_id` and `visible` (`status == LISTING_STATUS_PUBLISHED`; an unknown attribute is absent, a value over 128 characters counts as unknown). The two-tower item collection carries the same. User points carry none. Created fresh by each publish. |
 | Qdrant | `user_als_vectors__<model_version>` | Same for users; payload `user_key`. |
-| Qdrant | alias `QDRANT_ITEM_COLLECTION` (`item_als_vectors`) | Alias, not a collection: points at the serving generation's item collection. Deprecated compatibility shim (serving-switch-atomicity): team-ai names `<alias>__<recs:v1:serving>` itself, so one pointer decides Redis and Qdrant; the alias is only for readers that predate that and for a deployment with no pointer yet. |
+| Qdrant | alias `QDRANT_ITEM_COLLECTION` (`item_als_vectors`) | Alias, not a collection: points at the serving generation's item collection. Deprecated compatibility shim (serving-switch-atomicity): ai names `<alias>__<recs:v1:serving>` itself, so one pointer decides Redis and Qdrant; the alias is only for readers that predate that and for a deployment with no pointer yet. |
 | Qdrant | alias `QDRANT_USER_COLLECTION` (`user_als_vectors`) | Same for users. |
 | Qdrant | `item_two_tower_vectors__<model_version>` (`QDRANT_TWO_TOWER_COLLECTION` + `__` + generation) | Only when `ENABLE_TWO_TOWER=true`: L2-normalised item vectors, dim `TWO_TOWER_DIM`, written with the generation before the switch, retired with it, no alias (name it from `recs:v1:serving`). Needs the `item_popularity@v1` and `user_activity@v2` featurestore snapshots under `/features` (else exit 2). Also reads `item_attributes@v1` (category, price; attribute-only listings join the catalogue) and `user_preferences@v1` (preferred categories) when present; `TWO_TOWER_REQUIRE_ATTRIBUTES=true` makes a missing item snapshot exit 2. |
 | Redis | `recs:v1:gen:<model_version>:user:{user_key}` | JSON `[{listing_id, score}]`, capped at `TOP_N`; each entry also carries the `seller_id` / `category_id` / `visible` it has in the `item_attributes@v2` snapshot (same for the item, popular and legacy `recs:v1:*` entries) |
@@ -63,35 +63,35 @@ the last run: run it again or raise `RECS_CACHE_TTL_SECONDS`. Qdrant point id is
 `uuid5(namespace, source_id)` (`recsys/load/qdrant.py`), pinned by `tests/test_point_id.py`; consumers
 depend on it. After upserting, points whose `model_version` differs from the current one are deleted.
 
-Producer/consumer agreements that must hold: `QDRANT_ITEM_COLLECTION` = team-ai `RECS_QDRANT_COLLECTION`;
-`RECS_CACHE_PREFIX` / `RECS_SCHEMA_VERSION` = team-ai `RECS_CACHE_PREFIX` / `RECS_CACHE_SCHEMA_VERSION`.
+Producer/consumer agreements that must hold: `QDRANT_ITEM_COLLECTION` = ai `RECS_QDRANT_COLLECTION`;
+`RECS_CACHE_PREFIX` / `RECS_SCHEMA_VERSION` = ai `RECS_CACHE_PREFIX` / `RECS_CACHE_SCHEMA_VERSION`.
 
 ## 2. Events
 
 The batch job produces and consumes none (the dataset reaches it as a file on a shared volume). The separate
 **nearline consumer** (`python -m recsys.nearline`, change `add-recsys-nearline-signals`) consumes Kafka
-`analytics.events` as consumer group `platform-recsys-nearline` and keeps the `recs:nearline:*` Redis keys
+`analytics.events` as consumer group `recsys.nearline` and keeps the `recs:nearline:*` Redis keys
 (recents, category affinity, co-views, position-debiased CTR; 24 h TTL, not generation-scoped) fresh for
-team-ai. It is a long-running process, not part of `python -m recsys`; the key layout team-ai reads is in
+ai. It is a long-running process, not part of `python -m recsys`; the key layout ai reads is in
 `openspec/changes/archive/2026-10-10-add-recsys-nearline-signals/design.md`. Offsets are committed after the Redis write; a
 Redis failure exits 1 and the restart replays (idempotent by event id). Settings: `KAFKA_BROKERS`,
 `KAFKA_ANALYTICS_TOPIC`, `NEARLINE_CONSUMER_GROUP`, `NEARLINE_START_OFFSET`, `NEARLINE_TTL_SECONDS`,
 `NEARLINE_IDLE_EXIT_SECONDS`.
 
 The **erasure consumer** (`python -m recsys.erasure`, change `analytics-user-erasure`) consumes Kafka
-`identity.events` (`IDENTITY_EVENTS_TOPIC`) as group `ERASURE_CONSUMER_GROUP` (`platform-recsys.erasure`) and, on
+`identity.events` (`IDENTITY_EVENTS_TOPIC`) as group `ERASURE_CONSUMER_GROUP` (`recsys.erasure`) and, on
 `platform.identity.v1.UserErased`, deletes the user's Redis keys (`recs:v1:user:*`, every generation's
 `recs:v1:gen:*:user:*`, `recs:nearline:user:*`) and the points whose `user_key` matches in every user Qdrant
 collection. Deletes are idempotent and the offset is committed after them; a Redis or Qdrant failure exits 1 and the
 restart replays. A poison record (undecodable, or no user id) is published to `ERASURE_DLQ_TOPIC`
 (`identity.events.recsys.dlq`) before the commit. The user id is never logged. It runs as the long-running
-`platform-recsys-erasure` service in the root `docker-compose.services.yaml`.
+`recsys-erasure` service in the root `docker-compose.services.yaml`.
 
 ## 3. Data
 
 No relational DB and no migrations. Serving state lives in Qdrant and Redis (section 1). The model
 registry is **MLflow** (`MLFLOW_TRACKING_URI`, e.g. `http://mlflow:5050`) through `recsys/registry_client.py`,
-the only module that talks to `py-modelregistry`. Each model (`recsys-als`, `recsys-gbdt`, `recsys-two-tower`)
+the only module that talks to `modelregistry`. Each model (`recsys-als`, `recsys-gbdt`, `recsys-two-tower`)
 has versions with metrics and lineage plus the `champion` / `previous` aliases. Training needs the registry:
 with `MLFLOW_TRACKING_URI` empty the job exits 2, and with MLflow unreachable it exits 1 before training. There
 is no in-memory fallback and no champion state in Redis any more (`recs:model:*` keys are no longer written).
@@ -123,7 +123,7 @@ the published version).
 | `promoted` | Structural gate passed and: no champion yet (first run bootstraps), or protocol mismatch, or the registry gate passes | Published as a generation (summary adds `serving`, `previous`), then applied as the registry `champion` (the old one becomes `previous`); optional GBDT and two-tower stages |
 | `rejected` | Structural gate fails (`gate: structural`), or the metric gate fails against the same-protocol champion | Candidate recorded as rejected with the reason; the serving generation is untouched, nothing published |
 
-Gate (`modelregistry` evaluate, called from `registry_client.evaluate`; thresholds are per model in py-modelregistry
+Gate (`modelregistry` evaluate, called from `registry_client.evaluate`; thresholds are per model in modelregistry
 `policies.yaml`, not env vars): for `recsys-als` the primary metric `ndcg@10` must improve by at least 0.01 relative
 to the champion and, when both runs report it, `coverage@10` must stay at least 0.8 of the champion's. Summary keys:
 `model_version`, `decision`, `reason`, `primary_metric`, `candidate_value`, `incumbent_version`,
@@ -197,7 +197,7 @@ mirrors it. `make check-env` (`tests/test_env_drift.py`) fails if the two drift,
 | Group | Variables (default) |
 |---|---|
 | Runtime | `ENV` (local), `LOG_LEVEL` (info) |
-| Spark | `SPARK_MASTER` (local[*]), `SPARK_APP_NAME` (platform-recsys-als) |
+| Spark | `SPARK_MASTER` (local[*]), `SPARK_APP_NAME` (recsys-als) |
 | Registry | `MLFLOW_TRACKING_URI` (empty; required for training, exit 2 without it) |
 | Dataset | `DATASET_DIR` (/features/datasets/als_interactions/v1), `DATASET_PATH` (empty; an explicit file, overrides `DATASET_DIR`), `MAX_DATASET_AGE_MINUTES` (0 = guard off; rejects an older snapshot) |
 | Interactions | `MIN_INTERACTIONS_PER_USER` (1), `MIN_INTERACTIONS_PER_ITEM` (1) |
@@ -206,9 +206,9 @@ mirrors it. `make check-env` (`tests/test_env_drift.py`) fails if the two drift,
 | Two-Tower | `ENABLE_TWO_TOWER` (false), `QDRANT_TWO_TOWER_COLLECTION` (item_two_tower_vectors), `TWO_TOWER_DIM` (32), `ITEM_FEATURES_DIR` (/features/item_popularity/v1), `ITEM_FEATURES_PATH`, `USER_FEATURES_DIR` (/features/user_activity/v2), `USER_FEATURES_PATH`, `ITEM_ATTRIBUTES_DIR` (/features/item_attributes/v1), `ITEM_ATTRIBUTES_PATH`, `USER_PREFERENCES_DIR` (/features/user_preferences/v1), `USER_PREFERENCES_PATH`, `TWO_TOWER_REQUIRE_ATTRIBUTES` (false), `TWO_TOWER_MAX_CATEGORIES` (64), `TWO_TOWER_EPOCHS` (5), `TWO_TOWER_LR` (0.05), `TWO_TOWER_BATCH_SIZE` (256), `TWO_TOWER_TEMPERATURE` (0.1), `TWO_TOWER_MAX_PAIRS` (200000), `TWO_TOWER_HOLDOUT_FRACTION` (0.1; latest share of pairs the gate evaluates on) |
 | GBDT ranker | `ENABLE_GBDT` (false), `RANK_DATASET_DIR` (/features/datasets/rank_training/v1), `RANK_DATASET_PATH`, `GBDT_TREES` (40), `GBDT_MAX_DEPTH` (3), `GBDT_LEARNING_RATE` (0.1), `GBDT_MIN_LEAF` (10), `GBDT_HOLDOUT_FRACTION` (0.2), `GBDT_MAX_LIST` (30), `GBDT_MAX_LISTS` (50000), `GBDT_CTR_MIN_IMPRESSIONS` (3), `GBDT_ROWS_PATH` (empty). Features: every `as_of` snapshot under `ITEM_FEATURES_DIR` and `ITEM_ATTRIBUTES_DIR` |
 | Candidate attributes | `ITEM_ATTRIBUTES_V2_DIR` (/features/item_attributes/v2), `ITEM_ATTRIBUTES_V2_PATH` (empty; an explicit file, overrides the dir) |
-| Nearline | `KAFKA_BROKERS` (localhost:19092), `KAFKA_ANALYTICS_TOPIC` (analytics.events), `NEARLINE_CONSUMER_GROUP` (platform-recsys-nearline), `NEARLINE_START_OFFSET` (latest), `NEARLINE_TTL_SECONDS` (86400), `NEARLINE_IDLE_EXIT_SECONDS` (0 = run until stopped) |
+| Nearline | `KAFKA_BROKERS` (localhost:19092), `KAFKA_ANALYTICS_TOPIC` (analytics.events), `NEARLINE_CONSUMER_GROUP` (recsys.nearline), `NEARLINE_START_OFFSET` (latest), `NEARLINE_TTL_SECONDS` (86400), `NEARLINE_IDLE_EXIT_SECONDS` (0 = run until stopped) |
 | Drift | `DRIFT_ALERT_THRESHOLD` (0.25), `DRIFT_METRICS_PATH` (empty: no Prometheus file) |
-| Gate | `MODEL_VERSION` (empty). Promotion thresholds are not env vars: they live in py-modelregistry `policies.yaml` |
+| Gate | `MODEL_VERSION` (empty). Promotion thresholds are not env vars: they live in modelregistry `policies.yaml` |
 | Structural gate | `GATE_MIN_USER_COVERAGE` (0.5), `GATE_MIN_ITEM_COVERAGE` (0.05), `GATE_MAX_LIST_OVERLAP` (0.9) |
 | Compatibility | `RECS_WRITE_LEGACY_KEYS` (true): also write the unscoped `recs:v1:{user,item,popular}` keys |
 
@@ -223,8 +223,8 @@ stays for the nearline and two-tower helpers.
 
 ```bash
 docker compose up -d --build        # stack incl. qdrant, redis, analytics
-# build the dataset first (platform-featurestore `dataset` command), then:
-docker compose --profile jobs run --rm platform-recsys
+# build the dataset first (featurestore `dataset` command), then:
+docker compose --profile jobs run --rm recsys
 ```
 
 The job service (`docker-compose.services.yaml`) builds from the monorepo root (`context: .`,
@@ -237,7 +237,7 @@ the same variables, has `activeDeadlineSeconds: 3600` and egress to `mlflow:5050
 order: the featurestore builds the dataset, then the job. When the featurestore refuses a run for its row counts it
 publishes no snapshot, so this job resolves the last accepted ones; the cluster then builds no dataset either, and the
 job trains again on the previous one while it is within `MAX_DATASET_AGE_MINUTES`. Until the job has run and been promoted,
-`team-ai` Recommend answers empty.
+`ai` Recommend answers empty.
 
 **Standalone**
 
@@ -245,7 +245,7 @@ job trains again on the previous one while it is within `MAX_DATASET_AGE_MINUTES
 make sample SAMPLE=./data/datasets/als_interactions/v1      # tiny governed dataset (parquet + manifest)
 make run-local SAMPLE=./data/datasets/als_interactions/v1   # needs PySpark, Java, local Qdrant + Redis
 make docker-build && make docker-run   # both build from the monorepo root
-# by hand, from the monorepo root: docker build -f contexts/ai/recsys/Dockerfile -t platform-recsys .
+# by hand, from the monorepo root: docker build -f contexts/ai/recsys/Dockerfile -t recsys .
 ```
 
 ## 7. Build, test and lint
@@ -260,7 +260,7 @@ make docker-build && make docker-run   # both build from the monorepo root
 | `make test` | full pytest; Spark-gated tests skip without PySpark and run in the image |
 | `make eval` | `python -m recsys.evals` offline evaluation CLI on built-in sample interactions |
 
-CI (root `.github/workflows/services-ci.yml`, job `platform-recsys`, Python 3.10): `uv sync --frozen --all-extras`,
+CI (root `.github/workflows/services-ci.yml`, job `recsys`, Python 3.10): `uv sync --frozen --all-extras`,
 then `make compile`, `make lint`, `make check-env`, `make test-host`, `make eval`. Run those five
 locally before pushing.
 
@@ -279,7 +279,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 
 - Java must be on `PATH` for PySpark (the image has it).
 - `data/` and `*.parquet` are gitignored; generate a sample with `make sample`.
-- Collection and key names are a contract with `team-ai`; change them on both sides.
+- Collection and key names are a contract with `ai`; change them on both sides.
 - The registry champion is applied after the publish step: a crash mid-publish leaves serving and the registry
   untouched (the versions stay promotable). See the apply-failure gap in Known gaps for the opposite case.
 - After the pointer switch, a failure while dropping old generations or refreshing TTLs is logged and does not fail the
@@ -291,7 +291,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 
 - `pipeline.py` calls the GBDT ranker stage (`recsys/ranker/stage.py`) only when `ENABLE_GBDT=true` (see "GBDT ranker" below).
   `recsys/ranker/cvr.py` (CVR / eGMV) is still a library module with unit tests that the pipeline does not call. `recsys/nearline/`
-  runs as its own process (section 2), as the `platform-recsys-nearline` service in the root `docker-compose.services.yaml`. There is
+  runs as its own process (section 2), as the `recsys-nearline` service in the root `docker-compose.services.yaml`. There is
   no online reranker here and `lightgbm` is not a dependency.
 - Two-Tower trains on featurestore snapshots and the dataset's pairs and is published with the generation; a zero
   vector is refused and if none is usable the candidate is rejected (nothing published).
@@ -320,7 +320,7 @@ Java is required; the former bitnami/spark base is gone). `pyproject.toml` requi
 ## GBDT ranker (optional, `ENABLE_GBDT=true`)
 
 `recsys/ranker/` trains a LambdaRank gradient-boosted tree model (numpy, no new dependency; the artifact is JSON a
-service scores in pure Python) on the governed `rank_training@v1` impressions (platform-featurestore `dataset`). The input
+service scores in pure Python) on the governed `rank_training@v1` impressions (featurestore `dataset`). The input
 vector is `contract.RANKING_FEATURES`: the seven `item_popularity@v1` features in registry order, then
 `item_attributes@v1.price`, from the featurestore snapshot in force at each impression (rows older than every snapshot are
 dropped). The `ctr_7d` slot is replaced by a position-debiased CTR over the TRAIN rows (the row's own outcome removed), recorded per row as

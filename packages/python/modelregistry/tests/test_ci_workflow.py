@@ -6,7 +6,7 @@ import yaml
 WORKFLOW = Path(__file__).resolve().parents[4] / ".github" / "workflows" / "services-ci.yml"
 LIB_PATH = "packages/python/modelregistry"
 LIB_GLOB = f"{LIB_PATH}/**"
-JOB = "py-modelregistry"
+JOB = "modelregistry"
 
 
 def _workflow() -> dict:

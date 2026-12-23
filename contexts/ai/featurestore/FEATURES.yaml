@@ -1,4 +1,4 @@
-repo: platform-featurestore
+repo: featurestore
 owner: platform-ml-team
 
 features:
@@ -10,7 +10,7 @@ features:
       Provides sub-5ms feature lookup for user historical behaviors and item signals
       used by ranking models.
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
       data: >
@@ -28,7 +28,7 @@ features:
     priority: P1
     summary: "A buyer's activity becomes features."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -45,7 +45,7 @@ features:
     priority: P1
     summary: "Events after AS_OF are not used."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -64,7 +64,7 @@ features:
     priority: P1
     summary: "A run leaves a snapshot and a manifest."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -84,7 +84,7 @@ features:
     priority: P1
     summary: "The online store says how fresh it is."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -103,7 +103,7 @@ features:
     priority: P1
     summary: "A tampered online value fails the parity check."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -122,7 +122,7 @@ features:
     priority: P1
     summary: "A buyer's views and favourite become one weighted row."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -141,7 +141,7 @@ features:
     priority: P1
     summary: "Pre-login views count toward the buyer."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -161,7 +161,7 @@ features:
     priority: P1
     summary: "Events after AS_OF are not in the dataset."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -180,7 +180,7 @@ features:
     priority: P1
     summary: "A dataset manifest describes its file."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: guest
     acceptance:
@@ -199,7 +199,7 @@ features:
     priority: P1
     summary: "A paid order becomes a user feature."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -216,7 +216,7 @@ features:
     priority: P1
     summary: "Only orders in the 30 days before AS_OF count."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -236,7 +236,7 @@ features:
     priority: P1
     summary: "A multi-line order counts once."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -255,7 +255,7 @@ features:
     priority: P1
     summary: "An order without a buyer counts for nobody."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -274,7 +274,7 @@ features:
     priority: P1
     summary: "A tampered order count fails the parity check."
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -293,7 +293,7 @@ features:
     priority: P1
     summary: "A listing's attributes become item features"
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: seller
     acceptance:
@@ -310,7 +310,7 @@ features:
     priority: P1
     summary: "A buyer's preferred categories follow their interactions"
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -330,7 +330,7 @@ features:
     priority: P1
     summary: "A listing changed after AS_OF is not in the snapshot"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -349,7 +349,7 @@ features:
     priority: P1
     summary: "A tampered attribute fails the parity check"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -368,7 +368,7 @@ features:
     priority: P1
     summary: "Without a listing export the attribute views are empty"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -387,7 +387,7 @@ features:
     priority: P1
     summary: "A listing export without the new columns stops the run"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -406,7 +406,7 @@ features:
     priority: P1
     summary: "A clicked impression becomes a positive training row"
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -423,7 +423,7 @@ features:
     priority: P1
     summary: "An add-to-cart is a stronger positive than a click"
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -442,7 +442,7 @@ features:
     priority: P1
     summary: "An impression without a click is a negative row"
     entry_route: "/"
-    services: [platform-featurestore, analytics]
+    services: [featurestore, analytics]
     preconditions:
       login: buyer
     acceptance:
@@ -461,7 +461,7 @@ features:
     priority: P1
     summary: "Impressions after AS_OF are not in the ranking dataset"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -480,7 +480,7 @@ features:
     priority: P2
     summary: "Legacy Parquet without new columns"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -495,7 +495,7 @@ features:
     priority: P2
     summary: "New columns consumed when present"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -510,7 +510,7 @@ features:
     priority: P2
     summary: "Duplicate purchase counted once"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -525,7 +525,7 @@ features:
     priority: P2
     summary: "Purchase without transaction id is not merged"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -540,7 +540,7 @@ features:
     priority: P0
     summary: "Denied buyer has no interaction rows"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -559,7 +559,7 @@ features:
     priority: P0
     summary: "Only post-grant events are used after a later grant"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -578,7 +578,7 @@ features:
     priority: P2
     summary: "Missing consent is treated as denied"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -593,7 +593,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a hidden review leaves review_count and avg_rating"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -608,7 +608,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a listing whose only review is hidden has no rating"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -623,7 +623,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a hide recorded after AS_OF is not applied"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -638,7 +638,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a review_hidden for an unknown review id changes nothing"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -653,7 +653,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a review without a review id is still counted"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -668,7 +668,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: non-review columns match v1"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -683,7 +683,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a hidden positive review adds no ALS weight"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -698,7 +698,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a hidden negative review no longer lowers a weight"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -713,7 +713,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a visible earlier review of the same listing still counts"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -728,7 +728,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: a hide recorded after AS_OF is not applied to a dataset"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -743,7 +743,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: v3 keeps the consent filter"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -758,7 +758,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: new versions are registered and locked"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -773,7 +773,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: editing a locked file fails with drift"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -788,7 +788,7 @@ features:
     priority: P2
     summary: "Hidden review exclusion: old versions still count hidden reviews"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -803,7 +803,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: Status reaches the v2 snapshot and online key"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -819,7 +819,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: Export without a status column leaves status null"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -835,7 +835,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: v1 is unchanged"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -851,7 +851,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: A changed definition without a version bump is rejected"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -867,7 +867,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: A listing changed after AS_OF is excluded"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -883,7 +883,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: Unspecified or unrecognised status is unknown"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -899,7 +899,7 @@ features:
     priority: P2
     summary: "Scenario of change recsys-candidate-attributes: Registry flips to v2 and v1 stays readable"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -915,7 +915,7 @@ features:
     priority: P2
     summary: "DELETED is a known status"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -931,7 +931,7 @@ features:
     priority: P2
     summary: "The v2 definition and lock are unchanged"
     entry_route: "/"
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -947,7 +947,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-24 A user erased upstream disappears from the online store"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     acceptance:
       - "When `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v2:<U>` and `fs:user_preferences:v1:<U>` from the previous run"
       - "Then both keys are gone, no key with entity `erased:<hex>` exists, other users' keys are present, and the parity gate passes"
@@ -962,7 +962,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-25 Pseudonymised rows do not become features or training rows"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     acceptance:
       - "When `materialize` and `dataset` run on inputs containing rows with `user_key` = `erased:<hex>`"
       - "Then the offline `user_activity`, `user_preferences` and `als_interactions` outputs contain zero rows for that key and `paid_orders_30d` counts nobody for `buyer_id` = `erased:<hex>`"
@@ -976,7 +976,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-26 Item views and registry hashes are unchanged"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     acceptance:
       - "When `materialize` runs and `registry/features.lock` is verified"
       - "Then the item views' online keys are not deleted by the reconcile and the lock check passes without a hash change"
@@ -990,7 +990,7 @@ features:
     priority: P1
     summary: "Scenario of change analytics-user-erasure (ml-stores-erasure): AUE-27 A Redis failure during the reconcile fails the run"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     acceptance:
       - "When Redis errors while deleting stale user keys"
       - "Then `materialize` exits non-zero and does not write the `current` and `meta` pointers"
@@ -1004,7 +1004,7 @@ features:
     priority: P1
     summary: "An empty export fails the run"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1024,7 +1024,7 @@ features:
     priority: P1
     summary: "The parity command refuses an empty required view"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1043,7 +1043,7 @@ features:
     priority: P1
     summary: "A sharp drop against the previous run fails parity"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1063,7 +1063,7 @@ features:
     priority: P1
     summary: "A retry does not accept a refused drop"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1082,7 +1082,7 @@ features:
     priority: P1
     summary: "A refused repeat keeps the accepted baseline"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1102,7 +1102,7 @@ features:
     priority: P1
     summary: "A shrunken run that dies is not a baseline"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1122,7 +1122,7 @@ features:
     priority: P1
     summary: "Parity agrees with the run it checks"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1143,7 +1143,7 @@ features:
     priority: P1
     summary: "An operator accepts a real drop"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1162,7 +1162,7 @@ features:
     priority: P1
     summary: "A listing export that disappears fails the run"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1181,11 +1181,11 @@ features:
     priority: P1
     summary: "Recsys resolves the last accepted snapshot after a refused run"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
-      - "When one run is accepted, the next run is refused for a sharp drop or for empty required views, and platform-recsys resolves its feature and attribute snapshots"
+      - "When one run is accepted, the next run is refused for a sharp drop or for empty required views, and recsys resolves its feature and attribute snapshots"
       - "Then it resolves the snapshots of the accepted run"
     tags: [batch, unit]
     status: not-testable
@@ -1200,7 +1200,7 @@ features:
     priority: P1
     summary: "A refused run publishes nothing"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1220,7 +1220,7 @@ features:
     priority: P1
     summary: "Accepting a refused drop publishes it"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:
@@ -1239,7 +1239,7 @@ features:
     priority: P1
     summary: "A refused run neither deletes nor renews online keys"
     entry_route: /
-    services: [platform-featurestore]
+    services: [featurestore]
     preconditions:
       login: guest
     acceptance:

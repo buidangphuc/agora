@@ -33,7 +33,7 @@ every call. When the caller has neither id, or the flag is disabled or does not 
 #### Scenario: A placement without a flag makes no Flipt call
 
 - **WHEN** a buyer requests the `similar_items` placement, which declares no experiment
-- **THEN** the arm segment is `none` and team-ai performs zero Flipt requests
+- **THEN** the arm segment is `none` and ai performs zero Flipt requests
 - **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_placement_without_flag_makes_no_call`
 
 #### Scenario: A caller with no identity gets no arm
@@ -44,7 +44,7 @@ every call. When the caller has neither id, or the flag is disabled or does not 
 
 ### Requirement: Flipt never sees a raw id and failure never fails the request
 
-team-ai SHALL send Flipt only the salted SHA-256 entity id, and SHALL NOT log the raw id, the salt or the entity hash. When
+ai SHALL send Flipt only the salted SHA-256 entity id, and SHALL NOT log the raw id, the salt or the entity hash. When
 Flipt is unreachable, answers with a server error, or does not answer within `RECS_FLIPT_TIMEOUT_MS` (default 50), `Recommend`
 SHALL serve the placement's default ranker and stamp the arm `<flag>:unassigned`. The response status SHALL be unchanged.
 
@@ -63,7 +63,7 @@ SHALL serve the placement's default ranker and stamp the arm `<flag>:unassigned`
 #### Scenario: Flipt receives only the hashed entity id
 
 - **WHEN** a signed-in buyer with user id `u1` requests recommendations for a flagged placement
-- **THEN** the evaluate request body `entityId` equals `sha256(salt + ":u1")` and neither `u1` nor the salt appears in the request or in any team-ai log line of the call
+- **THEN** the evaluate request body `entityId` equals `sha256(salt + ":u1")` and neither `u1` nor the salt appears in the request or in any ai log line of the call
 - **VERIFIED BY**: contexts/ai/ai/tests/unit/test_experiment_arms.py `test_entity_id_is_salted_hash_and_not_logged`
 
 #### Scenario: A server error from Flipt is treated as unassigned

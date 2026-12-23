@@ -16,8 +16,8 @@ SCENARIOS = ("one_match", "many_matches", "no_match", "out_of_scope")
 JUDGE_COLUMNS = ("run_id", "commit_sha", "suite", "feature", "passed", "total")
 
 
-def service_team_ai() -> g.Principal:
-    return g.service_team_ai()
+def service_ai() -> g.Principal:
+    return g.service_ai()
 
 
 def service_eval_synth() -> g.Principal:
@@ -30,7 +30,7 @@ def other_service() -> g.Principal:
 
 def named(who: str) -> g.Principal:
     table = {
-        "service-team-ai": service_team_ai,
+        "service-ai": service_ai,
         "service-eval-synth": service_eval_synth,
         "service-order": other_service,
         "buyer": g.buyer,
@@ -55,7 +55,7 @@ def shopping_assistant(world: World, principal: g.Principal, text: str, user_id:
     )
 
 
-def eval_addr_from_team_ai() -> str:
+def eval_addr_from_ai() -> str:
     return os.getenv("EVAL_INTERNAL_ADDR", "eval:50067")
 
 
@@ -64,7 +64,7 @@ def run_l1_suite(commit_sha: str, suite: str, eval_addr: str | None = None):
     evals_dir = pe.REPO_ROOT / "contexts/ai/ai" / "evals"
     pe.docker("cp", str(evals_dir), f"{container}:/app/", timeout=120)
     cmd = ["exec", "-e", f"COMMIT_SHA={commit_sha}"]
-    cmd += ["-e", f"UPSTREAM_EVAL_ADDR={eval_addr or eval_addr_from_team_ai()}"]
+    cmd += ["-e", f"UPSTREAM_EVAL_ADDR={eval_addr or eval_addr_from_ai()}"]
     cmd += [container, "python", "-m", "scripts.run_eval"]
     cmd += ["--cases", "evals/assistant_l1.jsonl", "--suite", suite]
     return pe.docker(*cmd, check=False, timeout=600)

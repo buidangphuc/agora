@@ -4,7 +4,7 @@
 
 ## Context
 
-Every model agora trains needs one place to live and one rule for becoming the served version. Today there are two private registries. `platform-recsys` keeps champions in Redis (ADR-0014), and the imported MLOps fine-tune pipeline has its own `registry/{base,local,s3,stages}.py`. A promotion gate embedded in each trainer drifts per trainer: thresholds, metric handling and failure behaviour are re-implemented and diverge.
+Every model agora trains needs one place to live and one rule for becoming the served version. Today there are two private registries. `recsys` keeps champions in Redis (ADR-0014), and the imported MLOps fine-tune pipeline has its own `registry/{base,local,s3,stages}.py`. A promotion gate embedded in each trainer drifts per trainer: thresholds, metric handling and failure behaviour are re-implemented and diverge.
 
 ADR-0013 rejected MLflow "for now" — three stateful components to version one nightly artifact — and recorded its own revisit trigger: more than one concurrently served model, or a need to roll back to a prior artifact. Both now hold. Four models are trained (`recsys-als`, `recsys-gbdt`, `recsys-two-tower`, `finetune-classifier`), and rollback to a prior artifact is a requirement, not a nicety. The ADR-0014 pointer-in-Redis design also cannot hold a fine-tuned transformer or give a uniform audit trail across model families.
 
@@ -63,7 +63,7 @@ MLflow runs, tags and artifacts must not contain person identifiers or per-perso
 ### Out of scope, recorded as follow-ups
 
 - MLflow authentication and per-model authorization; today access is network-level only (ADR-0010 NetworkPolicy).
-- `platform-modelserve` and `team-ai` loading registry champions; serving is unchanged by this ADR.
+- `modelserve` and `ai` loading registry champions; serving is unchanged by this ADR.
 - Mirroring a forced promote or rollback into recsys serving: recsys serving changes only through the recsys job or its own rollback command, which calls the library.
 
 ## Alternatives rejected
@@ -81,7 +81,7 @@ MLflow runs, tags and artifacts must not contain person identifiers or per-perso
 - One more stateful stack to run (MLflow, `postgres-mlflow`, a MinIO bucket), the cost ADR-0013 deferred; it is now justified by four models and the need to roll back.
 - The registry is on the publish critical path. Outages stop publishing (exit 1) but never change serving.
 - ADR-0014 is superseded; its gate numbers survive as policy. ADR-0013 stays in force except for its MLflow rejection, whose revisit trigger is met.
-- Recsys and finetune gain a `mlflow-skinny` client dependency through `py-modelregistry`.
+- Recsys and finetune gain a `mlflow-skinny` client dependency through `modelregistry`.
 - The single-writer guarantee is operational, not enforced in code; a CronJob misconfigured without `Forbid` could race on aliases.
 - Metrics comparison depends on `lineage.eval_protocol` being set honestly; a changed protocol drops the comparison to floors only.
 - No proto, gateway or Kafka changes.

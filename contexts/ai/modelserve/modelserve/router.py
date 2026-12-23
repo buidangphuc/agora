@@ -1,4 +1,4 @@
-"""FastAPI router application for platform-modelserve."""
+"""FastAPI router application for modelserve."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def create_app(
         await cache.close()
 
     app = FastAPI(
-        title="platform-modelserve",
+        title="modelserve",
         description="Internal ML Model Serving Router (ADR-0011)",
         version="0.1.0",
         lifespan=lifespan,
@@ -183,7 +183,7 @@ def create_app(
                     "model": request.model or cfg.model_version,
                 }
 
-            # Default team-ai format
+            # Default ai format
             return {"embeddings": cached_vectors}
 
     @app.post("/rerank")

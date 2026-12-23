@@ -4,7 +4,7 @@ Date: 2026-10-30. One run by one agent, in a real browser, against the local `ma
 
 ## Stack
 
-Started only what the flow needs (existing stopped containers, `docker start`): postgres, redis, redpanda, flipt, team-identity, team-domain (listings), team-ai, team-order, team-payment, team-promotion, team-audit, team-gateway; later opensearch, team-search and team-search-indexer for search. Everything was stopped afterwards (0 team or mainx containers running).
+Started only what the flow needs (existing stopped containers, `docker start`): postgres, redis, redpanda, flipt, team-identity, team-domain (listings), ai, team-order, team-payment, team-promotion, team-audit, team-gateway; later opensearch, team-search and team-search-indexer for search. Everything was stopped afterwards (0 team or mainx containers running).
 
 ## Seed
 

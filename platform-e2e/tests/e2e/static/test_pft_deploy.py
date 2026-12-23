@@ -1,4 +1,4 @@
-"""Static compose, manifest and workflow checks for platform-finetune (add-platform-finetune).
+"""Static compose, manifest and workflow checks for finetune (add-platform-finetune).
 
 Requirements covered: "The training image and compose job run the pipeline against agora infra",
 "The weekly CronJob trains unattended on the GPU pool" and "CI runs the offline tests without a GPU
@@ -69,10 +69,10 @@ def _env_of(container: dict, cm_data: dict) -> dict:
 def test_compose_service_in_jobs_profile():
     without = set(_compose("config", "--services").split())
     with_jobs = set(_compose("--profile", "jobs", "config", "--services").split())
-    assert "platform-finetune" not in without, "platform-finetune starts without the jobs profile"
-    assert "platform-finetune" in with_jobs, "platform-finetune is not defined under profile jobs"
+    assert "finetune" not in without, "finetune starts without the jobs profile"
+    assert "finetune" in with_jobs, "finetune is not defined under profile jobs"
     cfg = json.loads(_compose("--profile", "jobs", "config", "--format", "json"))
-    svc = cfg["services"]["platform-finetune"]
+    svc = cfg["services"]["finetune"]
     assert svc.get("profiles") == ["jobs"], f"profiles = {svc.get('profiles')}"
     env = svc.get("environment") or {}
     if isinstance(env, list):
@@ -88,7 +88,7 @@ def test_compose_service_in_jobs_profile():
 def test_image_builds_cpu_host():
     assert (FINETUNE / "Dockerfile").is_file(), "contexts/ai/finetune/Dockerfile does not exist"
     _need("docker")
-    tag = "platform-finetune:e2e-cpu"
+    tag = "agora-finetune:e2e-cpu"
     build = run(["docker", "build", "-t", tag, "contexts/ai/finetune"], timeout=1800)
     assert build.returncode == 0, f"docker build failed: {build.stderr[-600:]}"
     info = run(["docker", "image", "inspect", tag, "--format", "{{json .Config}}"])
@@ -177,8 +177,8 @@ def test_networkpolicy_egress_and_no_service(rendered):
 
 def test_ci_job_offline():
     wf = yaml.safe_load(WORKFLOW.read_text("utf-8"))
-    job = (wf.get("jobs") or {}).get("platform-finetune")
-    assert job, "job platform-finetune is not defined in services-ci.yml"
+    job = (wf.get("jobs") or {}).get("finetune")
+    assert job, "job finetune is not defined in services-ci.yml"
     assert job.get("timeout-minutes") == 10
     runs_on = str(job.get("runs-on", "")).lower()
     assert "gpu" not in runs_on and runs_on.startswith("ubuntu"), f"runs-on {runs_on!r}"

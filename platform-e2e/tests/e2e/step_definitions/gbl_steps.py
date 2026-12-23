@@ -28,7 +28,7 @@ def gbl_publish_artifact(world: World) -> None:
         )
     )
     serving.put(gbl.ranker_key(serving), gbl.artifact())
-    # team-ai re-checks an absent artifact within seconds, so the published one is picked up.
+    # ai re-checks an absent artifact within seconds, so the published one is picked up.
     _x(world)["response"] = rss.await_recommend(
         world,
         lambda r: rss.ids(r)[:2] == [second, first],

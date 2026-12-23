@@ -31,7 +31,7 @@ def online_state(redis):
 @pytest.fixture
 def recsys(monkeypatch):
     if not RECSYS.exists():
-        pytest.skip("platform-recsys is not checked out")
+        pytest.skip("recsys is not checked out")
     monkeypatch.syspath_prepend(str(RECSYS))
     from recsys.load import attributes
 

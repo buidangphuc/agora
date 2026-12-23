@@ -1,5 +1,5 @@
-"""team-ai runtime: gRPC, Redis and recommendations are always on; unused template
-capabilities are gone (openspec change ``team-ai-runtime``)."""
+"""ai runtime: gRPC, Redis and recommendations are always on; unused template
+capabilities are gone (openspec change ``ai-runtime``)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from tests.factories import api_client_for, api_key_entry, build_test_settings
 
 REPO = Path(__file__).resolve().parents[3]
 
-# Production values of platform-gitops/argocd/apps/team-ai.yaml, as OS env vars.
+# Production values of platform-gitops/argocd/apps/ai.yaml, as OS env vars.
 GITOPS_ENV = {
     "GRPC_ENABLED": "true",
     "GRPC_HOST": "0.0.0.0",

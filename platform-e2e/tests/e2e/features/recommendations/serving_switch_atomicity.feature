@@ -1,6 +1,6 @@
 @recsys @recommendations
 Feature: One serving pointer decides the Redis lists and the Qdrant vectors (serving-switch-atomicity)
-  team-ai names the Qdrant collection of the generation `recs:v1:serving` names, instead of reading the
+  ai names the Qdrant collection of the generation `recs:v1:serving` names, instead of reading the
   `item_als_vectors` alias that recsys moves a moment before the pointer. A crash between the two
   switches, or a lagging alias, can no longer mix generation N lists with generation N+1 vectors.
 

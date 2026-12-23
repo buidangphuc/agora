@@ -1,7 +1,7 @@
 """Env-driven configuration with an `.env.example` drift gate.
 
 Mirrors the reflection-style config used across the platform (analytics'
-`internal/config` struct tags, team-ai's pydantic Settings): every setting
+`internal/config` struct tags, ai's pydantic Settings): every setting
 declares its env var name and default in ONE place — the ``_FIELDS`` table —
 which is the single source of truth for BOTH loading the environment AND the
 `.env.example` drift test (``env_names()`` vs the file's keys, both directions).
@@ -47,8 +47,8 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     # ── Spark ────────────────────────────────────────────────────────────────
     # Local dev / CI runs in-process local mode; a real cluster overrides this.
     ("spark_master", "SPARK_MASTER", "local[*]", _as_str),
-    ("spark_app_name", "SPARK_APP_NAME", "platform-recsys-als", _as_str),
-    # ── Governed training dataset (written by platform-featurestore) ─────────
+    ("spark_app_name", "SPARK_APP_NAME", "recsys-als", _as_str),
+    # ── Governed training dataset (written by featurestore) ─────────
     # The ALS job reads ONLY this: DATASET_PATH (an explicit file) wins over the
     # latest as_of=*.parquet snapshot under DATASET_DIR. Never raw tracking events.
     ("dataset_dir", "DATASET_DIR", "/features/datasets/als_interactions/v1", _as_str),
@@ -63,7 +63,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("als_max_iter", "ALS_MAX_ITER", "15", _as_int),
     # ── Outputs ──────────────────────────────────────────────────────────────
     ("top_n", "TOP_N", "50", _as_int),
-    # Qdrant (:6333 — the instance team-ai targets via RAG_QDRANT_URL).
+    # Qdrant (:6333 — the instance ai targets via RAG_QDRANT_URL).
     ("qdrant_url", "QDRANT_URL", "http://localhost:6333", _as_str),
     # Item-vector collection: MUST equal the consumer's RECS_QDRANT_COLLECTION
     # default (serve-recommendations-teamai) so producer and reader agree.
@@ -85,7 +85,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("enable_two_tower", "ENABLE_TWO_TOWER", "false", _as_bool),
     ("qdrant_two_tower_collection", "QDRANT_TWO_TOWER_COLLECTION", "item_two_tower_vectors", _as_str),
     ("two_tower_dim", "TWO_TOWER_DIM", "32", _as_int),
-    # Governed feature snapshots written by platform-featurestore (`materialize`): the stage trains
+    # Governed feature snapshots written by featurestore (`materialize`): the stage trains
     # on these only. *_PATH (an explicit file) wins over the latest as_of=*.parquet under *_DIR.
     ("item_features_dir", "ITEM_FEATURES_DIR", "/features/item_popularity/v1", _as_str),
     ("item_features_path", "ITEM_FEATURES_PATH", "", _as_str),
@@ -133,7 +133,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     # A long-running consumer of analytics.events that keeps the recs:nearline:* keys fresh.
     ("kafka_brokers", "KAFKA_BROKERS", "localhost:19092", _as_str),
     ("kafka_analytics_topic", "KAFKA_ANALYTICS_TOPIC", "analytics.events", _as_str),
-    ("nearline_consumer_group", "NEARLINE_CONSUMER_GROUP", "platform-recsys-nearline", _as_str),
+    ("nearline_consumer_group", "NEARLINE_CONSUMER_GROUP", "recsys.nearline", _as_str),
     # Where a group with no committed offset starts: "latest" (production) or "earliest".
     ("nearline_start_offset", "NEARLINE_START_OFFSET", "latest", _as_str),
     # Lifetime of every nearline key and the age past which an event is ignored (24 h window).
@@ -142,13 +142,13 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("nearline_idle_exit_seconds", "NEARLINE_IDLE_EXIT_SECONDS", "0", _as_int),
     # ── Erasure consumer (python -m recsys.erasure) ──────────────────────────
     ("identity_events_topic", "IDENTITY_EVENTS_TOPIC", "identity.events", _as_str),
-    ("erasure_consumer_group", "ERASURE_CONSUMER_GROUP", "platform-recsys.erasure", _as_str),
+    ("erasure_consumer_group", "ERASURE_CONSUMER_GROUP", "recsys.erasure", _as_str),
     ("erasure_dlq_topic", "ERASURE_DLQ_TOPIC", "identity.events.recsys.dlq", _as_str),
     # ── Drift monitoring (against the generation being replaced; observational) ──
     ("drift_alert_threshold", "DRIFT_ALERT_THRESHOLD", "0.25", _as_float),
     # Optional Prometheus text file (node-exporter textfile collector) for each run's drift report.
     ("drift_metrics_path", "DRIFT_METRICS_PATH", "", _as_str),
-    # ── Model registry (MLflow; py-modelregistry decides promotion) ──────────
+    # ── Model registry (MLflow; modelregistry decides promotion) ──────────
     # Required for training (validate_for_training); empty is a configuration error (exit 2).
     ("mlflow_tracking_uri", "MLFLOW_TRACKING_URI", "", _as_str),
     # Reject a dataset snapshot older than this many minutes; 0 = guard off.
@@ -162,7 +162,7 @@ _FIELDS: list[tuple[str, str, str, Callable[[str], Any]]] = [
     ("gate_min_item_coverage", "GATE_MIN_ITEM_COVERAGE", "0.05", _as_float),
     ("gate_max_list_overlap", "GATE_MAX_LIST_OVERLAP", "0.9", _as_float),
     # Compatibility shim for one release: also write the unscoped recs:v1:{user,item,popular}
-    # keys so a reverted team-ai keeps serving the latest generation. Follow-up removes it.
+    # keys so a reverted ai keeps serving the latest generation. Follow-up removes it.
     ("write_legacy_keys", "RECS_WRITE_LEGACY_KEYS", "true", _as_bool),
     # Provenance stamped on every artifact; empty ⇒ derive from the run clock.
     ("model_version", "MODEL_VERSION", "", _as_str),
@@ -174,7 +174,7 @@ class Settings:
     env: str = "local"
     log_level: str = "info"
     spark_master: str = "local[*]"
-    spark_app_name: str = "platform-recsys-als"
+    spark_app_name: str = "recsys-als"
     dataset_dir: str = "/features/datasets/als_interactions/v1"
     dataset_path: str = ""
     min_interactions_per_user: int = 1
@@ -221,12 +221,12 @@ class Settings:
     gbdt_rows_path: str = ""
     kafka_brokers: str = "localhost:19092"
     kafka_analytics_topic: str = "analytics.events"
-    nearline_consumer_group: str = "platform-recsys-nearline"
+    nearline_consumer_group: str = "recsys.nearline"
     nearline_start_offset: str = "latest"
     nearline_ttl_seconds: int = 86400
     nearline_idle_exit_seconds: int = 0
     identity_events_topic: str = "identity.events"
-    erasure_consumer_group: str = "platform-recsys.erasure"
+    erasure_consumer_group: str = "recsys.erasure"
     erasure_dlq_topic: str = "identity.events.recsys.dlq"
     drift_alert_threshold: float = 0.25
     drift_metrics_path: str = ""

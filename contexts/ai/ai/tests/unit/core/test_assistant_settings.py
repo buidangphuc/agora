@@ -28,7 +28,7 @@ def test_assistant_defaults():
     assert settings.ASSISTANT_TIMEOUT_SECONDS == 8.0
     assert settings.ASSISTANT_SEARCH_TIMEOUT_SECONDS == 0.8
     assert settings.ASSISTANT_LISTING_TIMEOUT_SECONDS == 0.5
-    assert settings.ASSISTANT_LISTING_PRINCIPAL_ID == "team-ai"
+    assert settings.ASSISTANT_LISTING_PRINCIPAL_ID == "ai"
     assert settings.ASSISTANT_LISTING_PRINCIPAL_SCOPES == "listing.read"
 
 
@@ -73,22 +73,22 @@ def test_env_example_lists_assistant_keys_and_drops_rag_min_score():
     assert "ASSISTANT_RAG_MIN_SCORE" not in keys
 
 
-def _team_ai_service() -> dict:
-    return yaml.safe_load(_COMPOSE.read_text())["services"]["team-ai"]
+def _ai_service() -> dict:
+    return yaml.safe_load(_COMPOSE.read_text())["services"]["ai"]
 
 
 def test_compose_points_the_assistant_at_domain_with_the_mock_backend():
     """Scenario: Published in-stock listing becomes a card (compose wiring)."""
-    env = _team_ai_service()["environment"]
+    env = _ai_service()["environment"]
     pairs = dict(item.split("=", 1) for item in env if isinstance(item, str))
 
     assert pairs["ASSISTANT_LISTING_ADDR"] == "listing:50051"
     assert pairs["ASSISTANT_BACKEND"] == "mock"
 
 
-def test_compose_team_ai_waits_for_search_and_domain():
+def test_compose_ai_waits_for_search_and_domain():
     """Scenario: Search is down (compose depends_on)."""
-    depends = _team_ai_service()["depends_on"]
+    depends = _ai_service()["depends_on"]
 
     assert {"search", "listing"} <= set(depends)
 

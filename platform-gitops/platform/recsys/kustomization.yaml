@@ -6,5 +6,5 @@ resources:
   - cronjob.yaml
   - nearline.yaml
 images:
-  - name: localhost:5001/platform-recsys
+  - name: localhost:5001/agora-recsys
     newTag: sha-bb214f3fd631

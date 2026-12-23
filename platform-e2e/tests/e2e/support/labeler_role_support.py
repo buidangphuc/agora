@@ -22,7 +22,7 @@ Principal = tuple[str, str, str]
 
 SERVICE_PRINCIPALS: dict[str, Principal] = {
     "service-eval": ("service-eval", "service", "consent.read"),
-    "service-team-ai": ("service-team-ai", "service", "eval.run"),
+    "service-ai": ("service-ai", "service", "eval.run"),
     "service-notification": ("service-notification", "service", "notification.send"),
 }
 

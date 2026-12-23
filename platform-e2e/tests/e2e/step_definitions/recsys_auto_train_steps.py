@@ -1,6 +1,6 @@
 """Steps for recommendations/recsys_auto_train.feature (change recsys-auto-train, all @destructive).
 
-Black box, from the spec only. The real platform-recsys image runs against the stack's live serving
+Black box, from the spec only. The real recsys image runs against the stack's live serving
 data (Redis DB 0, default Qdrant collections) and MLflow on :5050 (src/api/recsys_job.py runs it
 in a throwaway container on the stack network; src/api/mlflow_registry.py talks MLflow REST).
 
@@ -33,7 +33,7 @@ from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from tests.e2e.support.pear_edge_support import DC_WRAPPER_DEFAULT
 from tests.e2e.support.world import World
 
-_SETTLE_S = 20.0  # team-ai memoises the serving pointer for ~5 s
+_SETTLE_S = 20.0  # ai memoises the serving pointer for ~5 s
 _POLL_S = 0.5
 _FIXTURE_USER_KEYS = [f"u-{i:04d}" for i in range(1, 51)]
 
@@ -145,10 +145,10 @@ def chain_succeeds(world: World) -> None:
     for step in chain:
         assert step.succeeded, f"{step.step} exited {step.exit_code}:\n{step.output[-3000:]}"
     assert [s.step for s in chain] == [
-        "featurestore-job@early",
-        "featurestore-job",
+        "featurestore@early",
+        "featurestore",
         "featurestore-dataset",
-        "platform-recsys",
+        "recsys",
     ], chain
 
 

@@ -6,7 +6,7 @@ Feature: The assistant arm comes from a Flipt variant flag and can vary the repl
   Serial lane: the flag is shared by every scenario.
 
   Background:
-    Given team-ai runs with the assistant guard overlay and the default guard settings
+    Given ai runs with the assistant guard overlay and the default guard settings
 
   Scenario: Flipt down runs control
     Given the arm flag splits control and treatment 50/50

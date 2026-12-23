@@ -70,7 +70,7 @@ def _candidate(
 
 
 def extract_emergent_patterns(norm_text: str, category_id: str) -> list[TagItem]:
-    """Candidates found in accent-stripped, lowercased text, in team-ai's order."""
+    """Candidates found in accent-stripped, lowercased text, in ai's order."""
     default_category = category_id or "cat-electronics"
     candidates: list[TagItem] = []
 

@@ -9,7 +9,7 @@ import grpc
 
 DEADLINE_SECONDS = 3.0
 ATTEMPTS = 2
-PRINCIPAL_ID = "service-team-ai"
+PRINCIPAL_ID = "service-ai"
 PRINCIPAL_SCOPES = "eval.run"
 _RETRYABLE = (grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED)
 _NAMESPACE = uuid.UUID("6b1f1a0e-3c55-4d3e-9d0a-5a1c2f0f7a11")

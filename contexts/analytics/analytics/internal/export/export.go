@@ -1,6 +1,6 @@
 // Package export periodically writes the warehouse's tracking_events table, plus
 // the feature inputs tracking_events_resolved, engagement_facts and order_facts,
-// to Parquet files for offline jobs (platform-recsys, platform-featurestore). DuckDB holds an exclusive
+// to Parquet files for offline jobs (recsys, featurestore). DuckDB holds an exclusive
 // file lock, so an in-process export is the only safe way for another process to
 // read the data. Each export goes to a temporary file that is then renamed over
 // the target, so a reader never sees a partial file.

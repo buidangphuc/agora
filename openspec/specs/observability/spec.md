@@ -33,9 +33,9 @@ SHALL be a no-op and add no runtime cost.
 Prometheus SHALL scrape real service request metrics so that per-service RPS,
 latency and error-rate can be queried. In compose, Prometheus SHALL obtain the
 gateway RED series from the otel-collector Prometheus exporter (`:8889`) and SHALL
-additionally scrape `team-ai`'s existing Prometheus-text `/metrics`. In-cluster,
+additionally scrape `ai`'s existing Prometheus-text `/metrics`. In-cluster,
 the Prometheus scrape config SHALL include the otel-collector exporter in addition
-to the existing `team-ai` target.
+to the existing `ai` target.
 
 #### Scenario: Prometheus exposes queryable service RPS after traffic
 
@@ -44,10 +44,10 @@ to the existing `team-ai` target.
 - **THEN** a PromQL query for per-service request rate over the gateway RED series
   returns non-zero samples for the exercised services
 
-#### Scenario: team-ai metrics remain scraped
+#### Scenario: ai metrics remain scraped
 
 - **WHEN** the compose and in-cluster Prometheus configs are applied
-- **THEN** `team-ai`'s `/metrics` endpoint is a configured scrape target in both,
+- **THEN** `ai`'s `/metrics` endpoint is a configured scrape target in both,
   and its request counter is queryable
 
 ### Requirement: Tracing is unchanged

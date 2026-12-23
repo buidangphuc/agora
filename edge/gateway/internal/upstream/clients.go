@@ -56,10 +56,10 @@ type Clients struct {
 	Payment      paymentv1.PaymentServiceClient
 	Chat         chatv1.ChatServiceClient
 	AI           aiv1.AIServiceClient
-	// AIChat is team-ai's ChatService (StreamChat token streaming), distinct from
+	// AIChat is ai's ChatService (StreamChat token streaming), distinct from
 	// Chat (the chat service's buyer↔seller messaging on the same contract).
 	AIChat chatv1.ChatServiceClient
-	// Recommendation is team-ai's RecommendationService (online serving of the
+	// Recommendation is ai's RecommendationService (online serving of the
 	// offline-built ranking artifacts), reached at the same gRPC endpoint as AI.
 	Recommendation recommendationv1.RecommendationServiceClient
 	// Voucher and FlashSale are the promotion service's two services (shop/platform

@@ -1,6 +1,6 @@
 """Steps for forecast-nightly-job (capability demand-forecast-job).
 
-Black box: the job runs as the real platform-forecast image on the stack network (fnj_job_flow); its
+Black box: the job runs as the real forecast image on the stack network (fnj_job_flow); its
 output is read from the stack Redis DB 3 and from the process (exit code, stdout, stderr). Controlled
 histories are synthetic `order_facts.parquet` files built inside the image; the label-honesty scenario
 uses the real analytics export after one paid order (shared with the ofb scenarios). The compose and

@@ -70,12 +70,12 @@ def ask_assistant(world: World) -> None:
     x["apr_since"] = apr.log_start()
     resp = apr.assistant_call(x["apr_token"], "Please email me at a.b@example.com about a laptop")
     assert resp.status_code == 200, (resp.status_code, resp.text[:300])
-    time.sleep(2)  # let team-ai flush its log line
+    time.sleep(2)  # let ai flush its log line
 
 
-@then('no team-ai log line contains "a.b@example.com"')
+@then('no ai log line contains "a.b@example.com"')
 def log_has_no_email(world: World) -> None:
     logs = apr.ai_logs(_x(world)["apr_since"])
     offending = [line for line in logs.splitlines() if "a.b@example.com" in line]
-    assert logs.strip(), "team-ai wrote no log at all since the call, so the check proves nothing"
+    assert logs.strip(), "ai wrote no log at all since the call, so the check proves nothing"
     assert not offending, offending[:3]

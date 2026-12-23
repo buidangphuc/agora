@@ -203,7 +203,7 @@ empty. Comments SHALL state reason required on VERDICT_FAIL, at most 2000 Unicod
 ### Requirement: Scope grants are documented
 
 Each service and RPC SHALL document its required scope in its leading comment: `LabelingService` `eval.label`;
-`EvalAdminService` `eval.admin` except `RecordEvalRun` `eval.run` (service principal `service-team-ai` only, granted to no role);
+`EvalAdminService` `eval.admin` except `RecordEvalRun` `eval.run` (service principal `service-ai` only, granted to no role);
 `FeedbackService` `ai:use`.
 
 #### Scenario: Scopes appear in the descriptors

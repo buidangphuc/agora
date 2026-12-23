@@ -1,4 +1,4 @@
-# platform-finetune — weekly fine-tuning job. A SCHEDULED batch (CronJob), not a Deployment/Service: it has
+# finetune — weekly fine-tuning job. A SCHEDULED batch (CronJob), not a Deployment/Service: it has
 # no request-serving surface. Runs on the GPU pool (ADR-0011): nodeSelector node-pool=gpu, a toleration for
 # the nvidia.com/gpu taint, and a limit of one GPU. Publishes through the shared model registry on MLflow
 # (http://mlflow:5050); its NetworkPolicy (networkpolicy.yaml) allows no ingress.
@@ -6,7 +6,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: platform-finetune
+  name: finetune
   namespace: marketplace
 spec:
   schedule: "0 4 * * 0"
@@ -19,21 +19,21 @@ spec:
       backoffLimit: 1
       template:
         metadata:
-          labels: { app: platform-finetune }
+          labels: { app: finetune }
         spec:
           restartPolicy: Never
-          serviceAccountName: platform-finetune
+          serviceAccountName: finetune
           nodeSelector:
             node-pool: gpu
           tolerations:
             - { key: nvidia.com/gpu, operator: Exists, effect: NoSchedule }
           containers:
             - name: finetune
-              image: localhost:5001/platform-finetune
+              image: localhost:5001/agora-finetune
               # The image ENTRYPOINT is `python main.py run` (the batch job itself).
               envFrom:
                 - configMapRef: { name: finetune-config }
-                - secretRef: { name: platform-finetune-env }
+                - secretRef: { name: finetune-env }
               resources:
                 requests:
                   cpu: "2"

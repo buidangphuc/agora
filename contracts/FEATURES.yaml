@@ -1062,7 +1062,7 @@ features:
     - contracts
     acceptance:
     - When a pull request changes a file under `packages/python/modelregistry/**`
-    - Then the `py-modelregistry` job is scheduled by the workflow path filter
+    - Then the `modelregistry` job is scheduled by the workflow path filter
     tags:
     - model-registry
     - registry
@@ -12355,7 +12355,7 @@ features:
     kind: user_behaviour
     summary: "A fresh stack loads every dashboard"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12374,7 +12374,7 @@ features:
     kind: user_behaviour
     summary: "A fresh stack logs no provisioning error"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12393,7 +12393,7 @@ features:
     kind: user_behaviour
     summary: "A dashboard cannot be saved from the UI"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12412,7 +12412,7 @@ features:
     kind: user_behaviour
     summary: "Provisioning is idempotent"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12431,7 +12431,7 @@ features:
     kind: user_behaviour
     summary: "L1 pass rate per feature"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12455,7 +12455,7 @@ features:
     kind: user_behaviour
     summary: "The L1 tooltip shows passed and total"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12476,7 +12476,7 @@ features:
     kind: user_behaviour
     summary: "Judge pass rate per criterion"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12497,7 +12497,7 @@ features:
     kind: user_behaviour
     summary: "An empty window shows no data"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12516,7 +12516,7 @@ features:
     kind: user_behaviour
     summary: "Precision and recall per judge"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12539,7 +12539,7 @@ features:
     kind: user_behaviour
     summary: "Compared trace count is shown"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12560,7 +12560,7 @@ features:
     kind: user_behaviour
     summary: "A judge without human labels is not drawn as zero"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12582,7 +12582,7 @@ features:
     kind: user_behaviour
     summary: "Reliability table"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12603,7 +12603,7 @@ features:
     kind: user_behaviour
     summary: "Outcome rates"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12624,7 +12624,7 @@ features:
     kind: user_behaviour
     summary: "A flag feature appears in the outcome panels"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12645,7 +12645,7 @@ features:
     kind: user_behaviour
     summary: "A flag feature has no safe_answer series"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12666,7 +12666,7 @@ features:
     kind: user_behaviour
     summary: "No guarded replies in the window"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12686,7 +12686,7 @@ features:
     kind: user_behaviour
     summary: "Two arms side by side"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12707,7 +12707,7 @@ features:
     kind: user_behaviour
     summary: "An arm missing from the data is not invented"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12729,7 +12729,7 @@ features:
     kind: user_behaviour
     summary: "The breach column is computed in SQL"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12751,7 +12751,7 @@ features:
     kind: user_behaviour
     summary: "A business gain stays visible beside a breach"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12774,7 +12774,7 @@ features:
     kind: user_behaviour
     summary: "A small latency gap is not a breach"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12795,7 +12795,7 @@ features:
     kind: user_behaviour
     summary: "An arm with 0 replies"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12814,7 +12814,7 @@ features:
     kind: user_behaviour
     summary: "The datasource passes its health check"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12831,7 +12831,7 @@ features:
     priority: P2
     summary: "A write through the datasource is rejected"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12850,7 +12850,7 @@ features:
     priority: P2
     summary: "A base table cannot be read"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12869,7 +12869,7 @@ features:
     priority: P2
     summary: "The datasource cannot reveal the internal id"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12889,7 +12889,7 @@ features:
     kind: user_behaviour
     summary: "The password reaches the datasource"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12908,7 +12908,7 @@ features:
     kind: user_behaviour
     summary: "A wrong password fails only the datasource"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12926,7 +12926,7 @@ features:
     kind: user_behaviour
     summary: "A wrong password is reported by the datasource health check"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12947,7 +12947,7 @@ features:
     kind: user_behaviour
     summary: "A missing eval_db affects only its panels"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12966,7 +12966,7 @@ features:
     kind: user_behaviour
     summary: "Prometheus dashboards load without eval_db"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -12986,7 +12986,7 @@ features:
     kind: authz
     summary: "An anonymous request is refused"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13004,7 +13004,7 @@ features:
     kind: authz
     summary: "Sign-up is disabled"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13023,7 +13023,7 @@ features:
     kind: authz
     summary: "An unauthenticated query is refused"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13041,7 +13041,7 @@ features:
     kind: user_behaviour
     summary: "Guard p95 over budget turns red"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13060,7 +13060,7 @@ features:
     kind: user_behaviour
     summary: "A flag feature is not compared with the budget"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13080,7 +13080,7 @@ features:
     kind: user_behaviour
     summary: "A labeller below threshold is highlighted"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13099,7 +13099,7 @@ features:
     kind: user_behaviour
     summary: "A guardrail breach is visible next to a business gain"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13120,7 +13120,7 @@ features:
     kind: user_behaviour
     summary: "A judge with too few traces is marked"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13139,7 +13139,7 @@ features:
     kind: user_behaviour
     summary: "Arm colours are shared"
     entry_route: /
-    services: [grafana, prometheus, postgres, eval, team-ai]
+    services: [grafana, prometheus, postgres, eval, ai]
     preconditions:
       login: admin
     acceptance:
@@ -13343,17 +13343,17 @@ features:
     status: not-testable
     notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check consumers-build. Repository rule, not producible end to end."
 
-  - id: protosource.team-ai
-    title: "team-ai generates from the source"
+  - id: protosource.ai
+    title: "ai generates from the source"
     persona: guest
     priority: P2
-    summary: "team-ai generates from the source"
+    summary: "ai generates from the source"
     entry_route: /
     services: [contracts]
     preconditions:
       login: guest
     acceptance:
-      - "team-ai generates from the source (unit-verified)"
+      - "ai generates from the source (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
     notes: "one-proto-source: VERIFIED BY contexts/ai/ai/tests/unit/test_gen_proto.py test_protos_come_from_the_platform_core_contract and test_collected_protos_include_every_package_they_import. Repository rule, not producible end to end."
@@ -13418,17 +13418,17 @@ features:
     status: not-testable
     notes: "one-proto-source: VERIFIED BY contracts/consumer_codegen_test.sh check reviewhidden-builds missing symbol rejected. Repository rule, not producible end to end."
 
-  - id: protosource.team-ai-missing
-    title: "team-ai codegen without the contract fails"
+  - id: protosource.ai-missing
+    title: "ai codegen without the contract fails"
     persona: guest
     priority: P2
-    summary: "team-ai codegen without the contract fails"
+    summary: "ai codegen without the contract fails"
     entry_route: /
     services: [contracts]
     preconditions:
       login: guest
     acceptance:
-      - "team-ai codegen without the contract fails (unit-verified)"
+      - "ai codegen without the contract fails (unit-verified)"
     tags: [proto-single-source, unit]
     status: not-testable
     notes: "one-proto-source: VERIFIED BY contexts/ai/ai/tests/unit/test_gen_proto.py test_codegen_without_the_contract_fails. Repository rule, not producible end to end."

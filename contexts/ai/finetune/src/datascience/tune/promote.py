@@ -1,7 +1,7 @@
 """Promote a tuning variant into the shared registry - manual, you pick the winner.
 
 Reads the loop's ranking (artifacts/tune_runs/results.json) and submits the chosen variant's
-snapshotted model to py-modelregistry with the MLflow run the loop trained it in. The shared gate
+snapshotted model to modelregistry with the MLflow run the loop trained it in. The shared gate
 decides whether it becomes `champion`; a rejection is recorded on the version, not raised. The
 variant's resolved config snapshot is what the eval protocol id is derived from.
 """

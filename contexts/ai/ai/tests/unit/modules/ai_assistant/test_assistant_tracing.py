@@ -243,7 +243,7 @@ class ExplodingClient:
 
 def _tracker(client):
     return LangfuseLLMTracker(
-        instance_id="i", service_name="team-ai", client=client, user_id_hmac_key="k"
+        instance_id="i", service_name="ai", client=client, user_id_hmac_key="k"
     )
 
 
