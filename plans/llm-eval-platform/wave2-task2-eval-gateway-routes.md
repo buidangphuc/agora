@@ -1,7 +1,7 @@
 # [W2-T2] eval-gateway-routes
 
 ## Role
-feature-run worker (change `openspec/changes/eval-gateway-routes`)
+feature-run worker (change `openspec/changes/archive/2026-12-23-eval-gateway-routes`)
 
 ## Objective
 Implement OpenSpec change `eval-gateway-routes` test-first per its tasks.md; context in plans/llm-eval-platform/00-spec.md, interfaces.md (Principals and scopes) and the change's proposal.md.
