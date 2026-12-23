@@ -5,22 +5,22 @@ cluster (auto-sync, prune, self-heal on every Application). It is the **deployme
 only**. There is no business code, no service, no proto and no database owned here. It
 holds ArgoCD Applications, one generic Helm chart, per-env values and raw platform
 manifests. It is not a deployed service; it is read by ArgoCD in the local kind cluster
-(`deploy/`), and the staging/prod overlays are not live anywhere, except the staging overlay on the local kind cluster (see "Staging and prod").
+(`deploy/`). There is no real staging or prod cluster; staging is an edge-only overlay on the same kind cluster (see "Staging").
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
 | `argocd/preview/` | E2E preview ApplicationSets (namespace `e2e-<id>` per initiative), watched by `deploy/argocd/preview-root-app.yaml` only. |
-| `envs/e2e/` | E2E preview overlay: `values.yaml` (registry), `services.yaml` (no Vault/NetworkPolicy/HPA), `initiatives/` (local Gitea only). |
-| `argocd/apps/` | Child ArgoCD Applications, synced by the root app-of-apps. Per-service Apps (`team-*.yaml`), infra/platform Apps, Helm-chart Apps (vault, external-secrets, keda, metrics-server, argo-rollouts), and `appset-services.yaml` (ApplicationSet for staging/prod). |
+| `services/<svc>.yaml` | **The one settings file of a service** deployed by the chart: ports, probes, sizing, env, policy callers, ingress. No `ENV`, broker address, image repository or value equal to a code default. |
+| `envs/local.yaml`, `envs/e2e.yaml` | What differs per environment: registry, `global.env` (`ENV`, `KAFKA_BROKERS`), policy switches, image tags. `local.yaml` is also the image list of `deploy/images/images.sh` (`images`, and `imageSources` for images compose does not build as `<key>:local`). |
+| `envs/staging/` | The kind canary: `values.yaml` (registry, `ENV`, tags, probe timing), `team-gateway.yaml`, `team-frontend.yaml`. |
+| `envs/e2e/initiatives/` | Preview files, written to the local Gitea only. |
+| `argocd/apps/` | Child ArgoCD Applications, synced by the root app-of-apps. `appset-services.yaml` (ApplicationSet with a git files generator over `services/*.yaml`), `appset-staging-kind.yaml`, one App per raw-manifest or infra directory, and Helm-chart Apps (vault, external-secrets, keda, metrics-server, argo-rollouts). |
 | `charts/service/` | The **only** Helm chart. Renders Deployment (or Argo Rollout), Service, Ingress, NetworkPolicy, HPA or KEDA ScaledObject, and ServiceAccount + SecretStore + ExternalSecret. The knob surface is `charts/service/values.yaml`. A new service is not a new chart. |
-| `envs/local/values.yaml` | `global.registry` plus the `images:` tag map (one key per image, `local`). CI bumps these. |
-| `envs/services/<svc>.yaml` | Invariant per-service baseline for the 16 `team-*` services. Used by the ApplicationSet only. |
-| `envs/{staging,prod}/` | `values.yaml` (registry + image tags), `services.yaml` (env-wide overlay: probe timing), `services/<svc>.yaml` (per-service overlay). |
-| `platform/` | Raw manifests, no Helm (`recsys`, `featurestore`, `modelserve`, `team-analytics`, `search-indexer`, `finetune`, `mlflow`, `forecast` carry a `kustomization.yaml`: manifests have tagless images, `images[].newTag` is the deployed tag, written by `push-images.sh` next to `envs/local/values.yaml`): `infra` (redpanda, opensearch, minio, valkey, flipt, qdrant), `postgres`, `backup`, `monitoring` (Prometheus), `recsys`, `featurestore`, `modelserve` (router + tei-fake runtimes, local-registry images), `search-indexer`, `team-analytics`, `vault-config`, `finetune`, `mlflow`, `langfuse` (official Helm chart inflated by `kustomize build --enable-helm`, namespace `langfuse`, ClusterIP only, secrets from Vault via ExternalSecret; needs the ClickHouse operator and `kustomize.buildOptions: --enable-helm` in argocd-cm), `forecast`, `ingress-nginx` (controller ConfigMap with the `handoff_redacted` access-log format). |
+| `platform/` | Raw manifests, no Helm (`recsys`, `featurestore`, `modelserve`, `team-analytics`, `search-indexer`, `finetune`, `mlflow`, `forecast` carry a `kustomization.yaml`: manifests have tagless images, `images[].newTag` is the deployed tag, written by `images.sh` next to `envs/local.yaml`): `infra` (redpanda, opensearch, minio, valkey, flipt, qdrant), `postgres`, `backup`, `monitoring` (Prometheus), `recsys`, `featurestore`, `modelserve` (router + tei-fake runtimes, local-registry images), `search-indexer`, `team-analytics`, `vault-config`, `finetune`, `mlflow`, `langfuse` (official Helm chart inflated by `kustomize build --enable-helm`, namespace `langfuse`, ClusterIP only, secrets from Vault via ExternalSecret; needs the ClickHouse operator and `kustomize.buildOptions: --enable-helm` in argocd-cm), `forecast`, `ingress-nginx` (controller ConfigMap with the `handoff_redacted` access-log format). |
 | `scripts/check_identity_seed.py` | The only script check shipped in this repo. |
-| `tests/` | pytest manifest checks, among them `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py`, `test_langfuse_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
+| `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and Vault keys agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py`, `test_langfuse_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
 | `.claude/skills/scaffold-service/` | Agent skill for adding a service. |
 
 The root app-of-apps (`marketplace-root`, path `argocd/apps`, recursive) is **not in this
@@ -35,7 +35,7 @@ Sync waves: 0 infra, 1 operators (vault, external-secrets, keda, argo-rollouts),
 
 | Group | Applications |
 |---|---|
-| Services (wave 4, chart `charts/service`) | 16 Apps: `team-identity`, `team-domain`, `team-search`, `team-engagement`, `team-order`, `team-payment`, `team-chat`, `team-notification`, `team-referral`, `team-verification`, `team-sharing`, `team-audit`, `team-gateway`, `team-frontend`, `team-ai`, `team-promotion` |
+| Services (wave 4, chart `charts/service`) | generated by `marketplace-services`: `team-identity`, `team-domain`, `team-search`, `team-engagement`, `team-order`, `team-payment`, `team-chat`, `team-notification`, `team-referral`, `team-verification`, `team-sharing`, `team-audit`, `team-gateway`, `team-frontend`, `team-ai`, `team-promotion` |
 | Raw-manifest apps (wave 4) | `team-analytics` (`platform/team-analytics`), `search-indexer`, `mlflow` (`platform/mlflow`), `platform-finetune` (`platform/finetune`, scheduled), `forecast` (`platform/forecast`, CronJob 02:45 UTC, reads PVC `analytics-data` read-only, writes valkey DB 3), `featurestore` (CronJob 02:15 UTC: materialize, parity, dataset; PVC `featurestore-data`), `platform-recsys` (CronJob 03:00 UTC, reads that PVC read-only, refuses stale/absent datasets; `platform/recsys/nearline.yaml` adds the `platform-recsys-nearline` Deployment, analytics.events to valkey DB 0). Qdrant (`platform/infra/qdrant.yaml`) holds the ALS vectors team-ai serves |
 | Infra (wave 0) | `infra-shared` (`platform/infra`), `platform-modelserve` (`platform/modelserve`), `infra-postgres` (`platform/postgres`), `ingress-nginx-config` (`platform/ingress-nginx`, namespace `ingress-nginx`), `metrics-server` 3.12.2 |
 | Wave 2 | `infra-postgres-backup` (`platform/backup`), `prometheus` (`platform/monitoring`), `vault-config` |
@@ -45,45 +45,43 @@ Sync waves: 0 infra, 1 operators (vault, external-secrets, keda, argo-rollouts),
 
 Follow `.claude/skills/scaffold-service/SKILL.md`. Minimum edits:
 
-1. `argocd/apps/<svc>.yaml`: Application with two sources (`ref: values` plus `path: charts/service`), inline `values:` (name, image.repo, ports, env, `secrets.enabled`), `valueFiles: $values/envs/local/values.yaml`.
-2. `envs/local/values.yaml`: add `images.<svc>: local` (otherwise the chart falls back to `defaultTag: local`).
+1. `services/<svc>.yaml`: name, ports, `env`, `secrets.enabled`, `migrate.enabled`, `networkPolicy.allowFrom`. The ApplicationSet picks the file up; nothing else lists the service.
+2. `envs/local.yaml`: add `images.<svc>: local` (otherwise the chart falls back to `defaultTag: local` and `make images` skips it).
 3. If it needs secrets: append it to `SERVICES` in `platform/vault-config/vault-config.yaml`. If it needs a database: also `SERVICES` in `platform/postgres/postgres.yaml`.
-4. For staging/prod (the skill does not cover this): add `envs/services/<svc>.yaml`, an element in the `list` generator of `appset-services.yaml`, and image tags in `envs/staging/values.yaml` and `envs/prod/values.yaml`.
-5. Gateway routing: add `UPSTREAM_<X>_ADDR` to `argocd/apps/team-gateway.yaml`.
+4. Gateway routing: add `UPSTREAM_<X>_ADDR` to `services/team-gateway.yaml`.
+5. A new synchronous call goes to `calls` in `platform-core/docs/contexts.yaml` and to `allowFrom` of the called service; the tests compare them.
 
 Then push to Gitea (`make -C deploy gitops-push`). Never `kubectl apply` or `helm upgrade` by hand.
 
 ## Env precedence
 
-Local Applications use `$values/envs/local/values.yaml` plus their own inline `values:`. The
-ApplicationSet (`marketplace-services`) uses, later wins:
+Later wins. The container and the migrate Job both read `global.env`, and `env` of the service overrides it.
 
-1. `charts/service/values.yaml`
-2. `envs/<env>/values.yaml` (registry, image tags)
-3. `envs/services/<svc>.yaml`
-4. `envs/<env>/services.yaml`
-5. `envs/<env>/services/<svc>.yaml` (optional, `ignoreMissingValueFiles`)
-6. inline `image.repo` (`<envRegistry>/<svc>`) and `pullPolicy: IfNotPresent`
+| Environment | Layers after `charts/service/values.yaml` |
+|---|---|
+| local | `envs/local.yaml`, `services/<svc>.yaml` |
+| staging (kind) | `services/<svc>.yaml`, `envs/staging/values.yaml`, `envs/staging/<svc>.yaml` |
+| e2e preview | `services/<svc>.yaml`, `envs/e2e.yaml`, `envs/e2e/initiatives/<id>/<svc>.yaml` |
+
+The image is `<global.registry>/<name>:<images.<name>>` unless a service sets `image.repo`.
+
+`networkPolicy.enabled` in `envs/local.yaml` is the switch for all services. It is off (local is exempt, ADR-0010); only
+`team-ai` turns its own policy on. With the switch on, each service admits exactly its `allowFrom`.
 
 `probes.livenessService` (gRPC services only) names the health service the livenessProbe checks (for example `liveness`); empty means overall health.
 
-## Staging and prod
+## Staging
 
-`appset-services.yaml` generates one Application per (cluster x service) for clusters labelled
-`envScoped=true`, with `envName` (staging|prod) and `envRegistry` labels. The local kind
-cluster is unlabelled, so the ApplicationSet generates **zero** apps locally. Staging and prod
-registries are placeholders (`staging-registry.example.com`, `registry.example.com`) and no
-real staging/prod cluster is provisioned. Infra and raw-manifest apps are local-only. Prod pins
-tags `"1.0.0"`; staging uses `staging`. Design: archived OpenSpec change `add-staging-prod-overlays`.
-`argocd/apps/appset-staging-kind.yaml` (sync wave 5) runs the staging overlay on the local kind cluster,
-namespace `marketplace-staging`, for `team-gateway` and `team-frontend` only.
+`argocd/apps/appset-staging-kind.yaml` (sync wave 5) runs `team-gateway` (canary) and `team-frontend` on the local kind cluster,
+namespace `marketplace-staging`, against the shared backends in `marketplace`. There is no prod overlay and no ApplicationSet
+for other clusters.
 
 ## E2E preview (pre-merge, CI/CD stand-in)
 `argocd/preview/appset-e2e.yaml` holds two ApplicationSets (`e2e-infra`, `e2e-services`) driven by
 `envs/e2e/initiatives/<id>/env.yaml`. Each file yields namespace `e2e-<id>`: the infra manifests listed
 in its `infraInclude` (namespace-agnostic `platform/infra`, `platform/postgres`) and one Application per
-service with `charts/service`, layered `envs/e2e/values.yaml`, `envs/services/<svc>.yaml`,
-`envs/e2e/services.yaml` (no Vault, no NetworkPolicy, no HPA), `envs/e2e/initiatives/<id>/<svc>.yaml`
+service with `charts/service`, layered `services/<svc>.yaml`, `envs/e2e.yaml` (no Vault, no NetworkPolicy, no HPA),
+`envs/e2e/initiatives/<id>/<svc>.yaml`
 (image tag, env, ingress `e2e-<id>.localtest.me` / `api.e2e-<id>.localtest.me`). Initiative files are
 written only to the local Gitea by `scripts/devenv/agora_env.py preview up|down`, never committed here;
 `deploy/gitea/publish-gitops.sh` leaves them in place. They are watched by the `e2e-root` app
@@ -94,8 +92,7 @@ written only to the local Gitea by `scripts/devenv/agora_env.py preview up|down`
 Opt-in per service with `rollout.enabled` (default false: plain Deployment). When true the chart
 renders a canary `Rollout` plus an `AnalysisTemplate` gating promotion on Prometheus RED
 metrics (error rate, p95, min RPS); the HPA then targets the Rollout. Enabled only for
-`team-gateway` in staging and prod overlays, with different step cadence and thresholds
-(prod: 10/25/50/100%, 300s pauses, error rate 0.02). Design: archived change `add-canary-deploys`.
+`team-gateway` in the staging overlay. Design: archived change `add-canary-deploys`.
 
 ## Secrets and Vault
 
@@ -103,7 +100,7 @@ Services with `secrets.enabled` get a ServiceAccount, a `SecretStore` (Vault kub
 `ExternalSecret` that extracts `<svc>/config` from the `svc` kv-v2 mount into Secret `<svc>-env`.
 `secrets.jwtShared` (team-identity only, ADR-0006) also pulls `JWT_PRIVATE_KEY` and `JWT_KID`
 from `shared/jwt`. `vault-config` runs a Job that seeds auth, policies and `svc/<name>/config`
-for every name in its `SERVICES` list. `svc/team-identity/config` also holds `REFRESH_TOKEN_HMAC_SECRET`, generated once
+for every name in its `SERVICES` list. `svc/team-verification/config` also holds the MinIO keys (`STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`). `svc/team-identity/config` also holds `REFRESH_TOKEN_HMAC_SECRET`, generated once
 and kept on re-runs; every deployed environment needs its own value there before team-identity starts.
 On an existing cluster sync `vault-config` and refresh the ExternalSecret before publishing the team-identity image, or its pods
 crash-loop for up to one hour (`refreshInterval: 1h`): `docs/runbooks/refresh-token-key-rollout.md`.
@@ -120,7 +117,7 @@ need it (cluster e2e or smoke): it contends for resources and caused flakes (roo
 
 ```bash
 make -C deploy cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
-make -C deploy images         # retag local images (agora-<name> or <name>) -> registry, content tag sha-<12>; writes envs/local/values.yaml + platform/*/kustomization.yaml
+make -C deploy images         # retag local images (agora-<name> or <name>) -> registry, content tag sha-<12>; writes envs/local.yaml + platform/*/kustomization.yaml
 make -C deploy gitops-push    # publish this directory to LOCAL Gitea via a scratch clone (no commit/push in the agora repo); ArgoCD syncs
 make -C deploy status         # ArgoCD apps + marketplace pods
 make -C deploy argocd-ui      # https://localhost:8083
@@ -128,25 +125,26 @@ make -C deploy smoke          # platform-e2e against the cluster ingress
 make -C deploy cluster-down
 ```
 
-See `deploy/README.md`. Flow: `make -C deploy images`, then `release-tag` bumps the tag in `envs/<env>/values.yaml`,
+See `deploy/README.md`. Flow: `make -C deploy images` bumps `envs/local.yaml`; `release-tag` bumps `envs/staging/values.yaml`; then
 `gitops-push` publishes to Gitea, ArgoCD syncs. CI does not bump tags.
 
 ## Check and verify
 
 - `python3 scripts/check_identity_seed.py`: fails if any manifest enables `SEED_ADMIN_ENABLED` or carries a `SEED_ADMIN_PASSWORD` literal. No CI is wired in this repo; run it before pushing.
-- Render a service before pushing: `helm template <svc> charts/service -f envs/local/values.yaml --set name=<svc> ...` (per the skill; optional `kubeconform`).
-- `FEATURES.yaml`: none in this repo. Verification is the cluster smoke (`make -C deploy smoke`). Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
+- Render a service before pushing: `helm template <svc> charts/service -f envs/local.yaml -f services/<svc>.yaml` (optional `kubeconform`).
+- `platform-e2e/.venv/bin/python -m pytest platform-gitops/tests -q` (from the repo root): manifest and agreement tests. `FEATURES.yaml` lists them. Cluster check: `make -C deploy smoke`.
 
 ## Known gaps
 
-- Local per-service Applications carry **inline values**, while `envs/services/<svc>.yaml` is a copy of them for the ApplicationSet. The two can drift; nothing checks it.
+- No cluster ran these manifests since the settings moved to one file per service: renders and tests only.
 - `platform-modelserve` runs the tei-fake stand-in for TEI (no real embeddings), so semantic quality on the cluster is fake by design.
-- `envs/staging/values.yaml` and `envs/prod/values.yaml` lack tags for `team-referral`, `team-verification`, `team-sharing`, `team-audit`, `team-promotion` (all are in the ApplicationSet list). The chart falls back to `defaultTag: local`.
-- Service lists are duplicated by hand in four places: `argocd/apps/`, `appset-services.yaml` (16 `team-*`, incl. frontend), `vault-config.yaml` `SERVICES` (18: 15 `team-*` without frontend, plus `ga4-relay`, `mlflow`, `platform-finetune`), `postgres.yaml` `SERVICES` (13 `team-*`). Vault-only (not in postgres): `team-gateway`, `team-ai`, `ga4-relay`, `mlflow`, `platform-finetune`.
-- The scaffold skill omits `envs/services/` and the ApplicationSet list.
-- `team-frontend-seller` (3001) and `team-frontend-admin` (3002) have a baseline in `envs/services/` and staging/prod overlays (own ingress host, `COOKIE_SECURE: "true"`, checked by `tests/test_frontend_cookie_secure_manifests.py`), but no `argocd/apps/` Application, no entry in `appset-services.yaml` or `appset-staging-kind.yaml`, and no image tag in `envs/*/values.yaml`, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (ADR-0006 open risk).
-- Hand-off code redaction in ingress logs: `envs/services/team-frontend.yaml` and `team-frontend-seller.yaml` carry the `server-snippet` that logs `/auth/handoff` with `code=REDACTED` (ingress `annotations`, rendered by `charts/service/templates/ingress.yaml`), but those baselines feed only the ApplicationSet; the local inline `argocd/apps/team-frontend.yaml` has no such annotation. `platform/ingress-nginx/values.yaml` (controller Helm values with the same `log_format`) is referenced by nothing in this repo; only `configmap.yaml` is applied.
-- `platform-gitops` has no entry in the root `AGENTS.md` repo map, and no helm/kubeconform/ArgoCD diff check is wired.
+- `team-eval` is not deployed, so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
+- `team-payment` has no payment provider in the cluster: `MOCK_DATA` stays out of manifests.
+- MinIO in the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
+- Two service lists are still kept by hand: `SERVICES` in `vault-config.yaml` and in `postgres.yaml`. The tests compare both with `services/` and the code.
+- `team-frontend-seller` (3001) and `team-frontend-admin` (3002) have a file in `services/`, but `appset-services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (ADR-0006 open risk).
+- `platform/ingress-nginx/values.yaml` (controller Helm values with the same `log_format`) is referenced by nothing in this repo; only `configmap.yaml` is applied.
+- No helm/kubeconform/ArgoCD diff check is wired.
 
 ## Links
 

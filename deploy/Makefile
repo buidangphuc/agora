@@ -10,10 +10,10 @@ preview-cluster-up:    ## kind + registry + ingress + argocd + gitea + only the 
 	ROOT_APP=preview-root-app.yaml bash gitea/bootstrap-gitea.sh
 
 images:                ## retag local service images -> registry (ECR) and push
-	bash images/push-images.sh
+	bash images/images.sh push
 
-release-tag:           ## retag images with the commit sha + bump envs/$$RELEASE_ENV/values.yaml  (TAG=<sha> RELEASE_ENV=staging DRY_RUN=1)
-	bash images/release-tag.sh
+release-tag:           ## retag images with the commit sha + bump the tags in platform-gitops/envs  (TAG=<sha> RELEASE_ENV=staging|local DRY_RUN=1)
+	bash images/images.sh release
 
 gitops-push:           ## publish platform-gitops to LOCAL Gitea only (scratch clone; no commit/push in the agora repo)
 	bash gitea/publish-gitops.sh

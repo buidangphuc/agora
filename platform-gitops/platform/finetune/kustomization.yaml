@@ -8,4 +8,4 @@ resources:
   - networkpolicy.yaml
 images:
   - name: localhost:5001/platform-finetune
-    newTag: latest  # TODO: push-images.sh writes the real sha tag once the image is built
+    newTag: latest  # TODO: images.sh writes the real sha tag once the image is built

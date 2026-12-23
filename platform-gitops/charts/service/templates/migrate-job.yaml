@@ -23,8 +23,8 @@ spec:
       {{- end }}
       containers:
         - name: migrate
-          image: "{{ .Values.image.repo }}:{{ index .Values.images .Values.name | default .Values.defaultTag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          image: "{{ include "service.image" . }}"
+          imagePullPolicy: {{ include "service.pullPolicy" . }}
           {{- with .Values.migrate.command }}
           command:
             {{- toYaml . | nindent 12 }}
@@ -37,8 +37,11 @@ spec:
                 name: {{ .Values.name }}-env
           {{- end }}
           env:
-            - name: ENV
-              value: {{ .Values.env.ENV | quote }}
+            {{- $env := include "service.env" . | fromYaml }}
+            {{- range $k := concat (list "ENV") (keys (.Values.global.env | default dict)) | uniq | sortAlpha }}
+            - name: {{ $k }}
+              value: {{ get $env $k | quote }}
+            {{- end }}
             {{- if not .Values.secrets.enabled }}
             - name: DATABASE_URL
               value: {{ .Values.env.DATABASE_URL | quote }}

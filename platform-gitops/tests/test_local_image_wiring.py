@@ -1,7 +1,9 @@
+import os
 import re
+import subprocess
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, of_kind, yq_docs
+from test_deploy_go_sdk_v1_manifests import ROOT, kustomize, local_services, of_kind, staging_services, yq_docs
 
 WORKSPACE = ROOT.parent
 REG = "localhost:5001"
@@ -15,12 +17,12 @@ def docs_of(path):
 
 
 def push_list():
-    rows = (WORKSPACE / "deploy/images/services.map").read_text().splitlines()
-    return [tuple(row.split()) for row in rows if row.strip() and not row.lstrip().startswith("#")]
+    values = docs_of(ROOT / "envs/local.yaml")[0]
+    return [(key, values["imageSources"].get(key, f"{key}:local")) for key in values["images"]]
 
 
 def local_images():
-    return docs_of(ROOT / "envs/local/values.yaml")[0]["images"]
+    return docs_of(ROOT / "envs/local.yaml")[0]["images"]
 
 
 def kustomization(app):
@@ -79,12 +81,11 @@ class KustomizeImages(unittest.TestCase):
 
     def test_kustomization_tags_equal_the_local_values(self):
         values = local_images()
-        keys = {repo: key for key, repo, _ in push_list()}
         apps = {a["spec"].get("source", {}).get("path"): a for a in applications()}
         for app in RAW_APPS:
             with self.subTest(app=app):
                 for entry in kustomization(app)["images"]:
-                    key = keys[entry["name"].removeprefix(f"{REG}/")]
+                    key = entry["name"].removeprefix(f"{REG}/")
                     self.assertEqual(entry["newTag"], str(values[key]), entry["name"])
                 self.assertNotIn("directory", apps[f"platform/{app}"]["spec"]["source"])
 
@@ -96,21 +97,36 @@ class PushList(unittest.TestCase):
         for name in COMPOSE_FILES:
             for doc in docs_of(WORKSPACE / name):
                 declared |= {s["image"] for s in doc.get("services", {}).values() if "image" in s}
-        self.assertEqual([src for _, _, src in push if src not in declared], [])
-        self.assertEqual({key for key, _, _ in push}, set(local_images()))
-        script = (WORKSPACE / "deploy/images/push-images.sh").read_text()
+        self.assertEqual([src for _, src in push if src not in declared], [])
+        self.assertLessEqual(set(docs_of(ROOT / "envs/local.yaml")[0]["imageSources"]), set(local_images()))
+        script = (WORKSPACE / "deploy/images/images.sh").read_text()
         prefixes = re.search(r'SRC_PREFIXES="\$\{SRC_PREFIXES:-([^}]*)\}"', script)[1].split()
         self.assertIn("agora-", prefixes)
         self.assertIn("-", prefixes)
         pulled = set()
         for path in (ROOT / "platform").rglob("*.yaml"):
             pulled |= set(re.findall(rf"{REG}/([a-z0-9-]+)", path.read_text()))
-        for path in (ROOT / "argocd/apps").glob("*.yaml"):
-            pulled |= set(re.findall(rf"repo: {REG}/([a-z0-9-]+)", path.read_text()))
-        self.assertLessEqual(pulled - {repo for _, repo, _ in push}, KNOWN_UNPUSHED)
+        pulled |= set(local_services())
+        self.assertLessEqual(pulled - {key for key, _ in push}, KNOWN_UNPUSHED)
+
+    def test_image_script_plans_exactly_the_list_of_the_values_file(self):
+        script = str(WORKSPACE / "deploy/images/images.sh")
+        env = {**os.environ, "DRY_RUN": "1", "ALLOW_DIRTY": "1", "TAG": "0123456789ab"}
+        env.pop("RELEASE_ENV", None)
+
+        def plan(command):
+            out = subprocess.run(["bash", script, command], env=env, capture_output=True, text=True, check=True).stdout
+            return [tuple(m) for m in re.findall(rf"^\[dry-run\] (\S+) -> {REG}/([a-z0-9-]+):0123456789ab;", out, re.M)]
+
+        self.assertEqual(plan("push"), [(source, key) for key, source in push_list()])
+        staging = docs_of(ROOT / "envs/staging/values.yaml")[0]["images"]
+        self.assertEqual({key for _, key in plan("release")}, set(staging))
+        self.assertEqual(set(staging), set(staging_services()))
+        refused = subprocess.run(["bash", script, "release"], env={**env, "RELEASE_ENV": "prod"}, capture_output=True)
+        self.assertEqual(refused.returncode, 2)
 
     def test_modelserve_runs_only_pushed_local_images(self):
-        repos = {repo for _, repo, _ in push_list()}
+        repos = {key for key, _ in push_list()}
         deployments = {d["metadata"]["name"]: d for d in of_kind(kustomize(ROOT / "platform/modelserve"), "Deployment")}
         for name in ("modelserve-router", "tei-embed", "tei-rerank"):
             with self.subTest(deployment=name):

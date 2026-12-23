@@ -15,6 +15,9 @@ spec:
         - podSelector:
             matchLabels:
               app: team-gateway
+        - podSelector:
+            matchLabels:
+              app: team-payment
 
 ---
 # Source: service/templates/secrets.yaml
@@ -83,6 +86,12 @@ spec:
               value: "local"
             - name: GRPC_PORT
               value: "50064"
+            - name: KAFKA_BROKERS
+              value: "redpanda.marketplace.svc:9092"
+            - name: STORAGE_BUCKET
+              value: "kyc-documents"
+            - name: STORAGE_ENDPOINT
+              value: "minio:9000"
             - name: UPSTREAM_AUDIT_ADDR
               value: "team-audit:50066"
           readinessProbe:

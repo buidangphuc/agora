@@ -1,5 +1,0 @@
-ingress:
-  enabled: true
-  host: admin.staging.example.com
-env:
-  COOKIE_SECURE: "true"

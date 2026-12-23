@@ -53,9 +53,8 @@ class PreviewApplicationSets(unittest.TestCase):
     def test_services_use_prod_chart_and_baseline_then_e2e_layers(self):
         helm = self.docs["e2e-services"]["spec"]["template"]["spec"]["sources"][1]["helm"]
         self.assertEqual(helm["valueFiles"], [
-            "$values/envs/e2e/values.yaml",
-            "$values/envs/services/{{.name}}.yaml",
-            "$values/envs/e2e/services.yaml",
+            "$values/services/{{.name}}.yaml",
+            "$values/envs/e2e.yaml",
             "$values/envs/e2e/initiatives/{{.id}}/{{.name}}.yaml",
         ])
         self.assertEqual(self.docs["e2e-services"]["spec"]["template"]["spec"]["sources"][1]["path"], "charts/service")
@@ -72,8 +71,7 @@ class E2EOverlayRendersWithoutVault(unittest.TestCase):
             f.write("images: {team-sharing: sha-abc}\nenv:\n  DATABASE_URL: postgres://sharing_svc:sharing_pass@postgres:5432/sharing_db\n")
             f.flush()
             out = subprocess.run(["helm", "template", "team-sharing", str(ROOT / "charts/service"), "--namespace", "e2e-x",
-                                  "-f", str(ROOT / "envs/e2e/values.yaml"), "-f", str(ROOT / "envs/services/team-sharing.yaml"),
-                                  "-f", str(ROOT / "envs/e2e/services.yaml"), "-f", f.name],
+                                  "-f", str(ROOT / "services/team-sharing.yaml"), "-f", str(ROOT / "envs/e2e.yaml"), "-f", f.name],
                                  capture_output=True, text=True, check=True).stdout
         kinds = set(re.findall(r"(?m)^kind: (\w+)", out))
         self.assertNotIn("ExternalSecret", kinds)
