@@ -65,9 +65,12 @@ def unit_map(src=None):
         _TREE = Path(src).resolve()
     if _TREE not in _MAPS:
         try:
-            _MAPS[_TREE] = units.load(_TREE)
+            loaded = units.load(_TREE)
         except units.UnitMapError as e:
             sys.exit(f"agora-env: {e}")
+        if errs := loaded.path_errors():
+            sys.exit("agora-env: " + "\n".join(errs))
+        _MAPS[_TREE] = loaded
     return _MAPS[_TREE]
 
 

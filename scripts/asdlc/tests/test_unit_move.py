@@ -20,7 +20,7 @@ E2E = REAL.path("e2e")
 NEW_PATH = OLD.target_path or "contexts/payment/order"
 TOOLS = ("scripts/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
-DEPLOYMENT = ("AGENTS.md", units.COMPOSE)
+DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/")
 OPEN_CHANGE = "order-hold-recovery"
 
 
@@ -56,7 +56,7 @@ def rewrite_references(root: Path) -> None:
             continue
         text = path.read_text(encoding="utf-8", errors="surrogateescape")
         new = folder.sub(NEW_PATH, text)
-        if rel in DEPLOYMENT or rel.startswith(f"{REAL.path('gitops')}/envs/"):
+        if rel.startswith(DEPLOYMENT):
             new = name.sub("order", image.sub("agora-order", new))
         if new != text:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")

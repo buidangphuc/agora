@@ -825,6 +825,15 @@ def test_every_name_the_tool_asks_for_is_a_unit_of_the_real_map():
     assert real.path("web-contract") and real.path("cluster")
 
 
+def test_a_unit_moved_without_the_map_stops_the_tool(tmp_path):
+    (tmp_path / "units.yaml").write_text(
+        "contexts: {}\noutside: [contracts]\nunits:\n  contracts: {path: contracts, kind: contract, cluster: none}\n"
+        "shared: {}\ninputs: {}\nother: []\n")
+    with pytest.raises(SystemExit) as e:
+        LOAD_MAP(tmp_path)
+    assert "no contracts/ directory" in str(e.value)
+
+
 def test_a_tree_without_a_map_stops_the_tool(tmp_path):
     with pytest.raises(SystemExit) as e:
         LOAD_MAP(tmp_path)
