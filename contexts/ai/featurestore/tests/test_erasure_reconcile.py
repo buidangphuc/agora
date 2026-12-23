@@ -28,26 +28,26 @@ def _keys(r, pattern):
 def test_erased_user_disappears_from_online_store_AUE_24(dirs, env, redis, capsys):
     _inputs(dirs, ["U", "V"])
     assert cli.main(["materialize"], env, redis) == 0
-    assert redis.get("fs:user_activity:v2:U") and redis.get("fs:user_preferences:v1:U")
+    assert redis.get("fs:user_activity:v3:U") and redis.get("fs:user_preferences:v2:U")
 
     _inputs(dirs, [ERASED, "V"])
     assert cli.main(["materialize"], env, redis) == 0
-    assert redis.get("fs:user_activity:v2:U") is None
-    assert redis.get("fs:user_preferences:v1:U") is None
+    assert redis.get("fs:user_activity:v3:U") is None
+    assert redis.get("fs:user_preferences:v2:U") is None
     assert not _keys(redis, "fs:*:erased:*")
-    assert redis.get("fs:user_activity:v2:V") and redis.get("fs:user_preferences:v1:V")
+    assert redis.get("fs:user_activity:v3:V") and redis.get("fs:user_preferences:v2:V")
     capsys.readouterr()
     assert cli.main(["parity"], env, redis) == 0
 
 
 def test_stale_user_keys_from_previous_run_are_removed_AUE_24(dirs, env, redis):
     _inputs(dirs, ["V"])
-    redis.set("fs:user_activity:v2:U", json.dumps({"views_7d": 3}))
-    redis.set("fs:user_preferences:v1:U", json.dumps({"preferred_categories": "cat-a"}))
+    redis.set("fs:user_activity:v3:U", json.dumps({"views_7d": 3}))
+    redis.set("fs:user_preferences:v2:U", json.dumps({"preferred_categories": "cat-a"}))
     assert cli.main(["materialize"], env, redis) == 0
-    assert redis.get("fs:user_activity:v2:U") is None
-    assert redis.get("fs:user_preferences:v1:U") is None
-    assert redis.get("fs:user_activity:v2:V")
+    assert redis.get("fs:user_activity:v3:U") is None
+    assert redis.get("fs:user_preferences:v2:U") is None
+    assert redis.get("fs:user_activity:v3:V")
 
 
 def test_reconcile_leaves_other_prefixes_alone_AUE_24(dirs, env, redis):
@@ -76,8 +76,8 @@ class _FailingDelete(fakeredis.FakeRedis):
 def test_redis_failure_during_reconcile_fails_run_AUE_27(dirs, env):
     _inputs(dirs, ["V"])
     r = _FailingDelete(decode_responses=True)
-    r.set("fs:user_activity:v2:U", json.dumps({"views_7d": 3}))
-    r.set("fs:user_preferences:v1:U", json.dumps({"preferred_categories": "cat-a"}))
+    r.set("fs:user_activity:v3:U", json.dumps({"views_7d": 3}))
+    r.set("fs:user_preferences:v2:U", json.dumps({"preferred_categories": "cat-a"}))
     try:
         code = cli.main(["materialize"], env, r)
     except redis_lib.exceptions.RedisError:

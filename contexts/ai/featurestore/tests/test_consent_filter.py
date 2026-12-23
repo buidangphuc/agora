@@ -1,4 +1,4 @@
-"""als_interactions@v2 / rank_training@v2: personalisation-consent filter with grant boundary.
+"""Personalisation-consent filter with grant boundary: als_interactions, rank_training and the user views.
 
 Spec: openspec/changes/recsys-consent-and-context/specs/recommendations/spec.md
 (Requirement: Training interactions exclude events without personalisation consent).
@@ -35,9 +35,12 @@ def add_consent(input_dir, consent):
     pq.write_table(table, path)
 
 
+VERSIONS = {"als_interactions": 3, "rank_training": 2}
+
+
 def build(dirs, env, name="als_interactions", key=("user_key", "listing_id")):
     assert cli.main(["dataset"], env=env) == 0
-    base = dirs[1] / "datasets" / name / "v2" / f"as_of={STAMP}"
+    base = dirs[1] / "datasets" / name / f"v{VERSIONS[name]}" / f"as_of={STAMP}"
     table = pq.read_table(f"{base}.parquet")
     rows = {tuple(r[k] for k in key): r for r in table.to_pylist()}
     return rows, json.loads(Path(f"{base}.manifest.json").read_text()), table
@@ -121,7 +124,7 @@ def test_legacy_parquet_without_consent_columns_loads_and_is_denied(dirs, env):
     assert "consent_personalization" not in cols and "consent_version" not in cols
     rows, manifest, _ = build(dirs, env)  # exit 0: absent columns do not fail the build
     assert rows == {}
-    assert (manifest["name"], manifest["version"], manifest["rows"]) == ("als_interactions", 2, 0)
+    assert (manifest["name"], manifest["version"], manifest["rows"]) == ("als_interactions", 3, 0)
 
 
 LISTINGS = [
@@ -131,12 +134,8 @@ LISTINGS = [
 
 
 def user_rows(settings, redis, name):
-    versions = {
-        int(k.rsplit("@v", 1)[1]): rows
-        for k, rows in run(settings, redis).items()
-        if k.startswith(f"{name}@")
-    }
-    return {r["entity_id"]: r for r in versions[max(versions)]}
+    (rows,) = [rows for key, rows in run(settings, redis).items() if key.startswith(f"{name}@")]
+    return {r["entity_id"]: r for r in rows}
 
 
 def activity(user, listing, at, consent, tag=""):

@@ -34,12 +34,12 @@ def _seed(dirs):
 def test_pseudonymised_rows_excluded_from_views_and_dataset_AUE_25(dirs, env, settings, redis):
     _seed(dirs)
     out = run(settings, redis)
-    activity = rows_by_id(out["user_activity@v2"])
+    activity = rows_by_id(out["user_activity@v3"])
     assert ERASED not in activity
     assert activity["u-ok"]["paid_orders_30d"] == 1
     assert activity["u-ok"]["views_7d"] == 1
-    assert ERASED not in rows_by_id(out["user_preferences@v1"])
-    assert "u-ok" in rows_by_id(out["user_preferences@v1"])
+    assert ERASED not in rows_by_id(out["user_preferences@v2"])
+    assert "u-ok" in rows_by_id(out["user_preferences@v2"])
 
     assert cli.main(["materialize"], env, redis) == 0
     assert cli.main(["dataset"], env=env) == 0
@@ -51,28 +51,28 @@ def test_pseudonymised_rows_excluded_from_views_and_dataset_AUE_25(dirs, env, se
     assert files
     for f in files:
         assert not [r for r in pq.read_table(f).to_pylist() if str(r["user_key"]).startswith("erased:")]
-    v1 = dirs[1] / "datasets" / "als_interactions" / "v1" / f"as_of={STAMP}.parquet"
-    assert "u-ok" in {r["user_key"] for r in pq.read_table(v1).to_pylist()}
+    path = dirs[1] / "datasets" / "als_interactions" / "v3" / f"as_of={STAMP}.parquet"
+    assert "u-ok" in {r["user_key"] for r in pq.read_table(path).to_pylist()}
 
 
 def test_erased_buyer_counts_for_nobody_in_paid_orders_AUE_25(dirs, settings, redis):
     write_inputs(dirs[0], [ev("e1", "view", "u-ok", "L1", h(1))], [], [order("ox", ERASED, h(3))])
-    rows = rows_by_id(run(settings, redis)["user_activity@v2"])
+    rows = rows_by_id(run(settings, redis)["user_activity@v3"])
     assert set(rows) == {"u-ok"} and rows["u-ok"]["paid_orders_30d"] == 0
 
 
 def test_erased_prefix_is_exact_not_a_substring_AUE_25(dirs, settings, redis):
     keys = ["erasedfoo", "u-erased:x", "user:erased"]
     write_inputs(dirs[0], [ev(f"k{i}", "view", k, "L1", h(1)) for i, k in enumerate(keys)])
-    assert set(rows_by_id(run(settings, redis)["user_activity@v2"])) == set(keys)
+    assert set(rows_by_id(run(settings, redis)["user_activity@v3"])) == set(keys)
 
 
 def test_item_views_and_registry_hashes_unchanged_AUE_26(dirs, env, redis):
     write_inputs(dirs[0], [ev("e1", "view", "u-ok", "L1", h(1)), ev("x", "view", ERASED, "L9", h(1))])
-    redis.set("fs:item_popularity:v1:Lstale", '{"views_7d": 4}')
+    redis.set("fs:item_popularity:v2:Lstale", '{"views_7d": 4}')
     redis.set("fs:item_attributes:v1:Lstale", '{"price": 1}')
     assert cli.main(["materialize"], env, redis) == 0
-    assert redis.get("fs:item_popularity:v1:Lstale") is not None
+    assert redis.get("fs:item_popularity:v2:Lstale") is not None
     assert redis.get("fs:item_attributes:v1:Lstale") is not None
     reg = ROOT / "registry"
     registry.check_lock(reg, registry.load_registry(reg), registry.load_datasets(reg))

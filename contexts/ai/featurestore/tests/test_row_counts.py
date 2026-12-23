@@ -11,7 +11,7 @@ SECOND = {"AS_OF": "2026-10-09T13:00:00Z"}
 THIRD = {"AS_OF": "2026-10-09T14:00:00Z"}
 
 
-def views(n, listings=1):
+def views(n, listings=10):
     return [
         {"id": f"e{i}", "type": "view", "user": f"u{i}", "listing": f"L{i % listings}", "at": h(1)}
         for i in range(n)
@@ -19,7 +19,7 @@ def views(n, listings=1):
 
 
 def seller_follow():
-    return {"id": "f1", "fact": "seller_followed", "user": "u1", "seller": "S1", "at": h(1)}
+    return {"id": "f1", "fact": "seller_followed", "user": "u0", "seller": "S1", "at": h(1)}
 
 
 def materialize(env, redis, **extra):
@@ -30,16 +30,15 @@ def test_an_empty_export_fails_parity(dirs, env, redis, capsys):
     write_inputs(dirs[0])
     assert materialize(env, redis) == 3
     out = capsys.readouterr().out
-    assert "row count refused view=user_activity@v2 rows=0" in out
-    assert "row count refused view=item_popularity@v1 rows=0" in out
+    assert "row count refused view=item_popularity@v2 rows=0" in out and "view=user_" not in out
     assert "parity ok" not in out
 
 
 def test_one_empty_required_view_fails_parity(dirs, env, redis, capsys):
-    write_inputs(dirs[0], facts=[seller_follow()])
+    write_inputs(dirs[0], [{**views(1)[0], "listing": None}], facts=[seller_follow()])
     assert materialize(env, redis) == 3
     out = capsys.readouterr().out
-    assert "view=item_popularity@v1 rows=0" in out and "view=user_activity" not in out
+    assert "view=item_popularity@v2 rows=0" in out and "view=user_" not in out
 
 
 def test_the_parity_command_refuses_a_manifest_with_an_empty_required_view(dirs, env, redis):
@@ -60,7 +59,7 @@ def test_a_sharp_drop_against_the_previous_manifest_fails_parity(dirs, env, redi
     write_inputs(dirs[0], views(4))
     capsys.readouterr()
     assert materialize(env, redis, **SECOND) == 3
-    assert "row count refused view=user_activity@v2 rows=4 previous=10" in capsys.readouterr().out
+    assert "row count refused view=item_popularity@v2 rows=4 previous=10" in capsys.readouterr().out
 
 
 def test_a_drop_at_the_threshold_passes(dirs, env, redis):
@@ -138,7 +137,7 @@ def test_parity_on_a_refused_drop_still_fails(dirs, env, redis):
 
 def test_a_run_after_every_user_withdrew_is_accepted_and_deletes_their_keys(dirs, env, redis, capsys):
     listings = [{"id": "L0", "category": "c", "price": 1, "at": h(2)}]
-    write_inputs(dirs[0], views(10), listings=listings)
+    write_inputs(dirs[0], views(10, listings=1), listings=listings)
     assert materialize(env, redis, **FIRST) == 0
     users = list(redis.scan_iter("fs:user_*:v*:u*"))
     assert len(users) == 20
@@ -146,7 +145,7 @@ def test_a_run_after_every_user_withdrew_is_accepted_and_deletes_their_keys(dirs
         {"id": f"d{i}", "type": "view", "user": f"u{i}", "listing": "L0", "at": h(0), "consent": DENIED}
         for i in range(10)
     ]
-    write_inputs(dirs[0], views(10) + denials, listings=listings)
+    write_inputs(dirs[0], views(10, listings=1) + denials, listings=listings)
     capsys.readouterr()
     assert materialize(env, redis, **SECOND) == 0
     assert "row count refused" not in capsys.readouterr().out

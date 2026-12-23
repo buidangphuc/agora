@@ -1,4 +1,4 @@
-"""item_attributes@v1 and user_preferences@v1 (featurestore-item-attributes)."""
+"""item_attributes@v1 and user_preferences@v2 (featurestore-item-attributes)."""
 
 import json
 
@@ -43,7 +43,7 @@ def test_preferred_categories_are_the_top_three_by_weighted_interactions(dirs, s
         + [ev("u3v", "view", "u3", "Lunknown", h(1))]  # listing without attributes
     )
     write_inputs(dirs[0], events, listings=listings)
-    rows = rows_by_id(run(settings, redis)["user_preferences@v1"])
+    rows = rows_by_id(run(settings, redis)["user_preferences@v2"])
     assert rows["u1"]["preferred_categories"] == "cat-e,cat-a,cat-b"  # 5, 3, 2; cat-c/d tie lost the cut
     assert "u2" not in rows and "u3" not in rows
 
@@ -52,7 +52,7 @@ def test_preference_ties_break_by_category_name(dirs, settings, redis):
     listings = [listing("Lz", "cat-z", 1), listing("La", "cat-a", 1)]
     events = [ev("1", "view", "u1", "Lz", h(1)), ev("2", "view", "u1", "La", h(1))]
     write_inputs(dirs[0], events, listings=listings)
-    assert rows_by_id(run(settings, redis)["user_preferences@v1"])["u1"]["preferred_categories"] == "cat-a,cat-z"
+    assert rows_by_id(run(settings, redis)["user_preferences@v2"])["u1"]["preferred_categories"] == "cat-a,cat-z"
 
 
 def test_online_values_and_parity(dirs, env, redis, capsys):
@@ -63,8 +63,8 @@ def test_online_values_and_parity(dirs, env, redis, capsys):
         "category_id": "cat-a",
         "price": 99,
     }
-    assert json.loads(redis.get("fs:user_preferences:v1:u1")) == {"preferred_categories": "cat-a"}
-    assert redis.get("fs:item_attributes:current") == "2" and redis.get("fs:user_preferences:current") == "1"
+    assert json.loads(redis.get("fs:user_preferences:v2:u1")) == {"preferred_categories": "cat-a"}
+    assert redis.get("fs:item_attributes:current") == "2" and redis.get("fs:user_preferences:current") == "2"
     row = json.loads(redis.get("fs:item_attributes:v1:L1"))
     row["category_id"] = "cat-tampered"
     redis.set("fs:item_attributes:v1:L1", json.dumps(row))
@@ -78,10 +78,10 @@ def test_missing_listing_export_gives_empty_views_and_a_warning(dirs, env, redis
     write_inputs(dirs[0], [ev("1", "view", "u1", "L1", h(1))])  # no listing_sellers.parquet
     assert cli.main(["materialize"], env, redis) == 0
     assert "listing_sellers.parquet not found" in capsys.readouterr().err
-    for view in ("item_attributes/v1", "user_preferences/v1"):
+    for view in ("item_attributes/v1", "user_preferences/v2"):
         (snap,) = (dirs[1] / view).glob("as_of=*.parquet")
         assert pq.read_table(snap).num_rows == 0
-    assert redis.get("fs:user_activity:v2:u1")  # the other views are unaffected
+    assert redis.get("fs:user_activity:v3:u1")  # the other views are unaffected
 
 
 @pytest.mark.parametrize("column", ["category_id", "price"])
@@ -94,7 +94,7 @@ def test_listing_export_without_the_new_columns_exits_2(dirs, env, redis, capsys
 
 def test_committed_lock_covers_the_attribute_views(settings):
     views = registry.load_registry(settings.registry_dir)
-    assert {"item_attributes@v1", "user_preferences@v1"} <= {v.key for v in views}
+    assert {"item_attributes@v1", "user_preferences@v2"} <= {v.key for v in views}
     registry.check_lock(settings.registry_dir, views, registry.load_datasets(settings.registry_dir))
 
 
