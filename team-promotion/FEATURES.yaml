@@ -5700,7 +5700,7 @@ features:
       - "Any signed-in principal needs no scope (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY unit team-gateway `internal/edge/policy_test.go` TestAdminProceduresSetUnchanged; team-promotion `internal/rpc/voucher_my_test.go` TestListMyVouchersNoScope. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY unit team-gateway `internal/edge/q7_promotion_test.go` TestAdminProceduresSetUnchanged; team-promotion `internal/rpc/voucher_my_test.go` TestListMyVouchersNoScope. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-used-expired-inactive-and-not-yet-started-vouchers-are-hidden
     title: "Used, expired, inactive and not-yet-started vouchers are hidden"
@@ -5880,7 +5880,7 @@ features:
       - "Config boundary values (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/config/config_test.go` TestNewUserConfigValidate. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/config/new_user_test.go` TestNewUserConfigValidate. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-a-plain-voucher-carries-no-new-user-rule
     title: "A plain voucher carries no new-user rule"
@@ -5910,7 +5910,7 @@ features:
       - "Subtotal below the minimum spend is refused for a VOUCHER_KIND_NEW_USER voucher (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestNewUserMinSpendBoundary. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestNewUserMinSpendBoundary. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-per-user-limit-counts-live-and-committed-holds-not-released-or-expired-ones
     title: "Per-user limit counts live and committed holds, not released or expired ones"
@@ -5925,7 +5925,7 @@ features:
       - "Per-user limit counts live and committed holds, not released or expired ones (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestPerUserLimitCountsLiveHolds. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestPerUserLimitCountsLiveHolds. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-an-expired-hold-stops-counting-at-its-expiry
     title: "An expired hold stops counting at its expiry"
@@ -5940,7 +5940,7 @@ features:
       - "An expired hold stops counting at its expiry (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestExpiredHoldNotCounted, TestCommittedHoldCountsPastExpiry; Postgres `internal/store/migration_test.go` TestReservationExpiresAtColumn. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestExpiredHoldNotCounted, TestCommittedHoldCountsPastExpiry; Postgres `internal/store/migration_test.go` TestReservationExpiresAtColumn. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-per-user-limit-of-zero-keeps-the-global-quota-behaviour
     title: "per_user_limit of zero keeps the global quota behaviour"
@@ -5955,7 +5955,7 @@ features:
       - "per_user_limit of zero keeps the global quota behaviour (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestZeroPerUserLimitUnchanged. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestZeroPerUserLimitUnchanged. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-parallel-reservations-cannot-exceed-the-per-user-limit
     title: "Parallel reservations cannot exceed the per-user limit"
@@ -5985,7 +5985,7 @@ features:
       - "new_user_only accepts a buyer with no completed order (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestNewUserOnlyAcceptsNewBuyer. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestNewUserOnlyAcceptsNewBuyer. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-order-service-failure-fails-closed
     title: "Order service failure fails closed"
@@ -6000,7 +6000,7 @@ features:
       - "Order service failure fails closed (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestNewUserOnlyFailsClosed. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestNewUserOnlyFailsClosed. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-the-order-service-is-not-asked-for-vouchers-without-new-user-only
     title: "The order service is not asked for vouchers without new_user_only"
@@ -6015,7 +6015,7 @@ features:
       - "The order service is not asked for vouchers without new_user_only (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestOrderNotCalledWithoutFlag. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestOrderNotCalledWithoutFlag. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-idempotent-replay-returns-the-original-result-before-the-new-checks
     title: "Idempotent replay returns the original result before the new checks"
@@ -6030,7 +6030,7 @@ features:
       - "Idempotent replay returns the original result before the new checks (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_test.go` TestReplayBeforePerUserChecks. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/voucher/voucher_user_test.go` TestReplayBeforePerUserChecks. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-seller-creates-a-shop-voucher-with-a-per-user-limit
     title: "Seller creates a shop voucher with a per-user limit"

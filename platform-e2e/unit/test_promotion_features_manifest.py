@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "team-promotion" / "FEATURES.yaml"
 SCHEMA = ROOT / "platform-e2e" / "schemas" / "features.schema.json"
 OLD_PACKAGE = re.compile(r"internal/(service|handler|repository)\b")
-CITATION = re.compile(r"(?:(team-[a-z]+) )?`(internal/[a-z]+)` `(Test\w+)`")
+CITATION = re.compile(
+    r"(?:(?P<unit>team-[a-z]+)[ /]`?)?(?P<path>internal/[\w/]+(?:\.go)?)|\b(?P<test>Test[A-Z]\w*)"
+)
 
 
 @pytest.fixture(scope="module")
@@ -84,18 +86,50 @@ def _tests_in(path: Path) -> set[str]:
     return {name for f in files for name in re.findall(r"^func (Test\w+)\(", f.read_text(), re.M)}
 
 
+def _cited_in(note: str) -> list[tuple[str, str]]:
+    cited, where = [], ""
+    for m in CITATION.finditer(note):
+        if m["path"]:
+            where = f"{m['unit'] or 'team-promotion'}/{m['path']}"
+        else:
+            cited.append((where, m["test"]))
+    return cited
+
+
+@pytest.mark.parametrize(
+    ("note", "expected"),
+    [
+        ("`internal/store` `TestA`", [("team-promotion/internal/store", "TestA")]),
+        ("team-gateway `internal/edge` TestA.", [("team-gateway/internal/edge", "TestA")]),
+        ("team-gateway/internal/edge TestA.", [("team-gateway/internal/edge", "TestA")]),
+        (
+            "`team-gateway/internal/edge/a_test.go` `TestA`, `TestB` and `TestC`; "
+            "Postgres `internal/store` TestD",
+            [
+                ("team-gateway/internal/edge/a_test.go", "TestA"),
+                ("team-gateway/internal/edge/a_test.go", "TestB"),
+                ("team-gateway/internal/edge/a_test.go", "TestC"),
+                ("team-promotion/internal/store", "TestD"),
+            ],
+        ),
+        ("TestA without a location", [("", "TestA")]),
+    ],
+)
+def test_citation_forms_scenario_concurrent_reserves_are_capped(note, expected):
+    assert _cited_in(note) == expected
+
+
 def test_every_cited_test_is_in_the_cited_package_scenario_concurrent_reserves_are_capped(doc):
     cited = []
     for f in doc["features"]:
-        for unit, pkg, name in CITATION.findall(f.get("notes", "")):
-            cited.append((f["id"], f"{unit or 'team-promotion'}/{pkg}", name))
+        cited += [(f["id"], where, name) for where, name in _cited_in(f.get("notes", ""))]
         for refs in f.get("tests", {}).values():
             for ref in refs:
                 path, _, name = ref.partition("::")
                 if path.endswith("_test.go") and name:
                     cited.append((f["id"], path, name))
     assert cited
-    assert [c for c in cited if c[2] not in _tests_in(ROOT / c[1])] == []
+    assert [c for c in cited if not c[1] or c[2] not in _tests_in(ROOT / c[1])] == []
 
 
 def test_existing_entries_kept_scenario_concurrent_reserves_are_capped(doc):
