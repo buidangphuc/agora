@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
@@ -11,6 +10,7 @@ import {
   deactivateVoucher,
   updateVoucher,
 } from "@/lib/gateway/vouchers";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import {
   type VoucherEditErrors,

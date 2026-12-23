@@ -4,14 +4,15 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { trackEcommerce } from "@fe-platform/analytics";
-
-const COOKIE = "agora_auth_evt";
+import { AUTH_EVENT_COOKIE } from "@fe-platform/session/auth-event";
 
 /** Delete the cookie first, then fire the matching event if the value is known. */
 function consume() {
-  const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]*)`).exec(document.cookie);
+  const m = new RegExp(`(?:^|;\\s*)${AUTH_EVENT_COOKIE}=([^;]*)`).exec(
+    document.cookie,
+  );
   if (!m) return;
-  document.cookie = `${COOKIE}=; Max-Age=0; path=/; SameSite=Lax`;
+  document.cookie = `${AUTH_EVENT_COOKIE}=; Max-Age=0; path=/; SameSite=Lax`;
   const value = m[1];
   if (value === "sign_up" || value === "login") {
     trackEcommerce(value, { properties: { method: "password" } });

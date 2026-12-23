@@ -2,22 +2,23 @@
 
 import { type RefObject, useActionState } from "react";
 
+import {
+  type CredentialState,
+  MIN_PASSWORD,
+  MIN_USERNAME,
+  validateRegister,
+} from "@fe-platform/session/credentials";
+import { loginPath } from "@fe-platform/session/return-url";
+import { useCredentialForm } from "@fe-platform/session/use-credential-form";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { AuthSubmitButton } from "@fe-platform/ui/adapters/AuthSubmitButton";
 import { Input } from "@fe-platform/ui/adapters/Input";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Select } from "@fe-platform/ui/adapters/Select";
 import { AuthSwitch } from "./AuthPanel";
-import { AuthSubmitButton } from "./AuthSubmitButton";
-import { type AuthState, registerAction } from "./actions";
-import { loginPath } from "./domain/returnUrlShared";
-import {
-  MIN_PASSWORD,
-  MIN_USERNAME,
-  validateRegister,
-} from "./domain/validation";
-import { useCredentialForm } from "./useCredentialForm";
+import { registerAction } from "./actions";
 
-const initial: AuthState = { ok: false };
+const initial: CredentialState = { ok: false };
 
 const ROLE_OPTIONS = [
   { value: "buyer", label: "Người mua (buyer)" },

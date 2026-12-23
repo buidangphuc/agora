@@ -1,5 +1,4 @@
 import { formatDateTime } from "@/domain/dateTime";
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import {
   PaymentSimulator,
   type SimulatorPhase,
@@ -19,6 +18,7 @@ import {
   PaymentMethod,
   PaymentStatus,
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import {
   Card,

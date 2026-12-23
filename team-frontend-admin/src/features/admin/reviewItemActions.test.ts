@@ -15,7 +15,7 @@ vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
   }),

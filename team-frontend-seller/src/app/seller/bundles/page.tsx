@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { BundleManager } from "@/features/seller/BundleManager";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";

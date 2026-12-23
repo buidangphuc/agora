@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 
 import { ADMIN_HOME, ADMIN_SCOPE } from "@/components/shell/nav";
 import { LoginForm } from "@/features/auth/LoginForm";
-import { safeReturnUrl } from "@/features/auth/returnUrl";
 import { getPrincipal } from "@/lib/gateway/session";
+import { safeReturnUrl } from "@fe-platform/session/return-url";
 
 export const metadata: Metadata = {
   title: "Đăng nhập quản trị",

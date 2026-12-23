@@ -1,4 +1,4 @@
-import { loginPath } from "@/features/auth/domain/returnUrlShared";
+import { loginPath } from "@fe-platform/session/return-url";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Suspense } from "react";
 

@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   }),
   usePathname: () => "/seller/l1/edit",
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new Error("guest");
   }),

@@ -1,4 +1,3 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import type { SearchParams } from "@/features/seller/domain/listParams";
@@ -8,6 +7,7 @@ import {
   type ViewVerificationStatus,
   getVerificationStatus,
 } from "@/lib/gateway/verification";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 
 export const dynamic = "force-dynamic";

@@ -168,6 +168,7 @@ export function scanImports(file, text) {
     if (
       isClient &&
       (spec === "@fe-platform/gateway-server" ||
+        spec === "@fe-platform/session/guest-guard" ||
         spec === "server-only" ||
         /(^|\/)lib\/session$/.test(spec))
     ) {

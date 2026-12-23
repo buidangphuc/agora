@@ -4,7 +4,7 @@ import { useAsyncAction } from "@fe-platform/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { loginPath } from "@/features/auth/domain/returnUrlShared";
+import { loginPath } from "@fe-platform/session/return-url";
 
 import { getOrCreateThreadAction } from "./actions";
 

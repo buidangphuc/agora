@@ -3,6 +3,10 @@
 import { GENERIC_ERROR_MESSAGE } from "@/lib/action-result";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { isUsableToken } from "@fe-platform/session";
+import {
+  AUTH_EVENT_COOKIE,
+  authEventCookieOptions,
+} from "@fe-platform/session/auth-event";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -18,44 +22,12 @@ import {
 } from "@/lib/gateway/session-cookie";
 import { clientContextFrom } from "@fe-platform/gateway-server";
 
-import { type CredentialErrors, validateLogin } from "./domain/validation";
-import { safeReturnUrl } from "./returnUrl";
-
-/**
- * Result of loginAction. On success it redirects (the one
- * documented exception to the `{ ok, error?, data? }` action contract:
- * redirect() throws and never returns); on failure it resolves with
- * `ok: false`, a form-level `error` and, when the server names a field,
- * `fields` for that FormItem's help text.
- */
-export interface AuthState {
-  ok: boolean;
-  error?: string;
-  fields?: CredentialErrors;
-  // The username that was submitted, so the form can restore it after a
-  // failure without keeping the input controlled (see useCredentialForm).
-  username?: string;
-}
-
-function failure(
-  username: string,
-  error: string,
-  fields?: CredentialErrors,
-): AuthState {
-  return fields
-    ? { ok: false, error, fields, username }
-    : { ok: false, error, username };
-}
-
-const AUTH_EVT_COOKIE = "agora_auth_evt";
-const AUTH_EVT_OPTS = (secure: boolean) =>
-  ({
-    maxAge: 60,
-    sameSite: "lax",
-    path: "/",
-    httpOnly: false,
-    secure,
-  }) as const;
+import {
+  type CredentialState,
+  credentialFailure,
+  validateLogin,
+} from "@fe-platform/session/credentials";
+import { safeReturnUrl } from "@fe-platform/session/return-url";
 
 async function setSession(token: string, refreshToken: string) {
   const jar = await cookies();
@@ -69,15 +41,15 @@ async function setSession(token: string, refreshToken: string) {
 }
 
 export async function loginAction(
-  _prev: AuthState,
+  _prev: CredentialState,
   formData: FormData,
-): Promise<AuthState> {
+): Promise<CredentialState> {
   const username = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
   const missing = validateLogin({ username, password });
   if (Object.keys(missing).length > 0) {
-    return failure(
+    return credentialFailure(
       username,
       "Vui lòng nhập đầy đủ thông tin đăng nhập.",
       missing,
@@ -98,30 +70,34 @@ export async function loginAction(
         err.code === Code.Unauthenticated ||
         err.code === Code.InvalidArgument
       ) {
-        return failure(
+        return credentialFailure(
           username,
           "Tên đăng nhập hoặc mật khẩu không chính xác.",
         );
       }
       if (err.code === Code.PermissionDenied) {
-        return failure(
+        return credentialFailure(
           username,
           "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
         );
       }
-      return failure(
+      return credentialFailure(
         username,
         `Đăng nhập không thành công: ${GENERIC_ERROR_MESSAGE}`,
       );
     }
-    return failure(username, "Không thể kết nối đến máy chủ xác thực.");
+    return credentialFailure(
+      username,
+      "Không thể kết nối đến máy chủ xác thực.",
+    );
   }
-  if (!token) return failure(username, "Không nhận được phiên đăng nhập.");
+  if (!token)
+    return credentialFailure(username, "Không nhận được phiên đăng nhập.");
   await setSession(token, refreshToken);
   (await cookies()).set(
-    AUTH_EVT_COOKIE,
+    AUTH_EVENT_COOKIE,
     "login",
-    AUTH_EVT_OPTS(isSecureRequest(await headers())),
+    authEventCookieOptions(isSecureRequest(await headers())),
   );
   redirect(safeReturnUrl(String(formData.get("returnUrl") ?? "")));
 }

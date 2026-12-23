@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { resolveReviewItem } from "@/lib/gateway/eval";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type ResolveReviewItemActionResult =
   | { ok: true; message: string }

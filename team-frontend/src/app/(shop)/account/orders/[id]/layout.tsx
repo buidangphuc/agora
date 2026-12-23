@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 

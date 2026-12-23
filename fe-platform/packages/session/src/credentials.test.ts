@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { validateRegister } from "./validation";
+import { validateRegister } from "./credentials";
 
 const base = { username: "alice", password: "pass1234" };
 

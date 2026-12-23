@@ -97,6 +97,17 @@ describe("comments around imports", () => {
     ).toEqual(["client-imports-server-only"]);
   });
 
+  it("keeps the guest guard out of client components, not the return URL", () => {
+    const text = [
+      '"use client";',
+      'import { loginPath } from "@fe-platform/session/return-url";',
+      'import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";',
+    ].join("\n");
+    expect(
+      scanImports("src/features/x.tsx", text).map((h) => [h.line, h.rule]),
+    ).toEqual([[3, "client-imports-server-only"]]);
+  });
+
   it("does not let a stray apostrophe in JSX text hide a later import", () => {
     const text = [
       "const a = <p>Don't</p>;",

@@ -2,7 +2,7 @@
 
 import { useFormStatus } from "react-dom";
 
-import { Button } from "@fe-platform/ui/adapters/Button";
+import { Button } from "./Button";
 
 /**
  * Submit button of the auth forms. `useFormStatus` makes it pending (spinner,

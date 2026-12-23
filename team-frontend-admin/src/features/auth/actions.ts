@@ -21,25 +21,12 @@ import {
 } from "@/lib/gateway/session-cookie";
 import { clientContextFrom } from "@fe-platform/gateway-server";
 
-import { type CredentialErrors, validateLogin } from "./domain/validation";
-import { safeReturnUrl } from "./returnUrl";
-
-export interface AuthState {
-  ok: boolean;
-  error?: string;
-  fields?: CredentialErrors;
-  username?: string;
-}
-
-function failure(
-  username: string,
-  error: string,
-  fields?: CredentialErrors,
-): AuthState {
-  return fields
-    ? { ok: false, error, fields, username }
-    : { ok: false, error, username };
-}
+import {
+  type CredentialState,
+  credentialFailure,
+  validateLogin,
+} from "@fe-platform/session/credentials";
+import { safeReturnUrl } from "@fe-platform/session/return-url";
 
 async function setSession(
   token: string,
@@ -62,15 +49,15 @@ async function setSession(
 }
 
 export async function loginAction(
-  _prev: AuthState,
+  _prev: CredentialState,
   formData: FormData,
-): Promise<AuthState> {
+): Promise<CredentialState> {
   const username = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
   const missing = validateLogin({ username, password });
   if (Object.keys(missing).length > 0) {
-    return failure(
+    return credentialFailure(
       username,
       "Vui lòng nhập đầy đủ thông tin đăng nhập.",
       missing,
@@ -93,22 +80,29 @@ export async function loginAction(
         err.code === Code.Unauthenticated ||
         err.code === Code.InvalidArgument
       ) {
-        return failure(
+        return credentialFailure(
           username,
           "Tên đăng nhập hoặc mật khẩu không chính xác.",
         );
       }
       if (err.code === Code.PermissionDenied) {
-        return failure(
+        return credentialFailure(
           username,
           "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ.",
         );
       }
-      return failure(username, "Đăng nhập không thành công. Vui lòng thử lại.");
+      return credentialFailure(
+        username,
+        "Đăng nhập không thành công. Vui lòng thử lại.",
+      );
     }
-    return failure(username, "Không thể kết nối đến máy chủ xác thực.");
+    return credentialFailure(
+      username,
+      "Không thể kết nối đến máy chủ xác thực.",
+    );
   }
-  if (!token) return failure(username, "Không nhận được phiên đăng nhập.");
+  if (!token)
+    return credentialFailure(username, "Không nhận được phiên đăng nhập.");
   await setSession(token, refreshToken, mustChange);
   if (mustChange) redirect("/change-password");
   const returnUrl = safeReturnUrl(String(formData.get("returnUrl") ?? ""));

@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import type { CredentialState } from "@fe-platform/session/credentials";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,12 +8,7 @@ import { makeClients } from "@/lib/gateway/client";
 import { refreshSession } from "@/lib/gateway/refresh";
 import { revokeOwnSession } from "@/lib/gateway/revoke";
 
-import {
-  type AuthState,
-  loginAction,
-  logoutAction,
-  registerAction,
-} from "./actions";
+import { loginAction, logoutAction, registerAction } from "./actions";
 
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_LEGAL_TERMS_VERSION = "T".repeat(32);
@@ -82,7 +78,7 @@ vi.mock("@connectrpc/connect-node", () => ({
   }),
 }));
 
-const initial: AuthState = { ok: false };
+const initial: CredentialState = { ok: false };
 const ACCEPT = { acceptTerms: "on", acceptPrivacy: "on" };
 
 function form(fields: Record<string, string>): FormData {

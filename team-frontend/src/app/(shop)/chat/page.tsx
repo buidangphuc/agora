@@ -1,4 +1,3 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { Chat } from "@/features/chat/Chat";
 import {
   type ViewChatMessage,
@@ -7,6 +6,7 @@ import {
   listThreads,
 } from "@/lib/gateway/chat";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export const dynamic = "force-dynamic";
 

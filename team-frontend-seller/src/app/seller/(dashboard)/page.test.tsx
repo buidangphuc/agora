@@ -41,7 +41,7 @@ vi.mock("@/lib/gateway/promotion", () => ({
   listMyShopVouchers: vi.fn(),
   listMyCampaigns: vi.fn(),
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new Error("REDIRECT_TO_LOGIN");
   }),

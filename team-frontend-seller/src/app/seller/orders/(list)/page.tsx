@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { BulkShipBar } from "@/features/seller/BulkShipBar";
 import { BulkShipSelectionProvider } from "@/features/seller/BulkShipSelection";

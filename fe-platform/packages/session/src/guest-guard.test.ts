@@ -6,13 +6,13 @@ const redirectToLogin = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({
   headers: async () => ({ get: headerGet }),
 }));
-vi.mock("./returnUrl", () => ({ redirectToLogin }));
+vi.mock("./login-redirect", () => ({ redirectToLogin }));
 
 import {
   buildReturnPath,
   isAdminPath,
   redirectGuestToLoginFromHeader,
-} from "./guardPath";
+} from "./guest-guard";
 
 beforeEach(() => {
   headerGet.mockReset();

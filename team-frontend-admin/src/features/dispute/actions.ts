@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { type ActionResult, fail, ok } from "@/lib/action-result";
 import {
   type DisputeRulingName,
@@ -11,6 +10,7 @@ import {
   resolveDispute,
 } from "@/lib/gateway/disputes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 const TRANSITION_ERROR = "Không thể chuyển khiếu nại sang trạng thái này.";
 const AUDIT_ERROR =

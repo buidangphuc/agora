@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { AuthPanel } from "@/features/auth/AuthPanel";
 import { LoginForm } from "@/features/auth/LoginForm";
-import { safeReturnUrl } from "@/features/auth/returnUrl";
+import { safeReturnUrl } from "@fe-platform/session/return-url";
 
 export const metadata: Metadata = {
   referrer: "no-referrer",

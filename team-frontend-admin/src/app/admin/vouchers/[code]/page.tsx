@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { LinkButton } from "@/components/LinkButton";
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { VoucherActions } from "@/features/vouchers/VoucherActions";
 import { VoucherDetails } from "@/features/vouchers/VoucherDetails";
 import {
@@ -12,6 +11,7 @@ import {
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { getVoucher } from "@/lib/gateway/vouchers";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Card } from "@fe-platform/ui/adapters/Card";
 import { Link } from "@fe-platform/ui/adapters/Link";

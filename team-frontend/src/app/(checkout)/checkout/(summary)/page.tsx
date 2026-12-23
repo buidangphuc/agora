@@ -1,4 +1,3 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { BeginCheckoutBeacon } from "@/features/order/BeginCheckoutBeacon";
 import {
   AddressStep,
@@ -28,6 +27,7 @@ import {
 } from "@/lib/gateway/promotion";
 import { getPrincipal } from "@/lib/gateway/session";
 import { orderErrorReason } from "@fe-platform/contract/order-errors";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { Result } from "@fe-platform/ui/adapters/Result";

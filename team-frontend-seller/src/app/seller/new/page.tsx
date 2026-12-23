@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { ListingForm } from "@/features/listing/ListingForm";
 import { LinkButton } from "@/features/seller/LinkButton";

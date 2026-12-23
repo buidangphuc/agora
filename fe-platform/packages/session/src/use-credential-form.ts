@@ -2,15 +2,15 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import type { AuthState } from "./actions";
 import type {
   CredentialErrors,
   CredentialField,
+  CredentialState,
   RegisterValues,
-} from "./domain/validation";
+} from "./credentials";
 
 /**
- * Client-side state shared by LoginForm and RegisterForm: uncontrolled username
+ * Client-side state shared by the login and register forms: uncontrolled username
  * (restored from the server result after a failed attempt) and password
  * (cleared), validation on submit and on blur, field help from the server, and
  * focus on the first invalid control. Both inputs stay uncontrolled so React
@@ -18,7 +18,7 @@ import type {
  * interactive.
  */
 export function useCredentialForm(
-  state: AuthState,
+  state: CredentialState,
   validate: (values: RegisterValues) => CredentialErrors,
 ) {
   const [errors, setErrors] = useState<CredentialErrors>({});

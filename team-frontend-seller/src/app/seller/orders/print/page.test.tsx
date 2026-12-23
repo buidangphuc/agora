@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
     throw new Error("NEXT_NOT_FOUND");
   }),
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: redirectGuest,
   redirectGuestToLoginFromHeader: redirectGuest,
 }));

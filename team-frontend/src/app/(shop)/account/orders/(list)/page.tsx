@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import Link from "next/link";
 
 import { RetryButton } from "@/features/account/RetryButton";

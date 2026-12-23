@@ -7710,7 +7710,7 @@ features:
       - "Then it returns `/listing/abc?variant=v2` unchanged"
     tags: [auth, login-return, unit]
     status: not-testable
-    notes: "frontend-login-return: VERIFIED BY `team-frontend/src/features/auth/returnUrl.test.ts` `keeps a same-origin path with query`"
+    notes: "frontend-login-return: VERIFIED BY `fe-platform/packages/session/src/return-url.test.ts` `keeps a same-origin path with query`"
 
   - id: auth.login-return.absolute-protocol-relative-and-scheme-urls-are-rejected
     title: "Absolute, protocol-relative and scheme URLs are rejected"
@@ -10750,7 +10750,7 @@ features:
     tests:
       unit:
         - "team-frontend-admin/src/app/admin/users/page.test.tsx::guest redirect on a searched users page is path only (Referrer hygiene: guest on admin users search gets path-only returnUrl)"
-        - "team-frontend-admin/src/features/auth/guardPath.test.ts::header guard strips admin query"
+        - "fe-platform/packages/session/src/guest-guard.test.ts::header guard strips admin query"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.non-admin-guard-still-preserves-the-query

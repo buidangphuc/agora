@@ -15,6 +15,28 @@ export type CredentialField =
   | "acceptPrivacy";
 export type CredentialErrors = Partial<Record<CredentialField, string>>;
 
+/**
+ * What the login and register actions return on a failure: a form-level
+ * `error`, `fields` when the server names a field, and the submitted username
+ * so the uncontrolled form can restore it.
+ */
+export interface CredentialState {
+  ok: boolean;
+  error?: string;
+  fields?: CredentialErrors;
+  username?: string;
+}
+
+export function credentialFailure(
+  username: string,
+  error: string,
+  fields?: CredentialErrors,
+): CredentialState {
+  return fields
+    ? { ok: false, error, fields, username }
+    : { ok: false, error, username };
+}
+
 export const MIN_USERNAME = 3;
 export const MIN_PASSWORD = 4;
 

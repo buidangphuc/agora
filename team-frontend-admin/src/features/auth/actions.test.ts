@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import type { CredentialState } from "@fe-platform/session/credentials";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeClients } from "@/lib/gateway/client";
 import { refreshSession } from "@/lib/gateway/refresh";
 
-import { type AuthState, loginAction, logoutAction } from "./actions";
+import { loginAction, logoutAction } from "./actions";
 
 vi.mock("@/lib/gateway/client", () => ({ makeClients: vi.fn() }));
 vi.mock("@/lib/gateway/refresh", () => ({ refreshSession: vi.fn() }));
@@ -68,7 +69,7 @@ vi.mock("@connectrpc/connect-node", () => ({
   }),
 }));
 
-const initial: AuthState = { ok: false };
+const initial: CredentialState = { ok: false };
 
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData();

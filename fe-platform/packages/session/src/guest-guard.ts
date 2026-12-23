@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { redirectToLogin } from "./returnUrl";
+import { redirectToLogin } from "./login-redirect";
 
 const MAX_LEN = 2048;
 

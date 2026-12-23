@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { createBatch } from "@/lib/gateway/eval";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import BatchesPage from "./page";
 
@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(),
 }));
 vi.mock("@/lib/gateway/session", () => ({

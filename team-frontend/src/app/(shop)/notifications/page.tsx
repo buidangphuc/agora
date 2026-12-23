@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { parsePage } from "@/features/account/domain/pagination";
 import type { AlertSubscriptionRow } from "@/features/notification/AlertSubscriptions";

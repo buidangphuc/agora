@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { SellerAccessDenied } from "@/features/seller/SellerAccessDenied";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 class GuestRedirect extends Error {}
 
@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   }),
   usePathname: () => "/seller",
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new GuestRedirect("guest-redirect");
   }),

@@ -1,12 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { campaignRow, voucherRow } from "@/features/seller/marketing/testRows";
 import { getListing, listMyListings } from "@/lib/gateway/listings";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import MarketingPage from "./page";
 
 class GuestRedirect extends Error {}
@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/seller/marketing",
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new GuestRedirect("guest-redirect");
   }),

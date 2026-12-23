@@ -1,9 +1,9 @@
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getKycDocumentUrl, reviewKyc } from "@/lib/gateway/kyc";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { reviewKycAction, viewKycDocumentAction } from "./kycActions";
 
@@ -16,7 +16,7 @@ vi.mock("@/lib/gateway/session", () => ({
   getPrincipal: vi.fn(),
   getToken: vi.fn(),
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
   }),

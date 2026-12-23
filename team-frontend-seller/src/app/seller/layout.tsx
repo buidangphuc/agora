@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { redirectGuestToLoginFromHeader } from "@/features/auth/guardPath";
 import { BuyerStorefrontLink } from "@/features/handoff/BuyerStorefrontLink";
 import { SellerAccessDenied } from "@/features/seller/SellerAccessDenied";
 import { SellerNavDrawer } from "@/features/seller/SellerNavDrawer";
@@ -8,6 +7,7 @@ import { SellerOnboarding } from "@/features/seller/SellerOnboarding";
 import { SellerSidebar } from "@/features/seller/SellerSidebar";
 import { getPrincipal, hasSellerAccess } from "@/lib/gateway/session";
 import { batchGetShopNames, shopLabel } from "@/lib/gateway/shops";
+import { redirectGuestToLoginFromHeader } from "@fe-platform/session/guest-guard";
 
 export default async function SellerLayout({
   children,

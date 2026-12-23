@@ -1,4 +1,3 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import {
   type MarketingTab,
@@ -12,6 +11,7 @@ import { getListing } from "@/lib/gateway/listings";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Link } from "@fe-platform/ui/adapters/Link";
 

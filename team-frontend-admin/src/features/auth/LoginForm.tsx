@@ -2,15 +2,18 @@
 
 import { useActionState } from "react";
 
+import {
+  type CredentialState,
+  validateLogin,
+} from "@fe-platform/session/credentials";
+import { useCredentialForm } from "@fe-platform/session/use-credential-form";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
+import { AuthSubmitButton } from "@fe-platform/ui/adapters/AuthSubmitButton";
 import { Card, CardContent } from "@fe-platform/ui/adapters/Card";
 import { Input } from "@fe-platform/ui/adapters/Input";
-import { AuthSubmitButton } from "./AuthSubmitButton";
-import { type AuthState, loginAction } from "./actions";
-import { validateLogin } from "./domain/validation";
-import { useCredentialForm } from "./useCredentialForm";
+import { loginAction } from "./actions";
 
-const initial: AuthState = { ok: false };
+const initial: CredentialState = { ok: false };
 
 export function LoginForm({ returnUrl }: { returnUrl?: string }) {
   const [state, action] = useActionState(loginAction, initial);

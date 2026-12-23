@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import {
   GATEWAY_DENIED,
   NO_ADMIN_SCOPE,
@@ -10,6 +9,7 @@ import { VoucherListView } from "@/features/vouchers/VoucherListView";
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal, getToken } from "@/lib/gateway/session";
 import { listPlatformVouchers } from "@/lib/gateway/vouchers";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export const metadata: Metadata = {
   title: "Voucher sàn",

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const redirectMock = vi.fn((url: string) => {
@@ -7,7 +8,8 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => redirectMock(url),
 }));
 
-import { loginPath, redirectToLogin, safeReturnUrl } from "./returnUrl";
+import { redirectToLogin } from "./login-redirect";
+import { loginPath, safeReturnUrl } from "./return-url";
 
 const longPath = (n: number) => `/${"a".repeat(n - 1)}`;
 
@@ -125,6 +127,14 @@ describe("loginPath", () => {
 
   it("[loginPath encodes the return target] encodes already-encoded input once more", () => {
     expect(loginPath("/a%20b")).toBe("/login?returnUrl=%2Fa%2520b");
+  });
+});
+
+describe("return-url (client-safe module)", () => {
+  it("[loginPath encodes the return target] source does not import server-only or next/navigation", () => {
+    const src = readFileSync(`${import.meta.dirname}/return-url.ts`, "utf-8");
+    expect(src).not.toMatch(/["']server-only["']/);
+    expect(src).not.toMatch(/["']next\/navigation["']/);
   });
 });
 

@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { AdCampaignForm } from "@/features/seller/AdCampaignForm";
 import { AdCampaignTable } from "@/features/seller/AdCampaignTable";

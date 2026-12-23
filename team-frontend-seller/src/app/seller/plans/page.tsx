@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { formatPrice } from "@/components/ui/format";
 import { CancelSubscriptionButton } from "@/features/seller/CancelSubscriptionButton";

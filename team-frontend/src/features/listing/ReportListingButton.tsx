@@ -3,7 +3,7 @@
 import { useAsyncAction } from "@fe-platform/ui";
 import { useId, useState } from "react";
 
-import { loginPath } from "@/features/auth/domain/returnUrlShared";
+import { loginPath } from "@fe-platform/session/return-url";
 import { Alert } from "@fe-platform/ui/adapters/Alert";
 import { Button } from "@fe-platform/ui/adapters/Button";
 import { Link } from "@fe-platform/ui/adapters/Link";

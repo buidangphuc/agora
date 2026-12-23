@@ -1,4 +1,4 @@
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import { AnalyticsView } from "@/features/seller/AnalyticsView";
 import type { ForecastItem } from "@/features/seller/ForecastCard";

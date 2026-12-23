@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { createLabeler } from "@/lib/gateway/eval";
 import { isAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type CreateLabelerActionResult =
   | { ok: true; data: { username: string; oneTimePassword: string } }

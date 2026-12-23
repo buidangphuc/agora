@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { resolveReport } from "@/lib/gateway/reports";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 export type CloseReportActionResult =
   | { ok: true; message: string }

@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import { getListing } from "@/lib/gateway/listings";
 import {
   type ViewAdCampaign,
@@ -9,6 +8,7 @@ import {
 } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { AdCampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 import SellerAdsPage from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
   usePathname: () => "/seller/ads",
 }));
-vi.mock("@/features/auth/guardPath", () => ({
+vi.mock("@fe-platform/session/guest-guard", () => ({
   redirectGuestToLogin: vi.fn(() => {
     throw new Error("guest-redirect");
   }),

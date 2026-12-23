@@ -7,7 +7,6 @@ import {
   type CampaignFieldErrors,
   parseCampaignDraft,
 } from "@/features/admin/domain/campaignForm";
-import { redirectGuestToLogin } from "@/features/auth/guardPath";
 import {
   type CampaignView,
   cancelCampaign,
@@ -16,6 +15,7 @@ import {
 } from "@/lib/gateway/campaigns";
 import { isPromotionAdmin } from "@/lib/gateway/scopes";
 import { getPrincipal } from "@/lib/gateway/session";
+import { redirectGuestToLogin } from "@fe-platform/session/guest-guard";
 
 import {
   type CampaignEditErrors,
