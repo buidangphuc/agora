@@ -9,7 +9,7 @@
 - [x] 2.2 Vendor `platform/events/v1`, decode with the generated types, return a permanent error, keep the metric
 - [x] 2.3 Update scenario EO-14 in `eval-labeling-service`
 - [x] 2.4 Create `identity.events.team-eval.dlq` in compose and gitops (7-day retention) and let the producer create it; `TestMalformedErasureIsParkedAndTheNextIsApplied_EO14`
-- [ ] 2.5 Human re-approval of the locked change `eval-labeling-service` (EO-14 text), then its digest and log line in `plans/llm-eval-platform/LOCK.md`
+- [x] 2.5 Human re-approval of the locked change `eval-labeling-service` (EO-14 text), then its digest and log line in `plans/llm-eval-platform/LOCK.md`
 
 ## 3. team-search (bug 10)
 

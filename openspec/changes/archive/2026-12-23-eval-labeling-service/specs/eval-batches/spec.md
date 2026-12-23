@@ -18,17 +18,17 @@ the batch (doubles excluded), `ordinary_done` and `controls_done` count answered
 #### Scenario: EB-01 A batch draws the requested strata
 - **WHEN** an admin calls CreateBatch with size 40, audience AUDIENCE_SYNTHETIC, criterion `relevance` and features `price` and `stock` (8 feature x scenario strata), over a pool of 200 synthetic traces per stratum
 - **THEN** the response carries a batch_id, GetBatchReport shows size 40, and the batch holds 5 items in each of the 8 strata, all with distinct trace ids
-- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestBatchDrawsEqualQuotaPerStratum`
+- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestBatchDrawsEqualQuotaPerStratum_EB01`
 
 #### Scenario: EB-27 A size remainder goes to randomly chosen strata
 - **WHEN** an admin creates a batch of size 10 over 4 strata with ample pools, 20 times
 - **THEN** every batch holds 10 items with 2 or 3 per stratum (two strata with 3, two with 2) and the strata holding 3 are not the same two in all 20 batches
-- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestRemainderRandomStrata`
+- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestRemainderRandomStrata_EB27`
 
 #### Scenario: EB-28 Both-audience quota spans synthetic and real strata
 - **WHEN** an admin creates a batch of size 100 with AUDIENCE_BOTH over a pool of 50 synthetic traces (one feature, one scenario) and 50 real traces of that feature, with ample supply
 - **THEN** the union holds 2 strata, the batch holds 50 synthetic and 50 real items and GetBatchReport shows size 100
-- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestAudienceBothQuotaOverUnion`
+- **VERIFIED BY**: `team-eval/internal/sampling/stratify_test.go` `TestAudienceBothQuotaOverUnion_EB28`
 
 #### Scenario: EB-02 Same request twice draws different samples
 - **WHEN** an admin creates two batches with identical parameters over a pool of 200 traces for size 20
@@ -68,7 +68,7 @@ the batch (doubles excluded), `ordinary_done` and `controls_done` count answered
 #### Scenario: EB-24 A 500-item batch builds within the limit
 - **WHEN** an admin creates a batch of size 500 over a pool of 5000 snapshotted traces
 - **THEN** the call returns within 30 s
-- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_bench_test.go` `TestCreateBatch500Within30s`
+- **VERIFIED BY**: `team-eval/internal/rpc/createbatch_bench_test.go` `TestCreateBatch500Within30s_EB24`
 
 #### Scenario: EB-21 GetBatchReport needs eval.admin and a known batch
 - **WHEN** a labeler calls GetBatchReport, and an admin calls it with an unknown batch_id

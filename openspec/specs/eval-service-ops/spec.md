@@ -1,4 +1,10 @@
-## ADDED Requirements
+# eval-service-ops Specification
+
+## Purpose
+How team-eval runs: stored L1 run summaries, metrics, the view-only dashboard contract, retention of real-trace data, erasure
+of a user's data, and deployment and health.
+
+## Requirements
 
 ### Requirement: L1 run summaries are stored
 
@@ -77,12 +83,12 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 #### Scenario: EO-07 The read-only role cannot read base tables
 - **WHEN** role eval_ro runs SELECT on `eval_labels`, `eval_items`, `eval_tasks` or `eval_review_items` in the service schema
 - **THEN** Postgres rejects each with permission denied, while SELECT on each of the five `eval_dash` views succeeds
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleGrants`
+- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleGrants_EO07`
 
 #### Scenario: EO-19 The read-only role cannot write
 - **WHEN** role eval_ro runs INSERT, UPDATE, DELETE, TRUNCATE or CREATE TABLE against `eval_dash` views or the service schema
 - **THEN** Postgres rejects each with permission denied and no row changes
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite`
+- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRoleCannotWrite_EO19`
 
 #### Scenario: EO-20 The migrations create the contract
 - **WHEN** `team-eval-migrate` runs on an empty `eval_db`
@@ -97,7 +103,7 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 #### Scenario: EO-23 The read-only role logs in with the configured password
 - **WHEN** migrations run with EVAL_RO_PASSWORD unset, then with EVAL_RO_PASSWORD=s3cret
 - **THEN** eval_ro logs in with "eval_ro_local" in the first case and with "s3cret" in the second, and wrong passwords are rejected
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRolePassword`
+- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestReadOnlyRolePassword_EO23`
 
 #### Scenario: EO-24 The arm view carries exactly the pinned columns
 - **WHEN** arm A has 100 replies, card click rate 0.2, add-to-cart rate 0.1, error rate 0.05, p95 latency 95 ms and mean token cost 0.002 for a day and eval_ro selects from `ab_arm_metrics`
@@ -107,7 +113,7 @@ and `GRAFANA_EVAL_DB_PASSWORD` (compose default `${EVAL_RO_PASSWORD:-eval_ro_loc
 #### Scenario: EO-26 The other views carry exactly the pinned columns
 - **WHEN** eval_ro lists the columns of `l1_pass_rate`, `judge_pass_rate`, `judge_human_agreement` and `labeler_reliability`
 - **THEN** the column lists equal exactly `ts, feature, scenario, passed, total`; `ts, judge, criterion, passed, total`; `ts, judge, fail_precision, fail_recall, n_traces`; and `ts, labeler_pseudonym, gold_accuracy, self_consistency, kappa, n_labels, weight`, with `ts` of type timestamptz
-- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestViewColumnsExact`
+- **VERIFIED BY**: `team-eval/internal/store/grants_test.go` `TestViewColumnsExact_EO26_EO24`
 
 #### Scenario: EO-27 The agreement view ignores a weight-0 label like the API
 - **WHEN** a judge marked a trace FAIL, a weight-1 labeller labelled it PASS and a weight-0 labeller labelled it FAIL (source `batch`), and the labeller figures are refreshed
@@ -144,17 +150,17 @@ The sweeper is an internal worker: it has no RPC.
 #### Scenario: EO-09 A trace at the boundary is kept
 - **WHEN** a real trace is 89 days old at retention 90
 - **THEN** its rows remain after the sweep
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestRetentionBoundary`
+- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestRetentionBoundary_EO09`
 
 #### Scenario: EO-10 Synthetic labels are never swept
 - **WHEN** a synthetic trace is 400 days old with labels
 - **THEN** its rows remain after the sweep
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestSyntheticKept`
+- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestSyntheticKept_EO10`
 
 #### Scenario: EO-11 A failed Langfuse delete is retried, not forgotten
 - **WHEN** the Langfuse score delete fails during a sweep
 - **THEN** the local rows are deleted and the score delete stays queued until it succeeds
-- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried`
+- **VERIFIED BY**: `team-eval/internal/retention/sweep_test.go` `TestScoreDeleteRetried_EO11`
 
 #### Scenario: EO-30 An orphan review item past retention is deleted
 - **WHEN** retention is 90 days and review items without a snapshot have trace times 91 and 89 days ago, the older one with a moderator label and a Langfuse `human_*` score
@@ -179,7 +185,7 @@ shared with the erasure, so an ingest in flight when the erasure commits cannot 
 #### Scenario: EO-13 A replayed event changes nothing
 - **WHEN** the same event id is delivered twice
 - **THEN** the second delivery deletes nothing more and no error is logged
-- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestErasureIdempotent`
+- **VERIFIED BY**: `team-eval/internal/erasure/consumer_test.go` `TestErasureIdempotent_EO13`
 
 #### Scenario: EO-14 A malformed event is rejected without blocking
 - **WHEN** an event cannot be decoded, or a `UserErased` has an empty user_id or event id
@@ -214,4 +220,4 @@ The service SHALL run as `team-eval-svc` on gRPC port 50067 (gateway upstream ke
 #### Scenario: EO-17 A missing database fails startup
 - **WHEN** DATABASE_URL is unset or the database is unreachable
 - **THEN** the process exits non-zero with an error and does not serve
-- **VERIFIED BY**: `team-eval/internal/app/app_test.go` `TestStartFailsWithoutDatabase`
+- **VERIFIED BY**: `team-eval/internal/app/app_test.go` `TestStartFailsWithoutDatabase_EO17`
