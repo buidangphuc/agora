@@ -35,7 +35,7 @@ const (
 
 type Options struct {
 	NewPublisher  func(sdkconfig.Kafka) (outbox.Publisher, error)
-	ListingOwner  upstream.ListingOwner
+	ListingReader upstream.ListingReader
 	PurgeInterval time.Duration
 }
 
@@ -93,16 +93,16 @@ func RunWithOptions(ctx context.Context, s config.Settings, o Options) (err erro
 	}
 
 	repo := store.NewPostgresChatRepository(pool, store.WithMessageOutbox(events.BuildMessageOutboxRow))
-	owners := o.ListingOwner
-	if owners == nil {
+	listings := o.ListingReader
+	if listings == nil {
 		domainConn, err := upstream.Dial(s.Domain.Addr)
 		if err != nil {
 			return fmt.Errorf("domain: %w", err)
 		}
 		stack.Push(func(context.Context) error { return domainConn.Close() })
-		owners = upstream.NewListingOwner(listingv1.NewListingServiceClient(domainConn))
+		listings = upstream.NewListingClient(listingv1.NewListingServiceClient(domainConn))
 	}
-	h, err := rpc.NewHandler(chat.NewService(repo, owners, logger), logger)
+	h, err := rpc.NewHandler(chat.NewService(repo, listings, logger), logger)
 	if err != nil {
 		return err
 	}

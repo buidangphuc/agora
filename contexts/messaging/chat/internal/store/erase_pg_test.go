@@ -236,6 +236,43 @@ func TestEraseReplacesThreadPreviewOnlyWhereUserSentLast(t *testing.T) {
 	}
 }
 
+// Scenario: The product of an erased seller's threads is cleared
+func TestEraseClearsTheListingOfTheSellersThreads(t *testing.T) {
+	f := seedErasure(t)
+	ctx := context.Background()
+	const title, image = "Xe của Phúc 0900", "listings/k.png"
+	open := func(buyer, sell, listing string) store.ChatThread {
+		t.Helper()
+		th, err := f.repo.GetOrCreateThread(ctx, buyer, sell, listing, title, image)
+		if err != nil {
+			t.Fatalf("GetOrCreateThread: %v", err)
+		}
+		return th
+	}
+	sold := []store.ChatThread{open(bystander, victim, "l5"), open("buyer-three", victim, "l6")}
+	kept := []store.ChatThread{open(victim, seller, "l7"), open(bystander, bySeller, "l8")}
+
+	if n := eraseOK(t, f.repo, victim); n != 5 {
+		t.Errorf("Erase returned %d, want the 5 messages only", n)
+	}
+	for _, want := range sold {
+		want.ListingTitle, want.ListingImageURL = "", ""
+		if got := open(want.BuyerID, victim, want.ListingID); !reflect.DeepEqual(got, want) {
+			t.Errorf("erased seller's thread = %+v, want %+v", got, want)
+		}
+	}
+	for _, want := range kept {
+		if got, err := f.repo.GetThreadByID(ctx, want.ID); err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("another seller's thread = %+v (err %v), want %+v", got, err, want)
+		}
+	}
+	first := snapshotAll(t, f.pool)
+	eraseOK(t, f.repo, victim)
+	if second := snapshotAll(t, f.pool); !reflect.DeepEqual(first, second) {
+		t.Errorf("replay changed state:\n%v\n%v", first, second)
+	}
+}
+
 // Scenario: Other users' messages are untouched
 func TestEraseLeavesOtherUsersUntouched(t *testing.T) {
 	f := seedErasure(t)

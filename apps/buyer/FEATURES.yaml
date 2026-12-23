@@ -16245,3 +16245,53 @@ features:
         - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
         - "apps/seller/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
     notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-picture-in-list-and-header
+    title: "The inbox shows the picture of the product"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the buyer app renders a thread with an image key"
+      - "Then the thread list and the thread header show the picture at the public media URL of that key"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::shows the product picture in the thread list and the header"
+        - "apps/buyer/src/lib/gateway/chat.test.ts::resolves the stored image key to a picture URL and keeps no image empty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-icon-without-picture
+    title: "A thread without a picture keeps the icon"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the thread has no image key, or its picture does not load"
+      - "Then the shop or buyer icon is shown in both places"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps the shop icon when the product has no picture"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::falls back to the shop icon when the picture does not load"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-card-hides-payload
+    title: "A listing card does not show its raw payload"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When a thread holds a listing card with a JSON payload"
+      - "Then the card shows its text and links to the listing, and no part of the JSON is on the page"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::shows a listing card without its raw payload"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

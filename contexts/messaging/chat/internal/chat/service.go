@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,7 +13,16 @@ import (
 	"github.com/buidangphuc/agora/contexts/messaging/chat/internal/upstream"
 )
 
-const maxContentRunes = 4000
+const (
+	maxContentRunes = 4000
+	maxPayloadBytes = 4096
+)
+
+const (
+	messageText int32 = iota
+	messageListingCard
+	messageQuickReply
+)
 
 var (
 	ErrEmptySender      = errors.New("sender_id is required")
@@ -23,24 +33,26 @@ var (
 	ErrEmptyListing     = errors.New("listing_id is required")
 	ErrNotListingOwner  = errors.New("seller is not the owner of the listing")
 	ErrContentTooLong   = errors.New("content too long")
+	ErrMessageType      = errors.New("unsupported message type")
+	ErrPayload          = errors.New("payload must be valid JSON of at most 4096 bytes")
 )
 
 type Service struct {
-	repo   store.ChatRepository
-	owners upstream.ListingOwner
-	logger *slog.Logger
+	repo     store.ChatRepository
+	listings upstream.ListingReader
+	logger   *slog.Logger
 }
 
-func NewService(repo store.ChatRepository, owners upstream.ListingOwner, logger *slog.Logger) *Service {
+func NewService(repo store.ChatRepository, listings upstream.ListingReader, logger *slog.Logger) *Service {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Service{repo: repo, owners: owners, logger: logger}
+	return &Service{repo: repo, listings: listings, logger: logger}
 }
 
 func (s *Service) GetOrCreateThread(
 	ctx context.Context,
-	buyerID, sellerID, listingID, listingTitle, listingImage string,
+	buyerID, sellerID, listingID string,
 ) (store.ChatThread, error) {
 	if buyerID == "" || sellerID == "" {
 		return store.ChatThread{}, errors.New("buyer_id and seller_id are required")
@@ -51,14 +63,14 @@ func (s *Service) GetOrCreateThread(
 	if buyerID == sellerID {
 		return store.ChatThread{}, ErrSelfChat
 	}
-	owner, err := s.owners.OwnerOf(ctx, listingID)
+	listing, err := s.listings.ReadListing(ctx, listingID)
 	if err != nil {
 		return store.ChatThread{}, err
 	}
-	if owner != sellerID {
+	if listing.SellerID != sellerID {
 		return store.ChatThread{}, ErrNotListingOwner
 	}
-	return s.repo.GetOrCreateThread(ctx, buyerID, sellerID, listingID, listingTitle, listingImage)
+	return s.repo.GetOrCreateThread(ctx, buyerID, sellerID, listingID, listing.Title, listing.ImageKey)
 }
 
 func (s *Service) ListThreads(
@@ -168,6 +180,9 @@ func (s *Service) SendRichMessage(
 	if utf8.RuneCountInString(content) > maxContentRunes {
 		return store.ChatMessage{}, ErrContentTooLong
 	}
+	if err := checkRich(messageType, listingID, payload); err != nil {
+		return store.ChatMessage{}, err
+	}
 
 	msg := store.ChatMessage{
 		ThreadID:    threadID,
@@ -190,13 +205,29 @@ func (s *Service) SendRichMessage(
 	return saved, nil
 }
 
-// ListQuickReplies returns a seller's canned quick-reply templates. Falls back
-// to seeded defaults when the seller has configured none.
-func (s *Service) ListQuickReplies(ctx context.Context, sellerID string) ([]string, error) {
-	if sellerID == "" {
-		return nil, ErrEmptySender
+func checkRich(messageType int32, listingID, payload string) error {
+	switch messageType {
+	case messageText, messageQuickReply:
+	case messageListingCard:
+		if listingID == "" {
+			return ErrEmptyListing
+		}
+	default:
+		return ErrMessageType
 	}
-	return s.repo.ListQuickReplies(ctx, sellerID)
+	if payload != "" && (len(payload) > maxPayloadBytes || !json.Valid([]byte(payload))) {
+		return ErrPayload
+	}
+	return nil
+}
+
+func (s *Service) QuickReplies() []string {
+	return []string{
+		"Chào bạn, sản phẩm vẫn còn hàng nhé!",
+		"Bạn muốn xem thêm hình ảnh không ạ?",
+		"Shop hỗ trợ xem nhà/sản phẩm trực tiếp.",
+		"Bạn để lại số điện thoại, shop sẽ liên hệ ngay.",
+	}
 }
 
 func (s *Service) GetThread(ctx context.Context, threadID, userID string) (store.ChatThread, error) {

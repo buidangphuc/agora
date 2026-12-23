@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -39,6 +40,7 @@ import (
 	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	identityv1 "github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1"
+	listingv1 "github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1"
 )
 
 const healthWindow = healthx.DefaultInterval + 1*time.Second
@@ -114,14 +116,14 @@ func (o *ownerStub) set(listingID, sellerID string) {
 	o.owners[listingID] = sellerID
 }
 
-func (o *ownerStub) OwnerOf(_ context.Context, listingID string) (string, error) {
+func (o *ownerStub) ReadListing(_ context.Context, listingID string) (upstream.Listing, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	owner, ok := o.owners[listingID]
 	if !ok {
-		return "", upstream.ErrListingNotFound
+		return upstream.Listing{}, upstream.ErrListingNotFound
 	}
-	return owner, nil
+	return upstream.Listing{SellerID: owner}, nil
 }
 
 func migratedURL(t *testing.T) string {
@@ -136,8 +138,8 @@ func migratedURL(t *testing.T) string {
 func startWith(t *testing.T, s config.Settings, o app.Options) *running {
 	t.Helper()
 	owners := &ownerStub{owners: map[string]string{}}
-	if o.ListingOwner == nil {
-		o.ListingOwner = owners
+	if o.ListingReader == nil {
+		o.ListingReader = owners
 	}
 	r := launch(t, s, o)
 	r.owners = owners
@@ -487,6 +489,63 @@ func TestDomainOutageKeepsReadiness(t *testing.T) {
 	time.Sleep(healthWindow + time.Second)
 	if got := healthStatus(r, ""); got != grpc_health_v1.HealthCheckResponse_SERVING {
 		t.Fatalf("readiness = %v with the domain unreachable, want SERVING", got)
+	}
+}
+
+type listingServer struct {
+	listingv1.UnimplementedListingServiceServer
+	calls atomic.Int32
+}
+
+func (l *listingServer) GetListing(_ context.Context, req *listingv1.GetListingRequest) (*listingv1.GetListingResponse, error) {
+	l.calls.Add(1)
+	listing := &listingv1.Listing{Id: req.GetId(), SellerId: "seller-1", Title: "Máy ảnh phim"}
+	if req.GetId() == "with-images" {
+		listing.ImageKeys = []string{"listings/first.png", "listings/second.png"}
+	}
+	return &listingv1.GetListingResponse{Listing: listing}, nil
+}
+
+func TestNewThreadStoresTheListingTitleAndFirstImage(t *testing.T) {
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listings := &listingServer{}
+	srv := grpc.NewServer()
+	listingv1.RegisterListingServiceServer(srv, listings)
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(srv.Stop)
+
+	s := chatSettings(testkit.FreePort(t), migratedURL(t))
+	s.Domain.Addr = lis.Addr().String()
+	r := launch(t, s, app.Options{NewPublisher: (&switchPublisher{}).factory()})
+	waitServing(t, r)
+	client := chatv1.NewChatServiceClient(r.conn)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	for listing, image := range map[string]string{"with-images": "listings/first.png", "without-images": ""} {
+		listings.calls.Store(0)
+		res, err := client.GetOrCreateThread(asUser(ctx, "buyer-1"), &chatv1.GetOrCreateThreadRequest{SellerId: "seller-1", ListingId: listing})
+		if err != nil {
+			t.Fatalf("%s: GetOrCreateThread: %v", listing, err)
+		}
+		if got := listings.calls.Load(); got != 1 {
+			t.Errorf("%s: GetListing calls = %d, want 1", listing, got)
+		}
+		if th := res.GetThread(); th.GetListingTitle() != "Máy ảnh phim" || th.GetListingImageUrl() != image {
+			t.Errorf("%s: thread shows %q with image %q, want the listing's title and %q", listing, th.GetListingTitle(), th.GetListingImageUrl(), image)
+		}
+	}
+	list, err := client.ListThreads(asUser(ctx, "seller-1"), &chatv1.ListThreadsRequest{})
+	if err != nil || len(list.GetThreads()) != 2 {
+		t.Fatalf("ListThreads = %v, %v", list, err)
+	}
+	for _, th := range list.GetThreads() {
+		if th.GetListingTitle() != "Máy ảnh phim" {
+			t.Errorf("stored title = %q", th.GetListingTitle())
+		}
 	}
 }
 

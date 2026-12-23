@@ -35,6 +35,10 @@ func (r *PostgresChatRepository) Erase(ctx context.Context, userID string) (int6
 			     ORDER BY m.created_at DESC, m.id DESC LIMIT 1) = $1`, userID, erasedMessageText); err != nil {
 			return fmt.Errorf("erase thread previews: %w", err)
 		}
+		if _, err := tx.Exec(ctx, `UPDATE chat_threads SET listing_title = '', listing_image_url = ''
+			WHERE seller_id = $1 AND (listing_title <> '' OR listing_image_url <> '')`, userID); err != nil {
+			return fmt.Errorf("erase thread listings: %w", err)
+		}
 		return nil
 	})
 	if err != nil {

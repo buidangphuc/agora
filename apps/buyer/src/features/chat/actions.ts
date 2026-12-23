@@ -103,7 +103,7 @@ export async function searchMessagesAction(query: string) {
   return await searchMessages(query);
 }
 
-/** Server Action: seller-configured quick-reply chips for a thread's seller. */
+/** Server Action: built-in quick-reply chips for a thread. */
 export async function listQuickRepliesAction(
   sellerId: string,
 ): Promise<string[]> {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -31,12 +32,22 @@ func (f *ChatForwarder) StreamChat(
 	req *connect.Request[chatv1.StreamChatRequest],
 	stream *connect.ServerStream[chatv1.StreamChatResponse],
 ) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	idle := f.edge.streamIdle
+	if idle <= 0 {
+		idle = defaultStreamIdle
+	}
 	up, err := f.aiChat.StreamChat(f.edge.outgoing(ctx, req.Header()), req.Msg)
 	if err != nil {
 		return f.streamErr(ctx, err)
 	}
 	for {
+		timer := time.AfterFunc(idle, cancel)
 		msg, err := up.Recv()
+		if !timer.Stop() {
+			return sanitized(connect.CodeDeadlineExceeded, msgUpstreamTimeout, errStreamIdle)
+		}
 		if errors.Is(err, io.EOF) {
 			return nil
 		}
@@ -151,7 +162,7 @@ func (f *ChatForwarder) MarkThreadRead(
 	return connect.NewResponse(out), nil
 }
 
-// ListQuickReplies returns a seller's canned reply templates (read).
+// ListQuickReplies returns the built-in quick replies, the same for every seller (read).
 func (f *ChatForwarder) ListQuickReplies(
 	ctx context.Context,
 	req *connect.Request[chatv1.ListQuickRepliesRequest],

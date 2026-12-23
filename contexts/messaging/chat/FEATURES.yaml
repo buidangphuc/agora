@@ -339,18 +339,17 @@ features:
     title: "Quick replies default to the caller and to seeded defaults"
     persona: buyer
     priority: P2
-    summary: Unit-verified scenario of change chat-go-sdk-v1.
     entry_route: /
-    services:
-    - chat
+    services: [chat]
     acceptance:
-    - "Quick replies default to the caller and to seeded defaults"
-    tags:
-    - chat
-    - go-sdk
-    - unit
+      - "When `ListQuickReplies` is called by a seller with an empty `seller_id`, by a buyer with another seller's id, and without a principal"
+      - "Then the first two return the same four built-in replies and the third returns `Unauthenticated`"
+    tags: [chat-thread-content]
     status: not-testable
-    notes: "VERIFIED BY `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListQuickReplies`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestChatHandler_ListQuickReplies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat-runtime.listing-card-and-quick-reply-messages-round-trip
     title: "Listing card and quick reply messages round-trip"
@@ -1448,4 +1447,99 @@ features:
     tests:
       unit:
         - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestGetOrCreateThreadAnonymousSkipsDomain"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-inbox-shows-product
+    title: "A new thread shows the product's title and picture"
+    persona: buyer
+    priority: P1
+    entry_route: /chat
+    services: [chat, listing, gateway, buyer, identity]
+    acceptance:
+      - "When a buyer opens a thread with a seller on a listing that has a title and a picture, then opens the inbox of the buyer app"
+      - "Then the inbox shows that title and that picture"
+    tags: [chat-thread-content]
+    status: automated
+    covered_by: "chat/chat_thread_listing.feature::A new thread shows the product's title and picture"
+    notes: "chat-thread-content: title and picture cross listing, chat, the gateway and the buyer app; each lower test fakes its neighbour. Written, not yet run against a stack."
+
+  - id: chat.ctc-title-and-first-image-stored
+    title: "The title and the first image key are stored"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat, listing]
+    acceptance:
+      - "When a thread is created on a listing with two images, and another on a listing without images"
+      - "Then both threads carry the title listing reported, the first carries the first image key, the second an empty one, and listing received one `GetListing` call per thread"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/app/run_test.go::TestNewThreadStoresTheListingTitleAndFirstImage"
+        - "contexts/messaging/chat/internal/upstream/domain_test.go::TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-erased-seller-product-cleared
+    title: "The product of an erased seller's threads is cleared"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a `UserErased` event is applied for a user who is the seller of two threads and the buyer of another, is applied again, and a buyer of the first two opens them again"
+      - "Then those two threads have an empty title and an empty image key and are otherwise unchanged, the thread where the user is the buyer and the threads of other sellers keep theirs, and the second delivery changes nothing"
+    tags: [chat-thread-content, user-erasure]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/store/erase_pg_test.go::TestEraseClearsTheListingOfTheSellersThreads"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-malformed-rich-message-refused
+    title: "A malformed rich message is refused"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a participant sends a message of type 99, a listing card without `listing_id`, a payload that is not JSON, or a JSON payload of 4097 bytes"
+      - "Then each call returns `InvalidArgument` and stores no message and no outbox row"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestSendMessageRefusesMalformedRichMessages"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-well-formed-rich-message-accepted
+    title: "A well-formed rich message is accepted"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a participant sends a listing card with `listing_id` and a JSON payload of 4096 bytes, a card or a quick reply without a payload, or a plain text"
+      - "Then each call stores one message and one outbox row"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestSendMessageRefusesMalformedRichMessages"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-stranger-learns-nothing
+    title: "A stranger is refused before the message is checked"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [chat]
+    acceptance:
+      - "When a user who is not in the thread sends the same well-formed and malformed messages"
+      - "Then every call returns `PermissionDenied`"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestSendMessageRefusesMalformedRichMessages"
     notes: "VERIFIED BY the tests above; no e2e scenario."

@@ -70,19 +70,34 @@ type serviceRow struct {
 	rpcServices []string
 }
 
-// cockpitRoster is the fixed set of rows the HUD renders, in display order. The
-// same 10 services as before; the rpc_service mappings mirror internal/upstream.
+// cockpitRoster is the fixed set of rows the HUD renders, in display order: every
+// RPC service the mux serves is in exactly one row, with the unit's name and port
+// from units.yaml.
 var cockpitRoster = []serviceRow{
 	{name: "gateway", port: 8080, rpcServices: nil}, // the edge itself: aggregate-derived (sum of upstreams)
 	{name: "listing", port: 50051, rpcServices: []string{"platform.listing.v1.ListingService"}},
 	{name: "search", port: 50052, rpcServices: []string{"platform.search.v1.SearchService"}},
-	{name: "identity", port: 50053, rpcServices: []string{"platform.identity.v1.AuthService", "platform.identity.v1.AddressService"}},
+	{name: "identity", port: 50053, rpcServices: []string{
+		"platform.identity.v1.AuthService", "platform.identity.v1.AddressService", "platform.identity.v1.SessionService",
+		"platform.identity.v1.AccountAdminService", "platform.identity.v1.PrivacyService",
+	}},
 	{name: "engagement", port: 50054, rpcServices: []string{"platform.engagement.v1.EngagementService"}},
 	{name: "order", port: 50055, rpcServices: []string{"platform.order.v1.CartService", "platform.order.v1.OrderService"}},
 	{name: "payment", port: 50056, rpcServices: []string{"platform.payment.v1.PaymentService"}},
 	{name: "chat", port: 50057, rpcServices: []string{"platform.chat.v1.ChatService"}},
 	{name: "notification", port: 50058, rpcServices: []string{"platform.notification.v1.NotificationService"}},
-	{name: "ai", port: 8000, rpcServices: []string{"platform.ai.v1.AIService"}},
+	{name: "ai", port: 8000, rpcServices: []string{"platform.ai.v1.AIService", "platform.recommendation.v1.RecommendationService"}},
+	{name: "promotion", port: 50061, rpcServices: []string{
+		"platform.promotion.v1.VoucherService", "platform.promotion.v1.FlashSaleService",
+		"platform.promotion.v1.SubscriptionService", "platform.promotion.v1.SponsoredService",
+	}},
+	{name: "referral", port: 50062, rpcServices: []string{"platform.referral.v1.ReferralService", "platform.sharing.v1.SharingService"}},
+	{name: "verification", port: 50064, rpcServices: []string{"platform.verification.v1.VerificationService"}},
+	{name: "analytics", port: 50059, rpcServices: []string{"platform.analytics.v1.AnalyticsQueryService"}},
+	{name: "audit", port: 50066, rpcServices: []string{"platform.audit.v1.AuditService"}},
+	{name: "eval", port: 50067, rpcServices: []string{
+		"platform.eval.v1.LabelingService", "platform.eval.v1.EvalAdminService", "platform.eval.v1.FeedbackService",
+	}},
 }
 
 // CockpitConfig carries the cockpit's fixed upstream endpoints. Each empty

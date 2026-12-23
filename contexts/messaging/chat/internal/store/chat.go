@@ -97,18 +97,6 @@ type ChatRepository interface {
 	GetThreadMessages(ctx context.Context, threadID string, offset, limit int) ([]ChatMessage, int64, error)
 	SearchMessages(ctx context.Context, userID, query string, offset, limit int) ([]ChatMessage, int64, error)
 	MarkThreadRead(ctx context.Context, threadID, userID string) error
-	ListQuickReplies(ctx context.Context, sellerID string) ([]string, error)
-}
-
-// defaultQuickReplies are the Vietnamese canned replies returned when a seller
-// has not configured any of their own — keeps the feature useful out of the box.
-func defaultQuickReplies() []string {
-	return []string{
-		"Chào bạn, sản phẩm vẫn còn hàng nhé!",
-		"Bạn muốn xem thêm hình ảnh không ạ?",
-		"Shop hỗ trợ xem nhà/sản phẩm trực tiếp.",
-		"Bạn để lại số điện thoại, shop sẽ liên hệ ngay.",
-	}
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────
@@ -319,30 +307,6 @@ func (r *PostgresChatRepository) SearchMessages(ctx context.Context, userID, que
 		messages = append(messages, m)
 	}
 	return messages, total, nil
-}
-
-// ListQuickReplies returns a seller's configured canned replies ordered by
-// sort_order. If the seller has configured none, seeded defaults are returned.
-func (r *PostgresChatRepository) ListQuickReplies(ctx context.Context, sellerID string) ([]string, error) {
-	const q = `SELECT body FROM quick_replies WHERE seller_id = $1 ORDER BY sort_order ASC, created_at ASC`
-	rows, err := r.pool.Query(ctx, q, sellerID)
-	if err != nil {
-		return nil, fmt.Errorf("query quick replies: %w", err)
-	}
-	defer rows.Close()
-
-	var replies []string
-	for rows.Next() {
-		var body string
-		if err := rows.Scan(&body); err != nil {
-			return nil, err
-		}
-		replies = append(replies, body)
-	}
-	if len(replies) == 0 {
-		return defaultQuickReplies(), nil
-	}
-	return replies, nil
 }
 
 func (r *PostgresChatRepository) MarkThreadRead(ctx context.Context, threadID, userID string) error {
