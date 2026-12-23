@@ -99,11 +99,8 @@ def concept(word: str) -> str:
 def concept_vector(name: str) -> tuple[float, ...]:
     """A deterministic pseudo-random DENSE direction in [-1, 1]^DIM for one concept.
 
-    Dense on purpose: a one-hot (hashed bag) vector is orthogonal to almost every other one, so
-    a k-NN index full of them is a plateau of equal scores and its HNSW graph cannot be
-    navigated (measured recall of a planted neighbour: ~30%, never above 70% even at k=50). Random
-    dense directions keep unrelated texts at cosine ~0 (+-0.05 in 384 dims) and equal concepts at
-    exactly the same vector, while giving the graph real gradients (recall ~100%).
+    Random dense directions keep unrelated texts at cosine ~0 (+-0.05 in 384 dims) and equal
+    concepts at exactly the same vector.
     """
     out: list[float] = []
     block = 0
