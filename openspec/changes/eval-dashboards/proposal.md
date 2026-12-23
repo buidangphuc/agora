@@ -57,9 +57,8 @@ upgrade, and panels for `StreamChat`.
 
 - Fresh stack: Grafana starts healthy with zero provisioning errors in its log; all six dashboards and both new
   datasource entries exist 30 s after `/api/health` answers 200.
-- Load time (non-gating): each dashboard's panel queries return in at most 3 s on a local eval_db with 100 000 label
-  rows and 30 days of history. The e2e step records the timing and reports it; it never fails the gate. Every Postgres
-  query has a time-range filter and uses the views only (gating, checker).
+- Every Postgres query has a time-range filter and uses the views only (gating, checker). 2026-12-23, owner decision: the
+  non-gating load-time line (3 s on 100 000 label rows) is dropped with task 2.7, the only step that measured it.
 - Gating, checked by `check_dashboards.py`: default time range 30 days (`now-30d`) for Postgres dashboards and 6 hours
   (`now-6h`) for the Prometheus dashboard; `refresh` is "1m" or slower (not "5s", "10s" or "30s").
 - Gating, checked by `check_dashboards.py` on `datasources.yml`: the `eval-db` entry has `jsonData.maxOpenConns` 5 and a

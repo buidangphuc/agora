@@ -19,4 +19,4 @@
 - [x] 2.4 Steps with `eval_db` absent and with an empty window (scenarios: "A missing eval_db affects only its panels", "Prometheus dashboards load without eval_db", "An empty window shows no data", "No guarded replies in the window", "An arm with 0 replies")
 - [x] 2.5 Steps for auth (scenarios: "An anonymous request is refused", "Sign-up is disabled", "An unauthenticated query is refused")
 - [x] 2.6 Browser smoke (red/threshold, highlight and legend rendering): over-budget p95, weight-0 row, breached latency, low-sample mark, shared arm colours, flag feature absent from the budget panel (scenarios: "Guard p95 over budget turns red", "A flag feature is not compared with the budget", "A labeller below threshold is highlighted", "A guardrail breach is visible next to a business gain", "A judge with too few traces is marked", "Arm colours are shared")
-- [ ] 2.7 Non-gating: record each dashboard's panel-query time on the 100 000-row fixture and print it; never fails the run (NFR load time 3 s, informational)
+- 2.7 dropped, 2026-12-23, owner decision: the non-gating print of each dashboard's panel-query time on the 100 000-row fixture.
