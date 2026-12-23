@@ -4,7 +4,7 @@ image:
 containerPort: 3000
 service:
   port: 3000
-healthPath: /
+healthPath: /robots.txt
 resources:
   requests:
     cpu: 100m

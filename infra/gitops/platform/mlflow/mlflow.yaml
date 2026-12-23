@@ -31,7 +31,7 @@ spec:
           args:
             - >-
               mlflow db upgrade "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-mlflow.marketplace.svc:5432/mlflow" &&
-              exec mlflow server --host 0.0.0.0 --port 5050
+              exec mlflow server --host 0.0.0.0 --port 5050 --workers 1
               --backend-store-uri "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres-mlflow.marketplace.svc:5432/mlflow"
               --artifacts-destination s3://mlflow-artifacts
               --serve-artifacts

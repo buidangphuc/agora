@@ -12,7 +12,6 @@ spec:
     repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
     targetRevision: main
     path: platform/finetune
-    kustomize: {}   # path holds a kustomization.yaml: images[].newTag carries the tag
   destination:
     server: https://kubernetes.default.svc
     namespace: marketplace
