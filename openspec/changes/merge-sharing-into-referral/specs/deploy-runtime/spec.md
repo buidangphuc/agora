@@ -154,6 +154,22 @@ In `docker-compose.services.yaml`, every `<svc>-migrate` service of a Go service
 - **THEN** it exits 0, and the command fails the test rather than skipping when the `docker` binary is absent
 - **VERIFIED BY**: `scripts/asdlc/tests/test_compose_deploy_go_sdk_v1.py` `test_compose_config_parses`
 
+### Requirement: Dead-letter topics are provisioned with explicit retention
+
+`platform-gitops/platform/infra/redpanda.yaml` SHALL create `analytics.events.dlq`, `listing.events.analytics.dlq`, `identity.events.dlq` and `identity.events.referral.dlq` in staging and prod with `retention.ms=604800000` (7 days), applied on create and by an alter so that an existing topic converges. The local compose `redpanda-init` creates the same four topics with the broker default retention; no retention is set locally because the local stack is disposable.
+
+#### Scenario: The dead-letter topics have a seven-day retention in staging and prod
+
+- **WHEN** `platform-gitops/platform/infra/redpanda.yaml` is read
+- **THEN** `analytics.events.dlq`, `listing.events.analytics.dlq`, `identity.events.dlq` and `identity.events.referral.dlq` are each created with `retention.ms=604800000` and altered to the same value
+- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`
+
+#### Scenario: A dead-letter topic without retention is rejected
+
+- **WHEN** every topic in the dead-letter loop of `platform-gitops/platform/infra/redpanda.yaml` is checked for a `retention.ms` setting
+- **THEN** the check fails naming any of the four topics that has none, and passes when all four carry `604800000`
+- **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`
+
 ## ADDED Requirements
 
 ### Requirement: team-referral migrates through a migrate up subcommand

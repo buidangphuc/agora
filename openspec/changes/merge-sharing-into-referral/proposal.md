@@ -13,6 +13,10 @@ belongs to the same context as `team-referral`, has the same caller, and both er
   `team-sharing-erasure` and the topic `identity.events.sharing.dlq` are gone.
 - The interceptor that hid the anonymous principal is gone. Access is unchanged; a log record of an anonymous call may
   now carry the fingerprint of the literal `anonymous`.
+- A share link call whose context is cancelled or expired now returns `Canceled` or `DeadlineExceeded`, logged at Info,
+  as every other call of `team-referral` does; it was `Internal` with an error record.
+- An applied `UserErased` is logged at Info with the user fingerprint, without the number of share links blanked.
+- The cluster creates `identity.events.referral.dlq` with the seven-day retention that the removed topic had.
 - The gateway reaches both services through `UPSTREAM_REFERRAL_ADDR`; `UPSTREAM_SHARING_ADDR` is removed.
 - `team-sharing` is deleted from compose, GitOps, the context map and the docs. ADR-0022 records the merge.
 
