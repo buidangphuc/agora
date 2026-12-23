@@ -136,12 +136,32 @@ func TestSweep_FailingDocumentsDoNotBlockTheOthers(t *testing.T) {
 		return n < poison
 	}}
 	store.writeErr["l0050"] = errors.New("status 400")
-	s, _ := sweeper(store, embed)
+	s, logs := sweeper(store, embed)
 	for range 3 {
 		sweep(t, s)
 	}
 	if want := len(store.docs) - poison - 1; len(store.written) != want {
 		t.Errorf("healed %d documents, want %d", len(store.written), want)
+	}
+	lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("log lines = %d, want one per sweep:\n%s", len(lines), logs)
+	}
+	named := 0
+	for _, line := range lines {
+		failed := !strings.Contains(line, "write_failed=0")
+		if got := strings.Contains(line, `last_write_error="status 400"`); got != failed {
+			t.Errorf("write failed = %v, reason logged = %v: %s", failed, got, line)
+		}
+		if failed {
+			named++
+		}
+	}
+	if named == 0 {
+		t.Errorf("no sweep met the refused write:\n%s", logs)
+	}
+	if strings.Contains(logs.String(), "secret") {
+		t.Errorf("listing text reached the logs:\n%s", logs)
 	}
 }
 

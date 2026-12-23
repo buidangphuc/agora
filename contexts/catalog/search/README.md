@@ -127,7 +127,8 @@ Handling (`internal/events/listing.go`):
 - Pending vectors: every `VECTOR_SWEEP_INTERVAL` the indexer embeds the pending live documents again (`internal/vectorsweep`):
   it writes only `embedding` and `vector_pending=false`, and only if the document has not changed since it was
   read (`_seq_no` / `_primary_term`), so an event or a delete always wins. After 5 failures in a row a sweep
-  stops, and the next one continues behind them.
+  stops, and the next one continues behind them. Each sweep that did something logs one line with counts; when
+  OpenSearch refused a write, `last_write_error` gives the reason (listing id and status).
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
   or a missing `occurred_at` is malformed.
