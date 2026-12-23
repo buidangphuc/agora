@@ -2,7 +2,8 @@
 # Run the asdlc-gates jobs locally, without act (mirrors .github/workflows/asdlc-gates.yml).
 #   ci_local.sh [--docker-tools] [job...]      jobs: specs features repo proto tests-asdlc tdd security go python web
 #   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another.
-#   UNITS="order search" names units instead, UNITS=all takes every one; --docker-tools also builds the web images.
+#   UNITS="order search" names units instead (map key, final id or shared id), UNITS=all takes every one;
+#   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web images.
 # Default: all jobs except mutation/security-review (CI-only, advisory/optional).
 # env: BASE (default main; PR base ref), ALLOW_DIRTY=1 (let the tdd job ignore uncommitted changes). --docker-tools runs gitleaks/trivy/semgrep via official images.
 set -uo pipefail
@@ -14,7 +15,7 @@ JOBS=()
 for a in "$@"; do
   case "$a" in
     --docker-tools) DOCKER_TOOLS=1 ;;
-    -h|--help) sed -n 2,7p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,8p "$0"; exit 0 ;;
     *) JOBS+=("$a") ;;
   esac
 done
@@ -94,6 +95,21 @@ job_security() {
   return $rc
 }
 
+UNITS_RUN=$(mktemp "${TMPDIR:-/tmp}/ci-units.XXXXXX")
+trap 'rm "$UNITS_RUN"' EXIT
+run_unit_job() { # run_unit_job name cmd : SKIP when the job tested no unit
+  local before
+  before=$(wc -l < "$UNITS_RUN")
+  run_job "$1" "$2"
+  if [ "${results[${#results[@]}-1]}" = PASS ] && [ "$(wc -l < "$UNITS_RUN")" -eq "$before" ]; then
+    results[${#results[@]}-1]="SKIP (no unit selected)"
+  fi
+}
+named_units() { [ "${UNITS:-changed}" != all ] && [ "${UNITS:-changed}" != changed ]; }
+wanted_paths() {
+  local wanted
+  for wanted in $UNITS; do $PY scripts/units.py --path "$wanted" || return 1; done
+}
 # units_of KIND... : `<final id> <path>` of the units to test, from the map
 units_of() {
   local k args=() id path wanted
@@ -101,19 +117,20 @@ units_of() {
   case "${UNITS:-changed}" in
     all) $PY scripts/units.py --list "${args[@]}" ;;
     changed) changed | sort -u | $PY scripts/units.py --affected "${args[@]}" ;;
-    *) for wanted in $UNITS; do $PY scripts/units.py --path "$wanted" >/dev/null || return 1; done
+    *) wanted=$(wanted_paths) || return 1
        $PY scripts/units.py --list "${args[@]}" | while read -r id path; do
-         case " $UNITS " in *" $id "*) echo "$id $path" ;; esac
+         if grep -qxF "$path" <<< "$wanted"; then echo "$id $path"; fi
        done ;;
   esac
 }
 shared_selected() { # shared_selected ID : a shared path of the map is named, changed, or UNITS=all
-  local path
+  local path wanted
   path=$($PY scripts/units.py --path "$1") || exit 1
   case "${UNITS:-changed}" in
     all) return 0 ;;
     changed) changed | grep "^$path/" >/dev/null ;;
-    *) case " $UNITS " in *" $1 "*) return 0 ;; *) return 1 ;; esac ;;
+    *) wanted=$(wanted_paths) || exit 1
+       grep -qxF "$path" <<< "$wanted" ;;
   esac
 }
 # check_unit FUNCTION ID PATH : a plain statement, so set -e stays active in the subshell; a failure sets UNIT_RC
@@ -121,6 +138,7 @@ UNIT_RC=0
 check_unit() {
   local rc
   echo "--- $2 ($3)"
+  echo "$3" >> "$UNITS_RUN"
   set +e
   ( set -e; "$1" "$2" "$3" )
   rc=$?
@@ -151,6 +169,9 @@ check_go() {
   unformatted=$(git ls-files -z '*.go' | xargs -0 gofmt -l)
   [ -z "$unformatted" ] || { echo "gofmt: $unformatted"; return 1; }
   go vet ./...
+  if [ -z "${OPENSEARCH_TEST_URL:-}" ] && git grep -q OPENSEARCH_TEST_URL -- '*_test.go'; then
+    echo "SKIP real OpenSearch tests of $1: OPENSEARCH_TEST_URL is not set"
+  fi
   go test -p 2 ./...
 }
 job_go() {
@@ -250,13 +271,20 @@ for j in "${JOBS[@]}"; do
       if [ "$DOCKER_TOOLS" -ne 1 ] && ! have gitleaks && ! have trivy; then
         job_security; skip security "gitleaks/trivy not installed; --docker-tools to use images"
       else run_job security job_security; fi ;;
-    go) run_job go job_go ;;
-    python) run_job python job_python ;;
-    web) run_job web job_web ;;
+    go) run_unit_job go job_go ;;
+    python) run_unit_job python job_python ;;
+    web) run_unit_job web job_web ;;
     mutation|security-review) skip "$j" "CI-only (advisory/optional)" ;;
     *) echo "unknown job: $j" >&2; record "$j" "FAIL (unknown)" ;;
   esac
 done
+
+if named_units; then
+  for wanted in $UNITS; do
+    path=$($PY scripts/units.py --path "$wanted") && grep -qxF "$path" "$UNITS_RUN" ||
+      record "$wanted" "FAIL (no selected job tests it)"
+  done
+fi
 
 echo; echo "---- summary (base=$BASE) ----"
 rc=0
