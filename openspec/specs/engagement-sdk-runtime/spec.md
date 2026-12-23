@@ -7,7 +7,7 @@ TBD - created by archiving change engagement-go-sdk-v1. Update Purpose after arc
 
 ### Requirement: The service follows the SDK layout and keeps no runtime fallback
 
-The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The Makefile SHALL include `../platform-core/make/go-service.mk` and lint with `../platform-core/packages/go-sdk/.golangci.yml`; `golangci-lint` SHALL be pinned as a `tool` in `go.mod`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
+The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=team-engagement` and lint with `platform-core/packages/go-sdk/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned as a `tool` in `go.mod`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
 
 #### Scenario: Engagement SDK: Module requires the tag and nothing else
 - **WHEN** `go.mod` is parsed and the directory tree is listed
@@ -30,8 +30,8 @@ The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go
 - **VERIFIED BY**: team-engagement `internal/docs` `TestNoRuntimeFallbacksDetectsViolation`
 
 #### Scenario: Engagement SDK: Makefile uses the shared files
-- **WHEN** the Makefile is read
-- **THEN** it includes `../platform-core/make/go-service.mk`, sets `LINT_CONFIG` to `../platform-core/packages/go-sdk/.golangci.yml`, and no `.golangci.yml` exists in the service
+- **WHEN** the files of `team-engagement` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: team-engagement `internal/docs` `TestMakefileUsesSharedFiles`
 
 ### Requirement: Migrations are applied by a subcommand and never at boot

@@ -481,15 +481,6 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 - **THEN** it returns `PermissionDenied`
 - **VERIFIED BY**: `TestRequireScopesAllowAnonymousDeniesMissingScope`
 
-### Requirement: The Go service template follows ADR-0016
-
-`platform-core/templates/_service-go` SHALL mirror `examples/hello`: the layout, `internal/app` wiring, a `Makefile` that includes `../platform-core/make/go-service.mk`, `.env.example`, and a README with the rename and `go get` steps. Its `go.mod` SHALL `require` the SDK at a tag, without a `replace` and without a `third_party` directory. It SHALL NOT contain its own interceptors, platform code, `.golangci.yml` or copy of `go-service.mk`.
-
-#### Scenario: A service scaffolded from the template builds without platform copies
-- **WHEN** the template is copied to a scratch dir, renamed, and its SDK `require` resolved to the current tag
-- **THEN** `go build ./...` and `go vet ./...` pass and no `internal/interceptor`, `internal/grpcserver` or `third_party` exists
-- **VERIFIED BY**: `platform-core/tools/template_smoke_test.sh`
-
 ### Requirement: Principal type gates
 
 `auth` SHALL export `TypeUser = "user"`, `TypeService = "service"`, `TypeAnonymous = "anonymous"`, `RequireService(ctx, scopes...) (Principal, error)` and `RequireUser(ctx) (Principal, error)`. A missing or anonymous principal SHALL yield Unauthenticated; a principal of the wrong type or missing a scope SHALL yield PermissionDenied.
@@ -895,49 +886,6 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 - **THEN** `errors.Is(err, ErrInvalidKey)` is true
 - **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/idempotency` `TestValidateReturnsErrInvalidKey`
 
-### Requirement: The SDK is a tagged Go module that services require
-
-The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK, its examples and the service template SHALL use it. A release SHALL be a git tag `platform-core/packages/go-sdk/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the release `v1.0.1` for this change. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
-
-#### Scenario: Module path and imports use the fetchable path
-- **WHEN** the SDK `go.mod` and every `.go` file under `platform-core/packages/go-sdk` are read
-- **THEN** the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestModulePathIsFetchable`
-
-#### Scenario: Changelog names the release
-- **WHEN** the first release heading of `CHANGELOG.md` and the version line of `README.md` are read
-- **THEN** both are `v1.0.1`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestReleaseVersionIsDocumented`
-
-#### Scenario: The service template requires a tag and does not vendor
-- **WHEN** `platform-core/templates/_service-go/go.mod` is read
-- **THEN** it has a `require` for the go-sdk module, does not contain a `replace` for it, and the template has no `third_party` directory
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateRequiresTagWithoutReplace`
-
-#### Scenario: Vendoring tooling is gone
-- **WHEN** the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up
-- **THEN** none exists and no workflow or `ci_local.sh` references them
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestVendoringToolingIsRemoved`
-
-### Requirement: Services share the make and lint files by reference
-
-`platform-core/make/go-service.mk` and `platform-core/packages/go-sdk/.golangci.yml` SHALL be the only copies of the shared make rules and lint configuration. A service SHALL reference them by relative path (`include ../platform-core/make/go-service.mk`; `golangci-lint run --config ../platform-core/packages/go-sdk/.golangci.yml`) and SHALL NOT hold copies. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
-
-#### Scenario: Shared lint file has no service-local block and one prefix
-- **WHEN** `.golangci.yml` is parsed
-- **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestSharedLintConfigIsServiceNeutral`
-
-#### Scenario: Service exclusions are path-scoped
-- **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
-- **THEN** each carries a `path` that starts with `team-`, and a rule without a `path` does not name a service
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestServiceExclusionsArePathScoped`
-
-#### Scenario: The template references the shared files
-- **WHEN** the template `Makefile` is read
-- **THEN** it includes `../platform-core/make/go-service.mk`, passes the shared lint config path, and the template directory has no `.golangci.yml` and no copy of `go-service.mk`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateReferencesSharedMakeAndLint`
-
 ### Requirement: The SDK has no dependency enable flags
 
 The SDK SHALL NOT read an environment variable that switches a dependency on or off. Postgres, Kafka, the outbox, feature flags and consumers SHALL be always on when a service uses their package: `config.Postgres.Validate()` SHALL reject an empty `DATABASE_URL`, `config.Kafka` SHALL require `KAFKA_BROKERS` when `Runtime.IsStrict()`, and no `config` group SHALL declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `FEATURE_FLAGS_ENABLED` or a consumer enable variable. `OTEL_ENABLED` SHALL remain, as the exporter switch, and `GRPC_REFLECTION_ENABLED` SHALL remain, as the debug switch of the gRPC reflection surface (off by default, refused when true while `Runtime.IsStrict()`); neither switches a dependency.
@@ -1277,15 +1225,6 @@ A panic in the function given to `lifecycle.Every` SHALL be recovered, logged at
 - **THEN** `Load` returns no error from `Runtime.Validate`
 - **VERIFIED BY**: `TestRuntimeAcceptsKnownEnvs`
 
-### Requirement: The service template leaves time for closers
-
-The Go service template SHALL pass `lifecycle.Options` a `ShutdownGrace` of the gRPC shutdown grace plus twice a `closeGrace` constant, and `CloseGrace: closeGrace`, so closers run after gRPC has drained.
-
-#### Scenario: Template shutdown budget exceeds the gRPC drain
-- **WHEN** the template's `internal/app/app.go` is read
-- **THEN** its `lifecycle.Options` sets `ShutdownGrace` to `s.ShutdownGrace + 2*closeGrace` and sets `CloseGrace`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateShutdownBudgetLeavesTimeForClosers`
-
 ### Requirement: Consumers outlast a broker outage
 
 `consume.Consumer` and `consume.BatchConsumer` SHALL retry an offset commit or a DLQ produce that fails with a transient broker error, with exponential backoff from `BaseBackoff` to `MaxBackoff`, until it succeeds or the run context ends. A transient broker error is a network error, a timeout, a retriable Kafka error, or a produce that ended on its delivery timeout, its retries or a full buffer. During the retry the handler SHALL NOT run again, no further record SHALL be polled and rebalances SHALL stay blocked. A commit that fails because the member lost its group generation SHALL be dropped, so the records are redelivered. A commit that fails because a topic does not exist SHALL be retried for 20 s and then be logged at ERROR and dropped, so the other topics of the consumer go on; a DLQ produce to a missing topic SHALL have no such limit. Each failed attempt SHALL be logged, at WARN up to the tenth and at ERROR after it. `Run` SHALL return only when the context ends, the client is closed, or a commit or DLQ produce fails with an error that is not transient. `Check(ctx) error` on both consumers SHALL return an error while such a write is failing, for 30 s after a fetch error other than a lost generation, and when no broker answers a ping, and SHALL return nil otherwise.
@@ -1339,3 +1278,51 @@ The Go service template SHALL pass `lifecycle.Options` a `ShutdownGrace` of the 
 - **WHEN** a commit fails 12 times with a transient broker error and then succeeds
 - **THEN** the first 10 failures are logged at WARN and the last 2 at ERROR
 - **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestLastingWriteFailureIsLoggedAtError`
+
+### Requirement: Services require the SDK at a git tag
+
+The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK and its examples SHALL use it. A release SHALL be a git tag `platform-core/packages/go-sdk/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the same latest release. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
+
+#### Scenario: Module path and imports use the fetchable path
+- **WHEN** the SDK `go.mod` and every `.go` file under `platform-core/packages/go-sdk` are read
+- **THEN** the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestModulePathIsFetchable`
+
+#### Scenario: Changelog names the release
+- **WHEN** the first release heading of `CHANGELOG.md` and the version line of `README.md` are read
+- **THEN** both name the latest release
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestReleaseVersionIsDocumented`
+
+#### Scenario: Vendoring tooling is gone
+- **WHEN** the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up
+- **THEN** none exists and no workflow or `ci_local.sh` references them, otherwise the test fails
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestVendoringToolingIsRemoved`
+
+### Requirement: The make rules and the lint configuration have one copy
+
+The root `Makefile` and `platform-core/packages/go-sdk/.golangci.yml` SHALL be the only copies of the make rules and the lint configuration of the Go units. A target that works on one unit SHALL take it as `UNIT=<directory>` and SHALL fail when `UNIT` is missing or is not a Go module. A Go unit SHALL NOT hold a `Makefile`, a `go-service.mk` or a `.golangci.yml`. The root `Makefile` SHALL also hold the gate of the proto contract and of the provisioned dashboards. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
+
+#### Scenario: Shared lint file has no service-local block and one prefix
+- **WHEN** `.golangci.yml` is parsed
+- **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestSharedLintConfigIsServiceNeutral`
+
+#### Scenario: Service exclusions are path-scoped
+- **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
+- **THEN** each carries a `path` that starts with `team-`, and a rule without a `path` does not name a service
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestServiceExclusionsArePathScoped`
+
+#### Scenario: A unit target without a Go unit is refused
+- **WHEN** a unit target such as `check` runs without `UNIT`, and then with `UNIT=no-such-unit`
+- **THEN** each run exits non-zero, the first names `UNIT=` and the second names the unknown directory
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_a_unit_target_refuses_a_missing_or_unknown_unit`
+
+#### Scenario: Every Go unit has the full gate and no build file of its own
+- **WHEN** `make -n check UNIT=<unit>` runs for every tracked `team-*/go.mod`, and the files of these units are listed
+- **THEN** each plan has vet, lint with the shared configuration, race tests with Docker required and the environment example check, and no unit holds a `Makefile`, `make/`, `go-service.mk` or `.golangci.yml`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_every_go_unit_runs_the_full_gate_from_the_root`, `test_no_go_unit_holds_its_own_make_or_lint_file`
+
+#### Scenario: The contract gate runs from the root
+- **WHEN** `make -n contract-check` runs at the repository root
+- **THEN** the plan has `buf lint`, `buf breaking` and the dashboard checker
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_the_contract_gate_lints_compares_and_checks_dashboards`

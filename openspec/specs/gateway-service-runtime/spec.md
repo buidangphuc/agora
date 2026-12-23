@@ -7,7 +7,7 @@ TBD - created by archiving change gateway-go-sdk-v1. Update Purpose after archiv
 
 ### Requirement: team-gateway builds on a tagged go-sdk release with the ADR-0016 layout
 
-team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` copy, and SHALL pin golangci-lint as a `tool` directive. `cmd/gateway/main.go` SHALL only load `internal/config` settings and call `internal/app.Run(ctx, settings)`. The Makefile SHALL include `../platform-core/make/go-service.mk` and the SDK `.golangci.yml`. The binary SHALL NOT import a test fake, a no-op publisher or an in-memory stand-in for a dependency. The image SHALL build from `cmd/gateway` without a `third_party` directory.
+team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` copy, and SHALL pin golangci-lint as a `tool` directive. `cmd/gateway/main.go` SHALL only load `internal/config` settings and call `internal/app.Run(ctx, settings)`. The root `Makefile` SHALL run its gate with `UNIT=team-gateway` and lint with `platform-core/packages/go-sdk/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The binary SHALL NOT import a test fake, a no-op publisher or an in-memory stand-in for a dependency. The image SHALL build from `cmd/gateway` without a `third_party` directory.
 
 #### Scenario: go.mod uses the tag without replace
 - **WHEN** `go.mod` is parsed
@@ -20,8 +20,8 @@ team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/
 - **VERIFIED BY**: team-gateway `internal/app` `TestRuntimeDoesNotImportFakes`
 
 #### Scenario: The Makefile uses the shared targets
-- **WHEN** `make help` is run in `team-gateway`
-- **THEN** the output lists `check`, `lint`, `test`, `check-env` and `docker` from `go-service.mk`
+- **WHEN** the files of `team-gateway` are listed and `make help` is run at the repository root
+- **THEN** `team-gateway` has no `Makefile`, `make/` or `.golangci.yml`, and the output lists `check`, `lint`, `test`, `check-env` and `docker`
 - **VERIFIED BY**: team-gateway `internal/app` `TestMakefileIncludesSharedTargets`
 
 ### Requirement: Settings take the SDK listener keys and keep the edge keys
