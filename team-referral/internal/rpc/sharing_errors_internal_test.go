@@ -3,6 +3,7 @@ package rpc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 
@@ -27,6 +28,20 @@ func TestSharingErrorHidesInternalCause(t *testing.T) {
 	st, _ := status.FromError(err)
 	if st.Code() != codes.Internal || st.Message() != "internal error" {
 		t.Fatalf("got %v %q", st.Code(), st.Message())
+	}
+}
+
+func TestSharingErrorKeepsCancellationAndDeadline(t *testing.T) {
+	cases := map[error]codes.Code{
+		context.Canceled:         codes.Canceled,
+		context.DeadlineExceeded: codes.DeadlineExceeded,
+	}
+	for in, want := range cases {
+		err := newErrorTableHandler(t).fail(context.Background(), fmt.Errorf("query 10.0.0.5: %w", in))
+		st, _ := status.FromError(err)
+		if st.Code() != want || st.Message() != in.Error() {
+			t.Errorf("%v: got %v %q", in, st.Code(), st.Message())
+		}
 	}
 }
 

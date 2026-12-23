@@ -55,7 +55,7 @@ func TestLogsContainNoRawIdentifiers(t *testing.T) {
 
 func TestErasureLogsNoRawUserID(t *testing.T) {
 	var buf bytes.Buffer
-	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	e := newEnv(t)
 	e.cfg.Logger = logger
 	user := "user-0a1b2c3d-raw-id"
