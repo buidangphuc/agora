@@ -6,6 +6,7 @@ import {
   type ChatThread,
   MessageType,
 } from "@fe-platform/contract/platform/chat/v1/chat_pb";
+import { getImageUrl } from "../media.js";
 import { makeClients } from "./client.js";
 import { getToken } from "./session.js";
 
@@ -62,7 +63,7 @@ function mapThread(t: ChatThread): ViewChatThread {
     sellerId: t.sellerId,
     listingId: t.listingId,
     listingTitle: t.listingTitle,
-    listingImageUrl: t.listingImageUrl,
+    listingImageUrl: getImageUrl(t.listingImageUrl),
     lastMessageText: t.lastMessageText,
     lastMessageAt,
     unreadCountBuyer: t.unreadCountBuyer,
@@ -159,7 +160,7 @@ export async function markThreadRead(threadId: string): Promise<void> {
   }
 }
 
-/** Seller-configured quick-reply chips shown to buyers in a thread. */
+/** Built-in quick-reply chips shown to buyers in a thread. */
 export async function listQuickReplies(sellerId: string): Promise<string[]> {
   try {
     const res = await gateway().chat.listQuickReplies({ sellerId });

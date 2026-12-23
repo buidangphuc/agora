@@ -1,11 +1,33 @@
 "use client";
 
 import NextLink from "next/link";
-import type { FormEvent, RefObject } from "react";
+import type { FormEvent, ReactNode, RefObject } from "react";
 
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
+import { Image } from "@fe-platform/ui/adapters/Image";
 import { Link } from "@fe-platform/ui/adapters/Link";
 import { isListingCardMessage } from "./domain/messages";
+
+function ThreadPicture({
+  thread,
+  children,
+}: {
+  thread: ViewChatThread;
+  children: ReactNode;
+}) {
+  if (!thread.listingImageUrl) return children;
+  return (
+    <div className="w-10 shrink-0">
+      <Image
+        src={thread.listingImageUrl}
+        alt={thread.listingTitle}
+        aspect="square"
+        radius="lg"
+        fallback={children}
+      />
+    </div>
+  );
+}
 
 export function ChatView({
   threads,
@@ -154,9 +176,11 @@ export function ChatView({
                   }`}
                 >
                   <div className="relative">
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-600/20 to-primary-100 text-sm font-bold text-action-primary shadow-2xs">
-                      {isBuyer ? "🏪" : "👤"}
-                    </div>
+                    <ThreadPicture thread={t}>
+                      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-600/20 to-primary-100 text-sm font-bold text-action-primary shadow-2xs">
+                        {isBuyer ? "🏪" : "👤"}
+                      </div>
+                    </ThreadPicture>
                     <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-white" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -211,9 +235,11 @@ export function ChatView({
                   ←
                 </button>
                 <div className="relative">
-                  <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-primary-600/10 to-primary-50 text-base font-bold text-action-primary shadow-2xs">
-                    {activeThread.buyerId === currentUserId ? "🏪" : "👤"}
-                  </div>
+                  <ThreadPicture thread={activeThread}>
+                    <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-primary-600/10 to-primary-50 text-base font-bold text-action-primary shadow-2xs">
+                      {activeThread.buyerId === currentUserId ? "🏪" : "👤"}
+                    </div>
+                  </ThreadPicture>
                   <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-white" />
                 </div>
                 <div>
@@ -305,11 +331,6 @@ export function ChatView({
                             {m.content ||
                               `Sản phẩm #${m.listingId.slice(0, 8)}`}
                           </p>
-                          {m.payload && (
-                            <p className="mt-0.5 text-xs text-text-secondary">
-                              {m.payload}
-                            </p>
-                          )}
                           <span className="mt-1.5 inline-block text-xs font-semibold text-action-primary">
                             Xem chi tiết →
                           </span>
@@ -364,7 +385,7 @@ export function ChatView({
               </div>
             )}
 
-            {/* 💬 Buyer quick-reply chips (seller-configured, chat) */}
+            {/* 💬 Buyer quick-reply chips (built in, from chat) */}
             {!isSeller && quickReplies.length > 0 && (
               <div className="px-4 py-2 bg-surface-page border-t border-border-subtle flex items-center gap-2 overflow-x-auto text-xs [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 <span className="shrink-0 font-bold text-text-secondary">
