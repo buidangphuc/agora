@@ -6970,7 +6970,7 @@ features:
     - contracts
     acceptance:
     - "When every exclusion rule of `.golangci.yml` that names a service is read"
-    - "Then each carries a `path` that starts with `team-`, and a rule without a `path` does not name a service"
+    - "Then each carries a `path` that starts with `contexts/` or `edge/`, and a rule without a `path` does not name a service"
     tags:
     - go-sdk
     - unit
@@ -13504,7 +13504,7 @@ features:
     entry_route: /
     services: [contracts]
     acceptance:
-      - "When `make -n check UNIT=<unit>` runs for every tracked `team-*/go.mod`, and the files of these units are listed"
+      - "When `make -n check UNIT=<unit>` runs for every Go unit of `units.yaml`, and the files of these units are listed"
       - "Then each plan has vet, lint with the shared configuration, race tests with Docker required and the environment example check, and no unit holds a build file"
     tags: [go-sdk, unit]
     status: not-testable

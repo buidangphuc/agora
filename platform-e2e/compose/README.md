@@ -119,7 +119,7 @@ document with N concepts scores about 1/sqrt(N), and the service default 0.6 is 
 
 ## Environment per test group
 
-Each row lists what a group needs on top of the base stack (infra plus the team-* services, the buyer
+Each row lists what a group needs on top of the base stack (infra plus the services, the buyer
 app on :3000 and the seller/admin apps on :3001/:3002) with `standing.yaml`. `DC` is the stack's compose wrapper
 (`docker compose -p <project> -f docker-compose.yaml -f platform-e2e/compose/standing.yaml`, run from the workspace root);
 `EXTRA` is the group's overlay list, given to every `DC` call and exported as part of `DC_WRAPPER`

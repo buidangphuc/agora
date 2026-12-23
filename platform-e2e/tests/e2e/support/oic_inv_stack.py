@@ -1,7 +1,7 @@
 """Stack access for port-order-inventory-correctness (area oic-inv).
 
 Container and image names come from the environment with the local compose defaults
-(project `agora`: containers `agora-team-<svc>-svc` or `agora-<unit>-1`, images `agora-team-<svc>:local` or `agora-<unit>:local`):
+(project `agora`: containers `agora-<unit>-1`, images `agora-<unit>:local`):
 
     OIC_INV_<SVC>_CONTAINER / OIC_INV_<SVC>_IMAGE   e.g. OIC_INV_LISTING_CONTAINER
     OIC_INV_POSTGRES_CONTAINER                      default agora-postgres-1
@@ -34,7 +34,7 @@ def _key(service: str) -> str:
 
 def container_name(service: str) -> str:
     """Compose container of `listing` etc. (default `agora-listing-1`)."""
-    return os.getenv(f"OIC_INV_{_key(service)}_CONTAINER", f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1")
+    return os.getenv(f"OIC_INV_{_key(service)}_CONTAINER", f"agora-{service}-1")
 
 
 def image_name(service: str) -> str:

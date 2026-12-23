@@ -395,7 +395,7 @@ def _wait_ready(w: s.OicWorld, timeout_s: float = 90.0) -> None:
 
 def _container(env: str, service: str) -> str:
     key = service.upper().replace("-", "_")
-    default = f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1"
+    default = f"agora-{service}-1"
     return os.getenv(env) or os.getenv(f"PLP_{key}_CONTAINER") or default
 
 

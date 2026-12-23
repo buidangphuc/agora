@@ -1753,7 +1753,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When the `team-*` directories with a `go.mod` are compared with `services/`"
+      - "When the Go units of `units.yaml` are compared with `services/`"
       - "Then each one has a file and is served by the ApplicationSet, except analytics (raw manifests) and eval (not in the cluster)"
     tags: [ops, unit]
     status: not-testable

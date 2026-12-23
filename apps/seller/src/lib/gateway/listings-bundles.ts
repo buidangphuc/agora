@@ -10,7 +10,7 @@ import { gateway, publicGateway } from "./listings-shared.js";
 
 // ── Listing bundles ─────────────────────────────────────────────────────────
 // A bundle groups several of a seller's listings for one bundle price.
-// team-listing owns validation/pricing; this module forwards + maps.
+// listing owns validation/pricing; this module forwards + maps.
 
 export async function createBundle(
   title: string,

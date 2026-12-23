@@ -1,7 +1,7 @@
 """Stack access for port-payment-ledger-integrity (area plp-pay).
 
 Container and image names come from the environment with the local compose defaults
-(project `agora`: containers `agora-team-<svc>-svc` or `agora-<unit>-1`, images `agora-team-<svc>:local` or `agora-<unit>:local`):
+(project `agora`: containers `agora-<unit>-1`, images `agora-<unit>:local`):
 
     PLP_<SVC>_CONTAINER / PLP_<SVC>_IMAGE   e.g. PLP_PAYMENT_CONTAINER
     PLP_POSTGRES_CONTAINER                  default agora-postgres-1
@@ -42,7 +42,7 @@ def _key(service: str) -> str:
 
 def container_name(service: str) -> str:
     """Compose container of `payment` etc. (default `agora-payment-1`)."""
-    return os.getenv(f"PLP_{_key(service)}_CONTAINER", f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1")
+    return os.getenv(f"PLP_{_key(service)}_CONTAINER", f"agora-{service}-1")
 
 
 def image_name(service: str) -> str:

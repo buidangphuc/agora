@@ -4786,10 +4786,10 @@ features:
       - "Given the seeded admin for the campaign admin checks"
       - "And a seller with a published listing for the campaign admin checks"
       - "And an admin create with a valid payload succeeds on another listing"
-      - "And team-listing is stopped for the campaign admin checks"
+      - "And listing is stopped for the campaign admin checks"
       - "When the admin creates a campaign on the listing and the time is measured"
       - "Then the call is refused with \"unavailable\" and reason \"LISTING_UNAVAILABLE\" within 2.5 seconds"
-      - "And once team-listing is back no campaign exists for the listing"
+      - "And once listing is back no campaign exists for the listing"
     tags: [promotion, admin, destructive]
     status: not-testable
     tests:

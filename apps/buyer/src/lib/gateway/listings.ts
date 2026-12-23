@@ -150,7 +150,7 @@ export async function getStorefront(
 
 // ── Listing bundles ─────────────────────────────────────────────────────────
 // A bundle groups several of a seller's listings for one bundle price.
-// team-listing owns validation/pricing; this module forwards + maps.
+// listing owns validation/pricing; this module forwards + maps.
 
 export async function listBundlesBySeller(
   sellerId: string,

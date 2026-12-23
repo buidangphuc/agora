@@ -303,7 +303,7 @@ func TestCreateCampaignListingUnavailable(t *testing.T) {
 	failures := map[string]error{
 		"plain error":       errors.New("dial tcp: refused"),
 		"deadline exceeded": status.Error(codes.DeadlineExceeded, "slow"),
-		"unavailable":       status.Error(codes.Unavailable, "team-listing down"),
+		"unavailable":       status.Error(codes.Unavailable, "listing down"),
 		"internal":          status.Error(codes.Internal, "boom"),
 	}
 	for _, path := range []string{"admin", "seller"} {
@@ -569,7 +569,7 @@ func TestCreateCampaignIdempotencyLookupPrecedesListingLookup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.listings.err = errors.New("team-listing down")
+	e.listings.err = errors.New("listing down")
 	replay, err := e.svc.CreateCampaign(t.Context(), adminParams())
 	if err != nil {
 		t.Fatalf("replay while listing is down: %v, want the stored campaign", err)

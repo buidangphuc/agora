@@ -308,7 +308,7 @@ func TestUpdateCampaignAuditBeforeWriteFailsClosed(t *testing.T) {
 
 func TestUpdateCampaignListingDown(t *testing.T) {
 	failures := map[string]error{
-		"unavailable": status.Error(codes.Unavailable, "team-listing down"),
+		"unavailable": status.Error(codes.Unavailable, "listing down"),
 		"timeout":     context.DeadlineExceeded,
 		"internal":    status.Error(codes.Internal, "boom"),
 	}

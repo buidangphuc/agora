@@ -128,7 +128,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 - **VERIFIED BY**: `promotion` `internal/rpc` `TestUpdateCampaignNotFound`
 
 #### Scenario: Update with listing service down
-- **WHEN** team-listing is stopped and an admin updates a scheduled campaign
+- **WHEN** listing is stopped and an admin updates a scheduled campaign
 - **THEN** the call returns UNAVAILABLE with ErrorInfo domain `promotion.platform` and reason `LISTING_UNAVAILABLE`, and the stored values are unchanged
 - **VERIFIED BY**: `promotion` `internal/flashsale` `TestUpdateCampaignListingDown`
 
@@ -172,7 +172,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 - **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing` is refused"
 
 #### Scenario: Listing service down
-- **WHEN** team-listing is stopped and an admin creates a campaign
+- **WHEN** listing is stopped and an admin creates a campaign
 - **THEN** the call returns UNAVAILABLE with ErrorInfo reason `LISTING_UNAVAILABLE` within 2.5 s and ListCampaigns shows no new campaign
 - **VERIFIED BY**: platform-e2e `features/promo/promotion_admin_campaigns.feature` "Listing outage blocks campaign creation"
 
