@@ -63,14 +63,14 @@ Behaviour of `SearchListings`:
 - Optional reranker (`ENABLE_RERANKER=true`): reorders the top 20 fused candidates through
   modelserve `/rerank`; on error the fused order is kept.
 - Semantic floor: a k-NN candidate is kept only if its cosine similarity is >= `HYBRID_SEMANTIC_MIN_SCORE`
-  (OpenSearch reports `(1 + cosine) / 2` for `cosinesimil` on Lucene; the engine converts). k-NN has no
+  (OpenSearch reports `(1 + cosine) / 2` for `cosinesimil`; the engine converts). k-NN has no
   natural cutoff, so without it a nonexistent term still returns its k nearest listings. The default 0.65
   is calibrated for `bge-small-en-v1.5` with `scripts/semantic_floor_probe.py`: related query/title pairs
   scored 0.697-0.892, unrelated pairs 0.363-0.666 with p90 0.600. The gap is narrow, so re-run the probe
   against real queries before trusting it in production (openspec semantic-floor-calibration). No lexical match and no semantic candidate above the floor
   returns zero hits, total 0.
 - Filters constrain every leg: the structured filters (status, `in_stock`, category, seller, price,
-  `tag.*`, `sku.*`) go into the k-NN query's own `filter` (Lucene engine, efficient filtering), so the k
+  `tag.*`, `sku.*`) go into the k-NN query's own `filter` (faiss engine, efficient filtering), so the k
   neighbours are found among matching listings rather than post-filtered.
 - Facets (`categories`, `sellers`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
   over the fused candidate set when it differs from the lexical set, via `FacetsForIDs`; the hybrid
@@ -145,7 +145,10 @@ Handling (`internal/events/listing.go`):
 
 - OpenSearch index `listings` (`OPENSEARCH_INDEX`), owned by this service and rebuildable by
   replaying the topic. `EnsureIndex` creates it at startup in both binaries; the mapping
-  (including the 384-dimension `knn_vector`, lucene HNSW, cosine) is in `internal/index/mapping.go`.
+  (including the 384-dimension `knn_vector`, faiss, cosine) is in `internal/index/mapping.go`.
+  The index sets `knn.advanced.approximate_threshold` to -1, so OpenSearch compares every vector and builds no HNSW
+  graph: the graph missed the nearest listing and SEMANTIC mode then answered nothing. The cost grows with the number of
+  listings (about 12 ms at 90,000). An index created before this setting keeps its engine until it is rebuilt.
 - Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
   `created_at`; index on `(user_id, created_at DESC)`), from `internal/store/migrations/0001_init.{up,down}.sql`.
 - Migrations are not applied by the service. In root compose, the `search-migrate`

@@ -5,12 +5,12 @@ Black-box. Observed surfaces: the versioned GTM container file, HTTP responses o
 CSP violation events, DOM, network requests, /api/track beacon bodies).
 
 Stack knobs (none are read from implementation code):
-  E2E_GA4_USER_ID_HMAC_KEY  the HMAC key the frontend under test runs with (reference HMAC and
-                            "no key" scenarios); unset = the frontend has no key
+  E2E_GA4_USER_ID_HMAC_KEY  the HMAC key the frontend under test runs with (reference HMAC);
+                            `agora_env.py e2e --with-overlays` generates it
   E2E_APP_ENV               the NEXT_PUBLIC_APP_ENV the frontend was built with (staging|production)
   FRONTEND_CONTAINER        container whose log is scanned (default agora-buyer-1)
   GTM_CONTAINER_PATH        override of apps/buyer/analytics/gtm-container.json
-Scenarios whose deployment precondition is not met are skipped with the reason, never green.
+A scenario whose deployment precondition is not met fails with the reason.
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ import re
 from pathlib import Path
 
 import httpx
-import pytest
 from pytest_bdd import given, then, when
 
 from src.constants import timeouts
@@ -66,17 +65,10 @@ def _x(world: World) -> dict:
     return world.state.extra
 
 
-def _key() -> str | None:
-    return os.getenv("E2E_GA4_USER_ID_HMAC_KEY") or None
-
-
 def _require_key() -> str:
-    key = _key()
-    if not key:
-        pytest.skip(
-            "needs E2E_GA4_USER_ID_HMAC_KEY (frontend must run with the same GA4_USER_ID_HMAC_KEY)"
-        )
-    return key  # type: ignore[return-value]
+    key = os.getenv("E2E_GA4_USER_ID_HMAC_KEY", "")
+    assert key, "needs e2e/compose/ga4-user-id.override.yaml (run with --with-overlays)"
+    return key
 
 
 def _sub(token: str) -> str:

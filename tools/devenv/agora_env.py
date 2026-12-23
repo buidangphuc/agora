@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 import argparse
+import contextlib
 import fnmatch
 import json
 import os
 import re
+import secrets
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import tarfile
@@ -29,6 +33,9 @@ OVERLAYS = ["standing.yaml"]
 PREVIEW_OVERLAYS = ["preview.yaml"]
 OVERLAY_SUFFIX = ".override.yaml"
 PROFILE_MARKS = {"needs_langfuse": ("langfuse", ["langfuse-web", "langfuse-worker"])}
+NEXT_DEV_MARK = "needs_next_dev"
+NEXT_DEV_WAIT = 180
+GA4_USER_ID_KEY = "E2E_GA4_USER_ID_HMAC_KEY"
 NO_TESTS = 5
 BASE_REF = "origin/main"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
@@ -783,9 +790,9 @@ def cmd_e2e(a):
     sys.exit(e2e_with_overlays(st, wt, args) if a.with_overlays else run_pytest(st, wt, args))
 
 
-def run_pytest(st, wt, args, quiet=False):
+def run_pytest(st, wt, args, quiet=False, extra=None):
     py = e2e_python(wt)
-    env = {**os.environ, **e2e_exports(st)}
+    env = {**os.environ, **e2e_exports(st), **(extra or {})}
     e2e = wt / unit_map(wt).path("e2e")
     out_to = subprocess.DEVNULL if quiet else None
     return subprocess.run([str(py), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], cwd=e2e, env=env, stdout=out_to).returncode
@@ -835,10 +842,37 @@ def recreate(st, services):
     wait_http(f"http://localhost:{st.get('ports', {}).get('8080', 8080)}/healthz")
 
 
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@contextlib.contextmanager
+def next_dev(st, wt):
+    app = unit_map(wt).path("buyer")
+    gen_stubs(wt, app)
+    url, gateway = f"http://localhost:{free_port()}", f"http://localhost:{st.get('ports', {}).get('8080', 8080)}"
+    env = {**os.environ, "GATEWAY_URL": gateway, "NEXT_PUBLIC_GATEWAY_URL": gateway}
+    log = state_dir(st["env"]) / "next-dev.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("w") as f:
+        server = subprocess.Popen(["npm", "run", "dev", "--", "-p", url.rsplit(":", 1)[1]], cwd=wt / app, env=env, stdout=f, stderr=f, start_new_session=True)
+    try:
+        if not wait_http(f"{url}/dev/ui", NEXT_DEV_WAIT):
+            sys.exit(f"agora-env: next dev did not answer on {url}/dev/ui, see {log}")
+        yield url
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(server.pid, signal.SIGTERM)
+        server.wait(timeout=30)
+
+
 def e2e_with_overlays(st, wt, args):
+    os.environ[GA4_USER_ID_KEY] = os.environ.get(GA4_USER_ID_KEY) or secrets.token_hex(32)
     paths, expr = split_marker(args)
     files = overlay_marks(st["src"])
-    codes = [run_pytest(st, wt, [*paths, "-m", both(expr, f"not ({' or '.join(files)})")])]
+    codes = [run_pytest(st, wt, [*paths, "-m", both(expr, f"not ({' or '.join([*files, NEXT_DEV_MARK])})")])]
     selects = lambda mark: run_pytest(st, wt, [*paths, "--collect-only", "-m", both(expr, mark)], quiet=True) != NO_TESTS
     before = running_services(st)
     for mark, (profile, services) in PROFILE_MARKS.items():
@@ -846,6 +880,9 @@ def e2e_with_overlays(st, wt, args):
             compose(st, "--profile", profile, "up", "-d", "--wait", *services)
     try:
         codes += run_overlay_stages(st, wt, paths, expr, {m: f for m, f in files.items() if selects(m)})
+        if selects(NEXT_DEV_MARK):
+            with next_dev(st, wt) as url:
+                codes.append(run_pytest(st, wt, [*paths, "-m", both(expr, NEXT_DEV_MARK)], extra={"BASE_URL": url}))
     finally:
         started = sorted(running_services(st) - before)
         if started:

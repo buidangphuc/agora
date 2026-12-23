@@ -12,6 +12,7 @@ from pytest_bdd import given, parsers, then, when
 
 from src.pages.grafana_page import GrafanaPage
 from tests.e2e.support import eval_dashboards_support as ed
+from tests.e2e.support.srm_support import eventually
 
 DEFAULT_PASSWORD_ENV = {"GRAFANA_EVAL_DB_PASSWORD": ""}
 
@@ -476,7 +477,11 @@ def _ui_panel(grafana_ui: GrafanaPage, fragment: str):
 @then(parsers.parse('the guard budget panel draws the series "{series}" in red'))
 def _budget_red(ctx: Ctx, grafana_ui: GrafanaPage, series: str):
     panel = _ui_panel(grafana_ui, "p95")
-    assert ed.is_red(grafana_ui.legend_color(panel, series))
+    eventually(
+        lambda: ed.is_red(grafana_ui.legend_color(panel, series)),
+        f"the series {series} in red after a dashboard refresh",
+        ed.DASHBOARD_REFRESH_S + 30.0,
+    )
 
 
 @then(

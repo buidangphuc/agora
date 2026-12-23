@@ -157,7 +157,8 @@ Deployed environments keep the code defaults. The other files in `compose/` serv
 or conflict with a standing value; `compose/README.md` lists them.
 
 Metrics and trace scenarios need the `observability` profile (`--profile observability`, or name the
-services: `up -d prometheus otel-collector`).
+services: `up -d prometheus otel-collector`) and `OTEL_ENABLED=true` in the shell that starts the stack: without it
+the gateway exports nothing.
 
 ## Build, test, lint
 

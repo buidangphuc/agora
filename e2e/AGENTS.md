@@ -55,7 +55,8 @@ Gherkin tags become pytest markers (register new ones in `pyproject.toml`).
   before steps — never seed heavy data inside `@smoke`.
 
 - `@overlay_<name>` needs `compose/<name>.override.yaml`; `agora_env.py e2e --with-overlays <env>` brings it up
-  (`compose/README.md`). `@needs_next_dev` and `@needs_git` name a mode the runner does not provide.
+  (`compose/README.md`). The same run starts the buyer app under `next dev` for
+  `@needs_next_dev`. `@needs_git` names a mode the runner does not provide.
 
 ## Validate before a PR
 
