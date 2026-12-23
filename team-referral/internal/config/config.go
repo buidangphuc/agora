@@ -25,6 +25,7 @@ type Referral struct {
 	OrderDLQTopic       string        `env:"REFERRAL_ORDER_DLQ_TOPIC" default:"referral.order.dlq"`
 	ErasureGroup        string        `env:"REFERRAL_ERASURE_CONSUMER_GROUP" default:"team-referral-erasure"`
 	ErasureDLQTopic     string        `env:"REFERRAL_ERASURE_DLQ_TOPIC" default:"identity.events.referral.dlq"`
+	LogKeyFPSecret      string        `env:"LOG_KEY_FP_SECRET"`
 }
 
 func (r Referral) Location() (*time.Location, error) {

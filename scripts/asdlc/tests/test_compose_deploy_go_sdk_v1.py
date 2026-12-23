@@ -29,7 +29,6 @@ DB_SERVICES = [
     "domain",
     "order",
     "identity",
-    "sharing",
     "referral",
 ]
 GO_BLOCKS = [f"team-{s}" for s in DB_SERVICES] + [
@@ -111,9 +110,9 @@ def test_migrate_services_run_service_image_environment_matches_service():
         assert mig_env["DATABASE_URL"] == svc_env["DATABASE_URL"], s
 
 
-def test_migrate_services_run_service_image_order_sharing_referral_named_examples():
+def test_migrate_services_run_service_image_order_referral_named_examples():
     services = _services()
-    for s in ("order", "sharing", "referral"):
+    for s in ("order", "referral"):
         mig = services[f"team-{s}-migrate"]
         assert mig["image"] == f"team-{s}:local"
         assert _command(mig) == ["migrate", "up"]

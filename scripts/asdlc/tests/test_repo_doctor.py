@@ -230,16 +230,16 @@ def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspa
 
 
 def test_declared_call_nobody_uses_is_reported(workspace):
-    edit_map(workspace, lambda m: m["units"]["team-sharing"].update(calls={"team-audit": ["UPSTREAM_AUDIT_ADDR"]}))
+    edit_map(workspace, lambda m: m["units"]["team-referral"].update(calls={"team-audit": ["UPSTREAM_AUDIT_ADDR"]}))
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
-    assert lines_with(run, "⚠️", "team-sharing", "team-audit", "UPSTREAM_AUDIT_ADDR")
+    assert lines_with(run, "⚠️", "team-referral", "team-audit", "UPSTREAM_AUDIT_ADDR")
 
 
 @pytest.mark.parametrize(
     "change",
     [
-        lambda m: m["units"]["team-sharing"].update(calls={"team-ghost": ["UPSTREAM_GHOST_ADDR"]}),
+        lambda m: m["units"]["team-referral"].update(calls={"team-ghost": ["UPSTREAM_GHOST_ADDR"]}),
         lambda m: m["inputs"].update({"team-ghost": ["package.json"]}),
         lambda m: m["inputs"]["go"].append("{team-ghost}/"),
     ],

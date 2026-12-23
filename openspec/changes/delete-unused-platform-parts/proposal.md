@@ -30,7 +30,7 @@ none
 - `analytics-service-runtime`, `frontend-cookie-secure`: no standalone or e2e compose file.
 - `audit-service-runtime`, `chat-service`, `domain-go-sdk`, `engagement-sdk-runtime`, `gateway-service-runtime`,
   `identity-service-runtime`, `notification-service-runtime`, `order-service-runtime`, `payment-service-runtime`,
-  `referral-service`, `search-service-runtime`, `sharing-service`: the service holds no Makefile.
+  `referral-service`, `search-service-runtime`: the service holds no Makefile.
 - `audit-query-contract`, `platform-finetune`: the compose command that works.
 - `repo-coherence`: one added requirement for the base of the local gate.
 

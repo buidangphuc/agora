@@ -11772,7 +11772,7 @@ features:
     priority: P1
     summary: "Scenario S1 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -11787,7 +11787,7 @@ features:
     priority: P1
     summary: "Scenario S2 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -11802,7 +11802,7 @@ features:
     priority: P1
     summary: "Scenario S3 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -11817,7 +11817,7 @@ features:
     priority: P1
     summary: "Scenario S4 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11835,7 +11835,7 @@ features:
     priority: P1
     summary: "Scenario S5 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11854,7 +11854,7 @@ features:
     priority: P1
     summary: "Scenario S6 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11873,7 +11873,7 @@ features:
     priority: P1
     summary: "Scenario S7 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11891,7 +11891,7 @@ features:
     priority: P1
     summary: "Scenario S8 of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11909,7 +11909,7 @@ features:
     priority: P1
     summary: "Scenario S9a of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11927,7 +11927,7 @@ features:
     priority: P1
     summary: "Scenario S9b of change frontend-referral-invite."
     entry_route: "/s/{code}"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11945,7 +11945,7 @@ features:
     priority: P1
     summary: "Scenario S10 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11960,7 +11960,7 @@ features:
     priority: P1
     summary: "Scenario S11 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11978,7 +11978,7 @@ features:
     priority: P1
     summary: "Scenario S12 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -11996,7 +11996,7 @@ features:
     priority: P1
     summary: "Scenario S13 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -12014,7 +12014,7 @@ features:
     priority: P1
     summary: "Scenario S14 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -12032,7 +12032,7 @@ features:
     priority: P1
     summary: "Scenario S15 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -12050,7 +12050,7 @@ features:
     priority: P1
     summary: "Scenario S16 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: guest
     acceptance:
@@ -12068,7 +12068,7 @@ features:
     priority: P1
     summary: "Scenario S17 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12088,7 +12088,7 @@ features:
     priority: P1
     summary: "Scenario S18 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12108,7 +12108,7 @@ features:
     priority: P1
     summary: "Scenario S19 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12126,7 +12126,7 @@ features:
     priority: P1
     summary: "Scenario S20 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12141,7 +12141,7 @@ features:
     priority: P1
     summary: "Scenario S21 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12161,7 +12161,7 @@ features:
     priority: P1
     summary: "Scenario S22 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12179,7 +12179,7 @@ features:
     priority: P1
     summary: "Scenario S23 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12198,7 +12198,7 @@ features:
     priority: P1
     summary: "Scenario S24 of change frontend-referral-invite."
     entry_route: "/account/referral"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:
@@ -12213,7 +12213,7 @@ features:
     priority: P1
     summary: "Scenario S25 of change frontend-referral-invite."
     entry_route: "/register"
-    services: [team-frontend, team-gateway, team-sharing, team-referral]
+    services: [team-frontend, team-gateway, team-referral]
     preconditions:
       login: buyer
     acceptance:

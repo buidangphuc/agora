@@ -25,7 +25,6 @@
 - upstream `team-ai` (`UPSTREAM_RECOMMENDATION_ADDR=team-ai:50060`)
 - upstream `team-referral` (`UPSTREAM_REFERRAL_ADDR=team-referral:50062`)
 - upstream `team-search` (`UPSTREAM_SEARCH_ADDR=team-search:50052`)
-- upstream `team-sharing` (`UPSTREAM_SHARING_ADDR=team-sharing:50065`)
 - upstream `team-verification` (`UPSTREAM_VERIFICATION_ADDR=team-verification:50064`)
 - identity JWKS `http://team-identity:50063/.well-known/jwks.json`
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`

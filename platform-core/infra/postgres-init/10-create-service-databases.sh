@@ -4,7 +4,7 @@
 # instance) — mirrors the kind gitops postgres seed. Idempotent.
 set -e
 
-SERVICES="identity listing search engagement order payment chat notification promotion audit referral sharing verification eval"
+SERVICES="identity listing search engagement order payment chat notification promotion audit referral verification eval"
 
 for svc in $SERVICES; do
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres <<SQL

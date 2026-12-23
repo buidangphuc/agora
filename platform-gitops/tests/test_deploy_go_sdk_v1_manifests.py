@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 GO_SERVICES = ["team-chat", "team-verification", "team-search", "team-audit", "team-notification",
                "team-promotion", "team-payment", "team-engagement", "team-domain", "team-gateway",
-               "team-order", "team-identity", "team-sharing", "team-referral"]
+               "team-order", "team-identity", "team-referral"]
 DB_SERVICES = [s for s in GO_SERVICES if s != "team-gateway"]
 ENVS = {"staging": "staging", "prod": "production"}
 
@@ -541,7 +541,8 @@ class Guards(unittest.TestCase):
         value = "retention.ms=604800000"
         loops = [(m.group(2).replace("\\\n", " ").split(), m.group(3))
                  for m in re.finditer(r"for (\w+) in ((?:.|\n)*?);\s*do((?:.|\n)*?)\bdone", text)]
-        for topic in ("analytics.events.dlq", "listing.events.analytics.dlq", "identity.events.dlq"):
+        for topic in ("analytics.events.dlq", "listing.events.analytics.dlq", "identity.events.dlq",
+                      "identity.events.referral.dlq"):
             with self.subTest(topic=topic):
                 created = altered = False
                 for items, body in loops:

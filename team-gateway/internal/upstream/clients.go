@@ -78,8 +78,8 @@ type Clients struct {
 	// AnalyticsQuery is team-analytics' AnalyticsQueryService (seller-dashboard
 	// read-model queries over the warehouse).
 	AnalyticsQuery analyticsv1.AnalyticsQueryServiceClient
-	// Referral, Verification, Sharing, and Audit are the four new standalone
-	// services, each owning its own DB.
+	// Referral and Sharing are team-referral's two services, reached at the same
+	// gRPC endpoint. Verification and Audit each have their own.
 	Referral     referralv1.ReferralServiceClient
 	Verification verificationv1.VerificationServiceClient
 	Sharing      sharingv1.SharingServiceClient
@@ -170,7 +170,6 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	analyticsConn := conn("analytics")
 	referralConn := conn("referral")
 	verificationConn := conn("verification")
-	sharingConn := conn("sharing")
 	auditConn := conn("audit")
 	evalConn := conn("eval")
 	if err != nil {
@@ -201,7 +200,7 @@ func Dial(dialTimeout time.Duration, addrs []Addr) (*Clients, error) {
 	c.AnalyticsQuery = analyticsv1.NewAnalyticsQueryServiceClient(analyticsConn)
 	c.Referral = referralv1.NewReferralServiceClient(referralConn)
 	c.Verification = verificationv1.NewVerificationServiceClient(verificationConn)
-	c.Sharing = sharingv1.NewSharingServiceClient(sharingConn)
+	c.Sharing = sharingv1.NewSharingServiceClient(referralConn)
 	c.Audit = auditv1.NewAuditServiceClient(auditConn)
 	c.Labeling = evalv1.NewLabelingServiceClient(evalConn)
 	c.EvalAdmin = evalv1.NewEvalAdminServiceClient(evalConn)

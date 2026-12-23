@@ -18,7 +18,6 @@ import (
 
 	"github.com/buidangphuc/team-referral/internal/store"
 	"github.com/buidangphuc/team-referral/internal/store/fake"
-	"github.com/buidangphuc/team-referral/migrations"
 )
 
 var (
@@ -38,18 +37,18 @@ func openPool(t *testing.T, url string) *pgxpool.Pool {
 
 var t0 = time.Date(2026, 11, 6, 3, 0, 0, 0, time.UTC)
 
-func testkitSchemaURL(t *testing.T) string {
+func migratedURL(t *testing.T) string {
 	t.Helper()
-	return testkit.Schema(t, testkit.SharedPostgres(t))
+	url := testkit.Schema(t, testkit.SharedPostgres(t))
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
+	return url
 }
 
 func schemaPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-	return openPool(t, url)
+	return openPool(t, migratedURL(t))
 }
 
 func signup(t testing.TB, r store.ReferralRepository, user, code string, at time.Time) {
@@ -81,7 +80,7 @@ func releaseIn(at time.Time, daily, lifetime int) store.ReleaseInput {
 func migratedPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := testkit.Postgres(t)
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	return openPool(t, url)

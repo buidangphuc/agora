@@ -42,7 +42,7 @@ the boundary between groups of services. Measured on the current code:
 7. **The spec to unit mapping** moves from `CODEOWNERS` to `specs` in `units.yaml`. `CODEOWNERS` names the real owner.
 
 No service is merged or moved by this decision. `team-sharing` into `team-referral` is the only merge candidate, and it
-would save two containers. `team-audit` stays separate: many services write to it, and its write is audit first, fail closed.
+would save two containers (done in ADR-0022). `team-audit` stays separate: many services write to it, and its write is audit first, fail closed.
 
 ## Alternatives considered
 

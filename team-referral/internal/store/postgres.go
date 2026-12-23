@@ -184,6 +184,7 @@ func (r *PostgresReferralRepo) EraseUser(ctx context.Context, userID string) err
 			`DELETE FROM referral_codes WHERE user_id = $1`,
 			`DELETE FROM referral_accounts WHERE user_id = $1`,
 			`DELETE FROM referral_buyer_orders WHERE buyer_id = $1`,
+			`UPDATE share_links SET created_by = '' WHERE created_by = $1 AND $1 <> ''`,
 		} {
 			if _, err := tx.Exec(ctx, q, userID); err != nil {
 				return fmt.Errorf("erase user: %w", err)

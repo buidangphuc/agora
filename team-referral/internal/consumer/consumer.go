@@ -196,7 +196,7 @@ func NewErasureHandler(repo store.ReferralRepository, cfg Config) consume.Handle
 		if err := repo.EraseUser(ctx, ev.GetUserId()); err != nil {
 			return err
 		}
-		cfg.logger().DebugContext(ctx, "user erased event applied", "key_fp", logx.PrincipalFP(ev.GetUserId()))
+		cfg.logger().InfoContext(ctx, "user erased event applied", "key_fp", logx.PrincipalFP(ev.GetUserId()))
 		return nil
 	}
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/buidangphuc/team-referral/internal/consumer"
 	"github.com/buidangphuc/team-referral/internal/referral"
 	"github.com/buidangphuc/team-referral/internal/rpc"
+	"github.com/buidangphuc/team-referral/internal/sharelink"
 	"github.com/buidangphuc/team-referral/internal/store"
 )
 
@@ -82,6 +83,17 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return err
 	}
 
+	sharing, err := rpc.NewSharingHandler(sharelink.NewService(store.NewPostgresShareLinkRepo(pool)), logger)
+	if err != nil {
+		return err
+	}
+
+	var fp *kafkax.Fingerprinter
+	if s.Referral.LogKeyFPSecret != "" {
+		if fp, err = kafkax.NewFingerprinter(s.Referral.LogKeyFPSecret); err != nil {
+			return fmt.Errorf("log key fingerprint: %w", err)
+		}
+	}
 	producer, err := kafkax.NewProducer(s.Kafka, kgo.AllowAutoTopicCreation())
 	if err != nil {
 		return fmt.Errorf("kafka: %w", err)
@@ -102,19 +114,19 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}
 
 	handlerCfg := consumer.Config{RewardXU: cfg.RewardXU, LifetimeCap: cfg.LifetimeCap, Logger: logger}
-	identity, err := newConsumer(s, &stack, producer, logger,
+	identity, err := newConsumer(s, &stack, producer, fp, logger,
 		s.Referral.IdentityGroup, s.Referral.IdentityTopic, s.Referral.IdentityDLQTopic,
 		consumer.NewIdentityHandler(repo, handlerCfg))
 	if err != nil {
 		return err
 	}
-	orders, err := newConsumer(s, &stack, producer, logger,
+	orders, err := newConsumer(s, &stack, producer, fp, logger,
 		s.Referral.OrderGroup, s.Referral.OrderTopic, s.Referral.OrderDLQTopic,
 		consumer.NewOrderHandler(repo, handlerCfg))
 	if err != nil {
 		return err
 	}
-	erasure, err := newConsumer(s, &stack, producer, logger,
+	erasure, err := newConsumer(s, &stack, producer, fp, logger,
 		s.Referral.ErasureGroup, s.Referral.IdentityTopic, s.Referral.ErasureDLQTopic,
 		consumer.NewErasureHandler(repo, handlerCfg))
 	if err != nil {
@@ -124,6 +136,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	rpc.Register(srv, h)
+	rpc.RegisterSharing(srv, sharing)
 
 	return lifecycle.Run(ctx, lifecycle.Options{
 		ShutdownGrace: s.ShutdownGrace,
@@ -134,17 +147,17 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), relayer, identity, orders, erasure, sweeper))
 }
 
-func consumerOptions(dlqTopic string, logger *slog.Logger) consume.Options {
-	return consume.Options{DLQTopic: dlqTopic, RetryBudget: consumeRetryBudget, MaxPollRecords: 1, Logger: logger}
+func consumerOptions(dlqTopic string, fp *kafkax.Fingerprinter, logger *slog.Logger) consume.Options {
+	return consume.Options{DLQTopic: dlqTopic, RetryBudget: consumeRetryBudget, MaxPollRecords: 1, Logger: logger, KeyFP: fp}
 }
 
-func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
+func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProducer, fp *kafkax.Fingerprinter, logger *slog.Logger, group, topic, dlqTopic string, handler consume.Handler) (*consume.Consumer, error) {
 	client, err := kafkax.NewConsumerClient(s.Kafka, group, []string{topic}, kgo.AllowAutoTopicCreation())
 	if err != nil {
 		return nil, fmt.Errorf("kafka: %w", err)
 	}
 	stack.Push(func(context.Context) error { client.Close(); return nil })
-	c, err := consume.NewConsumer(client, handler, dlq, consumerOptions(dlqTopic, logger))
+	c, err := consume.NewConsumer(client, handler, dlq, consumerOptions(dlqTopic, fp, logger))
 	if err != nil {
 		return nil, fmt.Errorf("kafka consumer %s: %w", group, err)
 	}

@@ -23,7 +23,7 @@ services:
         until rpk cluster info -X brokers=redpanda:9092 >/dev/null 2>&1; do
           echo "waiting for redpanda..."; sleep 2;
         done
-        rpk topic create referral.events referral.events.dlq referral.identity.dlq referral.order.dlq payment.events payment.events.dlq order.events order.events.dlq order.events.payment-settlement.dlq chat.events chat.events.dlq promotion.events listing.events listing.events.dlq identity.events identity.events.dlq identity.events.promotion.dlq identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq identity.events.engagement.dlq identity.events.chat.dlq identity.events.team-domain.dlq identity.events.notification.dlq referral.events.promotion.dlq analytics.events analytics.events.dlq listing.events.analytics.dlq engagement.events engagement.events.order.dlq engagement.events.analytics.dlq analytics.ga4-relay.dlq search-indexer.listing.events.dlq search-indexer.order.events.dlq search-indexer.engagement.events.dlq identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq identity.events.team-verification.dlq identity.events.search.dlq identity.events.sharing.dlq identity.events.analytics-relay.dlq identity.events.team-eval.dlq -X brokers=redpanda:9092 -p 1 -r 1 || true
+        rpk topic create referral.events referral.events.dlq referral.identity.dlq referral.order.dlq payment.events payment.events.dlq order.events order.events.dlq order.events.payment-settlement.dlq chat.events chat.events.dlq promotion.events listing.events listing.events.dlq identity.events identity.events.dlq identity.events.promotion.dlq identity.events.order.dlq identity.events.payment.dlq identity.events.referral.dlq identity.events.engagement.dlq identity.events.chat.dlq identity.events.team-domain.dlq identity.events.notification.dlq referral.events.promotion.dlq analytics.events analytics.events.dlq listing.events.analytics.dlq engagement.events engagement.events.order.dlq engagement.events.analytics.dlq analytics.ga4-relay.dlq search-indexer.listing.events.dlq search-indexer.order.events.dlq search-indexer.engagement.events.dlq identity.events.analytics.dlq identity.events.recsys.dlq identity.events.team-ai.dlq identity.events.team-verification.dlq identity.events.search.dlq identity.events.analytics-relay.dlq identity.events.team-eval.dlq -X brokers=redpanda:9092 -p 1 -r 1 || true
         rpk topic list -X brokers=redpanda:9092
 
   minio:
@@ -185,18 +185,6 @@ services:
     environment:
       - ENV=local
       - DATABASE_URL=postgres://verification_svc:verification_pass@postgres:5432/verification_db?sslmode=disable
-    command: ["migrate", "up"]
-
-  team-sharing-migrate:
-    image: team-sharing:local
-    container_name: team-sharing-migrate
-    restart: "no"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      - ENV=local
-      - DATABASE_URL=postgres://sharing_svc:sharing_pass@postgres:5432/sharing_db?sslmode=disable
     command: ["migrate", "up"]
 
   team-audit-migrate:
@@ -567,7 +555,7 @@ services:
       - ENV=local
       - GRPC_REFLECTION_ENABLED=true
 
-  # ── 4 NEW gRPC services (mirror team-notification wiring) ─────────────────────
+  # ── gRPC services that mirror the team-notification wiring ─────────────────────
   team-referral:
     build:
       context: ./team-referral
@@ -592,6 +580,7 @@ services:
       - REFERRAL_ORDER_DLQ_TOPIC=referral.order.dlq
       - REFERRAL_ERASURE_CONSUMER_GROUP=team-referral-erasure
       - REFERRAL_ERASURE_DLQ_TOPIC=identity.events.referral.dlq
+      - LOG_KEY_FP_SECRET=local-dev-log-key-fp-secret
       - OUTBOX_POLL_INTERVAL=1s
       - OUTBOX_BATCH_SIZE=100
       - OUTBOX_CLAIM_LOCK=60s
@@ -632,28 +621,6 @@ services:
       - STORAGE_USE_SSL=false
       - STORAGE_PUBLIC_ENDPOINT=http://localhost:9000
       - GRPC_PORT=50064
-      - ENV=local
-      - GRPC_REFLECTION_ENABLED=true
-
-  team-sharing:
-    build:
-      context: ./team-sharing
-      dockerfile: Dockerfile
-    image: team-sharing:local
-    container_name: team-sharing-svc
-    restart: on-failure:5
-    depends_on:
-      team-sharing-migrate:
-        condition: service_completed_successfully
-      redpanda-init:
-        condition: service_completed_successfully
-    environment:
-      - DATABASE_URL=postgres://sharing_svc:sharing_pass@postgres:5432/sharing_db?sslmode=disable
-      - KAFKA_BROKERS=redpanda:9092
-      - IDENTITY_EVENTS_TOPIC=identity.events
-      - KAFKA_ERASURE_CONSUMER_GROUP=team-sharing-erasure
-      - LOG_KEY_FP_SECRET=local-dev-log-key-fp-secret
-      - GRPC_PORT=50065
       - ENV=local
       - GRPC_REFLECTION_ENABLED=true
 
@@ -756,7 +723,6 @@ services:
       - UPSTREAM_ANALYTICS_ADDR=team-analytics-svc:50059
       - UPSTREAM_REFERRAL_ADDR=team-referral-svc:50062
       - UPSTREAM_VERIFICATION_ADDR=team-verification-svc:50064
-      - UPSTREAM_SHARING_ADDR=team-sharing-svc:50065
       - UPSTREAM_AUDIT_ADDR=team-audit-svc:50066
       - UPSTREAM_EVAL_ADDR=team-eval:50067
     ports:

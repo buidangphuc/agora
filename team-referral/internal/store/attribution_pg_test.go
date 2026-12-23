@@ -4,20 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
 	"sync"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
-
 	referralv1 "github.com/buidangphuc/team-referral/generated/platform/referral/v1"
 	"github.com/buidangphuc/team-referral/internal/store"
-	"github.com/buidangphuc/team-referral/migrations"
 )
 
 const (
@@ -246,63 +241,30 @@ func TestReleaseRollsBackWithOutbox(t *testing.T) {
 	}
 }
 
-func TestMigration002BackfillsLegacyRewards(t *testing.T) {
+func TestInitialMigrationSetsDefaultsChecksAndIndexes(t *testing.T) {
 	ctx := context.Background()
-	url := testkitSchemaURL(t)
-	legacy := fstest.MapFS{}
-	for _, name := range []string{"001_create_referrals.up.sql", "001_create_referrals.down.sql"} {
-		b, err := fs.ReadFile(migrations.Files, name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		legacy[name] = &fstest.MapFile{Data: b}
+	pool := schemaPool(t)
+	execAll(t, pool,
+		`INSERT INTO referrals (referrer_id, referee_id, code) VALUES ('alice', 'bob', 'REFAAAA1111')`,
+		`INSERT INTO referral_rewards (id, user_id, amount, reason, release_at) VALUES ('rwd_1', 'alice', 10000, 'invitee_first_order', now())`)
+	if n := count(t, pool, `SELECT count(*) FROM referrals WHERE status = 'ATTRIBUTED' AND attributed_at IS NOT NULL`); n != 1 {
+		t.Errorf("a new referral is not ATTRIBUTED by default")
 	}
-	if err := migrate.Up(ctx, url, legacy); err != nil {
-		t.Fatalf("apply 001: %v", err)
+	if n := count(t, pool, `SELECT count(*) FROM referral_rewards WHERE status = 'PENDING' AND released_at IS NULL`); n != 1 {
+		t.Errorf("a new reward is not PENDING by default")
 	}
-	pool := openPool(t, url)
-	created := time.Date(2026, 9, 1, 8, 30, 0, 0, time.UTC)
 	for _, q := range []string{
-		`INSERT INTO referral_codes (user_id, code) VALUES ('alice', 'REFAAAA1111')`,
+		`UPDATE referrals SET status = 'OTHER'`,
+		`UPDATE referral_rewards SET status = 'OTHER'`,
 	} {
-		if _, err := pool.Exec(ctx, q); err != nil {
-			t.Fatal(err)
+		if _, err := pool.Exec(ctx, q); err == nil {
+			t.Errorf("%s was accepted, want a check violation", q)
 		}
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO referrals (referrer_id, referee_id, code, created_at) VALUES ('alice', 'bob', 'REFAAAA1111', $1)`, created); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO referral_rewards (id, user_id, amount, reason, created_at) VALUES ('rwd_legacy1', 'alice', 10000, 'invitee_joined', $1)`, created); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := migrate.Up(ctx, url, migrations.Files); err != nil {
-		t.Fatalf("apply 002: %v", err)
-	}
-
-	var status string
-	var releasedAt, releaseAt, createdAt time.Time
-	err := pool.QueryRow(ctx, `SELECT status, released_at, release_at, created_at FROM referral_rewards WHERE id = 'rwd_legacy1'`).
-		Scan(&status, &releasedAt, &releaseAt, &createdAt)
-	if err != nil {
-		t.Fatalf("read reward: %v", err)
-	}
-	if status != "RELEASED" || !releasedAt.Equal(createdAt) || !releaseAt.Equal(createdAt) || !createdAt.Equal(created) {
-		t.Fatalf("legacy reward = %s released_at=%v release_at=%v created_at=%v", status, releasedAt, releaseAt, createdAt)
-	}
-	var refStatus string
-	if err := pool.QueryRow(ctx, `SELECT status FROM referrals WHERE referee_id = 'bob'`).Scan(&refStatus); err != nil || refStatus != "REWARDED" {
-		t.Fatalf("legacy referral status = %q, %v; want REWARDED", refStatus, err)
-	}
-
-	r := store.NewPostgresReferralRepo(pool)
-	tot, err := r.RewardTotals(ctx, "alice")
-	if err != nil || tot.ReleasedXU != 10000 || tot.PendingXU != 0 {
-		t.Fatalf("totals after migration = %+v, %v", tot, err)
 	}
 	for _, idx := range []struct{ table, cols string }{
 		{"referral_rewards", "status, release_at"},
 		{"referral_rewards", "user_id, released_at"},
+		{"share_links", "target_type, target_id"},
 	} {
 		var n int
 		err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_indexes WHERE tablename = $1 AND indexdef LIKE '%('||$2||')%'`, idx.table, idx.cols).Scan(&n)

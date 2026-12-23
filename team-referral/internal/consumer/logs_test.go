@@ -3,10 +3,13 @@ package consumer_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/logx"
 
 	"github.com/buidangphuc/team-referral/internal/consumer"
 	"github.com/buidangphuc/team-referral/internal/referral"
@@ -47,5 +50,23 @@ func TestLogsContainNoRawIdentifiers(t *testing.T) {
 	}
 	if !strings.Contains(logs, "principal_fp") && !strings.Contains(logs, "key_fp") {
 		t.Errorf("logs contain neither principal_fp nor key_fp:\n%s", logs)
+	}
+}
+
+func TestErasureLogsNoRawUserID(t *testing.T) {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	e := newEnv(t)
+	e.cfg.Logger = logger
+	user := "user-0a1b2c3d-raw-id"
+	if err := e.erasure()(context.Background(), erasedRecord(t, "ev-1", user)); err != nil {
+		t.Fatal(err)
+	}
+	failing := consumer.NewErasureHandler(failingRepo{ReferralRepository: e.repo, err: errors.New("database unavailable")}, e.cfg)
+	if err := failing(context.Background(), erasedRecord(t, "ev-2", user)); err == nil || strings.Contains(err.Error(), user) {
+		t.Fatalf("store failure = %v, want an error without the raw id", err)
+	}
+	if out := buf.String(); strings.Contains(out, user) || !strings.Contains(out, logx.PrincipalFP(user)) {
+		t.Fatalf("log = %s, want the fingerprint and no raw user id", out)
 	}
 }

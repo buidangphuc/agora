@@ -41,7 +41,7 @@ SERVICES = {
         "container_name": "team-order-svc",
         "environment": {"UPSTREAM_IDENTITY_ADDR": "team-identity-svc:50053"},
     },
-    "team-sharing": {"image": "team-sharing:local", "build": {"context": "/r/team-sharing"}, "container_name": "team-sharing-svc"},
+    "team-referral": {"image": "team-referral:local", "build": {"context": "/r/team-referral"}, "container_name": "team-referral-svc"},
     "team-gateway": {
         "image": "team-gateway:local",
         "build": {"context": "/r/team-gateway"},
@@ -50,7 +50,7 @@ SERVICES = {
         "environment": {
             "JWKS_URL": "http://team-identity-svc:50063/.well-known/jwks.json",
             "UPSTREAM_ORDER_ADDR": "team-order-svc:50055",
-            "UPSTREAM_SHARING_ADDR": "team-sharing-svc:50065",
+            "UPSTREAM_REFERRAL_ADDR": "team-referral-svc:50062",
             "TRUSTED_PROXIES": "team-frontend-svc",
             "CORS_ORIGINS": "http://localhost:3000",
             "JAEGER_UI_URL": "http://localhost:16686",
@@ -65,8 +65,8 @@ def test_slug_drops_branch_prefix_and_normalises():
 
 
 def test_closure_follows_depends_on_and_env_hosts_but_not_gateway_fanout():
-    got = ae.closure(SERVICES, {"team-gateway", "team-sharing"})
-    assert got == {"team-gateway", "team-sharing", "team-identity", "team-identity-migrate", "postgres", "redpanda"}
+    got = ae.closure(SERVICES, {"team-gateway", "team-referral"})
+    assert got == {"team-gateway", "team-referral", "team-identity", "team-identity-migrate", "postgres", "redpanda"}
 
 
 def test_closure_adds_the_init_job_of_every_service_it_starts():
@@ -77,7 +77,7 @@ def test_closure_adds_the_init_job_of_every_service_it_starts():
         "mlflow": {"image": "mlflow", "depends_on": {"minio": {}}},
     }
     assert ae.closure(services, {"mlflow"}) == {"mlflow", "minio", "minio-init"}
-    assert "minio-init" not in ae.closure(services, {"team-sharing"})
+    assert "minio-init" not in ae.closure(services, {"team-referral"})
 
 
 def test_closure_follows_owner_upstreams_and_optional_hosts_on_request():
@@ -137,14 +137,14 @@ def test_main_build_passes_frontend_build_args(monkeypatch):
     monkeypatch.setattr(ae, "compose", lambda st, *args, **kw: calls.append(args))
     services = {
         "team-frontend": {"image": "team-frontend:local", "build": {"context": "/r/team-frontend"}},
-        "team-sharing": SERVICES["team-sharing"],
+        "team-referral": SERVICES["team-referral"],
     }
     st = {"env": ae.MAIN, "src": "/r"}
-    ae.build(st, services, ["team-frontend", "team-sharing"])
+    ae.build(st, services, ["team-frontend", "team-referral"])
     fe = next(c for c in calls if c[-1] == "team-frontend")
     assert "NEXT_PUBLIC_GTM_ID=GTM-E2E0001" in fe
     assert "NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080" in fe
-    assert next(c for c in calls if c[-1] == "team-sharing") == ("build", "team-sharing")
+    assert next(c for c in calls if c[-1] == "team-referral") == ("build", "team-referral")
 
 
 def test_frontend_build_args_carry_the_site_url():
@@ -186,15 +186,15 @@ def test_main_env_keeps_default_redis_port_for_fsm(monkeypatch, tmp_path):
 
 def test_promote_builds_job_only_images_that_exist_locally():
     services = {
-        "team-sharing": SERVICES["team-sharing"],
+        "team-referral": SERVICES["team-referral"],
         "featurestore-job": {"image": "platform-featurestore:local", "build": {"context": "/r/platform-featurestore"}},
         "featurestore-dataset": {"image": "platform-featurestore:local"},
         "team-frontend-admin": {"image": "team-frontend-admin:local", "build": {"context": "/r/team-frontend-admin"}},
     }
-    owners = ["team-sharing", "featurestore-job", "team-frontend-admin"]
+    owners = ["team-referral", "featurestore-job", "team-frontend-admin"]
     have = {"platform-featurestore"}
-    got = ae.deployed_owners(services, owners, existing={"team-sharing"}, has_image=lambda img: img in have)
-    assert got == ["featurestore-job", "team-sharing"]
+    got = ae.deployed_owners(services, owners, existing={"team-referral"}, has_image=lambda img: img in have)
+    assert got == ["featurestore-job", "team-referral"]
 
 
 def test_down_removes_leftover_job_containers_and_volumes(monkeypatch, tmp_path):
@@ -307,16 +307,16 @@ def test_merge_overlays_keeps_recorded_and_appends_new():
 
 
 def test_changed_builders_maps_files_to_build_dirs():
-    files = ["team-sharing/internal/x.go", "docs/readme.md", "team-gateway/go.mod"]
-    assert ae.changed_builders(SERVICES, "/r", files) == {"team-sharing", "team-gateway"}
+    files = ["team-referral/internal/x.go", "docs/readme.md", "team-gateway/go.mod"]
+    assert ae.changed_builders(SERVICES, "/r", files) == {"team-referral", "team-gateway"}
     assert ae.changed_builders(SERVICES, "/r", ["openspec/x.md"]) == set()
 
 
 def test_changed_builders_never_picks_the_in_stack_e2e_runner():
     services = {**SERVICES, "platform-e2e": {"image": "platform-e2e:local", "build": {"context": "/r/platform-e2e"},
                                              "container_name": "platform-e2e-runner"}}
-    files = ["platform-e2e/tests/e2e/step_definitions/x_steps.py", "team-sharing/main.go"]
-    assert ae.changed_builders(services, "/r", files) == {"team-sharing"}
+    files = ["platform-e2e/tests/e2e/step_definitions/x_steps.py", "team-referral/main.go"]
+    assert ae.changed_builders(services, "/r", files) == {"team-referral"}
 
 
 def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
@@ -325,20 +325,20 @@ def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
                                              "environment": {"GATEWAY_URL": "http://team-gateway-svc:8080"}}}
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["platform-e2e/tests/e2e/x.py"])
-    _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["platform-e2e", "team-sharing"]))
+    _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["platform-e2e", "team-referral"]))
     assert "platform-e2e" not in owners
     assert "platform-e2e" not in run_set
-    assert "team-sharing" in run_set
+    assert "team-referral" in run_set
 
 
 def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
     (tmp_path / "team-order").mkdir()
     (tmp_path / "team-order" / "buf.gen.yaml").write_text("version: v2\n")
-    (tmp_path / "team-sharing").mkdir()
+    (tmp_path / "team-referral").mkdir()
     contract = str(tmp_path / "platform-core" / "packages" / "proto")
     services = {
         "team-order": {"image": "team-order:local", "build": {"context": str(tmp_path / "team-order")}},
-        "team-sharing": {"image": "team-sharing:local", "build": {"context": str(tmp_path / "team-sharing")}},
+        "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}},
         "team-ai": {
             "image": "team-ai:local",
             "build": {"context": str(tmp_path / "team-ai"), "additional_contexts": {"contract": contract}},
@@ -365,12 +365,12 @@ def _frontends(src):
     "fe-platform/scripts/patch-next.mjs",
 ])
 def test_changed_builders_rebuilds_every_frontend_on_a_shared_workspace_input(tmp_path, path):
-    services = {**_frontends(tmp_path), "team-sharing": {"image": "team-sharing:local", "build": {"context": str(tmp_path / "team-sharing")}}}
+    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}}}
     assert ae.changed_builders(services, tmp_path, [path]) == set(_frontends(tmp_path))
 
 
 def test_changed_builders_rebuilds_every_frontend_on_a_contract_change(tmp_path):
-    services = {**_frontends(tmp_path), "team-sharing": {"image": "team-sharing:local", "build": {"context": str(tmp_path / "team-sharing")}}}
+    services = {**_frontends(tmp_path), "team-referral": {"image": "team-referral:local", "build": {"context": str(tmp_path / "team-referral")}}}
     got = ae.changed_builders(services, tmp_path, ["platform-core/packages/proto/platform/order/v1/order.proto"])
     assert got == {*_frontends(tmp_path), "team-sharing"}
 
@@ -415,9 +415,9 @@ def test_one_per_image_prefers_the_service_named_like_its_dir():
     services = {
         "team-order": {"image": "team-order:local", "build": {"context": "/r/team-order"}},
         "team-order-consumer": {"image": "team-order:local", "build": {"context": "/r/team-order"}},
-        "team-sharing": SERVICES["team-sharing"],
+        "team-referral": SERVICES["team-referral"],
     }
-    assert ae.one_per_image(services, {"team-order-consumer", "team-order", "team-sharing"}, "/r") == ["team-order", "team-sharing"]
+    assert ae.one_per_image(services, {"team-order-consumer", "team-order", "team-referral"}, "/r") == ["team-order", "team-referral"]
 
 
 def _plan_args(**kw):
@@ -427,17 +427,17 @@ def _plan_args(**kw):
 
 def test_plan_builds_branch_changes_without_slices(monkeypatch):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-sharing/main.go"])
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-referral/main.go"])
     _, _, owners, run_set = ae.cmd_plan(_plan_args())
-    assert owners == ["team-sharing"]
-    assert {"team-sharing", "team-gateway", "team-identity", "postgres"} <= set(run_set)
+    assert owners == ["team-referral"]
+    assert {"team-referral", "team-gateway", "team-identity", "postgres"} <= set(run_set)
 
 
 def test_plan_adds_explicit_services_to_branch_changes(monkeypatch):
     monkeypatch.setattr(ae, "config", lambda src, overlays: SERVICES)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-sharing/main.go"])
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-referral/main.go"])
     _, _, owners, _ = ae.cmd_plan(_plan_args(services=["team-order"]))
-    assert owners == ["team-order", "team-sharing"]
+    assert owners == ["team-order", "team-referral"]
 
 
 def test_plan_without_changes_or_names_exits(monkeypatch):
@@ -463,7 +463,7 @@ def _up_env(monkeypatch, tmp_path, prev, services=SERVICES, seed_ok=True):
         return "run1" if seed_ok else None
 
     monkeypatch.setattr(ae, "config", fake_config)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-sharing/main.go"])
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["team-referral/main.go"])
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "feat\n")
     monkeypatch.setattr(ae, "listening_ports", lambda: set())
     monkeypatch.setattr(ae, "compose", lambda st, *a, **kw: types.SimpleNamespace(returncode=0, stdout=""))
@@ -488,7 +488,7 @@ def test_up_keeps_recorded_overlays_and_adds_new_ones(monkeypatch, tmp_path):
     st = json.loads((tmp_path / "feat" / "state.json").read_text())
     assert st["overlays"] == [*ae.default_overlays(), extra, "platform-e2e/compose/recs.override.yaml"]
     assert seen["config"] == [st["overlays"]]
-    assert st["owners"] == ["team-sharing"]
+    assert st["owners"] == ["team-referral"]
 
 
 def test_up_seeds_recsys_once_when_recsys_is_in_the_env(monkeypatch, tmp_path):
@@ -739,8 +739,8 @@ def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypa
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
     doc = "`platform-e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
-    p = _slices(tmp_path, [{"id": "b", "owner": "team-sharing"}], {"b": doc})
-    (tmp_path / "team-sharing").mkdir()
+    p = _slices(tmp_path, [{"id": "b", "owner": "team-referral"}], {"b": doc})
+    (tmp_path / "team-referral").mkdir()
     _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["team-order"]))
     assert "platform-recsys" not in owners
     assert {"platform-recsys", "mlflow", "minio", "minio-init", "team-order"} <= set(run_set)
@@ -756,9 +756,9 @@ def test_compose_up_retries_once_after_a_failed_first_up(monkeypatch):
 
     monkeypatch.setattr(ae, "compose", fake_compose)
     monkeypatch.setattr(ae.time, "sleep", lambda s: None)
-    ae.compose_up({"env": "feat"}, ["postgres", "team-sharing-migrate"])
-    assert calls == [(("up", "-d", "--no-build", "postgres", "team-sharing-migrate"), False),
-                     (("up", "-d", "--no-build", "postgres", "team-sharing-migrate"), True)]
+    ae.compose_up({"env": "feat"}, ["postgres", "team-referral-migrate"])
+    assert calls == [(("up", "-d", "--no-build", "postgres", "team-referral-migrate"), False),
+                     (("up", "-d", "--no-build", "postgres", "team-referral-migrate"), True)]
 
 
 def test_compose_up_does_not_retry_a_successful_up(monkeypatch):

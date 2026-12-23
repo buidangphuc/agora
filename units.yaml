@@ -160,21 +160,8 @@ units:
     cluster: chart
     risk: []
     calls: {}
-    specs: []
-  team-sharing:
-    path: team-sharing
-    target_path: contexts/growth/referral
-    target_id: referral
-    merge: true
-    name: team-sharing
-    kind: go
-    subdomain: core
-    port: 50065
-    db: sharing_db
-    cluster: chart
-    risk: []
-    calls: {}
-    specs: []
+    specs:
+      - sharing-service
   team-engagement:
     path: team-engagement
     target_path: contexts/community/engagement
@@ -392,7 +379,6 @@ units:
       team-promotion: [UPSTREAM_PROMOTION_ADDR]
       team-referral: [UPSTREAM_REFERRAL_ADDR]
       team-search: [UPSTREAM_SEARCH_ADDR]
-      team-sharing: [UPSTREAM_SHARING_ADDR]
       team-verification: [UPSTREAM_VERIFICATION_ADDR]
     specs:
       - edge-route-policy

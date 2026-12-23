@@ -28,7 +28,7 @@ import (
 	referralv1 "github.com/buidangphuc/team-referral/generated/platform/referral/v1"
 	"github.com/buidangphuc/team-referral/internal/app"
 	"github.com/buidangphuc/team-referral/internal/config"
-	"github.com/buidangphuc/team-referral/migrations"
+	"github.com/buidangphuc/team-referral/internal/store"
 )
 
 const closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
@@ -161,7 +161,7 @@ func TestBootFailsWhenDatabaseUnreachableOutsideLocal(t *testing.T) {
 func TestServesFromPostgresAcrossRestart(t *testing.T) {
 	// scenario: A reachable database serves from Postgres
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

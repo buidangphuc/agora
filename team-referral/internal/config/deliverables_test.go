@@ -241,3 +241,36 @@ func cleanEnvKeepRequired(t *testing.T) {
 		}
 	}
 }
+
+func TestDockerfileBuildsFromModuleCache(t *testing.T) {
+	const sc = "The image builds from the module cache"
+	lines := strings.Split(readFile(t, filepath.Join(serviceRoot(t), "Dockerfile")), "\n")
+	has := func(s string) bool {
+		for _, l := range lines {
+			if strings.TrimSpace(l) == s {
+				return true
+			}
+		}
+		return false
+	}
+	for _, s := range []string{
+		"COPY go.mod go.sum ./",
+		"RUN go mod download",
+		"ENV GRPC_PORT=50062",
+		"USER nonroot:nonroot",
+	} {
+		if !has(s) {
+			t.Errorf("%s: Dockerfile lacks line %q", sc, s)
+		}
+	}
+	all := strings.Join(lines, "\n")
+	if strings.Contains(all, "third_party") {
+		t.Errorf("%s: Dockerfile references third_party", sc)
+	}
+	if strings.Contains(all, "go.sum*") {
+		t.Errorf("%s: go.sum must be copied unconditionally", sc)
+	}
+	if !strings.Contains(all, "./cmd/server") {
+		t.Errorf("%s: Dockerfile must build ./cmd/server", sc)
+	}
+}

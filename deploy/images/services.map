@@ -11,7 +11,6 @@ team-chat team-chat team-chat:local
 team-notification team-notification team-notification:local
 team-referral team-referral team-referral:local
 team-verification team-verification team-verification:local
-team-sharing team-sharing team-sharing:local
 team-audit team-audit team-audit:local
 team-promotion team-promotion team-promotion:local
 team-frontend team-frontend team-frontend:local

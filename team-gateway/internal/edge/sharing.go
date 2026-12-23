@@ -9,7 +9,7 @@ import (
 	"github.com/buidangphuc/team-gateway/generated/platform/sharing/v1/sharingv1connect"
 )
 
-// SharingForwarder forwards short-link create/resolve calls to team-sharing.
+// SharingForwarder forwards short-link create/resolve calls to team-referral.
 type SharingForwarder struct {
 	sharingv1connect.UnimplementedSharingServiceHandler
 	client sharingv1.SharingServiceClient

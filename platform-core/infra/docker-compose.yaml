@@ -100,7 +100,7 @@ services:
   # ── SHARED Postgres (single instance, logical DB-per-service) ─────────
   # One postgres for every service; the init script creates <svc>_db/<svc>_svc
   # per service (identity/listing/search/engagement/order/payment/chat/
-  # notification/promotion/audit/referral/sharing/verification). Add a service =
+  # notification/promotion/audit/referral/verification). Add a service =
   # append it to postgres-init/10-create-service-databases.sh (no new container).
   postgres:
     image: postgres:16-alpine

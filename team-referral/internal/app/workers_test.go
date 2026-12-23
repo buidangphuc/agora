@@ -21,7 +21,7 @@ import (
 	identityv1 "github.com/buidangphuc/team-referral/generated/platform/identity/v1"
 	referralv1 "github.com/buidangphuc/team-referral/generated/platform/referral/v1"
 	"github.com/buidangphuc/team-referral/internal/app"
-	"github.com/buidangphuc/team-referral/migrations"
+	"github.com/buidangphuc/team-referral/internal/store"
 )
 
 var workerFrames = []string{
@@ -49,7 +49,7 @@ func TestShutdownStopsWorkers(t *testing.T) {
 	url := testkit.Postgres(t)
 	s := withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), testkit.Redpanda(t))
 	s.ShutdownGrace = 2 * time.Second
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	r := startApp(t, s)
@@ -110,7 +110,7 @@ func envelopeBytes(t *testing.T, id, typ string, payload proto.Message) []byte {
 func TestAppAttributesFromIdentityEventsAndDeadLettersMalformedOnes(t *testing.T) {
 	url := testkit.Postgres(t)
 	brokers := testkit.Redpanda(t)
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	r := startApp(t, withBrokers(settings(testkit.FreePort(t), "local", sdkconfig.Postgres{URL: url}), brokers))

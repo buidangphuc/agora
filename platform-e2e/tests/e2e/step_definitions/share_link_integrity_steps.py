@@ -1,7 +1,7 @@
 """Steps for services/share_link_user_erasure.feature (change engagement-side-integrity).
 
 Black box through the gateway. created_by is exposed by no RPC, so the erasure scenario reads
-share_links.created_by directly in sharing_db and waits on the team-sharing-erasure consumer group.
+share_links.created_by directly in referral_db and waits on the team-referral-erasure consumer group.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import review_order_support as ros
 
 SHARING = "/platform.sharing.v1.SharingService"
-SHARING_GROUP = "team-sharing-erasure"
+ERASURE_GROUP = "team-referral-erasure"
 
 
 def _sl(oic) -> dict:
@@ -37,7 +37,7 @@ def _psql(sql: str) -> str:
     res = subprocess.run(
         [
             "docker", "exec", ros.postgres_container(), "psql", "-U", "postgres",
-            "-d", "sharing_db", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql,
+            "-d", "referral_db", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql,
         ],
         capture_output=True,
         text=True,
@@ -78,10 +78,10 @@ def sl_records_creator(oic, name: str, who: str) -> None:
     assert _creator(_sl(oic)["codes"][name]) == oic.actors[who].user_id
 
 
-@when(parsers.parse('a UserErased event for "{name}" is consumed by team-sharing'))
+@when(parsers.parse('a UserErased event for "{name}" is consumed by team-referral'))
 def sl_erase(oic, name: str) -> None:
     ev.publish_user_erased(oic.actors[name].user_id)
-    stack.wait_group_caught_up(SHARING_GROUP, timeout=ev.CONSUME_WAIT_S)
+    stack.wait_group_caught_up(ERASURE_GROUP, timeout=ev.CONSUME_WAIT_S)
 
 
 @then(parsers.parse('the share link of "{name}" records no creator'))
