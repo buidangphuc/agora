@@ -27,7 +27,10 @@ beforeEach(() => {
     },
   } as never);
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 async function pick() {
   fireEvent.change(screen.getByLabelText(/Tìm sản phẩm/), {
@@ -39,7 +42,12 @@ async function pick() {
   fireEvent.click(screen.getByRole("button", { name: /Áo A/ }));
 }
 
-function fill(price = "50000", cap = "10") {
+function fill(
+  price = "50000",
+  cap = "10",
+  start = "2030-01-01T10:00",
+  end = "2030-01-02T10:00",
+) {
   fireEvent.change(screen.getByLabelText(/Giá flash sale/), {
     target: { value: price },
   });
@@ -47,10 +55,10 @@ function fill(price = "50000", cap = "10") {
     target: { value: cap },
   });
   fireEvent.change(screen.getByLabelText(/Bắt đầu/), {
-    target: { value: "2030-01-01T10:00" },
+    target: { value: start },
   });
   fireEvent.change(screen.getByLabelText(/Kết thúc/), {
-    target: { value: "2030-01-02T10:00" },
+    target: { value: end },
   });
 }
 
@@ -75,6 +83,33 @@ describe("FlashSaleForm", () => {
     expect(arg.startsAt).toBeInstanceOf(Date);
     expect("sellerId" in arg).toBe(false);
   });
+
+  it("sends the typed times as Vietnam time from a browser in another zone", async () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    render(<FlashSaleForm />);
+    await pick();
+    fill("50000", "10", "2030-11-01T08:00", "2030-11-02T00:30");
+    await act(async () => submit());
+    expect(createCampaignAction).toHaveBeenCalledTimes(1);
+    const arg = vi.mocked(createCampaignAction).mock.calls[0][0];
+    expect(arg.startsAt.toISOString()).toBe("2030-11-01T01:00:00.000Z");
+    expect(arg.endsAt.toISOString()).toBe("2030-11-01T17:30:00.000Z");
+    expect(screen.getByLabelText(/Bắt đầu \(giờ Việt Nam\)/)).toBeVisible();
+    expect(screen.getByLabelText(/Kết thúc \(giờ Việt Nam\)/)).toBeVisible();
+  });
+
+  it.each(["", "2030-11-01"])(
+    "shows the field errors for the time value %j",
+    async (raw) => {
+      render(<FlashSaleForm />);
+      await pick();
+      fill("50000", "10", raw, raw);
+      await act(async () => submit());
+      expect(screen.getByText("Chọn thời gian bắt đầu")).toBeInTheDocument();
+      expect(screen.getByText("Chọn thời gian kết thúc")).toBeInTheDocument();
+      expect(createCampaignAction).not.toHaveBeenCalled();
+    },
+  );
 
   it("double submit sends one CreateCampaign with one idempotency key", async () => {
     let release: (v: { ok: true }) => void = () => {};

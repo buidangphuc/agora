@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { cancelCampaignAction } from "../actions";
@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(cancelCampaignAction).mockResolvedValue({ ok: true });
 });
+afterEach(() => vi.unstubAllEnvs());
 
 const rowFor = (text: string) =>
   screen.getByText(text).closest('[data-testid="campaign-row"]') as HTMLElement;
@@ -136,6 +137,24 @@ describe("FlashSaleTab", () => {
     expect(screen.queryAllByTestId("campaign-row")).toHaveLength(0);
     expect(screen.getAllByText("Tạo flash sale").length).toBeGreaterThan(0);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the start and end with the hour in Vietnam time", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    render(
+      <FlashSaleTab
+        titles={{}}
+        rows={[
+          campaignRow({
+            startsAt: "2026-11-01T01:00:00Z",
+            endsAt: "2026-11-01T17:30:00Z",
+          }),
+        ]}
+      />,
+    );
+    const row = screen.getByTestId("campaign-row");
+    expect(row).toHaveTextContent("08:00:00 1/11/2026");
+    expect(row).toHaveTextContent("00:30:00 2/11/2026");
   });
 
   it("375 px layout: the row list scrolls or stacks instead of overflowing the viewport", () => {

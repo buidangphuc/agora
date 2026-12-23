@@ -154,9 +154,19 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
 });
 
 describe("subscribeAction", () => {
-  it("revalidates plans on success", async () => {
-    vi.mocked(subscribe).mockResolvedValue({ ok: true });
-    expect(await subscribeAction("p1")).toEqual({ ok: true });
+  it("revalidates plans and returns the activated plan on success", async () => {
+    const subscription = {
+      planId: "p1",
+      tier: 2,
+      tierText: "Pro",
+      currentPeriodEnd: "2026-12-13T06:00:00.000Z",
+      autoRenew: true,
+    };
+    vi.mocked(subscribe).mockResolvedValue({ ok: true, subscription });
+    expect(await subscribeAction("p1")).toEqual({
+      ok: true,
+      data: subscription,
+    });
     expect(revalidatePath).toHaveBeenCalledWith("/seller/plans");
   });
 

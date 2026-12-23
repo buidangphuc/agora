@@ -13,11 +13,27 @@ import { subscribeAction } from "./actions";
 vi.mock("./actions", () => ({ subscribeAction: vi.fn() }));
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
+const toastWarning = vi.fn();
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
-  useToast: () => ({ success: toastSuccess, error: toastError }),
+  useToast: () => ({
+    success: toastSuccess,
+    error: toastError,
+    warning: toastWarning,
+  }),
 }));
 
 const PERIOD_END = "2026-12-13T10:00:00+07:00";
+
+const activated = (planId: string, tierText: string) => ({
+  ok: true as const,
+  data: {
+    planId,
+    tier: 2,
+    tierText,
+    currentPeriodEnd: "2026-12-12T18:30:00.000Z",
+    autoRenew: true,
+  },
+});
 
 const upgrade = () => (
   <SubscribeButton
@@ -25,6 +41,18 @@ const upgrade = () => (
     price={199000}
     termDays={30}
     direction="upgrade"
+    currentPlanId="free"
+  />
+);
+
+const downgrade = () => (
+  <SubscribeButton
+    planId="free"
+    price={0}
+    termDays={30}
+    direction="downgrade"
+    currentPlanId="pro"
+    periodEnd={PERIOD_END}
   />
 );
 
@@ -45,6 +73,7 @@ describe("SubscribeButton", () => {
         price={0}
         termDays={30}
         direction="current"
+        currentPlanId="free"
       />,
     );
     const button = screen.getByRole("button", { name: "Gói hiện tại" });
@@ -53,15 +82,7 @@ describe("SubscribeButton", () => {
   });
 
   it("downgrade button reads Hạ gói and is enabled", () => {
-    render(
-      <SubscribeButton
-        planId="free"
-        price={0}
-        termDays={30}
-        direction="downgrade"
-        periodEnd={PERIOD_END}
-      />,
-    );
+    render(downgrade());
     expect(screen.getByRole("button", { name: "Hạ gói" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Đăng ký" })).toBeNull();
   });
@@ -78,15 +99,7 @@ describe("SubscribeButton", () => {
   });
 
   it("downgrade dialog names the period end", () => {
-    render(
-      <SubscribeButton
-        planId="free"
-        price={0}
-        termDays={30}
-        direction="downgrade"
-        periodEnd={PERIOD_END}
-      />,
-    );
+    render(downgrade());
     fireEvent.click(screen.getByRole("button", { name: "Hạ gói" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
@@ -109,11 +122,50 @@ describe("SubscribeButton", () => {
     fireEvent.click(confirm());
     expect(subscribeAction).toHaveBeenCalledTimes(1);
     expect(subscribeAction).toHaveBeenCalledWith("pro");
-    resolve({ ok: true });
+    resolve(activated("pro", "Pro"));
     await waitFor(() =>
-      expect(toastSuccess).toHaveBeenCalledWith("Đã đăng ký gói"),
+      expect(toastSuccess).toHaveBeenCalledWith("Đã đăng ký gói Pro"),
     );
     expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("downgrade that keeps the current plan names the switch date", async () => {
+    vi.mocked(subscribeAction).mockResolvedValue(activated("pro", "Pro"));
+    render(downgrade());
+    fireEvent.click(screen.getByRole("button", { name: "Hạ gói" }));
+    fireEvent.click(confirm());
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Sẽ chuyển sang gói đã chọn từ 13/12/2026",
+      ),
+    );
+    expect(toastWarning).not.toHaveBeenCalled();
+  });
+
+  it("another activated plan warns with its name", async () => {
+    vi.mocked(subscribeAction).mockResolvedValue(
+      activated("premium", "Premium"),
+    );
+    openUpgrade();
+    fireEvent.click(confirm());
+    await waitFor(() =>
+      expect(toastWarning).toHaveBeenCalledWith(
+        "Gói đang hoạt động là Premium, không phải gói bạn vừa chọn.",
+      ),
+    );
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("upgrade that returns the current plan warns", async () => {
+    vi.mocked(subscribeAction).mockResolvedValue(activated("free", "Miễn phí"));
+    openUpgrade();
+    fireEvent.click(confirm());
+    await waitFor(() =>
+      expect(toastWarning).toHaveBeenCalledWith(
+        "Gói đang hoạt động là Miễn phí, không phải gói bạn vừa chọn.",
+      ),
+    );
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   it("denied subscribe shows an error and no change", async () => {
