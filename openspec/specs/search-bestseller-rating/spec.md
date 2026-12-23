@@ -12,8 +12,8 @@ and SHALL set `sold_count`, or `rating_avg` and `review_count`, on the listing's
 using the event's absolute values. It SHALL apply an event only when its `changed_at` is newer than the one already
 stored for that field group, so a redelivered or older event changes nothing. For a listing whose document does not
 exist yet it SHALL keep the values as pending and merge them when the listing is first upserted. It SHALL ignore an event for a deleted listing whose `changed_at` is not later than the deletion time, and SHALL keep one with a later `changed_at` as pending values to merge on the listing's next upsert, and SHALL reject an event with an empty `listing_id`, a negative `sold_count` or
-`review_count`, an `average_rating` outside 0 to 5, or no `changed_at` by returning an error so that it is retried and
-parked on the DLQ, leaving the document untouched.
+`review_count`, an `average_rating` outside 0 to 5, or no `changed_at` by returning a permanent error so that it is
+parked on the DLQ at once without retries, leaving the document untouched. An index failure SHALL still be retried.
 
 #### Scenario: BR-1 A sales event sets the sold count within 30 seconds
 
@@ -60,13 +60,13 @@ parked on the DLQ, leaving the document untouched.
 #### Scenario: BR-7 A malformed event is parked and not applied
 
 - **WHEN** a `ListingSalesChanged` with `sold_count` -1 is published to `order.events` and a `ListingRatingChanged` with `average_rating` 7 is published to `engagement.events`, for a published listing L
-- **THEN** within 60 seconds on the e2e stack (the handler returns a plain error, so the indexer consumer retries the record by its 25 s retry budget with the stack's consumer backoff, then dead-letters it) the first record is on `search-indexer.order.events.dlq` and the second on `search-indexer.engagement.events.dlq`, and L's `sold_count` and `rating_avg` are unchanged
-- **VERIFIED BY**: `team-search/internal/events` unit tests for the new handlers and `platform-e2e` `team-search/internal/app/indexer_test.go` `TestRunIndexerParksMalformedSalesAndRatingEvents`, `team-search/internal/events/projection_test.go` `TestRatingHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied`
+- **THEN** within 60 seconds on the e2e stack (the handler returns a permanent error, so the indexer consumer dead-letters the record without a retry) the first record is on `search-indexer.order.events.dlq` and the second on `search-indexer.engagement.events.dlq`, and L's `sold_count` and `rating_avg` are unchanged
+- **VERIFIED BY**: `team-search/internal/events` unit tests for the new handlers and `platform-e2e` `team-search/internal/app/indexer_test.go` `TestRunIndexerParksMalformedSalesAndRatingEvents`, `team-search/internal/events/projection_test.go` `TestSalesHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied`, `team-search/internal/events/projection_test.go` `TestRatingHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied`
 
 #### Scenario: BR-7a An event with an empty listing id or no changed_at is parked
 
 - **WHEN** a `ListingSalesChanged` with an empty `listing_id` and a `ListingRatingChanged` for a published listing L with no `changed_at` are published
-- **THEN** within 60 seconds on the e2e stack both reach their `search-indexer.<topic>.dlq` topic after the 25 s retry budget of the indexer consumer and L's `rating_avg` is unchanged
+- **THEN** within 60 seconds on the e2e stack both reach their `search-indexer.<topic>.dlq` topic without a retry and L's `rating_avg` is unchanged
 - **VERIFIED BY**: `team-search/internal/events` unit tests and `platform-e2e` `team-search/internal/events/projection_test.go` `TestRatingHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied`, `team-search/internal/events/projection_test.go` `TestSalesHandler_BR7_BR7a_MalformedEventReturnsErrorAndIsNotApplied`
 
 #### Scenario: BR-4a An event with the same changed_at as the stored one changes nothing

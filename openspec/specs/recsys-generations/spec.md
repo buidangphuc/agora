@@ -89,7 +89,8 @@ team-ai SHALL read recommendations from the keys of the generation named by `rec
 most 5 seconds, and SHALL query Qdrant in the collection of that same generation
 (`<RECS_QDRANT_COLLECTION>__<generation>`), never through the alias, so one pointer read decides both stores. The
 generation SHALL be fixed once per request: the lists and the vectors of one request belong to one generation. When
-`recs:v1:serving` is absent it SHALL read the unscoped v1 keys and the alias collection as before. The first segment of the
+`recs:v1:serving` is absent it SHALL read the unscoped v1 keys and the alias collection as before. When the pointer cannot
+be read it SHALL keep the last known generation until a read succeeds; with none known the pointer counts as absent. The first segment of the
 reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the serving generation.
 
 #### Scenario: Serving follows a promotion within seconds
@@ -121,6 +122,13 @@ reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the ser
 - **WHEN** `recs:v1:serving` is absent and the item alias points at a generation's collection
 - **THEN** similar items through the gateway are the nearest neighbours in the alias's collection
 - **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_qdrant_adapter.py` `test_similar_without_a_generation_reads_the_bare_collection_name`
+
+#### Scenario: An unreadable pointer keeps the last known generation
+
+- **GIVEN** team-ai has served generation g1
+- **WHEN** reading `recs:v1:serving` fails after the pointer memo expired
+- **THEN** similar items are read from g1's collection and reported as g1, and the next successful read is followed again
+- **VERIFIED BY**: `team-ai/tests/unit/modules/recommendation/test_redis_adapters.py` `test_a_pointer_read_error_keeps_the_last_known_generation`, `team-ai/tests/unit/modules/recommendation/test_service.py` `test_similar_items_stay_on_the_last_known_generation_in_an_outage`
 
 ### Requirement: Retention never deletes a generation that serving or previous names
 
