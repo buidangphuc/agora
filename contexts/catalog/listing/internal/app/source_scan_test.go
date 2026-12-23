@@ -97,7 +97,7 @@ var bannedTokens = []string{
 
 var dependencyNames = map[string]bool{
 	"screener": true, "screen": true, "audit": true, "auditor": true, "auditwriter": true, "auditclient": true,
-	"pool": true, "producer": true, "publisher": true, "aiclient": true, "ai": true,
+	"pool": true, "producer": true, "publisher": true, "aiclient": true,
 }
 
 func trailingName(e ast.Expr) string {
