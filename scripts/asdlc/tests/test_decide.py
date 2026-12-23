@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import decide  # noqa: E402
@@ -103,7 +105,7 @@ def test_default_mode_reads_kev_mode(monkeypatch):
     assert decide.default_mode() == "advisory"
 
 
-def test_config_error_warns_and_falls_back(monkeypatch, capsys):
+def test_config_error_defaults_the_mode_but_never_guesses_the_routing(monkeypatch, capsys):
     import asdlc_config
 
     def boom(*a, **k):
@@ -112,7 +114,8 @@ def test_config_error_warns_and_falls_back(monkeypatch, capsys):
     decide._WARNED.clear()
     assert decide.default_mode() == "advisory"
     assert "WARNING" in capsys.readouterr().err
-    assert decide.route(["team-x/JWT.go", "deploy/images/a.sh"]) == ["auth", "release"]
+    with pytest.raises(ValueError, match="bad cfg"):
+        decide.route(["team-x/JWT.go", "deploy/images/a.sh"])
 
 
 def test_route_uses_config_globs():

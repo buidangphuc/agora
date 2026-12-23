@@ -10,7 +10,6 @@ Advisory mode writes BLOCK as WOULD_BLOCK. Output is deterministic (sorted keys,
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
 import math
 import sys
@@ -24,13 +23,6 @@ from engines import EngineDown, EngineError, KevEngine, MockEngine, ReplayEngine
 
 PRECEDENCE = ["ENGINE_DOWN", "BLOCK", "ESCALATE_LLM", "FAIL", "PASS"]
 HUMAN_TAGS = {"auth", "payment", "pii", "release"}
-DEFAULT_ROUTES = {
-    "auth": ["*auth*", "*jwt*", "*jwks*", "*login*", "*scope*"],
-    "payment": ["*payment*", "*billing*", "*checkout*"],
-    "pii": ["*pii*", "*personal*", "*gdpr*"],
-    "proto": ["*.proto"],
-    "release": ["platform-gitops/envs/prod/*", "deploy/images/*"],
-}
 
 
 def est_tokens(parts: dict) -> int:
@@ -53,21 +45,11 @@ def _load_config() -> dict:
 
 
 def route(paths: list[str]) -> list[str]:
-    """Routing flags from changed paths. asdlc.config.yaml `routing` is the single source;
-    DEFAULT_ROUTES is only a fallback when the config fails to load."""
-    try:
-        cfg = _load_config()
-        import asdlc_config  # type: ignore
-        return sorted(asdlc_config.route(paths, cfg))
-    except Exception as e:  # noqa: BLE001
-        _warn_once(f"config unavailable ({e!r}); using built-in routing globs")
-    flags = set()
-    for p in paths:
-        pl = p.lower()
-        for flag, pats in DEFAULT_ROUTES.items():
-            if any(fnmatch.fnmatchcase(pl, g) for g in pats):
-                flags.add(flag)
-    return sorted(flags)
+    """Routing flags from changed paths: `risk:` in units.yaml plus `routing:` in asdlc.config.yaml.
+    A config that does not load is an error, never an empty or guessed routing."""
+    cfg = _load_config()
+    import asdlc_config  # type: ignore
+    return sorted(asdlc_config.route(paths, cfg))
 
 
 def default_mode() -> str:

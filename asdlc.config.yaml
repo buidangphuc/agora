@@ -8,34 +8,50 @@ thresholds:              # default noul/choice thresholds used by gates/*.yaml w
   choice: 0.6            # min top-choice confidence before the answer counts. Range (0.5, 1)
 escalation:
   max_rounds: 3          # LLM-reviewer rounds on uncertain questions before the unit goes to a human
-routing:                 # path globs (fnmatch) that tag a change NEEDS_HUMAN; matched on changed file paths
+routing:                 # globs (fnmatch) on changed paths that tag a change NEEDS_HUMAN; {id} is a path of units.yaml, whose `risk:` tags whole units
   auth:                  # authentication / authorization surface
-    - "team-identity/**"
     - "**/auth*"
-    - "**/interceptor/**"
+    - "*interceptor*"
+    - "*middleware*"
+    - "*principal*"
     - "*jwt*"
     - "*jwks*"
     - "*login*"
     - "*scope*"
-    - "team-gateway/internal/edge/policy*.go"   # admin-procedure set / route policy
-    - "team-gateway/internal/edge/server*.go"   # admin RPC wiring
-    - "team-frontend/src/app/api/**/route.ts"   # server routes that can read the session token/principal
-    - "team-frontend/src/lib/gateway/session*"  # session cookie / token access
-    - "team-frontend-seller/src/lib/gateway/session*"
-    - "team-frontend-seller/src/middleware.ts"
-  payment:               # payment handling
-    - "team-payment/**"
+    - "**/networkpolicy*"
+    - "{gateway}/internal/edge/policy*.go"   # admin-procedure set / route policy
+    - "{gateway}/internal/edge/server*.go"   # admin RPC wiring
+    - "{gateway}/internal/edge/session*.go"
+    - "{gateway}/internal/edge/forward*.go"
+    - "{gateway}/internal/edge/collector*.go"
+    - "{gateway}/internal/edge/realtime*.go"
+    - "{gateway}/internal/edge/stream_lifetime*.go"
+    - "{gateway}/internal/edge/clientctx*.go"
+    - "{gateway}/internal/edge/cockpit.go"
+    - "{gateway}/internal/token/**"
+    - "{go-sdk}/pkg/grpcx/**"
+    - "{go-sdk}/pkg/reqctx/**"
+    - "{go-sdk}/pkg/upstream/**"
+    - "{web}/packages/gateway-server/**"
+    - "{web}/packages/session/**"
+    - "{web}/templates/app/*session*"
+    - "{web}/templates/app/lib/guard*"
+    - "{buyer}/src/app/api/**/route.ts"      # server routes that can read the session token/principal
+    - "{admin}/src/app/api/**/route.ts"
+    - "{admin}/src/app/labelerGuard*"
+    - "{buyer}/src/lib/gateway/session*"     # session cookie / token access
+    - "{seller}/src/lib/gateway/session*"
+    - "{seller}/src/lib/session-config*"
+    - "{admin}/src/lib/gateway/session*"
+    - "{buyer}/src/lib/gateway/client*"
+    - "{seller}/src/lib/gateway/client*"
+    - "{admin}/src/lib/gateway/client*"
   pii:                   # personal data (PDPA / GDPR)
     - "**/address*"
     - "**/profile*"
-    - "**/email*"
-    - "**/phone*"
-    - "team-identity/**"
-  proto:                 # cross-service contracts
-    - "platform-core/packages/proto/**"
   release:               # deploy surface: prod overlays and image publishing
-    - "platform-gitops/envs/prod/**"
-    - "deploy/images/**"
+    - "{gitops}/envs/prod/**"
+    - "{cluster}/images/**"
 paths:
   gates_dir: gates                      # versioned question sets: gates/<gate>.v<N>.yaml
   kev_client: "~/tools/kev/kev.py"      # decision-engine client (local DGX model)
