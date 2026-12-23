@@ -53,8 +53,8 @@ def eventually(
     while True:
         try:
             last = check()
-        except AssertionError as exc:  # a not-yet-true expectation inside check
-            last = f"AssertionError: {exc}"
+        except (AssertionError, httpx.TransportError) as exc:
+            last = f"{type(exc).__name__}: {exc}"
             value = None
         else:
             value = last

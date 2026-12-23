@@ -58,7 +58,7 @@ def lexical_and_semantic_only(world: World) -> None:
     stem = h.word()
     h.bag(world)["stem"] = stem
     h.create(world, "lex", f"{_kw(world)} lexical")
-    h.create(world, "sem", f"{stem} fixture")
+    h.create(world, "sem", f"{stem} fixture", description=stem)
     h.wait_searchable(world, "lex", _kw(world))
     h.wait_embedded(world, "lex")
     h.wait_embedded(world, "sem")
