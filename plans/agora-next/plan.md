@@ -322,7 +322,14 @@ keep their boundaries.
 **D5. Squash the migrations (S per service).** One initial schema per service replaces the history, checked by comparing the resulting schema with the old one.
 Last chance to do this cheaply is before the first production deploy.
 
-Order: D1, D4, D2, D3, D5. D4 goes before the move so there is one unit less to move. D3 can be dropped without losing the rest.
+**D6. A Kafka outage must not stop a service (M).** Found by the e2e run of 2026-12-23; the behaviour is older than this plan
+- `pkg/consume` returns a failed offset commit as a fatal error, so a broker outage at that moment drains and exits the whole service, its
+  gRPC API included. `team-payment` and `team-verification` both exited this way. Compose now restarts them (`restart: on-failure:5`), as Kubernetes does.
+- Fix: keep the uncommitted offsets, log, and retry with backoff until the broker answers or the context ends; readiness reports the outage.
+  Red test: stop the broker between handling and commit, expect the service to stay up and the offset to be committed after the broker returns.
+- After D3, so that one change reaches every service without a tag.
+
+Order: D1, D4, D2, D3, D6, D5. D4 goes before the move so there is one unit less to move. D3 can be dropped without losing the rest.
 
 ## 6. How each PR is run
 
