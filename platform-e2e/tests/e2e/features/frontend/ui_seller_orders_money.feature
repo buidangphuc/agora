@@ -10,7 +10,7 @@ Feature: Seller order handover, wallet, plans and bundles with the shared mutati
     Then the confirm button is pending then disabled, a success toast appears and the tag and stepper show shipped
 
   # @destructive: a payout needs proceeds older than the refund window, so it waits the window out
-  # (needs payment-ledger.override.yaml, like payment/plp_payout_holdback.feature). Serial lane only.
+  # (needs standing.yaml, like payment/plp_payout_holdback.feature). Serial lane only.
   @destructive
   Scenario: Payout confirms, pends and toasts
     Given a d2 seller has a settled order and a positive wallet balance

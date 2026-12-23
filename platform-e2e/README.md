@@ -82,8 +82,10 @@ The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 
 Bring up the app under test from the repo root; `docker-compose.yaml` includes the infra and every
 service. An isolated stack per change comes from `scripts/devenv/agora_env.py` (see
-`docs/agents/project.md`). Shopping-assistant RAG is on in plain compose and off in every
-`agora_env.py` environment, which applies `compose/rag-off.override.yaml` by default.
+`docs/agents/project.md`). Every `agora_env.py` environment runs `compose/standing.yaml`, the always-on
+e2e settings; add it as a second `-f` to run the suite against plain compose. Shopping-assistant RAG is
+off in the e2e stack and on in plain compose. No scenario needs it on: the assistant builds its cards
+from team-search.
 
 ```bash
 docker compose up -d --build                                         # infra + services
@@ -124,43 +126,32 @@ be running on the network (hosts `redis`, `qdrant`). Isolation is per xdist work
 `10+N` and Qdrant collections `e2e_recsys_gwN_*`; live serving data (Redis DB 0, default
 collections) is not touched.
 
-### Order / inventory scenarios (short reservation TTL)
+### Standing settings (`compose/standing.yaml`)
 
-The reservation-expiry scenarios need `team-domain` and `team-order` to expire holds in seconds,
-not 15 minutes. `compose/order-inventory.override.yaml` sets `RESERVATION_TTL=20s` and
-`RESERVATION_SWEEP_INTERVAL=2s` on both services. Layer it as an extra `-f` on the stack, from
-the workspace root, whatever the compose project name is (it names services only, no container
-names; add `-p <project>` if your stack runs under a non-default project, and any extra override
-you already use as another `-f`):
+The suite waits out timers that last minutes to days in a deployed environment. `compose/standing.yaml`
+shortens them, and it points the services at the fakes the tests control:
 
-```bash
-docker compose -f docker-compose.yaml -f platform-e2e/compose/order-inventory.override.yaml up -d
-# check: shows the values; plain `docker compose config` does not
-docker compose -f docker-compose.yaml -f platform-e2e/compose/order-inventory.override.yaml config | grep RESERVATION
-```
+- `team-domain`, `team-order`: 20s reservation TTL, 2s sweep, short payment, return and shipping deadlines.
+  Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep.
+- `team-payment`: `PAYOUT_HOLD_WINDOW=20s`, so a sale's proceeds leave the payout hold in seconds.
+- `team-search-indexer`: 30s tombstone TTL, 2s purge interval.
+- `team-promotion`: 2s new-user verdict timeout.
+- `team-ai`: the `llm-fake` provider, RAG off, a 200 ms recommendation budget.
+- `team-search` and its indexer: `modelserve-router` in front of `tei-fake`.
 
-Only uncommitted holds expire that fast; placed orders are committed and immune to the sweep, so
-the whole suite can run with the overlay. TTL scenarios wait TTL + 2 x interval + margin. Do not
-use it for deployed environments (their defaults, 15m / 1m, apply).
-
-### Payment and search scenarios (short hold window, short tombstone TTL)
-
-Two more overlays shorten windows the same way, and the full suite runs with all of them:
-
-- `compose/payment-ledger.override.yaml` sets `PAYOUT_HOLD_WINDOW=20s` on `team-payment`, so a fresh
-  sale's proceeds leave the payout hold in seconds instead of `PAYOUT_HOLD_DAYS` (7). The hold-back
-  scenarios and the bank-payout scenario wait the window out and fail fast, naming this file, without it.
-- `compose/search-tombstones.override.yaml` sets `TOMBSTONE_TTL=30s` and a 2s purge interval on
-  `team-search-indexer`, for the tombstone purge scenario (destructive lane).
+Scenarios that depend on a setting fail fast and name the file when it is missing. By hand, from the
+workspace root (add `-p <project>` for another project):
 
 ```bash
-docker compose -f docker-compose.yaml \
-  -f platform-e2e/compose/order-inventory.override.yaml \
-  -f platform-e2e/compose/payment-ledger.override.yaml \
-  -f platform-e2e/compose/search-tombstones.override.yaml up -d
+docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml up -d --build
+docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml config | grep RESERVATION   # check
 ```
 
-Deployed environments keep the defaults (7-day hold, 336h tombstone TTL).
+Deployed environments keep the code defaults. The other files in `compose/` serve one scenario group each
+or conflict with a standing value; `compose/README.md` lists them.
+
+Metrics and trace scenarios need the `observability` profile (`--profile observability`, or name the
+services: `up -d prometheus otel-collector`).
 
 ## Build, test, lint
 

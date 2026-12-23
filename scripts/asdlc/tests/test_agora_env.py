@@ -178,6 +178,18 @@ def test_feature_env_exports_ipv4_kafka_app_urls_and_redis_port(monkeypatch, tmp
     assert e["FSM_REDIS_PORT"] == "36379"
 
 
+def test_feature_env_exports_the_fakes_of_the_standing_overlay(monkeypatch, tmp_path):
+    e = _exports(monkeypatch, tmp_path, "q7", {"18099": 48099, "18100": 48100, "18110": 48110})
+    assert e["LLM_FAKE_URL"] == "http://localhost:48099"
+    assert e["MODELSERVE_URL"] == "http://localhost:48100"
+    assert e["TEI_FAKE_URL"] == "http://localhost:48110"
+
+
+def test_every_env_runs_the_standing_overlay():
+    assert ae.default_overlays() == ["platform-e2e/compose/standing.yaml"]
+    assert (ae.REPO / "platform-e2e/compose/standing.yaml").is_file()
+
+
 def test_main_env_keeps_default_redis_port_for_fsm(monkeypatch, tmp_path):
     e = _exports(monkeypatch, tmp_path, ae.MAIN, {})
     assert "FSM_REDIS_PORT" not in e
@@ -301,9 +313,9 @@ def test_promote_records_deployed_on_success(monkeypatch, tmp_path):
 
 def test_merge_overlays_keeps_recorded_and_appends_new():
     assert ae.merge_overlays(None, None) == ae.default_overlays()
-    prev = [*ae.default_overlays(), "platform-e2e/compose/modelserve.override.yaml"]
-    got = ae.merge_overlays(prev, ["platform-e2e/compose/recs.override.yaml", "platform-e2e/compose/modelserve.override.yaml"])
-    assert got == [*prev, "platform-e2e/compose/recs.override.yaml"]
+    prev = [*ae.default_overlays(), "platform-e2e/compose/ga4-fixture.override.yaml"]
+    got = ae.merge_overlays(prev, ["platform-e2e/compose/ga4-relay-e2e.override.yaml", "platform-e2e/compose/ga4-fixture.override.yaml"])
+    assert got == [*prev, "platform-e2e/compose/ga4-relay-e2e.override.yaml"]
 
 
 def test_changed_builders_maps_files_to_build_dirs():
@@ -481,12 +493,12 @@ def _up_args(**kw):
 
 
 def test_up_keeps_recorded_overlays_and_adds_new_ones(monkeypatch, tmp_path):
-    extra = "platform-e2e/compose/modelserve.override.yaml"
+    extra = "platform-e2e/compose/ga4-fixture.override.yaml"
     prev = {"env": "feat", "slot": 3, "owners": [], "services": [], "overlays": [*ae.default_overlays(), extra]}
     seen = _up_env(monkeypatch, tmp_path, prev)
-    ae.cmd_up(_up_args(overlay=["platform-e2e/compose/recs.override.yaml"]))
+    ae.cmd_up(_up_args(overlay=["platform-e2e/compose/ga4-relay-e2e.override.yaml"]))
     st = json.loads((tmp_path / "feat" / "state.json").read_text())
-    assert st["overlays"] == [*ae.default_overlays(), extra, "platform-e2e/compose/recs.override.yaml"]
+    assert st["overlays"] == [*ae.default_overlays(), extra, "platform-e2e/compose/ga4-relay-e2e.override.yaml"]
     assert seen["config"] == [st["overlays"]]
     assert st["owners"] == ["team-referral"]
 

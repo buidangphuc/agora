@@ -8,7 +8,7 @@ payment_db, confluent-kafka and `rpk` on the broker). "Absence" assertions never
 they follow a sentinel order of the same seller, whose credit proves the single ordered consumer
 has applied (or parked) everything produced before it. Scenarios that stop team-payment, replay
 Kafka records or wait out the hold window (overlay
-`platform-e2e/compose/payment-ledger.override.yaml`) are tagged @destructive in the features.
+`platform-e2e/compose/standing.yaml`) are tagged @destructive in the features.
 """
 
 from __future__ import annotations

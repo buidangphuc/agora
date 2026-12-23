@@ -1,7 +1,7 @@
 @modelserve @needsModelserveOverlay
 Feature: Model serving router (platform-modelserve)
   The platform-modelserve router on :8100 fronts the inference runtimes. Here it runs from
-  platform-e2e/compose/modelserve.override.yaml with a deterministic TEI fake as every upstream
+  platform-e2e/compose/standing.yaml with a deterministic TEI fake as every upstream
   (the fake also plays vLLM), so each scenario observes the router's contract on the wire and the
   upstream's own request log. Change: add-platform-modelserve, capability model-serving.
 

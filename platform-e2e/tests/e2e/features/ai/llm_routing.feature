@@ -1,7 +1,7 @@
 Feature: The chat path routes each request and falls back only before the first chunk
   With CHAT_BACKEND=llm_router team-ai picks the model target per StreamChat request through
   the ordered chain primary, fb1, fb2. The calls go through the gateway; the fake provider
-  (platform-e2e/fakes/llm_fake, compose/llm-fake.override.yaml) is told per request how each
+  (platform-e2e/fakes/llm_fake, compose/standing.yaml) is told per request how each
   target should answer and records what it received. Change: ai-path-resilience
   (llm-inference-resilience, requirements 1 and 3).
 

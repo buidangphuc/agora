@@ -203,7 +203,7 @@ Whole stack (root of the repo): `docker compose up -d --build`. This starts `tea
 The root compose runs a `modelserve-router` (port 8100), but `MODEL_SERVER_URL` is not set
 for team-search there, so embeds fail and hybrid search degrades to lexical (new documents are
 indexed with `vector_pending=true`). To get semantic results, point
-`MODEL_SERVER_URL` at it (`platform-e2e/compose/modelserve.override.yaml` does).
+`MODEL_SERVER_URL` at it (`platform-e2e/compose/standing.yaml` does).
 No `--profile jobs` is needed for this service.
 
 Standalone:

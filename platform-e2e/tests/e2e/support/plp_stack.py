@@ -9,7 +9,7 @@ Container and image names come from the environment with the local compose defau
     PLP_MAX_WAIT_S                          longest hold-window wait a scenario may sit through
 
 Hold-back scenarios that wait out the window need the short-window overlay
-(`platform-e2e/compose/payment-ledger.override.yaml`: PAYOUT_HOLD_WINDOW=20s on team-payment).
+(`platform-e2e/compose/standing.yaml`: PAYOUT_HOLD_WINDOW=20s on team-payment).
 The effective window is read from the running container's environment, so a stack without
 the overlay fails the wait guard with a message naming the overlay instead of sleeping for
 7 days.
@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 from config.settings import get_settings
 
 DEFAULT_HOLD_DAYS = 7
-OVERLAY = "platform-e2e/compose/payment-ledger.override.yaml"
+OVERLAY = "platform-e2e/compose/standing.yaml"
 SETTLEMENT_GROUP = os.getenv("PLP_SETTLEMENT_GROUP", "team-payment.settlement")
 ORDER_EVENTS_TOPIC = "order.events"
 DLQ_TOPIC = os.getenv("PLP_SETTLEMENT_DLQ", "order.events.payment-settlement.dlq")

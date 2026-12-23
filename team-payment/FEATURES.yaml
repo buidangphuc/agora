@@ -72,7 +72,7 @@ features:
     tags: [seller]
     status: automated
     covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
-    notes: Fresh sale proceeds are held for the refund window (seller-payout-holdback), so the step waits the window out; needs compose/payment-ledger.override.yaml (20s) or it fails fast naming it.
+    notes: Fresh sale proceeds are held for the refund window (seller-payout-holdback), so the step waits the window out; needs compose/standing.yaml (20s) or it fails fast naming it.
 
   - id: payment.refund
     title: Refund on approved return
@@ -1318,7 +1318,7 @@ features:
     tags: [fintech, destructive]
     status: automated
     covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
-    notes: "Scenario: payment/payout_scope.feature::A seller can still request a payout. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated. Serial lane (@destructive): waits the payout hold window out, needs platform-e2e/compose/payment-ledger.override.yaml (PAYOUT_HOLD_WINDOW=20s); stops nothing."
+    notes: "Scenario: payment/payout_scope.feature::A seller can still request a payout. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated. Serial lane (@destructive): waits the payout hold window out, needs platform-e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s); stops nothing."
 
   # ---- payment-admin-refund-audit (initiative q3-audit-log): written from the spec; e2e red until team-payment audits admin refunds.
   - id: payment.praa-admin-refund-writes-one-audit-event-and-refunds
@@ -3618,7 +3618,7 @@ features:
     tags: [payment, seller, kyc]
     status: automated
     covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verified seller requests a bank payout (green: test_payout_kyc_gate.py::test_verified_seller_requests_a_bank_payout); @destructive; needs compose/payment-ledger.override.yaml."
+    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verified seller requests a bank payout (green: test_payout_kyc_gate.py::test_verified_seller_requests_a_bank_payout); @destructive; needs compose/standing.yaml."
 
   - id: payment.payout-kyc.verified-wallet
     title: "Verified seller requests a wallet payout"
@@ -3638,7 +3638,7 @@ features:
     tags: [payment, seller, kyc]
     status: automated
     covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
-    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verified seller requests a wallet payout (green: test_payout_kyc_gate.py::test_verified_seller_requests_a_wallet_payout); @destructive; needs compose/payment-ledger.override.yaml."
+    notes: "payment-payout-kyc-gate: e2e in payment/payout_kyc_gate.feature::Verified seller requests a wallet payout (green: test_payout_kyc_gate.py::test_verified_seller_requests_a_wallet_payout); @destructive; needs compose/standing.yaml."
 
   - id: payment.payout-kyc.never-submitted
     title: "Seller who never submitted is refused"

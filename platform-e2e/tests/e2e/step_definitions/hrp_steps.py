@@ -2,7 +2,7 @@
 (change add-hybrid-retrieval-platform, spec search-retrieval).
 
 Everything the buyer sees goes through the gateway; the model server is the platform-modelserve
-router in front of the deterministic TEI fake (`compose/modelserve.override.yaml`), and the fake's
+router in front of the deterministic TEI fake (`compose/standing.yaml`), and the fake's
 request log is where "an embedding was / was not requested" is observed. Vectors and the
 `vector_pending` flag are read from the OpenSearch read-model document, the way the tombstone
 scenarios read theirs.

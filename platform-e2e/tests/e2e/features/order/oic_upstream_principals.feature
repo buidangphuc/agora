@@ -5,7 +5,7 @@ Feature: team-order commits stock as the order service
   (port-order-inventory-correctness / order-upstream-principals)
 
   # @destructive: waits the reservation TTL plus two sweep intervals, so it needs the short-TTL overlay
-  # platform-e2e/compose/order-inventory.override.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)
+  # platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)
   # (without it the default 15m TTL would make the wait impractical). Serial lane only.
   @destructive
   Scenario: A buyer checkout commits stock as the order service

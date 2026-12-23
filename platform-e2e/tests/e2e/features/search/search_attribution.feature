@@ -4,7 +4,7 @@ Feature: Search responses carry a request id and a model version that the beacon
   retrieval path that ran. The /search page passes both to its impression and click beacons and the
   admin GetSearchPerformance report groups them per model version. Scenarios are named after the
   `#### Scenario:` titles of change search-attribution (spec search-attribution). Scenarios tagged
-  needsModelserveOverlay need platform-e2e/compose/modelserve.override.yaml. The ranker version
+  needsModelserveOverlay need platform-e2e/compose/standing.yaml. The ranker version
   override, the engine-less handler, the failing index, team-ai and the empty request_id page are
   unit-verified.
 

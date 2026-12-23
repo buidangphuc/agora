@@ -2,7 +2,7 @@
 Feature: GetPayoutObligations reports a seller's wallet money and pending payouts
   PaymentService.GetPayoutObligations is service-only (scope payment.internal.read) and not
   routed at the gateway. Credits are aged past the hold window with the short-window overlay
-  platform-e2e/compose/payment-ledger.override.yaml (PAYOUT_HOLD_WINDOW=20s), like the other
+  platform-e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s), like the other
   payout features. (change commerce-user-erasure)
 
   @destructive

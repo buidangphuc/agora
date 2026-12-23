@@ -9999,7 +9999,7 @@ features:
     services: [team-frontend, team-gateway, team-order, team-payment, team-notification]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/order-inventory.override.yaml."
+      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
     acceptance:
       - "Order lifecycle: an unpaid order expires and the pay page says so"
     tags: [buyer, order, lifecycle_timers]
@@ -10122,7 +10122,7 @@ features:
     services: [team-frontend, team-gateway, team-order, team-payment, team-notification]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/order-inventory.override.yaml."
+      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
     acceptance:
       - "Order lifecycle: the system completes a shipped order when the buyer does not"
     tags: [buyer, order, lifecycle_timers]
@@ -10238,7 +10238,7 @@ features:
     services: [team-frontend, team-gateway, team-order, team-payment, team-notification]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/order-inventory.override.yaml."
+      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
     acceptance:
       - "Order lifecycle: after the return window no return is offered"
     tags: [buyer, order, lifecycle_timers]
@@ -10273,7 +10273,7 @@ features:
     services: [team-frontend, team-gateway, team-order, team-payment, team-notification]
     preconditions:
       login: buyer
-      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/order-inventory.override.yaml."
+      data: "Registers its own seller, listing and buyer through the gateway; timer scenarios run with compose/standing.yaml."
     acceptance:
       - "Order lifecycle: the payment reminder opens the pay page"
     tags: [buyer, order, lifecycle_timers]

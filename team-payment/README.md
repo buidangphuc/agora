@@ -290,11 +290,11 @@ This brings up Postgres, Redpanda (`redpanda-init` creates `payment.events` and
 `order.events.payment-settlement.dlq`), the
 `team-payment-migrate` job and the service. Compose sets `UPSTREAM_ORDER_ADDR=team-order-svc:50055`,
 so `CreatePayment` and the wallet credit need `team-order` running. Compose leaves the hold at
-its 7-day default; the e2e overlay `platform-e2e/compose/payment-ledger.override.yaml` sets
+its 7-day default; the e2e overlay `platform-e2e/compose/standing.yaml` sets
 `PAYOUT_HOLD_WINDOW=20s` so payout scenarios can wait the hold out:
 
 ```bash
-docker compose -f docker-compose.yaml -f platform-e2e/compose/payment-ledger.override.yaml up -d team-payment
+docker compose -f docker-compose.yaml -f platform-e2e/compose/standing.yaml up -d team-payment
 ```
 
 Standalone (needs your own Postgres, Kafka, team-order and team-audit, and `generated/` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:

@@ -3,7 +3,7 @@
 
 Black box through the gateway with real, distinct users; the completion and return facts are read
 off ``order.events``. Reuses the oic actor/listing steps, the plp payment helpers and the prm
-return helpers; the timers come from compose/order-inventory.override.yaml (auto-complete 12s,
+return helpers; the timers come from compose/standing.yaml (auto-complete 12s,
 return window 20s, return auto-approve 30s, ship-by 60s, sweep 2s).
 """
 

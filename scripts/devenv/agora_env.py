@@ -25,7 +25,7 @@ STATE_ROOT = Path(os.environ.get("AGORA_ENV_HOME", Path.home() / ".cache" / "ago
 MAIN = "main"
 MAIN_PROJECT = "mainx"
 MAIN_TAG = "local"
-OVERLAYS = ["order-inventory.override.yaml", "rag-off.override.yaml"]
+OVERLAYS = ["standing.yaml"]
 BASE_REF = "origin/main"
 MAIN_INFRA = ["postgres", "redpanda", "redis"]
 NOT_DEPS = {"TRUSTED_PROXIES", "CORS_ORIGINS", "JAEGER_UI_URL"}
@@ -747,7 +747,7 @@ def e2e_exports(st):
     }
     e.update({"KYC_S3_ENDPOINT": f"http://localhost:{port(9000)}", "AUE_REDIS_PORT": str(port(6379)),
               "GA4_RELAY_GRPC_ADDR": f"localhost:{port(50059)}", "MODELSERVE_URL": f"http://localhost:{port(18100)}",
-              "TEI_FAKE_URL": f"http://localhost:{port(18110)}", "SEARCH_BOOT_OPENSEARCH_URL": f"http://host.docker.internal:{port(9200)}"})
+              "TEI_FAKE_URL": f"http://localhost:{port(18110)}", "LLM_FAKE_URL": f"http://localhost:{port(18099)}", "SEARCH_BOOT_OPENSEARCH_URL": f"http://host.docker.internal:{port(9200)}"})
     if st["env"] != MAIN:
         e["FSM_REDIS_PORT"] = str(port(6379))
     c = lambda n: container(st, services, n)

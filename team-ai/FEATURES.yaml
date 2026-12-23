@@ -294,7 +294,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -314,7 +314,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -334,7 +334,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -356,7 +356,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -378,7 +378,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -401,7 +401,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -423,7 +423,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -445,7 +445,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -467,7 +467,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -489,7 +489,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -511,7 +511,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -533,7 +533,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -553,7 +553,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -575,7 +575,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -613,7 +613,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -635,7 +635,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -658,7 +658,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -680,7 +680,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -702,7 +702,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -722,7 +722,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -744,7 +744,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -764,7 +764,7 @@ features:
     services: [team-ai, team-gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/llm-fake.override.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay platform-e2e/compose/standing.yaml applied (team-ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:

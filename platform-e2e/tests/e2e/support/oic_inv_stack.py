@@ -8,7 +8,7 @@ Container and image names come from the environment with the local compose defau
     OIC_INV_MAX_WAIT_S                              longest sweep wait a scenario may sit through
 
 Reservation TTL scenarios need the short-TTL overlay
-(`platform-e2e/compose/order-inventory.override.yaml`: RESERVATION_TTL=20s,
+(`platform-e2e/compose/standing.yaml`: RESERVATION_TTL=20s,
 RESERVATION_SWEEP_INTERVAL=2s on team-domain and team-order). The effective cadence is read
 from the running container's environment, so a stack without the overlay fails the wait
 guard with a message naming the overlay instead of sleeping for 17 minutes.
@@ -23,7 +23,7 @@ import subprocess
 
 DEFAULT_TTL_S = 15 * 60.0
 DEFAULT_SWEEP_S = 60.0
-OVERLAY = "platform-e2e/compose/order-inventory.override.yaml"
+OVERLAY = "platform-e2e/compose/standing.yaml"
 _DOCKER_TIMEOUT_S = 90
 _UNITS = {"ns": 1e-9, "us": 1e-6, "µs": 1e-6, "ms": 1e-3, "s": 1.0, "m": 60.0, "h": 3600.0}
 

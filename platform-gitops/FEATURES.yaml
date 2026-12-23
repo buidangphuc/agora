@@ -2184,3 +2184,105 @@ features:
       unit:
         - "platform-gitops/tests/test_local_image_wiring.py::test_image_script_plans_exactly_the_list_of_the_values_file"
     notes: "VERIFIED BY the tests above (local-cluster-image-wiring, consolidate-deploy-config); no e2e scenario."
+
+  - id: gitops.olc-a-plain-up-needs-no-profile-service
+    title: "A plain up needs no profile service"
+    persona: admin
+    priority: P1
+    summary: "A plain up needs no profile service"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the services without a profile are read from the compose files"
+      - "Then each `:local` image has a builder among them, none depends on a service with a profile, and no observability or Langfuse service is among them"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_compose_lint.py::test_a_plain_up_is_complete_on_its_own"
+        - "scripts/asdlc/tests/test_compose_lint.py::test_a_plain_up_starts_no_observability_or_langfuse_service"
+    notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
+
+  - id: gitops.olc-a-host-port-published-twice-fails-the-gate
+    title: "A host port published twice fails the gate"
+    persona: admin
+    priority: P1
+    summary: "A host port published twice fails the gate"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When Grafana publishes the host port of the seller app, in the base files or in an overlay"
+      - "Then `repo_doctor.py` exits non-zero and names the port and both services"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_repo_doctor.py::test_a_host_port_published_twice_fails_the_doctor"
+    notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
+
+  - id: gitops.olc-the-topic-job-reads-the-topic-list
+    title: "The topic job reads the topic list"
+    persona: admin
+    priority: P1
+    summary: "The topic job reads the topic list"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the `redpanda-init` service and `topics.txt` are read"
+      - "Then the service mounts the file and creates the topics in it, and the list is sorted and has no duplicate"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_compose_lint.py::test_the_topic_job_creates_the_topics_of_the_mounted_file"
+    notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
+
+  - id: gitops.olc-a-repeated-default-fails-the-test
+    title: "A repeated default fails the test"
+    persona: admin
+    priority: P1
+    summary: "A repeated default fails the test"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the environment of each Go service is compared with the defaults in its code"
+      - "Then no key outside the exemptions equals its default"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "platform-gitops/tests/test_config_agreement.py::test_no_compose_value_of_a_go_service_repeats_a_code_default"
+    notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."
+
+  - id: gitops.olc-every-environment-uses-the-standing-overlay
+    title: "Every environment uses the standing overlay"
+    persona: admin
+    priority: P1
+    summary: "Every environment uses the standing overlay"
+    entry_route: /
+    services: [platform-gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `agora_env.py` picks the overlays of a new environment"
+      - "Then it picks `standing.yaml`, and no other overlay repeats a value of that file"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "scripts/asdlc/tests/test_agora_env.py::test_every_env_runs_the_standing_overlay"
+        - "scripts/asdlc/tests/test_compose_lint.py::test_no_scenario_overlay_repeats_the_standing_settings"
+    notes: "VERIFIED BY the tests above (deploy-runtime, one-local-compose-config); no e2e scenario."

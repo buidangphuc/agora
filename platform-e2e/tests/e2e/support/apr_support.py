@@ -2,7 +2,7 @@
 
 Everything goes through the public gateway (Connect streaming on ``ChatService/StreamChat``);
 the only side channels are the two the spec names: the fake provider's own record of what it
-received (``LLM_FAKE_URL``, published by compose/llm-fake.override.yaml) and team-ai's
+received (``LLM_FAKE_URL``, published by compose/standing.yaml) and team-ai's
 container log (``AI_CONTAINER``).
 
 Environment (defaults match the local ``agora`` stack):

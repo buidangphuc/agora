@@ -15,7 +15,7 @@ from tests.e2e.support import plp_stack as stack
 VOUCHER = "/platform.promotion.v1.VoucherService"
 PROMOTION_SERVICE = "team-promotion"
 REFERRAL_SERVICE = "team-referral"
-OVERLAY = "platform-e2e/compose/new-user-voucher.override.yaml"
+OVERLAY = "platform-e2e/compose/standing.yaml"
 KIND_NEW_USER = "VOUCHER_KIND_NEW_USER"
 POLL_INTERVAL_S = 0.5
 ISSUE_DEADLINE_S = 10.0

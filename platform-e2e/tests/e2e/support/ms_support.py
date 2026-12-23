@@ -1,6 +1,6 @@
 """Helpers for the platform-modelserve contract scenarios (area ms).
 
-The router and the TEI fake come from `platform-e2e/compose/modelserve.override.yaml`; they are
+The router and the TEI fake come from `platform-e2e/compose/standing.yaml`; they are
 reached on the host ports that overlay publishes:
 
     MODELSERVE_URL           default http://localhost:18100   the platform-modelserve router
