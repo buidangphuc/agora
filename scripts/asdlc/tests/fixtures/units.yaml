@@ -94,6 +94,7 @@ units:
   team-sharing:
     path: team-sharing
     target_path: contexts/growth/referral
+    target_id: referral
     merge: true
     name: team-sharing
     kind: go

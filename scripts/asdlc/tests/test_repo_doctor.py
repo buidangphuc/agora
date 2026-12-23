@@ -53,14 +53,12 @@ def workspace(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def add_env(root: Path, container: str, entry: str) -> None:
+def add_env(root: Path, service: str, entry: str) -> None:
     path = root / COMPOSE
-    head, tail = path.read_text(encoding="utf-8").split(f"    container_name: {container}\n", 1)
+    head, tail = path.read_text(encoding="utf-8").split(f"\n  {service}:\n", 1)
     before, after = tail.split("    environment:\n", 1)
     line = f"- {entry}" if after.lstrip().startswith("- ") else entry.replace("=", ": ", 1)
-    path.write_text(
-        f"{head}    container_name: {container}\n{before}    environment:\n      {line}\n{after}", encoding="utf-8"
-    )
+    path.write_text(f"{head}\n  {service}:\n{before}    environment:\n      {line}\n{after}", encoding="utf-8")
 
 
 def add_ai_setting(root: Path, line: str) -> None:
@@ -175,15 +173,15 @@ def test_missing_context_map_fails_the_doctor(workspace):
 
 
 @pytest.mark.parametrize(
-    ("container", "entry", "caller", "callee"),
+    ("service", "entry", "caller", "callee"),
     [
         ("chat", "UPSTREAM_PAYMENT_ADDR=payment:50056", "chat", "payment"),
         ("chat", "UPSTREAM_PAYMENT_ADDR=${PAY:-payment:50056}", "chat", "payment"),
         ("search-indexer", "UPSTREAM_ORDER_ADDR=order:50055", "search", "order"),
     ],
 )
-def test_undeclared_compose_upstream_fails_the_doctor(workspace, container, entry, caller, callee):
-    add_env(workspace, container, entry)
+def test_undeclared_compose_upstream_fails_the_doctor(workspace, service, entry, caller, callee):
+    add_env(workspace, service, entry)
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", caller, callee, entry.split("=")[0])
@@ -197,7 +195,7 @@ def test_upstream_that_names_no_unit_fails_the_doctor(workspace):
 
 
 def test_undeclared_team_ai_compose_upstream_fails_the_doctor(workspace):
-    add_env(workspace, "team-ai-svc", "ASSISTANT_ORDER_ADDR=order:50055")
+    add_env(workspace, "team-ai", "ASSISTANT_ORDER_ADDR=order:50055")
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", "team-ai", "order", "ASSISTANT_ORDER_ADDR")
@@ -306,12 +304,11 @@ def test_proto_file_outside_the_source_fails_the_doctor(workspace):
 
 @pytest.mark.parametrize("name", ["buf.gen.yaml", "buf.gen.local.yaml"])
 def test_codegen_input_that_is_not_the_source_fails_the_doctor(workspace, name):
-    source = "version: v2\ninputs:\n  - directory: ../contracts\n"
-    add_unit_file(workspace, "contexts/growth/referral/generated/keep", "")
+    source = "version: v2\ninputs:\n  - directory: ../../../contracts\n"
     add_unit_file(workspace, f"contexts/growth/referral/{name}", source)
     clean = doctor(workspace)
     assert clean.returncode == 0, clean.stdout
-    for other in (source.replace("../contracts", "proto"), "version: v2\n"):
+    for other in (source.replace("../../../contracts", "proto"), "version: v2\n"):
         add_unit_file(workspace, f"contexts/growth/referral/{name}", other)
         run = doctor(workspace)
         assert run.returncode != 0, run.stdout

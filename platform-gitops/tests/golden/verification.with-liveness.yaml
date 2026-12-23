@@ -67,7 +67,7 @@ spec:
       serviceAccountName: verification
       containers:
         - name: verification
-          image: "localhost:5001/agora-verification:local"
+          image: "localhost:5001/verification:local"
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 50064

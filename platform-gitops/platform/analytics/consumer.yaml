@@ -44,7 +44,7 @@ spec:
             - { name: ENGAGEMENT_EVENTS_TOPIC, value: "engagement.events" }
             - { name: ENGAGEMENT_DLQ_TOPIC, value: "engagement.events.analytics.dlq" }
             - { name: ENGAGEMENT_CONSUMER_GROUP, value: "analytics.engagement" }
-            - { name: KAFKA_CONSUMER_GROUP, value: "analytics" }
+            - { name: KAFKA_CONSUMER_GROUP, value: "analytics.tracking" }
             - { name: WAREHOUSE_DRIVER, value: "duckdb" }
             - { name: DUCKDB_PATH, value: "/data/analytics.duckdb" }
             # Parquet exports (tracking_events_resolved, engagement_facts, order_facts) land

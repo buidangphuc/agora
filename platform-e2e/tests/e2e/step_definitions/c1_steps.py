@@ -24,7 +24,7 @@ from tests.e2e.support import c1_support as c1
 from tests.e2e.support.world import World
 
 CHAT_GROUP = "notification.chat"
-ANALYTICS_GROUP = "analytics"
+ANALYTICS_GROUP = "analytics.tracking"
 ORDER_TOPIC = "order.events"
 _DELIVERY_WINDOW_S = 90
 _SETTLE_S = 8

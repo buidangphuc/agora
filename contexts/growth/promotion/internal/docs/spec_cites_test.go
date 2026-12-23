@@ -14,6 +14,7 @@ const thisChange = "promotion-go-sdk-v1"
 
 var (
 	pairRe = regexp.MustCompile("internal/([a-z]+)` `(Test[A-Za-z0-9_]+)")
+	unitRe = regexp.MustCompile("`[a-z][a-z-]*`|\\b(?:contexts/[a-z]+/[a-z]+|edge/gateway|packages/[a-z]+|(?:team|platform)-[a-z]+)\\b")
 	funcRe = regexp.MustCompile(`(?m)^func (Test[A-Za-z0-9_]+)\(`)
 
 	replacedNames = map[string]bool{
@@ -86,22 +87,19 @@ func collectCites(t *testing.T, root string) []cite {
 			rel, _ := filepath.Rel(root, p)
 			rel = filepath.ToSlash(rel)
 			for _, line := range strings.Split(string(b), "\n") {
-				for {
-					i := strings.Index(line, "promotion")
-					if i < 0 {
-						break
+				units := unitRe.FindAllStringIndex(line, -1)
+				for i, at := range units {
+					if unit := line[at[0]:at[1]]; unit != "`promotion`" && unit != "contexts/growth/promotion" {
+						continue
 					}
-					seg := line[i+len("promotion"):]
-					if j := strings.Index(seg, "team-"); j >= 0 {
-						seg = seg[:j]
+					end := len(line)
+					if i+1 < len(units) {
+						end = units[i+1][0]
 					}
-					if j := strings.Index(seg, ";"); j >= 0 {
-						seg = seg[:j]
-					}
+					seg, _, _ := strings.Cut(line[at[1]:end], ";")
 					for _, m := range pairRe.FindAllStringSubmatch(seg, -1) {
 						out = append(out, cite{pkg: m[1], name: m[2], source: rel})
 					}
-					line = line[i+len("promotion"):]
 				}
 			}
 			return nil

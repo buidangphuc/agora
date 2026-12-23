@@ -25,10 +25,6 @@ spec:
         - name: migrate
           image: "{{ include "service.image" . }}"
           imagePullPolicy: {{ include "service.pullPolicy" . }}
-          {{- with .Values.migrate.command }}
-          command:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
           args:
             {{- toYaml .Values.migrate.args | nindent 12 }}
           {{- if .Values.secrets.enabled }}

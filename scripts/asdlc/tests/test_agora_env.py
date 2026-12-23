@@ -31,8 +31,7 @@ SERVICES = {
     "identity-migrate": {"image": "agora-identity:local", "depends_on": {"postgres": {}}},
     "identity": {
         "image": "agora-identity:local",
-        "build": {"context": "/r/contexts/identity/identity"},
-        "container_name": "identity",
+        "build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/identity/identity"}},
         "depends_on": {"identity-migrate": {}},
         "environment": {"KAFKA_BROKERS": "redpanda:9092", "OTEL_EXPORTER_OTLP_ENDPOINT": "http://otel-collector:4317"},
     },
@@ -41,11 +40,10 @@ SERVICES = {
         "build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/ordering/order"}},
         "environment": {"UPSTREAM_IDENTITY_ADDR": "identity:50053"},
     },
-    "referral": {"image": "agora-referral:local", "build": {"context": "/r/contexts/growth/referral"}, "container_name": "referral"},
+    "referral": {"image": "agora-referral:local", "build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/growth/referral"}}},
     "gateway": {
         "image": "agora-gateway:local",
-        "build": {"context": "/r/edge/gateway"},
-        "container_name": "gateway",
+        "build": {"context": "/r", "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "edge/gateway"}},
         "ports": [{"published": "8080", "target": 8080}],
         "environment": {
             "JWKS_URL": "http://identity:50063/.well-known/jwks.json",
@@ -92,11 +90,12 @@ def test_feature_port_offsets_and_stays_valid():
 
 
 def test_override_renames_containers_keeps_aliases_and_retags_owners():
-    pm = ae.port_map(SERVICES, 0)
-    ov = ae.make_override("q7", SERVICES, ["identity"], pm)["services"]
-    assert ov["identity"]["container_name"] == "q7-identity-1"
-    assert ov["identity"]["networks"]["default"]["aliases"] == ["identity"]
+    services = {**SERVICES, "redpanda-init": {"image": "redpandadata/redpanda:v24.3.1", "container_name": "topics"}}
+    ov = ae.make_override("q7", services, ["identity"], ae.port_map(services, 0))["services"]
+    assert ov["redpanda-init"]["container_name"] == "q7-topics"
+    assert ov["redpanda-init"]["networks"]["default"]["aliases"] == ["topics"]
     assert ov["identity"]["image"] == "agora-identity:q7"
+    assert not {"container_name", "networks"} & set(ov["identity"])
     assert ov["identity-migrate"]["image"] == "agora-identity:q7"
     assert not {"image", "container_name", "networks"} & set(ov.get("order", {}))
 
@@ -121,7 +120,7 @@ def test_rewrite_local_only_touches_published_ports():
 
 def test_owners_from_slices_skips_contract_owner(tmp_path):
     p = tmp_path / "slices.yaml"
-    p.write_text("slices:\n  - {id: a, owner: platform-core}\n  - {id: b, owner: order}\n  - {id: c, owner: order}\n")
+    p.write_text("slices:\n  - {id: a, owner: contracts}\n  - {id: b, owner: order}\n  - {id: c, owner: order}\n")
     assert ae.owners_from_slices(p) == ["order"]
 
 
@@ -319,7 +318,7 @@ def test_merge_overlays_keeps_recorded_and_appends_new():
 
 
 def test_changed_builders_maps_files_to_build_dirs():
-    files = ["contexts/growth/referral/internal/x.go", "docs/readme.md", "edge/gateway/go.mod"]
+    files = ["contexts/growth/referral/internal/x.go", "docs/readme.md", "edge/gateway/main.go"]
     assert ae.changed_builders(SERVICES, "/r", files) == {"referral", "gateway"}
     assert ae.changed_builders(SERVICES, "/r", ["openspec/x.md"]) == set()
 
@@ -344,9 +343,6 @@ def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
 
 
 def test_changed_builders_rebuilds_proto_consumers_on_contract_change(tmp_path):
-    (tmp_path / "contexts/ordering/order").mkdir(parents=True)
-    (tmp_path / "contexts/ordering/order" / "buf.gen.yaml").write_text("version: v2\n")
-    (tmp_path / "contexts/growth/referral").mkdir()
     contract = str(tmp_path / "contracts")
     services = {
         "order": {"image": "agora-order:local", "build": {"context": str(tmp_path / "contexts/ordering/order")}},
@@ -637,7 +633,7 @@ EXPORT_SERVICES = {
     **SERVICES,
     "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
     "flipt": {"image": "flipt/flipt"},
-    "verification": {"image": "agora-verification:local", "container_name": "verification"},
+    "verification": {"image": "agora-verification:local"},
     "team-frontend-seller": {"image": "team-frontend-seller:local", "container_name": "team-frontend-seller-svc"},
 }
 
@@ -667,7 +663,8 @@ def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_pa
     e = ae.e2e_exports({"env": ae.MAIN, "project": ae.MAIN_PROJECT, "src": str(tmp_path), "ports": {}, "owners": []})
     assert e["KYC_S3_ENDPOINT"] == "http://localhost:9000" and e["AUE_REDIS_PORT"] == "6379"
     assert e["KYC_MINIO_CONTAINER"] == "mainx-minio-1"
-    assert e["VERIFICATION_CONTAINER"] == "verification"
+    assert e["VERIFICATION_CONTAINER"] == "mainx-verification-1"
+    assert e["SELLER_CONTAINER"] == "team-frontend-seller-svc"
 
 
 def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_code_defaults():
@@ -675,7 +672,7 @@ def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_
         **SERVICES,
         "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
         "minio-init": {"image": "minio/mc", "depends_on": {"minio": {}}},
-        "listing": {"image": "agora-listing:local", "container_name": "listing", "environment": {"ENV": "local"}},
+        "listing": {"image": "agora-listing:local", "environment": {"ENV": "local"}},
         "team-frontend": {"image": "team-frontend:local", "environment": {"NEXT_PUBLIC_GATEWAY_URL": "http://localhost:8080"}},
     }
     assert {"minio", "minio-init"} <= ae.closure(services, {"listing"})
@@ -686,7 +683,7 @@ def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_
 def test_override_points_listing_code_default_storage_at_env_minio():
     services = {
         "minio": {"image": "minio/minio", "ports": [{"published": "9000", "target": 9000}]},
-        "listing": {"image": "agora-listing:local", "container_name": "listing", "environment": {"ENV": "local"}},
+        "listing": {"image": "agora-listing:local", "environment": {"ENV": "local"}},
     }
     ov = ae.make_override("q7", services, [], ae.port_map(services, 0))["services"]
     assert ov["listing"]["environment"] == {
@@ -704,7 +701,7 @@ def test_override_points_rpk_at_the_internal_listener():
 def test_env_images_include_names_with_digits(monkeypatch):
     listing = "platform-e2e:q7\nagora-identity:q7\nagora-identity:local\nredis:q7\nplatform-recsys-nearline:q7\n"
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: listing)
-    assert ae.env_images("q7") == ["platform-e2e:q7", "platform-recsys-nearline:q7", "agora-identity:q7"]
+    assert ae.env_images("q7") == ["agora-identity:q7", "platform-e2e:q7", "platform-recsys-nearline:q7"]
 
 
 def test_with_is_repeatable_and_accepts_commas():
@@ -779,7 +776,6 @@ def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypa
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
     doc = "`platform-e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
     p = _slices(tmp_path, [{"id": "b", "owner": "referral"}], {"b": doc})
-    (tmp_path / "contexts/growth/referral").mkdir()
     _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["order"]))
     assert "platform-recsys" not in owners
     assert {"platform-recsys", "mlflow", "minio", "minio-init", "order"} <= set(run_set)
@@ -815,8 +811,14 @@ def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
     "infra/docker/go.Dockerfile",
 ])
 def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path, path):
-    services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path / ("contexts/ordering/order" if n == "order" else n))}} for n in ("order", "gateway", "platform-forecast")}
-    assert ae.changed_builders(services, tmp_path, [path]) == {"order", "gateway"}
+    root = str(tmp_path)
+    services = {
+        "order": {"image": "agora-order:local", "build": {"context": root, "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "contexts/ordering/order"}}},
+        "gateway": {"image": "agora-gateway:local", "build": {"context": root, "dockerfile": "infra/docker/go.Dockerfile", "args": {"UNIT": "edge/gateway"}}},
+        "analytics": {"image": "agora-analytics:local", "build": {"context": root, "dockerfile": "contexts/analytics/analytics/Dockerfile"}},
+        "platform-forecast": {"image": "platform-forecast:local", "build": {"context": str(tmp_path / "platform-forecast")}},
+    }
+    assert ae.changed_builders(services, tmp_path, [path]) == {"order", "gateway", "analytics"}
 
 
 def test_changed_builders_rebuilds_the_images_that_copy_the_shared_python_package(tmp_path):
@@ -830,20 +832,12 @@ def test_a_shared_dockerfile_builds_the_unit_named_by_its_argument():
     assert ae.build_dir("/r", svc) == "contexts/ordering/order"
 
 
-def _renamed(monkeypatch):
-    data = yaml.safe_load((Path(__file__).parent / "fixtures/units.yaml").read_text(encoding="utf-8"))
-    entry = {k: v for k, v in data["units"].pop("payment").items() if k not in ("target_path", "target_id")}
-    data["units"]["payment"] = {**entry, "path": "contexts/payment/payment", "name": "payment"}
-    moved = ae.units.UnitMap(data, Path("/r"))
-    monkeypatch.setattr(ae, "unit_map", lambda src=None: moved)
-    services = {**SERVICES}
-    services["payment"] = {"image": "agora-payment:local", "build": {"context": "/r/contexts/payment/payment"}}
-    services["payment-migrate"] = {"image": "agora-payment:local"}
-    return services
-
-
 def test_a_moved_and_renamed_unit_is_still_found(monkeypatch, tmp_path):
-    services = _renamed(monkeypatch)
+    services = {
+        **SERVICES,
+        "payment": {"image": "agora-payment:local", "build": {"context": "/r/contexts/payment/payment"}},
+        "payment-migrate": {"image": "agora-payment:local"},
+    }
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)
     assert ae.changed_builders(services, "/r", ["contexts/payment/payment/main.go"]) == {"payment"}
@@ -853,7 +847,7 @@ def test_a_moved_and_renamed_unit_is_still_found(monkeypatch, tmp_path):
     assert e["PAYMENT_CONTAINER"] == "q7-payment-1"
     assert e["PLP_PAYMENT_IMAGE"] == "agora-payment:q7"
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: "agora-payment:q7\nagora-identity:q7\npostgres:q7\n")
-    assert ae.env_images("q7") == ["agora-payment:q7", "agora-identity:q7"]
+    assert ae.env_images("q7") == ["agora-identity:q7", "agora-payment:q7"]
 
 
 def test_every_name_the_tool_asks_for_is_a_unit_of_the_real_map():

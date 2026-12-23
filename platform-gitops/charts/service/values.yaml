@@ -22,7 +22,6 @@ env: {}
 
 migrate:
   enabled: false
-  command: []
   args: [migrate, up]
   backoffLimit: 2
   activeDeadlineSeconds: 600

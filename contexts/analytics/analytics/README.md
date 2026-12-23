@@ -103,7 +103,7 @@ Loaded by reflection from the `env`/`default` tags in `internal/config/config.go
 | `LOG_KEY_FP_SECRET` | local value for local/test | Required when ENV is staging or prod; keys the Kafka key fingerprint in logs |
 | `MOCK_DATA` | empty | Fixture adapters; must be empty when ENV is staging or prod |
 | `KAFKA_BROKERS` | `localhost:9092` for local/test | Comma-separated; required when ENV is staging or prod |
-| `KAFKA_CONSUMER_GROUP` | `analytics` | |
+| `KAFKA_CONSUMER_GROUP` | `analytics.tracking` | |
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | |
 | `KAFKA_ORDER_TOPIC` | `order.events` | |
 | `KAFKA_DLQ_TOPIC` | `analytics.events.dlq` | Dead-letter topic of the analytics and order consumer |

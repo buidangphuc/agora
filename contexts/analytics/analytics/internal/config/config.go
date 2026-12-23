@@ -47,7 +47,7 @@ type Metrics struct {
 // Kafka configures the analytics-events, order and listing consumers.
 type Kafka struct {
 	Kafka                sdkconfig.Kafka
-	ConsumerGroup        string `env:"KAFKA_CONSUMER_GROUP" default:"analytics"`
+	ConsumerGroup        string `env:"KAFKA_CONSUMER_GROUP" default:"analytics.tracking"`
 	AnalyticsTopic       string `env:"KAFKA_ANALYTICS_TOPIC" default:"analytics.events"`
 	OrderTopic           string `env:"KAFKA_ORDER_TOPIC" default:"order.events"`
 	DLQTopic             string `env:"KAFKA_DLQ_TOPIC" default:"analytics.events.dlq"`

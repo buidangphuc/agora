@@ -103,7 +103,6 @@ services:
   chat-migrate:
     <<: *migrate
     image: agora-chat:local
-    command: ["/server", "migrate", "up"]
     environment:
       ENV: local
       DATABASE_URL: &chat-db postgres://chat_svc:chat_pass@postgres:5432/chat_db?sslmode=disable
@@ -327,7 +326,7 @@ services:
       UPSTREAM_AUDIT_ADDR: audit:50066
       DATABASE_URL: *promotion-db
       FLIPT_ADDR: flipt:9000
-      # CreateCampaign checks listing ownership against listing (fails closed if unset).
+      # CreateCampaign checks listing ownership against the listing service (fails closed if unset).
       UPSTREAM_LISTING_ADDR: listing:50051
       UPSTREAM_ORDER_ADDR: order:50055
       UPSTREAM_ORDER_TIMEOUT: 500ms
@@ -379,7 +378,7 @@ services:
       <<: *go-kafka-env
       DATABASE_URL: *chat-db
       UPSTREAM_LISTING_ADDR: listing:50051
-      # chat builds its DB config from POSTGRES_* (default host postgres-chat);
+      # The chat service builds its DB config from POSTGRES_* (default host postgres-chat);
       # point it at the shared instance.
       POSTGRES_HOST: postgres
       GRPC_PORT: "50057"
@@ -400,8 +399,8 @@ services:
     environment:
       <<: *go-kafka-env
       DATABASE_URL: *notification-db
-      # Chat sender names: shop display name from listing, user display name from
-      # identity (service principal; any failure falls back to a neutral label).
+      # Chat sender names: shop display name from the listing service, user display name from
+      # the identity service (service principal; any failure falls back to a neutral label).
       UPSTREAM_LISTING_ADDR: listing:50051
       UPSTREAM_IDENTITY_ADDR: identity:50053
       GRPC_PORT: "50058"

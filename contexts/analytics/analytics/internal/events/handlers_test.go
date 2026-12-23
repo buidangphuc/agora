@@ -293,7 +293,7 @@ func TestMainConsumerOptionsFromSettings(t *testing.T) {
 		assert.Equal(t, 2*time.Second, spec.FetchMaxWait)
 		assert.Equal(t, "analytics.events.dlq", spec.Options.DLQTopic)
 		assert.Equal(t, []string{"analytics.events", "order.events"}, spec.Topics)
-		assert.Equal(t, "analytics", spec.Group)
+		assert.Equal(t, "analytics.tracking", spec.Group)
 	})
 
 	t.Run("overridden", func(t *testing.T) {

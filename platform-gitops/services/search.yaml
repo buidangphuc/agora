@@ -11,6 +11,7 @@ resources:
     cpu: 250m
     memory: 256Mi
 env:
+  GRPC_PORT: "50052"
   MODEL_SERVER_URL: "http://modelserve-router.marketplace.svc:8100"
   ENABLE_RERANKER: "true"
 probes:

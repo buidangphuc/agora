@@ -9,5 +9,5 @@ slices:
     depends_on: [payout-contract]
     uses: [PaymentService.HoldPayout, PaymentService.GetPayment, payment.events/PayoutHeld, payment.events/OrderPaid]
   - id: payout-contract
-    owner: platform-core
+    owner: contracts
     depends_on: []

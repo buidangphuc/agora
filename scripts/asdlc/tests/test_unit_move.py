@@ -17,8 +17,8 @@ import units  # noqa: E402
 REAL = units.load(ROOT)
 OLD = REAL.unit("payment")
 E2E = REAL.path("e2e")
-NEW_PATH = OLD.target_path
-NEW = OLD.target_id
+NEW_PATH = "contexts/payment/ledger"
+NEW = "ledger"
 TOOLS = ("scripts/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
@@ -49,9 +49,9 @@ def move_directory(root: Path) -> None:
 
 
 def rewrite_references(root: Path) -> None:
-    folder = re.compile(rf"(?<![\w/-]){re.escape(OLD.path)}(?=/)|(?<=\./){re.escape(OLD.path)}(?=/|\s|$)", re.M)
+    folder = re.compile(rf"(?<![\w/-]){re.escape(OLD.path)}(?=/)|(?<=\./){re.escape(OLD.path)}(?=/|\s|$)|(?<=UNIT: ){re.escape(OLD.path)}$", re.M)
     image = re.compile(rf"(?<![\w-]){re.escape(OLD.images[0])}(?=:local)")
-    name = re.compile(rf"(?<![\w/-]){re.escape(OLD.name)}(?![\w/])")
+    name = re.compile(rf"(?<![\w/.-]){re.escape(OLD.name)}(?![\w/.]|-provider)")
     for path in root.rglob("*"):
         rel = path.relative_to(root).as_posix()
         if rel.startswith((".git/", "units.yaml", *TOOLS)) or not path.is_file() or path.suffix not in TEXT:
@@ -64,15 +64,11 @@ def rewrite_references(root: Path) -> None:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
     charts = root / REAL.path("gitops") / "services"
     (charts / f"{OLD.name}.yaml").rename(charts / f"{NEW}.yaml")
-    up = "../" * len(Path(NEW_PATH).parts)
-    for config in (root / NEW_PATH).glob("buf.gen*.yaml"):
-        config.write_text(re.sub(r"directory: (\.\./)+", f"directory: {up}", config.read_text()))
 
 
 def update_map(root: Path) -> None:
     data = yaml.safe_load((root / units.MAP).read_text(encoding="utf-8"))
-    moved = {k: v for k, v in data["units"][OLD.id].items() if k not in ("target_path", "target_id")}
-    moved.update(path=NEW_PATH, name=NEW)
+    moved = {**data["units"][OLD.id], "path": NEW_PATH, "name": NEW}
     data["units"] = {(NEW if k == OLD.id else k): (moved if k == OLD.id else v) for k, v in data["units"].items()}
     for unit in data["units"].values():
         unit["calls"] = {(NEW if k == OLD.id else k): v for k, v in unit["calls"].items()}
@@ -119,7 +115,7 @@ def probes(root: Path, path: str, name: str) -> dict:
     assert builders.returncode == 0, builders.stderr
     return {
         "red_first": [line.replace(path, "UNIT") for line in red.stdout.splitlines() if line.startswith("WOULD RUN")],
-        "ci_local": [line.replace(path, "UNIT") for line in jobs.stdout.splitlines() if line.startswith("--- ")],
+        "ci_local": [line.replace(path, "UNIT").replace(f"--- {name}", "--- ID") for line in jobs.stdout.splitlines() if line.startswith("--- ")],
         "cross_change": (slices.returncode, slices.stdout.replace(OLD.id, "UNIT").replace(f"`{NEW}`", "`UNIT`")),
         "changed_builders": [re.sub(rf"^{re.escape(name)}(?=$|-)", "UNIT", b) for b in json.loads(builders.stdout)],
     }
@@ -197,7 +193,7 @@ def test_tools_that_read_changed_files_pick_a_moved_and_renamed_unit(tmp_path):
     git(root, "commit", "-q", "--no-verify", "-m", "base")
     old = probes(root, OLD.path, OLD.name)
     assert old["red_first"] and old["changed_builders"]
-    assert old["ci_local"] == [f"--- {OLD.final_id} (UNIT)", f"--- {OLD.final_id}: PASS"]
+    assert old["ci_local"] == ["--- ID (UNIT)", "--- ID: PASS"]
     git(root, "rm", "-q", "-f", f"{OLD.path}/internal/probe_test.go")
     move_directory(root)
     rewrite_references(root)

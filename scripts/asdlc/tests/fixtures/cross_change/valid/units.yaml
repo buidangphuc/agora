@@ -1,9 +1,9 @@
 contexts: {payment: Payment, ordering: Ordering}
 outside: [apps, contracts]
 units:
-  payment: {path: payment, target_path: contexts/payment/payment, target_id: payment, kind: go, subdomain: supporting, cluster: chart}
+  payment: {path: contexts/payment/payment, kind: go, subdomain: supporting, cluster: chart}
   team-frontend: {path: team-frontend, target_path: apps/buyer, target_id: buyer, kind: web, cluster: chart}
-  platform-core: {path: proto, target_path: contracts, target_id: contracts, kind: contract, cluster: none}
+  contracts: {path: contracts, kind: contract, cluster: none}
 shared: {}
 inputs: {}
 other: [openspec, plans]

@@ -17,7 +17,6 @@ probes:
   livenessService: liveness
 migrate:
   enabled: true
-  command: [/server]
 secrets:
   enabled: true
 networkPolicy:

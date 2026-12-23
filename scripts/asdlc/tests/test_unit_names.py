@@ -1,4 +1,4 @@
-"""A moved unit has one id, used for its service, address, database, image, principal and consumer groups (ADR-0023)."""
+"""A Go unit has one id, used for its service, address, database, image, principal and consumer groups (ADR-0023)."""
 from __future__ import annotations
 
 import re
@@ -14,9 +14,15 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import units  # noqa: E402
 
 REAL = units.load(ROOT)
-MOVED = [u.id for u in REAL.of_kind("go") if not u.target_id]
+GO = [u.id for u in REAL.of_kind("go")]
+WITH_DB = [u.id for u in REAL.of_kind("go") if u.db]
+CHART = [u.id for u in REAL.of_kind("go") if u.cluster == "chart"]
+BESIDE = {"search": {"search-indexer"}, "analytics": {"ga4-relay"}}
+OLD = {uid: {"listing": "domain"}.get(uid, uid) for uid in GO}
 HISTORY = ("plans", "metrics", "openspec/changes/archive", "platform-core/docs/ADR", "packages/go/CHANGELOG.md",
-           "fe-platform/docs/experiments", ".gitleaksignore")
+           "fe-platform/docs/experiments", "docs/asdlc/baseline.md", "platform-e2e/env", ".gitleaksignore")
+PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
+CALLERS = {"identity": {"eval", "notification", "team-ai"}, "eval": {"team-ai"}}
 
 
 def documents(path: str) -> list[dict]:
@@ -36,51 +42,62 @@ def service_list(path: str) -> list[str]:
     return next(d["data"]["SERVICES"] for d in documents(path) if "SERVICES" in (d.get("data") or {})).split()
 
 
-def test_the_pilot_units_are_moved():
-    assert {"audit", "order"} <= set(MOVED)
+def test_every_go_unit_has_its_final_place_and_name():
+    assert len(GO) == 15
+    assert [u.id for u in REAL.of_kind("go") if u.target_id or u.target_path] == []
 
 
-@pytest.mark.parametrize("uid", MOVED)
+@pytest.mark.parametrize("uid", GO)
 def test_the_map_compose_and_the_cluster_use_the_id(uid):
     unit = REAL.unit(uid)
     assert (unit.name, unit.images, Path(unit.path).name) == (uid, [f"agora-{uid}"], uid)
     own = {name: s for name, s in SERVICES.items() if s.get("image") == f"agora-{uid}:local"}
-    assert {uid, f"{uid}-migrate"} == set(own)
+    assert set(own) == {uid, *BESIDE.get(uid, ()), *([f"{uid}-migrate"] if unit.db else [])}
     assert [name for name, s in own.items() if "container_name" in s] == []
+
+
+@pytest.mark.parametrize("uid", CHART)
+def test_the_chart_the_image_list_and_the_secret_lists_use_the_id(uid):
+    unit = REAL.unit(uid)
     chart = documents(f"{GITOPS}/services/{uid}.yaml")[0]
     assert (chart["name"], chart["env"]["GRPC_PORT"]) == (uid, str(unit.port))
     assert uid in documents(f"{GITOPS}/envs/local.yaml")[0]["images"]
     assert documents(f"{GITOPS}/envs/local.yaml")[0]["imageSources"][uid] == f"agora-{uid}:local"
-    for path in (f"{GITOPS}/platform/postgres/postgres.yaml", f"{GITOPS}/platform/vault-config/vault-config.yaml"):
-        assert uid in service_list(path), path
+    assert uid in service_list(f"{GITOPS}/platform/vault-config/vault-config.yaml")
+    if unit.db:
+        assert uid in service_list(f"{GITOPS}/platform/postgres/postgres.yaml")
 
 
-@pytest.mark.parametrize("uid", MOVED)
-def test_the_database_and_the_addresses_derive_from_the_id(uid):
-    unit = REAL.unit(uid)
-    assert unit.db == f"{uid}_db"
+@pytest.mark.parametrize("uid", WITH_DB)
+def test_the_database_derives_from_the_id(uid):
+    assert REAL.unit(uid).db == f"{uid}_db"
     assert f"/{uid}_db?" in env(SERVICES[uid])["DATABASE_URL"]
+
+
+@pytest.mark.parametrize("uid", [uid for uid in GO if uid != "gateway"])
+def test_every_address_derives_from_the_id(uid):
     key = f"UPSTREAM_{uid.upper()}_ADDR"
     values = {str(env(s)[key]) for s in SERVICES.values() if key in env(s)}
-    assert values == {f"{uid}:{unit.port}"}
+    assert values == {f"{uid}:{REAL.unit(uid).port}"}
 
 
-@pytest.mark.parametrize("uid", MOVED)
+@pytest.mark.parametrize("uid", GO)
 def test_principals_consumer_groups_and_the_erasure_topic_derive_from_the_id(uid):
     folder = ROOT / REAL.path(uid)
     code = "\n".join(p.read_text(encoding="utf-8") for p in folder.rglob("*.go") if not p.name.endswith("_test.go"))
     assert f'= "{uid}"' in code
-    assert set(re.findall(r'"service-([a-z-]+)"', code)) <= {uid}
-    groups = re.findall(r'CONSUMER_GROUP" default:"([^"]+)"', code)
+    assert set(re.findall(r'"service-([a-z-]+)"', code)) <= {uid, *CALLERS.get(uid, ())}
+    groups = re.findall(r'GROUP" default:"([^"]+)"', code)
     assert [g for g in groups if not g.startswith(f"{uid}.")] == []
     dead_letters = set(re.findall(r'"(identity\.events\.[a-z.-]+\.dlq)"', code))
-    assert dead_letters <= {f"identity.events.{uid}.dlq"}
+    assert dead_letters <= {f"identity.events.{uid}.dlq", *(["identity.events.analytics-relay.dlq"] if uid == "analytics" else [])}
 
 
-@pytest.mark.parametrize("uid", MOVED)
+@pytest.mark.parametrize("uid", GO)
 def test_the_old_name_is_left_only_in_history(uid):
-    pathspec = ["--", ".", *(f":!{p}" for p in HISTORY)]
-    found = subprocess.run(["git", "grep", "-lIiE", f"team[-_]{uid}([^a-z]|$)", *pathspec], cwd=ROOT, capture_output=True, text=True)
+    old = OLD[uid]
+    pathspec = ["--", ".", *(f":!{p}" for p in (*HISTORY, *PINNED.get(uid, ())))]
+    found = subprocess.run(["git", "grep", "-lIiE", f"team[-_]{old}([^a-z]|$)", *pathspec], cwd=ROOT, capture_output=True, text=True)
     assert found.stdout.splitlines() == []
     names = subprocess.run(["git", "ls-files", *pathspec], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
-    assert [n for n in names if f"team-{uid}" in n] == []
+    assert [n for n in names if f"team-{old}" in n] == []

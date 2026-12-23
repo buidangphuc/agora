@@ -118,10 +118,13 @@ def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_enable_
         assert not removed & set(_env_of(svc)), name
 
 
-def test_a_migrate_service_runs_the_service_image_chat_uses_explicit_server_entrypoint_command():
-    mig = _all()["chat-migrate"]
-    assert mig["image"] == "agora-chat:local"
-    assert mig["command"] == ["/server", "migrate", "up"]
+def test_a_migrate_service_runs_the_service_image_with_the_migrate_subcommand():
+    services = _all()
+    jobs = [name for name in services if name.endswith("-migrate")]
+    assert len(jobs) > 10
+    for name in jobs:
+        assert services[name]["image"] == services[name.removesuffix("-migrate")]["image"], name
+        assert services[name]["command"] == ["migrate", "up"], name
 
 
 def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_local_timing_overrides():

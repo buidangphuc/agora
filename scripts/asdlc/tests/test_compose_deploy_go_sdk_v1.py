@@ -27,23 +27,12 @@ DB_SERVICES = [
     "promotion",
     "payment",
     "engagement",
-    "domain",
+    "listing",
     "order",
     "identity",
     "referral",
 ]
-MOVED = {"audit", "order"}
-
-
-def _name(service: str) -> str:
-    return service if service in MOVED else f"team-{service}"
-
-
-def _image(service: str) -> str:
-    return f"agora-{service}:local" if service in MOVED else f"team-{service}:local"
-
-
-GO_BLOCKS = [_name(s) for s in DB_SERVICES] + [
+GO_BLOCKS = DB_SERVICES + [
     "search-indexer",
     "gateway",
     "analytics",
@@ -101,12 +90,11 @@ def _command(svc: dict) -> list:
 def test_migrate_service_runs_service_image_all_database_services():
     services = _services()
     for s in DB_SERVICES:
-        mig = services[f"{_name(s)}-migrate"]
-        assert mig["image"] == _image(s), s
+        mig = services[f"{s}-migrate"]
+        assert mig["image"] == f"agora-{s}:local", s
         assert "migrate/migrate" not in mig["image"], s
         cmd = _command(mig)
-        assert cmd[-2:] == ["migrate", "up"], (s, cmd)
-        assert cmd[:-2] in ([], ["/server"]), (s, cmd)
+        assert cmd == ["migrate", "up"], (s, cmd)
         assert "volumes" not in mig or not mig["volumes"], s
         assert str(mig.get("restart")) == "no", s
         assert _depends(mig).get("postgres") == "service_healthy", s
@@ -115,8 +103,8 @@ def test_migrate_service_runs_service_image_all_database_services():
 def test_migrate_services_run_service_image_environment_matches_service():
     services = _services()
     for s in DB_SERVICES:
-        mig_env = _env(services[f"{_name(s)}-migrate"])
-        svc_env = _env(services[_name(s)])
+        mig_env = _env(services[f"{s}-migrate"])
+        svc_env = _env(services[s])
         assert mig_env.get("ENV") == "local", s
         assert mig_env.get("DATABASE_URL"), s
         assert mig_env["DATABASE_URL"] == svc_env["DATABASE_URL"], s
@@ -125,8 +113,8 @@ def test_migrate_services_run_service_image_environment_matches_service():
 def test_migrate_services_run_service_image_order_referral_named_examples():
     services = _services()
     for s in ("order", "referral"):
-        mig = services[f"{_name(s)}-migrate"]
-        assert mig["image"] == _image(s)
+        mig = services[f"{s}-migrate"]
+        assert mig["image"] == f"agora-{s}:local"
         assert _command(mig) == ["migrate", "up"]
         assert _env(mig)["ENV"] == "local"
 
@@ -140,8 +128,8 @@ def test_migrate_services_run_service_image_no_golang_migrate_image_anywhere():
 def test_go_services_depend_on_migrate_and_carry_no_removed_key():
     services = _services()
     for s in DB_SERVICES:
-        dep = _depends(services[_name(s)])
-        assert dep.get(f"{_name(s)}-migrate") == "service_completed_successfully", s
+        dep = _depends(services[s])
+        assert dep.get(f"{s}-migrate") == "service_completed_successfully", s
     indexer = services["search-indexer"]
     assert _depends(indexer).get("search-migrate") == "service_completed_successfully"
     for name in GO_BLOCKS:

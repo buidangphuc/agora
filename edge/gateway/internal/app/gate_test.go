@@ -104,7 +104,7 @@ func TestSpecCitationsResolveToExistingGatewayTests(t *testing.T) {
 	def := definedTests(t, svc)
 	cite := regexp.MustCompile(`\bTest\w*[A-Za-z0-9]\b`)
 	pathRe := regexp.MustCompile("`(edge/gateway/[^`]+_test\\.go)`")
-	serviceRe := regexp.MustCompile(`\bteam-[a-z]+\b`)
+	serviceRe := regexp.MustCompile("`[a-z][a-z-]*`|\\b(?:contexts/[a-z]+/[a-z]+|edge/gateway|packages/[a-z]+|(?:team|platform)-[a-z]+)\\b")
 	var specFiles []string
 	for _, dir := range []string{filepath.Join(repo, "openspec", "specs")} {
 		_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
@@ -156,7 +156,7 @@ func gatewaySegments(line string, serviceRe *regexp.Regexp) []string {
 	locs := serviceRe.FindAllStringIndex(line, -1)
 	var out []string
 	for i, loc := range locs {
-		if line[loc[0]:loc[1]] != "gateway" {
+		if unit := line[loc[0]:loc[1]]; unit != "`gateway`" && unit != "edge/gateway" {
 			continue
 		}
 		end := len(line)
