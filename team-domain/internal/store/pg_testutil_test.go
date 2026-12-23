@@ -2,14 +2,12 @@ package store_test
 
 import (
 	"context"
-	"os"
-	"path/filepath"
-	"sort"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/outbox"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 	"github.com/buidangphuc/team-domain/internal/store"
@@ -18,26 +16,14 @@ import (
 func newPool(ctx context.Context, t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := testkit.Schema(t, testkit.SharedPostgres(t))
+	if err := migrate.Up(ctx, dsn, store.Migrations()); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		t.Fatalf("connect pool: %v", err)
 	}
 	t.Cleanup(pool.Close)
-
-	files, err := filepath.Glob(filepath.Join("..", "..", "migrations", "*.up.sql"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("find migrations: %v (n=%d)", err, len(files))
-	}
-	sort.Strings(files)
-	for _, f := range files {
-		sqlText, err := os.ReadFile(f)
-		if err != nil {
-			t.Fatalf("read %s: %v", f, err)
-		}
-		if _, err := pool.Exec(ctx, string(sqlText)); err != nil {
-			t.Fatalf("apply %s: %v", filepath.Base(f), err)
-		}
-	}
 	return pool
 }
 

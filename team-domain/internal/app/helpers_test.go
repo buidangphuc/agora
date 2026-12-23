@@ -3,7 +3,6 @@ package app_test
 import (
 	"bytes"
 	"context"
-	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -11,7 +10,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,7 +26,6 @@ import (
 	"github.com/buidangphuc/team-domain/internal/app"
 	"github.com/buidangphuc/team-domain/internal/config"
 	"github.com/buidangphuc/team-domain/internal/store"
-	"github.com/buidangphuc/team-domain/migrations"
 )
 
 const (
@@ -63,33 +60,8 @@ func freshURL(t *testing.T) string {
 func migratedURL(t *testing.T) string {
 	t.Helper()
 	url := freshURL(t)
-	if err := migrate.Up(t.Context(), url, fs.FS(migrations.FS)); err != nil {
+	if err := migrate.Up(t.Context(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
-	}
-	return url
-}
-
-func migratedUpTo(t *testing.T, maxVersion int) string {
-	t.Helper()
-	url := freshURL(t)
-	m := fstest.MapFS{}
-	entries, err := fs.ReadDir(migrations.FS, ".")
-	if err != nil {
-		t.Fatalf("read embedded migrations: %v", err)
-	}
-	for _, e := range entries {
-		n, err := strconv.Atoi(strings.SplitN(e.Name(), "_", 2)[0])
-		if err != nil || n > maxVersion || !strings.HasSuffix(e.Name(), ".sql") {
-			continue
-		}
-		b, err := fs.ReadFile(migrations.FS, e.Name())
-		if err != nil {
-			t.Fatalf("read %s: %v", e.Name(), err)
-		}
-		m[e.Name()] = &fstest.MapFile{Data: b}
-	}
-	if err := migrate.Up(t.Context(), url, m); err != nil {
-		t.Fatalf("migrate to %d: %v", maxVersion, err)
 	}
 	return url
 }

@@ -2836,46 +2836,20 @@ features:
       - "Domain SDK: Migrations build the v1 outbox on an empty database"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-domain `migrations` `TestMigrateUpBuildsV1Outbox`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-domain `internal/store` `TestMigrateUpBuildsV1Outbox`. Not producible end to end through the gateway (unit level)."
 
-  - id: domain-go-sdk.existing-rows-are-numbered-by-creation-order
-    title: "Domain SDK: Existing rows are numbered by creation order"
+  - id: domain-go-sdk.pending-rows-are-relayed-in-seq-order
+    title: "Domain SDK: Pending rows are relayed in seq order"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change domain-go-sdk-v1.
     entry_route: /
     services: [team-domain]
     acceptance:
-      - "Domain SDK: Existing rows are numbered by creation order"
+      - "Domain SDK: Pending rows are relayed in seq order"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-domain `migrations` `TestOutboxUpgradeNumbersRowsByCreatedAt`. Not producible end to end through the gateway (unit level)."
-
-  - id: domain-go-sdk.upgraded-pending-rows-are-relayed
-    title: "Domain SDK: Upgraded pending rows are relayed"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-go-sdk-v1.
-    entry_route: /
-    services: [team-domain]
-    acceptance:
-      - "Domain SDK: Upgraded pending rows are relayed"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-domain `internal/app` `TestUpgradedPendingRowsArePublished`. Not producible end to end through the gateway (unit level)."
-
-  - id: domain-go-sdk.upgraded-failed-rows-are-requeued-and-published
-    title: "Domain SDK: Upgraded failed rows are requeued and published"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change domain-go-sdk-v1.
-    entry_route: /
-    services: [team-domain]
-    acceptance:
-      - "Domain SDK: Upgraded failed rows are requeued and published"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-domain `internal/app` `TestUpgradedFailedRowsAreRequeuedAndPublished`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-domain `internal/app` `TestPendingRowsArePublishedInSeqOrder`. Not producible end to end through the gateway (unit level)."
 
   - id: domain-go-sdk.boot-does-not-migrate
     title: "Domain SDK: Boot does not migrate"
@@ -2914,7 +2888,7 @@ features:
       - "Domain SDK: A second migrate up changes nothing"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-domain `migrations` `TestMigrateUpIsIdempotent`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY team-domain `internal/store` `TestMigrateUpIsIdempotent`. Not producible end to end through the gateway (unit level)."
 
   - id: domain-go-sdk.migrate-without-a-database-fails
     title: "Domain SDK: Migrate without a database fails"

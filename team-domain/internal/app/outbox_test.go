@@ -10,12 +10,12 @@ import (
 	"github.com/buidangphuc/team-domain/internal/app"
 )
 
-func insertOldRow(t *testing.T, pool *pgxpool.Pool, id, aggregate, status string, attempts int, createdAt time.Time) {
+func insertPendingRow(t *testing.T, pool *pgxpool.Pool, id, aggregate string, createdAt time.Time) {
 	t.Helper()
 	if _, err := pool.Exec(t.Context(), `INSERT INTO outbox_events
-		(event_id, aggregate_type, aggregate_id, event_type, payload, request_id, status, attempts, error, available_at, created_at)
-		VALUES ($1, 'Listing', $2, 'platform.listing.v1.ListingChanged', $3, '', $4::text, $5, CASE WHEN $4::text = 'failed' THEN 'max attempts' END, $6, $6)`,
-		id, aggregate, []byte(id), status, attempts, createdAt); err != nil {
+		(event_id, aggregate_type, aggregate_id, event_type, payload, available_at, created_at)
+		VALUES ($1, 'Listing', $2, 'platform.listing.v1.ListingChanged', $3, $4, $4)`,
+		id, aggregate, []byte(id), createdAt); err != nil {
 		t.Fatalf("insert %s: %v", id, err)
 	}
 }
@@ -28,19 +28,15 @@ func valuesByKey(recs []string, keys []string) map[string][]string {
 	return out
 }
 
-func TestUpgradedPendingRowsArePublished(t *testing.T) {
-	// scenario: Domain SDK: Upgraded pending rows are relayed
-	url := migratedUpTo(t, 12)
+func TestPendingRowsArePublishedInSeqOrder(t *testing.T) {
+	// scenario: Domain SDK: Pending rows are relayed in seq order
+	url := migratedURL(t)
 	pool := openPool(t, url)
 	base := time.Date(2026, 9, 1, 8, 0, 0, 0, time.UTC)
 	for i, r := range []struct{ id, agg string }{
 		{"e1", "L1"}, {"e2", "L2"}, {"e3", "L1"}, {"e4", "L2"}, {"e5", "L1"},
 	} {
-		insertOldRow(t, pool, r.id, r.agg, "pending", 0, base.Add(time.Duration(i)*time.Minute))
-	}
-	migrateEnv(t, url)
-	if err := app.Migrate(t.Context()); err != nil {
-		t.Fatalf("migrate up: %v", err)
+		insertPendingRow(t, pool, r.id, r.agg, base.Add(time.Duration(i)*time.Minute))
 	}
 
 	brokers := testkit.Redpanda(t)
@@ -69,46 +65,6 @@ func TestUpgradedPendingRowsArePublished(t *testing.T) {
 		err := pool.QueryRow(t.Context(), `SELECT count(*) FROM outbox_events WHERE status = 'published'`).Scan(&n)
 		return err == nil && n == 5
 	})
-}
-
-func TestUpgradedFailedRowsAreRequeuedAndPublished(t *testing.T) {
-	// scenario: Domain SDK: Upgraded failed rows are requeued and published
-	url := migratedUpTo(t, 12)
-	pool := openPool(t, url)
-	base := time.Date(2026, 9, 1, 8, 0, 0, 0, time.UTC)
-	insertOldRow(t, pool, "f-a", "LA", "failed", 5, base)
-	insertOldRow(t, pool, "p-a", "LA", "pending", 0, base.Add(time.Minute))
-	insertOldRow(t, pool, "p-b", "LB", "pending", 0, base.Add(2*time.Minute))
-	migrateEnv(t, url)
-	if err := app.Migrate(t.Context()); err != nil {
-		t.Fatalf("migrate up: %v", err)
-	}
-
-	for _, id := range []string{"f-a", "p-a", "p-b"} {
-		if st, attempts := outboxStatus(t, pool, id); st != "pending" || attempts != 0 {
-			t.Fatalf("%s after migrate up = %s attempts %d, want pending 0", id, st, attempts)
-		}
-	}
-
-	brokers := testkit.Redpanda(t)
-	r := start(t, domainSettings(testkit.FreePort(t), url, brokers))
-	waitServing(t, r)
-
-	testkit.Eventually(t, 15*time.Second, func() bool {
-		var n int
-		err := pool.QueryRow(t.Context(), `SELECT count(*) FROM outbox_events WHERE status = 'published'`).Scan(&n)
-		return err == nil && n == 3
-	})
-	recs := testkit.ReadAll(t, brokers, listingTopic, 3, 30*time.Second)
-	var order []string
-	for _, rec := range recs {
-		if string(rec.Key) == "LA" {
-			order = append(order, string(rec.Value))
-		}
-	}
-	if len(order) != 2 || order[0] != "f-a" || order[1] != "p-a" {
-		t.Fatalf("records for LA = %v, want [f-a p-a] in seq order", order)
-	}
 }
 
 func TestRunPurgesPublishedOutboxRows(t *testing.T) {

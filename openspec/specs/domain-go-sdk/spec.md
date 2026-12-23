@@ -213,29 +213,19 @@ TBD - created by archiving change domain-go-sdk-v1. Update Purpose after archive
 - **THEN** the RPC returns `InvalidArgument`
 - **VERIFIED BY**: team-domain `internal/rpc` `TestListModerationQueueInvalidCursor`
 
-### Requirement: The binary applies migrations and the outbox table moves to the SDK v1 shape
+### Requirement: The binary applies migrations and the outbox table has the SDK v1 shape
 
-The service binary SHALL provide the subcommand `migrate up` (SDK `pkg/migrate` over embedded migrations), which is the only way schema changes are applied: `app.Run` SHALL NOT run, create or alter any migration or table at boot, in any `ENV`. `server migrate up` SHALL load only `Runtime` and `Postgres` settings (so it needs `ENV` and `DATABASE_URL` and does not need `GRPC_PORT` or any Kafka, audit or storage variable), apply the embedded `migrations/*.sql` with `migrate.Up`, and exit 0 when nothing is pending. Migrations `0013_outbox_v1_columns`, `0014_outbox_v1_backfill`, `0015_outbox_v1_switch` and `0016_outbox_v1_finish` SHALL follow `outbox.UpgradeSQL("outbox_events")` (Prepare, Backfill, Switch, Finish), number existing rows by `(created_at, event_id)`, leave earlier migrations unmodified, and have down files that restore the previous columns and indexes. The migration set SHALL requeue rows parked as `failed` (status `pending`, attempts 0, last error cleared) in `0016_outbox_v1_finish`, whose down file cannot restore the `failed` marking. After the upgrade, rows that were `pending` or `failed` SHALL be published by the SDK relayer in `seq` order per listing id. An unreachable database SHALL make `migrate up` exit non-zero.
+The service binary SHALL provide the subcommand `migrate up` (SDK `pkg/migrate` over embedded migrations), which is the only way schema changes are applied: `app.Run` SHALL NOT run, create or alter any migration or table at boot, in any `ENV`. `server migrate up` SHALL load only `Runtime` and `Postgres` settings (so it needs `ENV` and `DATABASE_URL` and does not need `GRPC_PORT` or any Kafka, audit or storage variable), apply the embedded `internal/store/migrations/*.sql` with `migrate.Up`, and exit 0 when nothing is pending. The single migration `0001_init` SHALL create `outbox_events` in the shape of `outbox.SchemaSQL("outbox_events")` and SHALL have a down file that removes the whole schema of the service. Rows that are `pending` SHALL be published by the SDK relayer in `seq` order per listing id. An unreachable database SHALL make `migrate up` exit non-zero.
 
 #### Scenario: Domain SDK: Migrations build the v1 outbox on an empty database
 - **WHEN** `migrate up` runs against an empty database
-- **THEN** `outbox_events` has the columns `topic`, `traceparent` and `seq` (NOT NULL, default from the sequence) and the indexes `outbox_events_agg_idx` and `outbox_events_pending_idx`, and `schema_migrations` is at 16
-- **VERIFIED BY**: team-domain `migrations` `TestMigrateUpBuildsV1Outbox`
+- **THEN** `outbox_events` has the columns `topic`, `traceparent` and `seq` (NOT NULL, default from the sequence) and the indexes `outbox_events_agg_idx` and `outbox_events_pending_idx`, and `schema_migrations` is at 1
+- **VERIFIED BY**: team-domain `internal/store` `TestMigrateUpBuildsV1Outbox`
 
-#### Scenario: Domain SDK: Existing rows are numbered by creation order
-- **WHEN** a database at migration 0012 holds 5 `outbox_events` rows with `created_at` out of insertion order and `migrate up` runs
-- **THEN** `seq` is strictly increasing in `(created_at, event_id)` order across all 5 rows
-- **VERIFIED BY**: team-domain `migrations` `TestOutboxUpgradeNumbersRowsByCreatedAt`
-
-#### Scenario: Domain SDK: Upgraded pending rows are relayed
-- **WHEN** the 5 upgraded rows are `pending` and the service starts
+#### Scenario: Domain SDK: Pending rows are relayed in seq order
+- **WHEN** 5 rows of 2 listings are `pending` and the service starts
 - **THEN** all 5 are published to `listing.events` in `seq` order per listing id
-- **VERIFIED BY**: team-domain `internal/app` `TestUpgradedPendingRowsArePublished`
-
-#### Scenario: Domain SDK: Upgraded failed rows are requeued and published
-- **WHEN** a database at migration 0012 holds one `failed` row for listing A followed by a `pending` row for listing A, and a `pending` row for listing B, and `migrate up` runs
-- **THEN** immediately after `migrate up` all 3 rows have `status = 'pending'` and attempts 0, and once the service starts all 3 are `published` within 10 s, the two listing A rows in `seq` order
-- **VERIFIED BY**: team-domain `internal/app` `TestUpgradedFailedRowsAreRequeuedAndPublished`
+- **VERIFIED BY**: team-domain `internal/app` `TestPendingRowsArePublishedInSeqOrder`
 
 #### Scenario: Domain SDK: Boot does not migrate
 - **WHEN** `app.Run` starts against an empty database and is cancelled after 3 s
@@ -244,13 +234,13 @@ The service binary SHALL provide the subcommand `migrate up` (SDK `pkg/migrate` 
 
 #### Scenario: Domain SDK: The migrate subcommand applies the schema
 - **WHEN** the binary entry point runs with arguments `migrate up` and only `ENV=local` and `DATABASE_URL` set, against an empty database
-- **THEN** it exits 0 and `schema_migrations` is at 16
+- **THEN** it exits 0 and `schema_migrations` is at 1
 - **VERIFIED BY**: team-domain `internal/app` `TestMigrateUpSubcommandAppliesSchema`
 
 #### Scenario: Domain SDK: A second migrate up changes nothing
 - **WHEN** `migrate up` runs twice in a row
 - **THEN** the second run exits 0 and `schema_migrations` and the table contents are unchanged
-- **VERIFIED BY**: team-domain `migrations` `TestMigrateUpIsIdempotent`
+- **VERIFIED BY**: team-domain `internal/store` `TestMigrateUpIsIdempotent`
 
 #### Scenario: Domain SDK: Migrate without a database fails
 - **WHEN** `migrate up` runs with `DATABASE_URL` pointing at a closed port

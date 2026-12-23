@@ -1,7 +1,7 @@
--- Follow-up to migration 0010: validate its NOT VALID constraints.
+-- Validate the NOT VALID constraints of the initial migration.
 --
--- Run MANUALLY, as a separate step after 0010 is deployed:
---   psql "$DATABASE_URL" -f scripts/validate_0010_constraints.sql
+-- Run MANUALLY, as a separate step after the migration is deployed:
+--   psql "$DATABASE_URL" -f scripts/validate_constraints.sql
 --
 -- Step 1 prints the violation counts. The script aborts (ON_ERROR_STOP) unless
 -- every count is 0, so VALIDATE never runs against violating data: fix the

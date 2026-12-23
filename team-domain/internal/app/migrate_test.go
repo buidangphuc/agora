@@ -10,7 +10,7 @@ import (
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 	"github.com/buidangphuc/team-domain/internal/app"
-	"github.com/buidangphuc/team-domain/migrations"
+	"github.com/buidangphuc/team-domain/internal/store"
 )
 
 func schemaVersion(t *testing.T, url string) (int, bool) {
@@ -25,7 +25,7 @@ func schemaVersion(t *testing.T, url string) (int, bool) {
 
 func embeddedMigrationCount(t *testing.T) int {
 	t.Helper()
-	files, err := fs.Glob(migrations.FS, "*.up.sql")
+	files, err := fs.Glob(store.Migrations(), "*.up.sql")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("embedded migrations: %v (n=%d)", err, len(files))
 	}
@@ -68,8 +68,8 @@ func TestMigrateUpSubcommandAppliesSchema(t *testing.T) {
 		t.Fatalf("server migrate up with only ENV and DATABASE_URL: %v\n%s", err, out)
 	}
 	want := embeddedMigrationCount(t)
-	if want != 17 {
-		t.Fatalf("embedded migrations = %d, want 17", want)
+	if want != 1 {
+		t.Fatalf("embedded migrations = %d, want 1", want)
 	}
 	if v, dirty := schemaVersion(t, url); dirty || v != want {
 		t.Fatalf("schema version = %d dirty=%v, want %d clean", v, dirty, want)
