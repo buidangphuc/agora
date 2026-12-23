@@ -115,7 +115,7 @@ erased meanwhile stay until the next accepted run or their TTL.
 docker build -t agora-featurestore .        # job image, entrypoint python -m featurestore
 docker build --target test -t featurestore-test . && docker run --rm featurestore-test   # unit tests
 docker run --rm -v analytics_data:/data:ro -v featurestore_data:/features \
-  -e FEATURESTORE_REDIS_URL=redis://host:6379/2 featurestore materialize
+  -e FEATURESTORE_REDIS_URL=redis://host:6379/2 agora-featurestore materialize
 ```
 
 The compose `featurestore` service (profile `featurestore`) is owned by the root compose change.

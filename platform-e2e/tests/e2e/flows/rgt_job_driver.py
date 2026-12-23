@@ -143,7 +143,7 @@ def _rankers(redis: Redis) -> dict:
 
 
 def main() -> int:
-    sys.path.insert(0, "/app")
+    sys.path.insert(0, os.getcwd())
     redis = Redis(
         host=os.environ.get("REDIS_HOST", "redis"), port=6379, db=DB, decode_responses=True
     )

@@ -6,7 +6,7 @@ container is checked to belong to the `agora` compose project before it is touch
 restore waits until the gateway reaches the upstream again (gRPC peers re-resolve a restarted
 container only after ~30 s), so the next scenario starts on a healthy stack.
 
-Env overrides: ``UIF_<SERVICE>_CONTAINER`` (default ``agora-<service>-svc``).
+Env overrides: ``UIF_<SERVICE>_CONTAINER`` (default ``agora-<service>-1``).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def container(service: str) -> str:
     import os
 
     key = service.upper().replace("-", "_")
-    return os.getenv(f"UIF_{key}_CONTAINER", f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1")
+    return os.getenv(f"UIF_{key}_CONTAINER", f"agora-{service}-1")
 
 
 def assert_agora(name: str) -> None:
