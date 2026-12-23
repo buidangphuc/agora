@@ -10,14 +10,11 @@ from __future__ import annotations
 import base64
 import json
 import os
-import re
 import subprocess
 import uuid
-from pathlib import Path
 from typing import Any
 
 import httpx
-import yaml
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
@@ -26,10 +23,10 @@ from src.api.services.recommendation_service import RecommendationService
 from src.constants import gateway_endpoints as ep
 from src.utils import data as fake
 from tests.e2e.flows import recommendation_flow as recs
+from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support.world import World
 
 SETTINGS = get_settings()
-REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 def _claims(token: str) -> dict[str, Any]:
@@ -148,12 +145,7 @@ def _identity_image() -> str:
     "from the local compose file"
 )
 def start_identity_in_production(world: World) -> None:
-    compose = yaml.safe_load((REPO_ROOT / "infra/compose/services.yaml").read_text())
-    env = dict(
-        re.sub(r"\$\{\w+:-([^}]*)\}", r"\1", e).split("=", 1)
-        for e in compose["services"]["identity"]["environment"]
-        if isinstance(e, str) and not e.startswith("#")
-    )
+    env = pe.compose_env("identity")
     assert "JWT_PRIVATE_KEY" in env and env.get("JWT_KID"), "compose has no dev signing key env"
     env["ENV"] = "production"
     name = f"e2e-identity-boot-guard-{uuid.uuid4().hex[:8]}"

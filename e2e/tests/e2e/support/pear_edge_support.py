@@ -91,15 +91,16 @@ def container_env(name: str) -> dict[str, str]:
 
 
 def compose_env(service: str) -> dict[str, str]:
-    """The environment the root compose file gives `service` (KEY=VALUE list entries)."""
+    """The environment the root compose file gives `service` (a map or KEY=VALUE entries)."""
     import yaml
 
     compose = yaml.safe_load((REPO_ROOT / "infra/compose/services.yaml").read_text())
     entries = compose["services"][service]["environment"]
-    return {
-        key: _expand_compose_vars(value)
-        for key, _, value in (e.partition("=") for e in entries if isinstance(e, str) and "=" in e)
-    }
+    if isinstance(entries, dict):
+        pairs = [(key, str(value)) for key, value in entries.items() if value is not None]
+    else:
+        pairs = [tuple(e.split("=", 1)) for e in entries if isinstance(e, str) and "=" in e]
+    return {key: _expand_compose_vars(value) for key, value in pairs}
 
 
 _COMPOSE_VAR = re.compile(r"\$\{(\w+)(?::-([^}]*))?\}")

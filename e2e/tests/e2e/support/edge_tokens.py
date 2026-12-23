@@ -10,12 +10,10 @@ from __future__ import annotations
 
 import base64
 import json
-import re
 import subprocess
 import tempfile
-from pathlib import Path
 
-_COMPOSE = Path(__file__).resolve().parents[3].parent / "infra/compose/services.yaml"
+from tests.e2e.support import pear_edge_support as pe
 
 
 def _b64(raw: bytes) -> str:
@@ -23,12 +21,11 @@ def _b64(raw: bytes) -> str:
 
 
 def _dev_key() -> tuple[str, str]:
-    text = _COMPOSE.read_text()
-    key = re.search(r"JWT_PRIVATE_KEY='(-----BEGIN [^']+)'", text)
-    kid = re.search(r"JWT_KID=([\w.-]+)", text)
-    if not key or not kid:
-        raise RuntimeError(f"no local JWT_PRIVATE_KEY / JWT_KID in {_COMPOSE}")
-    return key.group(1).replace("\\n", "\n"), kid.group(1)
+    env = pe.compose_env("identity")
+    key, kid = env.get("JWT_PRIVATE_KEY", "").strip("'"), env.get("JWT_KID", "")
+    if not key.startswith("-----BEGIN ") or not kid:
+        raise RuntimeError("no local JWT_PRIVATE_KEY / JWT_KID in infra/compose/services.yaml")
+    return key.replace("\\n", "\n"), kid
 
 
 def sign_dev_token(claims: dict) -> str:
