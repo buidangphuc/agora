@@ -1,4 +1,4 @@
-@eval @eval_ops
+@eval @overlay_eval_labeling @needs_langfuse @eval_ops
 Feature: UserErased deletes the user's eval data
 
   Scenario: EO-12 A buyer's data is deleted (Buyer data is deleted on erasure)

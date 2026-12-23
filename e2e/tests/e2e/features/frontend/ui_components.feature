@@ -1,4 +1,4 @@
-@buyer
+@buyer @needs_next_dev
 Feature: UI core components - state contract and accessibility
   The dev-only /dev/ui catalogue renders every core component in every state.
   These scenarios drive it to prove the shared state contract and a11y rules.

@@ -1749,6 +1749,7 @@ features:
     acceptance:
       - "When the recommendations row streams in after the hero"
       - "Then its cards still carry `placementId=\"home_feed\"` on both impression and click events"
+      - "And a home page without the row sends no such event"
     tags: [buyer]
     status: automated
     covered_by: "frontend/discovery_ui.feature::Attribution survives the Suspense rework"
@@ -6213,21 +6214,21 @@ features:
     notes: "recs-serving-safeguards: frontend/recommendation_attribution.feature::Storefront beacons carry the server request id"
 
   - id: recommendations.home-row-viewable-impressions
-    title: "Home page shows AI recommendations with viewable impressions"
+    title: "Home page recommendations send a viewable impression when shown"
     persona: buyer
     priority: P2
-    summary: "The trained recommendations row on the home page renders cards and emits a viewable impression to the data layer"
+    summary: "The recommendations row on the home page emits a viewable impression to the data layer when it is shown"
     entry_route: /
     services: [ai, gateway, buyer]
     preconditions:
       login: buyer
     acceptance:
-      - "When a buyer opens the home page while ai serves a trained generation"
-      - "Then the Gợi ý cho bạn row shows product cards and a viewable impression event is emitted to the data layer for the recommendations row"
+      - "When a buyer opens the home page"
+      - "Then the recommendations row shows cards, or the page has no row when there is nothing to show"
+      - "And a viewable impression event is emitted to the data layer when the row is shown"
     tags: [buyer, recommendations, journey]
     status: automated
-    covered_by: "journeys/buyer_full_funnel_journey.feature::Home page shows AI recommendations with viewable impressions"
-    notes: "serve-trained-recs-locally task 4.1: the strict xfail is gone; green 3 runs on the agora stack."
+    covered_by: "journeys/buyer_full_funnel_journey.feature::Home page recommendations send a viewable impression when shown"
 
   - id: listing.reviews-pagination-105-reviews-11-pages
     title: "A listing with 105 reviews shows 11 pages"

@@ -1,4 +1,4 @@
-@eval @eval_covert @eval_analytics
+@eval @overlay_eval_labeling @needs_langfuse @eval_covert @eval_analytics
 Feature: Behaviour labels and A/B aggregates come from the analytics Parquet export
 
   Scenario: ER-16 Behaviour yields weak labels (Behaviour yields weak labels)

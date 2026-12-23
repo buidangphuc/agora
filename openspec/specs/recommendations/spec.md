@@ -393,6 +393,7 @@ no usable data for a candidate, serving SHALL continue on the prior CTR without 
 - **WHEN** two home-feed candidates have equal model scores and only the second has a nearline CTR in Redis
 - **THEN** a `Recommend` call through the gateway ranks the second above the first
 - **AND** with no nearline row for either, the order is the candidates' own order
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_nearline_ctr_reorders_equal_candidates`
 
 #### Scenario: Nearline outage leaves the request served
 

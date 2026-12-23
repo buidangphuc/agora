@@ -14,6 +14,7 @@ from src.utils import data as fake
 from tests.e2e.flows import wait_for_gateway
 from tests.e2e.support import pear_edge_support as pe
 from tests.e2e.support import user_enforcement_support as ue
+from tests.e2e.support.srm_support import eventually
 from tests.e2e.support.world import World
 
 GET_MY_ACCOUNT = f"{ue.IDENTITY}.AuthService/GetMyAccount"
@@ -226,6 +227,18 @@ def _stop_targets() -> list[str]:
     ]
 
 
+def _wait_downstream_answers() -> None:
+    """Callers keep a failed connection for a while, so ask through the ones the next scenario uses."""
+    buyer, seller = ue.register_user("buyer", "q7_back"), ue.register_user("seller", "q7_back")
+    draft = {"title": "q7 back", "categoryId": "cat-electronics", "price": 1000, "stock": 1}
+    calls = (
+        ("/platform.referral.v1.ReferralService/CreateReferralCode", {}, buyer["token"]),
+        ("/platform.listing.v1.ListingService/CreateListing", {"listing": draft}, seller["token"]),
+    )
+    for call in calls:
+        eventually(lambda call=call: ue.call(*call).status_code == 200, f"{call[0]} again", 150.0)
+
+
 @given("referral, promotion and Kafka are stopped")
 def given_downstream_stopped(world: World) -> None:
     _tap(world)
@@ -235,6 +248,7 @@ def given_downstream_stopped(world: World) -> None:
         for name in reversed(stopped):
             pe.docker("start", name, check=False)
         wait_for_gateway(get_settings().gateway_url)
+        _wait_downstream_answers()
 
     world.add_cleanup(restore)
     for name in _stop_targets():

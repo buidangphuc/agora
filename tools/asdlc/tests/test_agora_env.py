@@ -887,3 +887,79 @@ def test_a_tree_without_a_map_stops_the_tool(tmp_path):
 def test_a_feature_env_cannot_take_the_name_of_the_main_env(name):
     with pytest.raises(SystemExit, match="main env"):
         ae.cmd_up(_up_args(env=name))
+
+
+def test_overlay_marks_name_the_override_files_of_the_e2e_unit():
+    marks = ae.overlay_marks(ae.REPO)
+    assert marks["overlay_account_deletion"] == "e2e/compose/account-deletion.override.yaml"
+    assert all((ae.REPO / p).is_file() for p in marks.values())
+
+
+def test_every_overlay_tag_in_a_feature_names_an_override_file():
+    features = ae.REPO / ae.units.load(ae.REPO).path("e2e") / "tests" / "e2e" / "features"
+    used = {t for f in features.rglob("*.feature") for t in re.findall(r"@(overlay_\w+)", f.read_text())}
+    assert used and used <= set(ae.overlay_marks(ae.REPO))
+
+
+def test_split_marker_takes_the_expression_out_of_the_arguments():
+    assert ae.split_marker(["tests/e2e", "-m", "not langfuse", "-k", "x"]) == (["tests/e2e", "-k", "x"], "not langfuse")
+    assert ae.both("a or b", "c") == "(a or b) and (c)"
+    assert ae.both("", "c") == "c"
+
+
+def test_overlays_on_the_same_service_run_in_separate_stages():
+    got = ae.overlay_stages({"a": {"identity"}, "b": {"order"}, "c": {"identity"}})
+    assert [list(s) for s in got] == [["a", "b"], ["c"]]
+
+
+def _overlay_run(monkeypatch, tmp_path, needed, codes=None):
+    root = tmp_path / "e2e" / "compose"
+    root.mkdir(parents=True)
+    for name, service in {"account-deletion": "identity", "referral-reward": "order"}.items():
+        (root / f"{name}.override.yaml").write_text(f"services:\n  {service}: {{}}\n")
+    files = {m: f"e2e/compose/{n}.override.yaml" for m, n in {"overlay_account_deletion": "account-deletion", "overlay_referral_reward": "referral-reward"}.items()}
+    log = []
+
+    def pytest_run(st, wt, args, quiet=False):
+        if "--collect-only" in args:
+            return 0 if any(args[-1].endswith(m + ")") for m in needed.split()) else ae.NO_TESTS
+        log.append(("pytest", args[-1], len(st["overlays"])))
+        return (codes or {}).get(len(log), 0)
+
+    monkeypatch.setattr(ae, "overlay_marks", lambda src: files)
+    monkeypatch.setattr(ae, "run_pytest", pytest_run)
+    up = {"identity", "order"}
+
+    def compose(st, *a, **kw):
+        if "up" in a:
+            up.update(a[a.index("--wait") + 1:])
+        if a[0] != "ps":
+            log.append(("compose", a))
+        return types.SimpleNamespace(returncode=0, stdout="\n".join(up))
+
+    monkeypatch.setattr(ae, "compose", compose)
+    monkeypatch.setattr(ae, "recreate", lambda st, services: log.append(("recreate", services, len(st["overlays"]))))
+    st = {"env": "feat", "src": str(tmp_path), "overlays": ["e2e/compose/standing.yaml"]}
+    return ae.e2e_with_overlays(st, tmp_path, ["tests/e2e", "-m", "not langfuse"]), log
+
+
+def test_overlay_scenarios_run_on_the_recreated_service_which_is_then_restored(monkeypatch, tmp_path):
+    code, log = _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion")
+    assert code == 0
+    assert log == [
+        ("pytest", "(not langfuse) and (not (overlay_account_deletion or overlay_referral_reward))", 1),
+        ("recreate", ["identity"], 2),
+        ("pytest", "(not langfuse) and (overlay_account_deletion)", 2),
+        ("recreate", ["identity"], 1),
+    ]
+
+
+def test_an_overlay_failure_fails_the_run(monkeypatch, tmp_path):
+    code, _ = _overlay_run(monkeypatch, tmp_path, "overlay_referral_reward", codes={3: 1})
+    assert code == 1
+
+
+def test_a_scenario_that_needs_langfuse_gets_the_profile_which_is_stopped_after(monkeypatch, tmp_path):
+    _, log = _overlay_run(monkeypatch, tmp_path, "overlay_account_deletion needs_langfuse")
+    assert log[1] == ("compose", ("--profile", "langfuse", "up", "-d", "--wait", "langfuse-web", "langfuse-worker"))
+    assert log[-1] == ("compose", ("--profile", "*", "stop", "langfuse-web", "langfuse-worker"))

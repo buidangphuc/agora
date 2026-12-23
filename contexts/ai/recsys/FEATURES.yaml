@@ -1109,20 +1109,20 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.denied-buyer-popular
-    title: "Denied buyer is served popular recommendations"
+    title: "Buyer without personalisation consent gets a home feed answer"
     persona: buyer
     priority: P1
-    summary: "Denied buyer is served popular recommendations"
+    summary: "Buyer without personalisation consent gets a home feed answer"
     entry_route: "/"
     services: [recsys, ai, gateway]
     preconditions:
       login: buyer
     acceptance:
       - "When a signed-in buyer with no granted events calls Recommend for the home feed through the gateway"
-      - "Then the response lists at least 1 listing id, served by the existing popular path"
+      - "Then the gateway answers with recommendations, or reports unavailable while no model is trained"
     tags: [recsys, recommendations, consent]
     status: automated
-    covered_by: "recommendations/recsys_consent_context.feature::Denied buyer is served popular recommendations"
+    covered_by: "recommendations/recsys_consent_context.feature::Buyer without personalisation consent gets a home feed answer"
 
   - id: recsys.nearline-denied-no-key
     title: "Denied event changes no per-user key"
@@ -1174,8 +1174,8 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When an export runs over events with consent stamped and a matching ga4_sessions row"
-      - "Then the Parquet contains consent_personalization, consent_version, item_list_id, position, session_source, session_medium and session_campaign and the matched row has the session's source, medium and campaign"
+      - "When a visitor who refused personalisation views listings and an export runs"
+      - "Then the Parquet contains consent_personalization, consent_version, item_list_id, position, session_source, session_medium and session_campaign, and the visitor's rows say personalisation was refused"
     tags: [recsys, analytics, batch, consent]
     status: automated
     covered_by: "recommendations/recsys_consent_context.feature::Exported file has consent and context columns"

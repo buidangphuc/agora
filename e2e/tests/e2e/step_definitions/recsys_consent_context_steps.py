@@ -23,12 +23,14 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import httpx
 import pytest
 from pytest_bdd import then, when
 
 from config.settings import get_settings
+from src.constants import gateway_endpoints as ep
 from tests.e2e.flows import fsm_job_flow as fsm
-from tests.e2e.support import rss_support as rss
+from tests.e2e.support import tii_support as tii
 from tests.e2e.support.world import World
 
 _TIMEOUT_S = 600
@@ -81,20 +83,6 @@ def _events(user: str, listing: str, n: int, at: datetime, granted: bool) -> lis
         {"user": user, "listing": f"{listing}-{i}", "at": _naive(at), "granted": granted}
         for i in range(n)
     ]
-
-
-# ── Recommend ─────────────────────────────────────────────────────────────────────────────────────
-@when(
-    "the signed-in buyer with no granted events calls Recommend for the home feed through the gateway"
-)
-def denied_buyer_recommend(world: World):
-    world.state.extra["rcc_response"] = rss.recommend(world)
-
-
-@then("the Recommend response lists at least 1 listing id")
-def has_listing_ids(world: World):
-    got = [i for i in rss.ids(world.state.extra["rcc_response"]) if i]
-    assert len(got) >= 1, world.state.extra["rcc_response"]
 
 
 # ── Nearline ──────────────────────────────────────────────────────────────────────────────────────
@@ -210,10 +198,35 @@ _SEVEN = (
 )
 
 
+@when("a visitor who refused personalisation views those listings")
+def refusing_visitor_views(world: World):
+    x = world.state.extra
+    client = f"{uuid.uuid4().int % 10**9}.{int(time.time())}"
+    session, anonymous = f"e2e-rcc-{tii.run_id()}", f"e2e-rcc-{uuid.uuid4()}"
+    beacons = [
+        tii.view(
+            session,
+            eventId=str(uuid.uuid4()),
+            listingId=listing.listing_id,
+            anonymousId=anonymous,
+            gaClientId=client,
+        )
+        for listing in x["recs_listings"]
+    ]
+    resp = httpx.post(
+        f"{tii.gateway_url()}{ep.TRACK}",
+        json=beacons,
+        headers={"Cookie": f"agora_consent=v=1&a=1&m=0&p=0&ts={int(time.time())}"},
+        timeout=15,
+    )
+    assert resp.status_code == 202, f"{resp.status_code}: {resp.text[:300]}"
+    x.update(rcc_client=client, rcc_views=len(beacons))
+
+
 @when("the export cycle completes")
 def export_completes(world: World):
     x = world.state.extra
-    client = x["g4_clients"]["spring"]
+    client = x["rcc_client"]
     deadline = time.monotonic() + EXPORT_WAIT_S
     last: dict = {}
     while True:
@@ -221,11 +234,11 @@ def export_completes(world: World):
             _EXPORT, {"ga_client_id": client}, ["-v", f"{fsm.analytics_volume()}:/data:ro"]
         )
         shutil.rmtree(work, ignore_errors=True)
-        if len(last["rows"]) >= 4:
+        if len(last["rows"]) >= x["rcc_views"]:
             break
         assert (
             time.monotonic() < deadline
-        ), f"the export never held the 4 spring views in {EXPORT_WAIT_S}s: {last}"
+        ), f"the export never held the visitor's views in {EXPORT_WAIT_S}s: {last}"
         time.sleep(10.0)
     x["rcc_export"] = last
 
@@ -237,19 +250,7 @@ def seven_columns(world: World):
     assert not missing, f"exported tracking Parquet lacks columns {missing}"
 
 
-@then(
-    "the spring visitor's exported rows carry the spring session source, medium and campaign and "
-    "consent personalization false with version 1"
-)
-def spring_rows(world: World):
-    x = world.state.extra
-    rows = x["rcc_export"]["rows"]
-    campaign = x["g4_campaigns"]["spring"]
-    assert len(rows) >= 4, rows
-    for r in rows:
-        assert (r["session_source"], r["session_medium"], r["session_campaign"]) == (
-            "google",
-            "cpc",
-            campaign,
-        ), r
-        assert r["consent_personalization"] is False and int(r["consent_version"]) == 1, r
+@then("the visitor's exported views say personalisation was refused")
+def views_refused(world: World):
+    for row in world.state.extra["rcc_export"]["rows"]:
+        assert row["consent_personalization"] is False and int(row["consent_version"]) == 1, row

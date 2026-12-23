@@ -1,4 +1,4 @@
-@eval_dashboards @observability @admin
+@eval_dashboards @overlay_eval_dashboards @observability @admin
 Feature: LLM eval dashboards in Grafana
   The "LLM eval" Grafana folder is provisioned as code over the read-only eval_dash views and Prometheus guard
   metrics. Panel queries are run through POST /api/ds/query as admin against fixtures; fixtures replace the

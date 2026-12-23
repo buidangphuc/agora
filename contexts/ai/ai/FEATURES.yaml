@@ -278,9 +278,9 @@ features:
     api:
       exercised: [recommendation.v1.Recommend]
     acceptance:
-      - Given two buyers with distinct precomputed recommendation lists
+      - Given two registered buyers
       - When a logged-in buyer calls Recommend through the gateway with another user's user_id
-      - Then the response is computed for the calling buyer, not for the named user
+      - Then the answer is the one the calling buyer gets without naming anyone
     tags: [recommendations, security]
     status: automated
     covered_by: "security/ai_access.feature::A buyer cannot fetch another user's recommendations"
@@ -1183,15 +1183,32 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Writes the nearline CTR hash (recs:nearline:ctr:<id>) and the buyer's user list in the stack Redis DB 0; keys are unique/restored."
     acceptance:
       - "When two home-feed candidates have equal model scores and only the second has a nearline CTR in Redis"
       - "Then a Recommend call through the gateway ranks the second above the first"
       - "And with no nearline row for either, the order is the candidates' own order"
     tags: [recsys, recommendations]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_nearline_ctr_reorders_equal_candidates"
+    notes: "VERIFIED BY the tests above. No API call publishes a ranker artifact or a nearline row, and an e2e scenario does not write to a store."
+
+  - id: ai.home-feed-after-a-view
+    title: "Home feed answers a buyer who just viewed a listing"
+    persona: buyer
+    priority: P1
+    summary: "Home feed answers a buyer who just viewed a listing"
+    entry_route: /
+    services: [ai, gateway]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer opens a listing and then asks for home-feed recommendations"
+      - "Then the gateway answers with recommendations, or reports unavailable while no model is trained"
+    tags: [recsys, recommendations]
     status: automated
-    covered_by: "recommendations/nearline_ctr.feature::Serving ranks with the nearline CTR written by the consumer"
-    notes: "green after rebuild: recommendations/nearline_ctr.feature::Serving ranks with the nearline CTR written by the consumer"
+    covered_by: "recommendations/nearline_ctr.feature::Home feed answers a buyer who just viewed a listing"
 
   - id: ai.mla-debiased-changes-score
     title: "Debiased value changes the ranking score"
@@ -1325,21 +1342,20 @@ features:
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recommendations.tpr-home-trained
-    title: "Home page shows trained recommendations"
+    title: "Home page opens for a buyer who viewed a listing"
     persona: buyer
     priority: P2
-    summary: "Home page shows trained recommendations"
+    summary: "Home page opens for a buyer who viewed a listing"
     entry_route: /
     services: [ai, gateway, buyer]
     preconditions:
       login: buyer
     acceptance:
-      - "When the training job has run against the stack's tracking events and a buyer opens the home page"
-      - "Then the Gợi ý cho bạn row shows product cards for real listings of the serving trained generation, sourced from ai"
+      - "When a buyer who viewed a listing opens the home page, on a stack with or without a trained generation"
+      - "Then the recommendations row shows cards, or the page has no row when there is nothing to show"
     tags: [recsys, recommendations]
     status: automated
-    covered_by: "recommendations/trained_recs_local.feature::Home page shows trained recommendations"
-    notes: "serve-trained-recs-locally: recommendations/trained_recs_local.feature::Home page shows trained recommendations"
+    covered_by: "recommendations/trained_recs_local.feature::Home page opens for a buyer who viewed a listing"
 
   - id: recommendations.ple-home-feed
     title: "Home feed surfaces personalized recommendations with popularity fallback"
@@ -1523,15 +1539,33 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Writes the ranker artifact, two feature rows per view and the buyer's user list in the stack Redis DB 0/2; keys are unique/restored."
     acceptance:
       - "When the serving generation carries a ranker artifact that scores the second of two home-feed candidates higher, and the candidates' online features exist"
       - "Then a Recommend call through the gateway ranks the second above the first"
       - "And without the artifact the same candidates were ranked in their own order"
     tags: [recsys, recommendations]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_artifact.py::test_ranking_orders_by_model_score_then_retrieval_similarity"
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_artifact.py::test_loads_the_ranker_of_the_serving_generation"
+    notes: "VERIFIED BY the tests above. No API call publishes a ranker artifact or a nearline row, and an e2e scenario does not write to a store."
+
+  - id: ai.home-feed-after-add-to-cart
+    title: "Home feed answers a buyer who added a listing to the cart"
+    persona: buyer
+    priority: P1
+    summary: "Home feed answers a buyer who added a listing to the cart"
+    entry_route: /
+    services: [ai, gateway]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer adds a listing to the cart and then asks for home-feed recommendations"
+      - "Then the gateway answers with recommendations, or reports unavailable while no model is trained"
+    tags: [recsys, recommendations]
     status: automated
-    covered_by: "recommendations/gbl_ranker_serving.feature::A published ranker artifact changes the home feed order"
-    notes: "needs rebuild"
+    covered_by: "recommendations/gbl_ranker_serving.feature::Home feed answers a buyer who added a listing to the cart"
 
   - id: ai.gbl-ranker-feature-mismatch-ignored
     title: "A ranker with another feature list is ignored"

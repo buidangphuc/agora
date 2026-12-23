@@ -34,16 +34,43 @@ deploy them: chat answers from the mock backend and `search` keeps the settings 
 
 ## Scenario overlays
 
+A scenario that needs an overlay carries the tag `@overlay_<name>`, where `<name>.override.yaml` (dashes as
+underscores) is the file. That tag is the only place that says so. A run brings the overlays up by itself:
+
+    python tools/devenv/agora_env.py e2e --with-overlays <env> tests/e2e -m "not langfuse"
+
+It runs the untagged scenarios on the stack as it is, then recreates the services the needed overlays name, runs the
+tagged scenarios, and recreates those services without the overlays. Overlays on different services are active
+together; two overlays on one service get a stage each. Without `--with-overlays` a tagged scenario fails and names
+its file.
+
+| Tag | Services | Together with |
+|---|---|---|
+| `@overlay_account_deletion` | `identity` | every overlay below; not the `@deletion_default` scenarios |
+| `@overlay_eval_labeling` | `eval` (`langfuse-worker` when it runs) | every overlay here |
+| `@overlay_ga4_fixture` | `analytics` | every overlay here |
+| `@overlay_ga4_relay_e2e` | `ga4-relay` | every overlay here |
+| `@overlay_referral_reward` | `referral`, `order` | every overlay here; not the return-window scenarios, which need the standing 20 s |
+| `@overlay_eval_dashboards` | `prometheus` | every overlay here; not the metrics scenarios, because it drops the `ai` scrape job |
+
+`handoff-ttl` and `legal-versions` both set `identity`, like `account-deletion`: `legal-versions` is applied by its own
+scenario, and no scenario uses `handoff-ttl` today. `assistant-guard`, `llm-fake-langfuse` and `langfuse-local` all set
+`ai`, conflict with each other and are applied by their own scenarios.
+
+`@needs_langfuse` marks the eval scenarios that post traces to the local Langfuse: the same run starts the `langfuse`
+profile for them and stops it afterwards. Two more tags name a mode the run does not give: `@needs_next_dev` (the buyer app under `next dev`, see the UI catalogue
+row below) and `@needs_git` (the test tree is a git checkout).
+
 | Overlay | Used by | Effect |
 |---|---|---|
-| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature` (`@deletion_sweep_override`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s`; the `@deletion_default` scenarios (48 h) need the stack without it |
+| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s`; the `@deletion_default` scenarios (48 h) need the stack without it |
 | `legal-versions.override.yaml` | `identity/legal_consent.feature` stack-level scenarios | `identity` `LEGAL_TERMS_VERSIONS` from `E2E_LEGAL_TERMS_VERSIONS` (default `2026-12,2026-11`, set by the scenario step); applied by the scenario itself (restart of `identity`), restored in teardown (`tests/e2e/step_definitions/legal_consent_steps.py:29`) |
 | `llm-fake-langfuse.override.yaml` | `ai/llm_tracing.feature` only | turns Langfuse on in ai, pointed at the fake's ingestion endpoint, with the pseudonym key `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac` |
 | `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
 | `eval-labeling.override.yaml` | `eval/*.feature` (`@eval`; `@eval_analytics` needs its Parquet export mount) | publishes `eval` gRPC on `127.0.0.1:${EVAL_HOST_PORT:-50067}` and HTTP on `127.0.0.1:${EVAL_METRICS_HOST_PORT:-18067}`, mounts `${EVAL_ANALYTICS_EXPORT_HOST_DIR:-/tmp/agora-eval-export}` read-only at `/exports/analytics`, and sets short `EVAL_*` worker intervals (`eval` README Known gaps lists the ones the service does not read yet) |
 | `assistant-guard.override.yaml` | `ai/assistant_guard.feature`, `ai/assistant_arms.feature`, `ai/assistant_metrics.feature` (change eval-inline-guard) | ai `ASSISTANT_BACKEND=llm_router`, `JUDGE_CHAT_MODEL=openai:guard-judge`, `ASSISTANT_GUARD_*` from `E2E_GUARD_*`, Langfuse keys pointed at `E2E_LANGFUSE_URL` (default the llm-fake ingestion endpoint); applied by the scenarios themselves (`tests/e2e/support/assistant_guard_support.py:388`), restored when the test process exits |
 | `eval-dashboards.override.yaml` | `ops/eval_dashboards.feature` | Prometheus scrapes a fixture target on the host (`EVAL_FIXTURE_PORT`, default 18123); needs the `observability` services |
-| `ga4-fixture.override.yaml` | `test_ga4_export_import.py`, `test_recsys_consent_context.py` | `analytics` `MOCK_DATA=ga4export` with the fixture dataset |
+| `ga4-fixture.override.yaml` | `test_ga4_export_import.py` | `analytics` `MOCK_DATA=ga4export` with the fixture dataset |
 | `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
 | `handoff-ttl.override.yaml` | the hand-off TTL scenario | `identity` `ENV=test`, `HANDOFF_TTL_OVERRIDE=5s`; the other hand-off scenarios need the 60 s default |
 | `referral-reward.override.yaml` | `referral/referral_reward.feature` | `referral` 1 s sweep and a daily cap of 2, `order` `RETURN_WINDOW=3s` (replaces the standing 20 s) |
@@ -146,5 +173,4 @@ where `<e2e env>` names the project's containers (`POSTGRES_CONTAINER`, `REDIS_C
 | UI catalogue | `test_ui_components.py` | base stack, buyer app under `next dev` (`/dev/ui` only exists there) | - | `BASE_URL=http://localhost:<dev port>` | `cd apps/buyer && NEXT_PUBLIC_GATEWAY_URL=http://localhost:8080 GATEWAY_URL=http://localhost:8080 NEXT_PUBLIC_MEDIA_BASE_URL=http://localhost:9000/listing-images npm run dev -- -p <dev port>` | the file |
 | Modelserve, hybrid search, assistant grounding | `test_modelserve.py`, `test_hybrid_retrieval.py`, `test_assistant_grounding.py` | qdrant, `tei-fake`, `modelserve`, `search`, search-indexer, ai | - | `MODELSERVE_URL` (default `http://localhost:18100`), `MS_ROUTER_CONTAINER` | - | each file |
 | MLflow registry | `test_model_registry.py` | `postgres-mlflow`, `minio`, `mlflow` | none | `MLFLOW_CONTAINER`, `MODELREGISTRY_COMPOSE_PROJECT=<project>` | `DC run --rm --no-deps minio-init` | the file |
-| Recommendations and recsys/featurestore | `test_recommendations.py`, `test_tpr_trained_recs_local.py`, `test_ai_auth.py`, `test_buyer_full_funnel_journey.py`, `test_d1_discovery.py`, `test_d1_pdp.py`, `test_rss_serving_safeguards.py`, `test_fia_item_attributes.py`, `test_fsd_governed_datasets.py`, `test_fsm_materialization.py`, `test_gbl_ranker_serving.py`, `test_mla_nearline_ctr.py`, `test_mlr_ml_recsys.py`, `test_ofb.py`, `test_recsys_auto_train.py`, `test_rgp_generation_publish.py`, `test_rss_recommendation_attribution.py`, `test_ssa_serving_switch_atomicity.py` | the modelserve row plus the MLflow row, redis published on the host, `recsys-nearline` | - | `FSM_REDIS_PORT=6379` (the stack's Redis host port), `RECSYS_IMAGE`, `FEATURESTORE_IMAGE`, `ANALYTICS_VOLUME`, `FEATURESTORE_VOLUME`, `FILE_TIMEOUT` >= 2400 s | one serving generation: `DC --profile featurestore run --rm --no-deps featurestore`, `DC --profile featurestore run --rm --no-deps featurestore-dataset`, `DC --profile jobs run --rm --no-deps recsys`; for `test_recsys_auto_train.py` at least 24 distinct prices among viewed listings: `POSTGRES_CONTAINER=<postgres container> GATEWAY_URL=http://localhost:8080 python e2e/scripts/seed_price_views.py`, then wait for the 300 s Parquet export | each file |
-| Consent and context | `test_recsys_consent_context.py` | the recommendations row | `ga4-fixture.override.yaml` on `analytics` | as the recommendations row | as the recommendations row | the file |
+| Recsys and featurestore jobs | `test_rss_serving_safeguards.py`, `test_fia_item_attributes.py`, `test_fsd_governed_datasets.py`, `test_fsm_materialization.py`, `test_mlr_ml_recsys.py`, `test_ofb.py`, `test_recsys_auto_train.py`, `test_rgp_generation_publish.py`, `test_rss_recommendation_attribution.py`, `test_ssa_serving_switch_atomicity.py` | the modelserve row plus the MLflow row, redis published on the host, `recsys-nearline` | - | `FSM_REDIS_PORT=6379` (the stack's Redis host port), `RECSYS_IMAGE`, `FEATURESTORE_IMAGE`, `ANALYTICS_VOLUME`, `FEATURESTORE_VOLUME`, `FILE_TIMEOUT` >= 2400 s | one serving generation: `DC --profile featurestore run --rm --no-deps featurestore`, `DC --profile featurestore run --rm --no-deps featurestore-dataset`, `DC --profile jobs run --rm --no-deps recsys` | each file |

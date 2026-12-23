@@ -1,4 +1,4 @@
-@eval @eval_judges @langfuse
+@eval @overlay_eval_labeling @eval_judges @langfuse
 Feature: Batch labels are written back to Langfuse with a pseudonym
 
   Scenario: EJ-07 The score appears on the trace (Human score appears on the trace)

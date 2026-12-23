@@ -33,6 +33,7 @@ SHALL NOT be able to request recommendations for a `user_id`. An admin or a serv
 
 - **WHEN** a logged-in buyer calls `Recommend` through the gateway with another user's `user_id`
 - **THEN** the response is computed for the calling buyer, not for the named user
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_user_cannot_impersonate`
 
 ### Requirement: The HTTP assistant routes authenticate their caller
 

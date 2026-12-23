@@ -90,14 +90,15 @@ def seed_three_weak(world: World) -> None:
 def seed_price_dependent_ranking_events(world: World) -> None:
     """D13 fixture: the chain reads real events, so the events carry a signal the trainer can learn.
 
-    A feature snapshot is taken first (impressions are joined to the snapshot before them), then
+    The listings are posted and viewed first, then a feature snapshot is taken (impressions are joined to the snapshot before them), then
     impression lists whose clicks depend on price are posted through the gateway and the step waits
     until the analytics Parquet export, which the featurestore reads, holds them. The events are
     tagged with the impression id prefix `rat34-`; the event log is append-only.
     """
+    listings = rank_signal.post_listings()
     rank_signal.materialize_now(os.getenv("DC_WRAPPER", DC_WRAPPER_DEFAULT))
     already = rank_signal.exported_count()
-    posted = rank_signal.seed_price_dependent_events()
+    posted = rank_signal.seed_price_dependent_events(listings)
     rank_signal.wait_exported(already + posted)
 
 
