@@ -56,7 +56,7 @@ job_repo() {
   done
   $PY tools/asdlc/asdlc_config.py --check
   $PY tools/asdlc/check_gates.py
-  $PY -m unittest discover -s "$($PY tools/asdlc/units.py --path gitops)/tests"
+  $PY -m pytest -q "$($PY tools/asdlc/units.py --path gitops)/tests"
 }
 job_proto() {
   local dir=contracts base_dir
