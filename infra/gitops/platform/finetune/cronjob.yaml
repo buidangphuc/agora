@@ -2,7 +2,7 @@
 # no request-serving surface. Runs on the GPU pool (ADR-0011): nodeSelector node-pool=gpu, a toleration for
 # the nvidia.com/gpu taint, and a limit of one GPU. Publishes through the shared model registry on MLflow
 # (http://mlflow:5050); its NetworkPolicy (networkpolicy.yaml) allows no ingress.
-# Schedule: Sundays 04:00 UTC, never overlapping, one retry.
+# Suspended: finetune is a learning project. Schedule once resumed: Sundays 04:00 UTC, never overlapping, one retry.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -10,6 +10,7 @@ metadata:
   namespace: marketplace
 spec:
   schedule: "0 4 * * 0"
+  suspend: true
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
   successfulJobsHistoryLimit: 3
