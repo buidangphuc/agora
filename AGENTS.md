@@ -131,9 +131,11 @@ project name `platform-core`).
 ```bash
 # 0. everything at once, from the repo root (docker-compose.services.yaml does not work on its own)
 docker compose up -d --build
+#    traces, metrics and the Kafka UI are off by default:
+docker compose --profile observability up -d
 
 # 1. infra only (from platform-core/infra)
-docker compose -p platform-core up -d      # postgres redis qdrant redpanda opensearch otel-collector
+docker compose -p platform-core up -d      # postgres redis qdrant redpanda opensearch
 
 # 2. each Go service: build + run its container on the platform-core_default network
 #    (from the repo root: docker compose up -d --build team-<name>)
@@ -149,7 +151,7 @@ platform-core/tools/seed-marketplace.sh
 
 Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, domain `:50051`, search `:50052`,
 identity `:50053`, engagement `:50054`, promotion `:50061`, referral `:50062`, verification `:50064`, audit `:50066`. Modelserve router: `:8100`. Infra: redis `6379`, qdrant `6333/6334`, redpanda `19092` (host),
-opensearch `9200`, otel-collector `4317`, Grafana `3003`, MLflow `5050` (backed by `postgres-mlflow`, which has
+opensearch `9200`, otel-collector `4317` and Grafana `3003` (compose profile `observability`, off by default), MLflow `5050` (backed by `postgres-mlflow`, which has
 no host port — reach it only from the compose network), Langfuse `3030` (compose profile `langfuse`, off by default).
 
 Gateway env (must match reality): `HTTP_PORT`, `UPSTREAM_{AI,ANALYTICS,AUDIT,CHAT,EVAL,
