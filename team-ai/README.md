@@ -44,7 +44,7 @@ tests/                  Unit and integration tests
 
 ```bash
 cp .env.example .env
-uv sync --dev --all-extras
+uv sync --frozen --dev --all-extras
 make test
 make dev
 curl http://localhost:8000/healthz
