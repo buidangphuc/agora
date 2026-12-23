@@ -20,10 +20,10 @@ func closeWithin(t *testing.T, budget time.Duration, closer func(context.Context
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), budget)
 	defer cancel()
-	return closeTime(t, ctx, budget, closer)
+	return closeTime(ctx, t, budget, closer)
 }
 
-func closeTime(t *testing.T, ctx context.Context, budget time.Duration, closer func(context.Context) error) time.Duration {
+func closeTime(ctx context.Context, t *testing.T, budget time.Duration, closer func(context.Context) error) time.Duration {
 	t.Helper()
 	done := make(chan error, 1)
 	start := time.Now()
@@ -109,7 +109,7 @@ func TestCloserStopsAtTheDeadlineWhenTheBrokerHangs(t *testing.T) {
 				ctx, cancel = context.WithTimeout(ctx, budget)
 				defer cancel()
 			}
-			if took := closeTime(t, ctx, budget, kafkax.Closer(client)); took > budget+closeSlack {
+			if took := closeTime(ctx, t, budget, kafkax.Closer(client)); took > budget+closeSlack {
 				t.Fatalf("closing a consumer of a hanging broker took %v, want at most %v", took, budget)
 			}
 			select {
