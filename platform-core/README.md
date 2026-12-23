@@ -7,7 +7,7 @@ deployed. The gRPC contract is not here: it is `contracts/` at the repository ro
 |---|---|
 | The shared local **infra** (Postgres, Redis, Kafka-compatible broker, ...) | `infra/` |
 | **Architecture docs and ADRs** (the rules) | `docs/`, `docs/ADR/` |
-| The model registry library and the demo **seed tools** | `packages/modelregistry/`, `tools/` |
+| The model registry library and the demo **seed tools** | `packages/python/modelregistry/`, `tools/` |
 
 Bounded context: the local runtime and the rules. It holds no business logic
 and no database of its own.
