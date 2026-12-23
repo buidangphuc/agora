@@ -35,6 +35,7 @@ const (
 	kycRetention  = 90 * 24 * time.Hour
 	sweepInterval = time.Hour
 
+	closeGrace         = 2 * time.Second
 	consumeRetryBudget = 25 * time.Second
 )
 
@@ -136,7 +137,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	rpc.Register(srv, h)
 
 	return lifecycle.Run(ctx, lifecycle.Options{
-		ShutdownGrace: s.ShutdownGrace,
+		ShutdownGrace: s.ShutdownGrace + 2*closeGrace,
+		CloseGrace:    closeGrace,
 		DrainDelay:    s.DrainDelay,
 		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
