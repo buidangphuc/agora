@@ -146,3 +146,30 @@ def test_title_covers_when_the_merged_scenario_exists(tmp_path, monkeypatch):
 def test_title_does_not_cover_when_the_merged_scenario_is_missing(tmp_path, monkeypatch):
     build(tmp_path, monkeypatch, "", MERGED, {"pay.feature": "Feature: f\n  Scenario: Other\n"})
     assert "Buyer pays" not in spec_sync.automated_scenarios()
+
+
+def archived_change(tmp_path, monkeypatch, title, features_yaml):
+    build(tmp_path, monkeypatch, TASKS_OK, features_yaml, FILE_OK)
+    spec = tmp_path / "poly/openspec/changes/archive/2026-01-01-old/specs/pay"
+    spec.mkdir(parents=True)
+    (spec / "spec.md").write_text(f"#### Scenario: {title}\n- **VERIFIED BY**: `t`\n")
+    monkeypatch.setattr(sys, "argv", ["spec_sync.py", "archive/2026-01-01-old", "--strict"])
+    return spec_sync.main()
+
+
+RENAMED = """
+repo: team-x
+features:
+  - {id: x.a, title: "%s", persona: guest, entry_route: /, acceptance: [a], status: not-testable}
+"""
+
+
+def test_an_archived_scenario_with_a_former_unit_name_finds_the_renamed_entry(tmp_path, monkeypatch):
+    title = "Only service-team-ai reaches team-frontend-seller through TEAM_EVAL_ADDR"
+    entry = RENAMED % "Only service-ai reaches seller through UPSTREAM_EVAL_ADDR"
+    assert archived_change(tmp_path, monkeypatch, title, entry) == 0
+
+
+def test_an_archived_scenario_without_an_entry_still_fails(tmp_path, monkeypatch):
+    entry = RENAMED % "search refuses mock data"
+    assert archived_change(tmp_path, monkeypatch, "team-order refuses mock data", entry) == 1
