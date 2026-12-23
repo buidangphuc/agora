@@ -16,6 +16,7 @@ import uuid
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from tests.e2e.support import order_work_support as nw
 from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import plp_support as p
 from tests.e2e.support import prm_rma_support as r
@@ -121,6 +122,13 @@ def seller_refunds(prm, name):
     prm.data["refunded_at"] = time.time()
 
 
+@when(
+    parsers.parse('the seller does nothing until the refund deadline of the return "{name}" passes')
+)
+def refund_deadline_passes(prm, name):
+    r.wait_auto_refund(prm, _seller(prm), _rid(prm, name))
+
+
 @any_step(parsers.parse("the seller refunds {amount:d} of the payment directly"))
 def seller_direct_refund(prm, amount):
     ok(r.seller_refund(prm, _seller(prm), prm.data["tx_id"], amount))
@@ -219,6 +227,14 @@ def lists_return_and_seller(prm, total):
     returns, sellers = r.refunds_of(tx, r.SRC_RETURN), r.refunds_of(tx, r.SRC_SELLER)
     assert (len(returns), len(sellers)) == (1, 1), tx.get("refunds")
     assert sum(r.applied(x) for x in returns + sellers) == int(total), tx.get("refunds")
+
+
+@then(parsers.parse('"{b}" has exactly 1 refund notification for the order'))
+def one_refund_notification(prm, b):
+    link = f"/account/orders/{_order(prm)}"
+    nw.wait_count(prm, prm.actors[b], title=r.REFUND_NOTIFICATION, link=link)
+    found = nw.settle(prm, prm.actors[b], title=r.REFUND_NOTIFICATION, link=link)
+    assert len(found) == 1, found
 
 
 # ── the seller's ledger ──────────────────────────────────────────────────

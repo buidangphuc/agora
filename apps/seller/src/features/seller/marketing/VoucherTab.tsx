@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDate } from "@/domain/dateTime";
+import { formatDateTime } from "@/domain/dateTime";
 import type { MyVoucherRow } from "@/lib/gateway/promotion";
 import { DiscountType } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { useAsyncAction } from "@fe-platform/ui";
@@ -70,8 +70,8 @@ export function VoucherTab({ rows }: { rows: MyVoucherRow[] }) {
               <div className="space-y-1">
                 <p className="font-medium">{r.code}</p>
                 <p className="text-sm text-text-secondary">
-                  {discountText(r)} · {formatDate(r.startsAt)} –{" "}
-                  {formatDate(r.endsAt)}
+                  {discountText(r)} · {formatDateTime(r.startsAt)} –{" "}
+                  {formatDateTime(r.endsAt)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">

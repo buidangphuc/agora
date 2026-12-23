@@ -51,19 +51,19 @@ func (f *fakeOwners) callCount() int {
 	return len(f.calls)
 }
 
-func (f *fakeOwners) OwnerOf(ctx context.Context, listingID string) (string, error) {
+func (f *fakeOwners) ReadListing(ctx context.Context, listingID string) (upstream.Listing, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	p, _ := auth.FromContext(ctx)
 	f.calls = append(f.calls, ownerCall{listingID: listingID, principal: p.ID})
 	if f.err != nil {
-		return "", f.err
+		return upstream.Listing{}, f.err
 	}
 	owner, ok := f.owners[listingID]
 	if !ok {
-		return "", upstream.ErrListingNotFound
+		return upstream.Listing{}, upstream.ErrListingNotFound
 	}
-	return owner, nil
+	return upstream.Listing{SellerID: owner, Title: "Title of " + listingID, ImageKey: listingID + ".png"}, nil
 }
 
 type pageCall struct {
@@ -76,8 +76,6 @@ type fakeRepo struct {
 	threads     []store.ChatThread
 	messages    map[string][]store.ChatMessage
 	rows        []outbox.Row
-	quick       map[string][]string
-	quickAsked  []string
 	listCalls   []pageCall
 	msgCalls    []pageCall
 	searchCalls []pageCall
@@ -87,13 +85,7 @@ type fakeRepo struct {
 }
 
 func newFakeRepo() *fakeRepo {
-	return &fakeRepo{messages: map[string][]store.ChatMessage{}, quick: map[string][]string{}}
-}
-
-func (r *fakeRepo) setQuickReplies(sellerID string, replies []string) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.quick[sellerID] = replies
+	return &fakeRepo{messages: map[string][]store.ChatMessage{}}
 }
 
 func (r *fakeRepo) seedThread(id, buyerID, sellerID string) {
@@ -151,16 +143,6 @@ func (r *fakeRepo) lastCall(calls *[]pageCall) pageCall {
 func (r *fakeRepo) lastListCall() pageCall   { return r.lastCall(&r.listCalls) }
 func (r *fakeRepo) lastMsgCall() pageCall    { return r.lastCall(&r.msgCalls) }
 func (r *fakeRepo) lastSearchCall() pageCall { return r.lastCall(&r.searchCalls) }
-
-func (r *fakeRepo) ListQuickReplies(_ context.Context, sellerID string) ([]string, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.quickAsked = append(r.quickAsked, sellerID)
-	if q, ok := r.quick[sellerID]; ok {
-		return q, nil
-	}
-	return []string{"default-1", "default-2"}, nil
-}
 
 func (r *fakeRepo) GetOrCreateThread(_ context.Context, buyerID, sellerID, listingID, listingTitle, listingImage string) (store.ChatThread, error) {
 	r.mu.Lock()

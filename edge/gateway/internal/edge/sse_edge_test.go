@@ -8,19 +8,25 @@ import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
 	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
+	chatv1 "github.com/buidangphuc/agora/packages/go/gen/platform/chat/v1"
 )
 
 type sseEdgeLogBuf struct {
@@ -44,6 +50,17 @@ type sseEdgeFixture struct {
 	srv  *httptest.Server
 	key  *rsa.PrivateKey
 	logs *sseEdgeLogBuf
+	chat *failingChat
+}
+
+type failingChat struct {
+	chatv1.ChatServiceClient
+	err atomic.Value
+}
+
+func (c *failingChat) GetThreadMessages(context.Context, *chatv1.GetThreadMessagesRequest, ...grpc.CallOption) (*chatv1.GetThreadMessagesResponse, error) {
+	err, _ := c.err.Load().(error)
+	return &chatv1.GetThreadMessagesResponse{}, err
 }
 
 func newSSEEdgeFixture(t *testing.T, burst int) *sseEdgeFixture {
@@ -61,10 +78,10 @@ func newSSEEdgeFixture(t *testing.T, burst int) *sseEdgeFixture {
 		}}})
 	}))
 	t.Cleanup(jwks.Close)
-	f := &sseEdgeFixture{key: key, logs: &sseEdgeLogBuf{}}
+	f := &sseEdgeFixture{key: key, logs: &sseEdgeLogBuf{}, chat: &failingChat{}}
 	e := NewEdge(token.NewVerifier(jwks.URL, time.Minute), []string{"listing.read"}, time.Second, 0, 0.0001, burst)
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
-	f.srv = httptest.NewServer(NewMux(&upstream.Clients{}, e, nil, CockpitConfig{}, logger))
+	f.srv = httptest.NewServer(NewMux(&upstream.Clients{Chat: f.chat}, e, nil, CockpitConfig{}, logger))
 	t.Cleanup(f.srv.Close)
 	return f
 }
@@ -171,6 +188,62 @@ func TestSSERefusedOpenCreatesNoRoom(t *testing.T) {
 	}
 	if sseHasRoom(room) {
 		t.Fatal("a refused open left a room behind")
+	}
+}
+
+func TestSSERefusedChatRoomIsNeverCreated(t *testing.T) {
+	f := newSSEEdgeFixture(t, 40)
+	f.chat.err.Store(status.Error(codes.Unavailable, "down"))
+	tok := f.mint(t, "user-1")
+	auth := func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+tok) }
+	if resp := f.open(t.Context(), t, "chat:no-room-left", auth); resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status %d while chat is down, want 503", resp.StatusCode)
+	}
+	if sseHasRoom("chat:no-room-left") {
+		t.Fatal("a refused open left a room behind")
+	}
+}
+
+func TestSSEChatRoomFailureLogsTheUpstreamCode(t *testing.T) {
+	f := newSSEEdgeFixture(t, 40)
+	tok := f.mint(t, "raw-user-7")
+	open := func(rid string, err error) string {
+		t.Helper()
+		f.chat.err.Store(err)
+		before := len(f.logs.String())
+		resp := f.open(t.Context(), t, "chat:raw-thread-7", func(r *http.Request) {
+			r.Header.Set("Authorization", "Bearer "+tok)
+			r.Header.Set("X-Request-Id", rid)
+		})
+		_, _ = io.Copy(io.Discard, resp.Body)
+		sseWaitFor(t, "the edge.request line", func() bool {
+			return strings.Contains(f.logs.String()[before:], `"msg":"edge.request"`)
+		})
+		return f.logs.String()[before:]
+	}
+	for code, want := range map[codes.Code]string{
+		codes.Internal:         "internal",
+		codes.Unauthenticated:  "unauthenticated",
+		codes.DeadlineExceeded: "deadline_exceeded",
+	} {
+		out := open("room-"+want, status.Error(code, "raw-thread-7 of raw-user-7"))
+		var line map[string]any
+		for raw := range strings.Lines(out) {
+			if strings.Contains(raw, `"msg":"edge.upstream_error"`) {
+				if err := json.Unmarshal([]byte(raw), &line); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if line["code"] != want || line["request_id"] != "room-"+want || line["method"] != "/api/events/live" {
+			t.Errorf("%v: upstream error line = %v, want code %q with the request id", code, line, want)
+		}
+		if strings.Contains(out, "raw-thread-7") || strings.Contains(out, "raw-user-7") {
+			t.Errorf("%v: a raw id reached the log:\n%s", code, out)
+		}
+	}
+	if out := open("room-refused", status.Error(codes.PermissionDenied, "no")); strings.Contains(out, "edge.upstream_error") {
+		t.Errorf("a refusal is logged as an upstream error:\n%s", out)
 	}
 }
 

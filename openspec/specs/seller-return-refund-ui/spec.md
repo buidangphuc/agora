@@ -11,7 +11,7 @@ claims money moved unless the payment says so.
 
 The seller's order page (`/seller/orders/{id}?tab=returns`) SHALL list the order's returns, read through the gateway
 with `ListOrderReturns`. Each return SHALL show its reason, its refund amount and its status label (`Chờ duyệt`,
-`Đã duyệt`, `Đã từ chối`, `Đã hoàn tiền`). The page SHALL offer these actions:
+`Đã duyệt`, `Đã từ chối`, `Đã hoàn tiền`, `Đã hoàn tiền ngoài hệ thống`). The page SHALL offer these actions:
 
 | Status | Actions |
 |---|---|
@@ -19,10 +19,14 @@ with `ListOrderReturns`. Each return SHALL show its reason, its refund amount an
 | `APPROVED` | `Hoàn tiền` (refund, behind a confirmation), `Từ chối` (reject) |
 | `REJECTED` | none |
 | `REFUNDED` | none |
+| `SETTLED_OUTSIDE` | none |
 
 When the order was never paid online (its `paid_at` is empty, e.g. cash on delivery), an `APPROVED` return SHALL
-offer no `Hoàn tiền` action. It SHALL show the message `Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý
-ngoài hệ thống.` instead, and keep `Từ chối`.
+offer no `Hoàn tiền` action. In its place it SHALL offer `Đã hoàn tiền ngoài hệ thống`, behind a confirmation, which moves the
+return to `SETTLED_OUTSIDE`, and keep `Từ chối`.
+
+When the gateway reports `auto_refund_at` for an `APPROVED` return, the page SHALL show that date in Vietnam time as the
+time the system refunds the buyer if the seller does nothing. It SHALL compute no date of its own.
 
 Each action SHALL call only `UpdateReturnStatus` through the gateway. The storefront SHALL NOT call `RefundPayment`
 for a return, and no storefront code SHALL report a refund as done without a gateway call. When an action fails, the
@@ -33,6 +37,7 @@ page SHALL show the error and the return's status as the gateway reports it.
 - **WHEN** the seller opens the returns tab of an order with a `PENDING` return and clicks `Duyệt`
 - **THEN** the return reads `Đã duyệt` and offers `Hoàn tiền` and `Từ chối`
 - **AND** a reload shows the same
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/return_refund_ui.feature` `The seller refunds an approved return and it reads refunded`
 
 #### Scenario: The seller refunds an approved return and it reads refunded
 
@@ -40,6 +45,7 @@ page SHALL show the error and the return's status as the gateway reports it.
   confirms
 - **THEN** the return reads `Đã hoàn tiền` with no action left
 - **AND** within the settle window `GetPayment` for the order through the gateway reads a refunded amount of 200000
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/return_refund_ui.feature` `The seller refunds an approved return and it reads refunded`
 
 #### Scenario: The seller rejects a pending return
 
@@ -51,9 +57,9 @@ page SHALL show the error and the return's status as the gateway reports it.
 #### Scenario: A COD return shows that its refund is handled outside the system
 
 - **WHEN** the seller opens the returns tab of a cash-on-delivery order, never paid online, whose return is `APPROVED`
-- **THEN** the return reads `Đã duyệt` with the message `Đơn thanh toán khi nhận hàng (COD): việc hoàn tiền được xử lý
-  ngoài hệ thống.` and offers `Từ chối` but no `Hoàn tiền`
-- **VERIFIED BY**: `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `shows an approved COD return as handled outside the system, without a refund button`, `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows the COD message and no Hoàn tiền for an unpaid-online order`
+- **THEN** the return reads `Đã duyệt` and offers `Đã hoàn tiền ngoài hệ thống` and `Từ chối` but no `Hoàn tiền`
+- **AND** after the seller confirms `Đã hoàn tiền ngoài hệ thống`, the return reads `Đã hoàn tiền ngoài hệ thống` with no action left
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `closes an approved COD return as refunded outside the system`, `apps/seller/src/features/seller/returnActions.test.ts` `calls updateReturnStatus only, then revalidates`
 
 #### Scenario: Refunding a return that is no longer approved shows the error
 
@@ -62,6 +68,12 @@ page SHALL show the error and the return's status as the gateway reports it.
 - **THEN** the page shows an error
 - **AND** after a reload the return reads `Đã từ chối`, with no refund on the payment
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+
+#### Scenario: Return endings: The seller sees when the system refunds an approved return
+
+- **WHEN** the seller opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z, and one without `auto_refund_at`
+- **THEN** the first shows the date 26/12/2026 with the time 10:00 and the second shows no date
+- **VERIFIED BY**: `apps/seller/src/features/seller/SellerReturns.test.tsx` `shows the automatic refund date of an approved return`
 
 ### Requirement: The seller sees the refund the payment actually applied
 
@@ -95,7 +107,9 @@ returns and their actions. In that case each `REFUNDED` return SHALL read `Đang
 ### Requirement: The buyer follows a return without a refund control
 
 The buyer's order page SHALL list the order's returns and their status, read through the gateway with
-`ListOrderReturns`, so they are still shown after a reload. It SHALL offer no refund control. The storefront's faked
+`ListOrderReturns`, so they are still shown after a reload. For an `APPROVED` return with `auto_refund_at` it SHALL show that
+date in Vietnam time as the latest time of the refund, and a `SETTLED_OUTSIDE` return SHALL read
+`Đã hoàn tiền ngoài hệ thống`. It SHALL offer no refund control. The storefront's faked
 refund helper SHALL be removed.
 
 #### Scenario: The buyer sees the return status without a refund button
@@ -104,3 +118,10 @@ refund helper SHALL be removed.
   order page's returns tab
 - **THEN** the return reads `Đã hoàn tiền`
 - **AND** the page has no `Hoàn tiền` button in any return state
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/return_refund_ui.feature` `The seller refunds an approved return and it reads refunded`
+
+#### Scenario: Return endings: The buyer sees the refund date and the outside refund
+
+- **WHEN** the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `SETTLED_OUTSIDE` return
+- **THEN** the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã hoàn tiền ngoài hệ thống`, and neither has a refund control
+- **VERIFIED BY**: `apps/buyer/src/features/order/ReturnRequestSection.test.tsx` `shows the refund date and the outside refund`

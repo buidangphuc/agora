@@ -104,7 +104,7 @@ func (h *DisputeHandler) apply(ctx context.Context, ev *engagementv1.DisputeReso
 	if ret.OrderID != ev.GetOrderId() {
 		return permanent("return %q belongs to order %q, not %q", id, ret.OrderID, ev.GetOrderId())
 	}
-	if ret.Status == store.ReturnStatusRefunded {
+	if ret.Status == store.ReturnStatusRefunded || ret.Status == store.ReturnStatusSettledOutside {
 		return nil
 	}
 	o, err := h.orders.GetOrder(ctx, ret.OrderID)

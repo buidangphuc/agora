@@ -207,6 +207,7 @@ describe("OrderActions return", () => {
         status: 1,
         statusText: "Chờ duyệt",
         canEscalate: false,
+        autoRefundAt: "",
       },
     });
     renderActions({ canReturn: true });

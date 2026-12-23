@@ -14,13 +14,14 @@ import {
   useMemo,
 } from "react";
 
-export type ToastType = "success" | "error" | "info";
+export type ToastType = "success" | "error" | "info" | "warning";
 
 interface ToastContextType {
   showToast: (message: string, type?: ToastType, duration?: number) => void;
   success: (message: string, duration?: number) => void;
   error: (message: string, duration?: number) => void;
   info: (message: string, duration?: number) => void;
+  warning: (message: string, duration?: number) => void;
 }
 
 const DEFAULT_DURATION = 3500;
@@ -30,6 +31,7 @@ const toneFor = {
   success: "success",
   error: "danger",
   info: "info",
+  warning: "warning",
 } as const;
 
 const ToastContext = createContext<ToastContextType | null>(null);
@@ -52,6 +54,9 @@ export const toast = {
   },
   info: (message: string, duration = 3500) => {
     toast.show(message, "info", duration);
+  },
+  warning: (message: string, duration = 3500) => {
+    toast.show(message, "warning", duration);
   },
 };
 
@@ -95,6 +100,7 @@ function ToastBridge({ children }: { children: ReactNode }) {
       success: (message, duration) => showToast(message, "success", duration),
       error: (message, duration) => showToast(message, "error", duration),
       info: (message, duration) => showToast(message, "info", duration),
+      warning: (message, duration) => showToast(message, "warning", duration),
     }),
     [showToast],
   );
@@ -129,6 +135,7 @@ export function useToast(): ToastContextType {
       success: toast.success,
       error: toast.error,
       info: toast.info,
+      warning: toast.warning,
     };
   }
   return ctx;

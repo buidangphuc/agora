@@ -32,6 +32,9 @@ describe("OrderStatusBadge", () => {
     expect(
       orderStatusTone({ kind: "return", status: ReturnStatus.REFUNDED }),
     ).toBe("success");
+    expect(
+      orderStatusTone({ kind: "return", status: ReturnStatus.SETTLED_OUTSIDE }),
+    ).toBe("success");
   });
 
   it("renders the label with the tone classes, no emoji and no brand colour", () => {

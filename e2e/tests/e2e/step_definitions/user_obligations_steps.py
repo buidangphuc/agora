@@ -109,6 +109,15 @@ def given_pending_return(oic, name: str) -> None:
     order_id = oic.data["obl_orders"][(name, "shipped")][-1]
     ret = rma.new_return(oic, buyer, order_id, 10_000)
     assert ret.get("id"), ret
+    oic.data.setdefault("obl_returns", {})[name] = ret["id"]
+
+
+@when(parsers.re(r'"(?P<seller>\w+)" moves the return of "(?P<buyer>\w+)" to (?P<status>[A-Z_]+)'))
+def when_return_moves(oic, seller: str, buyer: str, status: str) -> None:
+    actor, return_id = oic.actors[seller], oic.data["obl_returns"][buyer]
+    want = f"RETURN_STATUS_{status}"
+    s.ok(rma.set_return_status(oic, actor, return_id, want))
+    assert rma.return_status(oic, actor, return_id) == want
 
 
 # ── payout obligations: seeding ──────────────────────────────────────────
@@ -191,6 +200,13 @@ def then_order_counts(oic, buyer: int, seller: int, returns: int) -> None:
         seller,
         returns,
     ), f"obligations {got}, want {(buyer, seller, returns)}: {body}"
+
+
+@then(parsers.parse('the identity service counts {count:d} open returns for "{name}"'))
+def then_open_returns(oic, count: int, name: str) -> None:
+    _call(oic, "order", name, "service")
+    body = _body(oic)
+    assert int(body.get("openReturns", 0)) == count, f"open returns of {name}: {body}"
 
 
 @then(

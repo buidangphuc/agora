@@ -132,7 +132,7 @@ export function Chat({
     }
   }, [activeThreadId]);
 
-  // Buyer-facing quick-reply chips configured by the seller (the chat service via the
+  // Buyer-facing quick-reply chips (built into the chat service, via the
   // gateway). Loaded per active thread; empty when none / seller side.
   const activeSellerId = activeThread?.sellerId;
   useEffect(() => {

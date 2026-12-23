@@ -209,6 +209,7 @@ export interface ViewOrderReturn {
   status: ReturnStatus;
   statusText: string;
   canEscalate: boolean;
+  autoRefundAt: string;
 }
 
 export function getReturnStatusText(s: ReturnStatus): string {
@@ -221,6 +222,8 @@ export function getReturnStatusText(s: ReturnStatus): string {
       return "Đã từ chối";
     case ReturnStatus.REFUNDED:
       return "Đã hoàn tiền";
+    case ReturnStatus.SETTLED_OUTSIDE:
+      return "Đã hoàn tiền ngoài hệ thống";
     default:
       return "Chưa xác định";
   }
@@ -235,5 +238,6 @@ export function mapReturn(r: OrderReturn): ViewOrderReturn {
     status: r.status,
     statusText: getReturnStatusText(r.status),
     canEscalate: r.canEscalate,
+    autoRefundAt: isoTs(r.autoRefundAt),
   };
 }

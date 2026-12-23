@@ -10,6 +10,7 @@ import {
   approveReturnAction,
   refundReturnAction,
   rejectReturnAction,
+  settleReturnOutsideAction,
 } from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -28,6 +29,7 @@ const view = {
   status: ReturnStatus.REFUNDED,
   statusText: "Đã hoàn tiền",
   canEscalate: false,
+  autoRefundAt: "",
 };
 
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
@@ -49,6 +51,7 @@ describe("seller return actions", () => {
     ["approve", approveReturnAction, ReturnStatus.APPROVED],
     ["reject", rejectReturnAction, ReturnStatus.REJECTED],
     ["refund", refundReturnAction, ReturnStatus.REFUNDED],
+    ["settle", settleReturnOutsideAction, ReturnStatus.SETTLED_OUTSIDE],
   ] as const)(
     "%s calls updateReturnStatus only, then revalidates",
     async (_n, action, status) => {

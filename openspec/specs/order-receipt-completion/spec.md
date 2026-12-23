@@ -188,10 +188,10 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 
 ### Requirement: A return the seller does not answer is approved by the system
 
-When a return is created, `order` SHALL set its `auto_approve_at` to the creation time plus `RETURN_AUTO_APPROVE_AFTER` (default 72 hours). The lifecycle sweep SHALL move every PENDING return whose `auto_approve_at` is at or before now to APPROVED through the `TransitionReturn` compare-and-set with actor system, at most 100 per run, oldest first. It SHALL NOT approve a return that is REJECTED, APPROVED, or REFUNDED, and SHALL NOT write a refund or a `ReturnRefunded` row: the APPROVED to REFUNDED step stays the existing seller or admin `UpdateReturnStatus` path. The system actor SHALL NOT be reachable through any RPC.
+When a return is created, `order` SHALL set its `auto_approve_at` to the creation time plus `RETURN_AUTO_APPROVE_AFTER` (default 72 hours). The lifecycle sweep SHALL move every PENDING return whose `auto_approve_at` is at or before now to APPROVED through the `TransitionReturn` compare-and-set with actor system, at most 100 per run, oldest first. This pass SHALL NOT approve a return that is REJECTED, APPROVED, REFUNDED or SETTLED_OUTSIDE, and SHALL NOT write a refund or a `ReturnRefunded` row. An approved return is then answered by the seller or an admin through `UpdateReturnStatus`, or refunded by the later refund pass at its own deadline (`return-refund-settlement`). The system actor SHALL NOT be reachable through any RPC.
 
 #### Scenario: Order receipt: Unanswered return is approved after the window
-- **WHEN** a return stays PENDING past its `auto_approve_at` and the sweep runs
+- **WHEN** a return stays PENDING past its `auto_approve_at` and the auto-approve pass runs
 - **THEN** the return reads APPROVED and `order.events` carries no `ReturnRefunded` for it
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/sweep_receipt_test.go` `TestAutoApproveUnansweredReturn`
 
@@ -206,8 +206,8 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 - **VERIFIED BY**: `contexts/ordering/order/internal/order/sweep_receipt_test.go` `TestAutoApproveSkipsRejected`
 
 #### Scenario: Order receipt: Approved return is not touched by the sweep
-- **WHEN** the seller approves a return and the sweep runs after `auto_approve_at`
-- **THEN** the return still reads APPROVED, its `updated_at` is unchanged, and the sweep reports zero approvals
+- **WHEN** the seller approves a return and the auto-approve pass runs after `auto_approve_at`
+- **THEN** the return still reads APPROVED, its `updated_at` is unchanged, and the pass reports zero approvals
 - **VERIFIED BY**: `order` `internal/order` `TestAutoApproveSkipsApproved`
 
 #### Scenario: Order receipt: Seller answer racing the auto-approve produces one transition
@@ -295,11 +295,11 @@ When an order moves to PAID, `order` SHALL set `ship_by` to `paid_at` plus `SHIP
 
 ### Requirement: Lifecycle durations are env config, validated at startup
 
-`order` SHALL read `AUTO_COMPLETE_AFTER` (default 168h), `RETURN_WINDOW` (default 360h), `RETURN_AUTO_APPROVE_AFTER` (default 72h) and `SHIP_BY_AFTER` (default 48h) as Go durations at startup. A value that does not parse or is not positive SHALL stop startup with an error naming the variable. A stamped deadline SHALL be computed from the value in force at the moment of the stamp and SHALL NOT be recomputed.
+`order` SHALL read `AUTO_COMPLETE_AFTER` (default 168h), `RETURN_WINDOW` (default 360h), `RETURN_AUTO_APPROVE_AFTER` (default 72h), `RETURN_AUTO_REFUND_AFTER` (default 72h) and `SHIP_BY_AFTER` (default 48h) as Go durations at startup. A value that does not parse or is not positive SHALL stop startup with an error naming the variable. A stamped deadline SHALL be computed from the value in force at the moment of the stamp and SHALL NOT be recomputed.
 
 #### Scenario: Order receipt: Defaults apply when nothing is set
-- **WHEN** `order` starts with none of the four variables set
-- **THEN** the settings read 168h, 360h, 72h and 48h
+- **WHEN** `order` starts with none of the five variables set
+- **THEN** the settings read 168h, 360h, 72h, 72h and 48h
 - **VERIFIED BY**: `order` `internal/config` `TestLifecycleDurationDefaults`
 
 #### Scenario: Order receipt: A malformed duration stops startup
@@ -311,6 +311,11 @@ When an order moves to PAID, `order` SHALL set `ship_by` to `paid_at` plus `SHIP
 - **WHEN** `order` starts with `AUTO_COMPLETE_AFTER=0s`, then with `SHIP_BY_AFTER=-1h`
 - **THEN** each start fails with an error naming the variable
 - **VERIFIED BY**: `order` `internal/config` `TestLifecycleDurationNonPositiveRejected`
+
+#### Scenario: Return endings: An unusable refund delay stops startup
+- **WHEN** `order` starts with `RETURN_AUTO_REFUND_AFTER=abc`, then with `RETURN_AUTO_REFUND_AFTER=0s`
+- **THEN** each start fails with an error naming `RETURN_AUTO_REFUND_AFTER`
+- **VERIFIED BY**: `contexts/ordering/order/internal/config/config_test.go` `TestLifecycleDurationMalformedRejected`, `contexts/ordering/order/internal/config/config_test.go` `TestLifecycleDurationNonPositiveRejected`
 
 ### Requirement: The status table lists the completion actors
 

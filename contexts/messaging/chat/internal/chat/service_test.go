@@ -23,7 +23,7 @@ func TestChatService_GetOrCreateThread(t *testing.T) {
 	ctx := context.Background()
 
 	// 1. Success
-	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-100", "Shoes", "http://shoes.jpg")
+	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-100")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -32,37 +32,37 @@ func TestChatService_GetOrCreateThread(t *testing.T) {
 	}
 
 	// 2. Empty buyer
-	_, err = svc.GetOrCreateThread(ctx, "", "seller-1", "listing-100", "Shoes", "")
+	_, err = svc.GetOrCreateThread(ctx, "", "seller-1", "listing-100")
 	if err == nil {
 		t.Fatal("expected error for empty buyer_id")
 	}
 
 	// 3. Empty seller
-	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "", "listing-100", "Shoes", "")
+	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "", "listing-100")
 	if err == nil {
 		t.Fatal("expected error for empty seller_id")
 	}
 
 	// 4. Same buyer and seller (self chat)
-	_, err = svc.GetOrCreateThread(ctx, "user-1", "user-1", "listing-100", "Shoes", "")
+	_, err = svc.GetOrCreateThread(ctx, "user-1", "user-1", "listing-100")
 	if !errors.Is(err, chat.ErrSelfChat) {
 		t.Fatalf("expected ErrSelfChat, got %v", err)
 	}
 
 	// 5. Empty listing
-	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "", "Shoes", "")
+	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "")
 	if !errors.Is(err, chat.ErrEmptyListing) {
 		t.Fatalf("expected ErrEmptyListing, got %v", err)
 	}
 
 	// 6. Seller is not the listing owner
-	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-2", "listing-100", "Shoes", "")
+	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-2", "listing-100")
 	if !errors.Is(err, chat.ErrNotListingOwner) {
 		t.Fatalf("expected ErrNotListingOwner, got %v", err)
 	}
 
 	// 7. Unknown listing
-	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "missing", "Shoes", "")
+	_, err = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "missing")
 	if !errors.Is(err, upstream.ErrListingNotFound) {
 		t.Fatalf("expected ErrListingNotFound, got %v", err)
 	}
@@ -72,7 +72,7 @@ func TestChatService_SearchMessages(t *testing.T) {
 	svc, _ := setupTestService()
 	ctx := context.Background()
 
-	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1", "Book", "")
+	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1")
 	if err != nil {
 		t.Fatalf("create thread: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestChatService_SendMessage(t *testing.T) {
 	svc, _ := setupTestService()
 	ctx := context.Background()
 
-	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1", "Book", "")
+	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1")
 	if err != nil {
 		t.Fatalf("create thread: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestChatService_GetThreadMessages(t *testing.T) {
 	svc, _ := setupTestService()
 	ctx := context.Background()
 
-	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1", "Book", "")
+	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1")
 	if err != nil {
 		t.Fatalf("create thread: %v", err)
 	}
@@ -200,8 +200,8 @@ func TestChatService_ListThreads(t *testing.T) {
 	svc, _ := setupTestService()
 	ctx := context.Background()
 
-	_, _ = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1", "Book 1", "")
-	_, _ = svc.GetOrCreateThread(ctx, "buyer-1", "seller-2", "listing-2", "Book 2", "")
+	_, _ = svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1")
+	_, _ = svc.GetOrCreateThread(ctx, "buyer-1", "seller-2", "listing-2")
 
 	// 1. Success
 	threads, total, err := svc.ListThreads(ctx, "buyer-1", 1, 10)
@@ -223,7 +223,7 @@ func TestChatService_GetThreadAndMarkThreadRead(t *testing.T) {
 	svc, _ := setupTestService()
 	ctx := context.Background()
 
-	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1", "Book", "")
+	thread, err := svc.GetOrCreateThread(ctx, "buyer-1", "seller-1", "listing-1")
 	if err != nil {
 		t.Fatalf("create thread: %v", err)
 	}

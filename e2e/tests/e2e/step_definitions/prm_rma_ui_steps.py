@@ -27,7 +27,12 @@ from tests.e2e.step_definitions.prm_rma_steps import (  # noqa: F401
 from tests.e2e.support import plp_support as p
 from tests.e2e.support.world import World
 
-_ACTIONS = {"Duyệt": "approve", "Từ chối": "reject", "Hoàn tiền": "refund"}
+_ACTIONS = {
+    "Duyệt": "approve",
+    "Từ chối": "reject",
+    "Hoàn tiền": "refund",
+    "Đã hoàn tiền ngoài hệ thống": "settle",
+}
 _SETTLE_S = p.SETTLE_WAIT_S
 
 

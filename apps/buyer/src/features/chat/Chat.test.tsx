@@ -268,3 +268,65 @@ describe("ChatView chat_copilot provenance", () => {
     }
   });
 });
+
+describe("ChatView product of a thread", () => {
+  const picture = "https://media.test/listing-images/phone.png";
+
+  function renderThread(over: Partial<ViewChatThread>) {
+    const t = { ...thread, ...over };
+    return render(
+      <Chat
+        threads={[t]}
+        activeThread={t}
+        initialMessages={messages}
+        currentUserId={BUYER}
+      />,
+    );
+  }
+
+  it("shows the product picture in the thread list and the header", () => {
+    renderThread({ listingImageUrl: picture });
+    const pictures = screen.getAllByRole("img", { name: "Điện thoại" });
+    expect(pictures).toHaveLength(2);
+    for (const img of pictures) expect(img).toHaveAttribute("src", picture);
+    expect(screen.queryByText("🏪")).not.toBeInTheDocument();
+  });
+
+  it("keeps the shop icon when the product has no picture", () => {
+    renderThread({ listingImageUrl: "" });
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getAllByText("🏪")).toHaveLength(2);
+  });
+
+  it("falls back to the shop icon when the picture does not load", () => {
+    renderThread({ listingImageUrl: picture });
+    for (const img of screen.getAllByRole("img", { name: "Điện thoại" }))
+      fireEvent.error(img);
+    expect(screen.getAllByText("🏪")).toHaveLength(2);
+  });
+
+  it("shows a listing card without its raw payload", () => {
+    const payload = '{"title":"Căn hộ 2PN","price":3200000000}';
+    render(
+      <Chat
+        threads={[thread]}
+        activeThread={thread}
+        initialMessages={[
+          {
+            ...(messages[0] as ViewChatMessage),
+            messageType: MessageType.LISTING_CARD,
+            content: "Xem tin này",
+            listingId: "lst_9",
+            payload,
+          },
+        ]}
+        currentUserId={BUYER}
+      />,
+    );
+    expect(screen.getByText("Xem tin này").closest("a")).toHaveAttribute(
+      "href",
+      "/listing/lst_9",
+    );
+    expect(document.body.textContent).not.toContain("3200000000");
+  });
+});

@@ -66,6 +66,15 @@ func reverseOrderSales(ctx context.Context, tx pgx.Tx, ob *outbox.Store, build L
 	return applySalesDeltas(ctx, tx, ob, build, deltas, -1, "order:"+orderID+":reversed")
 }
 
+func excludeUncountedSales(ctx context.Context, tx pgx.Tx, orderID string) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO listing_sales_orders (order_id, listing_id, quantity, state)
+		SELECT order_id, listing_id, SUM(quantity), 'reversed' FROM order_items WHERE order_id = $1 GROUP BY order_id, listing_id
+		ON CONFLICT (order_id, listing_id) DO NOTHING`, orderID); err != nil {
+		return fmt.Errorf("exclude order %q from listing sales: %w", orderID, err)
+	}
+	return nil
+}
+
 func scanSalesDeltas(rows pgx.Rows) ([]salesDelta, error) {
 	defer rows.Close()
 	var out []salesDelta

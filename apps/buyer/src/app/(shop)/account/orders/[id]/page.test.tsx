@@ -90,6 +90,7 @@ describe("/account/orders/[id] page", () => {
         status: ReturnStatus.REFUNDED,
         statusText: "Đã hoàn tiền",
         canEscalate: false,
+        autoRefundAt: "",
       },
     ]);
     await renderPage("o1", "returns");

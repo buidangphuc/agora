@@ -2,6 +2,7 @@ package edge_test
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/buidangphuc/agora/edge/gateway/internal/edge"
 	"github.com/buidangphuc/agora/edge/gateway/internal/token"
+	"github.com/buidangphuc/agora/edge/gateway/internal/upstream"
 )
 
 func (f *cockpitFixture) tokenFor(t *testing.T, sub, typ string, scopes ...string) string {
@@ -55,11 +57,14 @@ func bearer(tok string) func(*http.Request) {
 
 func TestSSERoomAuthorization(t *testing.T) {
 	f := newCockpitFixture(t)
-	h := edge.NewSSEHandler(f.edge, edge.NewRealtimeBroker())
+	chat := &roomChat{participants: map[string][]string{"t1": {"b1", "s1"}}}
+	h := edge.NewMux(&upstream.Clients{Chat: chat}, f.edge, noPub{}, edge.CockpitConfig{}, slog.New(slog.DiscardHandler))
 
 	owner := f.tokenFor(t, "u1", "user", "listing.read")
 	other := f.tokenFor(t, "u2", "user", "listing.read")
 	admin := f.tokenFor(t, "a1", "user", "admin")
+	buyer := f.tokenFor(t, "b1", "user", "listing.read")
+	seller := f.tokenFor(t, "s1", "user", "listing.read")
 
 	tests := []struct {
 		name string
@@ -78,7 +83,14 @@ func TestSSERoomAuthorization(t *testing.T) {
 		{"invalid token", "user:u1", bearer("garbage"), 401},
 		{"invalid token on public room", "global", bearer("garbage"), 200},
 		{"anonymous chat", "chat:t1", nil, 401},
-		{"authed chat", "chat:t1", bearer(other), 200},
+		{"authed chat", "chat:t1", bearer(other), 403},
+		{"admin outside the thread", "chat:t1", bearer(admin), 403},
+		{"chat buyer", "chat:t1", bearer(buyer), 200},
+		{"chat seller via session cookie", "chat:t1", func(r *http.Request) {
+			r.AddCookie(&http.Cookie{Name: "session", Value: seller})
+		}, 200},
+		{"unknown chat thread", "chat:nope", bearer(buyer), 403},
+		{"empty chat id", "chat:", bearer(buyer), 403},
 		{"ops needs admin", "ops:orders", bearer(owner), 403},
 		{"ops admin", "ops:orders", bearer(admin), 200},
 		{"anonymous ops", "ops:orders", nil, 401},

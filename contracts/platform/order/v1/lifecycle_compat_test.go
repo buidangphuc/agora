@@ -515,6 +515,10 @@ func TestLifecycleContract_EnumsHaveFixedNamesAndNumbers(t *testing.T) {
 		"CompletedBy": {
 			"COMPLETED_BY_UNSPECIFIED=0", "COMPLETED_BY_BUYER=1", "COMPLETED_BY_SELLER=2", "COMPLETED_BY_SYSTEM=3",
 		},
+		"ReturnStatus": {
+			"RETURN_STATUS_UNSPECIFIED=0", "RETURN_STATUS_PENDING=1", "RETURN_STATUS_APPROVED=2",
+			"RETURN_STATUS_REJECTED=3", "RETURN_STATUS_REFUNDED=4", "RETURN_STATUS_SETTLED_OUTSIDE=5",
+		},
 	}
 	for name, want := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -550,6 +554,7 @@ func TestLifecycleContract_ReturnAndEventAdditionsAreFixed(t *testing.T) {
 		str("id", 1), str("order_id", 2), str("buyer_id", 3), str("seller_id", 4), str("reason", 5),
 		i64("refund_amount", 6), enm("status", 7, orderPkg+"ReturnStatus"),
 		ts("created_at", 8), ts("updated_at", 9), boolean("can_escalate", 10),
+		ts("auto_refund_at", 11),
 	}, 0)
 	can, _ := f.message(t, "OrderCancelled")
 	requireFields(t, can, []wf{

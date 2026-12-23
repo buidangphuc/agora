@@ -11,7 +11,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => ({ success: toastSuccess, error: toastError }),
 }));
 
-const PERIOD_END = "2026-12-13T10:00:00+07:00";
+const PERIOD_END = "2026-12-12T18:30:00.000Z";
 
 const open = () => {
   render(<CancelSubscriptionButton paid autoRenew periodEnd={PERIOD_END} />);

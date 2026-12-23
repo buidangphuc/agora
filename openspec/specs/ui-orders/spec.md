@@ -104,7 +104,7 @@ or badges not present in the order, shipment or saga responses); a block with no
 
 `OrderStatusBadge` SHALL be a `Tag`-based component used wherever an order or return status is shown
 (list rows, detail header, return section). It SHALL map `OrderStatus` (PENDING, PAID, SHIPPED, COMPLETED,
-CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUNDED) to semantic tones from design tokens
+CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUNDED, SETTLED_OUTSIDE) to semantic tones from design tokens
 (warning, info, success, danger, neutral), render the status text, use no emoji, no arbitrary font sizes
 (12px), and not use the brand colour. An unknown status SHALL render a neutral tag with its text.
 
@@ -125,6 +125,12 @@ CANCELLED) and `ReturnStatus` (PENDING, APPROVED, REJECTED, REFUNDED) to semanti
 - **WHEN** an order arrives with an unrecognised status
 - **THEN** a neutral badge with its `statusText` is rendered and the page does not throw
 - **VERIFIED BY**: Vitest `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` › OrderStatusBadge › renders an unknown status as a neutral tag with its text. Not verifiable end to end: the gateway never returns an unrecognised order status, so the state cannot be seeded through the edge.
+
+#### Scenario: Return endings: A return settled outside has its own badge
+
+- **WHEN** `OrderStatusBadge` is rendered for a SETTLED_OUTSIDE return in the buyer app and in the seller app
+- **THEN** it shows the success tone with the text `Đã hoàn tiền ngoài hệ thống`, not the neutral tag of an unknown status
+- **VERIFIED BY**: `apps/buyer/src/features/order/OrderStatusBadge.test.tsx` `maps return statuses to tones`, `apps/seller/src/features/order/OrderStatusBadge.test.tsx` `maps return statuses to tones`
 
 ### Requirement: Empty, error and loading states of the list
 

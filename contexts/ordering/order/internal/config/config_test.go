@@ -28,7 +28,7 @@ var managedKeys = []string{
 	"OUTBOX_BATCH_SIZE", "OUTBOX_CLAIM_LOCK", "OUTBOX_CLAIM_LOCK_SECONDS", "OUTBOX_MAX_ATTEMPTS",
 	"RESERVATION_TTL", "RESERVATION_SWEEP_INTERVAL", "PAYMENT_DEADLINE", "PAYMENT_REMINDER_BEFORE",
 	"LIFECYCLE_SWEEP_INTERVAL", "AUTO_COMPLETE_AFTER", "RETURN_WINDOW", "RETURN_AUTO_APPROVE_AFTER",
-	"SHIP_BY_AFTER", "MOCK_DATA", "ORDER_ERASURE_CONSUMER_GROUP", "ORDER_ERASURE_DLQ_TOPIC",
+	"RETURN_AUTO_REFUND_AFTER", "SHIP_BY_AFTER", "MOCK_DATA", "ORDER_ERASURE_CONSUMER_GROUP", "ORDER_ERASURE_DLQ_TOPIC",
 }
 
 var removedKeys = []string{
@@ -431,7 +431,7 @@ func TestLifecycleValidDurationHonoured(t *testing.T) {
 }
 
 func receiptDurationEnvs() []string {
-	return []string{"AUTO_COMPLETE_AFTER", "RETURN_WINDOW", "RETURN_AUTO_APPROVE_AFTER", "SHIP_BY_AFTER"}
+	return []string{"AUTO_COMPLETE_AFTER", "RETURN_WINDOW", "RETURN_AUTO_APPROVE_AFTER", "RETURN_AUTO_REFUND_AFTER", "SHIP_BY_AFTER"}
 }
 
 func TestLifecycleDurationDefaults(t *testing.T) {
@@ -446,6 +446,7 @@ func TestLifecycleDurationDefaults(t *testing.T) {
 		{"AUTO_COMPLETE_AFTER", s.AutoCompleteAfter(), 168 * time.Hour},
 		{"RETURN_WINDOW", s.ReturnWindow(), 360 * time.Hour},
 		{"RETURN_AUTO_APPROVE_AFTER", s.ReturnAutoApproveAfter(), 72 * time.Hour},
+		{"RETURN_AUTO_REFUND_AFTER", s.ReturnAutoRefundAfter(), 72 * time.Hour},
 		{"SHIP_BY_AFTER", s.ShipByAfter(), 48 * time.Hour},
 	}
 	for _, c := range cases {
@@ -461,11 +462,12 @@ func TestLifecycleDurationValidHonoured(t *testing.T) {
 	t.Setenv("AUTO_COMPLETE_AFTER", "12s")
 	t.Setenv("RETURN_WINDOW", "20s")
 	t.Setenv("RETURN_AUTO_APPROVE_AFTER", "30s")
+	t.Setenv("RETURN_AUTO_REFUND_AFTER", "90s")
 	t.Setenv("SHIP_BY_AFTER", "60s")
 	s := mustLoad(t)
 	if s.AutoCompleteAfter() != 12*time.Second || s.ReturnWindow() != 20*time.Second ||
-		s.ReturnAutoApproveAfter() != 30*time.Second || s.ShipByAfter() != 60*time.Second {
-		t.Errorf("values not honoured: %s %s %s %s", s.AutoCompleteAfter(), s.ReturnWindow(), s.ReturnAutoApproveAfter(), s.ShipByAfter())
+		s.ReturnAutoApproveAfter() != 30*time.Second || s.ReturnAutoRefundAfter() != 90*time.Second || s.ShipByAfter() != 60*time.Second {
+		t.Errorf("values not honoured: %s %s %s %s %s", s.AutoCompleteAfter(), s.ReturnWindow(), s.ReturnAutoApproveAfter(), s.ReturnAutoRefundAfter(), s.ShipByAfter())
 	}
 }
 

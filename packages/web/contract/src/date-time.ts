@@ -20,3 +20,19 @@ const numericDate = new Intl.DateTimeFormat("en-GB", {
 export function formatNumericDate(at: Instant): string {
   return numericDate.format(new Date(at));
 }
+
+const DATETIME_LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export function parseVnDateTimeLocal(raw: string): Date | null {
+  if (!DATETIME_LOCAL.test(raw)) return null;
+  const at = new Date(`${raw}:00+07:00`);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+export function toVnDateTimeLocal(at: Instant): string {
+  const t = new Date(at).getTime();
+  return Number.isNaN(t)
+    ? ""
+    : new Date(t + VN_OFFSET_MS).toISOString().slice(0, 16);
+}

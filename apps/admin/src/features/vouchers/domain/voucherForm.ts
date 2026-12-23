@@ -1,3 +1,4 @@
+import { parseVnDateTimeLocal } from "@/domain/dateTime";
 import type {
   CreatePlatformVoucherInput,
   UpdateVoucherInput,
@@ -35,16 +36,8 @@ export const EMPTY_VOUCHER_FORM: VoucherFormValues = {
 
 export const CODE_PATTERN = /^[A-Z0-9_-]{3,32}$/;
 
-const DATETIME_LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-
 export function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase();
-}
-
-export function parseVnDateTime(raw: string): Date | null {
-  if (!DATETIME_LOCAL.test(raw)) return null;
-  const d = new Date(`${raw}:00+07:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 function parseAmount(raw: string, emptyAs?: number): number | null {
@@ -97,9 +90,9 @@ export function validateVoucherForm(
     errors.quota = "Số lượt dùng là số nguyên không âm.";
   }
 
-  const startsAt = parseVnDateTime(values.startsAt);
+  const startsAt = parseVnDateTimeLocal(values.startsAt);
   if (!startsAt) errors.startsAt = "Chọn thời điểm bắt đầu.";
-  const endsAt = parseVnDateTime(values.endsAt);
+  const endsAt = parseVnDateTimeLocal(values.endsAt);
   if (!endsAt) {
     errors.endsAt = "Chọn thời điểm kết thúc.";
   } else if (endsAt.getTime() <= now.getTime()) {
@@ -163,7 +156,7 @@ export function validateEditForm(
   const errors: VoucherEditErrors = {};
   const input: UpdateVoucherInput = {};
 
-  const endsAt = parseVnDateTime(values.endsAt);
+  const endsAt = parseVnDateTimeLocal(values.endsAt);
   const startsMs = new Date(current.startsAt).getTime();
   if (!endsAt) {
     errors.endsAt = "Chọn thời điểm kết thúc.";

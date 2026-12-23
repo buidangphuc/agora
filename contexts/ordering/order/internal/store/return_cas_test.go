@@ -45,6 +45,9 @@ func newReturnOrder(ctx context.Context, t *testing.T, f returnFixture, total in
 	if err != nil {
 		t.Fatal(err)
 	}
+	if o, err = f.orders.UpdateOrderStatusFrom(ctx, o.ID, store.OrderStatusPaid, fromPending, ""); err != nil {
+		t.Fatal(err)
+	}
 	return o
 }
 

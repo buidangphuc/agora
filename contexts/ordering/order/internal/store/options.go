@@ -27,4 +27,8 @@ func ResolveReturnAutoApproveAfter(opts ...ReturnRepoOption) time.Duration {
 	return newReturnRepoConfig(opts).autoApproveAfter
 }
 
+func ResolveReturnAutoRefundAfter(opts ...ReturnRepoOption) time.Duration {
+	return newReturnRepoConfig(opts).autoRefundAfter
+}
+
 func StampAfter(t time.Time, d time.Duration) *time.Time { return stampAfter(t, d) }

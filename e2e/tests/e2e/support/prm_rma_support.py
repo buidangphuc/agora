@@ -28,6 +28,9 @@ PENDING = "RETURN_STATUS_PENDING"
 APPROVED = "RETURN_STATUS_APPROVED"
 REJECTED = "RETURN_STATUS_REJECTED"
 REFUNDED = "RETURN_STATUS_REFUNDED"
+REFUND_NOTIFICATION = "Yêu cầu trả hàng đã được hoàn tiền"
+MAX_AUTO_REFUND_WAIT_S = 180.0
+SWEEP_MARGIN_S = 30.0
 SRC_RETURN = "PAYMENT_REFUND_SOURCE_RETURN"
 SRC_SELLER = "PAYMENT_REFUND_SOURCE_SELLER_OR_ADMIN"
 PAY_PARTIAL = "PAYMENT_STATUS_PARTIALLY_REFUNDED"
@@ -95,9 +98,32 @@ def set_return_status(w: OicWorld, actor: Actor, return_id: str, status: str) ->
     return post(w, actor, ORDER, "UpdateReturnStatus", {"id": return_id, "status": status})
 
 
+def get_return(w: OicWorld, actor: Actor, return_id: str) -> dict:
+    return ok(post(w, actor, ORDER, "GetReturnRequest", {"id": return_id})).get("returnRequest", {})
+
+
 def return_status(w: OicWorld, actor: Actor, return_id: str) -> str:
-    resp = post(w, actor, ORDER, "GetReturnRequest", {"id": return_id})
-    return ok(resp).get("returnRequest", {}).get("status", "")
+    return get_return(w, actor, return_id).get("status", "")
+
+
+def wait_auto_refund(w: OicWorld, actor: Actor, return_id: str) -> None:
+    """Poll an approved return until the system refunds it, never before its stated deadline."""
+    ret = get_return(w, actor, return_id)
+    assert ret.get("status") == APPROVED and ret.get("autoRefundAt"), ret
+    due = p.parse_ts(ret["autoRefundAt"]).timestamp()
+    left = due - time.time()
+    assert left <= MAX_AUTO_REFUND_WAIT_S, (
+        f"the refund deadline is {left:.0f}s away: run the stack with compose/standing.yaml "
+        "(RETURN_AUTO_REFUND_AFTER)"
+    )
+    while time.time() < due + SWEEP_MARGIN_S:
+        ret = get_return(w, actor, return_id)
+        if ret.get("status") != APPROVED:
+            assert time.time() >= due - 1, f"moved before its deadline: {ret}"
+            assert not ret.get("autoRefundAt"), ret
+            return
+        time.sleep(1)
+    raise AssertionError(f"the return is still approved after its refund deadline: {ret}")
 
 
 def list_returns(w: OicWorld, actor: Actor, order_id: str) -> httpx.Response:

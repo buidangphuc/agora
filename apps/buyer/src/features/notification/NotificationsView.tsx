@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { sellerAppUrl } from "@/domain/apps";
 import { PAGE_SIZE, paginate } from "@/features/account/domain/pagination";
 import type {
@@ -16,7 +14,9 @@ import {
   type AlertSubscriptionRow,
   AlertSubscriptions,
 } from "./AlertSubscriptions";
+import { MarkAllReadButton } from "./MarkAllReadButton";
 import { NotificationPrefsForm } from "./NotificationPrefsForm";
+import { NotificationRowLink } from "./NotificationRowLink";
 import {
   NOTIFICATION_TABS,
   type NotificationTab,
@@ -41,18 +41,20 @@ function notificationHref(linkUrl: string): string {
 
 /**
  * Notification center. Server-rendered: the tab and page come from the URL and
- * the list is filtered here, so only the preferences form and the alert
- * subscriptions are client islands. There is no "mark all read" control: the
- * backend has no mark-as-read RPC yet and read state is never simulated.
+ * the list is filtered here; the row links, "mark all read", the preferences
+ * form and the alert subscriptions are client islands. Read state always comes
+ * from the server and is never simulated.
  */
 export function NotificationsView({
   notifications,
+  totalUnread,
   subscriptions,
   prefs,
   tab,
   page,
 }: {
   notifications: ViewNotification[];
+  totalUnread: number;
   subscriptions: AlertSubscriptionRow[];
   prefs: ViewNotificationPrefs;
   tab: NotificationTab;
@@ -84,6 +86,8 @@ export function NotificationsView({
         />
       </div>
 
+      {totalUnread > 0 && <MarkAllReadButton />}
+
       <Card>
         {rows.length === 0 ? (
           <Empty description="Chưa có thông báo nào trong mục này." />
@@ -91,10 +95,11 @@ export function NotificationsView({
           <ul className="divide-y divide-border-subtle">
             {rows.map((n) => (
               <li key={n.id}>
-                <Link
+                <NotificationRowLink
+                  id={n.id}
                   href={notificationHref(n.linkUrl)}
-                  data-testid="notification-item"
-                  data-type={typeSlug(n.type)}
+                  isRead={n.isRead}
+                  type={typeSlug(n.type)}
                   className={`flex items-start gap-3 p-4 transition duration-150 hover:bg-surface-muted ${focusRing} ${
                     n.isRead ? "" : "bg-primary-50"
                   }`}
@@ -118,7 +123,7 @@ export function NotificationsView({
                       <span className="sr-only">Chưa đọc</span>
                     </>
                   )}
-                </Link>
+                </NotificationRowLink>
               </li>
             ))}
           </ul>

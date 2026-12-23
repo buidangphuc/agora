@@ -94,7 +94,7 @@ func (h *OrderHandler) UpdateReturnStatus(ctx context.Context, req *orderv1.Upda
 		return nil, h.fail(ctx, err)
 	}
 
-	// Only seller or admin can approve/reject/refund return request
+	// Only seller or admin can approve, reject, refund or settle a return request
 	if !isAdminOrUser(principal, existing.SellerID) {
 		return nil, status.Error(codes.PermissionDenied, "only seller or admin can update return request status")
 	}
@@ -164,7 +164,7 @@ func (h *OrderHandler) wireReturn(ctx context.Context, r store.OrderReturn) *ord
 }
 
 func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
-	return &orderv1.OrderReturn{
+	w := &orderv1.OrderReturn{
 		Id:           r.ID,
 		OrderId:      r.OrderID,
 		BuyerId:      r.BuyerID,
@@ -175,4 +175,8 @@ func toWireOrderReturn(r store.OrderReturn) *orderv1.OrderReturn {
 		CreatedAt:    timestamppb.New(r.CreatedAt),
 		UpdatedAt:    timestamppb.New(r.UpdatedAt),
 	}
+	if r.Status == store.ReturnStatusApproved && r.AutoRefundAt != nil {
+		w.AutoRefundAt = timestamppb.New(*r.AutoRefundAt)
+	}
+	return w
 }

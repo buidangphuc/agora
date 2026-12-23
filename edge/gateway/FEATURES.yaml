@@ -4585,3 +4585,179 @@ features:
       unit:
         - "edge/gateway/internal/edge/policy_eval_http_test.go::TestEvalProceduresAnonymousUnauthenticated"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-stranger-refused
+    title: "A stranger cannot open the live room of a thread"
+    persona: buyer
+    priority: P0
+    entry_route: /chat
+    services: [gateway, chat, identity, listing]
+    acceptance:
+      - "When a signed-in buyer who is not in the thread requests `/api/events/live?room=chat:<thread id>`, and the buyer and the seller of the thread request the same room"
+      - "Then the stranger gets HTTP 403 and no event, and the buyer and the seller each get the `connected` event"
+    tags: [chat-room-access]
+    status: automated
+    covered_by: "chat/chat_room_access.feature::A stranger cannot open the live room of a thread"
+    notes: "chat-room-access: the gateway trusts the answer of the real chat service and of its database; a gateway test fakes that answer. Green on a feature env, 2026-12-24."
+
+  - id: edge.cra-asked-once-as-caller
+    title: "The gateway asks chat once, as the caller"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway, chat]
+    acceptance:
+      - "When a participant opens the room with an `Authorization` header, and again with only the `session` cookie"
+      - "Then each open makes one `GetThreadMessages` call with the thread id, page size 1, the request id and that participant as the principal, and no message content reaches the stream"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_chat_room_test.go::TestSSEChatRoomAsksChatOnceAsTheCaller"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-refusal-hides-existence
+    title: "A refusal does not tell whether the thread exists"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway, chat]
+    acceptance:
+      - "When a signed-in stranger requests the room of another pair's thread, and the room of a thread that does not exist"
+      - "Then both answers are HTTP 403 with the same body"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_chat_room_test.go::TestSSEChatRoomRefusalDoesNotTellWhetherTheThreadExists"
+        - "edge/gateway/internal/edge/realtime_test.go::TestSSERoomAuthorization"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-chat-down-fails-closed
+    title: "The room stays closed when chat cannot answer"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway, chat]
+    acceptance:
+      - "When a participant requests the room while the chat service is unavailable, does not answer in time or fails"
+      - "Then the gateway answers HTTP 503 without upstream detail and the broker holds no entry for that room"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_chat_room_test.go::TestSSEChatRoomFailsClosedWhenChatIsDown"
+        - "edge/gateway/internal/edge/sse_edge_test.go::TestSSERefusedChatRoomIsNeverCreated"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-failed-check-logs-code
+    title: "A failed check logs the upstream code"
+    persona: admin
+    priority: P2
+    entry_route: /
+    services: [gateway, chat]
+    acceptance:
+      - "When chat answers the check with `Internal`, `Unauthenticated` or `DeadlineExceeded`, with a message that names the thread and the user"
+      - "Then the gateway log has an `edge.upstream_error` line with the request id and that code, no line holds the thread id or the user id, and a refusal writes no such line"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_edge_test.go::TestSSEChatRoomFailureLogsTheUpstreamCode"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-no-call-per-event
+    title: "No call is made per event"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway, chat]
+    acceptance:
+      - "When a participant holds an open room while 100 events are broadcast to it"
+      - "Then chat has received exactly one call"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_chat_room_test.go::TestSSERoomsMakeNoChatCallPerEvent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-other-rooms-do-not-ask
+    title: "Other rooms and refused credentials never reach chat"
+    persona: guest
+    priority: P1
+    entry_route: /
+    services: [gateway, chat]
+    acceptance:
+      - "When clients open a `global`, `listing:`, `user:` and `ops:` room, and an anonymous client and one with an invalid token request a chat room"
+      - "Then chat receives no call, and the two chat requests are answered HTTP 401"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_chat_room_test.go::TestSSEOtherRoomsNeverAskChat"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-stalled-stream-ends
+    title: "A stalled stream is ended"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway, ai]
+    acceptance:
+      - "When the upstream sends one delta, or none, and then nothing for the idle limit"
+      - "Then the stream ends with `deadline_exceeded` and the upstream call is cancelled"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/stream_idle_test.go::TestStalledStreamEndsWithDeadlineExceeded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-steady-stream-completes
+    title: "A steady stream longer than the limit completes"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway, ai]
+    acceptance:
+      - "When the upstream keeps sending deltas at intervals under the idle limit for longer than the limit in total"
+      - "Then every delta is delivered and the stream ends without an error"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/stream_idle_test.go::TestSteadyStreamLongerThanTheIdleLimitCompletes"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: edge.cra-slow-reader-not-cut
+    title: "A slow reader is not cut"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [gateway, ai]
+    acceptance:
+      - "When each write to the client takes longer than the idle limit while the upstream answers at once"
+      - "Then every delta is delivered and the upstream call is not cancelled"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/stream_idle_test.go::TestSlowReaderIsNotCutByTheIdleLimit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ops.cra-roster-covers-every-service
+    title: "No served service is missing from the cockpit"
+    persona: admin
+    priority: P2
+    entry_route: /admin/cockpit
+    services: [gateway, admin]
+    acceptance:
+      - "When the RPC services the gateway serves are compared with the cockpit rows and with `units.yaml`"
+      - "Then every served service is in exactly one row, no row names a service that is not served, and each row has the name and port of its unit"
+    tags: [chat-room-access]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/cockpit_roster_test.go::TestCockpitRosterCoversEveryServedService"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

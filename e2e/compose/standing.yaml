@@ -70,6 +70,7 @@ services:
       AUTO_COMPLETE_AFTER: 12s
       RETURN_WINDOW: 20s
       RETURN_AUTO_APPROVE_AFTER: 30s
+      RETURN_AUTO_REFUND_AFTER: 90s
       SHIP_BY_AFTER: 60s
 
   payment:

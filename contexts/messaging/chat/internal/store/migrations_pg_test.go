@@ -114,25 +114,42 @@ func TestEveryUpHasDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql"}; !slices.Equal(names, want) {
+	want := []string{"0001_init.down.sql", "0001_init.up.sql", "0002_drop_quick_replies.down.sql", "0002_drop_quick_replies.up.sql"}
+	if !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	ctx := context.Background()
 	pool := chatDB(t)
-	down, err := fs.ReadFile(store.Migrations(), "0001_init.down.sql")
-	if err != nil {
-		t.Fatalf("read down: %v", err)
+	down := func(name string) {
+		t.Helper()
+		sql, err := fs.ReadFile(store.Migrations(), name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if _, err := pool.Exec(ctx, string(sql)); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
 	}
-	if _, err := pool.Exec(ctx, string(down)); err != nil {
-		t.Fatalf("down: %v", err)
+	relations := func(where string) int {
+		t.Helper()
+		var n int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+			WHERE n.nspname = current_schema() AND `+where).Scan(&n); err != nil {
+			t.Fatalf("count relations: %v", err)
+		}
+		return n
 	}
-	var left int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-		WHERE n.nspname = current_schema() AND c.relname NOT LIKE 'schema_migrations%'`).Scan(&left); err != nil {
-		t.Fatalf("count relations: %v", err)
+	const quickReplies = `c.relname IN ('quick_replies', 'idx_quick_replies_seller')`
+	if n := relations(quickReplies); n != 0 {
+		t.Errorf("%d quick reply relations after all up migrations, want 0", n)
 	}
-	if left != 0 {
-		t.Errorf("%d relations remain after the down migration, want 0", left)
+	down("0002_drop_quick_replies.down.sql")
+	if n := relations(quickReplies); n != 2 {
+		t.Errorf("%d quick reply relations after the second down migration, want the table and its index", n)
+	}
+	down("0001_init.down.sql")
+	if n := relations(`c.relname NOT LIKE 'schema_migrations%'`); n != 0 {
+		t.Errorf("%d relations remain after the down migrations, want 0", n)
 	}
 }

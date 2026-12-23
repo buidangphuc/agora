@@ -11,7 +11,7 @@ TBD - created by archiving change chat-go-sdk-v1. Update Purpose after archive.
 
 #### Scenario: migrate up applies all migrations and is idempotent
 - **WHEN** the `migrate up` subcommand runs twice against an empty database with only `ENV=local` and `DATABASE_URL` set
-- **THEN** both runs exit 0, and after the first the table `chat_outbox_events` matches `outbox.SchemaSQL` and `schema_migrations` holds version 1
+- **THEN** both runs exit 0, and after the first the table `chat_outbox_events` matches `outbox.SchemaSQL` and `schema_migrations` holds version 2, and the table `quick_replies` does not exist
 - **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestMigrateUpAppliesAndIsIdempotent` (Postgres)
 
 #### Scenario: migrate up fails loudly on an unreachable database
@@ -114,11 +114,11 @@ The rpc layer SHALL resolve the page parameters of `ListThreads`, `GetThreadMess
 
 ### Requirement: Thread, message and quick-reply behaviour is unchanged
 
-The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuickReplies` SHALL use the caller's id when `seller_id` is empty and SHALL return the seeded defaults when the seller has configured none. `SendMessage` SHALL accept `message_type`, `listing_id` and `payload` (LISTING_CARD and QUICK_REPLY), SHALL return them on read, and a plain TEXT message without them SHALL still work. `MarkThreadRead` SHALL clear the caller's unread count; `ListThreads` SHALL report each thread's unread count, `last_message_text` and `last_message_at`. `GetOrCreateThread` SHALL return the same thread for the same buyer, seller and listing. `SendMessage` and `MarkThreadRead` on an unknown thread SHALL return `NotFound`. `sender_name` SHALL be `"User "` plus the first 6 characters of the sender id when the id is longer than 6 characters, and `"Người dùng"` otherwise; this derivation lives in the rpc layer (today in `handler.SendMessage`) and moves with it into `rpc`, not into `chat`.
+The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuickReplies` SHALL return the same built-in replies for every `seller_id`, an empty one included, because no seller can configure replies. `SendMessage` SHALL accept `message_type`, `listing_id` and `payload` (LISTING_CARD and QUICK_REPLY), SHALL return them on read, and a plain TEXT message without them SHALL still work. `MarkThreadRead` SHALL clear the caller's unread count; `ListThreads` SHALL report each thread's unread count, `last_message_text` and `last_message_at`. `GetOrCreateThread` SHALL return the same thread for the same buyer, seller and listing. `SendMessage` and `MarkThreadRead` on an unknown thread SHALL return `NotFound`. `sender_name` SHALL be `"User "` plus the first 6 characters of the sender id when the id is longer than 6 characters, and `"Người dùng"` otherwise; this derivation lives in the rpc layer (today in `handler.SendMessage`) and moves with it into `rpc`, not into `chat`.
 
 #### Scenario: Quick replies default to the caller and to seeded defaults
-- **WHEN** `ListQuickReplies` is called with an empty `seller_id` by a seller who configured none, and again by a seller who configured one reply
-- **THEN** the first returns the seeded default replies for the caller's own id and the second returns exactly its configured reply
+- **WHEN** `ListQuickReplies` is called by a seller with an empty `seller_id`, by a buyer with another seller's id, and without a principal
+- **THEN** the first two return the same four built-in replies and the third returns `Unauthenticated`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestChatHandler_ListQuickReplies`
 
 #### Scenario: Listing card and quick reply messages round-trip
@@ -212,7 +212,7 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 
 ### Requirement: The outbox table has the SDK v1 schema
 
-The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape of `outbox.SchemaSQL` (columns `topic`, `traceparent`, `seq`; `seq` NOT NULL with a sequence default; indexes `chat_outbox_events_status_idx`, `chat_outbox_events_agg_idx`, `chat_outbox_events_pending_idx`; no v0 claim index), and SHALL have a down file that removes the whole schema of the service. Published rows older than 7 days SHALL be purged on a schedule.
+The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape of `outbox.SchemaSQL` (columns `topic`, `traceparent`, `seq`; `seq` NOT NULL with a sequence default; indexes `chat_outbox_events_status_idx`, `chat_outbox_events_agg_idx`, `chat_outbox_events_pending_idx`; no v0 claim index), and SHALL have a down file that removes the whole schema of the service. Every later migration SHALL have a down file that restores the schema before it. Published rows older than 7 days SHALL be purged on a schedule.
 
 #### Scenario: The outbox table matches the SDK schema
 - **WHEN** all migrations are applied to an empty database
@@ -221,7 +221,7 @@ The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape
 
 #### Scenario: Every up migration has a down migration
 - **WHEN** the embedded migration files are listed
-- **THEN** they are `0001_init.up.sql` and `0001_init.down.sql`, and `migrate.Up` followed by the down file leaves no table, index or sequence of the service
+- **THEN** they are `0001_init` and `0002_drop_quick_replies`, each with an up and a down file; after `migrate.Up` the down file of 0002 restores `quick_replies` with its index, and the down file of 0001 then leaves no table, index or sequence of the service
 - **VERIFIED BY**: `contexts/messaging/chat/internal/store` `TestEveryUpHasDown` (Postgres)
 
 #### Scenario: Published rows older than 7 days are purged on a schedule
@@ -417,7 +417,7 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 
 ### Requirement: A message is capped at 4000 characters
 
-`SendMessage` SHALL return `InvalidArgument` with message `content too long` when `content` has more than 4000 runes, and SHALL store nothing and write no outbox row. A content of exactly 4000 runes SHALL be accepted. `payload` SHALL NOT be capped by the service (the edge bounds the request at 16384 bytes). Runes are counted, not bytes, so 4000 Vietnamese characters are accepted.
+`SendMessage` SHALL return `InvalidArgument` with message `content too long` when `content` has more than 4000 runes, and SHALL store nothing and write no outbox row. A content of exactly 4000 runes SHALL be accepted. `payload` has its own limit (see "A rich message is well formed"). Runes are counted, not bytes, so 4000 Vietnamese characters are accepted.
 
 #### Scenario: Content above the cap is refused
 - **WHEN** a participant calls `SendMessage` with 4001 runes of content
@@ -447,3 +447,56 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 - **WHEN** `cmd/server/main.go` is read
 - **THEN** it imports `internal/app` and `internal/config`, calls `app.Migrate` for the arguments `migrate up` and `app.Run` otherwise, and defines no other function than `main` and `run`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestMainOnlyCallsAppRun`
+
+### Requirement: A thread shows the product it is about
+
+When `GetOrCreateThread` creates a thread it SHALL store the title and the first image key that `listing` returned in the same
+`GetListing` response that names the seller, and SHALL make no other call for them. They are a snapshot: a later change of
+the listing SHALL NOT change an existing thread, and only the erasure of the seller clears them (`chat-user-erasure`). The buyer app SHALL show the picture in the thread list and in the thread
+header, and the shop or buyer icon when there is no picture. Only the two participants read a thread, as before.
+
+#### Scenario: A new thread shows the product's title and picture
+- **WHEN** a buyer opens a thread with a seller on a listing that has a title and a picture, then opens the inbox of the buyer app
+- **THEN** the inbox shows that title and that picture
+
+#### Scenario: The title and the first image key are stored
+- **WHEN** a thread is created on a listing with two images, and another on a listing without images
+- **THEN** both threads carry the title listing reported, the first carries the first image key, the second an empty one, and listing received one `GetListing` call per thread
+- **VERIFIED BY**: `contexts/messaging/chat/internal/app/run_test.go` `TestNewThreadStoresTheListingTitleAndFirstImage`, `contexts/messaging/chat/internal/upstream/domain_test.go` `TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal`
+
+#### Scenario: The inbox shows the picture of the product
+- **WHEN** the buyer app renders a thread with an image key
+- **THEN** the thread list and the thread header show the picture at the public media URL of that key
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `shows the product picture in the thread list and the header`, `apps/buyer/src/lib/gateway/chat.test.ts` `resolves the stored image key to a picture URL and keeps no image empty`
+
+#### Scenario: A thread without a picture keeps the icon
+- **WHEN** the thread has no image key, or its picture does not load
+- **THEN** the shop or buyer icon is shown in both places
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `keeps the shop icon when the product has no picture`, `apps/buyer/src/features/chat/Chat.test.tsx` `falls back to the shop icon when the picture does not load`
+
+### Requirement: A rich message is well formed
+
+`SendMessage` SHALL accept only the message types TEXT, LISTING_CARD and QUICK_REPLY. A LISTING_CARD SHALL carry a
+`listing_id`. A non-empty `payload`, of any type, SHALL be valid JSON of at most 4096 bytes. Anything else SHALL return
+`InvalidArgument` and store nothing. The checks SHALL run after the participant check. The buyer app SHALL NOT print the
+payload of a card.
+
+#### Scenario: A malformed rich message is refused
+- **WHEN** a participant sends a message of type 99, a listing card without `listing_id`, a payload that is not JSON, or a JSON payload of 4097 bytes
+- **THEN** each call returns `InvalidArgument` and stores no message and no outbox row
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc/rpc_test.go` `TestSendMessageRefusesMalformedRichMessages`
+
+#### Scenario: A well-formed rich message is accepted
+- **WHEN** a participant sends a listing card with `listing_id` and a JSON payload of 4096 bytes, a card or a quick reply without a payload, or a plain text
+- **THEN** each call stores one message and one outbox row
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc/rpc_test.go` `TestSendMessageRefusesMalformedRichMessages`
+
+#### Scenario: A stranger is refused before the message is checked
+- **WHEN** a user who is not in the thread sends the same well-formed and malformed messages
+- **THEN** every call returns `PermissionDenied`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/rpc/rpc_test.go` `TestSendMessageRefusesMalformedRichMessages`
+
+#### Scenario: A listing card does not show its raw payload
+- **WHEN** a thread holds a listing card with a JSON payload
+- **THEN** the card shows its text and links to the listing, and no part of the JSON is on the page
+- **VERIFIED BY**: `apps/buyer/src/features/chat/Chat.test.tsx` `shows a listing card without its raw payload`

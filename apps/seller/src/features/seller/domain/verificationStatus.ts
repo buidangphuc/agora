@@ -15,6 +15,8 @@ const REASON_TEXTS: Record<string, string> = {
     "Tài liệu mờ hoặc không đọc được, vui lòng chụp lại rõ nét",
   document_expired: "Giấy tờ đã hết hạn, vui lòng gửi giấy tờ còn hiệu lực",
   document_mismatch: "Thông tin trên giấy tờ không khớp với hồ sơ",
+  document_type_invalid:
+    "Loại giấy tờ không hợp lệ, vui lòng gửi đúng loại giấy tờ được yêu cầu",
 };
 
 export function rejectReasonText(code: string): string {

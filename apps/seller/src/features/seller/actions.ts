@@ -27,6 +27,7 @@ import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import {
   type CreateCampaignInput,
   type ViewAdCampaign,
+  type ViewSubscription,
   cancelMyCampaign,
   cancelSubscription,
   createAdCampaign,
@@ -131,12 +132,25 @@ export async function refundReturnAction(
   return moveReturn(returnId, orderId, ReturnStatus.REFUNDED);
 }
 
+export async function settleReturnOutsideAction(
+  returnId: string,
+  orderId: string,
+): Promise<ActionResult<ViewOrderReturn>> {
+  return moveReturn(returnId, orderId, ReturnStatus.SETTLED_OUTSIDE);
+}
+
 // ── Plans ───────────────────────────────────────────────────────────────────
 
-export async function subscribeAction(planId: string): Promise<ActionResult> {
+export async function subscribeAction(
+  planId: string,
+): Promise<
+  { ok: true; data: ViewSubscription } | { ok: false; error: string }
+> {
+  let data: ViewSubscription;
   try {
     const res = await subscribe(planId);
     if (!res.ok) return fail("Đăng ký gói thất bại.");
+    data = res.subscription;
   } catch (err: unknown) {
     if (err instanceof ConnectError && err.code === Code.FailedPrecondition) {
       return fail("Số dư có thể rút không đủ để trả gói này.");
@@ -144,7 +158,7 @@ export async function subscribeAction(planId: string): Promise<ActionResult> {
     return fail("Đăng ký gói thất bại.");
   }
   revalidatePath("/seller/plans");
-  return ok();
+  return { ok: true, data };
 }
 
 export async function cancelSubscriptionAction(): Promise<ActionResult> {

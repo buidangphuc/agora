@@ -14224,3 +14224,21 @@ features:
       unit:
         - "packages/go/pkg/kafkax/close_test.go::TestCloserLeavesTheGroupWhileAPollBlocksRebalances"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: contracts.return-endings-the-new-status-and-field-keep-fixed-numbers
+    title: "Return endings: The new status and field keep fixed numbers"
+    persona: seller
+    priority: P1
+    summary: "Return endings: The new status and field keep fixed numbers (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the descriptor test reads `ReturnStatus` and `OrderReturn`"
+      - "Then `RETURN_STATUS_SETTLED_OUTSIDE` is 5, `auto_refund_at` is field 11 of type Timestamp, and every earlier value and field is unchanged"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_EnumsHaveFixedNamesAndNumbers"
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."

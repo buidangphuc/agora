@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getImageUrl } from "../media.js";
 import {
   getOrCreateThread,
   getThreadMessages,
@@ -71,6 +72,18 @@ describe("chat gateway wrapper", () => {
       buyerId: "b1",
       listingTitle: "Item",
     });
+  });
+
+  it("resolves the stored image key to a picture URL and keeps no image empty", async () => {
+    stubChat({
+      listThreads: vi.fn().mockResolvedValue({
+        threads: [protoThread, { ...protoThread, listingImageUrl: "" }],
+      }),
+    });
+    const [withImage, withoutImage] = await listThreads();
+    expect(withImage?.listingImageUrl).toBe(getImageUrl("img.png"));
+    expect(withImage?.listingImageUrl).toMatch(/^https?:\/\/.+\/img\.png$/);
+    expect(withoutImage?.listingImageUrl).toBe("");
   });
 
   it("getOrCreateThread throws when no thread is returned", async () => {

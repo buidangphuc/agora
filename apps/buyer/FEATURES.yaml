@@ -936,23 +936,201 @@ features:
         - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::an empty tab shows Empty inside the list area"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: account.no-mark-all-read-control
-    title: "No mark-all-read control"
+  - id: account.a-buyer-clears-unread-notifications-without-touching-another-user
+    title: "A buyer clears unread notifications without touching another user"
+    persona: buyer
+    priority: P1
+    summary: "Opening a notification marks it as read, and one button marks the rest."
+    entry_route: /notifications
+    services: [buyer, gateway, notification]
+    preconditions:
+      login: buyer
+      data: "Registers two buyers, two sellers and two listings through the gateway; price cuts create the notifications."
+    api:
+      exercised:
+        - notification.v1.MarkAsRead
+        - notification.v1.GetUnreadCount
+    acceptance:
+      - "When a buyer with two unread notifications opens one, returns to `/notifications` and then presses \"Đánh dấu tất cả đã đọc\""
+      - "Then one row is unread after the return, none is unread after the button, `GetUnreadCount` returns 0 for that buyer and the unread count of another buyer does not change"
+    tags: [buyer, notification]
+    status: automated
+    covered_by: "notification/mark_read.feature::A buyer clears unread notifications without touching another user"
+    notes: "A component test cannot show that the browser's Back button renders the new read state, or that the service keeps the other buyer's count."
+
+  - id: account.opening-an-unread-row-marks-it-as-read-once
+    title: "Opening an unread row marks it as read once"
     persona: buyer
     priority: P2
-    summary: "No mark-all-read control"
+    summary: "Opening an unread row marks it as read once"
     entry_route: /notifications
     services: [buyer]
     preconditions:
       login: buyer
     acceptance:
-      - "When `/notifications` renders a list with unread items"
-      - "Then no \"Đánh dấu đã đọc\" or equivalent mark-all-read control is rendered"
+      - "When a buyer clicks an unread row twice while the first `MarkAsRead` call is running"
+      - "Then exactly one call is made with the id of that row, and the link opens after the call ends"
     tags: [buyer]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::renders no mark-all-read control"
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::a click on an unread row marks it as read once, then opens its link"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::clicking an unread row marks that notification as read and opens it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.a-failed-mark-as-read-call-still-opens-the-notification
+    title: "A failed mark-as-read call still opens the notification"
+    persona: buyer
+    priority: P2
+    summary: "A failed mark-as-read call still opens the notification"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks an unread row and the action is refused or throws"
+      - "Then the link opens"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::still opens the link when the action %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.a-late-mark-as-read-reply-does-not-move-a-buyer-who-left-the-page
+    title: "A late mark-as-read reply does not move a buyer who left the page"
+    persona: buyer
+    priority: P2
+    summary: "A late mark-as-read reply does not move a buyer who left the page"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks an unread row and leaves `/notifications` while the `MarkAsRead` call is running"
+      - "Then the link of that row does not open when the call ends"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::does not open the link when the buyer left the page before the action ended"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.a-modified-click-on-an-unread-row-stays-a-browser-click
+    title: "A modified click on an unread row stays a browser click"
+    persona: buyer
+    priority: P2
+    summary: "A modified click on an unread row stays a browser click"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks an unread row with a modifier key or the middle button"
+      - "Then the browser's own behaviour is kept and the notification is marked as read"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::a %s click marks as read and leaves the navigation to the browser"
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::a middle click marks as read, a right click does not"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.an-unread-row-without-a-link-is-only-marked-as-read
+    title: "An unread row without a link is only marked as read"
+    persona: buyer
+    priority: P2
+    summary: "An unread row without a link is only marked as read"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks an unread row that has no link"
+      - "Then the notification is marked as read and no navigation starts"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::a row without a link only marks as read"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.opening-a-read-row-makes-no-mark-as-read-call
+    title: "Opening a read row makes no mark-as-read call"
+    persona: buyer
+    priority: P2
+    summary: "Opening a read row makes no mark-as-read call"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks a row that is already read"
+      - "Then no `MarkAsRead` call is made"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::a read row makes no call and keeps the link behaviour"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.the-single-mark-as-read-action-refuses-an-empty-id
+    title: "The single mark-as-read action refuses an empty id"
+    persona: buyer
+    priority: P2
+    summary: "The single mark-as-read action refuses an empty id"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the server action for one notification is called with an empty id"
+      - "Then it resolves with `{ ok: false, error }` and makes 0 gateway calls"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notification/actions.test.ts::refuses an empty id without a gateway call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.mark-all-as-read-is-offered-while-anything-is-unread
+    title: "Mark all as read is offered while anything is unread"
+    persona: buyer
+    priority: P2
+    summary: "Mark all as read is offered while anything is unread"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When `/notifications` renders with `total_unread` 3 and no unread row among the loaded ones"
+      - "Then \"Đánh dấu tất cả đã đọc\" is shown; with `total_unread` 0 it is not"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::offers mark all as read while anything is unread, also outside the loaded rows"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::hides mark all as read when nothing is unread"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.mark-all-as-read-gives-feedback
+    title: "Mark all as read gives feedback"
+    persona: buyer
+    priority: P2
+    summary: "Mark all as read gives feedback"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer presses \"Đánh dấu tất cả đã đọc\""
+      - "Then the button is pending and a second press makes no second call, then a success toast appears; on failure an error toast appears and the unread rows stay unread"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::mark all as read is pending while it runs, then toasts success"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::a failed mark all as read toasts the error and keeps the unread rows"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.saving-preferences
@@ -5564,7 +5742,7 @@ features:
     persona: buyer
     priority: P1
     summary: >-
-      /notifications filters by ?tab= and paginates by ?page= (20 per page); the list is server-rendered with only preferences and alert subscriptions as client islands; there is no mark-all-read control because the backend has no mark-as-read RPC.
+      /notifications filters by ?tab= and paginates by ?page= (20 per page); the list is server-rendered with the row links, the mark-all-read control, preferences and alert subscriptions as client islands.
     entry_route: /notifications
     services: [buyer, notification]
     preconditions:
@@ -5582,7 +5760,6 @@ features:
         alert_subscription: "testid:alert-subscription"
     acceptance:
       - "Tab survives reload and sharing: when a buyer selects the Đơn hàng tab and reloads then the URL contains ?tab=order, the tab is selected and only order notifications are listed"
-      - "No mark-all-read control: with unread items no Đánh dấu đã đọc or equivalent control is rendered"
       - "Empty tab: a tab with no notifications shows Empty Chưa có thông báo nào trong mục này."
       - "Saving preferences: when a buyer changes a toggle and presses Lưu the button is pending and a success toast appears; on failure an error toast appears and the toggles keep the unsaved values"
     tags: [buyer, notification]
@@ -16206,3 +16383,92 @@ features:
     tags: [frontend-quality, unit]
     status: not-testable
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/buyer/src/features/voucher/VoucherModal.test.tsx` `V28b: a reason other than inactive keeps its text`. Unit level; no e2e scenario."
+
+  - id: frontend.return-endings-the-buyer-sees-the-refund-date-and-the-outside-refund
+    title: "Return endings: The buyer sees the refund date and the outside refund"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: The buyer sees the refund date and the outside refund (change return-endings)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer, gateway, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the buyer opens the returns tab with an `APPROVED` return whose `auto_refund_at` is 2026-12-26T03:00:00Z and a `SETTLED_OUTSIDE` return"
+      - "Then the first shows the date 26/12/2026 with the time 10:00, the second reads `Đã hoàn tiền ngoài hệ thống`, and neither has a refund control"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::shows the refund date and the outside refund"
+    notes: "return-endings (seller-return-refund-ui): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: uior.return-endings-a-return-settled-outside-has-its-own-badge
+    title: "Return endings: A return settled outside has its own badge"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: A return settled outside has its own badge (change return-endings)"
+    entry_route: "/account/orders/{order_id}?tab=returns"
+    services: [buyer, seller, gateway, order]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When `OrderStatusBadge` is rendered for a SETTLED_OUTSIDE return in the buyer app and in the seller app"
+      - "Then it shows the success tone with the text `Đã hoàn tiền ngoài hệ thống`, not the neutral tag of an unknown status"
+    tags: [buyer, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
+        - "apps/seller/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
+    notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-picture-in-list-and-header
+    title: "The inbox shows the picture of the product"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the buyer app renders a thread with an image key"
+      - "Then the thread list and the thread header show the picture at the public media URL of that key"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::shows the product picture in the thread list and the header"
+        - "apps/buyer/src/lib/gateway/chat.test.ts::resolves the stored image key to a picture URL and keeps no image empty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-icon-without-picture
+    title: "A thread without a picture keeps the icon"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the thread has no image key, or its picture does not load"
+      - "Then the shop or buyer icon is shown in both places"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps the shop icon when the product has no picture"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::falls back to the shop icon when the picture does not load"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.ctc-card-hides-payload
+    title: "A listing card does not show its raw payload"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When a thread holds a listing card with a JSON payload"
+      - "Then the card shows its text and links to the listing, and no part of the JSON is on the page"
+    tags: [chat-thread-content]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::shows a listing card without its raw payload"
+    notes: "VERIFIED BY the tests above; no e2e scenario."

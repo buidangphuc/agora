@@ -1,6 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { subscribeAction } from "@/features/seller/actions";
 import {
   PlanTier,
   getEntitlements,
@@ -9,6 +16,8 @@ import {
 } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import SellerPlansPage from "./page";
+
+const toastSuccess = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/seller/plans",
@@ -41,7 +50,7 @@ vi.mock("@/features/seller/actions", () => ({
   cancelSubscriptionAction: vi.fn(),
 }));
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
-  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToast: () => ({ success: toastSuccess, error: vi.fn(), warning: vi.fn() }),
 }));
 
 const PLANS = [
@@ -70,12 +79,14 @@ const PLANS = [
     termDays: 30,
   },
 ];
-const PERIOD_END = "2026-12-13T10:00:00+07:00";
+const PERIOD_END = "2026-12-12T18:30:00.000Z";
 
 function sub(tier: number, autoRenew: boolean) {
   return {
+    planId: ["", "p-free", "p-pro", "p-prem"][tier],
     tier,
     tierText: "",
+    active: true,
     currentPeriodEnd: tier === 1 ? "" : PERIOD_END,
     autoRenew,
   };
@@ -124,6 +135,24 @@ describe("SellerPlansPage", () => {
     expect(prem).toMatch(/₫499\.000\s*\/\s*30 ngày/);
     expect(document.body.textContent).not.toMatch(
       /₫(?:[5-9]\d\d|\d{4,})\.\d{3}/,
+    );
+  });
+
+  it("a scheduled downgrade is announced against the current plan", async () => {
+    vi.mocked(getMySubscription).mockResolvedValue(sub(2, true));
+    vi.mocked(subscribeAction).mockResolvedValue({
+      ok: true,
+      data: { ...sub(2, true), tierText: "Pro" },
+    });
+    await renderPage();
+    fireEvent.click(
+      within(cardOf("Miễn phí")).getByRole("button", { name: "Hạ gói" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận đăng ký" }));
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Sẽ chuyển sang gói đã chọn từ 13/12/2026",
+      ),
     );
   });
 

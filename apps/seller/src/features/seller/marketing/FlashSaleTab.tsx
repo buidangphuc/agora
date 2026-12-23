@@ -1,7 +1,7 @@
 "use client";
 
 import { formatPrice } from "@/components/ui/format";
-import { formatDate } from "@/domain/dateTime";
+import { formatDateTime } from "@/domain/dateTime";
 import type { MyCampaignRow } from "@/lib/gateway/promotion";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
 import { useAsyncAction } from "@fe-platform/ui";
@@ -73,8 +73,8 @@ export function FlashSaleTab({
                   <span>{titles[r.listingId] ?? r.listingId}</span>
                 </p>
                 <p className="text-sm text-text-secondary">
-                  {formatPrice(r.salePrice)} · {formatDate(r.startsAt)} –{" "}
-                  {formatDate(r.endsAt)}
+                  {formatPrice(r.salePrice)} · {formatDateTime(r.startsAt)} –{" "}
+                  {formatDateTime(r.endsAt)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">

@@ -175,7 +175,8 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		store.WithReturnOutbox(events.BuildReturnRefundedOutboxRow),
 		store.WithReturnRequestedOutbox(events.BuildReturnRequestedOutboxRow),
 		store.WithReturnListingSalesOutbox(events.BuildListingSalesChangedOutboxRow),
-		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()))
+		store.WithReturnAutoApproveAfter(s.ReturnAutoApproveAfter()),
+		store.WithReturnAutoRefundAfter(s.ReturnAutoRefundAfter()))
 	shipmentRepo := store.NewPostgresShipmentRepository(pool, outStore)
 
 	cartSvc, err := order.NewCartService(cartRepo, orderRepo, clients.Listing, logger, order.WithFlashSaleClient(clients.Flash))

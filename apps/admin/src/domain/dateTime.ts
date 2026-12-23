@@ -1,3 +1,8 @@
+export {
+  parseVnDateTimeLocal,
+  toVnDateTimeLocal,
+} from "@fe-platform/contract/date-time";
+
 export const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 function wallClock(at: string): string | null {
@@ -19,10 +24,6 @@ export function formatVnMinutes(iso: string): string {
 
 export function formatVnClock(iso: string): string | null {
   return wallClock(iso)?.slice(11) ?? null;
-}
-
-export function toVnDateTimeLocal(iso: string): string {
-  return wallClock(iso)?.slice(0, 16) ?? "";
 }
 
 export function formatVnDayFirst(iso: string): string | null {

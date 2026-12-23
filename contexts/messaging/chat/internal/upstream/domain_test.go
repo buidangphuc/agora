@@ -25,6 +25,8 @@ type fakeListing struct {
 	mu   sync.Mutex
 	md   metadata.MD
 	code codes.Code
+
+	images []string
 }
 
 func (f *fakeListing) GetListing(ctx context.Context, req *listingv1.GetListingRequest) (*listingv1.GetListingResponse, error) {
@@ -34,10 +36,12 @@ func (f *fakeListing) GetListing(ctx context.Context, req *listingv1.GetListingR
 	if f.code != codes.OK {
 		return nil, status.Error(f.code, "x")
 	}
-	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{Id: req.GetId(), SellerId: "seller-9"}}, nil
+	return &listingv1.GetListingResponse{Listing: &listingv1.Listing{
+		Id: req.GetId(), SellerId: "seller-9", Title: "Máy ảnh", ImageKeys: f.images,
+	}}, nil
 }
 
-func owners(t *testing.T, f *fakeListing) *upstream.DomainOwners {
+func reader(t *testing.T, f *fakeListing) *upstream.ListingClient {
 	t.Helper()
 	lis := bufconn.Listen(1 << 20)
 	srv := grpc.NewServer()
@@ -50,30 +54,30 @@ func owners(t *testing.T, f *fakeListing) *upstream.DomainOwners {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
-	return upstream.NewListingOwner(listingv1.NewListingServiceClient(conn))
+	return upstream.NewListingClient(listingv1.NewListingServiceClient(conn))
 }
 
-func TestOwnerOfReturnsListingSellerAndForwardsPrincipal(t *testing.T) {
-	f := &fakeListing{}
-	o := owners(t, f)
+func TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal(t *testing.T) {
+	f := &fakeListing{images: []string{"first.png", "second.png"}}
+	o := reader(t, f)
 	ctx := auth.WithPrincipal(context.Background(), auth.Principal{ID: "buyer-1", Type: auth.TypeUser})
-	got, err := o.OwnerOf(ctx, "L1")
-	if err != nil || got != "seller-9" {
-		t.Fatalf("OwnerOf = %q, %v", got, err)
+	want := upstream.Listing{SellerID: "seller-9", Title: "Máy ảnh", ImageKey: "first.png"}
+	if got, err := o.ReadListing(ctx, "L1"); err != nil || got != want {
+		t.Fatalf("ReadListing = %+v, %v, want %+v", got, err, want)
 	}
 	if ids := f.md.Get(auth.MDPrincipalID); len(ids) != 1 || ids[0] != "buyer-1" {
 		t.Fatalf("principal metadata = %v", f.md)
 	}
 }
 
-func TestOwnerOfMapsCodes(t *testing.T) {
+func TestReadListingMapsCodes(t *testing.T) {
 	for code, want := range map[codes.Code]error{
 		codes.NotFound:    upstream.ErrListingNotFound,
 		codes.Unavailable: upstream.ErrDomainUnavailable,
 		codes.Internal:    upstream.ErrDomainUnavailable,
 	} {
-		o := owners(t, &fakeListing{code: code})
-		if _, err := o.OwnerOf(context.Background(), "L1"); !errors.Is(err, want) {
+		o := reader(t, &fakeListing{code: code})
+		if _, err := o.ReadListing(context.Background(), "L1"); !errors.Is(err, want) {
 			t.Errorf("code %v: err = %v, want %v", code, err, want)
 		}
 	}

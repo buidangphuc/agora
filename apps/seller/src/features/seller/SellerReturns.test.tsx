@@ -14,13 +14,16 @@ import {
   approveReturnAction,
   refundReturnAction,
   rejectReturnAction,
+  settleReturnOutsideAction,
 } from "./actions";
-import { COD_RETURN_MESSAGE } from "./domain/returnRefund";
+
+const SETTLED = "Đã hoàn tiền ngoài hệ thống";
 
 vi.mock("./actions", () => ({
   approveReturnAction: vi.fn(),
   rejectReturnAction: vi.fn(),
   refundReturnAction: vi.fn(),
+  settleReturnOutsideAction: vi.fn(),
 }));
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
@@ -32,6 +35,7 @@ const TEXT: Record<number, string> = {
   [ReturnStatus.APPROVED]: "Đã duyệt",
   [ReturnStatus.REJECTED]: "Đã từ chối",
   [ReturnStatus.REFUNDED]: "Đã hoàn tiền",
+  [ReturnStatus.SETTLED_OUTSIDE]: SETTLED,
 };
 
 function ret(status: ReturnStatus, over: Partial<ViewOrderReturn> = {}) {
@@ -43,6 +47,7 @@ function ret(status: ReturnStatus, over: Partial<ViewOrderReturn> = {}) {
     status,
     statusText: TEXT[status],
     canEscalate: false,
+    autoRefundAt: "",
     ...over,
   } satisfies ViewOrderReturn;
 }
@@ -76,7 +81,9 @@ const names = () =>
   screen
     .queryAllByRole("button")
     .map((b) => b.textContent)
-    .filter((t) => ["Duyệt", "Từ chối", "Hoàn tiền"].includes(t ?? ""));
+    .filter((t) =>
+      ["Duyệt", "Từ chối", "Hoàn tiền", SETTLED].includes(t ?? ""),
+    );
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -86,6 +93,7 @@ describe("SellerReturns actions per status", () => {
     [ReturnStatus.APPROVED, ["Hoàn tiền", "Từ chối"]],
     [ReturnStatus.REJECTED, []],
     [ReturnStatus.REFUNDED, []],
+    [ReturnStatus.SETTLED_OUTSIDE, []],
   ])("status %s offers %j", (status, expected) => {
     renderReturns([ret(status)]);
     expect(names()).toEqual(expected);
@@ -137,18 +145,66 @@ describe("SellerReturns actions per status", () => {
     );
   });
 
-  it("shows the COD message and no Hoàn tiền for an unpaid-online order", () => {
-    renderReturns([ret(ReturnStatus.APPROVED)], { paidOnline: false });
-    expect(screen.getByTestId("return-cod-message")).toHaveTextContent(
-      COD_RETURN_MESSAGE,
+  it("closes an approved COD return as refunded outside the system", async () => {
+    vi.mocked(settleReturnOutsideAction).mockResolvedValue({ ok: true });
+    const { rerender } = renderReturns([ret(ReturnStatus.APPROVED)], {
+      paidOnline: false,
+    });
+    expect(screen.getByTestId("return-status")).toHaveTextContent("Đã duyệt");
+    expect(names()).toEqual([SETTLED, "Từ chối"]);
+
+    const user = setupUser();
+    await user.click(screen.getByTestId("return-settle"));
+    expect(settleReturnOutsideAction).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("return-settle-confirm"));
+    await waitFor(() =>
+      expect(settleReturnOutsideAction).toHaveBeenCalledWith("r1", "o1"),
     );
-    expect(names()).toEqual(["Từ chối"]);
+    expect(refundReturnAction).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalled();
+
+    rerender(
+      <SellerReturns
+        orderId="o1"
+        paidOnline={false}
+        returns={[ret(ReturnStatus.SETTLED_OUTSIDE)]}
+        payment={payment()}
+      />,
+    );
+    expect(screen.getByTestId("return-status")).toHaveTextContent(SETTLED);
+    expect(names()).toEqual([]);
   });
 
-  it("does not show the COD message for a pending return", () => {
+  it("toasts the error when the outside settlement is refused", async () => {
+    vi.mocked(settleReturnOutsideAction).mockResolvedValue({
+      ok: false,
+      error: "return is not approved",
+    });
+    renderReturns([ret(ReturnStatus.APPROVED)], { paidOnline: false });
+    const user = setupUser();
+    await user.click(screen.getByTestId("return-settle"));
+    await user.click(screen.getByTestId("return-settle-confirm"));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("return is not approved"),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("offers no outside settlement for a pending COD return", () => {
     renderReturns([ret(ReturnStatus.PENDING)], { paidOnline: false });
-    expect(screen.queryByTestId("return-cod-message")).toBeNull();
     expect(names()).toEqual(["Duyệt", "Từ chối"]);
+  });
+
+  it("shows the automatic refund date of an approved return", () => {
+    renderReturns([
+      ret(ReturnStatus.APPROVED, { autoRefundAt: "2026-12-26T03:00:00.000Z" }),
+      ret(ReturnStatus.APPROVED, { id: "r2" }),
+    ]);
+    const [first, second] = screen.getAllByTestId("seller-return");
+    const date = within(first).getByTestId("return-auto-refund");
+    expect(date).toHaveTextContent("26/12/2026");
+    expect(date).toHaveTextContent("10:00");
+    expect(within(second).queryByTestId("return-auto-refund")).toBeNull();
   });
 });
 

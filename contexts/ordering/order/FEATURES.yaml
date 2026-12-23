@@ -189,7 +189,7 @@ features:
         returns: "testid:seller-returns"
         refund: "testid:return-refund"
     acceptance:
-      - "See frontend.seller-return-refund-ui (features/seller/return_refund_ui.feature): approve, refund, reject, COD message, stale-refund error, processing state, partial refund, buyer without a refund button"
+      - "See frontend.seller-return-refund-ui (features/seller/return_refund_ui.feature): approve, refund, reject, outside settlement of a COD return, stale-refund error, processing state, partial refund, buyer without a refund button"
     tags: [seller, order]
     status: automated
     covered_by: "seller/return_refund_ui.feature::The seller refunds an approved return and it reads refunded"
@@ -8731,7 +8731,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Given U has only COMPLETED and CANCELLED orders and returns in REJECTED and REFUNDED status"
+      - "Given U has only COMPLETED and CANCELLED orders and returns in REJECTED, REFUNDED and SETTLED_OUTSIDE status"
       - "When the service calls `GetUserObligations` for U"
       - "Then the response is `open_buyer_orders` 0, `open_seller_orders` 0, `open_returns` 0"
     tags: [order, user-erasure]
@@ -8766,7 +8766,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "Given an APPROVED return whose buyer is U and whose seller is V"
+      - "Given an APPROVED return of an online-paid order whose buyer is U and whose seller is V"
       - "When the service calls `GetUserObligations` for U and then for V"
       - "Then each response has `open_returns` 1"
     tags: [order, user-erasure, unit]
@@ -10253,3 +10253,389 @@ features:
       unit:
         - "contexts/ordering/order/internal/app/layout_test.go::TestServiceBelongsToTheRootModule"
     notes: "one-go-module: repository structure with no user journey; verified by the named tests."
+
+  - id: order.return-endings-a-ruling-on-a-return-settled-outside-changes-nothing
+    title: "Return endings: A ruling on a return settled outside changes nothing"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A ruling on a return settled outside changes nothing (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a BUYER_FAVOUR event names a return that is SETTLED_OUTSIDE"
+      - "Then the event is acknowledged and recorded as processed, the return stays SETTLED_OUTSIDE, and zero transitions, audit calls and outbox rows are made"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeBuyerFavourSettledOutsideNoop"
+    notes: "return-endings (order-dispute-refund): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-settling-a-counted-cash-on-delivery-return-subtracts-the-order-quantity
+    title: "Return endings: Settling a counted cash-on-delivery return subtracts the order quantity"
+    persona: seller
+    priority: P1
+    summary: "Return endings: Settling a counted cash-on-delivery return subtracts the order quantity (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a COMPLETED cash-on-delivery order O with 2 units of L, counted, and an APPROVED return of O for the value of its goods"
+      - "When the return moves to SETTLED_OUTSIDE"
+      - "Then `sold_count` for L drops by 2"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_SettledOutsideAfterCompletionIsReversed"
+    notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-return-settled-before-completion-is-never-counted
+    title: "Return endings: A return settled before completion is never counted"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A return settled before completion is never counted (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given a SHIPPED cash-on-delivery order O with 2 units of L and `sold_count` 0, whose APPROVED return covers its goods"
+      - "When the return moves to SETTLED_OUTSIDE and O is then completed"
+      - "Then `sold_count` for L stays 0 and no `ListingSalesChanged` row is written"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_SettledOutsideBeforeCompletionIsNeverCounted"
+    notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-partial-settlement-keeps-the-sold-count
+    title: "Return endings: A partial settlement keeps the sold count"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A partial settlement keeps the sold count (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return below the value of the goods moves to SETTLED_OUTSIDE, before or after O is completed"
+      - "Then O still counts its 2 units of L once completed"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_PartialSettlementKeepsTheCount"
+    notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-settling-and-completing-at-the-same-time-never-leaves-a-count
+    title: "Return endings: Settling and completing at the same time never leaves a count"
+    persona: seller
+    priority: P1
+    summary: "Return endings: Settling and completing at the same time never leaves a count (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the settlement of the whole return and the completion of O run at the same time"
+      - "Then `sold_count` for L ends at 0"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/cod_sales_test.go::TestCodSales_SettlementRacingCompletionEndsAtZero"
+    notes: "return-endings (order-listing-sales): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-an-unusable-refund-delay-stops-startup
+    title: "Return endings: An unusable refund delay stops startup"
+    persona: seller
+    priority: P1
+    summary: "Return endings: An unusable refund delay stops startup (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `order` starts with `RETURN_AUTO_REFUND_AFTER=abc`, then with `RETURN_AUTO_REFUND_AFTER=0s`"
+      - "Then each start fails with an error naming `RETURN_AUTO_REFUND_AFTER`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/config_test.go::TestLifecycleDurationMalformedRejected"
+        - "contexts/ordering/order/internal/config/config_test.go::TestLifecycleDurationNonPositiveRejected"
+    notes: "return-endings (order-receipt-completion): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-silent-seller-does-not-block-the-buyer-of-a-cash-on-delivery-return
+    title: "Return endings: A silent seller does not block the buyer of a cash-on-delivery return"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: A silent seller does not block the buyer of a cash-on-delivery return (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "Given an APPROVED return of a COMPLETED cash-on-delivery order whose buyer is U and whose seller is V"
+      - "When the service calls `GetUserObligations` for U and then for V"
+      - "Then `open_returns` is not counted for U (0) and is 1 for V"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsOfReturnEndings"
+    notes: "return-endings (order-user-obligations): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-closed-cash-on-delivery-return-is-no-obligation-of-either-party
+    title: "Return endings: A closed cash-on-delivery return is no obligation of either party"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A closed cash-on-delivery return is no obligation of either party (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller moves that return to SETTLED_OUTSIDE and the service asks for U and then for V"
+      - "Then `open_returns` is 0 for both"
+    tags: [order, user-erasure]
+    status: automated
+    covered_by: "order/user_obligations.feature::Return endings: A closed cash-on-delivery return is no obligation of either party"
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/user_erasure_test.go::TestUserObligationsOfReturnEndings"
+    notes: "return-endings (order-user-obligations): e2e in order/user_obligations.feature, green on a feature env 2026-12-24; the store test above is green."
+
+  - id: order.return-endings-an-approval-stamps-the-refund-deadline
+    title: "Return endings: An approval stamps the refund deadline"
+    persona: seller
+    priority: P1
+    summary: "Return endings: An approval stamps the refund deadline (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return of an online-paid order moves to `APPROVED`, by a transition or by a re-approval after a rejection"
+      - "Then its `auto_refund_at` is the time of that approval plus `RETURN_AUTO_REFUND_AFTER`"
+      - "And a move to `REFUNDED` or `REJECTED` clears it"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/return_endings_test.go::TestApprovalStampsTheAutoRefundDeadline"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-cash-on-delivery-approval-gets-no-refund-deadline
+    title: "Return endings: A cash-on-delivery approval gets no refund deadline"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A cash-on-delivery approval gets no refund deadline (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return of an order without a paid time moves to `APPROVED`, by either path"
+      - "Then its `auto_refund_at` is empty and the sweep does not select it at any time"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/return_endings_test.go::TestApprovalOfACashReturnHasNoDeadline"
+        - "contexts/ordering/order/internal/order/auto_refund_test.go::TestAutoRefundNeverTouchesACashReturn"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-an-approved-online-return-left-alone-is-refunded-by-the-system
+    title: "Return endings: An approved online return left alone is refunded by the system"
+    persona: seller
+    priority: P1
+    summary: "Return endings: An approved online return left alone is refunded by the system (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a return of 200000 on an online-paid order is `APPROVED`, nobody answers, its `auto_refund_at` passes and the sweep runs"
+      - "Then the return reads `REFUNDED` without `auto_refund_at`"
+      - "And the outbox holds exactly one `ReturnRefunded` for it with `refund_amount` 200000"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/auto_refund_test.go::TestSweepLifecycleRefundsAnApprovedOnlineReturnPastItsDeadline"
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-an-approved-return-inside-its-deadline-is-not-refunded
+    title: "Return endings: An approved return inside its deadline is not refunded"
+    persona: seller
+    priority: P1
+    summary: "Return endings: An approved return inside its deadline is not refunded (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the sweep runs while the `auto_refund_at` of an `APPROVED` return is in the future"
+      - "Then the return stays `APPROVED` and no `ReturnRefunded` exists for it"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/auto_refund_test.go::TestAutoRefundBeforeDeadlineNoOp"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-concurrent-sweeps-and-seller-answers-leave-one-ending
+    title: "Return endings: Concurrent sweeps and seller answers leave one ending"
+    persona: seller
+    priority: P1
+    summary: "Return endings: Concurrent sweeps and seller answers leave one ending (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When eight sweeps, a seller refund and a seller rejection reach one `APPROVED` return past its deadline at the same time"
+      - "Then exactly one of them moves the return and no sweep fails"
+      - "And exactly one `ReturnRefunded` row exists when the return ends `REFUNDED`, and none when it ends `REJECTED`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/auto_refund_test.go::TestAutoRefundRacesLeaveOneEnding"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-the-refund-pass-handles-at-most-one-batch-per-run
+    title: "Return endings: The refund pass handles at most one batch per run"
+    persona: seller
+    priority: P1
+    summary: "Return endings: The refund pass handles at most one batch per run (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When 101 `APPROVED` returns are past their deadline and the sweep runs twice"
+      - "Then the first run refunds 100 of them, oldest deadline first, and the second refunds the last one"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/auto_refund_test.go::TestAutoRefundBatchBound"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-the-refund-deadline-is-readable-only-while-it-applies
+    title: "Return endings: The refund deadline is readable only while it applies"
+    persona: seller
+    priority: P1
+    summary: "Return endings: The refund deadline is readable only while it applies (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer and the seller read an `APPROVED` return of an online-paid order, then the same return once it is `REFUNDED`, and an `APPROVED` return of a cash-on-delivery order"
+      - "Then only the first read carries `auto_refund_at`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestAutoRefundDateOnTheWire"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-the-seller-closes-an-approved-cash-on-delivery-return
+    title: "Return endings: The seller closes an approved cash-on-delivery return"
+    persona: seller
+    priority: P1
+    summary: "Return endings: The seller closes an approved cash-on-delivery return (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
+      - "Then the return reads `SETTLED_OUTSIDE`, no `ReturnRefunded` row exists, and every later status change fails with `FAILED_PRECONDITION`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-return-paid-online-cannot-be-closed-as-refunded-outside
+    title: "Return endings: A return paid online cannot be closed as refunded outside"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A return paid online cannot be closed as refunded outside (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller moves the `APPROVED` return of an online-paid order to `SETTLED_OUTSIDE`"
+      - "Then the call fails with `FAILED_PRECONDITION` and the return stays `APPROVED` with its refund deadline"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
+        - "contexts/ordering/order/internal/store/return_endings_test.go::TestReturnEndingMatchesHowTheOrderWasPaid"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-only-an-approved-return-can-be-closed-as-refunded-outside
+    title: "Return endings: Only an approved return can be closed as refunded outside"
+    persona: seller
+    priority: P1
+    summary: "Return endings: Only an approved return can be closed as refunded outside (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller moves a `PENDING` or a `REJECTED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
+      - "Then the call fails with `FAILED_PRECONDITION` and the return keeps its status"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-the-buyer-cannot-close-their-own-return
+    title: "Return endings: The buyer cannot close their own return"
+    persona: buyer
+    priority: P1
+    summary: "Return endings: The buyer cannot close their own return (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the buyer moves the `APPROVED` return of their cash-on-delivery order to `SETTLED_OUTSIDE`"
+      - "Then the call fails with `PERMISSION_DENIED` and the return stays `APPROVED`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestSettledOutside_Handler"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-an-admin-closing-a-return-is-audited-once
+    title: "Return endings: An admin closing a return is audited once"
+    persona: admin
+    priority: P1
+    summary: "Return endings: An admin closing a return is audited once (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an admin with `order.admin` moves the `APPROVED` return of a cash-on-delivery order to `SETTLED_OUTSIDE`"
+      - "Then one `return.admin_status_update` audit event with `to_status` `RETURN_STATUS_SETTLED_OUTSIDE` is written before the change"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/rpc/return_endings_test.go::TestAdminSettledOutsideIsAuditedOnce"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-the-store-refuses-a-refund-of-an-order-never-paid-online
+    title: "Return endings: The store refuses a refund of an order never paid online"
+    persona: seller
+    priority: P1
+    summary: "Return endings: The store refuses a refund of an order never paid online (change return-endings)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a caller that skips the service checks moves the `APPROVED` return of a cash-on-delivery order to `REFUNDED`"
+      - "Then the write fails, the return stays `APPROVED` and no `ReturnRefunded` row exists"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/return_endings_test.go::TestReturnEndingMatchesHowTheOrderWasPaid"
+    notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.return-endings-a-silent-seller-s-approved-return-reaches-the-buyer-s-payment
+    title: "Return endings: A silent seller's approved return reaches the buyer's payment"
+    persona: seller
+    priority: P1
+    summary: "Return endings: A silent seller's approved return reaches the buyer's payment (change return-endings)"
+    entry_route: "/seller/orders/{order_id}"
+    services: [order, payment, notification, gateway]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a buyer returns part of a paid order, the seller approves and does nothing, and the refund deadline passes"
+      - "Then within the settle window the payment lists one `RETURN` refund of the return amount"
+      - "And the seller has one `REFUND_DEDUCTION` for the return and the buyer has one refund notification"
+    tags: [order, fintech]
+    status: automated
+    covered_by: "order/return_refund_settlement.feature::Return endings: A silent seller's approved return reaches the buyer's payment"
+    notes: "return-endings (return-refund-settlement): e2e in order/return_refund_settlement.feature, green on a feature env 2026-12-24."

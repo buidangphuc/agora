@@ -9,6 +9,7 @@ TBD - created by archiving change seller-kyc-ui. Update Purpose after archive.
 
 The seller app SHALL provide `/seller/verification` showing the signed-in seller's own status from `GetVerificationStatus`, in Vietnamese,
 with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECTED`, and the reject reason for `REJECTED`.
+`document_type_invalid` SHALL have its own text. `suspected_fraud` and `other` SHALL show the generic text and SHALL NOT be named to the seller.
 
 #### Scenario: A seller who never submitted sees NOT_SUBMITTED and the form
 - **WHEN** a seller with no submission opens `/seller/verification`
@@ -49,6 +50,11 @@ with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECT
 - **WHEN** a signed-in user without the `listing.write` scope opens `/seller/verification`
 - **THEN** the seller onboarding screen ("Đồng ý và trở thành Người Bán") renders instead of the page and 0 verification calls are made
 - **VERIFIED BY**: `apps/seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the seller-account notice to a buyer] shows onboarding in place for a buyer`
+
+#### Scenario: A wrong document type is named and suspected fraud is not
+- **WHEN** the latest submission is `REJECTED` with `document_type_invalid`, then with `suspected_fraud`, then with `other`
+- **THEN** the first shows "Loại giấy tờ không hợp lệ, vui lòng gửi đúng loại giấy tờ được yêu cầu" and the other two show "Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại"
+- **VERIFIED BY**: `apps/seller/src/features/seller/domain/verificationStatus.test.ts` `names a wrong document type and keeps suspected fraud generic`
 
 ### Requirement: Seller uploads ID documents through presigned URLs
 

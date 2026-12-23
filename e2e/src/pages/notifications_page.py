@@ -40,6 +40,14 @@ class NotificationsPage(BasePage):
         """Notification rows by data-type, e.g. "price_drop" | "back_in_stock"."""
         return self.page.locator(f'[data-testid="notification-item"][data-type="{notif_type}"]')
 
+    @property
+    def unread_items(self) -> Locator:
+        return self.notification_items.filter(has_text="Chưa đọc")
+
+    @property
+    def mark_all_read_button(self) -> Locator:
+        return self.page.get_by_role("button", name="Đánh dấu tất cả đã đọc")
+
     # ── URL-held tabs (ui-phase-account): `?tab=all|order|chat|alert|system` ──
     @property
     def tabs(self) -> Locator:

@@ -7,19 +7,21 @@ TBD - created by archiving change order-listing-sales. Update Purpose after arch
 
 ### Requirement: Sold count is paid minus cancelled-from-PAID or refunded
 
-The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose goods were refunded. An order's goods count as refunded once the sum of its REFUNDED returns reaches what the buyer paid for them: `total_amount` minus `shipping_fee`, or `total_amount` when that difference is not positive. A smaller, partial refund SHALL leave the count unchanged. The sum SHALL be read under the order row lock, so refunds settling at the same time are counted together. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
+The system SHALL keep, per listing, a `sold_count` equal to the total quantity of that listing in paid orders, minus the quantity of orders cancelled from PAID and of orders whose goods were refunded. An order's goods count as refunded once the sum of its REFUNDED and SETTLED_OUTSIDE returns reaches what the buyer paid for them: `total_amount` minus `shipping_fee`, or `total_amount` when that difference is not positive. A smaller, partial refund SHALL leave the count unchanged. The sum SHALL be read under the order row lock, so refunds settling at the same time are counted together. When a cash-on-delivery order's goods are refunded outside the system before the order is counted, its later completion SHALL NOT count it. The count SHALL never go below 0, and each order SHALL be added at most once and subtracted at most once per listing.
 
 #### Scenario: Payment adds the order quantity
 
 - **GIVEN** listing L with `sold_count` 0 and a PENDING order O with 2 units of L
 - **WHEN** O moves to PAID
 - **THEN** `listing_sales.sold_count` for L is 2
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/listing_sales.feature` `Payment adds the order quantity`
 
 #### Scenario: Cancel from PAID subtracts the order quantity
 
 - **GIVEN** a PAID order O with 2 units of L, `sold_count` 5
 - **WHEN** O is cancelled from PAID
 - **THEN** `sold_count` for L is 3
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/listing_sales.feature` `Cancel from PAID subtracts the order quantity`
 
 #### Scenario: Refunded return subtracts the order quantity
 
@@ -89,6 +91,32 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 - **WHEN** both returns move to REFUNDED at the same time
 - **THEN** `sold_count` for L drops by 2 exactly once
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_partial_refund_test.go` `TestListingSales_ConcurrentPartialRefundsReverseTheCountOnce`
+
+#### Scenario: Return endings: Settling a counted cash-on-delivery return subtracts the order quantity
+
+- **GIVEN** a COMPLETED cash-on-delivery order O with 2 units of L, counted, and an APPROVED return of O for the value of its goods
+- **WHEN** the return moves to SETTLED_OUTSIDE
+- **THEN** `sold_count` for L drops by 2
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_SettledOutsideAfterCompletionIsReversed`
+
+#### Scenario: Return endings: A return settled before completion is never counted
+
+- **GIVEN** a SHIPPED cash-on-delivery order O with 2 units of L and `sold_count` 0, whose APPROVED return covers its goods
+- **WHEN** the return moves to SETTLED_OUTSIDE and O is then completed
+- **THEN** `sold_count` for L stays 0 and no `ListingSalesChanged` row is written
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_SettledOutsideBeforeCompletionIsNeverCounted`
+
+#### Scenario: Return endings: A partial settlement keeps the sold count
+
+- **WHEN** a return below the value of the goods moves to SETTLED_OUTSIDE, before or after O is completed
+- **THEN** O still counts its 2 units of L once completed
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_PartialSettlementKeepsTheCount`
+
+#### Scenario: Return endings: Settling and completing at the same time never leaves a count
+
+- **WHEN** the settlement of the whole return and the completion of O run at the same time
+- **THEN** `sold_count` for L ends at 0
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/cod_sales_test.go` `TestCodSales_SettlementRacingCompletionEndsAtZero`
 
 ### Requirement: Sales changes are published as absolute values
 
