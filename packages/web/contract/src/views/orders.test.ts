@@ -9,7 +9,7 @@ import {
   ReturnStatus,
 } from "../generated/platform/order/v1/order_pb";
 import { PaymentMethod } from "../generated/platform/payment/v1/payment_pb";
-import { mapOrder, mapReturn } from "./orders";
+import { getReturnStatusText, mapOrder, mapReturn } from "./orders";
 
 const at = (sec: number) => new Timestamp({ seconds: BigInt(sec) });
 
@@ -137,5 +137,36 @@ describe("return view", () => {
 
   it("Button is hidden when the return cannot be escalated: canEscalate maps false", () => {
     expect(ret(ReturnStatus.PENDING, false).canEscalate).toBe(false);
+  });
+
+  it("names every return status", () => {
+    expect(
+      [
+        ReturnStatus.PENDING,
+        ReturnStatus.APPROVED,
+        ReturnStatus.REJECTED,
+        ReturnStatus.REFUNDED,
+        ReturnStatus.SETTLED_OUTSIDE,
+        ReturnStatus.UNSPECIFIED,
+      ].map(getReturnStatusText),
+    ).toEqual([
+      "Chờ duyệt",
+      "Đã duyệt",
+      "Đã từ chối",
+      "Đã hoàn tiền",
+      "Đã hoàn tiền ngoài hệ thống",
+      "Chưa xác định",
+    ]);
+  });
+
+  it("maps the refund deadline to ISO-8601, and an unset one to empty", () => {
+    const deadline = mapReturn(
+      new OrderReturn({
+        status: ReturnStatus.APPROVED,
+        autoRefundAt: Timestamp.fromDate(new Date("2026-12-26T03:00:00Z")),
+      }),
+    );
+    expect(deadline.autoRefundAt).toBe("2026-12-26T03:00:00.000Z");
+    expect(ret(ReturnStatus.APPROVED, false).autoRefundAt).toBe("");
   });
 });

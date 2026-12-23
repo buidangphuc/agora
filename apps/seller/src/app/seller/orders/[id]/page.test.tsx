@@ -1,5 +1,4 @@
 import { formatPrice } from "@/components/ui/format";
-import { COD_RETURN_MESSAGE } from "@/features/seller/domain/returnRefund";
 import { getShipmentTracking, listOrderReturns } from "@/lib/gateway/orders";
 import { getOrderSettlement } from "@/lib/gateway/payment";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -199,10 +198,13 @@ describe("Order page returns tab", () => {
         status: ReturnStatus.APPROVED,
         statusText: "Đã duyệt",
         canEscalate: false,
+        autoRefundAt: "",
       },
     ]);
     await renderPage("returns");
-    expect(screen.getByText(COD_RETURN_MESSAGE)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Đã hoàn tiền ngoài hệ thống" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Từ chối" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hoàn tiền" })).toBeNull();
   });

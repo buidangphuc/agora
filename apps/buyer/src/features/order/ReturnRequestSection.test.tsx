@@ -3,7 +3,7 @@ import type { ViewDispute } from "@/lib/gateway/disputes";
 import { setupUser } from "@/test/user";
 import { ReturnStatus } from "@fe-platform/contract/platform/order/v1/order_pb";
 import { render, screen, waitFor } from "@testing-library/react";
-import React from "react";
+import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReturnRequestSection } from "./ReturnRequestSection";
 import { ReturnStateProvider } from "./ReturnState";
@@ -31,6 +31,7 @@ const pendingReturn = {
   status: ReturnStatus.PENDING,
   statusText: "Chờ duyệt",
   canEscalate: false,
+  autoRefundAt: "",
 };
 
 const rejectedReturn = {
@@ -212,6 +213,7 @@ describe("ReturnRequestSection", () => {
     [ReturnStatus.APPROVED, "Đã duyệt"],
     [ReturnStatus.REJECTED, "Đã từ chối"],
     [ReturnStatus.REFUNDED, "Đã hoàn tiền"],
+    [ReturnStatus.SETTLED_OUTSIDE, "Đã hoàn tiền ngoài hệ thống"],
   ])("lists a return in status %s with no refund button", (status, text) => {
     render(
       <ReturnRequestSection
@@ -223,6 +225,37 @@ describe("ReturnRequestSection", () => {
     expect(screen.getByTestId("return-status")).toHaveTextContent(text);
     expect(screen.queryByRole("button", { name: /Hoàn tiền/ })).toBeNull();
     expect(screen.queryByTestId("return-refund")).toBeNull();
+  });
+
+  it("shows the refund date and the outside refund", () => {
+    render(
+      <ReturnRequestSection
+        orderId="o1"
+        orderTotal={50000}
+        initialReturns={[
+          {
+            ...pendingReturn,
+            status: ReturnStatus.APPROVED,
+            statusText: "Đã duyệt",
+            autoRefundAt: "2026-12-26T03:00:00.000Z",
+          },
+          {
+            ...pendingReturn,
+            id: "r2",
+            status: ReturnStatus.SETTLED_OUTSIDE,
+            statusText: "Đã hoàn tiền ngoài hệ thống",
+          },
+        ]}
+      />,
+    );
+    const dates = screen.getAllByTestId("return-auto-refund");
+    expect(dates).toHaveLength(1);
+    expect(dates[0]).toHaveTextContent("26/12/2026");
+    expect(dates[0]).toHaveTextContent("10:00");
+    const [approved, settled] = screen.getAllByTestId("return-status");
+    expect(approved).toHaveTextContent("Đã duyệt");
+    expect(settled).toHaveTextContent("Đã hoàn tiền ngoài hệ thống");
+    expect(screen.queryByRole("button", { name: /hoàn tiền/i })).toBeNull();
   });
 
   it("lists every return of the order", () => {

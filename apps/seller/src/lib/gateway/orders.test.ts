@@ -128,6 +128,7 @@ describe("orders gateway wrapper", () => {
         status: ReturnStatus.REFUNDED,
         statusText: "Đã hoàn tiền",
         canEscalate: false,
+        autoRefundAt: "",
       },
     ]);
   });

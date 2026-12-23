@@ -70,6 +70,7 @@ describe("OrderDetailTabs", () => {
               status: ReturnStatus.PENDING,
               statusText: "Chờ duyệt",
               canEscalate: false,
+              autoRefundAt: "",
             })
           }
         >

@@ -391,6 +391,7 @@ describe("OrderDetailView lifecycle", () => {
               status,
               statusText: "x",
               canEscalate: false,
+              autoRefundAt: "",
             },
           ]}
         >
