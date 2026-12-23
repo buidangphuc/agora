@@ -8,15 +8,12 @@ Rules, invariants and the code map for this repo. When a convention changes, edi
 Three layers share one package (`src/datascience`, imported as `datascience`):
 
 1. **Fine-tuning pipeline**: ingest → validate → transform → train → evaluate → gate → registry, plus a tuning loop (`tune/`). It is a causal-LM SFT (Qwen2.5-0.5B-Instruct) with AG News posed as generation: the label is the completion, and prediction picks the label with the highest log-likelihood (`infer/scoring.py`, shared by train, eval, predict and the perf entry). The trainer and evaluator are **reference code you copy and edit** for a new task. They are not a config engine.
-2. **Serving and registry platform**:
-   - FastAPI CPU serve (`serve/local.py`)
-   - Triton python-backend MME (`package.py`)
-   - SageMaker deploy (`serve/deploy_sagemaker.py`)
+2. **Registry**:
    - shared MLflow registry through modelregistry (`registry/__init__.py`: `publish`, `preflight`)
    - champion/previous aliases and rollback via `python -m modelregistry`
 3. **GPU perf platform** (`perf/`): tuning for training throughput, inference, profiling and kernel autotuning. It is task-agnostic and **bound to hardware** (see the "Perf platform" section).
 
-**Known broken (serving and packaging only):** `serve/local.py`, `package.py`, `optimize.py` and `serve_analyzer` are still GLiNER-shaped. For example `Predictor(..., onnx=True)` and `ev.flat_ner` / `ev.max_width` no longer exist. Train, eval, infer, tune and perf work. Do not build on those four files before they are ported.
+It is a learning project: nothing serves the model, and the weekly CronJob is suspended.
 
 ## Where things live
 
@@ -24,8 +21,7 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
 - `config/`, one file per concern:
   - `params.yaml`: the experiment.
   - `experiments.yaml`: tuning variants.
-  - `serving.yaml`: serving lifecycle.
-  - `hardware.yaml`: the train and infer GPU targets plus SageMaker instance types.
+  - `hardware.yaml`: the train and infer GPU targets.
   - `perf.yaml`: perf grids, objectives and constraints.
 - `components/` holds stage logic. `pipeline/stages.py` wires config to components. `cli.py` dispatches and imports the training stack only for stage commands.
 - `registry/`:
@@ -45,11 +41,11 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
 
 ## Working rules
 
-- **Lean.** Add a guard only where a real failure mode exists. Serving, ops and perf code stays happy-path and config-driven. The trainer's robustness (auto-resume, OOM retry, NaN guard, atomic writes) is the bar to match.
+- **Lean.** Add a guard only where a real failure mode exists. Perf code stays happy-path and config-driven. The trainer's robustness (auto-resume, OOM retry, NaN guard, atomic writes) is the bar to match.
 - **Reference vs shared.** Trainer and evaluator files are copied and edited per task. Pure, stable, task-agnostic logic lives once in `utils/`, `registry/` or `perf/` and is reused.
-- **Opt-in.** New capabilities are off by default (DAPT, LoRA/QLoRA/QAT, TensorBoard histograms, ONNX serving, the `trt` and `quant` extras, and `perf.apply_tuned`).
-- **Minimal deps.** The pyproject base (the serving runtime) stays torch-free. What the weekly job needs goes in the `train` extra, which `dev` includes; dev and perf deps go in `dev`, TensorRT in `trt`, bitsandbytes and torchao in `quant`. The `cpu` and `gpu` extras are mutually exclusive ORT wheels. The only pre-commit hook is detect-secrets.
-- **GPU, Triton and SageMaker code** is written clean for the GPU box, with no laptop fallbacks.
+- **Opt-in.** New capabilities are off by default (DAPT, LoRA/QLoRA/QAT, TensorBoard histograms, the `trt` and `quant` extras, and `perf.apply_tuned`).
+- **Minimal deps.** The pyproject base stays torch-free. What the weekly job needs goes in the `train` extra, which `dev` includes; dev and perf deps go in `dev`, TensorRT in `trt`, bitsandbytes and torchao in `quant`. The `cpu` and `gpu` extras are mutually exclusive ORT wheels. The only pre-commit hook is detect-secrets.
+- **GPU code** is written clean for the GPU box, with no laptop fallbacks.
 
 ## Invariants
 
@@ -81,14 +77,9 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
 - **Quality guard.** Infer candidates must satisfy `quality_drop ≤` the constraint, measured against the first backend at fp32. Kernel configs must match the torch reference within `max_abs_err`.
 - **Inputs are traffic, not knobs.** Infer measures every length bucket and scores the worst one. Kernels run one sweep per shape.
 - **Entry:** `--entry module:fn` supplies the model or trainer. See the workload docstrings for the contract. A new fine-tuning experiment plugs in here without edits to `perf/`.
-- **perf, tune, analyze:**
+- **perf and tune:**
   - `perf` tunes speed on hardware.
   - `tune/` tunes model quality.
-  - `analyze` tunes Triton serving params against real traffic after deploy.
-- **Not wired yet** (needs the serving side ported):
-  - `package_triton` writes precision, batch and `infer_hw` into `serving_meta.json` and `config.pbtxt`
-  - serve refuses an `infer_hw` mismatch
-  - `serve_analyzer` targets the GLiNER input name
 
 ## Verification (narrow → wide)
 
@@ -101,14 +92,13 @@ Three layers share one package (`src/datascience`, imported as `datascience`):
 
 - transformers>=5 API: the trainer passes `warmup_steps` as a ratio and `dtype=`, not the 4.x names.
 - The `quant` extra is GPU-only. bitsandbytes and torchao import lazily; when missing, the scheme raises `Unsupported` and the sweep records it infeasible.
-- `serving.runtime` defaults to `torch`; `onnx` is opt-in and needs `optimize` and `package` first. Never auto-convert.
 - The tuning loop clears `CKPT_DIR` between variants. Otherwise auto-resume loads a mismatched checkpoint.
 - A failing tune variant is recorded with its `error` in `results.json` and ranked last; the loop exits non-zero after ranking the rest, and `promote` refuses it.
 - `CUDA_VISIBLE_DEVICES` defines the box: the fingerprint counts only visible GPUs, so pin one GPU on a shared machine before `perf` commands.
-- The CPU serving image runs from source with `PYTHONPATH=/app/src`. Everywhere else, install with `uv sync --frozen` (editable).
+- Install with `uv sync --frozen` (editable).
 
 ## Deferred (not built)
 
 - Monitoring and retrain triggers.
 - CI/CD (there is no workflow on `main`).
-- The serving hooks listed under "Not wired yet".
+- Serving.

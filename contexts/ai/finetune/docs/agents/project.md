@@ -16,14 +16,14 @@
 
 ## Docs
 <!-- read by: domain-modeling, research -->
-- Rules, invariants, code map, gotchas: `docs/agents/pipeline.md` (read before touching code, configs, serving, registry or perf)
+- Rules, invariants, code map, gotchas: `docs/agents/pipeline.md` (read before touching code, configs, registry or perf)
 - Usage (commands, install profiles, config files, GPU smoke runbook): `docs/usage.md`
 - Specs and change proposals: `../../../openspec/`
 
 ## Hot paths
 <!-- read by: everyone. Things that look alike but must not be confused. -->
 - Artifact paths and `MLFLOW_URI` live only in `src/datascience/constants/paths.py`; never hardcode them.
-- `[project].dependencies` in `pyproject.toml` is the torch-free serving runtime that `package.py` bundles; `uv.lock` pins every install.
+- `[project].dependencies` in `pyproject.toml` is torch-free; `uv.lock` pins every install.
 - Tests use the `tmp_artifacts` fixture in `tests/conftest.py`, never the real `artifacts/`.
 - Fine-tune methods (`finetune.method`, compared as `tune` variants) are not perf knobs (PTQ schemes in `perf tune infer`).
 - `quant_scheme.json` (QAT, read by `load_trained`) vs `train_stats.json` (trainer speed/memory, read by `perf report`).
