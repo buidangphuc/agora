@@ -3,12 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   DigestFrequency,
+  markAllNotificationsRead,
+  markNotificationRead,
   subscribeAlert,
   unsubscribeAlert,
   updateNotificationPrefs,
 } from "@/lib/gateway/notification";
 
 import {
+  markAllNotificationsReadAction,
+  markNotificationReadAction,
   removeAlertSubscriptionAction,
   subscribeAlertAction,
   updateNotificationPrefsAction,
@@ -16,6 +20,8 @@ import {
 
 vi.mock("@/lib/gateway/notification", () => ({
   DigestFrequency: { OFF: 0, DAILY: 1, WEEKLY: 2 },
+  markAllNotificationsRead: vi.fn(),
+  markNotificationRead: vi.fn(),
   subscribeAlert: vi.fn(),
   unsubscribeAlert: vi.fn(),
   updateNotificationPrefs: vi.fn(),
@@ -24,6 +30,59 @@ vi.mock("@/lib/gateway/notification", () => ({
 const GENERIC = "Có lỗi xảy ra. Vui lòng tải lại trang và thử lại.";
 
 beforeEach(() => vi.clearAllMocks());
+
+describe("markNotificationReadAction", () => {
+  it("marks the one notification and revalidates /notifications", async () => {
+    vi.mocked(markNotificationRead).mockResolvedValue(undefined);
+    await expect(markNotificationReadAction("n1")).resolves.toEqual({
+      ok: true,
+    });
+    expect(markNotificationRead).toHaveBeenCalledTimes(1);
+    expect(markNotificationRead).toHaveBeenCalledWith("n1");
+    expect(revalidatePath).toHaveBeenCalledWith("/notifications");
+  });
+
+  it("refuses an empty id without a gateway call", async () => {
+    for (const id of ["", undefined, null]) {
+      await expect(markNotificationReadAction(id as string)).resolves.toEqual({
+        ok: false,
+        error: GENERIC,
+      });
+    }
+    expect(markNotificationRead).not.toHaveBeenCalled();
+    expect(markAllNotificationsRead).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("resolves with { ok: false, error } on a gateway error", async () => {
+    vi.mocked(markNotificationRead).mockRejectedValue(new Error("down"));
+    await expect(markNotificationReadAction("n1")).resolves.toEqual({
+      ok: false,
+      error: GENERIC,
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("markAllNotificationsReadAction", () => {
+  it("marks all notifications and revalidates /notifications", async () => {
+    vi.mocked(markAllNotificationsRead).mockResolvedValue(undefined);
+    await expect(markAllNotificationsReadAction()).resolves.toEqual({
+      ok: true,
+    });
+    expect(markAllNotificationsRead).toHaveBeenCalledTimes(1);
+    expect(revalidatePath).toHaveBeenCalledWith("/notifications");
+  });
+
+  it("resolves with { ok: false, error } on a gateway error", async () => {
+    vi.mocked(markAllNotificationsRead).mockRejectedValue(new Error("down"));
+    await expect(markAllNotificationsReadAction()).resolves.toEqual({
+      ok: false,
+      error: GENERIC,
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
 
 describe("updateNotificationPrefsAction", () => {
   it("saves, revalidates /notifications and returns ok", async () => {

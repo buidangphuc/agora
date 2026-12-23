@@ -1,4 +1,6 @@
 import {
+  markAllNotificationsReadAction,
+  markNotificationReadAction,
   removeAlertSubscriptionAction,
   updateNotificationPrefsAction,
 } from "@/features/notification/actions";
@@ -29,7 +31,9 @@ const toast = vi.hoisted(() => ({
 vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
@@ -43,6 +47,8 @@ vi.mock("@/lib/gateway/notification", () => ({
   getNotificationPrefs: vi.fn(),
 }));
 vi.mock("@/features/notification/actions", () => ({
+  markAllNotificationsReadAction: vi.fn(),
+  markNotificationReadAction: vi.fn(),
   removeAlertSubscriptionAction: vi.fn(),
   updateNotificationPrefsAction: vi.fn(),
 }));
@@ -69,6 +75,8 @@ const NOTES: ViewNotification[] = [
   note(3, NotificationType.PRICE_DROP),
   note(4, NotificationType.ORDER),
 ];
+
+const MARK_ALL = "Đánh dấu tất cả đã đọc";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -184,10 +192,71 @@ describe("/notifications", () => {
     vi.unstubAllEnvs();
   });
 
-  it("renders no mark-all-read control", async () => {
+  it("clicking an unread row marks that notification as read and opens it", async () => {
+    vi.mocked(markNotificationReadAction).mockResolvedValue({ ok: true });
     render(await NotificationsPage({}));
-    expect(screen.queryByText(/đánh dấu/i)).toBeNull();
-    expect(screen.queryByRole("button", { name: /đã đọc/i })).toBeNull();
+    await setupUser().click(screen.getAllByTestId("notification-item")[0]);
+    expect(markNotificationReadAction).toHaveBeenCalledTimes(1);
+    expect(markNotificationReadAction).toHaveBeenCalledWith("n1");
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/x/1"));
+  });
+
+  it("offers mark all as read while anything is unread, also outside the loaded rows", async () => {
+    vi.mocked(listNotifications).mockResolvedValue({
+      notifications: NOTES.map((n) => ({ ...n, isRead: true })),
+      totalUnread: 3,
+    });
+    render(await NotificationsPage({}));
+    expect(screen.queryByText("Chưa đọc")).toBeNull();
+    expect(screen.getByRole("button", { name: MARK_ALL })).toBeEnabled();
+  });
+
+  it("hides mark all as read when nothing is unread", async () => {
+    vi.mocked(listNotifications).mockResolvedValue({
+      notifications: NOTES.map((n) => ({ ...n, isRead: true })),
+      totalUnread: 0,
+    });
+    render(await NotificationsPage({}));
+    expect(screen.queryByRole("button", { name: MARK_ALL })).toBeNull();
+  });
+
+  it("mark all as read is pending while it runs, then toasts success", async () => {
+    let resolve!: (v: { ok: true }) => void;
+    const pending = new Promise<{ ok: true }>((r) => {
+      resolve = r;
+    });
+    vi.mocked(markAllNotificationsReadAction).mockReturnValue(pending);
+    const user = setupUser();
+    render(await NotificationsPage({}));
+    const button = screen.getByRole("button", { name: MARK_ALL });
+    await user.click(button);
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toBeDisabled();
+    expect(markAllNotificationsReadAction).toHaveBeenCalledTimes(1);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolve({ ok: true });
+      await pending;
+    });
+    expect(toast.success).toHaveBeenCalledWith(
+      "Đã đánh dấu tất cả thông báo là đã đọc.",
+    );
+  });
+
+  it("a failed mark all as read toasts the error and keeps the unread rows", async () => {
+    vi.mocked(markAllNotificationsReadAction).mockResolvedValue({
+      ok: false,
+      error: "Lỗi.",
+    });
+    render(await NotificationsPage({}));
+    const button = screen.getByRole("button", { name: MARK_ALL });
+    await setupUser().click(button);
+    expect(toast.error).toHaveBeenCalledWith("Lỗi.");
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Chưa đọc")).toHaveLength(1);
+    expect(button).toBeEnabled();
   });
 
   it("an empty tab shows Empty inside the list area", async () => {

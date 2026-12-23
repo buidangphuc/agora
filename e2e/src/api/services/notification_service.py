@@ -12,6 +12,9 @@ class NotificationService(BaseService):
     def list_notifications(self, page_size: int = 50) -> list[dict[str, Any]]:
         return self.post(ep.NOTIFICATION_LIST, {"pageSize": page_size}).get("notifications", [])
 
+    def unread_count(self) -> int:
+        return int(self.post(ep.NOTIFICATION_UNREAD_COUNT, {}).get("unreadCount", 0))
+
     def set_type_enabled(self, notification_type: str, enabled: bool) -> dict[str, Any]:
         """Set one NotificationType (e.g. ``NOTIFICATION_TYPE_CHAT``) on or off for the
         caller. Types without an entry stay enabled (the default)."""
