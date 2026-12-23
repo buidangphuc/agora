@@ -79,8 +79,9 @@ class Canary(unittest.TestCase):
     def test_the_rollouts_controller_is_declared_before_the_services(self):
         app = yq_docs((ROOT / "argocd/apps/argo-rollouts.yaml").read_text())[0]
         wave = "argocd.argoproj.io/sync-wave"
-        services = appset(APPSETS["local"])["spec"]["template"]["metadata"]["annotations"][wave]
-        self.assertLess(int(app["metadata"]["annotations"][wave]), int(services))
+        for path in (APPSETS["local"], APPSETS["staging"]):
+            services = appset(path)["metadata"].get("annotations", {}).get(wave, "0")
+            self.assertLess(int(app["metadata"]["annotations"][wave]), int(services), path)
         self.assertIn("argo-rollouts", str(app["spec"]["source"]))
         self.assertRegex((ROOT / "argocd/apps/argo-rollouts.yaml").read_text(), r"(?s)crds:\s*\n\s*install: true|installCRDs: true")
 

@@ -117,7 +117,7 @@ def test_config_error_warns_and_falls_back(monkeypatch, capsys):
 
 def test_route_uses_config_globs():
     assert "auth" in decide.route(["team-x/internal/scope_gate.go"])
-    assert "release" in decide.route(["platform-gitops/envs/prod/a.yaml"])
+    assert "release" in decide.route(["platform-gitops/envs/staging/values.yaml"])
 
 
 def test_kev_engine_passes_timeout_consistent_with_wait(monkeypatch):
