@@ -183,6 +183,14 @@ func NewConsumerClient(c config.Kafka, group string, topics []string, opts ...kg
 	return client, nil
 }
 
+// Closer returns a lifecycle closer for client.
+func Closer(client *kgo.Client) func(ctx context.Context) error {
+	return func(context.Context) error {
+		client.Close()
+		return nil
+	}
+}
+
 var errKeyOmitted = errors.New("kafkax: record key omitted from span")
 
 func omitKey(*kgo.Record) (string, error) { return "", errKeyOmitted }
