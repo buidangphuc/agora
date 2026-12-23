@@ -38,11 +38,14 @@ type Health struct {
 	mu       sync.Mutex
 	checks   []namedCheck
 	draining bool
+	probed   bool
 	serving  bool
 }
 
-// New returns a Health that probes every interval. It starts SERVING. It
-// returns an error when interval is not positive.
+// New returns a Health that probes every interval. The overall status is
+// NOT_SERVING until the first probe of Run has passed; with no check registered
+// that is as soon as Run starts. It returns an error when interval is not
+// positive.
 func New(interval time.Duration, logger *slog.Logger) (*Health, error) {
 	if interval <= 0 {
 		return nil, fmt.Errorf("healthx: interval must be positive, got %s", interval)
@@ -51,12 +54,12 @@ func New(interval time.Duration, logger *slog.Logger) (*Health, error) {
 		logger = slog.Default()
 	}
 	srv := health.NewServer()
+	srv.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
 	srv.SetServingStatus(LivenessService, grpc_health_v1.HealthCheckResponse_SERVING)
 	return &Health{
 		interval: interval,
 		logger:   logger,
 		server:   srv,
-		serving:  true,
 	}, nil
 }
 
@@ -147,13 +150,16 @@ func (h *Health) apply(failed []string) {
 		return
 	}
 	ok := len(failed) == 0
-	if ok != h.serving {
-		if ok {
-			h.logger.Info("health: dependencies recovered, status SERVING")
-		} else {
+	if !h.probed || ok != h.serving {
+		switch {
+		case !ok:
 			h.logger.Warn("health: dependency check failed, status NOT_SERVING", "failed", failed)
+		case h.probed:
+			h.logger.Info("health: dependencies recovered, status SERVING")
+		default:
+			h.logger.Info("health: first probe passed, status SERVING")
 		}
-		h.serving = ok
+		h.probed, h.serving = true, ok
 	}
 	status := grpc_health_v1.HealthCheckResponse_SERVING
 	if !ok {
