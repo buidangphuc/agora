@@ -43,13 +43,13 @@ A cold render of 5,000 listings SHALL be measured and its duration reported; the
 
 - **WHEN** a crawler fetches `/sitemap.xml` on a stack with 3 categories, 4 published listings of 2 sellers
 - **THEN** the document holds the home URL, 3 category URLs, 4 `/listing/<id>` URLs newest first, and 2 `/shop/<sellerId>` URLs, all absolute
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-23 The sitemap lists home, categories, listings and shops`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-23 The sitemap lists home, categories, listings and shops`
 
 #### Scenario: SEO-24 The sitemap omits unpublished listings
 
 - **WHEN** a seller's listing is held or banned and a crawler fetches `/sitemap.xml`
 - **THEN** that listing's URL is absent
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-24 The sitemap omits unpublished listings`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-24 The sitemap omits unpublished listings`
 
 #### Scenario: SEO-25 The sitemap keeps the 5000 newest listings
 
@@ -61,7 +61,7 @@ A cold render of 5,000 listings SHALL be measured and its duration reported; the
 
 - **WHEN** a crawler fetches `/sitemap.xml` on a cold cache after 5,000 published listings are seeded
 - **THEN** the response is 200 with 5,000 listing URLs, produced by 100 `SearchListings` requests of `page_size` 50 with no `getListing` call, and the cold-render time is recorded in the run output
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-36 A cold sitemap with 5000 listings is measured`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-36 A cold sitemap with 5000 listings is measured`
 
 #### Scenario: SEO-45 A hit without seller_id adds no shop URL
 

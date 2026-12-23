@@ -1,5 +1,5 @@
 # Feature manifest for analytics (warehouse writer — capability owner).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 #
 # analytics has NO user-facing UI: its capabilities are a backend
 # consumer/integration assertion (produce → consume → warehouse), not a
@@ -1602,7 +1602,7 @@ features:
       - "The internal trigger is not exposed through the gateway (unit-verified)"
     tags: [tracking, analytics, ga4, unit]
     status: not-testable
-    notes: "add-ga4-export-import: unit-verified: platform-e2e/scripts/tests/test_gitops_ga4.py. Not producible end to end."
+    notes: "add-ga4-export-import: unit-verified: e2e/scripts/tests/test_gitops_ga4.py. Not producible end to end."
 
   - id: ga4-export-import.an-invalid-date-is-rejected-by-the-trigger
     title: "An invalid date is rejected by the trigger"
@@ -3868,7 +3868,7 @@ features:
       - "THEN no container env entry is named `MOCK_DATA` or `GA4_EXPORT_SOURCE`"
     tags: [analytics, unit]
     status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, platform-e2e/scripts/tests/test_gitops_ga4.py. Not producible end to end; the migration runs the platform-e2e suite once at the end."
+    notes: "analytics-go-sdk-v1: unit-verified, e2e/scripts/tests/test_gitops_ga4.py. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-plain-http-is-not-served
     title: "Plain HTTP is not served"

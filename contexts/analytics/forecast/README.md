@@ -70,7 +70,7 @@ CI: no job in `.github/workflows/services-ci.yml` yet (it ships with the `chore/
 ## 7. Spec and verification
 
 OpenSpec change `forecast-nightly-job`; behaviours are listed in `FEATURES.yaml` and verified by
-`tests/` and `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature`.
+`tests/` and `e2e/tests/e2e/features/forecast/nightly_forecast.feature`.
 
 ## 8. Gotchas
 

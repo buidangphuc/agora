@@ -16,13 +16,13 @@ every call. When the caller has neither id, or the flag is disabled or does not 
 
 - **WHEN** an enabled 50/50 variant flag `recs-home-feed-ranker` exists and one anonymous visitor requests homepage recommendations 5 times through the gateway
 - **THEN** all 5 responses carry the same arm segment of `model_version`, and it is `recs-home-feed-ranker:control` or `recs-home-feed-ranker:similarity`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
+- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
 
 #### Scenario: Both variants receive traffic
 
 - **WHEN** 40 distinct anonymous visitors request homepage recommendations while the 50/50 flag is enabled
 - **THEN** the responses contain both arm `recs-home-feed-ranker:control` and arm `recs-home-feed-ranker:similarity`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
+- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
 
 #### Scenario: A disabled flag means no arm
 
@@ -82,7 +82,7 @@ the generation, filters or feature-store use. An unimplemented model name SHALL 
 
 - **WHEN** a visitor is assigned the `similarity` variant whose attachment is `{"ranking":{"model":"cosine_rank"}}`
 - **THEN** the ranker segment of `model_version` is `similarity` and the tier segment is the one the default ladder would produce
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
+- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
 
 #### Scenario: An attachment cannot change the ladder
 

@@ -1,5 +1,5 @@
 # Feature manifest for engagement (favorites, reviews, Q&A, disputes).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: engagement
 owner: engagement-team
 

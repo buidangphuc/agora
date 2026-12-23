@@ -277,7 +277,7 @@ With the q10 compose overlay (short seller answer time) and the e2e stack runnin
 #### Scenario: Dispute escalation: Return keeps its status until the refund consumer acts
 - **WHEN** a dispute is moved to INVESTIGATING
 - **THEN** the linked return's status in `order` stays unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Rejected return to resolved dispute end to end`
+- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Rejected return to resolved dispute end to end`
 
 #### Scenario: Dispute escalation: A buyer cannot rule on their own dispute end to end
 - **WHEN** the buyer who opened a return-linked dispute calls ResolveDispute with ruling BUYER_FAVOUR through the gateway without the admin scope

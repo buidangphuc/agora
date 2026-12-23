@@ -161,7 +161,7 @@ The analytics consumer process SHALL run the GA4 import once per day for the pre
 #### Scenario: The internal trigger is not exposed through the gateway
 - **WHEN** the gateway route table and the `analytics` gitops manifests are inspected
 - **THEN** no gateway route maps to `/internal/ga4import` and the metrics/trigger port has no Ingress or public Service exposure
-- **VERIFIED BY**: platform-e2e/scripts/tests/test_gitops_ga4.py
+- **VERIFIED BY**: e2e/scripts/tests/test_gitops_ga4.py
 
 #### Scenario: An invalid date is rejected by the trigger
 - **WHEN** `POST /internal/ga4import?date=not-a-date` is called
@@ -194,4 +194,4 @@ The analytics consumer process SHALL run the GA4 import once per day for the pre
 #### Scenario: The deployed manifest does not set mock data
 - **WHEN** `infra/gitops/platform/analytics/consumer.yaml` is parsed
 - **THEN** no container env entry is named `MOCK_DATA` or `GA4_EXPORT_SOURCE`
-- **VERIFIED BY**: platform-e2e/scripts/tests/test_gitops_ga4.py
+- **VERIFIED BY**: e2e/scripts/tests/test_gitops_ga4.py

@@ -24,7 +24,7 @@ done
 git rev-parse --verify -q "$BASE^{commit}" >/dev/null || { echo "unknown base ref: $BASE" >&2; exit 2; }
 
 PY=python3
-[ -x platform-e2e/.venv/bin/python ] && PY="$ROOT/platform-e2e/.venv/bin/python"
+[ -x e2e/.venv/bin/python ] && PY="$ROOT/e2e/.venv/bin/python"
 BASE_SHA=$(git merge-base "$BASE" HEAD 2>/dev/null || echo "$BASE")
 
 names=(); results=()
@@ -45,7 +45,7 @@ job_specs() {
   # shared with CI: scripts/asdlc/spec_job.sh (strict spec_sync only for finished/archived changes)
   PY="$PY" INCLUDE_UNTRACKED=1 bash scripts/asdlc/spec_job.sh "$BASE_SHA"
 }
-job_features() { make -C platform-e2e features-check; }
+job_features() { make -C e2e features-check; }
 job_repo() {
   $PY scripts/units.py --check
   $PY scripts/repo_doctor.py
@@ -65,7 +65,7 @@ job_proto() {
     && git archive --format=tar "$BASE_SHA" "$base_dir" | buf breaking "$dir" --against "-#format=tar,subdir=$base_dir"
 }
 job_tests_asdlc() {
-  local dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests infra/observability/tests"
+  local dirs="scripts/asdlc/tests e2e/scripts/tests platform-core/tools/tests infra/observability/tests"
   [ -d scripts/asdlc/kev_eval/tests ] && dirs="$dirs scripts/asdlc/kev_eval/tests"
   $PY -m pytest -q --ignore-glob="*/fixtures/*" $dirs
   bash .claude/hooks/tests/test_guard_tests.sh

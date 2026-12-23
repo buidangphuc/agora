@@ -82,7 +82,7 @@ On the buyer's order detail the returns tab SHALL show the button "Khiếu nại
 #### Scenario: Buyer escalates a rejected return in the browser
 - **WHEN** a buyer with a REJECTED return whose `can_escalate` is true taps "Khiếu nại lên Agora", types a reason and submits
 - **THEN** the order detail shows a dispute with "Đang chờ xử lý" and the button is gone
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Buyer escalates a rejected return`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Buyer escalates a rejected return`
 
 ### Requirement: The order detail lists the order's disputes
 
@@ -130,7 +130,7 @@ The returns tab SHALL list the disputes returned by `ListOrderDisputes` for the 
 #### Scenario: A buyer opening the tab in the browser is refused
 - **WHEN** a signed-in buyer opens `/admin/cases?tab=disputes` in the browser
 - **THEN** the page shows "Cần tài khoản Quản trị" and no dispute list
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `A buyer cannot open the dispute tab`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `A buyer cannot open the dispute tab`
 
 ### Requirement: Admins list disputes oldest first, filtered by status
 
@@ -243,14 +243,14 @@ The panel SHALL offer only the transitions the server allows: for OPEN "Bắt đ
 #### Scenario: Admin investigates and rules for the buyer in the browser
 - **WHEN** an admin opens the OPEN dispute created by the buyer at `/admin/cases?tab=disputes&dispute=<id>`, clicks "Bắt đầu điều tra", and on the same detail (now "Đang điều tra") picks "Người mua thắng", clicks "Giải quyết" and "Xác nhận"
 - **THEN** the dispute detail shows "Đã giải quyết" and, after the buyer reloads the order, the return shows "Đã hoàn tiền" and the dispute shows "Người mua thắng"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Admin investigates and rules for the buyer in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Admin investigates and rules for the buyer in the browser`
 
 #### Scenario: Seller-favour ruling moves no return in the browser
 - **WHEN** an admin opens an INVESTIGATING return-linked dispute at `/admin/cases?tab=disputes&dispute=<id>` and resolves it with "Người bán thắng"
 - **THEN** the buyer's order shows the dispute "Đã giải quyết" with "Người bán thắng" and the return status text is unchanged ("Đã từ chối")
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Seller-favour ruling leaves the return unchanged`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `Seller-favour ruling leaves the return unchanged`
 
 #### Scenario: Admin cannot skip investigation in the browser
 - **WHEN** an admin opens an OPEN dispute in the browser
 - **THEN** the row shows "Bắt đầu điều tra" and "Từ chối" and no "Giải quyết" button
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `An open dispute cannot be resolved directly`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/dispute_cases_ui.feature` `An open dispute cannot be resolved directly`

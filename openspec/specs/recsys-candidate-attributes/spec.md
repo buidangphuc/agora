@@ -76,7 +76,7 @@ backfilled. The consumer-side behaviour is specified and tested in `recsys-cart-
 
 - **WHEN** a generation is published with a published listing `P` and a banned listing `B`, both similar to the cart context listing, and `Recommend` for `cart_cross_sell` is called through the gateway
 - **THEN** the response contains `P` and does not contain `B`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/candidate_attributes.feature` `Contract is visible end to end`
+- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/candidate_attributes.feature` `Contract is visible end to end`
 
 #### Scenario: Payload without visible is not eligible
 

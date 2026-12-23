@@ -1,7 +1,7 @@
 # ASDLC v2 — process source of truth
 
 Agentic SDLC for this polyrepo. Where a file differs from this doc, the file wins and the difference is listed in "Known differences". One-page quick start: [ONBOARDING.md](../ONBOARDING.md). `$PY` =
-`platform-e2e/.venv/bin/python` (system python lacks PyYAML). Everything runs locally (CI = same commands, see [ci.md](ci.md)).
+`e2e/.venv/bin/python` (system python lacks PyYAML). Everything runs locally (CI = same commands, see [ci.md](ci.md)).
 
 ## 1. Lifecycle (10 phases)
 
@@ -16,7 +16,7 @@ Agentic SDLC for this polyrepo. Where a file differs from this doc, the file win
 | 2 | Specify | `openspec/changes/<slice>/` (proposal with `initiative: <id>`, NFR, Data classification, Threat model; EARS delta spec; tasks) | strict validate + lint + cross-check + Spec gate + **human lock** | `openspec validate <slice> --strict`; `$PY scripts/asdlc/spec_lint.py <slice>`; `$PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml`; `$PY scripts/asdlc/decide.py --gate gates/spec.v1.yaml ...` |
 | 3 | Plan | tasks split into code track / e2e track | write-sets disjoint | `$PY scripts/validate_plan.py plans/<id>` |
 | 4 | Build | e2e red -> per task (unit red -> code -> green) -> e2e green | Task gate per task | skill `feature-run <change>`; `scripts/asdlc/red_first.sh --base <ref>` |
-| 5 | Verify | CI green | all `asdlc-gates.yml` jobs | `scripts/asdlc/ci_local.sh` (or `act`); `make -C platform-e2e features-check`, `make -C platform-e2e spec-check CHANGE=<id>` |
+| 5 | Verify | CI green | all `asdlc-gates.yml` jobs | `scripts/asdlc/ci_local.sh` (or `act`); `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
 | 6 | Review | decision table per FEATURES.yaml entry / scenario | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` if routing flags PII); `decide.py --gate gates/feature.v1.yaml` |
 | 7 | Integrate | branch `asdlc/<change>` merged; one fix = one commit | converge: features-check + full e2e | `openspec archive <change>` (human) |
 | 8 | Release | commit-sha image tag, staging overlay on kind, smoke | Release gate; rollback tried once | skill `release`; `make -C infra/cluster release-tag`, `make -C infra/cluster gitops-push`, `make -C infra/cluster smoke-staging` ([release.md](release.md)) |
@@ -101,7 +101,7 @@ OpenSpec has no parent/child change, so the initiative layer lives in `plans/<id
 W0-S3 result: inside a subagent, the `PreToolUse` hook stdin JSON carries `agent_type` = the subagent's name (empty in the main session). So one global hook can distinguish roles; no per-agent frontmatter hook is needed.
 
 - `.claude/hooks/guard-tests.sh` (registered in `.claude/settings.json`, matcher Edit|Write|MultiEdit|NotebookEdit|Bash): when `agent_type == implementer`, Edit/Write on a test path exits 2 (blocked). `test-author`, `e2e-author`, main session: unrestricted.
-- Test paths: `*_test.go`, `*.spec.ts`, `*.test.ts`, `test_*.py`, `*_test.py`, `*/tests/*`, `*.feature`, `platform-e2e/**`.
+- Test paths: `*_test.go`, `*.spec.ts`, `*.test.ts`, `test_*.py`, `*_test.py`, `*/tests/*`, `*.feature`, `e2e/**`.
 - Bash is best-effort: catches `>`, `>>`, `tee`, `sed -i`, `mv`, `cp`, `rm`, `install`, `truncate` aimed at a test path.
 - Caveat: indirect writes (e.g. `python -c "open('x_test.go','w')..."`, scripts that write tests) are NOT caught. Backstops: `red_first.sh` (tests must be red at base), `task-reviewer` diff review, `no_self_mock.py`, mutation test (advisory).
 - When a test looks wrong the implementer stops and reports `OPEN_ISSUES` (`STATUS: test-defect`); it does not edit it.
@@ -117,7 +117,7 @@ W0-S3 result: inside a subagent, the `PreToolUse` hook stdin JSON carries `agent
 | Kafka / outbox | integration against a real broker: produce and consume |
 | ML pipeline | black-box job + leakage check |
 
-Enforced by `platform-e2e/scripts/features.py` (`make -C platform-e2e features-check`); tags use `<capability>/<requirement>`, not change ids (they break on archive).
+Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `<capability>/<requirement>`, not change ids (they break on archive).
 
 ## 8. Where things live
 
@@ -126,7 +126,7 @@ Enforced by `platform-e2e/scripts/features.py` (`make -C platform-e2e features-c
 | This doc, onboarding | `docs/asdlc/ASDLC-v2.md`, `docs/ONBOARDING.md` |
 | Config (profile, thresholds, routing, paths) | `asdlc.config.yaml`, `scripts/asdlc_config.py` |
 | Question sets + rules | `gates/<gate>.v<N>.yaml`, `gates/README.md`, `gates/SCHEMA.md` |
-| Scripts and their tests | `scripts/asdlc/`, `scripts/asdlc/tests/`, `platform-e2e/scripts/{features,spec_sync}.py` |
+| Scripts and their tests | `scripts/asdlc/`, `scripts/asdlc/tests/`, `e2e/scripts/{features,spec_sync}.py` |
 | CI | `.github/workflows/asdlc-gates.yml`, `services-ci.yml`; [ci.md](ci.md); local: `scripts/asdlc/ci_local.sh` |
 | Agents / skills / hook | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` |
 | Spec template (NFR, Data classification, Threat model) | `openspec/schemas/spec-driven/templates/proposal.md`, `openspec/config.yaml` |

@@ -135,7 +135,7 @@ The `audit_events` table SHALL have the index `idx_audit_events_action_created` 
 
 ### Requirement: Shared e2e audit helper
 
-`platform-e2e/tests/e2e/support/audit_support.py` SHALL let any e2e step query audit events through the gateway as the seeded admin by target type plus target id and optionally action, seed events with chosen timestamps, assert that a target has exactly one event of an action with given actor and metadata, assert that it has none, and stop and start `audit` with guaranteed restart.
+`e2e/tests/e2e/support/audit_support.py` SHALL let any e2e step query audit events through the gateway as the seeded admin by target type plus target id and optionally action, seed events with chosen timestamps, assert that a target has exactly one event of an action with given actor and metadata, assert that it has none, and stop and start `audit` with guaranteed restart.
 
 #### Scenario: Helper finds seeded events through the gateway
 - **WHEN** the helper seeds two events for a fresh target and queries them as admin

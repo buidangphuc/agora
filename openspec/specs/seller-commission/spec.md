@@ -265,7 +265,7 @@ write nothing.
   the gateway
 - **THEN** the response is credited 310000, commission 14000, commission_reversed 0, refund_deducted 0, net 296000,
   commission_rate_bps 500
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/payment/psc_commission.feature` `A paid order books 5% on subtotal minus shop voucher`
+- **VERIFIED BY**: `e2e/tests/e2e/features/payment/psc_commission.feature` `A paid order books 5% on subtotal minus shop voucher`
 
 #### Scenario: The breakdown reflects a partial refund
 

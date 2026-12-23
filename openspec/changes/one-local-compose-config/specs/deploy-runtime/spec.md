@@ -42,7 +42,7 @@ A Go service in `infra/compose/services.yaml` SHALL NOT set a key to its code de
 
 ### Requirement: The e2e stack runs one standing overlay
 
-`platform-e2e/compose/standing.yaml` SHALL hold the settings the whole e2e suite needs, with `RAG_ENABLED=false`, and `agora_env.py` SHALL apply it to every compose environment. A Kubernetes preview SHALL use `platform-e2e/compose/preview.yaml` instead, which SHALL NOT set a value that names a service the preview does not deploy. An overlay of one scenario group SHALL NOT repeat a standing value.
+`e2e/compose/standing.yaml` SHALL hold the settings the whole e2e suite needs, with `RAG_ENABLED=false`, and `agora_env.py` SHALL apply it to every compose environment. A Kubernetes preview SHALL use `e2e/compose/preview.yaml` instead, which SHALL NOT set a value that names a service the preview does not deploy. An overlay of one scenario group SHALL NOT repeat a standing value.
 
 #### Scenario: Every environment uses the standing overlay
 

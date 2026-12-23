@@ -49,7 +49,7 @@ class FrontendCookieSecureManifest(unittest.TestCase):
         for app in APPS:
             with self.subTest(app=app):
                 self.assertNotIn("COOKIE_SECURE", rendered_env(app, "envs/local.yaml", f"services/{app}.yaml"))
-        for name in ("infra/compose/services.yaml", "platform-e2e/docker-compose.e2e.yaml"):
+        for name in ("infra/compose/services.yaml", "e2e/docker-compose.e2e.yaml"):
             p = REPO / name
             if p.exists():
                 self.assertNotIn("COOKIE_SECURE", p.read_text(), name)

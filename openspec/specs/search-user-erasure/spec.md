@@ -58,4 +58,4 @@ On `identity.events/UserErased` `search` SHALL delete every `saved_searches` row
 - **GIVEN** a user with a saved search and an erasure completed by identity
 - **WHEN** the `UserErased` event reaches `search`
 - **THEN** within 60 seconds the user's `saved_searches` rows are gone
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/search/search_user_erasure.feature::Saved searches are gone end to end
+- **VERIFIED BY**: e2e/tests/e2e/features/search/search_user_erasure.feature::Saved searches are gone end to end

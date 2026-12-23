@@ -1,5 +1,5 @@
 # Feature manifest for promotion (vouchers + flash-sale — capability owner).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: promotion
 owner: promotion-team
 

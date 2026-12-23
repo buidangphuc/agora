@@ -202,55 +202,55 @@ request, or 0.8 when there is none. IF a directive value is outside its domain (
 - **WHEN** `llm-fake` receives a non-streaming structured-output request with no directive whose schema properties are
   `reasoning` (string) and `score` (string enum `pass`, `fail`)
 - **THEN** the reply content SHALL be exactly `{"reasoning": "llm-fake fixed judgement", "score": "pass"}`
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_enum_verdict_default_pass`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_enum_verdict_default_pass`
 
 #### Scenario: The verdict directive steers an enum field
 - **WHEN** `llm-fake` receives the same request with text containing `[[fake judge_verdict=fail]]`
 - **THEN** the reply content SHALL be exactly `{"reasoning": "llm-fake fixed judgement", "score": "fail"}`
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_fail`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_fail`
 
 #### Scenario: The verdict directive steers a boolean field
 - **WHEN** `llm-fake` receives a structured-output request with a boolean property `score` and text containing
   `[[fake judge_verdict=fail]]`
 - **THEN** the reply content SHALL have `score` equal to false
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_boolean`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_boolean`
 
 #### Scenario: Numeric schemas still follow the score directive
 - **WHEN** `llm-fake` receives a structured-output request whose schema properties are `scoreExplanation` (string) and
   `score` (number)
 - **THEN** the reply content SHALL be exactly `{"scoreExplanation": "llm-fake fixed judgement", "score": 0.8}`
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`
 
 #### Scenario: Invalid verdict directive is rejected
 - **WHEN** `llm-fake` receives a judge request whose text contains `[[fake judge_verdict=maybe]]`
 - **THEN** it SHALL answer 400
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_invalid_verdict_rejected`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_invalid_verdict_rejected`
 
 #### Scenario: Invalid score directive is rejected
 - **WHEN** `llm-fake` receives a judge request whose text contains `[[fake judge_score=1.5]]`
 - **THEN** it SHALL answer 400
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`
 
 #### Scenario: Plain chat is unchanged
 - **WHEN** `llm-fake` receives a request without tools or `response_format` for model `primary`
 - **THEN** the reply SHALL start with "[primary] " as before
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_no_tools_unchanged`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_no_tools_unchanged`
 
 #### Scenario: Default judge reply
 - **WHEN** `llm-fake` receives a non-streaming structured-output request with a numeric `score` and no directive
 - **THEN** the reply content SHALL be a JSON object with `score` 0.8 and a non-empty `reasoning`
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_default_score`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_default_score`
 
 #### Scenario: The reply follows the requested schema fields
 - **WHEN** `llm-fake` receives a structured-output request whose schema properties are `scoreExplanation` (string) and
   `score` (number)
 - **THEN** the reply content SHALL hold exactly those two fields
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`
 
 #### Scenario: Invalid directive is rejected
 - **WHEN** `llm-fake` receives a judge request whose text contains `[[fake judge_score=1.5]]`
 - **THEN** it SHALL answer 400
-- **VERIFIED BY**: `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`
+- **VERIFIED BY**: `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`
 
 ### Requirement: A dataset experiment scores the chatbot offline
 

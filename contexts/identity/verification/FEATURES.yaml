@@ -1,5 +1,5 @@
 # Feature manifest for verification (mock KYC).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: verification
 owner: verification-team
 

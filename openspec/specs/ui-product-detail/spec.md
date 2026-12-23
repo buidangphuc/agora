@@ -451,4 +451,4 @@ boundary is written, so a boundary whose fallback segment is still suspended is 
   characters long
 - **THEN** every response completes with the whole HTML document, including the reviews and Q&A sections, and
   not one is cut off before `</html>` (no "failed to pipe response" error)
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/product_detail_ui.feature` `The page streams to the end whatever the description length`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/product_detail_ui.feature` `The page streams to the end whatever the description length`

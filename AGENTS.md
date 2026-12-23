@@ -275,9 +275,9 @@ so many changes/agents run in parallel (each change is an isolated
 - Propose: `/opsx:propose "<idea>"` (or author `openspec/changes/<id>/{proposal,tasks}.md` + `specs/<capability>/spec.md`); `openspec validate <id> --strict`.
 - Build in parallel with the **`spec-dispatch`** skill: code track (per repo, obey rules §3) ∥ e2e track (**`spec-to-e2e`** skill → updates the owning repo's `FEATURES.yaml`, plus a `.feature` in `platform-e2e` for the scenarios only a running stack can prove).
 - Before any commit/PR that touches code or config, run the **`docs-sync`** skill: every changed RPC, migration, env var, topic, port, route or target is reflected in the owner README (or listed under its Known gaps).
-- Every `#### Scenario:` is proven at the lowest level that can prove it: e2e only for a capability's main journey, effects across services and real browser behaviour; everything else in a unit, component or integration test (levels in `openspec/config.yaml`). Gate before archive: `make -C platform-e2e spec-check CHANGE=<id>` (manifests valid + every change scenario has a green e2e, or names its lower test in a `**VERIFIED BY**:` line and its FEATURES entry is `not-testable` with that test under `tests:`) + `pytest` green + lint.
+- Every `#### Scenario:` is proven at the lowest level that can prove it: e2e only for a capability's main journey, effects across services and real browser behaviour; everything else in a unit, component or integration test (levels in `openspec/config.yaml`). Gate before archive: `make -C e2e spec-check CHANGE=<id>` (manifests valid + every change scenario has a green e2e, or names its lower test in a `**VERIFIED BY**:` line and its FEATURES entry is `not-testable` with that test under `tests:`) + `pytest` green + lint.
 - Archive: `openspec archive <id>` folds the delta into `openspec/specs/`.
-- Conventions for OpenSpec live in `openspec/config.yaml`; e2e conventions in `platform-e2e/AGENTS.md` + `platform-e2e/docs/FEATURE_MANIFEST.md`.
+- Conventions for OpenSpec live in `openspec/config.yaml`; e2e conventions in `e2e/AGENTS.md` + `e2e/docs/FEATURE_MANIFEST.md`.
 
 ## 9c. ASDLC v2 (agentic SDLC)
 

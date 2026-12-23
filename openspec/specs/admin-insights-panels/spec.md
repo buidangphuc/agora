@@ -11,7 +11,7 @@ The cockpit at `/admin/cockpit` SHALL show a placements panel built from `GetRec
 #### Scenario: Recommendation rows per model version
 - **WHEN** an admin opens `/admin/cockpit` and the warehouse holds `home_feed` impressions served by two different `model_version` values
 - **THEN** the placements panel `insights_placements` lists one row per placement and `model_version` pair with impressions, clicks, CTR, add-to-carts, purchases and conversion rate, and the `model_version` text equals the stored value verbatim
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/admin/insights_panels.feature` `Admin sees all four panels`
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/insights_panels.feature` `Admin sees all four panels`
 
 #### Scenario: Search rows are shown in their own table
 - **WHEN** the same window contains search impressions with a `request_id`-stamped `model_version`
@@ -54,7 +54,7 @@ The cockpit SHALL show a retention panel from `GetRetentionCohorts` with one row
 #### Scenario: Cohort rows
 - **WHEN** an admin opens `/admin/cockpit` and `GetRetentionCohorts` returns a cohort for week 2026-11-02 with size 40, d1 0.5, d7 0.25, d30 0.1 and repeat_purchase_30d 0.05
 - **THEN** `insights_retention` shows a row "2026-11-02", size 40, "50.0%", "25.0%", "10.0%" and "5.0%"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/admin/insights_panels.feature` `Admin sees all four panels`
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/insights_panels.feature` `Admin sees all four panels`
 
 #### Scenario: Weekly-active series is shown in order
 - **WHEN** a cohort carries `weekly_active` of [1, 0.6, 0.4]
@@ -168,7 +168,7 @@ The five report calls SHALL run only in server code with the per-request session
 #### Scenario: Admin sees all four panels
 - **WHEN** a logged-in admin opens `/admin/cockpit`
 - **THEN** `insights_placements`, `insights_retention`, `insights_experiments` and `insights_ai_surfaces` are present on the page
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/admin/insights_panels.feature` "Admin sees all four panels"
+- **VERIFIED BY**: `e2e/tests/e2e/features/admin/insights_panels.feature` "Admin sees all four panels"
 
 #### Scenario: Non-admin gets no report calls
 - **WHEN** a logged-in user without the `admin` scope opens `/admin/cockpit`

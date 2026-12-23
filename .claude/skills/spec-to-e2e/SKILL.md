@@ -22,10 +22,10 @@ spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feat
   `openspec/changes/<change-id>/specs/<capability>/spec.md`).
 
 ## Ground rules (read these first)
-- Conventions: `platform-e2e/AGENTS.md` (locator priority, no fixed sleeps, no
+- Conventions: `e2e/AGENTS.md` (locator priority, no fixed sleeps, no
   assertions in page objects, barrel imports, reuse-first steps).
-- Manifest contract + how auto consumes it: `platform-e2e/docs/FEATURE_MANIFEST.md`;
-  schema `platform-e2e/schemas/features.schema.json`.
+- Manifest contract + how auto consumes it: `e2e/docs/FEATURE_MANIFEST.md`;
+  schema `e2e/schemas/features.schema.json`.
 - Ownership: a feature lives in the repo that OWNS the capability (frontend is the UI
   shell only); `services:` lists every repo the journey touches.
 
@@ -49,14 +49,14 @@ spec scenario ↔ one `FEATURES.yaml` entry; the entry points either to a `.feat
      `src/constants/pages.py`. Assertions only in steps.
    - Binder `test_<area>.py`: `scenarios(...)` + `from ..._steps import *`.
    - Seeding: reuse tag hooks (`@needsSeller/@needsBuyer/@needsListing/@needsAddress/@needsOrder`).
-3. **Run** against the live stack: `cd platform-e2e && . .venv/bin/activate &&
+3. **Run** against the live stack: `cd e2e && . .venv/bin/activate &&
    HEADLESS=true python -m pytest tests/e2e/step_definitions/test_<area>.py`.
    Fix locators/timing (wait on real signals, never `wait_for_timeout`). If a
    scenario is blocked by a real backend gap, keep it `planned`/`manual` and add a
    `notes: BLOCKED: ...` line rather than papering over it.
 4. **Flip** each green feature: `status: automated`,
    `covered_by: "<area>/<file>.feature::<Scenario name>"`.
-5. **Gate**: `make -C platform-e2e features-check` (must exit 0) and
+5. **Gate**: `make -C e2e features-check` (must exit 0) and
    `ruff check . && black --check .`.
 
 ## Output

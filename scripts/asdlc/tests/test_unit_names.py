@@ -21,7 +21,7 @@ BESIDE = {"search": {"search-indexer"}, "analytics": {"ga4-relay"}}
 OLD = {uid: {"listing": "domain"}.get(uid, uid) for uid in GO}
 HISTORY = ("plans", "metrics", "openspec/changes/archive", "platform-core/docs/ADR", "packages/go/CHANGELOG.md",
            "docs/frontend/experiments", "docs/asdlc/baseline.md", "platform-e2e/env", ".gitleaksignore")
-FORMER_NAMES = ("platform-e2e/scripts/spec_sync.py", "platform-e2e/scripts/tests/test_spec_sync_ext.py")
+FORMER_NAMES = ("e2e/scripts/spec_sync.py", "e2e/scripts/tests/test_spec_sync_ext.py")
 PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
 CALLERS = {"identity": {"eval", "notification", "ai"}, "eval": {"ai"}}
 

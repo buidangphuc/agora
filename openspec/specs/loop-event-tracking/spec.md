@@ -59,7 +59,7 @@ On success `registerAction` SHALL set the cookie `agora_auth_evt=sign_up` and `l
 - **WHEN** a visitor submits a valid new username and password on `/register` and lands on `/`
 - **THEN** within 10 s exactly one TrackingEvent `EVENT_TYPE_SIGN_UP` with `properties.method = "password"` is on `analytics.events`, and its envelope principal is the new user's id
 - **AND** after analytics consent was granted the page `window.dataLayer` holds exactly one `sign_up` entry with `properties.method = "password"`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: registering emits one sign_up event with the new principal`
+- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: registering emits one sign_up event with the new principal`
 
 #### Scenario: Loop events: logging in emits one login event and a reload does not repeat it
 - **WHEN** an existing buyer logs in on `/login`, lands on `/`, and then reloads the page twice
@@ -109,7 +109,7 @@ Note: creating the link counts as the first copy.
 #### Scenario: Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry
 - **WHEN** a signed-in buyer with analytics consent clicks the heart on a seeded listing
 - **THEN** within 10 s exactly one TrackingEvent `EVENT_TYPE_FAVORITE` with that listing id is on `analytics.events`, and `window.dataLayer` holds exactly one `add_to_wishlist` entry whose `ecommerce.items[0].item_id` is that listing
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry`
+- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/loop_events.feature` `Loop events: favoriting emits one favorite event and the add_to_wishlist dataLayer entry`
 
 #### Scenario: Loop events: un-favoriting emits nothing
 - **WHEN** a buyer who has just favorited a listing clicks the heart again to remove it

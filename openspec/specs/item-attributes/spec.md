@@ -74,7 +74,7 @@ the offsets of the live group. It SHALL be safe to run more than once.
 
 - **WHEN** a warehouse holds rows for listings `L1..L3` with null `status`, `listing.events` holds a status-bearing `ListingChanged` for each, `listing-replay` runs to completion and the next export cycle completes
 - **THEN** `listing_sellers.parquet` has exactly one row per listing and each `status` equals the enum name of that listing's newest event
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`, `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "After replay every listing with a status event has its status in the export"
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_test.go` `TestListingReplay_FillsStatusForAllListings`, `e2e/tests/e2e/features/featurestore/item_attributes.feature` "After replay every listing with a status event has its status in the export"
 
 #### Scenario: Replay does not touch the live consumer group
 
@@ -201,7 +201,7 @@ A change of `status` SHALL be visible in the parquet within 2 x `PARQUET_EXPORT_
 
 - **WHEN** a seller creates a listing with a category and a price and the next export cycle completes
 - **THEN** `listing_sellers.parquet` on the analytics volume has a row for that listing with that `category_id` and `price`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/featurestore/item_attributes.feature` "A listing's category and price reach the listing export"
+- **VERIFIED BY**: `e2e/tests/e2e/features/featurestore/item_attributes.feature` "A listing's category and price reach the listing export"
 
 #### Scenario: An edited listing's attributes replace the old ones
 

@@ -13,7 +13,7 @@ The `/cart` page SHALL show a "Thường được mua cùng" row of at most 8 li
 
 - **WHEN** a buyer with items in the cart opens `/cart`
 - **THEN** the page shows the "Thường được mua cùng" row with 1 to 8 listings, none of them a cart line
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_cross_sell_ui.feature` `Row shows for a cart with items`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_cross_sell_ui.feature` `Row shows for a cart with items`
 
 #### Scenario: Row is hidden for an empty cart
 

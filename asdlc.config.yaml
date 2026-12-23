@@ -1,5 +1,5 @@
 # ASDLC v2 configuration. One process, two profiles: they differ only in strictness.
-# Validate: platform-e2e/.venv/bin/python scripts/asdlc_config.py --check
+# Validate: e2e/.venv/bin/python scripts/asdlc_config.py --check
 profile: solo            # active profile: solo | team (override with --profile)
 
 # --- shared settings (identical for every profile) ---

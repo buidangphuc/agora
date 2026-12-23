@@ -69,10 +69,10 @@ the existing ones (`contexts/audit/audit`, `contexts/ordering/order`). **Read `A
    cluster, risk tags, specs, and under `calls` every synchronous call it makes (and, in its
    callers, every call it receives) with the setting that carries the address. Add its database
    to the `SERVICES` line of `postgres-init`; update the tables in `CONTEXT_MAP.md` to match.
-   Raise the floor: `platform-e2e/.venv/bin/python scripts/units.py --update-floor`.
+   Raise the floor: `e2e/.venv/bin/python scripts/units.py --update-floor`.
    → verify: `docker compose config -q` is valid;
-     `platform-e2e/.venv/bin/python scripts/units.py --check` and
-     `platform-e2e/.venv/bin/python scripts/repo_doctor.py` report no error.
+     `e2e/.venv/bin/python scripts/units.py --check` and
+     `e2e/.venv/bin/python scripts/repo_doctor.py` report no error.
 
 6. **FEATURES.yaml + gateway route.** Add the capability to
    `contexts/<context>/<name>/FEATURES.yaml`; if browser-facing, add a route in `gateway`

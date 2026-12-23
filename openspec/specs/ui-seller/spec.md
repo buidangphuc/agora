@@ -485,13 +485,13 @@ immediately after it is created. A failed list call SHALL affect only the list.
 
 - **WHEN** a seller who created a campaign with budget 50 000 and bid 1 000 reloads `/seller/ads`
 - **THEN** the table shows one row with "₫1.000" bid, "₫50.000" budget, "₫0" spent, "₫50.000" remaining, 0 impressions, 0 clicks and "Đang chạy"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Spend and counters come from the service`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Spend and counters come from the service`
 
 #### Scenario: Spend and counters come from the service
 
 - **WHEN** a buyer's click has charged the campaign once at bid 1 000 and the seller opens `/seller/ads`
 - **THEN** the row shows "₫1.000" spent, "₫49.000" remaining, 1 click and at least 1 impression
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Spend and counters come from the service`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Spend and counters come from the service`
 
 #### Scenario: Seller with no campaign sees an empty state
 
@@ -530,13 +530,13 @@ UI reports "Không tìm thấy chiến dịch.".
 
 - **WHEN** the seller activates "Tạm dừng" on an ACTIVE campaign
 - **THEN** the row status becomes "Tạm dừng" and the button becomes "Tiếp tục", still so after reload, and the campaign is no longer served to buyers
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Pause an active campaign`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Pause an active campaign`
 
 #### Scenario: Resume a paused campaign
 
 - **WHEN** the seller activates "Tiếp tục" on a PAUSED campaign whose remaining budget is at least its bid
 - **THEN** the row status becomes "Đang chạy" and the button becomes "Tạm dừng", still so after reload
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Pause an active campaign`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_ads_ui.feature` `Pause an active campaign`
 
 #### Scenario: Budget-exhausted campaign cannot resume
 
@@ -600,7 +600,7 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
   shipping 30 000 and shop voucher 20 000 (credited 310 000, commission 14 000 at 500 bps)
 - **THEN** the card shows "₫310.000" as credited, "₫14.000" as commission labelled "5%", "₫296.000" as net, and
   commission returned and refunds deducted as "₫0"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Breakdown of a settled order`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Breakdown of a settled order`
 
 #### Scenario: Breakdown after a partial refund
 
@@ -608,7 +608,7 @@ the card SHALL say so, and a failed settlement call SHALL affect only the card.
   (commission_reversed 5 600, refund_deducted 124 000)
 - **THEN** the card shows commission returned "₫5.600", refunds deducted "₫124.000" and net "₫177.600", equal to
   the response `net`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Breakdown after a partial refund`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_fee_breakdown_ui.feature` `Breakdown after a partial refund`
 
 #### Scenario: Zero commission is shown, not hidden
 

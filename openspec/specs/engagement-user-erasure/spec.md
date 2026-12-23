@@ -15,7 +15,7 @@ answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_
 
 - **WHEN** a `UserErased` event for a user with a 4-star review "Giao nhanh" is consumed
 - **THEN** the review is still returned by `ListReviews` with rating 4 and comment "Giao nhanh" and author name "Người dùng đã xóa"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/user_erasure.feature` `A review keeps rating and text under an anonymised author`
+- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/user_erasure.feature` `A review keeps rating and text under an anonymised author`
 
 #### Scenario: A question and its answers keep their text under an anonymised author
 
@@ -45,7 +45,7 @@ answers, SHALL show the author as "Người dùng đã xóa", SHALL clear `hide_
 
 - **WHEN** a `UserErased` event for user A is consumed and user B has a review, a question and a favourite
 - **THEN** every row of user B is byte-identical to its state before the event
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/user_erasure.feature` `A review keeps rating and text under an anonymised author`
+- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/user_erasure.feature` `A review keeps rating and text under an anonymised author`
 
 #### Scenario: Erasure is reachable only through the identity topic
 
@@ -69,7 +69,7 @@ and loyalty account.
 
 - **WHEN** a `UserErased` event is consumed for a seller followed by 3 buyers
 - **THEN** zero `follows` rows with that `seller_id` remain and each follower's other follows are unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/user_erasure.feature` `An erased seller loses their followers`
+- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/user_erasure.feature` `An erased seller loses their followers`
 
 #### Scenario: Collections, history, check-ins and loyalty are deleted
 

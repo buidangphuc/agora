@@ -100,7 +100,7 @@ Every `ReferralService` RPC SHALL resolve the caller with `auth.RequirePrincipal
 #### Scenario: A buyer reaches the service through the gateway
 - **WHEN** an authenticated buyer creates a referral code through the gateway and then calls `GetMyReferral` and `ListReferralRewards`
 - **THEN** `GetMyReferral` returns the same code and the rewards call succeeds
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"
+- **VERIFIED BY**: `e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"
 
 #### Scenario: One user cannot see another user's data
 - **WHEN** user `bob` calls `GetMyReferral` and `ListReferralRewards` after user `alice` created a code and earned a reward
@@ -139,7 +139,7 @@ Every `ReferralService` RPC SHALL resolve the caller with `auth.RequirePrincipal
 #### Scenario: A new user sees an empty ledger
 - **WHEN** a signed-in buyer with no rewards opens the referral page
 - **THEN** the rewards area shows the Empty state "Chưa có phần thưởng nào."
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_ui.feature` scenario "A new user sees an empty ledger"
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_ui.feature` scenario "A new user sees an empty ledger"
 
 ### Requirement: Unique violations and cancellation map to their own status codes
 
@@ -383,7 +383,7 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` reward
 #### Scenario: A sweep releases within twice the interval
 - **WHEN** the stack runs with `REFERRAL_RELEASE_SWEEP_INTERVAL=1s` and `RETURN_WINDOW=3s`, and an invitee's first order completes
 - **THEN** the inviter's reward is `RELEASED` within `RETURN_WINDOW` plus 2 seconds and `released_xu` shows 10000 through `GetMyReferral`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/referral/referral_reward.feature` scenario "A sweep releases within twice the interval"
+- **VERIFIED BY**: `e2e/tests/e2e/features/referral/referral_reward.feature` scenario "A sweep releases within twice the interval"
 
 ### Requirement: The service publishes through the outbox and runs consumers and the sweeper under the lifecycle
 
@@ -417,7 +417,7 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` reward
 #### Scenario: Invite attribution works end to end through the chain
 - **WHEN** a visitor registers through the gateway with `referral_code` of `alice`, and then completes a first order
 - **THEN** `ReferralAttributed` is observed on `referral.events` within 10 seconds of registering, and `alice`'s `GetMyReferral` shows `pending_xu` 10000 after the order completes
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/referral/referral_reward.feature` scenario "Invite attribution works end to end through the chain"
+- **VERIFIED BY**: `e2e/tests/e2e/features/referral/referral_reward.feature` scenario "Invite attribution works end to end through the chain"
 
 ### Requirement: A referrer without a code row never blocks reward processing
 
@@ -503,4 +503,4 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` reward
 #### Scenario: The service answers on its port after the migration
 - **WHEN** the stack runs with the migrated image and a buyer creates a referral code through the gateway
 - **THEN** the call succeeds; the service has no Docker healthcheck, its gRPC health is verified by `TestHealthReportsDatabaseDown` and the other health scenarios, and removed flags are refused by "Compose and gitops carry no removed flag"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"
+- **VERIFIED BY**: `e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"

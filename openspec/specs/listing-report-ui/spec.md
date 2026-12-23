@@ -77,9 +77,9 @@ The product page SHALL show a "Báo cáo tin đăng" control to a signed-in prin
 #### Scenario: Moderation UI: A buyer's report reaches the admin inbox
 - **WHEN** a buyer reports a published listing with reason `scam` and a note in the browser, and an admin opens `/admin/cases`
 - **THEN** the report is listed under "Đang mở" for that listing with the buyer as reporter
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/listing_report_ui.feature` `Moderation UI: A buyer's report reaches the admin inbox`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/listing_report_ui.feature` `Moderation UI: A buyer's report reaches the admin inbox`
 
 #### Scenario: Moderation UI: The seller never sees the reporter
 - **WHEN** a buyer has reported a listing and its seller opens the seller center and the listing edit page
 - **THEN** neither page contains the reporter's id or username or the report note
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/listing_report_ui.feature` `Moderation UI: A buyer's report reaches the admin inbox`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/listing_report_ui.feature` `Moderation UI: A buyer's report reaches the admin inbox`

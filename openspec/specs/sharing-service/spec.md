@@ -12,7 +12,7 @@ TBD - created by archiving change sharing-go-sdk-v1. Update Purpose after archiv
 #### Scenario: A created share link resolves back to its target
 - **WHEN** `CreateShareLink` is called with target `listing` / `listing_001` and then `ResolveShareLink` is called with the returned code
 - **THEN** the resolve response carries target `listing` / `listing_001` and the OG meta defaults, and `click_count` is 1
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` `A created share link resolves back to its target with OG meta`
+- **VERIFIED BY**: `e2e/tests/e2e/features/services/new_services.feature` `A created share link resolves back to its target with OG meta`
 
 #### Scenario: Handler round trip returns the stored link
 - **WHEN** the `rpc` handler creates a link for `listing` / `abc` and resolves the returned code

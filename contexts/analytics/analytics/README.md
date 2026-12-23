@@ -184,7 +184,7 @@ There is no CI workflow in this directory; `make check UNIT=contexts/analytics/a
 ## 7. Spec and verification
 
 - Feature manifest: `FEATURES.yaml` (owner `analytics-team`). The warehouse-sink, driver-swap and batch-write features are `not-testable` (no UI; covered by unit tests and data-layer checks). The order-facts, revenue and seller-access features are `automated`. The `analytics.demand-forecast*` features (analytics-forecast-serving) are `planned` e2e in `forecast_serving.feature` or `not-testable` with a `VERIFIED BY` unit test.
-- e2e: `platform-e2e/tests/e2e/features/analytics/order_facts_buyer.feature`, `forecast_serving.feature` and `seller_analytics_access.feature`. Verify with `make -C platform-e2e features-check` and, for an OpenSpec change, `make -C platform-e2e spec-check CHANGE=<id>`.
+- e2e: `e2e/tests/e2e/features/analytics/order_facts_buyer.feature`, `forecast_serving.feature` and `seller_analytics_access.feature`. Verify with `make -C e2e features-check` and, for an OpenSpec change, `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC. The access rules here come from `secure-seller-analytics-and-admin-seed`.
 
 ## 8. Gotchas

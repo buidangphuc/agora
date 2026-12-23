@@ -1,5 +1,5 @@
 # Feature manifest for listing (listing write-model — capability owner).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: listing
 owner: domain-team
 
@@ -369,7 +369,7 @@ features:
     status: automated
     covered_by: "inventory/oic_inv_inventory_reservations.feature::A placed order keeps its stock after the reservation TTL"
     notes: >-
-      Needs the short-TTL overlay platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s,
+      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
       RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
       inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack (default 15m TTL, waited 17m): stock 10 instead of 8, the sweep returned a placed order's stock (no CommitReservation yet).
 
@@ -414,7 +414,7 @@ features:
     status: automated
     covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancelled order's stock is returned once even after the TTL sweep"
     notes: >-
-      Needs the short-TTL overlay platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s,
+      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
       RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
       inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack (17m run): stock 12 instead of 10, release by quantity plus the sweep restored the reservation twice.
 
@@ -459,7 +459,7 @@ features:
     status: automated
     covered_by: "inventory/oic_inv_inventory_reservations.feature::The e2e stack runs the sweeper on the configured short cadence"
     notes: >-
-      Needs the short-TTL overlay platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s,
+      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
       RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
       inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack: no overlay applied (RESERVATION_TTL unset on the containers).
 
@@ -3509,7 +3509,7 @@ features:
     tags: [seller]
     status: planned
     notes: >-
-      Scenarios in platform-e2e/tests/e2e/features/seller/bundle_integrity.feature (domain-bundle-integrity).
+      Scenarios in e2e/tests/e2e/features/seller/bundle_integrity.feature (domain-bundle-integrity).
       B12 seeds the legacy bundle by SQL into listing_db.bundles.
 
   - id: bundle-integrity.b1

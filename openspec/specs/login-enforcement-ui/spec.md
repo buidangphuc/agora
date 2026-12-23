@@ -37,17 +37,17 @@ The frontend tells suspended or banned users why login failed and shows restrict
 #### Scenario: Users UI: Suspended buyer cannot log in
 - **WHEN** an admin has suspended a fresh buyer and that buyer submits the correct password on `/login`
 - **THEN** the page shows the fixed refusal text and the browser stays on `/login`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Suspended buyer cannot log in`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Suspended buyer cannot log in`
 
 #### Scenario: Users UI: Reinstated user can log in again
 - **WHEN** an admin has set a banned buyer back to "Hoạt động" and the buyer logs in with the correct password
 - **THEN** the browser leaves `/login` and the header shows the signed-in state
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin bans then reinstates a buyer`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin bans then reinstates a buyer`
 
 #### Scenario: Users UI: Wrong password for a suspended buyer shows the credentials message
 - **WHEN** a suspended buyer submits a wrong password on `/login`
 - **THEN** the page shows "Tên đăng nhập hoặc mật khẩu không chính xác." and not the refusal text
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Wrong password does not reveal the suspension`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Wrong password does not reveal the suspension`
 
 ### Requirement: A restricted seller sees a notice on seller pages, not a login loop
 

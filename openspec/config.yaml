@@ -50,7 +50,7 @@ context: |
 
   E2E contract (shift-left): every change that adds/alters a user-facing capability
   MUST update the owning repo's `<repo>/FEATURES.yaml` (schema:
-  platform-e2e/schemas/features.schema.json). Every spec `#### Scenario:` has one
+  e2e/schemas/features.schema.json). Every spec `#### Scenario:` has one
   FEATURES.yaml entry and is proven at the LOWEST level that can prove it:
   - e2e (`status: automated` + `covered_by`): only a running stack shows it. One main
     journey per capability, an effect that crosses services (event, saga, erasure,
@@ -60,7 +60,7 @@ context: |
     error mapping, input variations, store and consumer logic, one screen's states.
   A new e2e scenario states in its FEATURES `notes` what a lower test would miss. A change
   is archivable when every scenario has green evidence at its level
-  (`make -C platform-e2e spec-check CHANGE=<id>`).
+  (`make -C e2e spec-check CHANGE=<id>`).
 
 rules:
   proposal:
@@ -85,4 +85,4 @@ operations:
       - Run the code and e2e tracks in parallel where the surfaces are disjoint.
   archive:
     guidance:
-      - "Before archiving, confirm 'make -C platform-e2e features-check' is green and every scenario of the change has green evidence at its level (automated e2e, or VERIFIED BY a lower test)."
+      - "Before archiving, confirm 'make -C e2e features-check' is green and every scenario of the change has green evidence at its level (automated e2e, or VERIFIED BY a lower test)."

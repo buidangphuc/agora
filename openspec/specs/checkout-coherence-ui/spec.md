@@ -37,7 +37,7 @@ The checkout page SHALL obtain every figure from `OrderService.PreviewCheckout` 
 #### Scenario: Checkout coherence: the shown totals equal the placed orders
 - **WHEN** a buyer with items from two shops opens checkout, reads the summary total and places the order
 - **THEN** two orders exist and the sum of their `total_amount` equals the summary total shown before placing
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: the shown totals equal the placed orders`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: the shown totals equal the placed orders`
 
 ### Requirement: Vouchers are entered per scope and only valid ones are placed
 
@@ -66,7 +66,7 @@ The checkout payment step SHALL offer one shop-voucher field per group and one p
 #### Scenario: Checkout coherence: two shop vouchers and a platform voucher place discounted orders
 - **WHEN** a buyer with items of two shops applies shop A's voucher, shop B's voucher and one platform voucher and places the order
 - **THEN** each placed order's `discount_amount` equals its group's shop discount plus platform share shown at confirm, and the summary discount equals their sum
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: the shown totals equal the placed orders`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: the shown totals equal the placed orders`
 
 ### Requirement: Delivery date comes from the server
 
@@ -174,7 +174,7 @@ After placing with an online method the frontend SHALL send the buyer to `/check
 #### Scenario: Checkout coherence: both orders of a two-shop checkout are payable
 - **WHEN** a buyer places a two-shop MOCK_MOMO checkout, pays the first order on its pay page and follows "Thanh toán đơn tiếp theo"
 - **THEN** both orders reach status PAID, each has exactly one payment transaction, and a COD two-shop checkout creates no transaction
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: both orders of a two-shop checkout are payable`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/checkout_coherence_ui.feature` `Checkout coherence: both orders of a two-shop checkout are payable`
 
 #### Scenario: Checkout coherence: pay now works for an order without a transaction
 - **WHEN** a buyer clicks "Thanh toán ngay" on `/account/orders` for a PENDING online order that has no transaction

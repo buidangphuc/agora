@@ -18,7 +18,7 @@ remains. Featured listings SHALL NOT be repeated in the "Sản phẩm của shop
 - **THEN** the block `featured-listings` contains exactly the cards B, A, C in that order, and the main grid
   contains none of them
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_storefront_ui.feature` `Featured listings appear first in the chosen order`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/shop_storefront_ui.feature` `Featured listings appear first in the chosen order`
 
 #### Scenario: A listing unpublished after being featured is skipped
 

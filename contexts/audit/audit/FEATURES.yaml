@@ -1,5 +1,5 @@
 # Feature manifest for audit.
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: audit
 owner: platform-team
 

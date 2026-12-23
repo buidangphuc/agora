@@ -97,7 +97,7 @@ reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the ser
 
 - **WHEN** a new model is promoted
 - **THEN** within 10 seconds the generation segment of a buyer's `model_version` through the gateway is the new model's version
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/recommendations/generation_publish.feature` `Serving follows a promotion within seconds`
+- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/generation_publish.feature` `Serving follows a promotion within seconds`
 
 #### Scenario: A similar-items request reads the vectors of the serving generation
 

@@ -1,5 +1,5 @@
 # Feature manifest for notification (in-app notification center).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: notification
 owner: notification-team
 

@@ -385,8 +385,7 @@ units:
       - deploy-runtime
       - local-cluster-image-wiring
   platform-e2e:
-    path: platform-e2e
-    target_path: e2e
+    path: e2e
     target_id: e2e
     name: platform-e2e
     images: [platform-e2e, tei-fake]
@@ -468,4 +467,4 @@ inputs:
   finetune:
     - "{modelregistry}/"
 
-other: [docs, gates, metrics, openspec, plans, platform-core/docs, platform-core/tools, scripts]
+other: [docs, gates, metrics, openspec, plans, platform-core/docs, platform-core/tools, scripts, platform-e2e]

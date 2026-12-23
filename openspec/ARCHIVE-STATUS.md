@@ -12,7 +12,7 @@ version of this file have all been archived since. Open-change count vs WIP limi
 
 ## Blocker legend & how to clear
 
-- **A. Running-stack e2e + `make -C platform-e2e features-check`** — bring the stack up
+- **A. Running-stack e2e + `make -C e2e features-check`** — bring the stack up
   (`docker compose up --build`), run the suite, flip the named feature flags
   to `automated`.
 - **B. `go build`/`go test ./...` in Docker/CI** — Go isn't on this host; checked by the service Dockerfiles / CI.

@@ -14,7 +14,7 @@ environments.
 
 - **WHEN** a buyer places an order on the local stack and pays with the mock payment
 - **THEN** the payment succeeds and the order becomes paid
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/payment/mock_payment_gate.feature` `The local stack settles a checkout through the mock payment`; `payment` `internal/rpc` `TestMockDataProviderSettlesThroughRealPath`
+- **VERIFIED BY**: `e2e/tests/e2e/features/payment/mock_payment_gate.feature` `The local stack settles a checkout through the mock payment`; `payment` `internal/rpc` `TestMockDataProviderSettlesThroughRealPath`
 
 #### Scenario: A stack without the adapter refuses the mock payment
 

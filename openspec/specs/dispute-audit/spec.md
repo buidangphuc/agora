@@ -129,12 +129,12 @@ With the e2e stack running `audit` and `UPSTREAM_AUDIT_ADDR` set for `engagement
 #### Scenario: Dispute audit: Resolution is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin resolves an open dispute through the gateway
 - **THEN** the call returns `Unavailable`, GetDispute still shows status open with an empty resolution, and after `audit` is started again QueryAuditLog for the dispute returns no `dispute.resolve` event
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Audit down blocks the ruling` (tagged @destructive; uses `stop_audit(world)` / `start_audit(world)`, asserts with `assert_no_event`)
+- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Audit down blocks the ruling` (tagged @destructive; uses `stop_audit(world)` / `start_audit(world)`, asserts with `assert_no_event`)
 
 #### Scenario: Dispute audit: A buyer cannot resolve a dispute end to end
 - **WHEN** the buyer who opened the dispute calls ResolveDispute through the gateway
 - **THEN** the call is refused with `PermissionDenied`, the dispute stays open and QueryAuditLog for the dispute returns no event
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: A buyer cannot rule on their own dispute end to end`
+- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: A buyer cannot rule on their own dispute end to end`
 
 #### Scenario: Dispute audit: Resolving a closed dispute writes no second event end to end
 - **WHEN** an admin resolves a dispute and then resolves the same dispute again

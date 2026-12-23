@@ -39,8 +39,8 @@ describe("removed seller notice text", () => {
   it("[Seller onboarding UI: no source file shows the removed text] no source shows the removed seller notice text", () => {
     const files = [
       ...walk(appRoot, []),
-      ...walk(join(repoRoot, "platform-e2e/tests/e2e/step_definitions"), []),
-      ...walk(join(repoRoot, "platform-e2e/tests/e2e/features"), []),
+      ...walk(join(repoRoot, "e2e/tests/e2e/step_definitions"), []),
+      ...walk(join(repoRoot, "e2e/tests/e2e/features"), []),
     ].filter((f) => basename(f) !== "removedText.test.ts");
 
     expect(files.length).toBeGreaterThan(50);
@@ -62,7 +62,7 @@ describe("removed seller notice text", () => {
 
   it("[Seller onboarding UI: no source file shows the removed text] the scan sees the e2e step definitions and the seller app", () => {
     const steps = walk(
-      join(repoRoot, "platform-e2e/tests/e2e/step_definitions"),
+      join(repoRoot, "e2e/tests/e2e/step_definitions"),
       [],
     );
     expect(steps.some((f) => f.endsWith("seller_cockpit_steps.py"))).toBe(true);

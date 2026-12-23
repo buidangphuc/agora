@@ -24,7 +24,7 @@ Every `ai_interaction` beacon SHALL be sent through `trackEcommerce("ai_interact
 - **WHEN** a buyer asks the assistant a question containing the marker text "SECRET-PROMPT-7" and the mock AI answers with product cards
 - **THEN** every `/api/track` batch captured in the browser that contains an `ai_interaction` beacon was answered 2xx by the gateway (not 400)
 - **AND** no captured beacon body contains "SECRET-PROMPT-7" or the reply text, and each `ai_interaction` `properties` has exactly the keys `surface` and `action`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `AI events are accepted by the collector and carry no free text`
+- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `AI events are accepted by the collector and carry no free text`
 
 ### Requirement: The seller chat copilot reports shown, accepted and edited
 

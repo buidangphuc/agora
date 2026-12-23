@@ -289,11 +289,11 @@ This brings up Postgres, Redpanda (`redpanda-init` creates `payment.events` and
 `order.events.payment-settlement.dlq`), the
 `payment-migrate` job and the service. Compose sets `UPSTREAM_ORDER_ADDR=order:50055`,
 so `CreatePayment` and the wallet credit need `order` running. Compose leaves the hold at
-its 7-day default; the e2e overlay `platform-e2e/compose/standing.yaml` sets
+its 7-day default; the e2e overlay `e2e/compose/standing.yaml` sets
 `PAYOUT_HOLD_WINDOW=20s` so payout scenarios can wait the hold out:
 
 ```bash
-docker compose -f compose.yaml -f platform-e2e/compose/standing.yaml up -d payment
+docker compose -f compose.yaml -f e2e/compose/standing.yaml up -d payment
 ```
 
 Standalone (needs your own Postgres, Kafka, `order` and `audit`, and `packages/go/gen` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
@@ -344,8 +344,8 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
 - Feature manifest: `FEATURES.yaml` (347 features: 36 `automated`, 1 `planned`, 310 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
   authz features. Automated entries carry a `covered_by` pointing at a scenario in `platform-e2e`.
-- Verify e2e coverage with `make -C platform-e2e features-check`, and for an OpenSpec change with
-  `make -C platform-e2e spec-check CHANGE=<id>`.
+- Verify e2e coverage with `make -C e2e features-check`, and for an OpenSpec change with
+  `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC; do
   not change behaviour without a spec delta and matching e2e.
 

@@ -22,7 +22,7 @@ docker compose --profile langfuse up -d
 docker compose --profile langfuse run --rm langfuse-setup
 ```
 
-Run ai with the Langfuse overlay (`platform-e2e/compose/langfuse-local.override.yaml`), chat as a buyer, then open http://localhost:3030 and sign in with `admin@agora.local` / `agora-langfuse-local`. Each root trace tagged `chat` or `assistant` gets four judge verdicts within about two minutes. The judge model is the `llm-fake` mock: it answers `pass` by default; steer it with `[[fake judge_verdict=fail]]` in a chat message (`judge_score=<x>` still drives numeric fields, and `judge_score` below 0.5 also gives `fail` when no `judge_verdict` is set).
+Run ai with the Langfuse overlay (`e2e/compose/langfuse-local.override.yaml`), chat as a buyer, then open http://localhost:3030 and sign in with `admin@agora.local` / `agora-langfuse-local`. Each root trace tagged `chat` or `assistant` gets four judge verdicts within about two minutes. The judge model is the `llm-fake` mock: it answers `pass` by default; steer it with `[[fake judge_verdict=fail]]` in a chat message (`judge_score=<x>` still drives numeric fields, and `judge_score` below 0.5 also gives `fail` when no `judge_verdict` is set).
 
 Bootstrap is idempotent: it matches objects by name, updates one only when its definition hash differs and never deletes. Each evaluator is written as CATEGORICAL (`categories: [pass, fail]`, `shouldAllowMultipleMatches: false`, a critique as score reasoning); if Langfuse rejects that with 400 it falls back to BOOLEAN (`true` = pass). The four evaluation rules filter on tags `any of ["chat", "assistant"]` and `isRootObservation = true`. It exits non-zero naming the failing step (`health-check`, `auth`, `llm-connection`, `evaluators`, `evaluation-rules`, `dataset`, `prompt`) and prints no secret.
 
@@ -88,7 +88,7 @@ data type (CATEGORICAL for verdicts, NUMERIC for old scores).
   to BOOLEAN evaluators (`langfuse_setup/bootstrap.py:68`) the run waits the full 300 s and reports `null` pass rates.
 - The experiment reads the verdict from the v3 score `value` (`langfuse_setup/experiment.py:140`); the live CATEGORICAL
   score row shape was not recorded (`tests/fixtures/evaluator_categorical_4_88_0.json` holds evaluator calls only), while
-  the e2e helper reads `stringValue` first (`platform-e2e/tests/e2e/support/langfuse_support.py:253`).
+  the e2e helper reads `stringValue` first (`e2e/tests/e2e/support/langfuse_support.py:253`).
 
 ## Environment
 

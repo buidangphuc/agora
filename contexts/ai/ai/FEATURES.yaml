@@ -1,5 +1,5 @@
 # Feature manifest for ai (FastAPI + gRPC: assistant, magic listing, copilot, chat, recommendations, tag taxonomy).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: ai
 owner: ai-team
 
@@ -294,7 +294,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -314,7 +314,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -334,7 +334,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -356,7 +356,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -378,7 +378,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -401,7 +401,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -423,7 +423,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -445,7 +445,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -467,7 +467,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -489,7 +489,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -511,7 +511,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -533,7 +533,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -553,7 +553,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -575,7 +575,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -613,7 +613,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -635,7 +635,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -658,7 +658,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -680,7 +680,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -702,7 +702,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -722,7 +722,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -744,7 +744,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -764,7 +764,7 @@ features:
     services: [ai, gateway]
     preconditions:
       login: buyer
-      data: "Compose overlay platform-e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
+      data: "Compose overlay e2e/compose/standing.yaml applied (ai on CHAT_BACKEND=llm_router against the llm-fake provider)."
     api:
       exercised: [chat.v1.StreamChat]
     acceptance:
@@ -4113,7 +4113,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is returned unchanged"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is returned unchanged"
 
   - id: ai.igd-a-passing-hold-reply-costs-one-judge-call
     title: "A passing hold reply costs one judge call"
@@ -4126,7 +4126,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply costs one judge call"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply costs one judge call"
 
   - id: ai.igd-a-passing-hold-reply-is-recorded-as-pass
     title: "A passing hold reply is recorded as pass"
@@ -4139,7 +4139,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_guard.feature::A passing hold reply is returned unchanged"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is recorded as pass"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::A passing hold reply is recorded as pass"
 
   - id: ai.igd-a-failing-reply-is-regenerated-once-with-the-critique
     title: "A failing reply is regenerated once with the critique"
@@ -4197,7 +4197,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures return the fixed safe answer"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures return the fixed safe answer"
 
   - id: ai.igd-two-failures-stop-at-one-regeneration
     title: "Two failures stop at one regeneration"
@@ -4210,7 +4210,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures stop at one regeneration"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures stop at one regeneration"
 
   - id: ai.igd-two-failures-tag-the-trace
     title: "Two failures tag the trace"
@@ -4223,7 +4223,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_guard.feature::Two failures return the fixed safe answer"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures tag the trace"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_guard.feature::Two failures tag the trace"
 
   - id: ai.igd-a-judge-timeout-passes-the-reply
     title: "A judge timeout passes the reply"
@@ -4598,7 +4598,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_metrics.feature::A passing reply counts as pass"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_metrics.feature::A passing reply counts as pass"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_metrics.feature::A passing reply counts as pass"
 
   - id: ai.igd-a-regenerated-pass-is-counted
     title: "A regenerated pass is counted"
@@ -4791,7 +4791,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_arms.feature::Flipt down runs control"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down runs control"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down runs control"
 
   - id: ai.igd-flipt-down-records-control
     title: "Flipt down records control"
@@ -4804,7 +4804,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_arms.feature::Flipt down runs control"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down records control"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down records control"
 
   - id: ai.igd-flipt-down-marks-the-arm-unassigned
     title: "Flipt down marks the arm unassigned"
@@ -4817,7 +4817,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_arms.feature::Flipt down runs control"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down marks the arm unassigned"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::Flipt down marks the arm unassigned"
 
   - id: ai.igd-a-direct-call-without-a-principal-is-refused
     title: "A direct call without a principal is refused"
@@ -4875,7 +4875,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_arms.feature::A model target override reaches the model"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override reaches the model"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override reaches the model"
 
   - id: ai.igd-a-model-target-override-is-recorded
     title: "A model target override is recorded"
@@ -4888,7 +4888,7 @@ features:
     tags: [ai, eval-inline-guard]
     status: automated
     covered_by: "ai/assistant_arms.feature::A model target override reaches the model"
-    notes: "e2e scenario platform-e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override is recorded"
+    notes: "e2e scenario e2e/tests/e2e/features/ai/assistant_arms.feature::A model target override is recorded"
 
   - id: ai.igd-a-prompt-version-override-selects-that-prompt
     title: "A prompt version override selects that prompt"

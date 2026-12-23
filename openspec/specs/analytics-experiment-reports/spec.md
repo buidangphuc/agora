@@ -183,7 +183,7 @@ WHEN a request for `GetRetentionCohorts`, `GetExperimentReadout` or `GetAiSurfac
 #### Scenario: Admin reads each report through the gateway
 - **WHEN** the seeded admin calls the three procedures through the gateway
 - **THEN** each returns 200 with the `analytics` response unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/experiment_reports_access.feature` "Admin reads each report through the gateway"
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/experiment_reports_access.feature` "Admin reads each report through the gateway"
 
 #### Scenario: Buyer or seller is refused at the edge
 - **WHEN** a logged-in buyer, then a logged-in seller, calls each of the three procedures through the gateway

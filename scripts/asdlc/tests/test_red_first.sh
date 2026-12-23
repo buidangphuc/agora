@@ -22,7 +22,7 @@ commit() { git add -A && git commit -q -m "$1"; }
 
 # (a) test committed before impl, plus e2e feature before impl -> pass
 new_repo "$T/a"
-cp "$FX/calc_new_test.go" calc_test.go; mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature
+cp "$FX/calc_new_test.go" calc_test.go; mkdir -p e2e/features; cp "$FX/mul.feature" e2e/features/mul.feature
 commit "test first"
 cp "$FX/calc_impl.go" calc.go; commit "impl"
 OUT=$("$RF" 2>&1); RC=$?
@@ -41,7 +41,7 @@ echo "$OUT" | sed 's/^/    /'
 # (c) e2e feature committed AFTER impl -> caught
 new_repo "$T/c"
 cp "$FX/calc_impl.go" calc.go; commit "impl"
-mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "feature late"
+mkdir -p e2e/features; cp "$FX/mul.feature" e2e/features/mul.feature; commit "feature late"
 OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
 [ $RC -eq 1 ] && echo "$OUT" | grep -q "not after first e2e" && ok "(c) e2e-after-impl caught" || bad "(c) expected exit 1 got $RC"
@@ -187,7 +187,7 @@ cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
 mkdir -p contracts/platform/calc/v1
 printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > contracts/platform/calc/v1/calc.proto
 commit "contract"
-mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
+mkdir -p e2e/features; cp "$FX/mul.feature" e2e/features/mul.feature; commit "e2e"
 cp "$FX/calc_impl.go" calc.go; commit "impl"
 OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
@@ -200,7 +200,7 @@ cp "$FX/calc_new_test.go" calc_test.go; commit "test first"
 mkdir -p contracts/platform/calc/v1
 printf 'syntax = "proto3";\npackage platform.calc.v1;\n' > contracts/platform/calc/v1/calc.proto
 cp "$FX/calc_impl.go" calc.go; commit "contract and impl"
-mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
+mkdir -p e2e/features; cp "$FX/mul.feature" e2e/features/mul.feature; commit "e2e"
 OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
 [ $RC -eq 1 ] && echo "$OUT" | grep -q "not after first e2e" && ok "(n) mixed contract+impl commit still caught" || bad "(n) expected exit 1 got $RC"
@@ -211,7 +211,7 @@ mkdir -p packages/web/contract/src team-calc/internal/proto/platform
 printf 'export const y = 2;\n' > packages/web/contract/src/clients.ts
 printf 'syntax = "proto3";\n' > team-calc/internal/proto/platform/x.proto
 commit "hand-written client"
-mkdir -p platform-e2e/features; cp "$FX/mul.feature" platform-e2e/features/mul.feature; commit "e2e"
+mkdir -p e2e/features; cp "$FX/mul.feature" e2e/features/mul.feature; commit "e2e"
 cp "$FX/calc_impl.go" calc.go; commit "impl"
 OUT=$("$RF" 2>&1); RC=$?
 echo "$OUT" | sed 's/^/    /'
@@ -273,7 +273,7 @@ else
 fi
 
 REAL=""
-for c in "${REDFIRST_PYTHON:-}" "$HERE/../../../platform-e2e/.venv/bin/python" python3; do
+for c in "${REDFIRST_PYTHON:-}" "$HERE/../../../e2e/.venv/bin/python" python3; do
   [ -n "$c" ] && "$c" -c 'import pytest' >/dev/null 2>&1 && { REAL=$(command -v "$c"); break; }
 done
 if [ -z "$REAL" ]; then

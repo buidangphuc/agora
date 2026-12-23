@@ -23,7 +23,7 @@ review item keeps the trace's timestamp and HMAC user id so retention and erasur
 #### Scenario: ER-01 A guard_fail trace becomes a review item
 - **WHEN** a trace tagged assistant and guard_fail appears in Langfuse
 - **THEN** within two poll intervals ListReviewItems returns one pending item for it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/review_items.feature` `Guard-failed trace becomes a review item`
+- **VERIFIED BY**: `e2e/tests/e2e/features/eval/review_items.feature` `Guard-failed trace becomes a review item`
 
 #### Scenario: ER-02 Polling twice does not duplicate
 - **WHEN** the same guard_fail trace is seen by three consecutive polls
@@ -105,12 +105,12 @@ request_id in the same transaction as its upsert.
 #### Scenario: ER-09 A consenting buyer's thumb is stored
 - **WHEN** a buyer with analytics consent sends helpful=false for its own snapshotted reply
 - **THEN** the response has `stored` true and one FAIL label with source buyer_thumb exists for that request_id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consenting buyer thumb is stored`
+- **VERIFIED BY**: `e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consenting buyer thumb is stored`
 
 #### Scenario: ER-10 Without consent nothing is stored
 - **WHEN** a buyer without analytics consent sends a thumb for its own snapshotted reply
 - **THEN** the call succeeds OK with `stored` false and no label row exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consenting buyer thumb is stored`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestWithoutConsentNothingStored_ER10`
+- **VERIFIED BY**: `e2e/tests/e2e/features/eval/buyer_feedback.feature` `Consenting buyer thumb is stored`; `contexts/ai/eval/internal/rpc/feedback_test.go` `TestWithoutConsentNothingStored_ER10`
 
 #### Scenario: ER-11 Identity unavailable fails closed
 - **WHEN** `GetUserConsent` is unavailable
@@ -192,7 +192,7 @@ affected users, increases `eval_consent_sweep_errors_total` and retries on the n
 #### Scenario: ER-27 A withdrawn consent deletes the user's covert labels
 - **WHEN** a buyer with one thumb and two behaviour labels withdraws analytics consent and the sweep runs
 - **THEN** those three rows are gone, and the labels of a buyer who still consents remain
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/consent_sweep.feature` `Withdrawn consent deletes covert labels`
+- **VERIFIED BY**: `e2e/tests/e2e/features/eval/consent_sweep.feature` `Withdrawn consent deletes covert labels`
 
 #### Scenario: ER-28 Moderator labels survive the sweep
 - **WHEN** consent is withdrawn by a buyer whose trace has a moderator_review label and the sweep runs
@@ -218,7 +218,7 @@ Label rows keep the identity user id for consent re-verification. Pulls SHALL be
 #### Scenario: ER-16 Behaviour yields weak labels
 - **WHEN** the export holds a card click, an add-to-cart and a repeated question for three consenting impressions
 - **THEN** the store holds two PASS and one FAIL behaviour labels keyed by request_id
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/eval/behaviour_labels.feature` `Behaviour yields weak labels`
+- **VERIFIED BY**: `e2e/tests/e2e/features/eval/behaviour_labels.feature` `Behaviour yields weak labels`
 
 #### Scenario: ER-31 The repeat window is 30 minutes
 - **WHEN** a user's snapshotted trace has the same `question_hash` as their earlier trace exactly 30 minutes later, and another such trace 31 minutes after the earlier one

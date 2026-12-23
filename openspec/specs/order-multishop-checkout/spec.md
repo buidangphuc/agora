@@ -22,7 +22,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview totals equal the placed orders
 - **WHEN** a buyer previews a two-shop selection and then places the same selection with the same addresses and vouchers
 - **THEN** the preview total_amount equals the sum of the two placed orders' total_amount
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Each shop voucher discounts its own group`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Each shop voucher discounts its own group`
 
 #### Scenario: Multishop checkout: Preview reserves nothing
 - **WHEN** a buyer previews a two-shop selection that carries a shop voucher
@@ -87,7 +87,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview is reachable through the gateway for a signed-in buyer
 - **WHEN** a signed-in buyer calls PreviewCheckout through the gateway, and an anonymous visitor makes the same call
 - **THEN** the buyer receives the quote and the anonymous call is rejected as unauthenticated
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Two shops are quoted per group, not as one total`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Two shops are quoted per group, not as one total`
 
 ### Requirement: Platform discount is prorated by group subtotal
 
@@ -261,7 +261,7 @@ When `voucher_code` is set, the system SHALL treat it exactly as `platform_vouch
 #### Scenario: Multishop checkout: Orders of one checkout share a checkout_id
 - **WHEN** a buyer places a three-shop checkout
 - **THEN** the three returned orders carry the same non-empty checkout_id and GetOrder returns it for each
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Platform voucher is split and stored per order`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/multishop_checkout.feature` `Multishop checkout: Platform voucher is split and stored per order`
 
 #### Scenario: Multishop checkout: Placed totals equal the quote function
 - **WHEN** runCheckout places a two-shop checkout with a shop voucher and a platform voucher

@@ -27,7 +27,7 @@ that holds the change, before the pre-commit-ci skill.
    | gateway route, admin procedure | `edge/gateway/README.md` route/gate tables |
    | frontend page or API route | README of the app that owns the route (`apps/buyer`, `apps/seller`, `apps/admin`): pages/surface tables |
    | Make target, script, flag | the README that lists targets/scripts |
-   | `platform-e2e/compose/*.yaml` | `platform-e2e/compose/README.md` overlay table |
+   | `e2e/compose/*.yaml` | `e2e/compose/README.md` overlay table |
    | new ADR / status change | `platform-core/README.md` ADR table |
    | new skill, agent, hook | `AGENTS.md` lists |
    | `go` line in `go.mod`, Node/Python version | README Build section |

@@ -21,7 +21,7 @@ page as return URL. A failed read SHALL show an inline error with a retry for th
 - **WHEN** a guest opens `/account/privacy`
 - **THEN** the response redirects to `/login` with the return URL `/account/privacy` and 0 gateway calls are made
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/privacy/page.test.tsx` `redirects a guest to login`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `Guest is sent to login`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `Guest is sent to login`
 
 #### Scenario: PV3 One failing read does not blank the page
 - **WHEN** `ListMyConsents` fails with `Unavailable` and `GetAccountDeletionStatus` succeeds
@@ -51,7 +51,7 @@ PRIVACY_POLICY or SELLER_TERMS records.
 - **WHEN** a user with analytics granted switches analytics off and marketing on and saves
 - **THEN** `RecordConsent` is called once with exactly 2 records (analytics granted false, marketing granted true, source `account`), then the cookie holds `a=0&m=1`, a toast "Đã lưu lựa chọn của bạn." shows and the history gains 2 rows
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `records only the changed purposes with source account`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV5 Saving a change records one row per changed purpose`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV5 Saving a change records one row per changed purpose`
 
 #### Scenario: PV6 Saving without a change makes no call
 - **WHEN** a user opens the page and clicks save without toggling anything
@@ -89,7 +89,7 @@ in-app views of orders, reviews and chats.
 - **WHEN** a signed-in user clicks "Tải dữ liệu của tôi"
 - **THEN** the browser receives one file named `agora-du-lieu-<date>.json` whose JSON has `account.user_id` equal to the user's id
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `export returns filename and content from the response`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV11 Export downloads one JSON file`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV11 Export downloads one JSON file`
 
 #### Scenario: PV12 Export failure is shown and retryable
 - **WHEN** `ExportMyData` fails `Unavailable`
@@ -128,7 +128,7 @@ password SHALL NOT be stored, logged or returned to the page.
 - **WHEN** a buyer with no open obligations enters the correct password in the deletion modal and confirms
 - **THEN** the page shows the pending panel with an erase time 48 h (within 5 s) after the request and the "Hủy yêu cầu xóa" button
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `request deletion sends only the password`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV16 Confirming with the password schedules deletion`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV16 Confirming with the password schedules deletion`
 
 #### Scenario: PV17 Wrong password schedules nothing
 - **WHEN** the gateway answers `PermissionDenied` to `RequestAccountDeletion`
@@ -145,7 +145,7 @@ password SHALL NOT be stored, logged or returned to the page.
 - **WHEN** the gateway answers `FailedPrecondition` with a message naming open orders
 - **THEN** the modal shows "Chưa thể xóa tài khoản: " followed by that message, no pending panel appears and the account stays usable
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `maps FailedPrecondition to prefix plus category`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV19 An open obligation shows the reason`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV19 An open obligation shows the reason`
 
 #### Scenario: PV20 Obligation service outage fails closed
 - **WHEN** the gateway answers `Unavailable` to `RequestAccountDeletion`
@@ -156,7 +156,7 @@ password SHALL NOT be stored, logged or returned to the page.
 - **WHEN** a user whose deletion is pending clicks "Hủy yêu cầu xóa" and confirms
 - **THEN** `CancelAccountDeletion` is called once, the panel returns to the "Xóa tài khoản" offer and the toast "Đã hủy yêu cầu xóa tài khoản." shows
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/DeletionCard.test.tsx` `cancel returns to the delete offer`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV21 Pending deletion can be cancelled`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV21 Pending deletion can be cancelled`
 
 #### Scenario: PV22 Cancel with nothing pending is explained
 - **WHEN** `CancelAccountDeletion` fails `FailedPrecondition` because the window already ended or was cancelled elsewhere
@@ -192,7 +192,7 @@ to the fixed Vietnamese texts of the design; the raw gateway message SHALL be sh
 - **WHEN** an action runs and the gateway answers `Unauthenticated`
 - **THEN** the action returns "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." and shows no technical text
 - **VERIFIED BY**: `apps/buyer/src/features/privacy/actions.test.ts` `maps Unauthenticated on every action`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV26 A call without a session is refused`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_privacy_ui.feature` `PV26 A call without a session is refused`
 
 #### Scenario: PV27 No request carries a user id
 - **WHEN** any privacy action calls the gateway

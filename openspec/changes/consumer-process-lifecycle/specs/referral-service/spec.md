@@ -32,7 +32,7 @@
 #### Scenario: Invite attribution works end to end through the chain
 - **WHEN** a visitor registers through the gateway with `referral_code` of `alice`, and then completes a first order
 - **THEN** `ReferralAttributed` is observed on `referral.events` within 10 seconds of registering, and `alice`'s `GetMyReferral` shows `pending_xu` 10000 after the order completes
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/referral/referral_reward.feature` scenario "Invite attribution works end to end through the chain"
+- **VERIFIED BY**: `e2e/tests/e2e/features/referral/referral_reward.feature` scenario "Invite attribution works end to end through the chain"
 
 #### Scenario: A running call keeps the whole shutdown grace
 - **WHEN** the service is stopped with `SHUTDOWN_GRACE=5s` while a call waits for a lock, and the lock is released 4.6 s later

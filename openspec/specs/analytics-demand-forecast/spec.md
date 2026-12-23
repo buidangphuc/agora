@@ -15,7 +15,7 @@ Defines how `analytics` serves `GetDemandForecast` from the nightly forecast in 
 
 - **WHEN** a seller calls `GetDemandForecast` for a listing whose key holds 14 days of p10/p50/p90, model_version `seasonal_naive_v1` and generated_at 2026-11-13T02:45Z
 - **THEN** the response has 14 `daily_forecasts` equal to the stored points, `model_version = seasonal_naive_v1`, `generated_at = 2026-11-13T02:45Z` and `is_cold_start = false`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/forecast_serving.feature` `A forecast key is served as written`
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/forecast_serving.feature` `A forecast key is served as written`
 
 #### Scenario: The horizon truncates and never pads
 
@@ -93,4 +93,4 @@ SHALL return gRPC `UNAVAILABLE` with no forecast fields.
 
 - **WHEN** 200 sequential `GetDemandForecast` calls hit a stored key on the local stack
 - **THEN** the p95 call latency is at most 30 ms
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/forecast_serving.feature` `A read stays within the latency budget`
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/forecast_serving.feature` `A read stays within the latency budget`

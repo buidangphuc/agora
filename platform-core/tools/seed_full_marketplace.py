@@ -1621,7 +1621,7 @@ class MarketplaceSeeder:
 def main():
     parser = argparse.ArgumentParser(description="Agora Full Marketplace Data Generator & Seeder")
     parser.add_argument("--gateway", default=DEFAULT_GATEWAY_URL, help="Gateway URL (default: http://localhost:8080)")
-    parser.add_argument("--export-json", default="platform-e2e/test-data/marketplace_full_seed.json", help="Path to export dataset JSON")
+    parser.add_argument("--export-json", default="e2e/test-data/marketplace_full_seed.json", help="Path to export dataset JSON")
     parser.add_argument("--tracking-count", type=int, default=550, help="Number of tracking beacons to emit")
     parser.add_argument("--order-days", type=int, default=30, help="Days of order history to simulate")
     parser.add_argument("--dry-run", action="store_true", help="Run generator in standalone dry-run mode without HTTP")

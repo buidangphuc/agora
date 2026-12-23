@@ -406,7 +406,7 @@ that page SHALL be shown only as the sponsored slot. The page SHALL NOT request 
 
 - **WHEN** a guest opens `/search?category=<c>` where an ACTIVE campaign exists for a published listing L in category c
 - **THEN** the page shows L in an element `sponsored-slot` that contains the text "Tài trợ", positioned before the first organic card
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Sponsored slot is shown labelled in its category`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Sponsored slot is shown labelled in its category`
 
 #### Scenario: Sponsored listing is not duplicated in organic results
 
@@ -479,7 +479,7 @@ prefetch or any GET request.
 
 - **WHEN** a buyer clicks the sponsored slot of campaign C (bid 1 000, budget remaining 5 000) on `/search`
 - **THEN** the browser lands on `/listing/<L>` and C's spent equals 1 000 (remaining 4 000) when read back through `ListMyAdCampaigns`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
 
 #### Scenario: Second click on the same slot charges nothing
 
@@ -491,7 +491,7 @@ prefetch or any GET request.
 
 - **WHEN** a visitor loads `/search?category=<c>` with a sponsored slot and never clicks
 - **THEN** C's spent stays 0 and `RecordAdClick` is not called
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_sponsored_slots.feature` `Click charges the campaign once and opens the listing`
 
 #### Scenario: Sponsored slot: a seller clicking their own ad is not charged
 

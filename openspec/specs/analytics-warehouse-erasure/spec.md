@@ -12,7 +12,7 @@ The `analytics` worker SHALL consume `identity.events` (`IDENTITY_EVENTS_TOPIC`)
 #### Scenario: AUE-1 A UserErased event purges the user
 - **WHEN** a `UserErased` for user U is produced to `identity.events` while U has rows in `tracking_events`, `order_facts` and `engagement_facts`
 - **THEN** within 60 s no row in any `analytics` table contains U's id in any column and the consumer group offset has advanced past the record
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/user_erasure.feature` `AUE-1 A UserErased event purges the user`
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/user_erasure.feature` `AUE-1 A UserErased event purges the user`
 
 #### Scenario: AUE-2 Another identity event type is skipped
 - **WHEN** a `UserStatusChanged` envelope is produced to `identity.events`
@@ -85,7 +85,7 @@ The purge SHALL re-key `order_facts.buyer_id`, `order_facts.seller_id`, `engagem
 #### Scenario: AUE-36 A forged event for another user does not touch unrelated rows
 - **WHEN** a `UserErased` names a user id that is a strict prefix or suffix of V's id
 - **THEN** no row of V changes, because matching is by exact equality on the whole column value
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/user_erasure.feature` `AUE-36 A forged event for another user does not touch unrelated rows`
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/user_erasure.feature` `AUE-36 A forged event for another user does not touch unrelated rows`
 
 ### Requirement: Late events of an erased user are re-keyed on ingest
 
@@ -118,7 +118,7 @@ The Parquet export SHALL contain no erased user id in any of its files within on
 #### Scenario: AUE-14 Exported files are clean after one cycle
 - **WHEN** one export cycle completes after U's purge
 - **THEN** a scan of the seven Parquet files for U's id, A1 and A2 finds zero matches
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/analytics/user_erasure.feature` `AUE-14 Exported files are clean after one cycle`
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/user_erasure.feature` `AUE-14 Exported files are clean after one cycle`
 
 #### Scenario: AUE-15 Logs carry no raw id
 - **WHEN** U's erasure is processed with `LOG_LEVEL=debug`

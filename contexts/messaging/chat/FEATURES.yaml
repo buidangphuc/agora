@@ -1,5 +1,5 @@
 # Feature manifest for chat (buyer<->seller real-time messaging).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: chat
 owner: chat-team
 

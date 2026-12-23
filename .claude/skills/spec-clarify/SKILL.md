@@ -13,7 +13,7 @@ metadata:
 Run by the MAIN session. No subagent: the questions go to the human, and only the human
 answers them. This skill never edits `specs/**` or `proposal.md` without an answer.
 
-`PY=platform-e2e/.venv/bin/python` (system python lacks PyYAML).
+`PY=e2e/.venv/bin/python` (system python lacks PyYAML).
 
 ## Inputs
 - `change` — an id under `openspec/changes/<change>/` (not archived).

@@ -1,5 +1,5 @@
 # Feature manifest for recsys (offline ALS training job — capability owner).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 
 repo: recsys
 owner: recsys-team

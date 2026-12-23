@@ -37,7 +37,7 @@ The consumer SHALL persist the `properties` map, `listing_id`, session and anony
 - **WHEN** an `ai_interaction` event with properties `surface=assistant`, `action=accepted` and listing id "l-1", and an `alert_subscribe` event with `alert_type=price_drop`, are mapped
 - **THEN** each record carries exactly those properties and listing id, and the principal id of the envelope
 - **VERIFIED BY**: `analytics` `internal/events` `TestNewLoopEventsPreservePropertiesAndPrincipal`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/loop_event_storage.feature` `Loop storage: a produced event of each new type reaches the warehouse`
+- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/loop_event_storage.feature` `Loop storage: a produced event of each new type reaches the warehouse`
 
 #### Scenario: Loop storage: an event with no properties is stored with empty properties
 - **WHEN** a `referral_redeem` event with no properties is consumed

@@ -53,7 +53,7 @@ For every listing with at least one paid line in the window, the job SHALL write
 
 - **WHEN** the job runs over an export where listing L of seller S has 30 days of paid lines
 - **THEN** Redis holds `fc:v1:seller:S:L` with 14 `daily_forecasts` dated `date(AS_OF)` to `date(AS_OF)+13`, each with `0 <= p10 <= p50 <= p90`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A listing with history gets a 14-day key`
+- **VERIFIED BY**: `e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A listing with history gets a 14-day key`
 
 #### Scenario: FNJ-7 Keys expire after 48 hours
 
@@ -109,7 +109,7 @@ otherwise. A listing with fewer than `MIN_HISTORY_DAYS_FOR_ML` days of history S
 
 - **WHEN** the job runs on the local stack export
 - **THEN** a payload carries `lgbm_quantile_v1` only if meta `wape` is lower than meta `baseline_wape`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A label never overstates the model`
+- **VERIFIED BY**: `e2e/tests/e2e/features/forecast/nightly_forecast.feature` `A label never overstates the model`
 
 ### Requirement: The job records a run summary
 

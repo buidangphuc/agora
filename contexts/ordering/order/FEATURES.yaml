@@ -1,5 +1,5 @@
 # Feature manifest for order (cart, saga, RMA — capability owner).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: order
 owner: order-team
 
@@ -1322,7 +1322,7 @@ features:
     tags: [order, destructive]
     status: automated
     covered_by: "order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns"
-    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s) and stops listing."
+    notes: "Written from the spec ahead of the code (order/oic_lifecycle_guards.feature::A cancel whose stock release fails is retried until the stock returns.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s) and stops listing."
   - id: order.oic-lifecycle-a-late-payment-after-cancel-is-ignored
     title: "A late payment after cancel is ignored"
     persona: buyer
@@ -1593,7 +1593,7 @@ features:
     tags: [order, destructive]
     status: automated
     covered_by: "order/oic_upstream_principals.feature::A buyer checkout commits stock as the order service"
-    notes: "Written from the spec ahead of the code (order/oic_upstream_principals.feature::A buyer checkout commits stock as the order service.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs platform-e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)."
+    notes: "Written from the spec ahead of the code (order/oic_upstream_principals.feature::A buyer checkout commits stock as the order service.) — red on the pre-change stack, green after the code landed (2026-10-08). Serial lane (@destructive); needs e2e/compose/standing.yaml (RESERVATION_TTL=20s, RESERVATION_SWEEP_INTERVAL=2s)."
 
   # ---- port-edge-authz-residuals (written from the spec; planned until the code lands).
 

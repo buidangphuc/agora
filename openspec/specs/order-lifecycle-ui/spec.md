@@ -42,7 +42,7 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 #### Scenario: Order lifecycle: the buyer cancels a paid order with a reason
 - **WHEN** a buyer cancels a PAID order choosing "Sản phẩm bị lỗi / hư hỏng" in the dialog
 - **THEN** the detail shows "Đã hủy" and `GetOrder` returns `cancel_reason = CANCEL_REASON_DAMAGED`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the buyer cancels a paid order with a reason`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the buyer cancels a paid order with a reason`
 
 ### Requirement: Payment deadline and retry
 
@@ -116,7 +116,7 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 #### Scenario: Order lifecycle: a failed payment can be retried from the order list
 - **WHEN** a buyer places a MOCK_MOMO order, fails the payment, opens the order list, presses "Thanh toán lại" and pays successfully
 - **THEN** the pay page opens with the simulator, and after success the order shows "Đã thanh toán" and `GetOrder` returns status PAID
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: a failed payment can be retried from the order list`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: a failed payment can be retried from the order list`
 
 #### Scenario: Order lifecycle: the pay page opens for an order that has no transaction
 - **WHEN** a buyer's online order exists with no payment transaction (created through `CreateOrder` without `CreatePayment`) and the buyer opens its pay page
@@ -126,7 +126,7 @@ An online-pay PENDING order with `payment_due_at` SHALL show "Hạn thanh toán:
 #### Scenario: Order lifecycle: an unpaid order expires and the pay page says so
 - **WHEN** the stack runs with the short payment deadline of the lifecycle overlay and a buyer's online order stays unpaid past its deadline
 - **THEN** within the sweep interval the order list shows "Đã hủy", its pay page shows "Đơn hàng đã hết hạn thanh toán" with no payment buttons, and `GetOrder` returns `cancel_reason = CANCEL_REASON_PAYMENT_EXPIRED`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: an unpaid order expires and the pay page says so`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: an unpaid order expires and the pay page says so`
 
 ### Requirement: The buyer confirms receipt of a shipped order
 
@@ -175,7 +175,7 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 #### Scenario: Order lifecycle: the buyer confirms receipt and the review prompt opens
 - **WHEN** the seller ships a paid order and the buyer opens its detail and confirms "Đã nhận được hàng"
 - **THEN** the detail shows "Đã hoàn thành" and an "Đánh giá" button, and `GetOrder` returns status COMPLETED with `completed_at` set
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the buyer confirms receipt and the review prompt opens`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the buyer confirms receipt and the review prompt opens`
 
 #### Scenario: Order lifecycle: the system completes a shipped order when the buyer does not
 - **WHEN** the stack runs with the short auto-complete time of the lifecycle overlay and a shipped order is left alone
@@ -267,7 +267,7 @@ The notification shown to a seller for a new order SHALL open `/seller/orders/{i
 #### Scenario: Order lifecycle: the new-order notification opens the seller order
 - **WHEN** a buyer places an order and the seller opens the notifications page and follows "Đơn hàng mới"
 - **THEN** the seller lands on `/seller/orders/{id}` of the seller app showing that order with status 200
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the new-order notification opens the seller order`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/order_lifecycle_ui.feature` `Order lifecycle: the new-order notification opens the seller order`; `apps/buyer/src/app/(shop)/notifications/page.test.tsx` `[Order lifecycle: the new-order notification opens the seller order] a /seller link opens on the seller app, buyer links stay relative`
 
 #### Scenario: Order lifecycle: another seller cannot open the new-order link
 - **WHEN** a different seller opens `/seller/orders/{id}` of an order that is not theirs, taken from the first seller's notification

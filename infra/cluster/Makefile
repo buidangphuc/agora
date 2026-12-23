@@ -27,7 +27,7 @@ status:                ## ArgoCD apps + marketplace pods
 	kubectl -n marketplace get pods 2>/dev/null || true
 
 smoke:                 ## run platform-e2e smoke against the cluster ingress
-	cd ../../platform-e2e && . .venv/bin/activate && \
+	cd ../../e2e && . .venv/bin/activate && \
 	  BASE_URL=http://marketplace.localtest.me GATEWAY_URL=http://api.localtest.me \
 	  HEADLESS=true python -m pytest -m smoke -q
 
@@ -38,7 +38,7 @@ status-staging:        ## staging overlay on kind (ns marketplace-staging)
 smoke-staging:         ## wait for the staging overlay to be Healthy, then run platform-e2e smoke against it
 	kubectl -n marketplace-staging rollout status deploy/buyer --timeout=180s
 	kubectl -n marketplace-staging wait --for=jsonpath='{.status.phase}'=Healthy rollout/gateway --timeout=180s
-	cd ../../platform-e2e && . .venv/bin/activate && \
+	cd ../../e2e && . .venv/bin/activate && \
 	  BASE_URL=http://marketplace-staging.localtest.me GATEWAY_URL=http://api.staging.localtest.me \
 	  HEADLESS=true python -m pytest -m smoke -q
 

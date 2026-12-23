@@ -99,7 +99,7 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: Expiry emits OrderCancelled with the expiry reason
 - **WHEN** an unpaid online order is expired
 - **THEN** exactly one `OrderCancelled` is published on `order.events` for the order with previous_status PENDING and reason_code PAYMENT_EXPIRED
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/unpaid_expiry.feature` `Order expiry: Order unpaid past its deadline is cancelled and its stock released`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/unpaid_expiry.feature` `Order expiry: Order unpaid past its deadline is cancelled and its stock released`
 
 #### Scenario: Order expiry: Expiry releases the voucher hold and flash units once
 - **WHEN** an unpaid online order that holds a voucher reservation and a committed flash-sale line is expired and the sweep runs again

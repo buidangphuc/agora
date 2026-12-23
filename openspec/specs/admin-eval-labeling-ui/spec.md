@@ -47,7 +47,7 @@ class names, script or style content, nor the task text fixture itself, which us
 #### Scenario: Labeling UI: A labeler works through the queue in the browser
 - **WHEN** a labeler signs in, opens `/label`, marks the task pass and submits
 - **THEN** the next task is shown and no screen or request in the session exposes judge verdict, source, arm or model
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Labeling UI: A labeler works through the queue in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Labeling UI: A labeler works through the queue in the browser`
 
 #### Scenario: Labeling UI: An unavailable task is shown as not found
 - **WHEN** `NextTask` or `SubmitLabel` answers not found because the task id is unknown or not assignable to the account
@@ -249,12 +249,12 @@ again. A duplicate username SHALL show "Tài khoản đã tồn tại". The form
 #### Scenario: Eval admin UI: The one-time password is absent from browser state in the browser
 - **WHEN** in a real browser an admin creates a labeler, reads the one-time password, then reloads the page
 - **THEN** the password string appears in none of the URL, cookies, localStorage, sessionStorage or the reloaded page text
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Eval admin UI: An admin creates a labeler who can sign in`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Eval admin UI: An admin creates a labeler who can sign in`
 
 #### Scenario: Eval admin UI: Admin creates a labeler who can then sign in
 - **WHEN** an admin creates a labeler in the browser, and that labeler signs in with the shown one-time password and sets a new password
 - **THEN** the labeler lands on `/label`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Eval admin UI: An admin creates a labeler who can sign in`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Eval admin UI: An admin creates a labeler who can sign in`
 
 ### Requirement: A forced password change comes before any page
 

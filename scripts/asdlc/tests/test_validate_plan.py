@@ -63,8 +63,8 @@ def test_widened_header_does_not_cause_false_conflicts(tmp_path, capsys):
 
 def test_same_wave_shared_pyproject_is_a_warning(tmp_path, capsys):
     _plan(tmp_path, "approved")
-    _packet(tmp_path, "wave1-task1-a.md", "- team-a/**\n- platform-e2e/pyproject.toml (widened at build, P1: markers)\n")
-    _packet(tmp_path, "wave1-task2-b.md", "- team-b/**\n- platform-e2e/pyproject.toml\n")
+    _packet(tmp_path, "wave1-task1-a.md", "- team-a/**\n- e2e/pyproject.toml (widened at build, P1: markers)\n")
+    _packet(tmp_path, "wave1-task2-b.md", "- team-b/**\n- e2e/pyproject.toml\n")
     assert validate_plan.validate(tmp_path) == 0
     out = capsys.readouterr().out
     assert "pytest-marker-only" in out and "CONFLICT" not in out
@@ -96,17 +96,17 @@ def test_audit_tolerates_marker_only_shared_pyproject(tmp_path, monkeypatch, cap
     import subprocess
     repo = tmp_path / "repo"
     (repo / "platform-e2e").mkdir(parents=True)
-    (repo / "platform-e2e" / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
+    (repo / "e2e" / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
     git = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
     subprocess.run(git + ["add", "."], check=True)
     subprocess.run(git + ["commit", "-qm", "base"], check=True)
     plan = repo / "plans" / "x"
     plan.mkdir(parents=True)
-    a = _packet(plan, "wave1-task1-a.md", "- team-a/**\n- platform-e2e/pyproject.toml\n")
-    _packet(plan, "wave1-task2-b.md", "- team-b/**\n- platform-e2e/pyproject.toml\n")
+    a = _packet(plan, "wave1-task1-a.md", "- team-a/**\n- e2e/pyproject.toml\n")
+    _packet(plan, "wave1-task2-b.md", "- team-b/**\n- e2e/pyproject.toml\n")
     monkeypatch.chdir(repo)
-    pyproject = repo / "platform-e2e" / "pyproject.toml"
+    pyproject = repo / "e2e" / "pyproject.toml"
     pyproject.write_text(PYPROJECT.replace('"smoke: fast",', '"smoke: fast",\n    "a: a",'), encoding="utf-8")
     assert validate_plan.audit(a, "main") == 0
     assert "tolerated" in capsys.readouterr().out

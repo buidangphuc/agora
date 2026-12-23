@@ -27,7 +27,7 @@ Admin-only frontend pages for the listing moderation queue and the reports cases
 #### Scenario: Moderation UI: A buyer opening the pages in the browser is refused
 - **WHEN** a signed-in buyer opens `/admin/listings` in the browser
 - **THEN** the page shows "Cần tài khoản Quản trị" and no queue table
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: A buyer opening the pages in the browser is refused`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: A buyer opening the pages in the browser is refused`
 
 #### Scenario: Moderation UI: Gateway refusal is shown as the same 403
 - **WHEN** the principal carries the `admin` scope but the gateway answers `PermissionDenied`
@@ -76,7 +76,7 @@ The queue view SHALL call `ListModerationQueue` once per render with `page.pageS
 #### Scenario: Moderation UI: A flagged listing appears in the queue end to end
 - **WHEN** a seller publishes a listing whose title contains the mock marker term and an admin opens `/admin/listings`
 - **THEN** the queue lists that listing with a screen flag, and a clean listing published at the same time is not listed
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin approves a flagged listing end to end`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin approves a flagged listing end to end`
 
 ### Requirement: Admin decides a queued listing
 
@@ -135,12 +135,12 @@ Each queue row SHALL offer "Duyệt", "Từ chối" and "Khóa". "Duyệt" SHALL
 #### Scenario: Moderation UI: Admin approves a flagged listing end to end
 - **WHEN** an admin clicks "Duyệt" on a flagged listing in `/admin/listings`
 - **THEN** the row disappears and the listing opens on its product page for an anonymous visitor
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin approves a flagged listing end to end`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin approves a flagged listing end to end`
 
 #### Scenario: Moderation UI: Admin rejects a flagged listing and the seller sees the reason
 - **WHEN** an admin rejects a flagged listing with reason `counterfeit` and a note
 - **THEN** the row disappears, the listing is NOT_FOUND for an anonymous visitor, and the seller center shows the status "Bị từ chối" with the reason label and the note
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin rejects a flagged listing and the seller sees the reason`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_listing_moderation_ui.feature` `Moderation UI: Admin rejects a flagged listing and the seller sees the reason`
 
 #### Scenario: Moderation UI: Moderation fails closed when audit is down
 - **WHEN** `audit` is stopped and an admin approves a flagged listing in the browser
@@ -233,7 +233,7 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 #### Scenario: Moderation UI: Admin bans a reported listing and closes the report
 - **WHEN** a buyer reports a published listing, an admin opens `/admin/cases`, uses "Xử lý tin đăng" with decision "Khóa" and then closes the report as "Đã xử lý" with a note
 - **THEN** the listing is NOT_FOUND for an anonymous visitor and the report is listed under "Đã xử lý" and no longer under "Đang mở"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Admin bans a reported listing and closes the report`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Admin bans a reported listing and closes the report`
 
 #### Scenario: Moderation UI: Admin dismisses a report
 - **WHEN** an admin closes an open report as "Bác bỏ" with a note
@@ -243,7 +243,7 @@ A report row SHALL offer "Xử lý tin đăng" (the reject / ban dialog of the q
 #### Scenario: Moderation UI: Closing a report fails closed when audit is down
 - **WHEN** `audit` is stopped and an admin closes a report in the browser
 - **THEN** the dialog shows the audit message and the report is still OPEN after `audit` restarts
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Closing a report fails closed when audit is down`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_cases_ui.feature` `Moderation UI: Closing a report fails closed when audit is down`
 
 ### Requirement: Admin entry links
 
@@ -353,4 +353,4 @@ shows review items only.
 #### Scenario: Moderation UI: A moderator resolves an assistant reply in the browser
 - **WHEN** an admin opens `/admin/listings` with a pending assistant reply, approves it, and rejects a second one with a reason
 - **THEN** both items disappear from the queue and the page text never contained eval wording
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Moderation UI: A moderator resolves an assistant reply in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/admin_eval_labeling_ui.feature` `Moderation UI: A moderator resolves an assistant reply in the browser`

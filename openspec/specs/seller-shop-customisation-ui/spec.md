@@ -37,7 +37,7 @@ Defines the branding form on `/seller/shop` where a seller edits the storefront 
 #### Scenario: Seller shop UI: a seller brands the shop in the browser and the buyer sees it
 - **WHEN** a seller opens `/seller/shop`, uploads a banner, sets tagline "Hoa tươi mỗi ngày", picks two published listings and the theme `dark`, saves, and then reloads `/seller/shop`
 - **THEN** the reloaded form shows the same banner, tagline, the two listings in the chosen order and `dark`, and the buyer app `/shop/{sellerId}` shows the tagline "Hoa tươi mỗi ngày"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_shop_customisation_ui.feature` `Seller shop UI: a seller brands the shop in the browser and the buyer sees it`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_shop_customisation_ui.feature` `Seller shop UI: a seller brands the shop in the browser and the buyer sees it`
 
 ### Requirement: The tagline and theme are validated before sending
 

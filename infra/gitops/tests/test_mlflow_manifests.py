@@ -1,7 +1,7 @@
 """Static checks for change add-model-registry (task 4, gitops): platform/mlflow + ArgoCD app.
 
 kustomize is not required: the 'render' is the kustomization's resources, loaded in order.
-Run: platform-e2e/.venv/bin/python -m pytest infra/gitops/tests/test_mlflow_manifests.py
+Run: e2e/.venv/bin/python -m pytest infra/gitops/tests/test_mlflow_manifests.py
 """
 import re
 from pathlib import Path

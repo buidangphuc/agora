@@ -582,7 +582,7 @@ Canary delivery SHALL be enabled for `gateway` in `envs/staging/gateway.yaml` on
 
 - **WHEN** `ga4-relay.yaml` is parsed
 - **THEN** the relay container sets `GRPC_PORT` "50059", has gRPC readiness and liveness probes on 50059 with only liveness naming `liveness`, a `grpc` container port, and no `httpGet` probe, no port 8085 and no `GA4_RELAY_PROBE_PORT`
-- **VERIFIED BY**: `infra/gitops/tests/test_ga4_relay_manifests.py` `test_relay_probes_are_grpc`; `platform-e2e/scripts/tests/test_gitops_ga4.py`
+- **VERIFIED BY**: `infra/gitops/tests/test_ga4_relay_manifests.py` `test_relay_probes_are_grpc`; `e2e/scripts/tests/test_gitops_ga4.py`
 
 ### Requirement: Service files carry no removed flag and set probes and ports
 

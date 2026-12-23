@@ -33,9 +33,9 @@ This is where OpenSpec's isolation pays off: disjoint surfaces → no conflicts.
    code lands. That's expected — the gate is the sync point, not per-task ordering.
 4. **Converge — gate (all must pass)**:
    - `openspec validate <change-id> --strict`
-   - `make -C platform-e2e features-check`
-   - `cd platform-e2e && HEADLESS=true python -m pytest -q` (the change's scenarios green)
-   - `ruff check platform-e2e && black --check platform-e2e`
+   - `make -C e2e features-check`
+   - `cd e2e && HEADLESS=true python -m pytest -q` (the change's scenarios green)
+   - `ruff check e2e && black --check platform-e2e`
 5. **Archive**: when green, `openspec archive <change-id>` (folds the spec delta into
    `openspec/specs/`). The `<repo>/FEATURES.yaml` is already updated by the e2e track.
 

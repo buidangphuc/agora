@@ -15,13 +15,13 @@ authenticated principal. A listing owned by another seller and a listing id that
 
 - **WHEN** a seller calls `CreateBundle` with two of their own published listings and a valid bundle price
 - **THEN** the response carries a bundle with `seller_id` equal to the caller and `listing_ids` in the request order, and `GetBundle` returns it
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/seller/bundle_integrity.feature` `A seller bundles their own listings`
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/bundle_integrity.feature` `A seller bundles their own listings`
 
 #### Scenario: B2 Another seller's listing is refused
 
 - **WHEN** a seller calls `CreateBundle` with one of their own listings and one listing owned by another seller
 - **THEN** the call fails with `PERMISSION_DENIED` and `ListBundlesBySeller` for the caller returns no new bundle
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/seller/bundle_integrity.feature` `Another seller's listing is refused`
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/bundle_integrity.feature` `Another seller's listing is refused`
 
 #### Scenario: B3 An unknown listing id gives the same answer as a foreign one
 

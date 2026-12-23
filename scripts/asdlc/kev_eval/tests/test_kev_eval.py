@@ -215,7 +215,7 @@ def make_repo(tmp: Path):
     (tmp / "team-x").mkdir()
     (tmp / "team-x/FEATURES.yaml").write_text(yaml.safe_dump({"repo": "team-x", "features": [
         {"id": "a.b", "status": "automated", "covered_by": "auth/rev.feature::A session is revoked"}]}))
-    e2e = tmp / "platform-e2e/tests/e2e"
+    e2e = tmp / "e2e/tests/e2e"
     (e2e / "features/auth").mkdir(parents=True)
     (e2e / "step_definitions").mkdir(parents=True)
     (e2e / "features/auth/rev.feature").write_text(
@@ -252,8 +252,8 @@ def test_build_set_maps_spec_to_feature_and_steps(tmp_path):
     build_set.build(tmp_path, None, 1, out)
     assert (out / f"{u['id']}.json").read_text() == before  # deterministic
     # a Then step that hides its assertion in a helper is excluded unless asked
-    (tmp_path / "platform-e2e/tests/e2e/step_definitions/rev_steps.py").write_text(
-        (tmp_path / "platform-e2e/tests/e2e/step_definitions/rev_steps.py").read_text().replace("assert world.r == 1", "helper(world)"))
+    (tmp_path / "e2e/tests/e2e/step_definitions/rev_steps.py").write_text(
+        (tmp_path / "e2e/tests/e2e/step_definitions/rev_steps.py").read_text().replace("assert world.r == 1", "helper(world)"))
     assert build_set.build(tmp_path, None, 1, out)["selected"] == 0
     assert build_set.build(tmp_path, None, 1, out, require_assertions=False)["selected"] == 1
 

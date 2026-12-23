@@ -1,5 +1,5 @@
 # Feature manifest for payment (mock payment + seller wallet/payouts).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: payment
 owner: payment-team
 
@@ -1318,7 +1318,7 @@ features:
     tags: [fintech, destructive]
     status: automated
     covered_by: "payment/payout_kyc_gate.feature::Verified seller requests a wallet payout"
-    notes: "Scenario: payment/payout_scope.feature::A seller can still request a payout. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated. Serial lane (@destructive): waits the payout hold window out, needs platform-e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s); stops nothing."
+    notes: "Scenario: payment/payout_scope.feature::A seller can still request a payout. Written from the spec ahead of the code (port-edge-authz-residuals); red until that change is merged; the integrator flips it to automated. Serial lane (@destructive): waits the payout hold window out, needs e2e/compose/standing.yaml (PAYOUT_HOLD_WINDOW=20s); stops nothing."
 
   # ---- payment-admin-refund-audit (initiative q3-audit-log): written from the spec; e2e red until payment audits admin refunds.
   - id: payment.praa-admin-refund-writes-one-audit-event-and-refunds

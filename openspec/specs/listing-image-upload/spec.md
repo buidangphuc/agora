@@ -17,7 +17,7 @@ Defines which image types `listing` signs upload URLs for and how the signed URL
 #### Scenario: A PUT with another content type is refused by storage
 - **WHEN** the seller PUTs to that `upload_url` with `Content-Type: text/html`
 - **THEN** storage refuses with 403 and no object exists under the key
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/listing/listing_image_upload.feature::A PUT with another content type is refused by storage
+- **VERIFIED BY**: e2e/tests/e2e/features/listing/listing_image_upload.feature::A PUT with another content type is refused by storage
 
 #### Scenario: The filename extension cannot choose the stored type
 - **WHEN** a seller calls `GetImageUploadUrl` with `image/png` and filename `x.html`

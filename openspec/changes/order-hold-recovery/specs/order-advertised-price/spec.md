@@ -76,7 +76,7 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL store the reservatio
 #### Scenario: Advertised price: Placing a flash-priced order grows stock_sold end to end
 - **WHEN** a buyer places a flash-priced order of quantity 2
 - **THEN** the campaign's `stock_sold` is 2 higher without waiting for payment
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/advertised_price.feature` `Advertised price: Flash price is visible end to end after add-to-cart`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/advertised_price.feature` `Advertised price: Flash price is visible end to end after add-to-cart`
 
 ### Requirement: Flash holds are released on compensation and cancel
 

@@ -23,8 +23,8 @@ it reports; you (or the right skill) fix.
 
 1. **Static structural drift (always; no toolchain needed).**
    ```bash
-   platform-e2e/.venv/bin/python scripts/units.py --check          # map against the tree, counts against scripts/asdlc/floor.yaml
-   platform-e2e/.venv/bin/python scripts/repo_doctor.py --root .   # or any python3 with PyYAML
+   e2e/.venv/bin/python scripts/units.py --check          # map against the tree, counts against scripts/asdlc/floor.yaml
+   e2e/.venv/bin/python scripts/repo_doctor.py --root .   # or any python3 with PyYAML
    ```
    Catches: a unit absent from compose (won't run) or from the AGENTS.md §2
    port table (doc drift), a port, database, image or cluster kind that differs from `units.yaml` (❌), port collisions, no
@@ -50,8 +50,8 @@ it reports; you (or the right skill) fix.
 
 3. **Spec↔e2e drift (when an OpenSpec change is in flight).** Delegate to the owned gate:
    ```bash
-   make -C platform-e2e features-check
-   make -C platform-e2e spec-check CHANGE=<id>   # every #### Scenario has an e2e or a named lower test
+   make -C e2e features-check
+   make -C e2e spec-check CHANGE=<id>   # every #### Scenario has an e2e or a named lower test
    ```
    → red = a scenario without evidence at any level (violates AGENTS.md §9b).
 

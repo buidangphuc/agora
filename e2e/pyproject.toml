@@ -1,0 +1,122 @@
+[project]
+name = "platform-e2e"
+version = "0.1.0"
+description = "Python E2E platform (pytest-bdd + Playwright) for the marketplace polyrepo"
+requires-python = ">=3.10"
+dependencies = [
+    "pytest>=8.3",
+    "pytest-bdd>=8.1",
+    "pytest-playwright>=0.6",
+    "playwright>=1.48",
+    "pytest-xdist>=3.6",
+    "pytest-html>=4.1",
+    "httpx>=0.27",
+    "faker>=30.0",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.5",
+    "python-dotenv>=1.0",
+    "confluent-kafka>=2.4",
+    "duckdb>=1.1",
+    "mlflow-skinny==3.18.*",
+    "boto3>=1.35",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.7", "black>=24.10", "pyyaml>=6.0", "jsonschema>=4.20"]
+
+[tool.pytest.ini_options]
+# pytest-bdd resolves feature paths relative to this dir.
+bdd_features_base_dir = "tests/e2e/features"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "smoke: critical golden-path scenarios (whole set stays fast)",
+    "buyer: consumer/buyer persona journeys",
+    "seller: seller persona journeys",
+    "plan_cap: seller plan listing cap (listing-plan-cap)",
+    "auth: authentication flows driven through the real UI",
+    "order: order tracking, fulfillment and RMA return journeys",
+    "engagement: reviews, favorites, Q&A and disputes",
+    "fintech: seller analytics, wallet and payout settlements",
+    "ai: AI assistant RAG, magic listing and admin cockpit",
+    "recommendations: \"Gợi ý cho bạn\" row sourced from ai via the gateway (surface-recommendations)",
+    "tracking: analytics browsing-beacon / TrackingEvent emission (emit-tracking-events)",
+    "observability: admin cockpit live per-service metrics (replace-cockpit-mock-metrics)",
+    "admin: admin persona / operator journeys",
+    "evalLabelingUi: blind labelling screen, labeler accounts and assistant review items in the admin app (change eval-admin-labeling-ui)",
+    "featureflags: OpenFeature + Flipt flag-gated behaviour (wire-openfeature)",
+    "promo: promotion vouchers and discounts",
+    "ads: sponsored ad slots, impression tokens and click charging (promotion-ads-serving)",
+    "shop: public seller storefront and shop journeys",
+    "search: catalog search and filtering journeys",
+    "modelserve: modelserve router contract (compose overlay standing.yaml)",
+    "hybrid: hybrid retrieval (lexical + semantic) through the gateway, needs compose/standing.yaml",
+    "needsModelserveOverlay: needs e2e/compose/standing.yaml layered on the stack",
+    "chat: buyer seller messaging and threads",
+    "destructive: stops a real stack service, turns off a stack-wide switch (checkout-enabled) or needs an idle stack for the scenario (restored in teardown); never run in parallel",
+    "freshVisitor: starts with no agora_consent cookie so the consent banner shows (default pre-seeds a grant)",
+    "legal_consent: legal versions at Register and the PrivacyService consent ledger (change identity-legal-consent)",
+    "labeler_role: labeler role, CreateLabeler, forced password change and consent lookup (change eval-labeler-role)",
+    "nfr: non-gating non-functional measurement recorded in the scenario log, no pass/fail threshold",
+    "account_deletion: account deletion lifecycle, obligations and erasure sweeper (change identity-account-deletion)",
+    "data_export: identity data export through the gateway (change identity-data-export)",
+    "deletion_default: needs the default 48 h cancel window on identity (no account-deletion override)",
+    "deletion_sweep_override: needs compose/account-deletion.override.yaml on identity (20 s cancel window, 2 s sweep)",
+    "legal_versions_override: needs compose/legal-versions.override.yaml on identity (LEGAL_TERMS_VERSIONS=${E2E_LEGAL_TERMS_VERSIONS:-2026-12,2026-11})",
+    "legal_pages: legal pages and footer (change frontend-legal-pages)",
+    "legal_signup: sign-up acceptance of Terms and Privacy (change frontend-legal-pages)",
+    "legal_reacceptance: re-acceptance dialog for stale legal versions (change frontend-legal-pages)",
+    "consent_banner_ledger: Vietnamese consent banner and signed-in ledger writes (change frontend-legal-pages)",
+    "account_privacy_ui: account privacy page consent, export and deletion (change frontend-account-privacy)",
+    "seller_terms_consent: seller terms link and SELLER_TERMS ledger row (change frontend-legal-pages)",
+    "handoff_ttl_override: needs compose/handoff-ttl.override.yaml on identity (ENV=test, HANDOFF_TTL_OVERRIDE=5s)",
+    "eval_dashboards: LLM eval Grafana folder, eval-db datasource and panel queries (change eval-dashboards); needs the stack with compose/eval-dashboards.override.yaml, eval migrated eval_db; scenarios that recreate grafana or swap eval_db run in the serial lane",
+    "eval_dashboards_ui: browser smoke of the LLM eval dashboards (red series, highlighted rows, shared legend colours)",
+    "eval_dashboards_info: non-gating informational measurement, never fails the run",
+    "langfuse: needs the langfuse compose profile and compose/langfuse-local.override.yaml (change add-langfuse-llm-observability); never in the standing run, select with -m langfuse",
+    "slow: waits on a real timer (a prune cycle, an expiry) and takes over a minute",
+    "seller_kyc_ui: seller verification page, payout notice and public verified badge (change seller-kyc-ui)",
+    "kyc_queue: admin KYC verification tab at /admin/cases?tab=kyc (change admin-kyc-queue)",
+    "lifecycle_timers: waits on the short order-lifecycle timers of compose/standing.yaml (payment deadline, auto-complete, return window, ship-by)",
+    "lifecycle_ui: order lifecycle buyer and seller UI (change frontend-order-lifecycle)",
+    "checkout_coherence: checkout groups, scoped vouchers, delivery dates, address integrity and per-order payment in the buyer UI (change frontend-checkout-coherence)",
+    "cart_selection: cart line and shop ticking, selected-only checkout and Mua ngay of one line in the buyer UI (change frontend-cart-selection)",
+    "killswitch: checkout-enabled emergency kill-switch scenarios",
+    "wap: mobile/WAP emulation scenarios",
+    "needsSeller: Before-seeds a seller account via the gateway API",
+    "needsBuyer: Before-seeds a buyer account via the gateway API",
+    "needsListing: Before-seeds a published listing via the gateway API",
+    "needsAddress: Before-seeds a default delivery address for the buyer",
+    "needsOrder: Before-seeds a PENDING order with items for testing",
+    "notification: notification delivery, alerts, and badges",
+    "analytics: analytics warehouse, funnels, and tracking",
+    "recsys: recsys pipelines, evaluation, and models",
+    "batch: batch processing and offline pipelines",
+    "registry: model registry and promotion gates",
+    "integration: end-to-end multi-service integration tests",
+    "journeys: end-to-end full user journey scenarios",
+    "eval_gateway: eval and CreateLabeler routes and scope gates at the edge (change eval-gateway-routes)",
+    "handoff: one-time hand-off code that opens a session on the other app (change identity-sso-handoff)",
+    "eval: eval labelling, review, feedback and operations over gRPC (change eval-labeling-service)",
+    "eval_labeling: batches, blind queue, submit, controls and reliability (change eval-labeling-service)",
+    "eval_judges: judge-human agreement and Langfuse write-back (change eval-labeling-service)",
+    "eval_covert: review items, buyer thumbs, consent sweep and behaviour labels (change eval-labeling-service)",
+    "eval_analytics: needs the Parquet export mount of compose/eval-labeling.override.yaml (change eval-labeling-service)",
+    "eval_ops: run history, metrics, dashboard views, retention and erasure (change eval-labeling-service)",
+    "eval_l1: assistant L1 run history in eval (change eval-l1-synthetic)",
+    "eval_synthetic: synthetic case generator and tagged experiment traces, needs the langfuse profile (change eval-l1-synthetic)",
+    "assistant_guard: shopping assistant guard, arms, synthetic tag and metrics (change eval-inline-guard); needs compose/assistant-guard.override.yaml on ai",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]

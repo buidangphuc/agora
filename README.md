@@ -217,7 +217,7 @@ local GitOps: kind + ArgoCD + Argo Rollouts, fed from a local Gitea (`infra/clus
 ## 10. Using the lifecycle
 
 ```bash
-PY=platform-e2e/.venv/bin/python
+PY=e2e/.venv/bin/python
 
 # 1-2  Initiative and specs (Claude Code skills); stops for the human lock
 /initiative-plan <id>
@@ -229,7 +229,7 @@ $PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
 /initiative-build <id>
 scripts/asdlc/red_first.sh --base origin/main
 scripts/asdlc/ci_local.sh                           # same jobs as CI (--docker-tools for gitleaks/trivy)
-make -C platform-e2e spec-check CHANGE=<change>
+make -C e2e spec-check CHANGE=<change>
 
 # Run the system the tests run against: the initiative's env, then the pre-merge preview
 $PY scripts/devenv/agora_env.py up <id> --slices plans/<id>/slices.yaml --src <worktree>

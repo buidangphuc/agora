@@ -11,7 +11,7 @@ Defines how the seller chat copilot grounds stock, status and ownership answers 
 #### Scenario: Out-of-stock listing
 - **WHEN** a seller calls `ChatCopilot` with buyer message "còn hàng không?" for a published own listing whose stock is 0
 - **THEN** none of the returned drafts contains a phrase claiming availability ("còn hàng", "còn sẵn", "có sẵn" without a negation) and at least one draft tells the buyer the item is out of stock
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/chat_copilot.feature` `Copilot does not claim stock for an out-of-stock listing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/ai/chat_copilot.feature` `Copilot does not claim stock for an out-of-stock listing`
 
 #### Scenario: In-stock listing
 - **WHEN** a seller calls `ChatCopilot` with "còn hàng không?" for a published own listing whose stock is 12

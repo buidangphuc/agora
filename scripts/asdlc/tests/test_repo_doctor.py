@@ -71,7 +71,7 @@ def edit_hook(root: Path, edited: str, python_args: str = "") -> subprocess.Comp
     (root / "scripts").mkdir()
     for name in ("repo_doctor.py", "units.py", "unit_path.sh"):
         shutil.copy(ROOT / "scripts" / name, root / "scripts" / name)
-    python = root / "platform-e2e/.venv/bin/python"
+    python = root / "e2e/.venv/bin/python"
     python.parent.mkdir(parents=True)
     python.write_text(f'#!/bin/sh\nexec "{sys.executable}" {python_args} "$@"\n', encoding="utf-8")
     python.chmod(0o755)
@@ -338,7 +338,7 @@ INFRA_COMPOSE = "infra/compose/infra.yaml"
         (INFRA_COMPOSE, ["${GRAFANA_PORT:-3001}:3000"]),
         (INFRA_COMPOSE, ["3000-3001:3000-3001"]),
         (INFRA_COMPOSE, [{"published": 3001, "target": 3000}]),
-        ("platform-e2e/compose/some.override.yaml", ["3001:3000"]),
+        ("e2e/compose/some.override.yaml", ["3001:3000"]),
     ],
 )
 def test_a_host_port_published_twice_fails_the_doctor(workspace, name, ports):
@@ -349,7 +349,7 @@ def test_a_host_port_published_twice_fails_the_doctor(workspace, name, ports):
 
 
 def test_an_overlay_may_repeat_the_port_of_its_own_service(workspace):
-    add_compose_file(workspace, "platform-e2e/compose/some.override.yaml", {"seller": {"ports": ["3001:3001"]}})
+    add_compose_file(workspace, "e2e/compose/some.override.yaml", {"seller": {"ports": ["3001:3001"]}})
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
 

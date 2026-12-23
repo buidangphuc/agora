@@ -82,13 +82,13 @@ CI: `.github/workflows/admin-ci.yml` (`npm run proto`, `check`, `build`, `docker
 ## 4. Spec and verification
 
 - OpenSpec changes `team-frontend-admin-app`, `team-frontend-admin-vouchers`, `team-frontend-admin-campaigns`, `team-frontend-layout-admin-ops`, `team-frontend-layout-admin-promo`, `eval-admin-labeling-ui`.
-- Feature manifest: `FEATURES.yaml` in this directory (345 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C platform-e2e features-check`.
+- Feature manifest: `FEATURES.yaml` in this directory (345 entries, `grep -c '^  - id:' FEATURES.yaml`: those moved from `apps/buyer/FEATURES.yaml`, every entry routed under `/admin` or verified by a test in this app, plus the dispute-cases browser scenarios). Gate: `make -C e2e features-check`.
 - E2E: admin page objects set `base_url_setting = "admin_base_url"` (`ADMIN_BASE_URL`, default `http://localhost:3002`) and seed the `admin_session` cookie (`tests/e2e/flows/auth_flow.py`).
 
 ## 5. Known gaps
 
 - `eval-admin-labeling-ui`: the screens are unit-tested against mocked gateway clients only; the gateway routes, `eval` and the labeler role were not in the build branch, and the browser scenarios run later on the integration branch.
-- `make -C platform-e2e features-check` fails on this change: `FEATURES.yaml:4322`/`:4328` and `:4338`/`:4344` use `persona: labeler` and `preconditions.login: labeler`, which `platform-e2e/schemas/features.schema.json:36` and `:64` do not allow (`guest`, `buyer`, `seller`, `admin`).
+- `make -C e2e features-check` fails on this change: `FEATURES.yaml:4322`/`:4328` and `:4338`/`:4344` use `persona: labeler` and `preconditions.login: labeler`, which `e2e/schemas/features.schema.json:36` and `:64` do not allow (`guest`, `buyer`, `seller`, `admin`).
 - Duplicated with `apps/buyer` until shared pieces move to `packages/web` (plan step D): `src/features/auth/{LoginForm,actions}` (their helpers are shared: `@fe-platform/session`), `src/features/dispute/` (resolve action, allowed actions), `src/lib/useRouteRetry.ts`, `src/components/LinkButton.tsx`.
 - Platform vouchers cannot be deleted; they can only be stopped (`DeactivateVoucher`) or have `ends_at`/`quota` extended.
 - Voucher screens were tested with a fake Connect transport only, not against a running `promotion`, `audit` and gateway; the buyer checkout redemption of a new platform voucher (plan E1c check) is not verified.

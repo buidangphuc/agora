@@ -12,7 +12,7 @@ Defines how the buyer app shows only the grounded assistant answer, drops invent
 #### Scenario: One call per question and no stream
 - **WHEN** a buyer asks "tai nghe dưới 500k" on `/assistant` and the mock backend answers with 2 cards
 - **THEN** the browser makes exactly 1 request to the assistant Server Action, 0 requests to `/api/assistant/stream`, and the bubble text equals the `replyText` of that response
-- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `asks once and never streams`; `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `One call per question and no stream`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `asks once and never streams`; `e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `One call per question and no stream`
 
 #### Scenario: The stream route is gone
 - **WHEN** a client POSTs `/api/assistant/stream`
@@ -90,7 +90,7 @@ Each product card rendered for a reply SHALL be wrapped in `TrackImpression` wit
 #### Scenario: Provenance never enters properties or free text
 - **WHEN** a buyer asks a question containing "SECRET-PROMPT-7" and the reply cards are shown and clicked
 - **THEN** no captured `/api/track` body contains "SECRET-PROMPT-7" or the reply text, every `ai_interaction` `properties` has exactly the keys `surface` and `action`, and the gateway answers each batch 2xx
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `AI events are accepted by the collector and carry no free text`
+- **VERIFIED BY**: `e2e/tests/e2e/features/tracking/ai_interaction_events.feature` `AI events are accepted by the collector and carry no free text`
 
 #### Scenario: A viewer without the seller role emits no copilot provenance
 - **WHEN** a buyer who is not the thread's seller sends a message in a thread (no copilot role)
@@ -265,7 +265,7 @@ reply and MAY change it. A response with `stored` false and status OK SHALL be t
 #### Scenario: The vote reaches eval and is stored as a covert label
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply on the local stack
 - **THEN** the gateway answers the call with status 200 and `RecordAssistantFeedbackResponse.stored` is true and a label with the reply's `request_id` exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote reaches eval and is stored as a covert label`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `The vote reaches eval and is stored as a covert label`
 
 #### Scenario: An early vote is kept
 - **WHEN** a consenting signed-in buyer clicks thumbs up under a real assistant reply right after it renders, before `eval` has snapshotted the reply's trace

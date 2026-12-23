@@ -13,7 +13,7 @@ Everything in the slice's owning repo, the tests, the spec, and the proto.
 ## May write
 Production code of the owning repo only, inside the task write-set from `tasks.md`.
 You may NOT create or modify test files: `*_test.go`, `*.spec.ts`, `*.test.ts`,
-`test_*.py`, `*_test.py`, anything under `tests/`, `*.feature`, `platform-e2e/**`.
+`test_*.py`, `*_test.py`, anything under `tests/`, `*.feature`, `e2e/**`.
 The `guard-tests.sh` hook blocks these for you (also via shell redirection, sed -i, mv, cp, rm).
 Never hand-edit generated code (`guard-generated.sh`).
 

@@ -15,7 +15,7 @@ counterparty's messages, and replace `last_message_text` of a thread whose last 
 
 - **WHEN** a `UserErased` event is consumed for a buyer who sent 3 messages in a thread where the seller sent 2
 - **THEN** the buyer's 3 messages read "Tin nhắn đã bị xóa" with sender name "Người dùng đã xóa", the seller's 2 messages are unchanged and the thread still lists for the seller
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/chat/user_erasure.feature` `The user's messages are replaced and the thread is kept`
+- **VERIFIED BY**: `e2e/tests/e2e/features/chat/user_erasure.feature` `The user's messages are replaced and the thread is kept`
 
 #### Scenario: A rich message payload is emptied
 
@@ -33,7 +33,7 @@ counterparty's messages, and replace `last_message_text` of a thread whose last 
 
 - **WHEN** a `UserErased` event for user A is consumed and user B sent messages in other threads
 - **THEN** every message and thread of user B is unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/chat/user_erasure.feature` `The user's messages are replaced and the thread is kept`
+- **VERIFIED BY**: `e2e/tests/e2e/features/chat/user_erasure.feature` `The user's messages are replaced and the thread is kept`
 
 #### Scenario: Erasure is reachable only through the identity topic
 

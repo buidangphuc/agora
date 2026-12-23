@@ -346,7 +346,7 @@ inline at the right of the header.
 - **WHEN** a detail page is opened at 1280px wide
 - **THEN** the `Stepper` is horizontal, the items are shown as table columns and the content column is at most
   1024px wide
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/ui_orders_layout.feature` `Mobile layout at 375px`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/ui_orders_layout.feature` `Mobile layout at 375px`
 
 #### Scenario: No arbitrary type sizes
 

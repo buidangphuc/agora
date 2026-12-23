@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install pyyaml jsonschema
-      - run: make -C platform-e2e features-check VENV=
+      - run: make -C e2e features-check VENV=
 
   repo:
     runs-on: ubuntu-latest
@@ -98,7 +98,7 @@ jobs:
           promtool --version
       - name: pytest
         run: |
-          dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests infra/observability/tests"
+          dirs="scripts/asdlc/tests e2e/scripts/tests platform-core/tools/tests infra/observability/tests"
           [ -d scripts/asdlc/kev_eval/tests ] && dirs="$dirs scripts/asdlc/kev_eval/tests"
           python3 -m pytest -q --ignore-glob="*/fixtures/*" $dirs
       - name: guard hook test
@@ -147,7 +147,7 @@ jobs:
             echo "go mod download: $m"; (cd "$m" && go mod download)
           done
           # Python (outside platform-e2e): projects (nearest uv.lock) with a changed test
-          printf '%s\n' "$changed" | grep -E '(^|/)(test_[^/]*|[^/]*_test)\.py$' | grep -v '^platform-e2e/' | while IFS= read -r f; do
+          printf '%s\n' "$changed" | grep -E '(^|/)(test_[^/]*|[^/]*_test)\.py$' | grep -v '^e2e/' | while IFS= read -r f; do
             d=$(dirname "$f")
             while [ ! -f "$d/uv.lock" ] && [ "$d" != "." ]; do d=$(dirname "$d"); done
             [ -f "$d/uv.lock" ] && echo "$d"

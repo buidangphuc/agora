@@ -11,12 +11,12 @@ The system SHALL build the `ShoppingAssistant` product cards from `search` `Sear
 #### Scenario: Published in-stock listing becomes a card
 - **WHEN** a buyer asks the assistant for the unique title of a published listing with stock 5
 - **THEN** the response has a product card whose `listing_id`, `title` and `price` equal that listing's domain values
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `A published in-stock listing becomes a card`
+- **VERIFIED BY**: `e2e/tests/e2e/features/ai/assistant_grounding.feature` `A published in-stock listing becomes a card`
 
 #### Scenario: Out-of-stock listing is never returned
 - **WHEN** a buyer asks the assistant for the title of a published listing whose stock is 0
 - **THEN** the response contains no product card for that listing
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `A published in-stock listing becomes a card`
+- **VERIFIED BY**: `e2e/tests/e2e/features/ai/assistant_grounding.feature` `A published in-stock listing becomes a card`
 
 #### Scenario: Unpublished listing is not returned
 - **WHEN** a seller changes a returned listing to draft and a buyer asks for it again
@@ -100,7 +100,7 @@ The system SHALL fill `rating_text` only from the search hit's `rating_avg` and 
 #### Scenario: No invented catalog remains
 - **WHEN** the assistant answers with `search` unavailable
 - **THEN** no card carries any rating or discount text
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
+- **VERIFIED BY**: `e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
 
 ### Requirement: Retrieval failure degrades without an RPC error
 The system SHALL answer with the existing "chưa tra cứu được" reply and no cards when `search` fails or times out, and SHALL NOT fail the RPC because of a search or domain outage.
@@ -108,7 +108,7 @@ The system SHALL answer with the existing "chưa tra cứu được" reply and n
 #### Scenario: Search is down
 - **WHEN** `search` is stopped and a buyer asks the assistant a question
 - **THEN** the call succeeds with the retrieval-failed reply and no product cards
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
+- **VERIFIED BY**: `e2e/tests/e2e/features/ai/assistant_grounding.feature` `Search is down and no invented catalog remains`
 
 #### Scenario: Every hydration fails
 - **WHEN** search returns hits and every `GetListing` call fails with UNAVAILABLE

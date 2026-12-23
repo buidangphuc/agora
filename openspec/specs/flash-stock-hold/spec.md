@@ -12,7 +12,7 @@
 #### Scenario: Reserve holds the units of an active campaign
 - **WHEN** the order service reserves 2 units with the campaign's exact `sale_price` on an active campaign with `stock_cap` 5, `stock_sold` 0 and no holds
 - **THEN** the response is `reserved=true` with an empty `reason` and `GetFlashSaleStock.remaining` is 3
-- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockHoldsUnits`; `platform-e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReserveFlashSaleStockHoldsUnits`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
 
 #### Scenario: Reserve is idempotent on the reservation id
 - **WHEN** the same `reservation_id` is reserved twice with identical fields on a campaign with `stock_cap` 5
@@ -130,7 +130,7 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Commit adds the quantity to stock_sold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is committed
 - **THEN** the response is `committed=true`, the campaign's `stock_sold` is 2, and `GetFlashSaleStock.remaining` is 3
-- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAddsToSold`; `platform-e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestCommitFlashSaleStockAddsToSold`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
 
 #### Scenario: Commit is idempotent
 - **WHEN** the same hold is committed twice
@@ -169,7 +169,7 @@ The system SHALL guarantee that for any campaign, at all times, `stock_sold` plu
 #### Scenario: Release returns the units of an active hold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is released
 - **THEN** the response is `released=true` and `GetFlashSaleStock.remaining` is 5
-- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockReturnsUnits`; `platform-e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
+- **VERIFIED BY**: `promotion` `internal/flashsale` `TestReleaseFlashSaleStockReturnsUnits`; `e2e/tests/e2e/features/promo/flash_sale_stock_hold.feature` `The order service principal is served`
 
 #### Scenario: Release returns the units of a committed hold
 - **WHEN** a hold of 2 units on a campaign with `stock_cap` 5 is committed and then released

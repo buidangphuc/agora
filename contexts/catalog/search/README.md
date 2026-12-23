@@ -203,7 +203,7 @@ Whole stack (root of the repo): `docker compose up -d --build`. This starts `sea
 The root compose runs a `modelserve` (port 8100), but `MODEL_SERVER_URL` is not set
 for `search` there, so embeds fail and hybrid search degrades to lexical (new documents are
 indexed with `vector_pending=true`). To get semantic results, point
-`MODEL_SERVER_URL` at it (`platform-e2e/compose/standing.yaml` does).
+`MODEL_SERVER_URL` at it (`e2e/compose/standing.yaml` does).
 No `--profile jobs` is needed for this service.
 
 Standalone:
@@ -242,10 +242,10 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 ## Spec and verification
 
 - Feature manifest: `FEATURES.yaml` in this repo (204 features: 29 `automated`, 175 `not-testable`), with
-  `automated` entries mapped to feature files in `platform-e2e/tests/e2e/features/` (for example
+  `automated` entries mapped to feature files in `e2e/tests/e2e/features/` (for example
   `search/search_dynamic_facets.feature`, `search/hybrid_retrieval.feature`).
-- Verify coverage: `make -C platform-e2e features-check`; for an OpenSpec change,
-  `make -C platform-e2e spec-check CHANGE=<id>`.
+- Verify coverage: `make -C e2e features-check`; for an OpenSpec change,
+  `make -C e2e spec-check CHANGE=<id>`.
 - Changes are proposed and archived through OpenSpec (`openspec/changes/<id>`) per the root
   README lifecycle. Saved searches are covered by `search.saved-search-requires-auth` and the
   `search.srm-*` saved-search stock scenarios.

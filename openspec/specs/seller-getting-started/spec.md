@@ -80,7 +80,7 @@ The checklist SHALL reflect real shop state: completing a step through its linke
 #### Scenario: Getting started: a new seller completes the steps in the browser
 - **WHEN** a freshly granted seller opens `/seller`, saves a shop name and a banner on `/seller/shop`, creates a listing on `/seller/new`, creates a shop voucher on `/seller/marketing`, and returns to `/seller`
 - **THEN** the first visit shows four not-done steps, each completed step is done on the next visit, and after the last step the card "Bắt đầu bán hàng" is absent
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_getting_started.feature` `Getting started: a new seller completes the steps in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_getting_started.feature` `Getting started: a new seller completes the steps in the browser`
 
 #### Scenario: Getting started: a seller with a flash sale only sees the marketing step done
 - **WHEN** a seller whose only activity is one flash-sale campaign on their own listing opens `/seller`

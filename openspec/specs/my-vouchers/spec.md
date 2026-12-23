@@ -12,7 +12,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 #### Scenario: A signed-in buyer sees only their own vouchers
 - **WHEN** buyer A holds a VOUCHER_KIND_NEW_USER voucher and buyer B holds another, and A calls `ListMyVouchers` through the gateway
 - **THEN** the response has exactly A's voucher and no voucher whose `owner_user_id` is B
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/my_vouchers.feature` `A signed-in buyer sees only their own vouchers`; unit `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersOwnerOnly`
+- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/my_vouchers.feature` `A signed-in buyer sees only their own vouchers`; unit `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersOwnerOnly`
 
 #### Scenario: An anonymous caller is refused
 - **WHEN** `ListMyVouchers` is called through the gateway without a token

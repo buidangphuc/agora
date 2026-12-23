@@ -12,7 +12,7 @@ metadata:
 
 The MAIN session orchestrates and runs `feature-run` for every slice (subagents cannot spawn
 subagents). It writes only `plans/<id>/**` and `metrics/runs/**`; code/tests come from the
-feature-run workers. `ROOT` = main tree, `WT=$ROOT-<id>` (integration worktree, a sibling of the main tree), `PY=$ROOT/platform-e2e/.venv/bin/python`.
+feature-run workers. `ROOT` = main tree, `WT=$ROOT-<id>` (integration worktree, a sibling of the main tree), `PY=$ROOT/e2e/.venv/bin/python`.
 
 ## Inputs
 - `id` — initiative with `plans/<id>/{00-spec.md, slices.yaml, LOCK.md}`.
@@ -64,9 +64,9 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
    A merge conflict means the write-set analysis was wrong → STOP (human).
 4. **Converge** in `$WT` (branch `asdlc/<id>`), all must pass:
    ```bash
-   make -C platform-e2e features-check VENV=$ROOT/platform-e2e/.venv/bin/
+   make -C e2e features-check VENV=$ROOT/e2e/.venv/bin/
    $PY scripts/devenv/agora_env.py e2e <id> <every slice's .feature paths>   # the full suite runs on main after merge (step 7)
-   for s in <slices>; do $PY platform-e2e/scripts/spec_sync.py $s --strict; openspec validate $s --strict; done
+   for s in <slices>; do $PY e2e/scripts/spec_sync.py $s --strict; openspec validate $s --strict; done
    $PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
    ```
    Plus the CI checks of every touched repo (read `.github/workflows/*` and the repo Makefiles).

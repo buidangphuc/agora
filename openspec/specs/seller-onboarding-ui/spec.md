@@ -72,22 +72,22 @@ For a signed-in principal without `listing.write` whose token has no `status: "r
 #### Scenario: Seller onboarding UI: a buyer becomes a seller in the browser
 - **WHEN** a freshly registered buyer logs in on the seller app, opens `/sell` and clicks "Đồng ý và trở thành Người Bán"
 - **THEN** the browser ends on `/seller/new` with the new-listing form visible, the `seller_session` cookie carries `listing.write`, the `seller_refresh` cookie value is unchanged, and the page shows no "Cần tài khoản Người Bán"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a buyer becomes a seller in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a buyer becomes a seller in the browser`
 
 #### Scenario: Seller onboarding UI: no source file shows the removed text
-- **WHEN** `Cần tài khoản Người Bán` is searched with grep across `apps/seller` (excluding `node_modules`, `.next` and test files asserting its absence), `platform-e2e/tests/e2e/step_definitions` and the feature files
+- **WHEN** `Cần tài khoản Người Bán` is searched with grep across `apps/seller` (excluding `node_modules`, `.next` and test files asserting its absence), `e2e/tests/e2e/step_definitions` and the feature files
 - **THEN** zero matches remain, except in assertions that the text is absent
 - **VERIFIED BY**: `apps/seller/src/app/seller/removedText.test.ts` `no source shows the removed seller notice text` (static scan, cannot be produced end to end)
 
 #### Scenario: Seller onboarding UI: a returning seller is not asked again
 - **WHEN** the same user reloads `/seller` after becoming a seller
 - **THEN** the seller centre renders and the onboarding screen is absent
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a buyer becomes a seller in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a buyer becomes a seller in the browser`
 
 #### Scenario: Seller onboarding UI: an anonymous visitor is sent to login
 - **WHEN** a visitor with no session opens `/sell`
 - **THEN** the browser lands on the seller `/login` with `returnUrl` equal to the seller path, not on the onboarding screen
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: an anonymous visitor is sent to login`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: an anonymous visitor is sent to login`
 
 ### Requirement: A restricted, suspended or banned account gets no onboarding
 
@@ -106,7 +106,7 @@ A principal whose token carries `status: "restricted"` SHALL see the restricted 
 #### Scenario: Seller onboarding UI: a suspended buyer is sent to login in the browser
 - **WHEN** a buyer is signed in on the seller app, an admin sets the buyer to "suspended" (sessions revoked), and the buyer clicks "Đồng ý và trở thành Người Bán"
 - **THEN** `BecomeSeller` answers UNAUTHENTICATED, the browser lands on the seller `/login`, no onboarding is shown, and the `seller_session` cookie does not carry `listing.write`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a suspended buyer is sent to login in the browser`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a suspended buyer is sent to login in the browser`
 
 #### Scenario: Seller onboarding UI: a banned buyer is sent to login in the browser
 - **WHEN** a buyer is signed in on the seller app, an admin sets the buyer to "banned" (sessions revoked), and the buyer clicks "Đồng ý và trở thành Người Bán"

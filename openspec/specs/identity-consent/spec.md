@@ -15,7 +15,7 @@ empty or non-current version SHALL fail `INVALID_ARGUMENT` and create no user, s
 #### Scenario: Register with the current versions stores two consent records
 - **WHEN** a visitor calls `Register` with `terms_version` and `privacy_version` equal to the current versions
 - **THEN** the call succeeds and `ListMyConsents` for the new user returns exactly 2 records (TERMS, PRIVACY_POLICY) with those versions, `granted=true`, source `register` and `recorded_at` within 5 seconds of the call
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/legal_consent.feature` `Banner choice stores one row per changed purpose`
+- **VERIFIED BY**: `e2e/tests/e2e/features/identity/legal_consent.feature` `Banner choice stores one row per changed purpose`
 
 #### Scenario: Register without versions is rejected
 - **WHEN** a visitor calls `Register` with an empty `terms_version` or an empty `privacy_version`
@@ -45,7 +45,7 @@ SHALL refuse to boot when either has no non-empty entry.
 #### Scenario: Boot fails without a configured version
 - **WHEN** the service starts with `PRIVACY_POLICY_VERSIONS` empty or unset
 - **THEN** the service exits non-zero at start-up with an error naming `PRIVACY_POLICY_VERSIONS` and serves no request
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/identity/legal_consent.feature::Boot fails without a configured version
+- **VERIFIED BY**: e2e/tests/e2e/features/identity/legal_consent.feature::Boot fails without a configured version
 
 #### Scenario: First entry is the current version
 - **WHEN** `LEGAL_TERMS_VERSIONS=2026-11,2026-05` and a visitor registers with `terms_version=2026-05`
@@ -64,7 +64,7 @@ purpose SELLER_TERMS SHALL have `granted=true` and a version listed in `SELLER_T
 #### Scenario: Banner choice stores one row per changed purpose
 - **WHEN** a signed-in user calls `RecordConsent` with ANALYTICS granted and MARKETING denied, source `banner`
 - **THEN** the call succeeds and `ListMyConsents` shows 2 new rows with those `granted` values, source `banner`, and no row for PERSONALIZATION
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/identity/legal_consent.feature::Banner choice stores one row per changed purpose
+- **VERIFIED BY**: e2e/tests/e2e/features/identity/legal_consent.feature::Banner choice stores one row per changed purpose
 
 #### Scenario: Re-accepting a new Terms version appends a row
 - **WHEN** the current Terms version changes from T1 to T2 and a signed-in user calls `RecordConsent` with TERMS version T2, source `account`
@@ -129,7 +129,7 @@ No RPC SHALL update or delete a consent row. `gateway` SHALL forward `PrivacySer
 #### Scenario: Consent is reachable through the gateway
 - **WHEN** a signed-in user calls `PrivacyService/RecordConsent` then `ListMyConsents` through the gateway
 - **THEN** both succeed and the list contains the recorded row
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/identity/legal_consent.feature` `Banner choice stores one row per changed purpose`
+- **VERIFIED BY**: `e2e/tests/e2e/features/identity/legal_consent.feature` `Banner choice stores one row per changed purpose`
 
 #### Scenario: Anonymous edge call is refused
 - **WHEN** a caller without a bearer token calls `PrivacyService/RecordConsent` through the gateway

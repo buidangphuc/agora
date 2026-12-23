@@ -47,7 +47,7 @@ Defines how a seller lists, pauses and resumes only their own ad campaigns in `p
 #### Scenario: Seller sees campaigns after reload through the gateway
 - **WHEN** seller S creates a campaign through the gateway, then a new session of S calls ListMyAdCampaigns through the gateway
 - **THEN** the response contains that campaign with status ACTIVE and spent 0
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/ad_campaign_management.feature` `Seller pauses a campaign through the gateway`
+- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/ad_campaign_management.feature` `Seller pauses a campaign through the gateway`
 
 ### Requirement: A seller pauses their own campaign
 
@@ -150,7 +150,7 @@ Defines how a seller lists, pauses and resumes only their own ad campaigns in `p
 #### Scenario: Seller resumes a paused campaign through the gateway
 - **WHEN** seller S pauses then resumes a campaign through the gateway and lists campaigns
 - **THEN** the listed campaign shows status ACTIVE
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promotion/ad_campaign_management.feature` `Seller pauses a campaign through the gateway`
+- **VERIFIED BY**: `e2e/tests/e2e/features/promotion/ad_campaign_management.feature` `Seller pauses a campaign through the gateway`
 
 #### Scenario: Resume without budget is refused through the gateway
 - **WHEN** seller S resumes a paused campaign whose remaining budget is below its bid through the gateway

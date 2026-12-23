@@ -13,7 +13,7 @@ with a text label for each of `NOT_SUBMITTED`, `PENDING`, `VERIFIED` and `REJECT
 #### Scenario: A seller who never submitted sees NOT_SUBMITTED and the form
 - **WHEN** a seller with no submission opens `/seller/verification`
 - **THEN** the page shows the label "Chưa gửi hồ sơ" and the upload form, and 0 requests use a user id other than the caller's
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/seller/kyc_upload.feature` `Three valid files are uploaded and submitted`
+- **VERIFIED BY**: `e2e/tests/e2e/features/seller/kyc_upload.feature` `Three valid files are uploaded and submitted`
 
 #### Scenario: A pending submission hides the form
 - **WHEN** a seller whose latest submission is `PENDING` opens the page
@@ -59,7 +59,7 @@ explicit consent checkbox, and SHALL upload each file by `CreateKycUploadUrl` fo
 #### Scenario: Three valid files are uploaded and submitted
 - **WHEN** a seller selects 3 valid files, ticks the consent checkbox and presses "Gửi hồ sơ xác minh"
 - **THEN** 3 `CreateKycUploadUrl` calls, 3 `PUT` requests with matching `Content-Type` and `Content-Length`, and exactly 1 `SubmitKyc` call with 1 `doc_ref` and 2 `additional_doc_refs` occur, and the page then shows "Đang chờ duyệt"
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_upload.feature::Three valid files are uploaded and submitted
+- **VERIFIED BY**: e2e/tests/e2e/features/seller/kyc_upload.feature::Three valid files are uploaded and submitted
 
 #### Scenario: Consent unticked blocks submission
 - **WHEN** a seller selects a valid file but leaves the consent checkbox unticked
@@ -124,7 +124,7 @@ the verification page.
 #### Scenario: A refused payout shows the verification message
 - **WHEN** a seller confirms a payout and the gateway returns `FAILED_PRECONDITION` "seller verification required"
 - **THEN** the modal shows "Cần xác minh danh tính để rút tiền" with a link to `/seller/verification`, the balance is unchanged and the raw server text is not shown
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_payout_notice.feature::A refused payout shows the verification message
+- **VERIFIED BY**: e2e/tests/e2e/features/seller/kyc_payout_notice.feature::A refused payout shows the verification message
 
 #### Scenario: Verification outage during payout shows a retry message
 - **WHEN** the payout call fails with `UNAVAILABLE`
@@ -134,7 +134,7 @@ the verification page.
 #### Scenario: A verified seller sees no notice and can pay out
 - **WHEN** a `VERIFIED` seller with a balance above 0 opens `/seller/wallet` and confirms a payout
 - **THEN** no verification notice is rendered and the payout succeeds with the toast "Đã tạo lệnh rút tiền"
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/kyc_payout_notice.feature::A verified seller sees no notice and can pay out
+- **VERIFIED BY**: e2e/tests/e2e/features/seller/kyc_payout_notice.feature::A verified seller sees no notice and can pay out
 
 ### Requirement: KYC exists only in the seller app
 
@@ -158,7 +158,7 @@ other verification state.
 #### Scenario: Verified seller's shop shows the badge
 - **WHEN** anyone, including an anonymous visitor, opens the shop page of a `VERIFIED` seller
 - **THEN** the page contains exactly 1 "Đã xác minh" badge
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/buyer/shop_verified_badge.feature::Verified seller's shop shows the badge
+- **VERIFIED BY**: e2e/tests/e2e/features/buyer/shop_verified_badge.feature::Verified seller's shop shows the badge
 
 #### Scenario: Non-verified shops show no badge and no status
 - **WHEN** anyone opens the shop page of a seller who is `PENDING`, `REJECTED` or `NOT_SUBMITTED`

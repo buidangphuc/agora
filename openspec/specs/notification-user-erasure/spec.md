@@ -14,13 +14,13 @@ preference row of the user and no row of another user.
 
 - **WHEN** a `UserErased` event is consumed for a user with 4 notifications, 2 alert subscriptions and a preferences row
 - **THEN** zero rows for that user remain in `notifications`, `alert_subscriptions` and `notification_prefs`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/notification/user_erasure.feature` `The user's notification data is deleted`
+- **VERIFIED BY**: `e2e/tests/e2e/features/notification/user_erasure.feature` `The user's notification data is deleted`
 
 #### Scenario: Other users' notifications are untouched
 
 - **WHEN** a `UserErased` event for user A is consumed and user B has notifications and alert subscriptions
 - **THEN** every row of user B is unchanged and user B still lists their notifications
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/notification/user_erasure.feature` `The user's notification data is deleted`
+- **VERIFIED BY**: `e2e/tests/e2e/features/notification/user_erasure.feature` `The user's notification data is deleted`
 
 #### Scenario: A user with no notification data is a no-op
 

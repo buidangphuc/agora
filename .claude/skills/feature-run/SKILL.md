@@ -12,7 +12,7 @@ metadata:
 
 The MAIN session is the orchestrator (subagents cannot spawn subagents). It never writes
 production code or tests itself; it runs scripts, calls subagents via the Agent tool, keeps the
-state file and stops for the human. `ROOT` = main tree; `PY=$ROOT/platform-e2e/.venv/bin/python`
+state file and stops for the human. `ROOT` = main tree; `PY=$ROOT/e2e/.venv/bin/python`
 (absolute: worktrees have no `.venv`, and system python lacks PyYAML); `WT=$ROOT-<change>`, the change's worktree, a sibling of the main tree.
 
 ## Inputs
@@ -46,7 +46,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
    ```bash
    openspec validate <change> --strict
    $PY scripts/asdlc/spec_lint.py <change>
-   $PY platform-e2e/scripts/spec_sync.py <change>          # report only; uncovered expected now
+   $PY e2e/scripts/spec_sync.py <change>          # report only; uncovered expected now
    ```
    Then the worktree, one per change: `git worktree add $WT -b asdlc/<change> <base>`
    (skip if the state file already names it).
@@ -82,8 +82,8 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`scr
    ```bash
    $PY scripts/devenv/agora_env.py up <change> --services <owner repos> --src $WT
    $PY scripts/devenv/agora_env.py e2e <change> --wt $WT <change's .feature paths>
-   make -C $WT/platform-e2e features-check VENV=$ROOT/platform-e2e/.venv/bin/
-   (cd $WT && $PY platform-e2e/scripts/spec_sync.py <change> --strict)
+   make -C $WT/e2e features-check VENV=$ROOT/e2e/.venv/bin/
+   (cd $WT && $PY e2e/scripts/spec_sync.py <change> --strict)
    ```
    Under initiative-build the slice's e2e runs on the initiative env after its merge instead
    (initiative-build step 3), so skip the two `agora_env.py` lines here. A red here goes back to

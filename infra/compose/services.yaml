@@ -351,7 +351,7 @@ services:
       DATABASE_URL: *payment-db
       UPSTREAM_ORDER_ADDR: order:50055
       UPSTREAM_VERIFICATION_ADDR: verification:50064
-      # The payout hold stays at its 7-day default; platform-e2e/compose/standing.yaml shortens it.
+      # The payout hold stays at its 7-day default; e2e/compose/standing.yaml shortens it.
       GRPC_PORT: "50056"
       # local/e2e only: enables ProcessMockPayment (refused at boot in staging/prod)
       MOCK_DATA: payment-provider
@@ -613,7 +613,7 @@ services:
       # Shopping assistant grounding (assistant-rag-default-on): ON by default. RAG_ENABLED also starts the Kafka
       # listing indexer and requires RAG_QDRANT_URL, RAG_EMBED_SERVER_URL and KAFKA_BROKERS. The indexer feeds a
       # Qdrant RAG collection (embedded through modelserve -> tei-fake, below) and ShoppingAssistant
-      # answers with real listings. The e2e stack turns it off (platform-e2e/compose/standing.yaml).
+      # answers with real listings. The e2e stack turns it off (e2e/compose/standing.yaml).
       - RAG_ENABLED=true
       - RAG_QDRANT_URL=http://qdrant:6333
       - RAG_QDRANT_COLLECTION=rag_documents
@@ -626,10 +626,10 @@ services:
 
   # Embedding path for ai's RAG store (assistant-rag-default-on). tei-fake is a lightweight deterministic
   # stand-in for Hugging Face TEI (dim 384, no model download); swap TEI_*_URL for a real TEI to use real embeddings.
-  # No host ports here; platform-e2e/compose/standing.yaml publishes them for the tests.
+  # No host ports here; e2e/compose/standing.yaml publishes them for the tests.
   tei-fake:
     build:
-      context: ./platform-e2e/fakes/tei_fake
+      context: ./e2e/fakes/tei_fake
     image: tei-fake:local
 
   modelserve:

@@ -2087,7 +2087,7 @@ features:
     entry_route: /seller/new
     services: [seller, gateway, identity]
     acceptance:
-      - "When `Cần tài khoản Người Bán` is searched with grep across `apps/seller` (excluding `node_modules`, `.next` and test files asserting its absence), `platform-e2e/tests/e2e/step_definitions` and the feature files"
+      - "When `Cần tài khoản Người Bán` is searched with grep across `apps/seller` (excluding `node_modules`, `.next` and test files asserting its absence), `e2e/tests/e2e/step_definitions` and the feature files"
       - "Then zero matches remain, except in assertions that the text is absent"
     tags: [seller, onboarding]
     status: not-testable

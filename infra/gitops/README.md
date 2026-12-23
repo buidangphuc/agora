@@ -83,7 +83,7 @@ for other clusters.
 in its `infraInclude` (namespace-agnostic `platform/infra`, `platform/postgres`) and one Application per
 service with `chart`, layered `services/<svc>.yaml`, `envs/e2e.yaml` (no Vault, no NetworkPolicy, no HPA),
 `envs/e2e/initiatives/<id>/<svc>.yaml`
-(image tag, env from the compose files with `platform-e2e/compose/preview.yaml`, ingress `e2e-<id>.localtest.me` /
+(image tag, env from the compose files with `e2e/compose/preview.yaml`, ingress `e2e-<id>.localtest.me` /
 `api.e2e-<id>.localtest.me`). Initiative files are
 written only to the local Gitea by `scripts/devenv/agora_env.py preview up|down`, never committed here;
 `infra/cluster/gitea/publish-gitops.sh` leaves them in place. They are watched by the `e2e-root` app
@@ -134,7 +134,7 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 
 - `python3 tests/check_identity_seed.py`: fails if any manifest enables `SEED_ADMIN_ENABLED` or carries a `SEED_ADMIN_PASSWORD` literal. No CI is wired in this repo; run it before pushing.
 - Render a service before pushing: `helm template <svc> chart -f envs/local.yaml -f services/<svc>.yaml` (optional `kubeconform`).
-- `platform-e2e/.venv/bin/python -m pytest infra/gitops/tests -q` (from the repo root): manifest and agreement tests. `FEATURES.yaml` lists them. Cluster check: `make -C infra/cluster smoke`.
+- `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` (from the repo root): manifest and agreement tests. `FEATURES.yaml` lists them. Cluster check: `make -C infra/cluster smoke`.
 
 ## Known gaps
 

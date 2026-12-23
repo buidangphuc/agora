@@ -1,5 +1,5 @@
 # Feature manifest for finetune (weekly fine-tune training job, capability owner).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 # One entry per spec scenario of add-platform-finetune (grouped by requirement via id/tag).
 
 repo: finetune
@@ -26,7 +26,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
-    static e2e, no stack and no browser: platform-e2e/tests/e2e/static/test_pft_import.py::test_history_kept_and_local_stack_dropped
+    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_history_kept_and_local_stack_dropped
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.import.broken-serving-files-are-marked-and-not-deployed
@@ -50,7 +50,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
-    static e2e, no stack and no browser: platform-e2e/tests/e2e/static/test_pft_import.py::test_serving_files_marked_not_ported
+    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_serving_files_marked_not_ported
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.import.the-offline-suite-does-not-import-the-not-ported-files
@@ -96,7 +96,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
-    static e2e, no stack and no browser: platform-e2e/tests/e2e/static/test_pft_import.py::test_artifacts_untracked
+    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_artifacts_untracked
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.import.the-imported-history-has-no-secrets
@@ -119,7 +119,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
-    static e2e, no stack and no browser: platform-e2e/tests/e2e/static/test_pft_import.py::test_detect_secrets_zero_findings
+    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_detect_secrets_zero_findings
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.policy.the-entry-has-the-agreed-values
@@ -674,7 +674,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The training image and compose job run the pipeline against agora infra):
-    static e2e, no stack and no browser: platform-e2e/tests/e2e/static/test_pft_deploy.py::test_compose_service_in_jobs_profile
+    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_compose_service_in_jobs_profile
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.image-compose.the-image-builds-without-a-gpu
@@ -697,7 +697,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The training image and compose job run the pipeline against agora infra):
-    static e2e, no stack and no browser: platform-e2e/tests/e2e/static/test_pft_deploy.py::test_image_builds_cpu_host
+    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_image_builds_cpu_host
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.cronjob.the-manifest-is-weekly-non-overlapping-and-bounded
@@ -721,7 +721,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
-    stack and no browser: platform-e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_weekly_forbid
+    stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_weekly_forbid
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.cronjob.the-job-lands-on-a-gpu-node
@@ -744,7 +744,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
-    stack and no browser: platform-e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_gpu_pool (git,
+    stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_gpu_pool (git,
     file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway or the
     UI.'
 - id: finetune.cronjob.the-pod-is-isolated-and-unreachable
@@ -767,7 +767,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (The weekly CronJob trains unattended on the GPU pool): static e2e, no
-    stack and no browser: platform-e2e/tests/e2e/static/test_pft_deploy.py::test_networkpolicy_egress_and_no_service
+    stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_networkpolicy_egress_and_no_service
     (git, file, kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
 - id: finetune.cronjob.a-rejected-run-completes-and-an-outage-run-fails-by-exit-code
@@ -813,7 +813,7 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (CI runs the offline tests without a GPU or dataset): static e2e, no stack
-    and no browser: platform-e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
+    and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
     kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway or the UI.'
 - id: finetune.ci.the-suite-passes-with-the-network-blocked
   title: The suite passes with the network blocked
@@ -857,5 +857,5 @@ features:
   - static
   status: not-testable
   notes: 'add-platform-finetune (CI runs the offline tests without a GPU or dataset): static e2e, no stack
-    and no browser: platform-e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
+    and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_ci_job_offline (git, file,
     kustomize, compose, workflow reads). Not a .feature: nothing in it drives the gateway or the UI.'

@@ -44,7 +44,7 @@ code and never fork/duplicate a message into a service to "fix it locally".
    ```
    The Go template covers every package. An app that starts to use a package needs it, and the packages it imports,
    under `paths` in `packages/web/contract/buf.gen.yaml`; `ai` needs it in `PACKAGES` of `scripts/gen_proto.py`.
-   → verify: `platform-e2e/.venv/bin/python scripts/repo_doctor.py` reports no second `.proto` copy;
+   → verify: `e2e/.venv/bin/python scripts/repo_doctor.py` reports no second `.proto` copy;
    `contracts/consumer_codegen_test.sh` builds every consumer.
 
 4. **Update call sites.** Adjust handlers/clients that use the new/changed field or

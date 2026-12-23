@@ -16,7 +16,7 @@ caller is UNAUTHENTICATED. Every `CreateCampaign` SHALL store the listing owner 
 #### Scenario: Seller sees only their own campaigns with status
 - **WHEN** seller A, who created one SCHEDULED and one ACTIVE campaign, calls ListMyCampaigns while seller B also has a campaign
 - **THEN** the response holds exactly A's two campaigns, each with `seller_id` = A, the right status, and `stock_cap`/`stock_sold`, and none of B's
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller sees only their own campaigns with status`
+- **VERIFIED BY**: `e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller sees only their own campaigns with status`
 
 #### Scenario: Status filter narrows the list
 - **WHEN** seller A calls ListMyCampaigns with `statuses` = [SCHEDULED]
@@ -126,7 +126,7 @@ PERMISSION_DENIED with the same message. No audit event SHALL be written. A deac
 #### Scenario: Seller deactivates their voucher
 - **WHEN** seller A deactivates A's active shop voucher
 - **THEN** the response has `active` = false and a `deactivated_at`, and a buyer applying its code at checkout preview gets `valid` = false
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller deactivates their voucher`
+- **VERIFIED BY**: `e2e/tests/e2e/features/promo/promotion_seller_self_service.feature` `Seller deactivates their voucher`
 
 #### Scenario: Deactivating twice keeps the first timestamp
 - **WHEN** seller A deactivates the same voucher twice

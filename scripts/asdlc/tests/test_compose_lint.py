@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 INFRA = ROOT / "infra/compose/infra.yaml"
 SERVICES = ROOT / "infra/compose/services.yaml"
 TOPICS = ROOT / "infra/compose/topics.txt"
-OVERLAYS = ROOT / "platform-e2e/compose"
+OVERLAYS = ROOT / "e2e/compose"
 OBSERVABILITY = {"kafka-ui", "jaeger", "prometheus", "grafana", "otel-collector"}
 LANGFUSE = {"postgres-langfuse", "clickhouse", "redis-langfuse", "langfuse-worker", "langfuse-web"}
 

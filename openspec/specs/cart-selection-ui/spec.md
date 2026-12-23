@@ -125,17 +125,17 @@ The checkout page SHALL, when `parseItemsParam(items)` yields at least one id, r
 #### Scenario: Cart selection: another buyer's line id places nothing
 - **WHEN** buyer X opens `/checkout?items=<a line id of buyer Y>`
 - **THEN** the page redirects to `/cart` and buyer Y's cart is unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: another buyer's line id places nothing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: another buyer's line id places nothing`
 
 #### Scenario: Cart selection: an anonymous visitor is sent to login
 - **WHEN** an anonymous visitor opens `/checkout?items=l1`
 - **THEN** the response redirects to `/login` and the return path keeps `items=l1`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: an anonymous visitor keeps the selection through login`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: an anonymous visitor keeps the selection through login`
 
 #### Scenario: Cart selection: checking out some lines leaves the others in the cart
 - **WHEN** a buyer with 3 lines from 2 shops ticks one line, presses "Mua hàng" and places the order
 - **THEN** exactly one order with that one line is created and `/cart` afterwards still lists the 2 unticked lines
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: checking out some lines leaves the others in the cart`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: checking out some lines leaves the others in the cart`
 
 #### Scenario: Cart selection: a shop's select-all checks out that shop only
 - **WHEN** a buyer with lines from shops A and B unticks shop B's select-all and places the order
@@ -189,7 +189,7 @@ After a successful `AddToCart` from the PDP the "Mua ngay" action SHALL open `/c
 #### Scenario: Cart selection: Mua ngay checks out only that line end to end
 - **WHEN** a buyer with 2 other lines in the cart presses "Mua ngay" on a PDP and places the order
 - **THEN** one order with only the new line is created and `/cart` still lists the 2 earlier lines
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: Mua ngay checks out only that line`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: Mua ngay checks out only that line`
 
 ### Requirement: Cart line ids never reach analytics
 

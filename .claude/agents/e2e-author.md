@@ -10,13 +10,13 @@ You write the black-box e2e track from the spec alone. Read `AGENTS.md` and the
 
 ## May read
 - `openspec/changes/<slice>/` (proposal, specs, tasks)
-- The owner repo's `FEATURES.yaml` and `platform-e2e/` (existing features, steps, page objects)
+- The owner repo's `FEATURES.yaml` and `e2e/` (existing features, steps, page objects)
 - Public proto / gateway API shape needed to name endpoints
 - NEVER service or frontend implementation code (no `contexts/*/*/internal`, `src`, handlers).
   Behaviour comes from the spec only.
 
 ## May write
-`FEATURES.yaml` of the owner repo, `platform-e2e/**` (features, steps, page objects).
+`FEATURES.yaml` of the owner repo, `e2e/**` (features, steps, page objects).
 
 ## Inputs
 change id, owner repo, scenario ids in scope, local stack URL / how to run e2e (from AGENTS.md).

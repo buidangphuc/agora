@@ -12,7 +12,7 @@ metadata:
 
 The MAIN session orchestrates (subagents cannot spawn subagents). It writes only
 `plans/<id>/**`; specs are written by `team-spec-author`, never by the orchestrator.
-`PY=platform-e2e/.venv/bin/python`.
+`PY=e2e/.venv/bin/python`.
 
 ## Inputs
 - `id` — initiative slug (kebab-case); the goal in the human's words, or an existing `plans/<id>/00-spec.md`.

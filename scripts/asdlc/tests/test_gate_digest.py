@@ -127,7 +127,7 @@ other: [openspec, plans, metrics]
 
 
 def _venv(root):
-    p = root / "platform-e2e/.venv/bin/python"
+    p = root / "e2e/.venv/bin/python"
     p.parent.mkdir(parents=True)
     p.write_text("")
     return p

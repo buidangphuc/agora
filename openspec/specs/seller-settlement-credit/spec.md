@@ -44,7 +44,7 @@ more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT wr
 - **WHEN** the buyer calls the mock payment again for the same, already credited order
 - **THEN** the call reports the order already paid, and after a later sentinel order of the same seller is credited
   the seller still has exactly one `ORDER_SETTLEMENT` entry for the first order's amount
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/payment/plp_settlement_credit.feature` `Paying an order credits its seller with the paid amount`
+- **VERIFIED BY**: `e2e/tests/e2e/features/payment/plp_settlement_credit.feature` `Paying an order credits its seller with the paid amount`
 
 #### Scenario: Concurrent settlements of one order credit the seller once
 

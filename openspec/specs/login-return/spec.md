@@ -53,7 +53,7 @@ After login or register the user returns to the page they came from, through one
 #### Scenario: Successful login returns to the requested page
 - **WHEN** a user submits valid credentials on `/login?returnUrl=%2Flisting%2Fabc%3Fvariant%3Dv2`
 - **THEN** the browser lands on `/listing/abc?variant=v2`
-- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Successful login returns to the requested page`; unit `apps/buyer/src/features/auth/actions.test.ts` `login redirects to returnUrl`
+- **VERIFIED BY**: e2e `e2e/tests/e2e/features/auth/login_return.feature` `Successful login returns to the requested page`; unit `apps/buyer/src/features/auth/actions.test.ts` `login redirects to returnUrl`
 
 #### Scenario: Login without returnUrl goes home
 - **WHEN** a user submits valid credentials with no `returnUrl` field
@@ -90,7 +90,7 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 #### Scenario: Guest opening a protected page is sent to login with its path
 - **WHEN** an anonymous visitor requests `/account/orders/o-9`
 - **THEN** the response is a redirect to `/login?returnUrl=%2Faccount%2Forders%2Fo-9`
-- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`; unit `apps/buyer/src/app/(shop)/account/orders/[id]/guard.test.tsx` `[Guest opening a protected page is sent to login with its path] redirects to login with returnUrl (page)`
+- **VERIFIED BY**: e2e `e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`; unit `apps/buyer/src/app/(shop)/account/orders/[id]/guard.test.tsx` `[Guest opening a protected page is sent to login with its path] redirects to login with returnUrl (page)`
 
 #### Scenario: Query string of the guarded page is preserved with repeated keys in order
 - **WHEN** an anonymous visitor requests `/chat?thread=t1&tag=a&tag=b`
@@ -127,7 +127,7 @@ Rebuild rule: path segments come from route params, each re-encoded with `encode
 #### Scenario: Returned user passes through the guard after login
 - **WHEN** an anonymous visitor requests `/favorites`, logs in on the resulting login page
 - **THEN** the browser lands on `/favorites`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`
+- **VERIFIED BY**: `e2e/tests/e2e/features/auth/login_return.feature` `Guest opening a protected page is sent to login with its path`
 
 ### Requirement: Guest add-to-cart and buy-now route to login with the product page
 
@@ -141,7 +141,7 @@ When `addToCartAction` receives `Code.Unauthenticated` from the gateway it SHALL
 #### Scenario: Guest buy-now goes to login, then lands on the PDP
 - **WHEN** a guest clicks "Mua ngay" and the gateway answers Unauthenticated, then logs in
 - **THEN** the browser navigates to the login URL for the PDP, `/checkout` is never visited, and after login the browser lands on `/listing/<id>?variant=<v>` with zero `addToCart` RPCs issued
-- **VERIFIED BY**: e2e `platform-e2e/tests/e2e/features/auth/login_return.feature` `Guest buy-now goes to login, then lands on the PDP`; unit `PurchasePanel.test.tsx` `guest buy now routes to login`
+- **VERIFIED BY**: e2e `e2e/tests/e2e/features/auth/login_return.feature` `Guest buy-now goes to login, then lands on the PDP`; unit `PurchasePanel.test.tsx` `guest buy now routes to login`
 
 #### Scenario: Listing without variants omits the variant parameter
 - **WHEN** a guest clicks "Thêm vào giỏ" on `/listing/abc` whose selected variant id is empty

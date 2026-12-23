@@ -17,7 +17,7 @@ caller's own. The request SHALL carry only `bundle_id` and `quantity` (1..99).
 
 - **WHEN** a buyer calls `AddBundleToCart` for a published bundle of listings priced 100000 and 50000 with bundle price 120000 and quantity 1
 - **THEN** the returned cart holds two lines tagged with the bundle id whose `bundle_discount` values are 20000 and 10000 respectively
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `Adding a bundle creates one tagged line per listing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `Adding a bundle creates one tagged line per listing`
 
 #### Scenario: The discount is allocated exactly with the remainder on the last line
 
@@ -123,19 +123,19 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 
 - **WHEN** a buyer checks out a cart holding only a valid two-listing bundle (prices 100000 and 50000, bundle price 120000, quantity 1) with a shipping fee of 0
 - **THEN** the order `total_amount` is 120000 and `PreviewCheckout` returned the same items subtotal of 120000
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `The order total reflects the bundle price`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `The order total reflects the bundle price`
 
 #### Scenario: The seller's order shows the bundle on its lines
 
 - **WHEN** the seller of a bundle order calls `GetOrder` for that order
 - **THEN** every item carries the bundle id and a `bundle_discount` summing to 30000
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `The order total reflects the bundle price`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `The order total reflects the bundle price`
 
 #### Scenario: A bundle that became invalid is untagged before payment
 
 - **WHEN** a listing of the bundle is unpublished after the buyer added it and the buyer calls `PreviewCheckout`
 - **THEN** the call fails with the price-changed error, the cart lines of the bundle are plain at regular prices, and no stock or voucher reservation exists
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/bundle_checkout.feature` `A bundle that became invalid is untagged before payment`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/bundle_checkout.feature` `A bundle that became invalid is untagged before payment`
 
 #### Scenario: A changed bundle price is untagged at checkout
 

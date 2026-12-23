@@ -47,13 +47,13 @@ root default metadata instead of throwing.
 
 - **WHEN** an anonymous crawler fetches `/listing/<id>` of a published listing with an image
 - **THEN** `<title>` is `<listing title> | Agora`, `og:type` is `product`, `og:site_name` is `Agora`, `og:url` equals the canonical `<NEXT_PUBLIC_SITE_URL>/listing/<id>`, and `og:image` is an absolute URL of the first image
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-4 A listing page has title, description, canonical and Open Graph tags`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-4 A listing page has title, description, canonical and Open Graph tags`
 
 #### Scenario: SEO-5 A missing listing answers 404 without Open Graph tags
 
 - **WHEN** a crawler fetches `/listing/does-not-exist`
 - **THEN** the response status is 404 and the HTML contains no `og:*` meta tag and no `link rel=canonical`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/seo.feature` `SEO-5 A missing listing answers 404 without Open Graph tags`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-5 A missing listing answers 404 without Open Graph tags`
 
 #### Scenario: SEO-44 A held, banned or draft listing answers 404 without metadata
 

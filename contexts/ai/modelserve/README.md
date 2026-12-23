@@ -125,10 +125,10 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 
 - `FEATURES.yaml` is in this repo: one entry per scenario of `add-platform-modelserve` (8), all `automated`. The e2e
   runs use the router and a deterministic TEI fake from the root `infra/compose/services.yaml` (Redis DB 4); the
-  overlay `platform-e2e/compose/standing.yaml` publishes host ports for the tests and points `search` at the router (how to bring it up:
-  `platform-e2e/compose/README.md`). The e2e features are `platform-e2e/tests/e2e/features/modelserve/`.
+  overlay `e2e/compose/standing.yaml` publishes host ports for the tests and points `search` at the router (how to bring it up:
+  `e2e/compose/README.md`). The e2e features are `e2e/tests/e2e/features/modelserve/`.
   The unit, contract and router tests above remain the fast check.
-- Gates: `make -C platform-e2e features-check` and `make -C platform-e2e spec-check CHANGE=<id>`.
+- Gates: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`), per the root README's ASDLC. The original
   change is `openspec/changes/archive/2026-10-10-add-platform-modelserve`. Architecture: ADR-0011.
 

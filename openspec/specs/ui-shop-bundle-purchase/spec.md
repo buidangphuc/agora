@@ -17,7 +17,7 @@ button, when any of its listings is absent from the shop's published listings or
 - **WHEN** a signed-in buyer clicks "Thêm combo vào giỏ" on a combo of 2 published listings on `/shop/{id}`
 - **THEN** the cart contains 2 lines, one per listing, each tagged with that bundle, and the page shows "Đã thêm combo" with a link to `/cart`
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C1 Adding an available combo puts every listing in the cart`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C1 Adding an available combo puts every listing in the cart`
 
 #### Scenario: C2 A combo with an unpublished listing is shown unavailable
 
@@ -73,7 +73,7 @@ cart SHALL show "Combo đã bị huỷ, các sản phẩm tính giá thường".
 - **WHEN** a buyer opens `/cart` holding a combo of 2 lines with a bundle discount total of 30000 VND
 - **THEN** both lines appear under one "Combo" label and the summary shows "Giảm giá combo" with 30.000 VND
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C12 The order total reflects the bundle price`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C12 The order total reflects the bundle price`
 
 #### Scenario: C9 A cart without bundles is unchanged
 
@@ -106,7 +106,7 @@ is greater than zero, and SHALL show the order total returned by the server.
 - **WHEN** a buyer with a combo in the cart (regular sum 150000 VND, bundle price 120000 VND) opens `/checkout`
 - **THEN** the summary shows "Giảm giá combo" 30.000 VND and a merchandise total of 120.000 VND
 
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C12 The order total reflects the bundle price`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C12 The order total reflects the bundle price`
 
 #### Scenario: C13 An invalid combo at checkout shows regular prices
 

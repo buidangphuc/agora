@@ -27,7 +27,7 @@ parked on the DLQ at once without retries, leaving the document untouched. An in
 - **GIVEN** a published listing L is indexed
 - **WHEN** `ListingRatingChanged{listing_id: L, average_rating: 4.5, review_count: 2}` is published to `engagement.events`
 - **THEN** within 30 seconds the hit of L carries `rating_avg` 4.5 and `review_count` 2
-- **VERIFIED BY**: `search` tests and `platform-e2e` `platform-e2e/tests/e2e/features/search/search_best_selling_rating.feature` `A sales event sets the sold count within 30 seconds`
+- **VERIFIED BY**: `search` tests and `platform-e2e` `e2e/tests/e2e/features/search/search_best_selling_rating.feature` `A sales event sets the sold count within 30 seconds`
 
 #### Scenario: BR-3 A later lower sold count replaces the earlier value
 
@@ -139,7 +139,7 @@ value there SHALL fail with `INVALID_ARGUMENT`.
 - **GIVEN** published listings matching one keyword with `rating_avg` 4.5, 3.5, 2 and one with no review
 - **WHEN** a buyer calls `SearchListings` for the keyword with `min_rating` 4, then with `min_rating` 3
 - **THEN** the first call returns only the 4.5 listing and the second returns the 4.5 and 3.5 listings
-- **VERIFIED BY**: `search` tests and `platform-e2e` `platform-e2e/tests/e2e/features/search/search_best_selling_rating.feature` `A sales event sets the sold count within 30 seconds`
+- **VERIFIED BY**: `search` tests and `platform-e2e` `e2e/tests/e2e/features/search/search_best_selling_rating.feature` `A sales event sets the sold count within 30 seconds`
 
 #### Scenario: BR-14 A rating at the boundary is included
 

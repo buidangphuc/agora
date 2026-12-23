@@ -1,5 +1,5 @@
 # Feature manifest for langfuse-setup (capability llm-judge-evaluation: self-hosted Langfuse, bootstrap, LLM-as-a-judge, dataset experiments).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: langfuse-setup
 owner: ai-team
 
@@ -220,7 +220,7 @@ features:
     tags: [ai, langfuse]
     status: automated
     covered_by: "ai/llm_judge.feature::A failing judge leaves chat untouched"
-    notes: "Renamed by eval-binary-judges to The judge verdict follows the mock directive; the numeric directive is proven on the fake by platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_directive_score."
+    notes: "Renamed by eval-binary-judges to The judge verdict follows the mock directive; the numeric directive is proven on the fake by e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_directive_score."
 
   - id: llm-judge.numeric-experiment-run-scored
     title: "An experiment run is recorded and scored"
@@ -302,7 +302,7 @@ features:
       - "Default judge reply"
     tags: [ai, langfuse, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_default_score`. Not producible end to end through the gateway (unit level): llm-fake answers a structured-output judge request with a JSON object whose score is 0.8 and whose reasoning is non-empty."
+    notes: "VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_default_score`. Not producible end to end through the gateway (unit level): llm-fake answers a structured-output judge request with a JSON object whose score is 0.8 and whose reasoning is non-empty."
 
   - id: llm-judge.mock-reply-follows-schema
     title: "The reply follows the requested schema fields"
@@ -315,7 +315,7 @@ features:
       - "The reply follows the requested schema fields"
     tags: [ai, langfuse, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`. Not producible end to end through the gateway (unit level): with schema properties scoreExplanation and score the reply is exactly those two fields."
+    notes: "VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`. Not producible end to end through the gateway (unit level): with schema properties scoreExplanation and score the reply is exactly those two fields."
 
   - id: llm-judge.bootstrap-paused-evaluator-fails
     title: "A paused evaluator fails bootstrap"
@@ -341,7 +341,7 @@ features:
       - "Invalid directive is rejected"
     tags: [ai, langfuse, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`. Not producible end to end through the gateway (unit level): llm-fake answers 400 to a judge request with judge_score=1.5."
+    notes: "VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`. Not producible end to end through the gateway (unit level): llm-fake answers 400 to a judge request with judge_score=1.5."
 
   - id: llm-judge.mock-plain-chat-unchanged
     title: "Plain chat is unchanged"
@@ -354,7 +354,7 @@ features:
       - "Plain chat is unchanged"
     tags: [ai, langfuse, unit]
     status: not-testable
-    notes: "VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_no_tools_unchanged`. Not producible end to end through the gateway (unit level): llm-fake replies with the \"[primary] \" prefix to a request without tools or response_format."
+    notes: "VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_no_tools_unchanged`. Not producible end to end through the gateway (unit level): llm-fake replies with the \"[primary] \" prefix to a request without tools or response_format."
 
   - id: llm-judge.experiment-duplicate-refused
     title: "A duplicate run name is refused"
@@ -441,7 +441,7 @@ features:
       - "Default binary judge reply"
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
-    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_enum_verdict_default_pass`"
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_enum_verdict_default_pass`"
 
   - id: llm-judge.unit-the-verdict-directive-steers-an-enum-field
     title: "The verdict directive steers an enum field"
@@ -453,7 +453,7 @@ features:
       - "The verdict directive steers an enum field"
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
-    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_fail`"
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_fail`"
 
   - id: llm-judge.unit-the-verdict-directive-steers-a-boolean-field
     title: "The verdict directive steers a boolean field"
@@ -465,7 +465,7 @@ features:
       - "The verdict directive steers a boolean field"
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
-    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_boolean`"
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_verdict_directive_boolean`"
 
   - id: llm-judge.unit-numeric-schemas-still-follow-the-score-directive
     title: "Numeric schemas still follow the score directive"
@@ -477,7 +477,7 @@ features:
       - "Numeric schemas still follow the score directive"
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
-    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`"
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_structured_output_follows_schema_fields`"
 
   - id: llm-judge.unit-invalid-verdict-directive-is-rejected
     title: "Invalid verdict directive is rejected"
@@ -489,7 +489,7 @@ features:
       - "Invalid verdict directive is rejected"
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
-    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_invalid_verdict_rejected`"
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_invalid_verdict_rejected`"
 
   - id: llm-judge.unit-invalid-score-directive-is-rejected
     title: "Invalid score directive is rejected"
@@ -501,7 +501,7 @@ features:
       - "Invalid score directive is rejected"
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
-    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `platform-e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`"
+    notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `e2e/fakes/llm_fake/tests/test_judge_reply.py::test_out_of_range_rejected`"
 
   - id: llm-judge.unit-pass-rate-counts-verdicts
     title: "Pass rate counts verdicts"

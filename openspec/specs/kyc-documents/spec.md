@@ -20,7 +20,7 @@ from 1 to 5 MiB, and SHALL allow at most 10 open grants per user.
 #### Scenario: Upload that differs from the signature is refused by storage
 - **WHEN** the seller PUTs a body of a different content type or length than the one requested to `upload_url`
 - **THEN** the storage endpoint refuses the request with 403 and no object exists under `doc_ref`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Upload that differs from the signature is refused by storage
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Upload that differs from the signature is refused by storage
 
 #### Scenario: Invalid type or size is rejected
 - **WHEN** a seller calls `CreateKycUploadUrl` with `image/gif`, or with `size_bytes` 0, or with `size_bytes` 5242881
@@ -51,7 +51,7 @@ unused, unexpired and uploaded with the granted size and content type, and keys 
 #### Scenario: Submit with one uploaded document
 - **WHEN** a seller uploads one image to a granted `doc_ref` and calls `SubmitKyc` with `doc_type` `national_id` and that `doc_ref`
 - **THEN** the call returns status `PENDING` and `GetVerificationStatus` for the seller returns `PENDING`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Submit with one uploaded document
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Submit with one uploaded document
 
 #### Scenario: Submit with three documents
 - **WHEN** a seller uploads three granted objects and calls `SubmitKyc` with one `doc_ref` and two `additional_doc_refs`
@@ -118,7 +118,7 @@ rejecting and an empty `reason_code` when approving, and SHALL record it in the 
 #### Scenario: Rejected seller sees the reason code
 - **WHEN** an admin rejects a pending submission with `reason_code` `document_unreadable` and the seller calls `GetVerificationStatus`
 - **THEN** the response has status `REJECTED` and `reject_reason_code` `document_unreadable`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/verification/kyc_documents.feature` `Verified seller shows a badge`
+- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `Verified seller shows a badge`
 
 #### Scenario: Reject without a reason code is rejected
 - **WHEN** an admin calls `ReviewKyc` with decision `reject` and an empty `reason_code`, or a `reason_code` `Bad Reason!` or one of 65 characters
@@ -188,12 +188,12 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Admin opens a document
 - **WHEN** an admin calls `GetKycDocumentUrl` with a pending submission id and index 0
 - **THEN** the response `expires_at` is 5 minutes (+-30 s) ahead, a GET of `url` returns the uploaded bytes, and `audit` holds exactly one `kyc.document_view` event by that admin for that submission
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Admin opens a document
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Admin opens a document
 
 #### Scenario: Audit outage blocks the document
 - **WHEN** `audit` is unavailable and an admin calls `GetKycDocumentUrl`
 - **THEN** the call fails `UNAVAILABLE` and the response contains no `url`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Audit outage blocks the document
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Audit outage blocks the document
 
 #### Scenario: Index out of range or unknown submission
 - **WHEN** an admin calls `GetKycDocumentUrl` with index 3 on a submission with 3 documents, or with an unknown submission id
@@ -213,7 +213,7 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Bucket is not publicly readable
 - **WHEN** an anonymous client requests an object in `kyc-documents` without a signature
 - **THEN** the storage endpoint refuses the request with 403 and the bucket is configured with default server-side encryption
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Bucket is not publicly readable
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Bucket is not publicly readable
 
 ### Requirement: Public badge exposes only a boolean
 
@@ -223,7 +223,7 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 #### Scenario: Verified seller shows a badge
 - **WHEN** an anonymous caller calls `GetPublicBadges` with a verified seller, a pending seller, a rejected seller and an unknown id
 - **THEN** the response has 4 entries with `verified` true only for the verified seller
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Verified seller shows a badge
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Verified seller shows a badge
 
 #### Scenario: Empty or oversized id list is rejected
 - **WHEN** a caller calls `GetPublicBadges` with 0 ids, or with 51 ids
@@ -245,7 +245,7 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 #### Scenario: Rejected documents are deleted after 90 days
 - **WHEN** the sweeper runs on a submission rejected 91 days ago
 - **THEN** its objects no longer exist in the bucket, `GetKycDocumentUrl` for it fails `NOT_FOUND`, and its status remains `REJECTED`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::Rejected documents are deleted after 90 days
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::Rejected documents are deleted after 90 days
 
 #### Scenario: Documents inside the window are kept
 - **WHEN** the sweeper runs on a submission rejected 89 days ago, and on a verified unsuperseded submission
@@ -265,7 +265,7 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 #### Scenario: UserErased removes the user's KYC data
 - **WHEN** `UserErased` for a seller with a verified and a rejected submission is consumed
 - **THEN** within 1 hour no object under `kyc/<user>/` exists, `ListKycSubmissions` holds no row of that user, and `GetVerificationStatus` returns `NOT_SUBMITTED`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/verification/kyc_documents.feature::UserErased removes the user's KYC data
+- **VERIFIED BY**: e2e/tests/e2e/features/verification/kyc_documents.feature::UserErased removes the user's KYC data
 
 #### Scenario: Duplicate UserErased is harmless
 - **WHEN** the same `UserErased` event is delivered twice
@@ -275,7 +275,7 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 #### Scenario: Erasure of one user leaves others untouched
 - **WHEN** `UserErased` for seller A is consumed
 - **THEN** seller B's submissions and objects are unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/verification/kyc_documents.feature` `UserErased removes the user's KYC data`
+- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `UserErased removes the user's KYC data`
 
 #### Scenario: Storage outage sends the event to retry then DLQ
 - **WHEN** MinIO is unavailable while `UserErased` is consumed and stays unavailable past the retry limit
@@ -290,7 +290,7 @@ SHALL require the `admin` scope at the edge for `ListKycSubmissions` and `GetKyc
 #### Scenario: Anonymous public badge call succeeds through the gateway
 - **WHEN** a client without a token calls `GetPublicBadges` through the gateway with one id
 - **THEN** the response status is 200 and the body holds one entry
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/verification/kyc_documents.feature` `Verified seller shows a badge`
+- **VERIFIED BY**: `e2e/tests/e2e/features/verification/kyc_documents.feature` `Verified seller shows a badge`
 
 #### Scenario: Admin-only RPCs refuse non-admins at the edge
 - **WHEN** a seller token calls `ListKycSubmissions` through the gateway

@@ -48,7 +48,7 @@ CONTRACTS = "contracts"
 OPS = ("ADDED", "MODIFIED", "REMOVED")
 
 
-def _norm(s: str) -> str:  # same normalisation as platform-e2e/scripts/spec_sync.py
+def _norm(s: str) -> str:  # same normalisation as e2e/scripts/spec_sync.py
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
 

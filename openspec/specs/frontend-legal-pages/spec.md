@@ -20,7 +20,7 @@ statically rendered, SHALL make no gateway call, and SHALL be listed in the site
 #### Scenario: All seven slugs resolve
 - **WHEN** an anonymous visitor requests each of the seven slugs
 - **THEN** each response is 200 and the sitemap contains exactly those 7 legal URLs
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_pages.feature::All seven slugs resolve
+- **VERIFIED BY**: e2e/tests/e2e/features/frontend/legal_pages.feature::All seven slugs resolve
 
 #### Scenario: An unknown legal slug is not found
 - **WHEN** a visitor opens `/chinh-sach-khong-ton-tai`
@@ -67,7 +67,7 @@ of Industry and Trade registration notice, each "[DO BỘ PHẬN PHÁP CHẾ CUN
 #### Scenario: Registering with both boxes checked records two consents
 - **WHEN** a visitor submits a valid username and password with both checkboxes checked
 - **THEN** the account is created, the visitor is redirected as before, and `ListMyConsents` for that user returns 2 records (TERMS, PRIVACY_POLICY) at the current versions with source `register`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_signup.feature::Registering with both boxes checked records two consents
+- **VERIFIED BY**: e2e/tests/e2e/features/frontend/legal_signup.feature::Registering with both boxes checked records two consents
 
 #### Scenario: Unchecked box blocks submission
 - **WHEN** a visitor submits the form with the Terms box unchecked
@@ -99,7 +99,7 @@ source `account`. An anonymous visitor SHALL never see the dialog and SHALL caus
 #### Scenario: A legacy user is prompted and accepts
 - **WHEN** a signed-in user with no TERMS or PRIVACY_POLICY row loads `/`, then clicks "Đồng ý"
 - **THEN** the dialog appeared before the click, `RecordConsent` was called once with 2 records, the dialog closes within 1 second, and a reload shows no dialog
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/legal_reacceptance.feature::A legacy user is prompted and accepts
+- **VERIFIED BY**: e2e/tests/e2e/features/frontend/legal_reacceptance.feature::A legacy user is prompted and accepts
 
 #### Scenario: A newer Terms version triggers the prompt
 - **WHEN** a signed-in user whose latest TERMS version is older than the current version loads any non-legal page
@@ -141,7 +141,7 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 #### Scenario: Signed-in save records only changed purposes
 - **WHEN** a signed-in user whose cookie is `a=1&m=0&p=0` turns on "Cá nhân hóa" and clicks "Lưu lựa chọn"
 - **THEN** the cookie becomes `a=1&m=0&p=1`, `RecordConsent` is called once with exactly 1 record (PERSONALIZATION, granted, source `banner`) and `ListMyConsents` shows it as the newest row
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/frontend/consent_banner_ledger.feature::Signed-in save records only changed purposes
+- **VERIFIED BY**: e2e/tests/e2e/features/frontend/consent_banner_ledger.feature::Signed-in save records only changed purposes
 
 #### Scenario: First choice records all three purposes
 - **WHEN** a signed-in user with no consent cookie clicks "Từ chối tất cả"
@@ -171,7 +171,7 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 #### Scenario: Accepting seller terms records a ledger row
 - **WHEN** a buyer clicks "Đồng ý và trở thành Người Bán" and `BecomeSeller` succeeds
 - **THEN** `ListMyConsents` returns a SELLER_TERMS row with the seller terms version and source `seller_onboarding`
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/seller/seller_terms_consent.feature::Accepting seller terms records a ledger row
+- **VERIFIED BY**: e2e/tests/e2e/features/seller/seller_terms_consent.feature::Accepting seller terms records a ledger row
 
 #### Scenario: Denied BecomeSeller writes no consent row
 - **WHEN** `BecomeSeller` fails with `PERMISSION_DENIED`

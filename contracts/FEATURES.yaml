@@ -1,5 +1,5 @@
 # Feature manifest for platform-core (capability tracking-consent: shared analytics proto contract; Go platform SDK).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: contracts
 owner: platform-team
 

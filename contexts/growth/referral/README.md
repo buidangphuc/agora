@@ -161,8 +161,8 @@ Go 1.26 (root `go.mod`). The image is built by `infra/docker/go.Dockerfile` with
 
 - `FEATURES.yaml` lists the scenarios of both parts (`referral*` and `sharing*` ids); the buyer screens are in
   `apps/buyer/FEATURES.yaml`. Specs: `openspec/specs/referral-*` and `openspec/specs/sharing-service`.
-- E2E coverage is verified in `platform-e2e`: `make -C platform-e2e features-check` (CI gate) and
-  `make -C platform-e2e spec-check CHANGE=<id>`.
+- E2E coverage is verified in `platform-e2e`: `make -C e2e features-check` (CI gate) and
+  `make -C e2e spec-check CHANGE=<id>`.
 - Behavior changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
 
 ## Gotchas

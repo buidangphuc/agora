@@ -135,11 +135,11 @@ The shared Go packages are `packages/go` in the root Go module (ADR-0023).
 
 ## Spec and verification
 
-`contracts/FEATURES.yaml` is the manifest of the contract and SDK capabilities (schema in `platform-e2e/schemas/features.schema.json`).
+`contracts/FEATURES.yaml` is the manifest of the contract and SDK capabilities (schema in `e2e/schemas/features.schema.json`).
 Contract changes ride along with the OpenSpec change of the feature that needs them
 (`openspec/changes/<id>` at the monorepo root, per the root README's ASDLC). Behaviour
-is verified in `platform-e2e`: `make -C platform-e2e features-check` and
-`make -C platform-e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
+is verified in `platform-e2e`: `make -C e2e features-check` and
+`make -C e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
 Proto change recipe: edit `contracts` additively, `make contract-check`, then
 `make proto` for the Go units, `npm run proto` in any app and `make proto` in `ai`.

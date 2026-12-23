@@ -71,7 +71,7 @@ Defines how a listing and its variants are created and edited in `listing` witho
 - **GIVEN** a published listing whose search stock is 8
 - **WHEN** the seller restocks through the gateway so that the stored stock becomes 50
 - **THEN** within 30 seconds `SearchListings` returns that listing with `stock` 50
-- **VERIFIED BY**: platform-e2e/tests/e2e/features/search/search_stock_read_model.feature::A seller's stock edit is reflected in search
+- **VERIFIED BY**: e2e/tests/e2e/features/search/search_stock_read_model.feature::A seller's stock edit is reflected in search
 
 ### Requirement: Variants keep their identity and stock across an update
 

@@ -115,7 +115,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Buyer confirm emits OrderCompleted with completed_by BUYER
 - **WHEN** the buyer confirms receipt of a SHIPPED order that was paid online
 - **THEN** `order.events` carries exactly one `OrderCompleted` for the order with `completed_by` BUYER, `paid_online` true, and the order's `total_amount`, `completed_at` and `return_window_ends_at`
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/order_receipt_completion.feature` `Order receipt: Buyer confirms a shipped order`
+- **VERIFIED BY**: `e2e/tests/e2e/features/order/order_receipt_completion.feature` `Order receipt: Buyer confirms a shipped order`
 
 #### Scenario: Order receipt: Seller completion still works and emits OrderCompleted
 - **WHEN** the seller moves their SHIPPED order to COMPLETED through `UpdateOrderStatus`

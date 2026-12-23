@@ -31,7 +31,7 @@ seeded-defect eval set (`scripts/asdlc/kev_eval/`).
   replayed on the same state.
 - `pins:` records the standard editions the `source:` IDs refer to (ASVS is pinned to 4.0.3;
   5.0 renumbers chapters). Bumping a pin is a new version.
-- Validate before committing: `platform-e2e/.venv/bin/python scripts/asdlc/check_gates.py`
+- Validate before committing: `e2e/.venv/bin/python scripts/asdlc/check_gates.py`
   (schema, enums, unique ids, thresholds in (0.5, 1), `pass_values` ⊆ `criteria`,
   `pass_min` ∈ `levels`, non-empty `source`, file name; exits 1 on any error).
 

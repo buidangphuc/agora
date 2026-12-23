@@ -3,7 +3,7 @@
 # gateway owns edge-only, cross-cutting HTTP capabilities — identity resolution,
 # request forwarding and edge telemetry (the /api/track collector) — holding no
 # business logic and owning no domain storage (architecture Rule 2).
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: gateway
 owner: platform-team
 

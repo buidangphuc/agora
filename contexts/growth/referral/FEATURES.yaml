@@ -1,5 +1,5 @@
 # Feature manifest for referral.
-# Schema: platform-e2e/schemas/features.schema.json
+# Schema: e2e/schemas/features.schema.json
 repo: referral
 owner: referral-team
 features:

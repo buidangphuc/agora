@@ -4,7 +4,7 @@ Question: with the same checklist, does Kev + escalation catch seeded defects as
 cheaper/faster, and which defect classes does it miss? No script here calls an LLM or ssh's anywhere: Kev is reached only
 through `engines.KevEngine` (`--engine kev`), the LLM reviewer is run by the orchestrator session through a subagent.
 
-Python: `platform-e2e/.venv/bin/python`. Gate default: `gates/feature.v1.yaml` (any gate via `--gate`).
+Python: `e2e/.venv/bin/python`. Gate default: `gates/feature.v1.yaml` (any gate via `--gate`).
 
 ## Pipeline
 
@@ -51,4 +51,4 @@ insufficient positives (< 3). Update `gates/*.yaml` from these numbers by hand a
 
 ## Tests
 
-`platform-e2e/.venv/bin/python -m pytest scripts/asdlc/kev_eval/tests -q` (synthetic set, mock engine, no network).
+`e2e/.venv/bin/python -m pytest scripts/asdlc/kev_eval/tests -q` (synthetic set, mock engine, no network).

@@ -1,7 +1,7 @@
 # ASDLC v2 onboarding (one page)
 
 Source of truth: `docs/asdlc/ASDLC-v2.md`, `asdlc.config.yaml`, `gates/README.md`. Python for every
-script: `platform-e2e/.venv/bin/python` (`$PY` below). Agents and humans follow the same flow; only strictness differs.
+script: `e2e/.venv/bin/python` (`$PY` below). Agents and humans follow the same flow; only strictness differs.
 
 ## The 10 phases and what you run
 
@@ -11,7 +11,7 @@ script: `platform-e2e/.venv/bin/python` (`$PY` below). Agents and humans follow 
 | 2 | Specify | one `team-spec-author` per slice -> `openspec/changes/<slice>/` (proposal with `initiative: <id>`, delta spec in EARS, tasks) | `openspec validate <slice> --strict`; `$PY scripts/asdlc/spec_lint.py <slice>`; `$PY scripts/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml`; Spec gate; skill `spec-clarify`; **human locks** |
 | 3 | Plan | tasks split into code track / e2e track | `validate_plan.py` |
 | 4 | Build | skill `feature-run <change>`: `e2e-author` (red) -> per task `test-author` -> `implementer` -> `scripts/asdlc/red_first.sh` -> `task-reviewer` (max 3 rounds, then human) | Task gate per task |
-| 5 | Verify | `make -C platform-e2e features-check`; `make -C platform-e2e spec-check CHANGE=<id>`; `$PY scripts/repo_doctor.py`; `$PY scripts/asdlc/no_self_mock.py` | `.github/workflows/asdlc-gates.yml` (run locally via `act` or the same commands) |
+| 5 | Verify | `make -C e2e features-check`; `make -C e2e spec-check CHANGE=<id>`; `$PY scripts/repo_doctor.py`; `$PY scripts/asdlc/no_self_mock.py` | `.github/workflows/asdlc-gates.yml` (run locally via `act` or the same commands) |
 | 6 | Review | `feature-reviewer` (+ `privacy-reviewer` when routing flags PII) | Feature gate: no veto |
 | 7 | Integrate | merge the branch `asdlc/<change>`; `openspec archive <change>` after features-check is green | converge check |
 | 8 | Release | image tag bump in `platform-gitops`, sync staging overlay on kind, smoke | Release gate; rollback tried once |

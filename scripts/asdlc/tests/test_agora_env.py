@@ -185,8 +185,8 @@ def test_feature_env_exports_the_fakes_of_the_standing_overlay(monkeypatch, tmp_
 
 
 def test_every_env_runs_the_standing_overlay():
-    assert ae.default_overlays() == ["platform-e2e/compose/standing.yaml"]
-    assert (ae.REPO / "platform-e2e/compose/standing.yaml").is_file()
+    assert ae.default_overlays() == ["e2e/compose/standing.yaml"]
+    assert (ae.REPO / "e2e/compose/standing.yaml").is_file()
 
 
 def test_main_env_keeps_default_redis_port_for_fsm(monkeypatch, tmp_path):
@@ -312,9 +312,9 @@ def test_promote_records_deployed_on_success(monkeypatch, tmp_path):
 
 def test_merge_overlays_keeps_recorded_and_appends_new():
     assert ae.merge_overlays(None, None) == ae.default_overlays()
-    prev = [*ae.default_overlays(), "platform-e2e/compose/ga4-fixture.override.yaml"]
-    got = ae.merge_overlays(prev, ["platform-e2e/compose/ga4-relay-e2e.override.yaml", "platform-e2e/compose/ga4-fixture.override.yaml"])
-    assert got == [*prev, "platform-e2e/compose/ga4-relay-e2e.override.yaml"]
+    prev = [*ae.default_overlays(), "e2e/compose/ga4-fixture.override.yaml"]
+    got = ae.merge_overlays(prev, ["e2e/compose/ga4-relay-e2e.override.yaml", "e2e/compose/ga4-fixture.override.yaml"])
+    assert got == [*prev, "e2e/compose/ga4-relay-e2e.override.yaml"]
 
 
 def test_changed_builders_maps_files_to_build_dirs():
@@ -326,7 +326,7 @@ def test_changed_builders_maps_files_to_build_dirs():
 def test_changed_builders_never_picks_the_in_stack_e2e_runner():
     services = {**SERVICES, "platform-e2e": {"image": "platform-e2e:local", "build": {"context": "/r/platform-e2e"},
                                              "container_name": "platform-e2e-runner"}}
-    files = ["platform-e2e/tests/e2e/step_definitions/x_steps.py", "contexts/growth/referral/main.go"]
+    files = ["e2e/tests/e2e/step_definitions/x_steps.py", "contexts/growth/referral/main.go"]
     assert ae.changed_builders(services, "/r", files) == {"referral"}
 
 
@@ -335,8 +335,8 @@ def test_plan_never_runs_the_in_stack_e2e_runner(monkeypatch):
                                              "container_name": "platform-e2e-runner",
                                              "environment": {"GATEWAY_URL": "http://gateway:8080"}}}
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
-    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["platform-e2e/tests/e2e/x.py"])
-    _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["platform-e2e", "referral"]))
+    monkeypatch.setattr(ae, "branch_changed_files", lambda src: ["e2e/tests/e2e/x.py"])
+    _, _, owners, run_set = ae.cmd_plan(_plan_args(services=["e2e", "referral"]))
     assert "platform-e2e" not in owners
     assert "platform-e2e" not in run_set
     assert "referral" in run_set
@@ -516,12 +516,12 @@ def _up_args(**kw):
 
 
 def test_up_keeps_recorded_overlays_and_adds_new_ones(monkeypatch, tmp_path):
-    extra = "platform-e2e/compose/ga4-fixture.override.yaml"
+    extra = "e2e/compose/ga4-fixture.override.yaml"
     prev = {"env": "feat", "slot": 3, "owners": [], "services": [], "overlays": [*ae.default_overlays(), extra]}
     seen = _up_env(monkeypatch, tmp_path, prev)
-    ae.cmd_up(_up_args(overlay=["platform-e2e/compose/ga4-relay-e2e.override.yaml"]))
+    ae.cmd_up(_up_args(overlay=["e2e/compose/ga4-relay-e2e.override.yaml"]))
     st = json.loads((tmp_path / "feat" / "state.json").read_text())
-    assert st["overlays"] == [*ae.default_overlays(), extra, "platform-e2e/compose/ga4-relay-e2e.override.yaml"]
+    assert st["overlays"] == [*ae.default_overlays(), extra, "e2e/compose/ga4-relay-e2e.override.yaml"]
     assert seen["config"] == [st["overlays"]]
     assert st["owners"] == ["referral"]
 
@@ -757,7 +757,7 @@ def test_plan_resolves_slice_owners_against_src(monkeypatch, tmp_path):
 
 
 def test_e2e_paths_accept_repo_relative_test_paths():
-    got = ae.e2e_paths(["platform-e2e/tests/e2e/x.py::t", "tests/e2e/y.py", "-k", "z"])
+    got = ae.e2e_paths(["e2e/tests/e2e/x.py::t", "tests/e2e/y.py", "-k", "z"])
     assert got == ["tests/e2e/x.py::t", "tests/e2e/y.py", "-k", "z"]
 
 
@@ -777,7 +777,7 @@ def test_slice_extras_add_recsys_for_a_recsys_owned_slice(tmp_path):
 
 
 def test_slice_extras_add_recsys_when_a_slice_e2e_touches_rgp(tmp_path):
-    doc = "- **VERIFIED BY**: `platform-e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
+    doc = "- **VERIFIED BY**: `e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
     p = _slices(tmp_path, [{"id": "b", "owner": "ai"}], {"b": doc})
     assert ae.slice_extras(p, tmp_path) == {"recsys", "mlflow"}
 
@@ -788,7 +788,7 @@ def test_slice_extras_add_recsys_for_a_recsys_slice_id(tmp_path):
 
 
 def test_slice_extras_add_nothing_for_unrelated_slices(tmp_path):
-    doc = "- **VERIFIED BY**: `platform-e2e/tests/e2e/features/order/checkout.feature`\n"
+    doc = "- **VERIFIED BY**: `e2e/tests/e2e/features/order/checkout.feature`\n"
     p = _slices(tmp_path, [{"id": "c", "owner": "order"}], {"c": doc})
     assert ae.slice_extras(p, tmp_path) == set()
 
@@ -804,7 +804,7 @@ def test_plan_runs_recsys_services_for_recsys_e2e_slices_and_keeps_with(monkeypa
     }
     monkeypatch.setattr(ae, "config", lambda src, overlays: services)
     monkeypatch.setattr(ae, "branch_changed_files", lambda src: [])
-    doc = "`platform-e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
+    doc = "`e2e/tests/e2e/step_definitions/test_rgp_generation_publish.py`\n"
     p = _slices(tmp_path, [{"id": "b", "owner": "referral"}], {"b": doc})
     _, _, owners, run_set = ae.cmd_plan(_plan_args(src=str(tmp_path), slices=str(p), with_=["order"]))
     assert "recsys" not in owners
