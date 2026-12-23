@@ -32,7 +32,8 @@ v1alpha) is served only when `GRPC_REFLECTION_ENABLED=true` (default off; refuse
 | promotion `VoucherService`, `FlashSaleService`, `SubscriptionService`, `SponsoredService` | team-promotion (`UPSTREAM_PROMOTION_ADDR`) |
 | notification `NotificationService` | team-notification (`UPSTREAM_NOTIFICATION_ADDR`) |
 | analytics `AnalyticsQueryService` | team-analytics (`UPSTREAM_ANALYTICS_ADDR`) |
-| referral / verification / sharing / audit | team-referral / team-verification / team-sharing / team-audit (`UPSTREAM_*_ADDR`) |
+| referral `ReferralService`, sharing `SharingService` | team-referral (`UPSTREAM_REFERRAL_ADDR`) |
+| verification / audit | team-verification / team-audit (`UPSTREAM_*_ADDR`) |
 | eval `LabelingService`, `EvalAdminService`, `FeedbackService` | team-eval (`UPSTREAM_EVAL_ADDR`) |
 
 `PaymentService.GetOrderSettlement` (`internal/edge/payment.go:187`) and `SponsoredService.ListMyAdCampaigns`, `PauseAdCampaign` and `ResumeAdCampaign` reject an anonymous caller with `Unauthenticated` at the edge before forwarding (`internal/edge/promotion_sponsored.go:72`); upstream codes pass through. `SponsoredService.RecordAdClick` is forwarded without a session check (`internal/edge/promotion_sponsored.go:56`).
@@ -185,7 +186,6 @@ is not covered by that gate.
 | `UPSTREAM_ANALYTICS_ADDR` | `team-analytics-svc:50059` | |
 | `UPSTREAM_REFERRAL_ADDR` | `team-referral-svc:50062` | |
 | `UPSTREAM_VERIFICATION_ADDR` | `team-verification-svc:50064` | |
-| `UPSTREAM_SHARING_ADDR` | `team-sharing-svc:50065` | |
 | `UPSTREAM_AUDIT_ADDR` | `team-audit-svc:50066` | |
 | `UPSTREAM_EVAL_ADDR` | none, **required** | team-eval; empty fails startup (`.env.example` uses `team-eval-svc:50067`, the root compose file `team-eval:50067`) |
 | `DIAL_TIMEOUT_SECONDS` | `2` | Cap of the upstream reconnect backoff and min connect timeout |
@@ -294,7 +294,7 @@ versions. This repo has no CI workflow of its own; run `make check` before openi
   `DeactivateVoucher`, `UpdateVoucher`, `ListCampaigns`, `CancelCampaign`, `UpdateCampaign`, and the
   nine eval RPCs with their `eval.label`, `eval.admin` or `ai:use` scope).
 - The cockpit roster (`cockpitRoster` in `cockpit.go`) hardcodes ten services and their ports; the
-  newer services (promotion, analytics, referral, verification, sharing, audit) have no row.
+  newer services (promotion, analytics, referral, verification, audit) have no row.
 - Upstream connections use insecure transport credentials (ADR-0010 zero-trust is not applied at
   this hop).
 

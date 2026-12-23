@@ -200,7 +200,6 @@ func upstreamAddrs(u config.Upstream) []upstream.Addr {
 		{Name: "analytics", Address: u.AnalyticsAddr},
 		{Name: "referral", Address: u.ReferralAddr},
 		{Name: "verification", Address: u.VerificationAddr},
-		{Name: "sharing", Address: u.SharingAddr},
 		{Name: "audit", Address: u.AuditAddr},
 		{Name: "eval", Address: u.EvalAddr},
 	}

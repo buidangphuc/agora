@@ -17,7 +17,7 @@ func TestEveryConfiguredUpstreamIsDialled(t *testing.T) {
 			t.Errorf("upstream %q dialled at %q, want %q", name, got[name], want)
 		}
 	}
-	if len(got) != 17 {
-		t.Errorf("dialled %d upstreams, want 17 (one per UPSTREAM_*_ADDR)", len(got))
+	if len(got) != 16 {
+		t.Errorf("dialled %d upstreams, want 16 (one per UPSTREAM_*_ADDR)", len(got))
 	}
 }
