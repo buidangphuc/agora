@@ -2593,7 +2593,7 @@ features:
       login: seller
     acceptance:
       - "When the seller confirms and then double-clicks the confirm button while the call is pending"
-      - "Then `Subscribe` is called exactly once with the PRO plan id, a success toast `Đã đăng ký gói` appears and `/seller/plans` is revalidated"
+      - "Then `Subscribe` is called exactly once with the PRO plan id, a success toast `Đã đăng ký gói Pro` appears and `/seller/plans` is revalidated"
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/features/seller/SubscribeButton.test.tsx` `confirm calls subscribe once`"
@@ -6262,3 +6262,179 @@ features:
     tags: [frontend-quality, unit]
     status: not-testable
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/seller/src/features/listing/actions.test.ts` `an unknown save error returns the generic message, never err.message`. Unit level; no e2e scenario."
+
+  - id: frontend-local-time.local-time-a-typed-time-is-the-same-instant-in-every-zone
+    title: "Local time: A typed time is the same instant in every zone"
+    persona: seller
+    priority: P1
+    summary: "Local time: A typed time is the same instant in every zone (change seller-vietnam-time)"
+    entry_route: /seller/marketing
+    services: [seller, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a user types `2026-11-01T08:00` on a host in UTC, America/Los_Angeles or Asia/Ho_Chi_Minh"
+      - "Then the instant is 2026-11-01T01:00:00Z, and writing it back into the field gives `2026-11-01T08:00`"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (frontend-local-time): VERIFIED BY `packages/web/contract/src/date-time.test.ts` `reads and writes the typed value as Vietnam time on a %s host`. Unit level; no e2e scenario."
+
+  - id: frontend-local-time.local-time-a-malformed-typed-time-is-refused
+    title: "Local time: A malformed typed time is refused"
+    persona: seller
+    priority: P1
+    summary: "Local time: A malformed typed time is refused (change seller-vietnam-time)"
+    entry_route: /seller/marketing
+    services: [seller, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the value is empty, has no time, has seconds or a zone, or names a month or hour that does not exist"
+      - "Then the parser returns no instant"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (frontend-local-time): VERIFIED BY `packages/web/contract/src/date-time.test.ts` `rejects %j`. Unit level; no e2e scenario."
+
+  - id: frontend-local-time.local-time-an-unreadable-instant-leaves-the-field-empty
+    title: "Local time: An unreadable instant leaves the field empty"
+    persona: seller
+    priority: P1
+    summary: "Local time: An unreadable instant leaves the field empty (change seller-vietnam-time)"
+    entry_route: /seller/marketing
+    services: [seller, admin]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a stored time cannot be read as an instant"
+      - "Then the field value is empty"
+    tags: [frontend-local-time, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (frontend-local-time): VERIFIED BY `packages/web/contract/src/date-time.test.ts` `writes an unreadable instant as an empty field`. Unit level; no e2e scenario."
+
+  - id: seller-marketing-hub.voucher-times-typed-in-another-time-zone-are-vietnam-time
+    title: "Voucher times typed in another time zone are Vietnam time"
+    persona: seller
+    priority: P1
+    summary: "Voucher times typed in another time zone are Vietnam time (change seller-vietnam-time)"
+    entry_route: /seller/marketing
+    services: [seller, gateway, promotion]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller whose browser is in America/Los_Angeles creates a shop voucher that starts tomorrow at 08:00"
+      - "Then the row of the voucher shows 08:00 of that day and `ListMyShopVouchers` returns the instant 08:00 UTC+7"
+    tags: [seller, promo]
+    status: automated
+    covered_by: "seller/seller_marketing_hub.feature::Voucher times typed in another time zone are Vietnam time"
+
+  - id: seller-marketing-hub.flash-sale-times-typed-in-another-time-zone-are-vietnam-time
+    title: "Flash sale times typed in another time zone are Vietnam time"
+    persona: seller
+    priority: P1
+    summary: "Flash sale times typed in another time zone are Vietnam time (change seller-vietnam-time)"
+    entry_route: /seller/marketing
+    services: [seller, gateway, promotion]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller whose browser is in America/Los_Angeles submits a flash sale from `2030-11-01T08:00` to `2030-11-02T00:30`"
+      - "Then `CreateCampaign` receives 2030-11-01T01:00:00Z and 2030-11-01T17:30:00Z"
+    tags: [seller-marketing-hub, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-marketing-hub): VERIFIED BY `apps/seller/src/features/seller/marketing/FlashSaleForm.test.tsx` `sends the typed times as Vietnam time from a browser in another zone`. Unit level; no e2e scenario."
+
+  - id: seller-marketing-hub.a-missing-or-malformed-marketing-time-is-refused-before-any-call
+    title: "A missing or malformed marketing time is refused before any call"
+    persona: seller
+    priority: P1
+    summary: "A missing or malformed marketing time is refused before any call (change seller-vietnam-time)"
+    entry_route: /seller/marketing
+    services: [seller, gateway, promotion]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller submits a voucher or a flash sale with an empty start and end"
+      - "Then the form shows `Chọn thời gian bắt đầu` and `Chọn thời gian kết thúc` and no RPC is called"
+    tags: [seller-marketing-hub, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-marketing-hub): VERIFIED BY `apps/seller/src/features/seller/marketing/ShopVoucherForm.test.tsx` `shows the field errors for the time value %j`, `apps/seller/src/features/seller/marketing/FlashSaleForm.test.tsx` `shows the field errors for the time value %j`. Unit level; no e2e scenario."
+
+  - id: seller-marketing-hub.marketing-rows-show-the-hour-in-vietnam-time
+    title: "Marketing rows show the hour in Vietnam time"
+    persona: seller
+    priority: P1
+    summary: "Marketing rows show the hour in Vietnam time (change seller-vietnam-time)"
+    entry_route: /seller/marketing
+    services: [seller, gateway, promotion]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a voucher or a flash sale runs from 2026-11-01T01:00:00Z to 2026-11-01T17:30:00Z and the browser is in America/Los_Angeles"
+      - "Then its row shows `08:00:00 1/11/2026` and `00:30:00 2/11/2026`"
+    tags: [seller-marketing-hub, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-marketing-hub): VERIFIED BY `apps/seller/src/features/seller/marketing/VoucherTab.test.tsx` `shows the start and end with the hour in Vietnam time`, `apps/seller/src/features/seller/marketing/FlashSaleTab.test.tsx` `shows the start and end with the hour in Vietnam time`. Unit level; no e2e scenario."
+
+  - id: seller-plan-ui.a-downgrade-names-the-day-it-starts
+    title: "A downgrade names the day it starts"
+    persona: seller
+    priority: P1
+    summary: "A downgrade names the day it starts (change seller-vietnam-time)"
+    entry_route: /seller/plans
+    services: [seller, gateway, promotion, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a PRO seller confirms FREE and `Subscribe` returns the PRO plan with a period end of 2026-12-12T18:30:00Z"
+      - "Then a success toast `Sẽ chuyển sang gói đã chọn từ 13/12/2026` appears and no text says that the FREE plan is active"
+    tags: [seller-plan-ui, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-plan-ui): VERIFIED BY apps/seller `src/features/seller/SubscribeButton.test.tsx` `downgrade that keeps the current plan names the switch date`. Unit level; no e2e scenario."
+
+  - id: seller-plan-ui.another-activated-plan-is-a-warning-with-its-name
+    title: "Another activated plan is a warning with its name"
+    persona: seller
+    priority: P1
+    summary: "Another activated plan is a warning with its name (change seller-vietnam-time)"
+    entry_route: /seller/plans
+    services: [seller, gateway, promotion, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a FREE seller confirms PRO and `Subscribe` returns the PREMIUM plan of an earlier paid attempt"
+      - "Then a warning toast `Gói đang hoạt động là Premium, không phải gói bạn vừa chọn.` appears and no success toast"
+    tags: [seller-plan-ui, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-plan-ui): VERIFIED BY apps/seller `src/features/seller/SubscribeButton.test.tsx` `another activated plan warns with its name`. Unit level; no e2e scenario."
+
+  - id: seller-plan-ui.an-upgrade-that-keeps-the-current-plan-is-a-warning
+    title: "An upgrade that keeps the current plan is a warning"
+    persona: seller
+    priority: P1
+    summary: "An upgrade that keeps the current plan is a warning (change seller-vietnam-time)"
+    entry_route: /seller/plans
+    services: [seller, gateway, promotion, payment]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a FREE seller confirms PRO and `Subscribe` returns the FREE plan"
+      - "Then a warning toast `Gói đang hoạt động là Miễn phí, không phải gói bạn vừa chọn.` appears and no success toast"
+    tags: [seller-plan-ui, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-plan-ui): VERIFIED BY apps/seller `src/features/seller/SubscribeButton.test.tsx` `upgrade that returns the current plan warns`. Unit level; no e2e scenario."
+
+  - id: seller-kyc-ui.a-wrong-document-type-is-named-and-suspected-fraud-is-not
+    title: "A wrong document type is named and suspected fraud is not"
+    persona: seller
+    priority: P1
+    summary: "A wrong document type is named and suspected fraud is not (change seller-vietnam-time)"
+    entry_route: /seller/verification
+    services: [seller, gateway, verification]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the latest submission is `REJECTED` with `document_type_invalid`, then with `suspected_fraud`, then with `other`"
+      - "Then the first shows \"Loại giấy tờ không hợp lệ, vui lòng gửi đúng loại giấy tờ được yêu cầu\" and the other two show \"Hồ sơ chưa đạt yêu cầu, vui lòng gửi lại\""
+    tags: [seller-kyc-ui, unit]
+    status: not-testable
+    notes: "seller-vietnam-time (seller-kyc-ui): VERIFIED BY `apps/seller/src/features/seller/domain/verificationStatus.test.ts` `names a wrong document type and keeps suspected fraud generic`. Unit level; no e2e scenario."
