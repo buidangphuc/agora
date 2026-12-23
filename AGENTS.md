@@ -12,21 +12,27 @@ you must not break, and the recipe for adding features. Read this first.
 
 ## 1. What this is
 
-An **AI-first marketplace** (Shopee-like) in **one git repository** of
-independently built units, one directory each: `contracts` holds the gRPC contract;
-each `contexts/<context>/<unit>` and `edge/gateway` hold one Go service of the root Go module
-(ADR-0023); the other `contexts/<context>/<unit>` directories hold the Python units, each `apps/*`
-directory one web app and `packages/web` what the web apps share; `platform-core` holds the infra,
-the ADRs and the seed tools. `units.yaml` gives the directory of every unit. "Repo" below means such a directory. The units form **ten bounded contexts**: read
-[`docs/architecture/CONTEXT_MAP.md`](docs/architecture/CONTEXT_MAP.md) before adding
-a unit or a call between units. Services talk **gRPC**, defined once in
-`contracts`. Browsers reach services only through one edge
-(`gateway`). Write-side emits **Kafka** events; a separate read-side service
-consumes them (CQRS).
+An **AI-first marketplace** (Shopee-like) in **one git repository** of independently built units, one directory
+each. [`units.yaml`](units.yaml) is the only list of them: path, name, port, database, calls, risk. "Repo" below
+means the directory of a unit.
+
+| Directory | What |
+|---|---|
+| `contexts/<context>/<unit>`, `edge/` | services and jobs, in **ten bounded contexts**; the gateway is the edge |
+| `apps/`, `packages/` | the three web apps; the shared web, Go and Python packages |
+| `contracts` | the gRPC contract, the only place for `.proto` files |
+| `e2e` | the e2e platform |
+| `compose.yaml`, `infra/` | the local stack (`infra/compose`), dashboards (`infra/observability`), the cluster (`infra/gitops`, `infra/cluster`) |
+| `tools/` | gates and process scripts (`asdlc`, `gates`), local environments (`devenv`), demo data (`seed`) |
+| `docs/`, `openspec/`, `plans/` | rules and ADRs, specs, initiatives |
+
+Read [`docs/architecture/CONTEXT_MAP.md`](docs/architecture/CONTEXT_MAP.md) before adding a unit or a call between
+units. Services talk **gRPC**. Browsers reach services only through one edge (`gateway`). The write side emits
+**Kafka** events; a separate read-side service consumes them (CQRS).
 
 ```
-browser ─▶ {buyer,seller,admin} (Next.js SSR) ─▶ gateway (Connect edge) ─gRPC─▶ services
-                                                                          │
+browser ─▶ buyer, seller, admin (Next.js SSR) ─▶ gateway (Connect edge) ─gRPC─▶ services
+
    listing ──(Kafka: listing.events)──▶ search (OpenSearch read-model)
 ```
 
@@ -35,6 +41,7 @@ browser ─▶ {buyer,seller,admin} (Next.js SSR) ─▶ gateway (Connect edge) 
 | Repo | Lang | Role | gRPC port |
 |---|---|---|---|
 | **contracts** | — | The gRPC contract: `.proto` files, `buf.yaml`, the one Go codegen template, compatibility tests | — |
+| **gitops** | — | Desired state of the cluster (`infra/gitops`): one chart, one settings file per service, raw manifests | — |
 | **e2e** | Python | pytest-bdd + Playwright E2E platform (POM, per-scenario World, tag-driven API seeding); drives buyer :3000, seller :3001 and admin :3002 via the gateway :8080 | — |
 | **identity** | Go | Register/login, issues RS256 JWT + serves JWKS (:50063), role→scopes, password reset | :50053 |
 | **listing** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
@@ -67,8 +74,6 @@ Shared Go packages (not a service): **`packages/go`** — config, logging, auth,
 service, plus the generated contract in `packages/go/gen` (gitignored). They are source of the one root Go module (`go.mod`,
 ADR-0023), like every unit under `contexts/`, `edge/gateway` and the tests of `contracts`.
 
-Not a unit: **`platform-core`** — infra (compose, Postgres init, observability), ADRs and architecture docs, seed tools.
-
 Shared library (not a service): **`packages/python/modelregistry`** (package
 `modelregistry`) — the MLflow registry client + publish gate that every trainer runs in-process
 (ADR-0017). See §5b.
@@ -90,7 +95,7 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
    (ADR-0020); `tools/asdlc/repo_doctor.py` fails on an undeclared one.
 4. **Contract is source of truth.** A message/RPC is defined only in
    `contracts`. Never hand-edit generated code. A proto change
-   is a versioned PR to `contracts` that affects everyone — don't fork the
+   is its own versioned PR that affects everyone — don't fork the
    contract to suit one service.
 5. **Kafka is the only broker** (ADR-0002): state-change **events** → Kafka topic
    `<domain>.events` (key = aggregate id), wrapped in
@@ -134,25 +139,24 @@ Shared library (not a service): **`packages/python/modelregistry`** (package
 ## 5. Local run
 
 Go tests and `buf` run on the host (commands in `docs/agents/project.md`).
-Infra + services run on the compose network `agora_default` (compose
-project name `platform-core`).
+Infra and services run as the compose project `agora`, on the network `agora_default`.
 
 ```bash
-# 0. everything at once, from the repo root (infra/compose/services.yaml does not work on its own)
+# 0. everything at once, from the repo root (compose.yaml includes infra/compose/infra.yaml and services.yaml)
 docker compose up -d --build
 #    traces, metrics and the Kafka UI are off by default:
 docker compose --profile observability up -d
 
-# 1. infra only (from infra/compose)
-docker compose -p agora up -d      # postgres redis qdrant redpanda opensearch
+# 1. infra only: name what you need
+docker compose up -d postgres redis qdrant redpanda opensearch
 
-# 2. each Go service: build + run its container on the agora_default network
-#    (from the repo root: docker compose up -d --build <id>, e.g. listing)
+# 2. one service with its dependencies
+docker compose up -d --build <unit id>
 
-# 3. frontend
-cd apps/buyer && npm run dev       # http://localhost:3000
-cd apps/seller && npm run dev      # http://localhost:3001
-cd apps/admin && npm run dev       # http://localhost:3002 (admin)
+# 3. a web app from source
+cd apps/buyer && npm run dev      # http://localhost:3000
+cd apps/seller && npm run dev     # http://localhost:3001
+cd apps/admin && npm run dev      # http://localhost:3002
 
 # 4. seed demo data through the gateway
 tools/seed/seed-marketplace.sh
@@ -221,6 +225,22 @@ reasons to keep together (one transaction, one workflow, shared domain code, sha
 data); otherwise add a package to a service in the same context. A new table is not a
 reason. Scaling *load* = run more instances of a service behind the gateway. Record a
 split or a merge in an ADR.
+
+## 6b. Contract workflow
+
+Needs `buf` (`brew install bufbuild/buf/buf`) and Docker. From the repository root:
+
+```bash
+make contract-proto   # buf lint, breaking check, generate (output is gitignored)
+make contract-check   # the merge gate: lint, breaking check, dashboards
+```
+
+- Never copy a `.proto` file into a unit, and never edit generated code: list the packages you use, and the ones they
+  import, in the `buf.gen.yaml` that serves the unit, then regenerate (ADR-0021).
+- Do not change the contract to suit one service. A contract change is its own PR, versioned, and affects everyone. If you
+  needed one you could not make, say so in the PR.
+- Before a PR: `make contract-check` for the contract, `make check UNIT=<unit directory>` for a Go unit, and
+  `tools/asdlc/ci_local.sh` for all. No hook runs them for you.
 
 ## 7. Conventions
 
@@ -292,7 +312,9 @@ so many changes/agents run in parallel (each change is an isolated
 - `docs/architecture/ARCHITECTURE.md` — the 3 rules + protocol-per-hop.
 - `docs/architecture/CONTEXT_MAP.md` — bounded contexts, calls, events and relationships; data in the root `units.yaml`.
 - `docs/architecture/UI_SYSTEM_DESIGN.md` — 3-tier design tokens, component taxonomy & Next.js SSR frontend architecture.
-- `AGENTS.md` — contract workflow + merge gate.
-- `docs/adr/` — ADRs 0001 to 0021: async broker,
-  auth, observability, search read-model, saga, zero-trust, model serving, Go services, bounded contexts, one proto source and more.
-- Each repo's `README.md` + `.agents/*/SKILL.md` (where present).
+- `docs/architecture/` also has `DATA_ARCHITECTURE.md`, `SECURITY_AND_RELIABILITY.md`, `CONTRACT_VERSIONING_GUIDE.md` (Vietnamese) and
+  `TAG_CLASSIFIER_AND_FILTER_ENRICHMENT.md`.
+- `docs/adr/` — the ADRs: async broker, auth, observability, search read-model, saga, zero-trust, model serving, Go services,
+  bounded contexts, one proto source and more. The first lines of each give its status.
+- `infra/compose/README.md` (local infra, ports, databases), `infra/gitops/README.md` and `infra/cluster/README.md` (cluster).
+- Each unit's `README.md`.

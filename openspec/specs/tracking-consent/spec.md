@@ -49,12 +49,12 @@ The analytics proto SHALL define `message ConsentState` with `bool analytics = 1
 #### Scenario: Field numbers do not collide
 - **WHEN** `buf breaking --against main` runs on the proto package
 - **THEN** it exits 0 and `buf lint` exits 0
-- **VERIFIED BY**: CI proto job (`buf lint` + `buf breaking --against main`, `.github/workflows/asdlc-gates.yml`)
+- **VERIFIED BY**: `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base)
 
 #### Scenario: Field 25 and 26 are frozen
 - **WHEN** a scratch copy of analytics.proto changes the name or type of field 25 or field 26 and `buf breaking --against main` runs on it
 - **THEN** `buf breaking` exits non-zero
-- **VERIFIED BY**: CI proto job (`buf lint` + `buf breaking --against main`, `.github/workflows/asdlc-gates.yml`)
+- **VERIFIED BY**: `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base)
 
 #### Scenario: Client id comment states format and blanking
 - **WHEN** the comment on `TrackingEvent.ga_client_id` is read
@@ -102,4 +102,4 @@ The analytics proto SHALL define `message ConsentState` with `bool analytics = 1
 #### Scenario: Buf checks pass with new RPC
 - **WHEN** `buf lint` and `buf breaking --against main` run
 - **THEN** both exit 0 (the RPC and messages are additive)
-- **VERIFIED BY**: CI proto job (`buf lint` + `buf breaking --against main`, `.github/workflows/asdlc-gates.yml`)
+- **VERIFIED BY**: `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base)

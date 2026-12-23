@@ -16,7 +16,7 @@ Agentic SDLC for this polyrepo. Where a file differs from this doc, the file win
 | 2 | Specify | `openspec/changes/<slice>/` (proposal with `initiative: <id>`, NFR, Data classification, Threat model; EARS delta spec; tasks) | strict validate + lint + cross-check + Spec gate + **human lock** | `openspec validate <slice> --strict`; `$PY tools/asdlc/spec_lint.py <slice>`; `$PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml`; `$PY tools/asdlc/decide.py --gate tools/gates/spec.v1.yaml ...` |
 | 3 | Plan | tasks split into code track / e2e track | write-sets disjoint | `$PY tools/asdlc/validate_plan.py plans/<id>` |
 | 4 | Build | e2e red -> per task (unit red -> code -> green) -> e2e green | Task gate per task | skill `feature-run <change>`; `tools/asdlc/red_first.sh --base <ref>` |
-| 5 | Verify | CI green | all `asdlc-gates.yml` jobs | `tools/asdlc/ci_local.sh` (or `act`); `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
+| 5 | Verify | gate green | all default jobs of `ci_local.sh` | `tools/asdlc/ci_local.sh`; `make -C e2e features-check`, `make -C e2e spec-check CHANGE=<id>` |
 | 6 | Review | decision table per FEATURES.yaml entry / scenario | Feature gate: no veto | `feature-reviewer` (+ `privacy-reviewer` if routing flags PII); `decide.py --gate tools/gates/feature.v1.yaml` |
 | 7 | Integrate | branch `asdlc/<change>` merged; one fix = one commit | converge: features-check + full e2e | `openspec archive <change>` (human) |
 | 8 | Release | commit-sha image tag, staging overlay on kind, smoke | Release gate; rollback tried once | skill `release`; `make -C infra/cluster release-tag`, `make -C infra/cluster gitops-push`, `make -C infra/cluster smoke-staging` ([release.md](release.md)) |
@@ -67,7 +67,7 @@ the orchestrator runs the spec review on that PR.
 Flow per gate: **script -> Kev -> `decide.py` rules -> LLM reviewer -> human**; the decision table goes into the PR.
 
 - Script answers anything a machine can check: routing by path glob (`routing:` in config), write-set (`validate_plan.py --audit`), secrets, `buf breaking`, test file exists, spec format (`spec_lint.py`), self-mocks (`no_self_mock.py`).
-- Kev (local DGX model, client `~/tools/kev/kev.py`) answers judgement questions from versioned sets `tools/gates/<gate>.v<N>.yaml` (`spec`, `task`, `feature`, `release`). Each question carries `source:` (ISO/IEC/IEEE 29148 / 29119-4, EARS, OWASP ASVS 4.0.3, Meszaros, Google SRE). Kev never runs in CI.
+- Kev (local DGX model, client `~/tools/kev/kev.py`) answers judgement questions from versioned sets `tools/gates/<gate>.v<N>.yaml` (`spec`, `task`, `feature`, `release`). Each question carries `source:` (ISO/IEC/IEEE 29148 / 29119-4, EARS, OWASP ASVS 4.0.3, Meszaros, Google SRE). Kev never runs in the gate.
 - `decide.py` applies the rules. No averaging across questions.
 
 | Case | Result |
@@ -91,7 +91,7 @@ OpenSpec has no parent/child change, so the initiative layer lives in `plans/<id
 2. **Team spec**: one `team-spec-author` per slice, in parallel, writing only `openspec/changes/<slice>/`.
 3. **Spec review**: per change `openspec validate --strict`, `spec_lint.py`, `spec-quality-reviewer` + `decide.py --gate tools/gates/spec.v1.yaml`; across changes `cross_change_check.py` (used RPC/event exists in a contract slice, one FEATURES.yaml per scenario, no two slices edit one requirement, DAG acyclic; prints the build order). Failures go back to the author, max 3 rounds, then human. Ambiguities only a human can settle go through `spec-clarify` (max 8 questions, answers recorded in `design.md` "Clarifications").
 4. **Human LOCK**: the skill writes `plans/<id>/LOCK.md` (per-slice digest, gate results, build order) and STOPS. The human signs (`status: approved`, `approved-by:`, every slice ticked). Run 1 (`initiative-plan`) ends here.
-5. **Build** (`initiative-build`): refuses unless LOCK.md is approved and each slice digest is unchanged. Build in DAG order: contract slices (`contracts`) sequentially, then waves of slices with disjoint write-sets, each through `feature-run`.
+5. **Build** (`initiative-build`): refuses unless LOCK.md is approved and each slice digest is unchanged. Build in DAG order: contract slices (contracts) sequentially, then waves of slices with disjoint write-sets, each through `feature-run`.
 6. **Converge**: `features-check`, full e2e, `feature-reviewer` per change; then STOP for the human (merge of `asdlc/<id>`, push, `openspec archive <slice>` in build order).
 
 `feature-run` state lives in `plans/<initiative>/run/<change>.md` (resumable), events in `metrics/runs/<change>.jsonl`. Spec defect found while building: do not patch the spec; run `spec-clarify` (human).
@@ -127,7 +127,7 @@ Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `
 | Config (profile, thresholds, routing, paths) | `asdlc.config.yaml`, `tools/asdlc/asdlc_config.py` |
 | Question sets + rules | `tools/gates/<gate>.v<N>.yaml`, `tools/gates/README.md`, `tools/gates/SCHEMA.md` |
 | Scripts and their tests | `tools/asdlc/`, `tools/asdlc/tests/`, `e2e/scripts/{features,spec_sync}.py` |
-| CI | `.github/workflows/asdlc-gates.yml`, `services-ci.yml`; [ci.md](ci.md); local: `tools/asdlc/ci_local.sh` |
+| Gate | `tools/asdlc/ci_local.sh`; [ci.md](ci.md) |
 | Agents / skills / hook | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` |
 | Spec template (NFR, Data classification, Threat model) | `openspec/schemas/spec-driven/templates/proposal.md`, `openspec/config.yaml` |
 | Initiatives and run state | `plans/<id>/` (`00-spec.md`, `slices.yaml`, `LOCK.md`, `run/`) |
@@ -142,10 +142,10 @@ Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `
 |---|---|
 | Lock the spec (`LOCK.md`) | `initiative-plan` stops; build refuses without it |
 | Answers to `spec-clarify` questions; round-3 failures; `NEEDS_HUMAN` changes (auth, payment, PII, proto) | orchestrator escalates |
-| Merge, `openspec archive`, push; marking CI jobs as required checks in branch protection | `initiative-build` / `feature-run` stop; nothing is enforced until the human marks the checks |
+| Merge, `openspec archive`, push | `initiative-build` / `feature-run` stop |
 | Prod release (prod image tag) | `release` skill stops after staging smoke + canary |
 | DGX operations (Kev server start/stop/supervisor) | human approves any DGX action |
-| Commits | only when the user asks; never push unasked; CI checks run first |
+| Commits | only when the user asks; never push unasked; the gate runs first |
 | Changes to rules (`AGENTS.md`, ADRs, gate files) from Learn | human approves |
 
 ## 10. Known differences (plan vs files)

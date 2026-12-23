@@ -3,7 +3,7 @@
 
 Inputs (all optional; with none of them it prints "no ASDLC runs yet"):
   metrics/runs/<change>.jsonl   run events written by the feature-run skill (format: metrics/README.md)
-  Kev log(s)                    $KEV_LOG, ~/tools/kev/log.jsonl, gates/runs/kev.jsonl (rows filtered by
+  Kev log(s)                    $KEV_LOG, ~/tools/kev/log.jsonl, tools/gates/runs/kev.jsonl (rows filtered by
                                 tag prefix = change id)
   git history                   post-merge fix commits + archived cycle time (via baseline.py)
 
@@ -188,7 +188,7 @@ def _abs(p) -> Path:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs-dir", default="metrics/runs")
-    ap.add_argument("--kev-log", action="append", help="repeatable; default $KEV_LOG, ~/tools/kev/log.jsonl, gates/runs/kev.jsonl")
+    ap.add_argument("--kev-log", action="append", help="repeatable; default $KEV_LOG, ~/tools/kev/log.jsonl, tools/gates/runs/kev.jsonl")
     ap.add_argument("--baseline", default="metrics/baseline.json")
     ap.add_argument("--out", default="metrics/summary.json")
     ap.add_argument("--no-git", action="store_true", help="skip git (post-merge fixes / archived cycle time)")
@@ -198,7 +198,7 @@ def main(argv=None) -> int:
     if not runs:
         print("no ASDLC runs yet")
         return 0
-    kev_paths = a.kev_log or [os.environ.get("KEV_LOG") or "~/tools/kev/log.jsonl", "gates/runs/kev.jsonl"]
+    kev_paths = a.kev_log or [os.environ.get("KEV_LOG") or "~/tools/kev/log.jsonl", "tools/gates/runs/kev.jsonl"]
     kev_paths = [_abs(p) for p in kev_paths]
     bp = _abs(a.baseline)
     base = json.loads(bp.read_text(encoding="utf-8")).get("summary") if bp.is_file() else None

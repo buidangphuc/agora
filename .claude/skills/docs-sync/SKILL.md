@@ -19,7 +19,7 @@ that holds the change, before the pre-commit-ci skill.
 
    | change in the diff | doc section to update |
    |---|---|
-   | `rpc` added/removed/renamed in a `.proto` | owner `<repo>/README.md` RPC table; `platform-core/README.md` contract table; `edge/gateway/README.md` if the gateway forwards or gates it (`internal/edge/server.go`, `policy.go`) |
+   | `rpc` added/removed/renamed in a `.proto` | owner `<repo>/README.md` RPC table; `contracts/README.md` contract table; `edge/gateway/README.md` if the gateway forwards or gates it (`internal/edge/server.go`, `policy.go`) |
    | `migrations/NNNN_*.up.sql` | owner README Data/Migrations table |
    | env var read in config (`config.go` env tags, `settings`/`config/*.py`) | owner README Config table **and** `<repo>/.env.example` (CI `check-env`) |
    | Kafka topic, event type produced/consumed, DLQ | owner README Events; `docs/architecture/DATA_ARCHITECTURE.md` topic catalog |
@@ -28,7 +28,7 @@ that holds the change, before the pre-commit-ci skill.
    | frontend page or API route | README of the app that owns the route (`apps/buyer`, `apps/seller`, `apps/admin`): pages/surface tables |
    | Make target, script, flag | the README that lists targets/scripts |
    | `e2e/compose/*.yaml` | `e2e/compose/README.md` overlay table |
-   | new ADR / status change | `platform-core/README.md` ADR table |
+   | new ADR / status change | `docs/adr/`: status line of the ADR it replaces |
    | new skill, agent, hook | `AGENTS.md` lists |
    | `go` line in `go.mod`, Node/Python version | README Build section |
    | `FEATURES.yaml` entries | README feature count only if the README states one |

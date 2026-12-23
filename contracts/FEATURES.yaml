@@ -1,4 +1,4 @@
-# Feature manifest for platform-core (capability tracking-consent: shared analytics proto contract; Go platform SDK).
+# Feature manifest of the contract (capability tracking-consent: shared analytics proto contract; Go platform SDK).
 # Schema: e2e/schemas/features.schema.json
 repo: contracts
 owner: platform-team
@@ -302,7 +302,7 @@ features:
       - "Field numbers do not collide (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: verified by CI proto job (`buf lint` + `buf breaking --against main`, `.github/workflows/asdlc-gates.yml`). Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: verified by `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base). Not producible end to end."
 
   - id: tracking-consent.unit-field-25-and-26-are-frozen
     title: "Field 25 and 26 are frozen"
@@ -317,7 +317,7 @@ features:
       - "Field 25 and 26 are frozen (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: verified by CI proto job (`buf lint` + `buf breaking --against main`, `.github/workflows/asdlc-gates.yml`). Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: verified by `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base). Not producible end to end."
 
   - id: tracking-consent.unit-buf-checks-pass-with-new-rpc
     title: "Buf checks pass with new RPC"
@@ -332,7 +332,7 @@ features:
       - "Buf checks pass with new RPC (unit-verified)"
     tags: [tracking-consent, unit]
     status: not-testable
-    notes: "ga4-consent-contract: unit-verified: verified by CI proto job (`buf lint` + `buf breaking --against main`, `.github/workflows/asdlc-gates.yml`). Not producible end to end."
+    notes: "ga4-consent-contract: unit-verified: verified by `tools/asdlc/ci_local.sh proto` (`buf lint` and `buf breaking` against the base). Not producible end to end."
 
   # Go platform SDK (change add-go-platform-sdk-core): library behaviour with no UI journey;
   # every entry is not-testable and names its unit test.

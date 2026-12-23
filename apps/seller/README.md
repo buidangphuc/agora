@@ -78,7 +78,7 @@ npm run dev          # http://localhost:3001
 
 The tests need Node >= 22.12 (vitest 5, jsdom 26, the versions `packages/web` uses).
 
-CI: `.github/workflows/seller-ci.yml` (check, build, `docker build -f apps/seller/Dockerfile .` from the repository root).
+Gate: `UNITS=seller tools/asdlc/ci_local.sh web` (check, build, `docker build -f apps/seller/Dockerfile .` from the repository root).
 
 ## 7. Spec and verification
 

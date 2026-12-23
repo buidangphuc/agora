@@ -1,8 +1,7 @@
 # Architecture
 
-The platform is one repository of independent units: `contracts` holds the contract, `platform-core` the infra
-and rules, each `contexts/<context>/<unit>` one service's business code (ADR-0023) and each `apps/*` one web app.
-Services talk over **gRPC**, defined once in `contracts`. The services form ten
+The platform is one repository of independently built units ([`units.yaml`](../../units.yaml)); each service has its own
+directory, database and image. Services talk over **gRPC**, defined once in `contracts`. The services form ten
 bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
 ```

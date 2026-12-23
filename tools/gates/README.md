@@ -1,4 +1,4 @@
-# gates/ — versioned question sets for the decision engine
+# tools/gates — versioned question sets for the decision engine
 
 Each file is a closed checklist that Kev answers once per **state unit** (one scenario,
 one task or one change). `tools/asdlc/decide.py` turns the answers into

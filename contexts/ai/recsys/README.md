@@ -260,7 +260,7 @@ make docker-build && make docker-run   # both build from the monorepo root
 | `make test` | full pytest; Spark-gated tests skip without PySpark and run in the image |
 | `make eval` | `python -m recsys.evals` offline evaluation CLI on built-in sample interactions |
 
-CI (root `.github/workflows/services-ci.yml`, job `recsys`, Python 3.10): `uv sync --frozen --all-extras`,
+The gate (`UNITS=recsys tools/asdlc/ci_local.sh python`, Python 3.10): `uv sync --frozen --all-extras`,
 then `make compile`, `make lint`, `make check-env`, `make test-host`, `make eval`. Run those five
 locally before pushing.
 

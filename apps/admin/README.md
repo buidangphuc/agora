@@ -77,7 +77,7 @@ Local stack (from the repo root; the gateway has no `depends_on` link, so start 
 docker compose up --build admin gateway   # plus the services the screen needs
 ```
 
-CI: `.github/workflows/admin-ci.yml` (`npm run proto`, `check`, `build`, `docker build -f apps/admin/Dockerfile .` from the repository root).
+Gate: `UNITS=admin tools/asdlc/ci_local.sh web` (`npm run proto`, `check`, `build`, `docker build -f apps/admin/Dockerfile .` from the repository root).
 
 ## 4. Spec and verification
 

@@ -114,7 +114,7 @@ Docker image: `Dockerfile` (python:3.12-alpine, `EXPOSE 8100`, `HEALTHCHECK` on 
 | `make format` | `ruff format .` |
 | `make test` | `pytest -v tests/` |
 
-CI (root `.github/workflows/services-ci.yml`, job `modelserve`, Python 3.12) runs
+The gate (`UNITS=modelserve tools/asdlc/ci_local.sh python`, Python 3.12) runs
 `make lint` then `make test`. `pyproject.toml` declares `requires-python >=3.10`. Dependencies are
 declared in `pyproject.toml` and locked in `uv.lock`; the image installs from the lock.
 

@@ -46,4 +46,4 @@ kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply --server-side -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl -n argocd rollout status deploy/argocd-server --timeout=360s || true
 
-log "done. Next: infra/cluster/gitea/bootstrap-gitea.sh then make -C infra/cluster gitops-init"
+log "done. Next: infra/cluster/gitea/bootstrap-gitea.sh"

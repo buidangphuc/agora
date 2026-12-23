@@ -1,6 +1,6 @@
-# gitops
+# infra/gitops
 
-Desired-state (GitOps) repo for the marketplace: ArgoCD pulls from here and converges the
+Desired state (GitOps) of the marketplace: `make -C infra/cluster gitops-push` publishes this directory to the local Gitea as `ci/gitops`, and ArgoCD pulls from there and converges the
 cluster (auto-sync, prune, self-heal on every Application). It is the **deployment plane
 only**. There is no business code, no service, no proto and no database owned here. It
 holds ArgoCD Applications, one generic Helm chart, per-env values and raw platform
@@ -13,15 +13,13 @@ manifests. It is not a deployed service; it is read by ArgoCD in the local kind 
 |---|---|
 | `preview/` | E2E preview ApplicationSets (namespace `e2e-<id>` per initiative), watched by `infra/cluster/argocd/preview-root-app.yaml` only. |
 | `services/<svc>.yaml` | **The one settings file of a service** deployed by the chart: ports, probes, sizing, env, policy callers, ingress. No `ENV`, broker address, image repository or value equal to a code default. |
-| `envs/local.yaml`, `envs/e2e.yaml` | What differs per environment: registry, `global.env` (`ENV`, `KAFKA_BROKERS`), policy switches, image tags. `local.yaml` is also the image list of `infra/cluster/images/images.sh` (`images`, and `imageSources` for images compose does not build as `<key>:local`). |
+| `envs/local.yaml`, `envs/e2e.yaml` | What differs per environment: registry, `global.env` (`ENV`, `KAFKA_BROKERS`), policy switches, image tags. `local.yaml` is also the image list of `infra/cluster/images/images.sh` (`images`, keyed by the registry repository `agora-<unit>`, and `imageSources` for images compose does not build as `<key>:local`). |
 | `envs/staging/` | The kind canary: `values.yaml` (registry, `ENV`, tags, probe timing), `gateway.yaml`, `buyer.yaml`. |
 | `envs/e2e/initiatives/` | Preview files, written to the local Gitea only. |
 | `apps/` | Child ArgoCD Applications, synced by the root app-of-apps. `appset-services.yaml` (ApplicationSet with a git files generator over `services/*.yaml`), `appset-staging-kind.yaml`, one App per raw-manifest or infra directory, and Helm-chart Apps (vault, external-secrets, keda, metrics-server, argo-rollouts). |
 | `chart/` | The **only** Helm chart. Renders Deployment (or Argo Rollout), Service, Ingress, NetworkPolicy, HPA or KEDA ScaledObject, and ServiceAccount + SecretStore + ExternalSecret. The knob surface is `chart/values.yaml`. A new service is not a new chart. |
 | `platform/` | Raw manifests, no Helm (`recsys`, `featurestore`, `modelserve`, `analytics`, `search-indexer`, `finetune`, `mlflow`, `forecast` carry a `kustomization.yaml`: manifests have tagless images, `images[].newTag` is the deployed tag, written by `images.sh` next to `envs/local.yaml`): `infra` (redpanda, opensearch, minio, valkey, flipt, qdrant), `postgres`, `backup`, `monitoring` (Prometheus), `recsys`, `featurestore`, `modelserve` (router + tei-fake runtimes, local-registry images), `search-indexer`, `analytics`, `vault-config`, `finetune`, `mlflow`, `forecast`, `ingress-nginx` (controller ConfigMap with the `handoff_redacted` access-log format). |
-| `tests/check_identity_seed.py` | The only script check shipped in this repo. |
 | `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and Vault keys agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
-| `.claude/skills/scaffold-service/` | Agent skill for adding a service. |
 
 The root app-of-apps (`marketplace-root`, path `apps`, recursive) is **not in this
 repo**: it is `infra/cluster/argocd/root-app.yaml`. Gitea (`gitea.localtest.me`, repo
@@ -44,10 +42,10 @@ ApplicationSet, because the root app orders only its direct children.
 
 ## Add a service
 
-Follow `.claude/skills/scaffold-service/SKILL.md`. Minimum edits:
+Skill `new-go-service`, step 8. Minimum edits:
 
 1. `services/<svc>.yaml`: name, ports, `env`, `secrets.enabled`, `migrate.enabled`, `networkPolicy.allowFrom`. The ApplicationSet picks the file up; nothing else lists the service.
-2. `envs/local.yaml`: add `images.<svc>: local` (otherwise the chart falls back to `defaultTag: local` and `make images` skips it).
+2. `envs/local.yaml`: add `images.agora-<svc>: local` (otherwise the chart falls back to `defaultTag: local` and `make images` skips it).
 3. If it needs secrets: append it to `SERVICES` in `platform/vault-config/vault-config.yaml`. If it needs a database: also `SERVICES` in `platform/postgres/postgres.yaml`.
 4. Gateway routing: add `UPSTREAM_<X>_ADDR` to `services/gateway.yaml`.
 5. A new synchronous call goes to `calls` in the root `units.yaml` and to `allowFrom` of the called service; the tests compare them.
@@ -64,7 +62,7 @@ Later wins. The container and the migrate Job both read `global.env`, and `env` 
 | staging (kind) | `services/<svc>.yaml`, `envs/staging/values.yaml`, `envs/staging/<svc>.yaml` |
 | e2e preview | `services/<svc>.yaml`, `envs/e2e.yaml`, `envs/e2e/initiatives/<id>/<svc>.yaml` |
 
-The image is `<global.registry>/<name>:<images.<name>>` unless a service sets `image.repo`.
+The image is `<global.registry>/agora-<name>:<images.agora-<name>>` unless a service sets `image.repo`.
 
 `networkPolicy.enabled` in `envs/local.yaml` is the switch for all services. It is off (local is exempt, ADR-0010); only
 `ai` turns its own policy on. With the switch on, each service admits exactly its `allowFrom`.
@@ -119,7 +117,7 @@ need it (cluster e2e or smoke): it contends for resources and caused flakes (roo
 
 ```bash
 make -C infra/cluster cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
-make -C infra/cluster images         # retag local images (agora-<name> or <name>) -> registry, content tag sha-<12>; writes envs/local.yaml + platform/*/kustomization.yaml
+make -C infra/cluster images         # retag local images (agora-<name>) -> registry, content tag sha-<12>; writes envs/local.yaml + platform/*/kustomization.yaml
 make -C infra/cluster gitops-push    # publish this directory to LOCAL Gitea via a scratch clone (no commit/push in the agora repo); ArgoCD syncs
 make -C infra/cluster status         # ArgoCD apps + marketplace pods
 make -C infra/cluster argocd-ui      # https://localhost:8083
@@ -128,11 +126,11 @@ make -C infra/cluster cluster-down
 ```
 
 See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/local.yaml`; `release-tag` bumps `envs/staging/values.yaml`; then
-`gitops-push` publishes to Gitea, ArgoCD syncs. CI does not bump tags.
+`gitops-push` publishes to Gitea, ArgoCD syncs. Nothing else bumps tags.
 
 ## Check and verify
 
-- `python3 tests/check_identity_seed.py`: fails if any manifest enables `SEED_ADMIN_ENABLED` or carries a `SEED_ADMIN_PASSWORD` literal. No CI is wired in this repo; run it before pushing.
+- `python3 tests/check_identity_seed.py`: fails if any manifest enables `SEED_ADMIN_ENABLED` or carries a `SEED_ADMIN_PASSWORD` literal. The gate runs it through the tests below.
 - Render a service before pushing: `helm template <svc> chart -f envs/local.yaml -f services/<svc>.yaml` (optional `kubeconform`).
 - `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` (from the repo root): manifest and agreement tests. `FEATURES.yaml` lists them. Cluster check: `make -C infra/cluster smoke`.
 
@@ -146,7 +144,7 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 - Two service lists are still kept by hand: `SERVICES` in `vault-config.yaml` and in `postgres.yaml`. The tests compare both with `services/` and the code.
 - `seller` (3001) and `admin` (3002) have a file in `services/`, but `appset-services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
 - `platform/ingress-nginx/values.yaml` (controller Helm values with the same `log_format`) is referenced by nothing in this repo; only `configmap.yaml` is applied.
-- No helm/kubeconform/ArgoCD diff check is wired.
+- No kubeconform or ArgoCD diff check is wired.
 
 ## Links
 

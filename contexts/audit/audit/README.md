@@ -70,7 +70,7 @@ go vet ./...
 gofmt -l .      # should list nothing
 ```
 
-There is no lint target, no `.github/workflows` and no other CI config here; run the commands above as the gate. Store and app tests run against a Postgres testcontainer (`GO_SDK_REQUIRE_DOCKER=1`).
+The commands above are the gate of this unit; `tools/asdlc/ci_local.sh go` runs its suite. Store and app tests run against a Postgres testcontainer (`GO_SDK_REQUIRE_DOCKER=1`).
 
 ## Spec and verification
 

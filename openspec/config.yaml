@@ -3,13 +3,12 @@ schema: spec-driven
 # Shown to AI when creating/applying artifacts. Keep changes inside these rails.
 context: |
   AI-first marketplace (Shopee-like) in ONE git repository of independently built units, one
-  directory each ("repo" below means such a directory; paths: units.yaml). `contracts` holds the gRPC
-  contract; each `contexts/<context>/<unit>` and `edge/gateway` holds one service or job, each `apps/*` one web
-  app; `platform-core` holds infra + rules.
+  directory each ("repo" below means such a directory; units.yaml lists them all). `contracts` holds the
+  gRPC contract, `infra/` the compose stack and the cluster, `docs/adr` the decisions, `tools/` the process scripts.
 
   Units (owner of a capability = where its FEATURES.yaml lives; bounded contexts and allowed
   calls: units.yaml; full table with ports: AGENTS.md section 2):
-    contracts       — proto contract and its compatibility tests
+    contracts       — the gRPC contract (proto)
     e2e    — Python pytest-bdd + Playwright E2E platform (drives the three apps via gateway :8080)
     gateway         — Connect edge :8080 (JWT verify once, rate-limit/CORS; NO business logic)
     apps/buyer      — Next.js 15 SSR buyer app :3000 (UI shell only; talks ONLY to the gateway)
@@ -38,7 +37,7 @@ context: |
     finetune        — LLM fine-tune batch job
     langfuse-setup  — Langfuse bootstrap and experiment CLI
 
-  Non-negotiable architecture rules (see docs/architecture + ADRs):
+  Non-negotiable architecture rules (see docs/architecture + docs/adr):
     1. Frontend/BFF talks ONLY to the gateway; never call a service directly.
     2. Gateway routes+orchestrates, holds no business logic; verifies auth once,
        forwards x-principal-{id,type,scopes} downstream.

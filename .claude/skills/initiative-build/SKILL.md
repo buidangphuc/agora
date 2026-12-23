@@ -69,7 +69,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
    for s in <slices>; do $PY e2e/scripts/spec_sync.py $s --strict; openspec validate $s --strict; done
    $PY tools/asdlc/cross_change_check.py --slices plans/<id>/slices.yaml
    ```
-   Plus the CI checks of every touched repo (read `.github/workflows/*` and the repo Makefiles).
+   Plus the gate: `tools/asdlc/ci_local.sh` (`docs/asdlc/ci.md`).
    Plus the `docs-sync` skill on `main..asdlc/<id>` (READMEs match the landed code).
    Then ONE message: `feature-reviewer` per change (decide.py feature gate, advisory) and
    `privacy-reviewer` for each change routed `pii`.

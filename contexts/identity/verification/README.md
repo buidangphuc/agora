@@ -151,7 +151,6 @@ Lint config comes from `packages/go/.golangci.yml`.
 
 - Principal metadata is trusted as-is, so the service must only be reachable from the gateway
   (network-level zero trust, ADR-0010).
-- No `.github` CI in this repo.
 - `infra/compose/services.yaml` sets `IDENTITY_EVENTS_TOPIC` for `verification`, but the
   service reads `KAFKA_IDENTITY_TOPIC` (`internal/config/config.go`); it works only because the
   default is `identity.events`.

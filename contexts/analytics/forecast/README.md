@@ -65,7 +65,7 @@ make test        # uv run --frozen --extra dev pytest
 docker build --target test .
 ```
 
-CI: no job in `.github/workflows/services-ci.yml` yet (it ships with the `chore/asdlc-tooling` change); run `make test` locally. No lint tooling is configured.
+Gate: `UNITS=forecast tools/asdlc/ci_local.sh python`. No lint tooling is configured.
 
 ## 7. Spec and verification
 

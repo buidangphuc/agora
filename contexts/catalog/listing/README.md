@@ -141,7 +141,7 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda expo
 | `make check-env UNIT=contexts/catalog/listing` | `.env.example` drift gate |
 | `make check UNIT=contexts/catalog/listing` | merge gate: `go vet`, `make lint UNIT=contexts/catalog/listing` (`packages/go/.golangci.yml`), `make test UNIT=contexts/catalog/listing`, `check-env` |
 
-`make check UNIT=contexts/catalog/listing` is the declared gate; run it before a PR. The repo has no `.github` workflows.
+`make check UNIT=contexts/catalog/listing` is the declared gate; run it before a PR.
 
 ## Spec and verification
 

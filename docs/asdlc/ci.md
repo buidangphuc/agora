@@ -1,38 +1,50 @@
-# CI gates (ASDLC v2)
+# The gate (ASDLC v2)
 
-Workflows live at the repo root (`.github/workflows/`); the old nested per-repo workflows were ported into `services-ci.yml` and removed.
+`tools/asdlc/ci_local.sh [job...]` runs every check on this machine. There is no hosted CI: run it before a PR and paste its
+summary there. It prints one PASS, FAIL or SKIP line per job and fails when a job fails.
 
-## Jobs (`asdlc-gates.yml`, on `pull_request` and `workflow_dispatch`, `contents: read`)
+```bash
+BASE=origin/main tools/asdlc/ci_local.sh                     # all default jobs, against the PR base
+tools/asdlc/ci_local.sh repo tests-asdlc                      # some jobs
+UNITS="order search" tools/asdlc/ci_local.sh go               # some units (map key, final id or shared id); UNITS=all for every one
+tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy, semgrep from images; also build the web images
+```
 
-| Job | What it runs | Blocks |
+`BASE` defaults to `origin/main`; an unknown ref exits with 2. `ALLOW_DIRTY=1` lets `tdd` ignore uncommitted changes.
+
+## Jobs
+
+| Job | What it runs | Fails the gate |
 |---|---|---|
-| specs | `tools/asdlc/spec_job.sh` (also used by `ci_local.sh`): `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed `openspec/changes/<id>` — `--strict` only when every task in `tasks.md` is checked or the change is moved to `archive/` in the PR (spec-only PRs get a non-strict report); names not matching `^[a-z0-9][a-z0-9-]*$` are skipped with a warning (PR-controlled, never interpolated into `run:`); `cross_change_check.py` per changed `plans/*/slices.yaml` | yes |
+| specs | `spec_job.sh`: `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed `openspec/changes/<id>` (`--strict` only when every task is checked or the change moved to `archive/`; a spec-only change gets a report); names not matching `^[a-z0-9][a-z0-9-]*$` are skipped with a warning; `cross_change_check.py` per changed `plans/*/slices.yaml` | yes |
 | features | `make -C e2e features-check` | yes |
-| repo | locally first `units.py --check` (the unit map `units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against the floor `tools/asdlc/floor.yaml`; in CI the `tests-asdlc` job proves the same through `test_units.py`), `repo_doctor.py` (includes the calls and the deployment facts of `units.yaml`, ADR-0020), `validate_plan.py` (each `plans/*/` with slices; task packets required only once `LOCK.md` is `status: approved`; widened write-set entries, as `- <path> (widened at build, ...)` or nested under a `widened (...):` header, count as paths; same-wave packets may share `e2e/pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there), `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor), `check_gates.py` | yes |
-| proto | `buf lint`; `buf breaking` against the PR base | yes |
-| tests-asdlc | pytest for `tools/asdlc/tests`, `e2e/scripts/tests`, guard-hook test, red_first test | yes |
-| tdd | `red_first.sh --only go,python` (base = merge-base with PR base), `no_self_mock.py --base`. Installs deps first: `go mod download` per changed Go module, `uv export --frozen --all-extras --dev` (`--extra dev --extra cpu` for finetune) from the `uv.lock` of changed Python test dirs (not `e2e`); buf is installed so red_first can regenerate gitignored proto code (`buf generate`, nearest `buf.gen.yaml`) in its base and head worktrees, plus pinned `protoc-gen-go` / `protoc-gen-go-grpc` / `protoc-gen-connect-go`: red_first generates from a temp copy of `buf.gen.yaml` with remote BSR plugins rewritten to these local binaries (and `protoc-gen-es` / `protoc-gen-connect-es` from `<module>/node_modules/.bin` locally); remote plugins with no local binary (python/java/kotlin) are dropped with a note (`RED_FIRST_KEEP_REMOTE=1` keeps them), so unauthenticated BSR rate limits cannot fail it. A `buf generate` failure is reported as `FAIL: buf generate failed in <module>` for that module's tests, never as "red at head". A test changed only to follow a dependency bump is declared with a commit trailer `Red-First-Exempt: <glob> -- <reason>`: it skips the base run but must pass at head, and is reported EXEMPT. Python tests run with the module's `.venv/bin/python` (nearest `pyproject.toml` dir, else the repo's top-level dir, taken from the head checkout and used only if it imports pytest), else `REDFIRST_PYTHON`, else `python3`; `ci_local.sh` no longer forces one shared interpreter. **TypeScript tests are skipped in CI** (no `node_modules`; a notice is printed): run `tools/asdlc/red_first.sh` locally for TS. Fails on uncommitted test/code changes (`--allow-dirty`) and on impl changes with no tests (`--allow-empty`); `metrics/**`, docs, plans and specs are not implementation | yes |
-| security | gitleaks (`.gitleaksignore` fingerprints), trivy fs (HIGH/CRITICAL, ignore-unfixed; reviewed false positives in `.trivyignore.yaml`), semgrep | gitleaks, trivy yes; semgrep advisory (`continue-on-error`: rule pack not yet baselined on this polyrepo; promote once clean) |
-| mutation | advisory (W5-4), only on manual dispatch or PR label `mutation`: mutmut (ai), gremlins (Go), Stryker (buyer); threshold 40%, score in job summary | never |
-| go, python, web | only in `ci_local.sh`, and run by default there: the suites of the units of `units.yaml` that changed vs `BASE`, one after another. go: stubs, `gofmt -l`, `go vet`, `go test` (Docker needed), plus the Go SDK. python: the `services-ci.yml` commands in throwaway `uv` venvs. web: `npm ci` once, then proto, check and build per app and `packages/web` | local only |
-| security-review | `anthropics/claude-code-action` `/security-review`, only when secret `ANTHROPIC_API_KEY` exists | never |
+| repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `check_gates.py`; the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
+| proto | `buf lint`; `buf breaking` against the base | yes |
+| tests-asdlc | pytest for `tools/asdlc/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`); the guard-hook test; the red_first test | yes |
+| tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
+| security | gitleaks (`.gitleaksignore` fingerprints), trivy fs (HIGH and CRITICAL, unfixed ignored, reviewed false positives in `.trivyignore.yaml`), semgrep | gitleaks and trivy yes; semgrep is advisory until its rule pack has a clean baseline |
+| go | per changed Go unit: stubs, `gofmt -l`, `go vet`, `go test` with real containers; also the shared Go packages. `OPENSEARCH_TEST_URL` enables the search index tests | yes |
+| python | per changed Python unit, in throwaway `uv` environments from its `uv.lock`: lint, types, tests, eval gates, and for `ai` the Redis tests against a throwaway container (or `REAL_REDIS_URL`) and a start on the core dependencies only. recsys `eval` needs Java 17 | yes |
+| web | `npm ci` once, then proto, check and build per changed app and for `packages/web`; `--docker-tools` also builds the app images | yes |
+| mutation | not a default job. mutmut (ai), gremlins (Go), Stryker (buyer) on the changed files; read the scores | never |
+| security-review | not a default job. `claude -p "/security-review"` | never |
 
-`services-ci.yml`: ai (`ai-uv`: ruff, pyright, `check_env_example`, pytest with coverage, real-Redis rate-limit test against a redis service container, eval gate; `ai-core-only`: `uv sync --frozen --no-dev` + `import main`; the list mirrors `contexts/ai/ai/docs/agents/project.md`), recsys, finetune, forecast, modelserve, modelregistry, with `paths:` filters.
+A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing tool is a SKIP with a message.
 
-## Run locally
+## tdd
 
-- Default (no act): `tools/asdlc/ci_local.sh [job...]` (jobs: specs features repo proto tests-asdlc tdd security go python web; all of them by default). Prints a PASS/FAIL/SKIP table; `BASE=<ref>` sets the PR base (default `origin/main`); an unknown ref fails with exit code 2. `UNITS="order search"` names the units of go, python and web (map key, final id or shared id; one that no selected job tests is a FAIL), `UNITS=all` takes every one; a job that selects no unit is a SKIP.
-- Missing tools are SKIPped with a message. gitleaks/trivy/semgrep via official images: `ci_local.sh --docker-tools security`.
-- Known limit (tdd): red_first runs base and head in temp worktrees with no compose stack, so tests that need Postgres, Redis or Kafka (Python fixtures or Go tests without testcontainers) can fail at head as well as base and show as "red at head". Run them against a dev env (`agora_env.py`) and record the result; a red-at-head verdict on such a test is not proof the change is wrong.
-- act: `act -l` lists jobs; `act pull_request -j features --container-architecture linux/amd64`. Jobs needing `fetch-depth` history (tdd, proto, specs) are better run with `ci_local.sh`.
+`red_first.sh` runs the new tests at the base, where they must fail, and at the head, where they must pass, in two temporary worktrees.
+
+- It regenerates gitignored proto code in both, from a copy of `buf.gen.yaml` with the remote plugins rewritten to local ones
+  (`protoc-gen-go`, `protoc-gen-go-grpc`, `protoc-gen-connect-go`). A failure there is `FAIL: buf generate failed in <module>`, never "red at head".
+- Python tests run with the `.venv/bin/python` of the module, else `REDFIRST_PYTHON`, else `python3`.
+- A test changed only to follow a dependency or a move is declared with the commit trailer `Red-First-Exempt: <glob> -- <reason>`:
+  it skips the base run, must pass at the head, and is reported EXEMPT.
+- It fails on uncommitted test or code changes (`--allow-dirty`) and on code changes without tests (`--allow-empty`).
+- The worktrees have no compose stack: a test that needs a running Postgres, Redis or Kafka shows as "red at head". Run it
+  against a dev environment (`agora_env.py`) and record the result.
 
 ## Human approval points
 
-- Pushing the workflows and marking the jobs as **required checks** in branch protection (repo settings) is a human step; nothing here is enforced until then.
-- Merging a PR is the human approval; CI only gates it.
-
-## Cannot run in CI
-
-- Full-stack e2e (docker compose + Playwright against the running stack): run locally with `make -C e2e` targets; CI only checks the manifests (`features-check`), not the scenarios.
-- Live-cluster checks (kind/ArgoCD), and anything needing real secrets.
-- `security-review` and Anthropic-backed engines need `ANTHROPIC_API_KEY`.
+Merging a PR is the human approval; the gate only informs it. Full-stack e2e (`agora_env.py e2e`), live-cluster checks and
+anything that needs real secrets are not part of the gate.

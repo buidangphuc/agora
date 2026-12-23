@@ -24,7 +24,7 @@ Biome 1.9.4, TypeScript ^5.6, Next ^15.5, React ^19.3, Vitest ^5.0, Tailwind ^3.
 
 ## CI
 
-`.github/workflows/web-ci.yml` at the agora root runs `npm ci` at the root, `npm run check` and the template build on changes under `packages/web/`, the root manifest and lockfile, and the apps' `package.json`, Tailwind and Next configs.
+The gate is `UNITS=web tools/asdlc/ci_local.sh web` at the agora root: `npm ci`, `npm run check` and the template build. A change to a shared input selects the apps too (`inputs:` in `units.yaml`).
 
 ## Layout
 
@@ -54,4 +54,4 @@ The three apps and these packages are one npm workspace (FE-0009). The apps depe
 
 `@fe-platform/analytics` holds the browser analytics of the buyer and seller apps: event names and mapping, the consent-gated `dataLayer` and beacon queue, `trackEcommerce`, and the consent cookie (`./consent`). `createAiTracker` of `./ai` builds each app's `trackAiInteraction`; `attachTo` says whether the AI provenance goes on the event (buyer) or on its item (seller). GTM loading stays in the buyer app (`apps/buyer/src/lib/analytics/destinations`).
 
-Each app has its own workflow (`.github/workflows/{buyer,seller,admin}-ci.yml`): `npm ci` at the root, then `proto`, `check` and `build` in the app, and a `docker build` from the root. It also triggers on the shared packages and the root lockfile. Making its jobs required checks is a repository setting a human applies.
+`tools/asdlc/ci_local.sh web` runs `proto`, `check` and `build` for every changed app, and with `--docker-tools` a `docker build` from the root. A change to the shared packages or the root lockfile selects all apps. Making its jobs required checks is a repository setting a human applies.

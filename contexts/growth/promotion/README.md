@@ -231,8 +231,7 @@ grpcurl -plaintext localhost:50061 grpc.health.v1.Health/Check
 | `make check UNIT=contexts/growth/promotion` | merge gate: `gofmt`, `go vet ./...`, golangci-lint with the SDK config, race tests with `GO_SDK_REQUIRE_DOCKER=1` |
 | `make test UNIT=contexts/growth/promotion` | `go test ./...` |
 
-Database tests run against Docker Postgres and never skip; a skip is a gate failure. This repo has no
-`.github/workflows`; `make check UNIT=contexts/growth/promotion` is the gate to run before merging.
+Database tests run against Docker Postgres and never skip; a skip is a gate failure. This repo has no hosted CI; `make check UNIT=contexts/growth/promotion` is the gate to run before merging.
 
 ## Spec and verification
 

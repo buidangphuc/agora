@@ -11,7 +11,7 @@ ai: the AI service of the agora platform. Redis and recommendations are mandator
 
 ## Checks
 <!-- read by: pre-commit-ci. Mirror CI exactly. -->
-- Source: .github/workflows/services-ci.yml, job `ai-uv` (last read: 2026-10-18)
+- Source: `check_python` of `tools/asdlc/ci_local.sh` (run `UNITS=ai tools/asdlc/ci_local.sh python`)
 - `uv sync --frozen --dev --all-extras`
 - `uv run --all-extras python -m scripts.gen_proto` (generates the git-ignored gRPC stubs; run before pyright/pytest)
 - `uv run ruff format --check app tests scripts`

@@ -2,7 +2,7 @@
 
 Simulates the **deployment plane** (not AWS data services) so CI/CD is realistic and
 runnable locally. GitOps: git is the source of truth; **ArgoCD pulls** and converges
-the cluster. CI only builds images + bumps tags in `infra/gitops`.
+the cluster. `images.sh` pushes the images and bumps the tags in `infra/gitops`.
 
 ## Map: local ↔ AWS
 | Role | AWS | Local |
@@ -18,7 +18,7 @@ the cluster. CI only builds images + bumps tags in `infra/gitops`.
 ```bash
 make -C infra/cluster cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
 make -C infra/cluster preview-cluster-up   # same plane, but only the e2e preview ApplicationSets (tools/devenv/agora_env.py preview up)
-make -C infra/cluster images         # retag local images (agora-<name>:local or <name>:local) -> registry with a sha-<12> tag, bump gitops tags
+make -C infra/cluster images         # retag local images (agora-<name>:local) -> registry with a sha-<12> tag, bump gitops tags
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
 make -C infra/cluster status         # argocd apps + pods
 make -C infra/cluster argocd-ui      # ArgoCD UI (admin / printed password)
@@ -31,11 +31,12 @@ make -C infra/cluster cluster-down
 
 ## Layout
 ```
-infra/cluster/kind/        kind cluster + registry + ingress + argocd bootstrap
-infra/cluster/gitea/       Gitea git host + repo/token/app-of-apps bootstrap
-infra/cluster/argocd/      root app-of-apps Application
-infra/cluster/images/      images.sh: retag, push and tag bump; reads the image list from ../gitops/envs/local.yaml
-../gitops/ desired-state repo (one Helm chart + services/ + envs/ + apps)
+kind/          kind cluster + registry + ingress + argocd bootstrap
+gitea/         Gitea git host + repo/token/app-of-apps bootstrap
+argocd/        root app-of-apps Application
+images/        images.sh: retag, push and tag bump; reads the image list from ../gitops/envs/local.yaml
+rollback.sh    one-line rollback of a service (docs/runbooks/rollback.md)
+../gitops/     desired state (chart/, services/, apps/, envs/, platform/, preview/)
 ```
 
 Vault is configured declaratively by the `vault-config` ArgoCD app
@@ -45,5 +46,5 @@ bootstrap script. To add a service, see `infra/gitops/README.md`.
 ## GitOps flow
 `make -C infra/cluster images` (push to the local registry) → `release-tag` (bump the tag in
 `infra/gitops/envs/staging/values.yaml`) → `gitops-push` (local Gitea) → ArgoCD auto-sync →
-cluster (+ PostSync e2e smoke)`. CI does not bump infra/gitops.
+cluster (+ PostSync e2e smoke).
 Never `kubectl apply`/`helm upgrade` by hand — change `infra/gitops` instead.
