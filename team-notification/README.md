@@ -156,7 +156,7 @@ TEST_DATABASE_URL=postgres://... go test ./internal/consumer/...   # also runs d
 ```
 
 Without `TEST_DATABASE_URL` the Postgres consumer-state test is skipped; apply `migrations/*.up.sql` to that
-database first. This repository has no Makefile and no CI config of its own; the commands above are the
+database first. The root `Makefile` runs the gate (`make check UNIT=team-notification`); there is no CI config of its own, and the commands above are the
 local gate. `Dockerfile` builds `./cmd/server` into a distroless image (`golang:1.26`); it expects `generated/`
 to exist in the build context.
 

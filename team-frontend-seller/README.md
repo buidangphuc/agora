@@ -55,7 +55,7 @@ No database, no migrations.
 ## 5. Run locally
 
 ```bash
-docker compose -f docker-compose.services.yaml up --build team-frontend-seller team-gateway   # plus the services you need
+docker compose up --build team-frontend-seller team-gateway   # plus the services you need
 ```
 
 Standalone dev (needs a gateway on `GATEWAY_URL`):

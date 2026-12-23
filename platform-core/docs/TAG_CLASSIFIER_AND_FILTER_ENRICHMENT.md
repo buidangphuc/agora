@@ -222,12 +222,8 @@ To guarantee that filtering for `capacity=512gb` and `price <= 35000000` matches
 
 ---
 
-## 6. Running the Demo & Test Suites
+## 6. Running the Test Suites
 
 ```bash
-# Run the end-to-end 4-phase pipeline (including SKU hierarchy & OpenSearch nested payload generation)
-python3 platform-core/tools/tag_taxonomy_pipeline.py
-
-# Run unit & API test suites
 python3 -m pytest team-ai/tests/unit/modules/test_tag_classifier*.py -v
 ```

@@ -48,7 +48,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **team-frontend-admin** | TS | Next.js 15 admin app on its own host (ADR-0006): moderation, cases, users, audit, cockpit, platform vouchers, flash-sale campaigns, seller plans (read only); login (`?next=`) without registration, `admin_session`/`admin_refresh` (sameSite strict, short TTL), "Không có quyền" without scope `admin`, logout clears only `admin_*`, noindex; neither the buyer nor the seller app routes or links to it | :3002 |
 | **fe-platform** | TS | AI-ready frontend platform (config, tokens, ui, contract, gateway-server, session, checks, Next.js app template). Member, with the three apps, of the one npm workspace at the repo root (`fe-platform/docs/ADR/0009-one-npm-workspace.md`) | — |
 | **team-ai** | Python | FastAPI + gRPC AI service (AIService, ChatService, RecommendationService, SearchListings; :50060 gRPC) | :8000 |
-| **team-analytics** | Go | Kafka worker (§6c): `analytics.events` → analytics warehouse (DB-per-service; no business RPC, health only) | :50059 |
+| **team-analytics** | Go | Consumes `analytics.events`, `order.events`, `listing.events` and `engagement.events` into the analytics warehouse (DuckDB) and serves the read-only `AnalyticsQueryService` (seller funnel, revenue, forecast, admin reports); `ga4-relay` worker sends purchases to GA4 | :50059 |
 | **team-promotion** | Go | Shop/platform vouchers + flash-sale campaigns; checkout redemption (reserve→commit/release); emits `promotion.events` | :50061 |
 | **team-referral** | Go | Referral codes + invite tracking (owns its DB) | :50062 |
 | **team-verification** | Go | Seller/user KYC verification submissions (owns its DB) | :50064 |
@@ -85,10 +85,10 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
    `platform-core/packages/proto`. Never hand-edit generated code. A proto change
    is a versioned PR to platform-core that affects everyone — don't fork the
    contract to suit one service.
-5. **Right broker for the flow** (ADR-0002): state-change **events** → Kafka topic
+5. **Kafka is the only broker** (ADR-0002): state-change **events** → Kafka topic
    `<domain>.events` (key = aggregate id), wrapped in
-   `platform.events.v1.EventEnvelope`. Background **jobs/tasks** → RabbitMQ (→ SQS
-   in prod). Don't push events through RabbitMQ or jobs through Kafka.
+   `platform.events.v1.EventEnvelope`. Scheduled work is a batch job
+   or a ticker in the owning service, not a queue message.
 6. **Admin mutations audit first, fail closed.** Every call by a caller holding
    the `admin` scope (team-order: `order.admin`; team-promotion:
    `promotion.admin`) to a catalogued admin mutation
@@ -130,11 +130,14 @@ Infra + services run on the compose network `platform-core_default` (compose
 project name `platform-core`).
 
 ```bash
-# 1. infra (from platform-core/infra)
-docker compose -p platform-core up -d      # postgres-* redis qdrant redpanda rabbitmq opensearch otel-collector
+# 0. everything at once, from the repo root (docker-compose.services.yaml does not work on its own)
+docker compose up -d --build
+
+# 1. infra only (from platform-core/infra)
+docker compose -p platform-core up -d      # postgres redis qdrant redpanda opensearch otel-collector
 
 # 2. each Go service: build + run its container on the platform-core_default network
-#    (see each repo's Dockerfile / docker-compose.local.yaml)
+#    (from the repo root: docker compose up -d --build team-<name>)
 
 # 3. frontend
 cd team-frontend && npm run dev             # http://localhost:3000
@@ -146,8 +149,8 @@ platform-core/tools/seed-marketplace.sh
 ```
 
 Ports: gateway `:8080`, buyer app `:3000`, seller app `:3001`, admin app `:3002`, domain `:50051`, search `:50052`,
-identity `:50053`, engagement `:50054`, promotion `:50061`, referral `:50062`, verification `:50064`, sharing `:50065`, audit `:50066`. Modelserve router: `:8100`. Infra: redis `6379`, qdrant `6333/6334`, redpanda `19092` (host), rabbitmq `5672/15672`,
-opensearch `9200`, otel-collector `4317`, MLflow `5050` (backed by `postgres-mlflow`, which has
+identity `:50053`, engagement `:50054`, promotion `:50061`, referral `:50062`, verification `:50064`, sharing `:50065`, audit `:50066`. Modelserve router: `:8100`. Infra: redis `6379`, qdrant `6333/6334`, redpanda `19092` (host),
+opensearch `9200`, otel-collector `4317`, Grafana `3003`, MLflow `5050` (backed by `postgres-mlflow`, which has
 no host port — reach it only from the compose network), Langfuse `3030` (compose profile `langfuse`, off by default).
 
 Gateway env (must match reality): `HTTP_PORT`, `UPSTREAM_{AI,ANALYTICS,AUDIT,CHAT,EVAL,
@@ -248,7 +251,7 @@ where things are.
 ## 9. Deliberately not built yet (open seams)
 
 Still open: **real** payments/wallet/boost (mock only — policy §7), search
-ranking + recommendation surfacing (waiting on data), RabbitMQ task wiring,
+ranking + recommendation surfacing (waiting on data),
 service-to-service **zero-trust** (mTLS / services reject non-gateway
 `x-principal-*` — ADR-0010 adds the interim NetworkPolicy),
 automated key-rotation scheduling.

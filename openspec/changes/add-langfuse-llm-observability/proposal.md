@@ -50,7 +50,7 @@ loop (chat → trace → judge score) can be tried on one machine with no real m
 - `team-ai`: trace context user id, a new setting `LANGFUSE_USER_ID_HMAC_KEY`, unit tests, `FEATURES.yaml`.
 - `platform-gitops/platform/langfuse/`, `platform-gitops/argocd/apps/langfuse.yaml`, manifest tests.
 - `AGENTS.md` repo table and README port tables (new host port 3030).
-- No proto change. No new Kafka topic or RabbitMQ queue. No change to the gateway or frontend.
+- No proto change. No new Kafka topic. No change to the gateway or frontend.
 
 ## Non-functional requirements
 

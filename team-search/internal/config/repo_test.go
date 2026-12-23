@@ -57,7 +57,7 @@ func TestNoVendoredSDKOrLintCopy(t *testing.T) {
 		if d.IsDir() && d.Name() == "third_party" {
 			found = append(found, path)
 		}
-		if !d.IsDir() && d.Name() == ".golangci.yml" {
+		if !d.IsDir() && (d.Name() == ".golangci.yml" || d.Name() == "Makefile") {
 			found = append(found, path)
 		}
 		return nil
@@ -66,17 +66,7 @@ func TestNoVendoredSDKOrLintCopy(t *testing.T) {
 		t.Fatalf("walk: %v", err)
 	}
 	if len(found) > 0 {
-		t.Errorf("vendored SDK or lint copy present: %v", found)
-	}
-
-	mk := serviceFile(t, "Makefile")
-	for _, want := range []string{
-		"include ../platform-core/make/go-service.mk",
-		"LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml",
-	} {
-		if !strings.Contains(mk, want) {
-			t.Errorf("Makefile lacks %q", want)
-		}
+		t.Errorf("vendored SDK, own Makefile or lint copy present: %v", found)
 	}
 }
 

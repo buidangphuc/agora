@@ -71,23 +71,12 @@ func TestGoModRequiresSDKTagWithoutReplace(t *testing.T) {
 
 func TestNoVendoredSDKOrCopiedBuildFiles(t *testing.T) {
 	root := serviceRoot(t)
-	for _, p := range []string{"third_party", "make", ".golangci.yml"} {
+	for _, p := range []string{"third_party", "Makefile", "make", ".golangci.yml"} {
 		if _, err := os.Lstat(filepath.Join(root, p)); err == nil {
 			t.Errorf("%s must not exist", p)
 		} else if !os.IsNotExist(err) {
 			t.Fatal(err)
 		}
-	}
-	mk, err := os.ReadFile(filepath.Join(root, "Makefile"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := string(mk)
-	if !strings.Contains(s, "include ../platform-core/make/go-service.mk") {
-		t.Error("Makefile must include ../platform-core/make/go-service.mk")
-	}
-	if !strings.Contains(s, "LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml") {
-		t.Error("Makefile must set LINT_CONFIG to the SDK golangci config")
 	}
 }
 
@@ -106,15 +95,6 @@ func TestGoModDeclaresLintTool(t *testing.T) {
 
 func TestMakefileAndDockerfileUseSharedTemplate(t *testing.T) {
 	root := serviceRoot(t)
-	mk, err := os.ReadFile(filepath.Join(root, "Makefile"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"SERVICE := team-verification", "GRPC_PORT := 50064"} {
-		if !strings.Contains(string(mk), want) {
-			t.Errorf("Makefile must contain %q", want)
-		}
-	}
 	df, err := os.ReadFile(filepath.Join(root, "Dockerfile"))
 	if err != nil {
 		t.Fatal(err)

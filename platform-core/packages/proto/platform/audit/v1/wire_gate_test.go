@@ -6,7 +6,7 @@ package auditv1_test
 // is red-first exempt (see commit trailer). Base ref defaults to "main" (override with Q6_BASE_REF).
 //
 // The generated-symbol test reads platform-core/gen, which is produced by
-// `make -C platform-core proto`. It fails until generation has run.
+// `make contract-proto`. It fails until generation has run.
 
 import (
 	"bytes"
@@ -120,7 +120,7 @@ func TestQ6Gate_NewSymbolsInEveryGeneratedLanguage(t *testing.T) {
 			return nil
 		})
 		if n == 0 {
-			t.Errorf("%s: no generated files under platform-core/gen/%s (run make -C platform-core proto)", lang, lang)
+			t.Errorf("%s: no generated files under platform-core/gen/%s (run make contract-proto)", lang, lang)
 			continue
 		}
 		all := corpus.String()

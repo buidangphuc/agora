@@ -478,7 +478,7 @@ features:
     - sharing
     - unit
     status: not-testable
-    notes: "VERIFIED BY `docker build -t team-sharing:local team-sharing` (tasks.md 1.8, run by `make -C team-sharing docker`). Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY `docker build -t team-sharing:local team-sharing` (tasks.md 1.8, run by `make docker UNIT=team-sharing`). Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: sharing-runtime.a-panicking-handler-returns-internal-and-the-server-keeps-serving
     title: A panicking handler returns Internal and the server keeps serving
     persona: seller

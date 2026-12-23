@@ -203,7 +203,7 @@ team-sharing SHALL store every share link in Postgres. `config.Load` SHALL retur
 #### Scenario: The image builds from the module cache
 - **WHEN** `docker build -t team-sharing:local team-sharing` runs with the repository `Dockerfile`
 - **THEN** the build exits 0
-- **VERIFIED BY**: `docker build -t team-sharing:local team-sharing` (tasks.md 1.8, run by `make -C team-sharing docker`)
+- **VERIFIED BY**: `docker build -t team-sharing:local team-sharing` (tasks.md 1.8, run by `make docker UNIT=team-sharing`)
 
 ### Requirement: Calls are logged and panics are contained
 

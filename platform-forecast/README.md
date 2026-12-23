@@ -50,7 +50,7 @@ No database, no migrations.
 ## 5. Run locally
 
 ```bash
-docker compose -f docker-compose.yaml -f docker-compose.services.yaml --profile forecast run --rm forecast-job
+docker compose --profile forecast run --rm forecast-job
 ```
 
 Mounts `analytics_data` read-only at `/data`, runs as uid 1001, writes Redis DB 3. In the cluster the

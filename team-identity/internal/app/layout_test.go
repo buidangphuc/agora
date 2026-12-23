@@ -91,17 +91,6 @@ func TestLayoutFollowsADR0016(t *testing.T) {
 
 func TestMakefileUsesSharedFiles(t *testing.T) {
 	root := serviceRoot(t)
-	raw, err := os.ReadFile(filepath.Join(root, "Makefile"))
-	if err != nil {
-		t.Fatalf("read Makefile: %v", err)
-	}
-	mk := string(raw)
-	if !regexp.MustCompile(`(?m)^include\s+\.\./platform-core/make/go-service\.mk\s*$`).MatchString(mk) {
-		t.Errorf("Makefile does not include ../platform-core/make/go-service.mk")
-	}
-	if !regexp.MustCompile(`(?m)^LINT_CONFIG\s*:=\s*\.\./platform-core/packages/go-sdk/\.golangci\.yml\s*$`).MatchString(mk) {
-		t.Errorf("Makefile does not set LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml")
-	}
 	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -112,8 +101,8 @@ func TestMakefileUsesSharedFiles(t *testing.T) {
 			}
 			return nil
 		}
-		if n := d.Name(); n == ".golangci.yml" || n == ".golangci.yaml" || n == "go-service.mk" {
-			t.Errorf("copy of shared file must not exist: %s", path)
+		if n := d.Name(); n == "Makefile" || n == ".golangci.yml" || n == ".golangci.yaml" || n == "go-service.mk" {
+			t.Errorf("own make or lint file must not exist: %s", path)
 		}
 		return nil
 	})

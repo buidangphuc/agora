@@ -71,7 +71,7 @@ Migrations are applied by the `team-referral-migrate` job in the root `docker-co
 
 ## Configuration
 
-Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at a tagged release, currently `v1.1.1`). `.env.example` lists exactly the settings; `make check-env` verifies it.
+Settings are loaded by `internal/config` through go-sdk `pkg/config` (go-sdk at a tagged release, currently `v1.1.1`). `.env.example` lists exactly the settings; `make check-env UNIT=team-referral` verifies it.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -120,7 +120,7 @@ docker compose up -d --build team-referral   # this service + its migrate job an
 `team-referral` has no published host port in compose; reach it via `team-gateway`. There is no
 `--profile jobs` component for this service.
 
-Standalone: `make run` (`go run ./cmd/server`) needs generated code (see Gotchas) and a Postgres
+Standalone: `make run UNIT=team-referral` (`go run ./cmd/server`) needs generated code (see Gotchas) and a Postgres
 reachable at `DATABASE_URL` with the migrations applied and a Kafka broker at `KAFKA_BROKERS`.
 
 ## Build, test, lint
@@ -129,9 +129,9 @@ Layout follows ADR-0016 on go-sdk at a tagged release (`vX.Y.Z`, no `replace`; c
 
 | Command | Does |
 |---|---|
-| `make proto` | `buf generate` into `generated/` (needs `buf` and network for the remote plugins in `buf.gen.yaml`). |
-| `make build` / `make test` / `make tidy` | `go build ./...` / `go test ./...` / `go mod tidy`. |
-| `make check` | vet + lint + test + check-env. |
+| `make proto UNIT=team-referral` | `buf generate` into `generated/` (needs `buf` and network for the remote plugins in `buf.gen.yaml`). |
+| `make build UNIT=team-referral` / `make test UNIT=team-referral` / `make tidy UNIT=team-referral` | `go build ./...` / `go test ./...` / `go mod tidy`. |
+| `make check UNIT=team-referral` | vet + lint + test + check-env. |
 
 The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
 
@@ -148,7 +148,7 @@ The Dockerfile builds with Go 1.26 (`go.mod` is `go 1.26.0`).
 
 - `generated/` is gitignored (root `.gitignore`: `**/generated/`). A fresh clone does not compile
   (imports `.../team-referral/generated/...`) and the Dockerfile `go build` also fails without it. Run
-  `make proto` first.
+  `make proto UNIT=team-referral` first.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 

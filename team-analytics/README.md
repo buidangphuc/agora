@@ -88,7 +88,7 @@ Database-per-service; there are no SQL migration files.
 
 ## 4. Configuration
 
-Loaded by reflection from the `env`/`default` tags in `internal/config/config.go`. `.env.example` must list exactly these keys: `make check-env` (`TestEnvExampleInSync`) fails on drift in either direction.
+Loaded by reflection from the `env`/`default` tags in `internal/config/config.go`. `.env.example` must list exactly these keys: `make check-env UNIT=team-analytics` (`TestEnvExampleInSync`) fails on drift in either direction.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -161,25 +161,25 @@ docker compose --profile jobs run --rm platform-recsys      # trains from the Pa
 
 The `team-analytics` service in `docker-compose.services.yaml` sets `KAFKA_BROKERS=redpanda:9092`, `DUCKDB_PATH=/data/analytics.duckdb`, `PARQUET_EXPORT_PATH=/data/tracking_events.parquet`, `PARQUET_EXPORT_INTERVAL_SECONDS=300`, `FORECAST_REDIS_URL=redis://redis:6379/3` on the `analytics_data` volume. It publishes no host port; the gateway reaches it at `team-analytics-svc:50059`. The root compose does not set `KAFKA_ORDER_TOPIC`, so the default `order.events` applies.
 
-The `ga4-relay` service in `docker-compose.services.yaml` runs the GA4 purchase relay (`/ga4-relay`) with no `GA4_API_SECRET`, so it stays disabled; locally, `make ga4-relay` runs it without Docker.
+The `ga4-relay` service in `docker-compose.services.yaml` runs the GA4 purchase relay (`/ga4-relay`) with no `GA4_API_SECRET`, so it stays disabled; locally, `make run UNIT=team-analytics BIN=ga4-relay` runs it without Docker.
 
-Standalone: `docker-compose.local.yaml` runs only this worker against the platform-core Redpanda on the external `platform-core_default` network (DuckDB on the `analytics-data` volume; no Parquet export configured). Without Docker: `cp .env.example .env`, `make proto`, then `make consumer` (needs CGO and a C toolchain for DuckDB, and a writable `DUCKDB_PATH`; the default `/data/...` usually is not).
+Without Docker: `cp team-analytics/.env.example team-analytics/.env`, `make proto UNIT=team-analytics`, then `make run UNIT=team-analytics` (needs CGO and a C toolchain for DuckDB, and a writable `DUCKDB_PATH`; the default `/data/...` usually is not).
 
 ## 6. Build, test and lint
 
 | Command | What it does |
 |---|---|
-| `make proto` | `buf generate` into `generated/` (needs `buf`) |
-| `make tidy` | `go mod tidy` (the Dockerfile also runs it in the image) |
-| `make consumer` | Runs the analytics consumer (`go run ./cmd/consumer`) |
-| `make ga4-relay` | Runs the GA4 purchase relay (`go run ./cmd/ga4-relay`) |
-| `make listing-replay` | One-off replay of `listing.events` from the start up to the end offsets captured at start (`go run ./cmd/listing-replay`; in the image run `/listing-replay` with `--entrypoint`, the default entrypoint is `/consumer`); backfills `listing_sellers.status`. Stop the live consumer first (DuckDB lock), run once at deploy, then restart it |
-| `make check` | Merge gate: `check-env`, `gofmt -l` (fails on unformatted files), `go vet ./...`, `go test ./...` |
-| `make check-env` | `.env.example` vs `internal/config` drift gate |
-| `make test` | `go test ./...` |
+| `make proto UNIT=team-analytics` | `buf generate` into `generated/` (needs `buf`) |
+| `make tidy UNIT=team-analytics` | `go mod tidy` (the Dockerfile also runs it in the image) |
+| `make run UNIT=team-analytics` | Runs the analytics consumer (`go run ./cmd/consumer`) |
+| `make run UNIT=team-analytics BIN=ga4-relay` | Runs the GA4 purchase relay (`go run ./cmd/ga4-relay`) |
+| `make run UNIT=team-analytics BIN=listing-replay` | One-off replay of `listing.events` from the start up to the end offsets captured at start (`go run ./cmd/listing-replay`; in the image run `/listing-replay` with `--entrypoint`, the default entrypoint is `/consumer`); backfills `listing_sellers.status`. Stop the live consumer first (DuckDB lock), run once at deploy, then restart it |
+| `make check UNIT=team-analytics` | Merge gate: `check-env`, `gofmt -l` (fails on unformatted files), `go vet ./...`, `go test ./...` |
+| `make check-env UNIT=team-analytics` | `.env.example` vs `internal/config` drift gate |
+| `make test UNIT=team-analytics` | `go test ./...` |
 | `docker build -t team-analytics:latest .` | `golang:1.26`, `CGO_ENABLED=1`, runs on `distroless/cc-debian12:nonroot`; `/data` is pre-created and owned by nonroot |
 
-There is no CI workflow in this directory; `make check` is the gate. Go is 1.26 (`go.mod`).
+There is no CI workflow in this directory; `make check UNIT=team-analytics` is the gate. Go is 1.26 (`go.mod`).
 
 ## 7. Spec and verification
 
@@ -189,7 +189,7 @@ There is no CI workflow in this directory; `make check` is the gate. Go is 1.26 
 
 ## 8. Gotchas
 
-- `generated/` is gitignored. Run `make proto` (then `go mod tidy`) before building or testing; builds fail without it.
+- `generated/` is gitignored. Run `make proto UNIT=team-analytics` (then `go mod tidy`) before building or testing; builds fail without it.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - DuckDB needs CGO. The image is glibc-based distroless, not the static image the pure-Go services use. The data volume must be writable by `nonroot`.

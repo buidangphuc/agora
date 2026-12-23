@@ -10,7 +10,7 @@ The contract SHALL pass `buf lint` and `buf breaking` against `origin/main`, and
 - **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `renumbering DELETED`, `renumbering listing_ids`, `renumbering ListingStock.listing_id`, `renumbering ListingStock.stock`, `renumbering listings`
 
 #### Scenario: Lint and breaking check pass
-- **WHEN** `make proto` runs in platform-core
+- **WHEN** `make contract-proto` runs
 - **THEN** `buf lint` and `buf breaking` against `origin/main` exit 0
 - **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`
 

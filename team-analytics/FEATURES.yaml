@@ -2648,27 +2648,11 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "WHEN the `Makefile` is read"
-      - "THEN it contains `include ../platform-core/make/go-service.mk` and `LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml`, and sets `SERVICE`, `GRPC_PORT` and `BINARIES` to `consumer ga4-relay ga4import`"
+      - "WHEN the files of `team-analytics` are listed and the root `Makefile` is read"
+      - "THEN the service holds no `Makefile`, the root one sets `BIN_team-analytics := consumer`, and `cmd/` has `consumer`, `ga4-relay`, `ga4import` and `listing-replay`, otherwise the test fails and names what is missing"
     tags: [analytics, unit]
     status: not-testable
     notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestMakefileReferencesSharedFiles. Not producible end to end; the migration runs the platform-e2e suite once at the end."
-
-  - id: analytics.runtime-the-standalone-compose-file-boots-under-a-local-env
-    title: "The standalone compose file boots under a local ENV"
-    persona: guest
-    priority: P2
-    summary: "The standalone compose file boots under a local ENV (capability analytics-service-runtime)"
-    entry_route: "/"
-    services: [team-analytics]
-    preconditions:
-      login: guest
-    acceptance:
-      - "WHEN `docker-compose.local.yaml` of team-analytics is parsed and its `team-analytics` environment is passed to `config.Load`"
-      - "THEN it declares `ENV=local` and `GRPC_PORT=50059`, declares no `KAFKA_ENABLED`, every key it declares is a key `Settings` binds, and `Load` returns no error"
-    tags: [analytics, unit]
-    status: not-testable
-    notes: "analytics-go-sdk-v1: unit-verified, team-analytics internal/app TestStandaloneComposeLoadsUnderLocalEnv. Not producible end to end; the migration runs the platform-e2e suite once at the end."
 
   - id: analytics.runtime-a-binary-that-imports-a-warehouse-query-events-or-franz-go-p
     title: "A binary that imports a warehouse, query, events or franz-go package is not accepted"

@@ -127,7 +127,7 @@ Matched errors keep their code, and errors that already are gRPC status errors (
 ### Tests
 
 - App tests use an external package (`app_test`) and build `Settings` directly. `app.Run` needs a concrete port: take one from `net.Listen("127.0.0.1:0")` and release it, or build the server yourself and use `grpcx.ServeListener` on that listener.
-- Use `logx.NewTo(io.Discard, runtime, "test")` where a logger is injected, and `testkit.Postgres(t)` for database tests. The service's `make check` (from `go-service.mk`) sets `GO_SDK_REQUIRE_DOCKER=1`, so those tests fail instead of skipping when Docker is missing.
+- Use `logx.NewTo(io.Discard, runtime, "test")` where a logger is injected, and `testkit.Postgres(t)` for database tests. `make check UNIT=<service>` (root `Makefile`) sets `GO_SDK_REQUIRE_DOCKER=1`, so those tests fail instead of skipping when Docker is missing.
 
 ### Libraries
 
@@ -167,7 +167,7 @@ AI concerns (LLM clients, RAG, Langfuse) stay in the Python services. This ADR c
 
 ## Open question
 
-Task store: River (Postgres-backed) or RabbitMQ (ADR-0002) for background tasks. It is decided in phase 4, when the messaging packages are built. Phases 0 and 1 do not depend on it.
+Task store: none is needed today; Kafka is the only broker (ADR-0002, amended). River (Postgres-backed) is the candidate if a service needs durable background tasks.
 
 ## Consequences
 

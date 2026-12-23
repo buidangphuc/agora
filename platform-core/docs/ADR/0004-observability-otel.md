@@ -18,9 +18,8 @@ home, which conflicts with the local-only, cost-conscious posture of these new p
 - **Instrument with OpenTelemetry** (SDK + gRPC interceptors) in every language.
 - **Propagate W3C `traceparent`** on every gRPC hop, and **bridge `x-request-id`**
   (keep the human-facing correlation id from the existing convention).
-- **Local export is free and vendor-neutral**: an `otel-collector` (opt-in compose
-  profile, OFF by default) prints traces via the debug exporter. `make dev` skips it;
-  `make dev-obs` starts it.
+- **Local export is free and vendor-neutral**: an `otel-collector` in the root compose stack
+  receives the traces.
 - **No vendor lock-in**: shipping to Datadog / Grafana Tempo / Jaeger later is an
   **exporter/collector config change only** — service code does not change. This mirrors
   the platform's "swap infra by changing config, not code" principle.
@@ -28,6 +27,6 @@ home, which conflicts with the local-only, cost-conscious posture of these new p
 ## Consequences
 
 - Free and simple locally; upgrade path to any backend (including Datadog) is config.
-- Each service template ships a **trace interceptor stub** + OTLP exporter wiring.
+- The go-sdk (`pkg/otelx`, `pkg/grpcx`) gives every Go service its tracing and OTLP exporter wiring.
 - LLM-specific tracing (Langfuse today) is revisited when `team-ai` is built; it can
   coexist with OTel or be replaced by an OTel-native LLM semconv exporter.

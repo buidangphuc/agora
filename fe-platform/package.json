@@ -17,9 +17,6 @@
     "tokens": "node scripts/check-tokens.mjs",
     "proto:check": "node scripts/proto-check.mjs",
     "catalog": "node scripts/catalog.mjs",
-    "catalog:check": "node scripts/catalog.mjs --check",
-    "release:status": "changeset status --since=${BASE:-origin/main}",
-    "release:version": "changeset version && npm install --package-lock-only",
-    "release:publish": "node scripts/release-publish.mjs"
+    "catalog:check": "node scripts/catalog.mjs --check"
   }
 }

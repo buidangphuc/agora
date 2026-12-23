@@ -32,7 +32,7 @@ Analytics EventType proto contract carrying the loop and AI interaction event va
 #### Scenario: Loop events contract: Old event bytes still parse
 - **WHEN** bytes of a `TrackingEvent` with `event_type = EVENT_TYPE_PURCHASE` produced before this change, and bytes carrying the unknown value 22, are parsed with the new descriptor
 - **THEN** both parse without error, the first keeps its fields, and the second exposes numeric value 22 (unknown values preserved)
-- **VERIFIED BY**: Go test `loopevents_compat_test.go` (tasks 2.1) plus `make -C platform-core breaking`
+- **VERIFIED BY**: Go test `loopevents_compat_test.go` (tasks 2.1) plus `make contract-breaking`
 
 #### Scenario: Loop events contract: Property keys are documented
 - **WHEN** a reader opens the comments of values 15 to 21
@@ -52,22 +52,22 @@ Analytics EventType proto contract carrying the loop and AI interaction event va
 #### Scenario: Loop events contract: New types in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose the seven new values
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
 
 #### Scenario: Loop events contract: Change is backward compatible
 - **WHEN** `buf breaking --against` the committed HEAD runs on the proto
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking` (tasks 1.3)
+- **VERIFIED BY**: `make contract-breaking` (tasks 1.3)
 
 #### Scenario: Loop events contract: Wire-breaking edit is rejected
 - **WHEN** the number or name of any `EventType` value 0-21 is changed or a value is removed
 - **THEN** `buf breaking` exits non-zero on a mutated copy that renumbers or removes a value, and the committed descriptor test, which pins all 22 numbers, fails on the same edit
-- **VERIFIED BY**: `make -C platform-core breaking` run on a mutated copy plus `loopevents_compat_test.go` (tasks 1.3, 2.1)
+- **VERIFIED BY**: `make contract-breaking` run on a mutated copy plus `loopevents_compat_test.go` (tasks 1.3, 2.1)
 
 #### Scenario: Loop events contract: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0
-- **VERIFIED BY**: `make -C platform-core lint-proto` (tasks 1.3)
+- **VERIFIED BY**: `make contract-lint` (tasks 1.3)
 
 ### Requirement: Analytics proto copies are identical across repos
 

@@ -12,7 +12,6 @@
     "./vitest-setup": "./src/vitest-setup.ts",
     "./*.json": "./*.json"
   },
-  "files": ["src", "biome.app.json", "biome.base.json", "tsconfig.base.json"],
   "dependencies": {
     "@fe-platform/tokens": "^0.1.0"
   },

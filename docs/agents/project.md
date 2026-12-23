@@ -18,7 +18,7 @@
 ## Checks
 <!-- read by: pre-commit-ci. Mirror CI exactly. -->
 - Source: `.github/workflows/asdlc-gates.yml`, `.github/workflows/services-ci.yml`, `docs/asdlc/ci.md` (last read: 2026-10-12; services-ci re-read 2026-10-14)
-- `scripts/asdlc/ci_local.sh [specs features repo proto tests-asdlc tdd security]` — runs every asdlc-gates job locally; `BASE=<ref>` (default `main`), `ALLOW_DIRTY=1` for tdd with an untracked worktree, `--docker-tools` for gitleaks/trivy/semgrep.
+- `scripts/asdlc/ci_local.sh [specs features repo proto tests-asdlc tdd security]` — runs every asdlc-gates job locally; `BASE=<ref>` (default `origin/main`; an unknown ref exits 2), `ALLOW_DIRTY=1` for tdd with an untracked worktree, `--docker-tools` for gitleaks/trivy/semgrep.
   - specs: `scripts/asdlc/spec_job.sh <merge-base>` (openspec validate --strict, spec_lint, spec_sync, cross_change_check) — lint
   - features: `make -C platform-e2e features-check` — lint
   - repo: `repo_doctor.py`, `validate_plan.py plans/<id>`, `asdlc_config.py --check`, `check_gates.py` — lint
@@ -35,7 +35,7 @@
   - platform-forecast (py3.12): `uv pip install --system -e '.[dev]' && python -m pytest tests -q` — test
   - Path filter also covers `platform-finetune/**`, `platform-forecast/**` and `platform-core/packages/py-modelregistry/**`.
 - Frontend apps (path-filtered, one workflow each: `.github/workflows/team-frontend-ci.yml`, `team-frontend-seller-ci.yml`, `team-frontend-admin-ci.yml`): `npm ci --ignore-scripts` at the repo root, then `npm run proto && npm run check && npm run build` in the app (`check` = biome + tsc + `scripts/check-tokens.mjs` + `fe-checks boundaries` from `@fe-platform/checks` + vitest), plus `docker build -f <app>/Dockerfile .` from the repo root — lint/test/build
-- fe-platform (`.github/workflows/fe-platform-ci.yml`): `npm ci` at the repo root, then `npm run check && npm run build -w @fe-platform/app` in `fe-platform/` (`check` includes the workspace, app CSS and React patch guards in `fe-platform/scripts/*.test.mjs`), and `npm run release:status` with `BASE=<base>` on PRs — lint/test
+- fe-platform (`.github/workflows/fe-platform-ci.yml`): `npm ci` at the repo root, then `npm run check && npm run build -w @fe-platform/app` in `fe-platform/` (`check` includes the workspace, app CSS and React patch guards in `fe-platform/scripts/*.test.mjs`) — lint/test
 - platform-gitops (no CI job): `python3 -m unittest discover -s platform-gitops/tests` (needs `yq` and PyYAML) — test
 - Local-only (no CI job; run for touched repos): Go `go vet ./... && go test ./...`.
 - Cannot run in CI: full-stack e2e, live-cluster checks, anything needing secrets (`ANTHROPIC_API_KEY`).
@@ -65,12 +65,7 @@
 
 ## Cleanup
 <!-- read by: dev-cleanup -->
-- `IMAGE_RE='team-[a-z-]+|agora-[a-z-]+|platform-[a-z-]+|modelserve-router|tei-fake'`
-- `KEEP_TAG_RE='^local$'`
-- Docker volumes are stack data: never removed by cleanup.
-
-## Cleanup
-<!-- read by: dev-cleanup -->
 - `IMAGE_RE='team-[a-z-]+|platform-[a-z-]+|agora-[a-z-]+|tei-fake|modelserve-router'`
 - `KEEP_TAG_RE='^local$'` (main env images; feature env images are tagged with the env id)
 - Feature envs: `platform-e2e/.venv/bin/python scripts/devenv/agora_env.py ls` / `down <id>`; `gc --apply` drops unused agora images with a non-`local`, non-live tag and build cache older than 72h.
+- Docker volumes are stack data: never removed by cleanup.

@@ -88,20 +88,9 @@ func TestModuleCheckRejectsReplaceAndWrongVersion(t *testing.T) {
 }
 
 func TestMakefileIncludesSharedGoServiceMk(t *testing.T) {
-	mk := readFile(t, "Makefile")
-	for _, want := range []string{
-		"SERVICE := team-notification",
-		"GRPC_PORT := 50058",
-		"LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml",
-		"include ../platform-core/make/go-service.mk",
-	} {
-		if !strings.Contains(mk, want) {
-			t.Errorf("Makefile missing %q", want)
-		}
-	}
-	for _, cp := range []string{".golangci.yml", "go-service.mk"} {
-		if _, err := os.Stat(filepath.Join("..", "..", cp)); err == nil {
-			t.Errorf("%s copy must not exist in the service", cp)
+	for _, cp := range []string{"Makefile", "make", ".golangci.yml", "go-service.mk"} {
+		if _, err := os.Stat(filepath.Join("..", "..", cp)); !os.IsNotExist(err) {
+			t.Errorf("%s must not exist in the service (stat err: %v)", cp, err)
 		}
 	}
 }

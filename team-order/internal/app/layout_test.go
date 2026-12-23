@@ -102,19 +102,7 @@ func TestGoModRequiresTaggedSDK(t *testing.T) {
 
 func TestSharedMakeAndLintAreReferenced(t *testing.T) {
 	// scenario: Shared make and lint files are referenced without a local copy
-	mk := readService(t, "Makefile")
-	for _, want := range []string{
-		"SERVICE := team-order",
-		"GRPC_PORT := 50055",
-		"BINARIES := server resync-commits",
-		"LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml",
-		"include ../platform-core/make/go-service.mk",
-	} {
-		if !strings.Contains(mk, want) {
-			t.Errorf("Makefile missing %q", want)
-		}
-	}
-	for _, cp := range []string{".golangci.yml", "make/go-service.mk", "go-service.mk", "third_party"} {
+	for _, cp := range []string{"Makefile", ".golangci.yml", "make/go-service.mk", "go-service.mk", "third_party"} {
 		if exists(cp) {
 			t.Errorf("%s must not exist in team-order", cp)
 		}

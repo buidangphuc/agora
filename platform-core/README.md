@@ -8,7 +8,7 @@ deployed. It owns four things that every `team-*` / `platform-*` repo consumes:
 | The gRPC / Protobuf **contract** (single source of truth) | `packages/proto/` |
 | The shared local **infra** (Postgres, Redis, Kafka-compatible broker, ...) | `infra/` |
 | **Architecture docs and ADRs** (the rules) | `docs/`, `docs/ADR/` |
-| Service **seed templates**, a small Go **SDK**, and dev/demo **tools** | `templates/`, `packages/go-sdk/`, `tools/` |
+| The Go **SDK**, the model registry library and the demo **seed tools** | `packages/go-sdk/`, `packages/py-modelregistry/`, `tools/` |
 
 Bounded context: the platform contract and local runtime. It holds no business logic
 and no database of its own.
@@ -65,12 +65,12 @@ one instance (`postgres:16-alpine`, host port 5432, superuser `postgres`/`postgr
 `<svc>_db`, owner `<svc>_svc`, password `<svc>_pass`, for `identity listing search
 engagement order payment chat notification promotion audit referral sharing
 verification`. To add a service, append it to that script's `SERVICES` list, then
-`make clean && make dev` (init scripts do not re-run on an existing volume).
+`docker compose -f platform-core/infra/docker-compose.yaml down -v` and `up -d` again (init scripts do not re-run on an existing volume).
 Table migrations live in each service repo, not here.
 
 ## Configuration
 
-This repo reads no application env vars. The Makefile takes none. Local infra
+This repo reads no application env vars. Local infra
 defaults are fixed in `infra/docker-compose.yaml`:
 
 | Service | Image | Host port(s) |
@@ -81,14 +81,13 @@ defaults are fixed in `infra/docker-compose.yaml`:
 | flipt (feature flags) | `flipt/flipt:v1.54.0` | 8083 (HTTP + UI) |
 | redpanda (Kafka API) | `redpandadata/redpanda:v24.3.1` | 19092 (host), 9644 (admin); in-network `redpanda:9092` |
 | kafka-ui | `provectuslabs/kafka-ui:v0.7.2` | 8088 |
-| rabbitmq | `rabbitmq:3-management` | 5672, 15672 |
 | opensearch | `opensearchproject/opensearch:2.19.5` | 9200 |
 | minio | `cgr.dev/chainguard/minio` (pinned by digest, same as localinfra) | 9000 (S3), 9001 (console); `minio-init` creates public-read bucket `listing-images`; `kyc-minio-init` (`docker-compose.services.yaml`) creates private SSE-S3 bucket `kyc-documents`; root `minioadmin`/`minioadmin` |
 | mlflow | `ghcr.io/mlflow/mlflow:v3.18.2-full` | 5050 |
 | langfuse-web / langfuse-worker (profile `langfuse`, off by default) | `langfuse/langfuse:4.88.0`, `langfuse/langfuse-worker:4.88.0` with dedicated `postgres-langfuse`, `clickhouse`, `redis-langfuse` and MinIO bucket `langfuse-events` (ADR-0019) | 3030 (UI + API); worker and stores have no host port |
 | jaeger | `jaegertracing/all-in-one:1.57` | 16686 |
 | prometheus | `prom/prometheus:v2.55.1` | 9090 |
-| grafana | `grafana/grafana:11.0.0` | 3001; anonymous access and sign-up off; datasources `prometheus` and `EvalDB` (uid `eval-db`, role `eval_ro` on `eval_db`, password from `GRAFANA_EVAL_DB_PASSWORD`, default `eval_ro_local`); folder "LLM eval" provisioned read-only from `infra/observability/grafana/provisioning/dashboards/llm-eval/` (six dashboards) |
+| grafana | `grafana/grafana:11.0.0` | 3003; anonymous access and sign-up off; datasources `prometheus` and `EvalDB` (uid `eval-db`, role `eval_ro` on `eval_db`, password from `GRAFANA_EVAL_DB_PASSWORD`, default `eval_ro_local`); folder "LLM eval" provisioned read-only from `infra/observability/grafana/provisioning/dashboards/llm-eval/` (six dashboards) |
 | otel-collector | `otel/opentelemetry-collector-contrib:0.104.0` | 4317 (OTLP gRPC), 4318 (OTLP HTTP), 8889 (metrics) |
 
 The compose comment ties the Qdrant pin to the `qdrant-client` 1.19 used by consumers;
@@ -104,36 +103,32 @@ docker compose up -d --build                        # infra + every service
 docker compose --profile jobs run --rm platform-recsys
 ```
 
-Infra only, standalone from this directory:
+Infra only, from the repository root:
 
 ```bash
-make dev        # docker compose -f infra/docker-compose.yaml up -d
-make stop       # down, keep volumes
-make clean      # down -v: DESTROYS all local data
-make help       # list targets
+docker compose -f platform-core/infra/docker-compose.yaml up -d
+docker compose -f platform-core/infra/docker-compose.yaml down      # keep volumes
+docker compose -f platform-core/infra/docker-compose.yaml down -v   # DESTROYS all local data
 ```
 
 Both paths use the same compose project network, `platform-core_default`.
 
 ## Build, test and lint
 
-Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`; `make tools` checks both.
+Requires `buf` (`brew install bufbuild/buf/buf`) and `docker`. The targets are in the root `Makefile`; run them from the repository root.
 
 | Command | What it does |
 |---|---|
-| `make lint-proto` | `buf lint` in `packages/proto` |
-| `make breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=platform-core/packages/proto`. Skipped if there is no git HEAD |
-| `make check` | `lint-proto` + `breaking` + `dashboards-check`. This is the merge gate |
-| `make dashboards-check` | `infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd infra/observability && python3 -m pytest tests -q` |
-| `make proto` | lint, breaking, then `buf generate` into `./gen` (gitignored) |
-| `make hooks-install` | sets `core.hooksPath=.githooks`; the `pre-push` hook runs `make check` |
+| `make contract-lint` | `buf lint` in `packages/proto` |
+| `make contract-breaking` | `buf breaking` against `HEAD` of the **monorepo git root**, `subdir=platform-core/packages/proto` |
+| `make contract-check` | `contract-lint` + `contract-breaking` + `dashboards-check`. This is the merge gate |
+| `make dashboards-check` | `platform-core/infra/observability/check_dashboards.py`: Grafana dashboard and datasource rules (known datasource uids, `eval_dash` views only with `$__timeFilter`, no identity columns, ranges, refresh, `eval-db` limits and password reference); `PYTHON=` overrides `python3`. Unit tests: `cd platform-core/infra/observability && python3 -m pytest tests -q` |
+| `make contract-proto` | lint, breaking, then `buf generate` into `platform-core/gen` (gitignored) |
 
 `buf generate` uses **remote BSR plugins** (`buf.build/...` in `buf.gen.yaml`), so it
 needs network. Output goes only to `./gen/{go,python,jvm,ts}`, a verification artifact.
 `packages/go-sdk` (`pkg/auth`, `pkg/config`, `pkg/resilience`) has its own `go.mod`
-(Go 1.26) and unit tests; run `go test ./...` there. `tools/ci/standard-ci.yml` is a
-reusable GitHub workflow template (contract, build-and-test, security jobs) that is not
-wired to any remote.
+(Go 1.26) and unit tests; run `go test ./...` there.
 
 ## Spec and verification
 
@@ -143,15 +138,14 @@ Contract changes ride along with the OpenSpec change of the feature that needs t
 is verified in `platform-e2e`: `make -C platform-e2e features-check` and
 `make -C platform-e2e spec-check CHANGE=<id>`. See `docs/asdlc/ASDLC-v2.md`.
 
-Proto change recipe: edit `packages/proto` additively, `make check`, then run
+Proto change recipe: edit `packages/proto` additively, `make contract-check`, then run
 `buf generate` in each affected consumer (`make proto` in `team-ai`).
 
 ## Gotchas
 
-- `gen/` is gitignored and absent until `make proto`.
-- **The git root is the monorepo, not this directory.** Run `make check` anywhere inside
-  the checkout; `make breaking` resolves the root and prefix itself. A standalone copy of
-  this directory with no git history skips the breaking check.
+- `gen/` is gitignored and absent until `make contract-proto`.
+- **The git root is the monorepo, not this directory.** Run `make contract-check` at the root;
+  it needs a git history to compare with.
 - `packages/proto` is the only place for `.proto` files (ADR-0021); `scripts/repo_doctor.py` fails on another one.
   A consumer lists the packages it uses under `paths` in its `buf.gen.yaml` and gitignores its generated code.
 - `packages/proto/wire_gates_test.sh` checks lint, breaking changes and renumbering;
@@ -162,36 +156,21 @@ Proto change recipe: edit `packages/proto` additively, `make check`, then run
 
 ## Known gaps
 
-- **`make dev-obs` is the same as `make dev`.** It passes `--profile observability`, but
-  no service in `infra/docker-compose.yaml` declares a profile; Jaeger, Prometheus,
-  Grafana and otel-collector always start. The `make dev` echo ("observability profile
-  off by default") is inaccurate.
-- `make dev` echoes only some ports; flipt, minio, kafka-ui, jaeger, prometheus, grafana
-  and otel-collector are not listed (see the table above).
 - `docs/ARCHITECTURE.md` still carries a "NOT here (Phase 0)" section.
-- `tools/run-coverage-matrix.sh` hard-codes its service list. `tools/` also holds demo and
-  seed scripts (`demo-golden-path.sh`, `seed*.sh`, `tools/seed/`,
-  `run_live_user_journeys.py`, `tag_taxonomy_pipeline.py`, `build-all-images.sh`) that
-  need the full stack and the gateway on `:8080`.
-
-## Templates
-
-`templates/_service-{go,python,jvm,ts}` are per-language service seeds, each with its own
-README and Dockerfile. `_service-go` ships a gRPC server with auth and
-tracing interceptors, health, reflection, and an in-memory `ListingService` seed; see
-`templates/_service-go/README.md`.
+- The seed tools (`tools/seed-marketplace.sh`, `tools/seed_full_marketplace.py`) need the full
+  stack and the gateway on `:8080`.
 
 ## Docs and ADRs
 
 Rules live in the monorepo root `AGENTS.md`. Start with `docs/ARCHITECTURE.md` (3 rules)
 and `docs/AGENT_GUIDE.md`. Other docs: `CONTEXT_MAP` (with `contexts.yaml`), `DATA_ARCHITECTURE`,
-`INFRASTRUCTURE_ARCHITECTURE`, `SECURITY_AND_RELIABILITY`,
+`SECURITY_AND_RELIABILITY`,
 `CONTRACT_VERSIONING_GUIDE`, `TAG_CLASSIFIER_AND_FILTER_ENRICHMENT`, `UI_SYSTEM_DESIGN`.
 
 | ADR | Title | Status |
 |---|---|---|
 | 0001 | Proto distribution (pin + local-generate) | Accepted |
-| 0002 | Async broker (Kafka + RabbitMQ) | Accepted |
+| 0002 | Async broker (Kafka only) | Accepted, amended 2026-12-23 |
 | 0003 | Auth model (Principal + scopes) | Accepted |
 | 0004 | Observability (OpenTelemetry) | Accepted |
 | 0005 | Search read-model (OpenSearch) | Accepted |

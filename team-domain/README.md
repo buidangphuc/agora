@@ -66,11 +66,11 @@ Postgres `listing_db` (role `listing_svc`). Migrations in `migrations/` (golang-
 | 0013-0016 `outbox_v1_*` | `outbox_events.topic`, `traceparent`, `seq` (NOT NULL): SDK v1 outbox shape (columns, backfill, switch, finish) |
 | 0017 `listings_owner_status_idx` | index `listings (seller_id, status, id)` for the seller's filtered listing page |
 
-Applied by `make migrate` (`go run ./cmd/server migrate up`) locally, or by the one-shot `team-domain-migrate` container in the root compose (the service waits for it to complete). A reservation sweeper (`internal/service/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
+Applied by `make migrate UNIT=team-domain` (`go run ./cmd/server migrate up`) locally, or by the one-shot `team-domain-migrate` container in the root compose (the service waits for it to complete). A reservation sweeper (`internal/service/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
 
 ## Configuration
 
-Read in `internal/config/config.go` (struct tags are the source of truth). `make check-env` runs `TestEnvExampleInSync`, which fails if `.env.example` drifts from the declared fields in either direction.
+Read in `internal/config/config.go` (struct tags are the source of truth). `make check-env UNIT=team-domain` runs `TestEnvExampleInSync`, which fails if `.env.example` drifts from the declared fields in either direction.
 
 | Var | Default |
 |---|---|
@@ -122,29 +122,29 @@ Full stack (from the repo root; `docker-compose.yaml` includes `platform-core/in
 docker compose up -d --build team-domain
 ```
 
-This builds the image, runs `team-domain-migrate`, and starts `team-domain-svc` with `KAFKA_BROKERS=redpanda:9092`. The Dockerfile needs `./generated` to exist, so run `make proto` first. The image entrypoint is `/app`. There is no `--profile jobs` component.
+This builds the image, runs `team-domain-migrate`, and starts `team-domain-svc` with `KAFKA_BROKERS=redpanda:9092`. The Dockerfile needs `./generated` to exist, so run `make proto UNIT=team-domain` first. The image entrypoint is `/app`. There is no `--profile jobs` component.
 
-Standalone:
+Standalone, from the repository root (`make` does not load the file, export its variables first):
 
 ```
-cp .env.example .env
-make dev        # Postgres on localhost:5433 via docker-compose.local.yaml
-make migrate    # go run ./cmd/server migrate up, against DATABASE_URL
-make run        # go run ./cmd/server (set KAFKA_BROKERS to a reachable broker)
+cp team-domain/.env.example team-domain/.env
+docker compose up -d postgres redpanda   # listing_db
+make migrate UNIT=team-domain    # go run ./cmd/server migrate up, against DATABASE_URL
+make run UNIT=team-domain        # go run ./cmd/server (set KAFKA_BROKERS to a reachable broker)
 ```
 
-Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpanda exposes host port 19092). `make stop` tears down the local Postgres.
+Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpanda exposes host port 19092).
 
 ## Build, test and lint
 
 | Command | What it does |
 |---|---|
-| `make proto` | `buf generate` into `generated/` (needs `buf`; AGENTS.md says to run it in Docker) |
-| `make test` | `go test -race ./...` |
-| `make check-env` | `.env.example` drift gate |
-| `make check` | merge gate: `go vet`, `make lint` (shared go-sdk `.golangci.yml`), `make test`, `check-env` |
+| `make proto UNIT=team-domain` | `buf generate` into `generated/` (needs `buf`; AGENTS.md says to run it in Docker) |
+| `make test UNIT=team-domain` | `go test -race ./...` |
+| `make check-env UNIT=team-domain` | `.env.example` drift gate |
+| `make check UNIT=team-domain` | merge gate: `go vet`, `make lint UNIT=team-domain` (shared go-sdk `.golangci.yml`), `make test UNIT=team-domain`, `check-env` |
 
-`make check` is the declared gate; run it before a PR. The repo has no `.github` workflows.
+`make check UNIT=team-domain` is the declared gate; run it before a PR. The repo has no `.github` workflows.
 
 ## Spec and verification
 
@@ -154,7 +154,7 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (platform-core's Redpand
 
 ## Gotchas
 
-- `generated/` is gitignored and produced by `make proto`; never hand-edit or commit it. Build and tests fail until it exists.
+- `generated/` is gitignored and produced by `make proto UNIT=team-domain`; never hand-edit or commit it. Build and tests fail until it exists.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml`.
 - Postgres and Kafka are required; the service does not start without them.

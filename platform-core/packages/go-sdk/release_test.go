@@ -68,27 +68,6 @@ func TestReleaseVersionIsDocumented(t *testing.T) {
 	}
 }
 
-func TestTemplateRequiresTagWithoutReplace(t *testing.T) {
-	tpl := platformCore(t, "templates", "_service-go")
-	mod := readFile(t, filepath.Join(tpl, "go.mod"))
-	req := regexp.MustCompile(`(?m)^\s*(require\s+)?` + regexp.QuoteMeta(wantModule) + `\s+v\d+\.\d+\.\d+`)
-	if !req.MatchString(mod) {
-		t.Errorf("template go.mod has no require of %s at a tag", wantModule)
-	}
-	for _, line := range strings.Split(mod, "\n") {
-		l := strings.TrimSpace(line)
-		if strings.HasPrefix(l, "//") {
-			continue
-		}
-		if strings.Contains(l, "go-sdk") && strings.Contains(l, "=>") {
-			t.Errorf("template go.mod replaces the SDK: %q", l)
-		}
-	}
-	if exists(filepath.Join(tpl, "third_party")) {
-		t.Errorf("template has a third_party directory")
-	}
-}
-
 func TestVendoringToolingIsRemoved(t *testing.T) {
 	for _, f := range []string{"sync-go-sdk.sh", "sync-go-sdk_test.sh", "check-go-sdk-vendor.sh", "check-go-sdk-vendor_test.sh"} {
 		if exists(platformCore(t, "tools", f)) {
@@ -187,22 +166,6 @@ func TestServiceExclusionsArePathScoped(t *testing.T) {
 			t.Errorf("rule without path names a service:\n%s", r)
 		case m != nil && names && !strings.HasPrefix(strings.TrimSpace(m[1]), "team-"):
 			t.Errorf("rule names a service but path %q does not start with team-:\n%s", m[1], r)
-		}
-	}
-}
-
-func TestTemplateReferencesSharedMakeAndLint(t *testing.T) {
-	tpl := platformCore(t, "templates", "_service-go")
-	mk := readFile(t, filepath.Join(tpl, "Makefile"))
-	if !regexp.MustCompile(`(?m)^-?include\s+\.\./platform-core/make/go-service\.mk\s*$`).MatchString(mk) {
-		t.Errorf("template Makefile does not include ../platform-core/make/go-service.mk")
-	}
-	if !strings.Contains(mk, "../platform-core/packages/go-sdk/.golangci.yml") {
-		t.Errorf("template Makefile does not pass ../platform-core/packages/go-sdk/.golangci.yml")
-	}
-	for _, f := range []string{".golangci.yml", "go-service.mk"} {
-		if exists(filepath.Join(tpl, f)) {
-			t.Errorf("template holds a copy of %s", f)
 		}
 	}
 }

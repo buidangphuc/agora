@@ -63,7 +63,6 @@ func TestScaffoldLayout_EO16(t *testing.T) {
 		"internal/store",
 		"internal/rpc",
 		"Dockerfile",
-		"Makefile",
 		"buf.gen.yaml",
 	} {
 		if _, err := os.Stat(filepath.Join(root, rel)); err != nil {
@@ -73,15 +72,10 @@ func TestScaffoldLayout_EO16(t *testing.T) {
 }
 
 func TestScaffoldMakefileUsesSharedFiles_EO16(t *testing.T) {
-	mk := read(t, "Makefile")
-	for _, want := range []string{
-		"SERVICE := team-eval",
-		"GRPC_PORT := 50067",
-		"LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml",
-		"include ../platform-core/make/go-service.mk",
-	} {
-		if !strings.Contains(mk, want) {
-			t.Errorf("Makefile must contain %q", want)
+	root := serviceRoot(t)
+	for _, name := range []string{"Makefile", "make", ".golangci.yml"} {
+		if _, err := os.Stat(filepath.Join(root, name)); !os.IsNotExist(err) {
+			t.Errorf("team-eval must not hold its own %s (stat err: %v)", name, err)
 		}
 	}
 }

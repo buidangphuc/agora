@@ -217,6 +217,23 @@ features:
   - referral-service
   status: automated
   covered_by: services/new_services.feature::A buyer reaches the service through the gateway
+- id: referral-runtime.the-service-answers-on-its-port-after-the-migration
+  title: The service answers on its port after the migration
+  persona: buyer
+  priority: P1
+  summary: The migrated service answers a buyer through the gateway.
+  entry_route: /account/referral
+  services:
+  - team-referral
+  - team-gateway
+  acceptance:
+  - Given the stack runs with the migrated image
+  - When a buyer creates a referral code through the gateway
+  - Then the call succeeds
+  tags:
+  - referral-service
+  status: automated
+  covered_by: services/new_services.feature::A buyer reaches the service through the gateway
 - id: referral-runtime.one-user-cannot-see-another-user-s-data
   title: One user cannot see another user's data
   persona: buyer

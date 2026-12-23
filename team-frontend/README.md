@@ -1,6 +1,6 @@
 # team-frontend
 
-Next.js 15 (App Router, SSR, `output: "standalone"`) buyer app of the marketplace, one of three apps (buyer `:3000`, `team-frontend-seller` `:3001`, `team-frontend-admin` `:3002`; ADR-0006). It is the **UI shell**: it renders pages, shapes data for display and holds the `httpOnly` session cookie. It owns no business capability, no database and no Kafka/RabbitMQ topics. Each feature's logic lives in the service that owns the capability (identity, listing, order, search, ...).
+Next.js 15 (App Router, SSR, `output: "standalone"`) buyer app of the marketplace, one of three apps (buyer `:3000`, `team-frontend-seller` `:3001`, `team-frontend-admin` `:3002`; ADR-0006). It is the **UI shell**: it renders pages, shapes data for display and holds the `httpOnly` session cookie. It owns no business capability, no database and no Kafka topics. Each feature's logic lives in the service that owns the capability (identity, listing, order, search, ...).
 
 Status: deployed (compose service `team-frontend`, port `:3000`). Stack: React 19, Tailwind 3, Connect-ES (`@connectrpc/connect-node`), OpenFeature + Flipt, Biome, Vitest.
 
@@ -94,7 +94,7 @@ No secret values are committed; set them per environment.
 Root compose (from the repo root; service `team-frontend`, container `team-frontend-svc`, `:3000`; it needs the gateway at `:8080`, which has no `depends_on` link, so start it too):
 
 ```bash
-docker compose -f docker-compose.services.yaml up --build team-frontend team-gateway   # plus the services you need
+docker compose up --build team-frontend team-gateway   # plus the services you need
 ```
 
 The seller (`team-frontend-seller`, `:3001`) and admin (`team-frontend-admin`, `:3002`) apps are separate compose services; start them only when a journey crosses into them.

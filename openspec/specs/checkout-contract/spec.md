@@ -119,22 +119,22 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 #### Scenario: Checkout contract: Change is backward compatible
 - **WHEN** `buf breaking` against the committed base (main / the stacked base) runs on the proto
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking` (tasks 1.4)
+- **VERIFIED BY**: `make contract-breaking` (tasks 1.4)
 
 #### Scenario: Checkout contract: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0
-- **VERIFIED BY**: `make -C platform-core lint-proto` (tasks 1.4)
+- **VERIFIED BY**: `make contract-lint` (tasks 1.4)
 
 #### Scenario: Checkout contract: Wire-breaking edit is rejected
 - **WHEN** a mutated copy renumbers or removes any new field or RPC
 - **THEN** `buf breaking` exits non-zero on the mutated copy, and the committed descriptor test, which pins every number, fails on the same edit
-- **VERIFIED BY**: `make -C platform-core breaking` run on a mutated copy plus `checkout_compat_test.go` (tasks 1.4, 2.1)
+- **VERIFIED BY**: `make contract-breaking` run on a mutated copy plus `checkout_compat_test.go` (tasks 1.4, 2.1)
 
 #### Scenario: Checkout contract: New RPC and fields in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `PreviewCheckout` and the fields `checkout_id`, `estimated_delivery_at` and `confirmed_address`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
 
 ### Requirement: Order and promotion proto copies are identical across repos
 

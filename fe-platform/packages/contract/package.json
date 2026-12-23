@@ -1,6 +1,7 @@
 {
   "name": "@fe-platform/contract",
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -26,9 +27,5 @@
     "@connectrpc/protoc-gen-connect-es": "^1.6.1",
     "@fe-platform/checks": "*"
   },
-  "license": "UNLICENSED",
-  "files": ["src", "!src/**/*.test.ts"],
-  "publishConfig": {
-    "registry": "http://127.0.0.1:4873"
-  }
+  "license": "UNLICENSED"
 }

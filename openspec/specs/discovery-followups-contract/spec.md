@@ -103,6 +103,6 @@ Every repo that vendors `listing.proto` or `search.proto` under `proto/platform/
 - **VERIFIED BY**: `platform-core/packages/proto/followups_consumer_copies_test.sh` "consumer protos still build"
 
 #### Scenario: Lint and breaking check pass
-- **WHEN** `make proto` runs in platform-core
+- **WHEN** `make contract-proto` runs
 - **THEN** `buf lint` and `buf breaking` against `origin/main` exit 0
 - **VERIFIED BY**: `platform-core/packages/proto/followups_consumer_copies_test.sh` "buf lint and breaking pass"

@@ -245,9 +245,7 @@ services:
       timeout: 5s
       retries: 12
 
-  # ── ASYNC BROKERS — two, by role (see docs/ADR/0002) ──────────────────
-  # Kafka (Redpanda locally) = event streaming between services; RabbitMQ =
-  # task/work queues (prod → SQS). Both start with `make dev`.
+  # ── ASYNC BROKER — Kafka only (see docs/ADR/0002) ─────────────────────
 
   # Redpanda: Kafka-API compatible, no JVM/ZooKeeper. Code uses a normal Kafka
   # client; swappable for Apache Kafka in prod (same API).
@@ -273,19 +271,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    ports:
-      - "5672:5672" # AMQP
-      - "15672:15672" # management UI
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
 
   # OpenSearch: the search read-model store (ADR-0005). team-search consumes
   # listing events and indexes here; security disabled for local dev only.
@@ -356,7 +341,7 @@ services:
 
   grafana:
     image: grafana/grafana:11.0.0
-    ports: ["3001:3000"]
+    ports: ["3003:3000"]
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
@@ -431,7 +416,6 @@ volumes:
   qdrant_data:
   flipt_data:
   redpanda_data:
-  rabbitmq_data:
   opensearch_data:
   minio_data:
   prometheus_data:

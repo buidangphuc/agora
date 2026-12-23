@@ -2,8 +2,7 @@
 
 Python end-to-end test **platform** for the marketplace polyrepo, built on **pytest-bdd +
 Playwright** (sync API). It is a test runner, not a service: it owns no database, serves no
-RPCs and publishes no events. It is not deployed. Locally it runs on the host, and the optional
-docker runner is a one-shot container. Feature teams plug in scenarios; the platform also hosts
+RPCs and publishes no events. It is not deployed. It runs on the host. Feature teams plug in scenarios; the platform also hosts
 the repo-wide coverage gates (`FEATURES.yaml`, `spec-check`).
 
 Design is ported from the `bds-qa-e2e-web` Cucumber+Playwright suite: Page Object Model, a
@@ -39,7 +38,6 @@ fails collection). Select with `pytest -m <marker>`.
 | Full, serial | `make test` | Everything, including `destructive`, one worker, with report |
 | Parallel lane | `pytest -n 4 -m "not destructive"` | No Make target; pytest-xdist |
 | Destructive lane | `pytest -m destructive` | No Make target; serial, run after the parallel lane |
-| Docker runner | `make docker-build`, `make docker-test` | See "Docker runner" |
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
 (`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in
@@ -60,7 +58,7 @@ shell env, then `.env`, then `env/.env.<ENV>` (`ENV` defaults to `local`; files 
 | `ENV` | `local` | Selects `env/.env.<ENV>` |
 | `BASE_URL` | `http://localhost:3000` | Frontend |
 | `SELLER_BASE_URL` | `http://localhost:3001` | Seller app (`team-frontend-seller`); seller page objects set `app = "seller"` and `tests/e2e/support/apps.py` routes `/seller*` and `/sell` here |
-| `ADMIN_BASE_URL` | `http://localhost:3002` | Admin app (`team-frontend-admin`); admin page objects set `base_url_setting = "admin_base_url"`. `docker-compose.e2e.yaml` does not set it |
+| `ADMIN_BASE_URL` | `http://localhost:3002` | Admin app (`team-frontend-admin`); admin page objects set `base_url_setting = "admin_base_url"` |
 | `GATEWAY_URL` | `http://localhost:8080` | Gateway |
 | `HEADLESS` | `true` | Browser mode |
 | `DEBUG` | `false` | Debug logging |
@@ -82,13 +80,13 @@ The timeout fields on `Settings` (`action_timeout_ms`, `navigation_timeout_ms`,
 
 ## Run locally
 
-Bring up the app under test as in the root `AGENTS.md` section 5, plus the root
-`docker-compose.services.yaml` for the Go services and frontend (project `marketplace-services`,
-attached to the external network `platform-core_default`):
+Bring up the app under test from the repo root; `docker-compose.yaml` includes the infra and every
+service. An isolated stack per change comes from `scripts/devenv/agora_env.py` (see
+`docs/agents/project.md`). Shopping-assistant RAG is on in plain compose and off in every
+`agora_env.py` environment, which applies `compose/rag-off.override.yaml` by default.
 
 ```bash
-(cd platform-core/infra && docker compose -p platform-core up -d)   # infra
-docker compose -f docker-compose.services.yaml up -d --build         # services (repo root)
+docker compose up -d --build                                         # infra + services
 platform-core/tools/seed-marketplace.sh                              # seed accounts + catalog; sellers KYC-verified via ReviewKyc (ADMIN_USERNAME/ADMIN_PASSWORD)
 ```
 
@@ -103,14 +101,6 @@ make smoke
 
 The stack must be up for anything but `make collect`. Select an environment with `ENV`
 (`ENV=staging pytest -m smoke`).
-
-### Docker runner
-
-`make docker-build` / `make docker-test` use `docker-compose.e2e.yaml`: container
-`platform-e2e-runner`, `ENV=docker`, joined to the **external** network `platform-core_default`
-(it must already exist, i.e. the stack is up). The image runs plain `pytest -q --tb=short`,
-so it includes `destructive` scenarios. The root `docker-compose.services.yaml` also defines a
-`platform-e2e` service (image `platform-e2e:local`) with the same `ENV=docker` settings.
 
 ### Fault-injection scenarios
 
@@ -229,7 +219,7 @@ src/utils/  TestDataManager, faker(vi_VN), logger
 tests/      conftest (fixtures/hooks/seeding), e2e/{features,step_definitions,flows,support}
 scripts/    features.py + spec_sync.py (coverage gates); generate_report.py, upload_test_results.py
 schemas/    features.schema.json
-env/        .env.local / .env.docker / .env.staging
+env/        .env.local / .env.staging
 ```
 
 ## Gotchas
@@ -261,7 +251,7 @@ env/        .env.local / .env.docker / .env.staging
   `BasePage.wait_until_interactive` (100 ms poll) and in fixed waits in `pdp_streaming_steps.py`,
   `ui_components_steps.py`, `product_detail_steps.py`, `pdp_shop_steps.py` and
   `discovery_steps.py`, and 18 more step files (`grep -rl wait_for_timeout tests`).
-- No Make targets for the parallel or destructive lanes; `make test` and `docker-test` run
+- No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.
 - No CI workflow in this repo, and no `.env.example` drift gate.
 - `env/.env.local` `HEADLESS=false` is inert (see Configuration); timeouts are not env-configurable.

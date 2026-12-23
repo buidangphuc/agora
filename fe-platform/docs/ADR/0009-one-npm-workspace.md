@@ -1,6 +1,6 @@
 # ADR-0009: One npm workspace delivers the shared packages
 
-Status: accepted, 2026-12-23. Supersedes the delivery part of ADR-0004 (consumers inside this repository install from a registry) and of ADR-0006 (vendored tarballs, images built from the app directory). Amends ADR-0008 (`@fe-platform/checks` is a workspace package, not a vendored one). The rest of those ADRs stands.
+Status: accepted, 2026-12-23; its publishing part (the `.changeset/` bullet and the "Reopen" line) is superseded the same day: npm publishing is dropped and every package is private. Supersedes the delivery part of ADR-0004 (consumers inside this repository install from a registry) and of ADR-0006 (vendored tarballs, images built from the app directory). Amends ADR-0008 (`@fe-platform/checks` is a workspace package, not a vendored one). The rest of those ADRs stands.
 
 Concern: tooling, boundary
 

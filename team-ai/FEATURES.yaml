@@ -183,7 +183,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/Makefile::check"
+        - "Makefile::contract-check"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recommendations.contract-request

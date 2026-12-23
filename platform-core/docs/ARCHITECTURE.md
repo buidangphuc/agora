@@ -1,7 +1,7 @@
 # Architecture
 
 The platform is a **polyrepo**: one `platform-core` (this repo) holds the contract,
-tooling, templates, and rules; each `team-*` repo holds one service's business code.
+tooling, and rules; each `team-*` repo holds one service's business code.
 Services talk over **gRPC**, defined once in `packages/proto`. The services form ten
 bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
@@ -37,19 +37,19 @@ data? Call its gRPC — **never** join across DBs.
 | Gateway → service | gRPC |
 | Service ↔ service (sync) | gRPC |
 | Service → service (async event) | Kafka event (`<domain>.events`) |
-| Task / job dispatch | RabbitMQ (→ SQS in prod) |
 
 Browsers cannot speak raw gRPC — the Gateway edge adapts (gRPC-web/Connect + SSE
 for streaming). Everything east-west that is synchronous is gRPC.
 
 ## Async, events, and read-models
 
-Not everything is a synchronous gRPC call. Two brokers, split by role (ADR-0002):
+Not everything is a synchronous gRPC call. Kafka is the only broker (ADR-0002):
 
 - **Kafka = event streaming.** A service publishes state-change events to
   `<domain>.events` (key = aggregate id) wrapped in a `platform.events.v1.EventEnvelope`
   (carries `principal` + `traceparent`/`request_id`). Other services consume them.
-- **RabbitMQ = task/work queues** for background jobs (→ SQS in prod).
+- **No work queue.** Scheduled work is a batch job (compose profile, CronJob) or a ticker
+  inside the owning service; retries and dead letters are handled by the event consumer.
 
 This enables **CQRS read-models** (ADR-0005): a service owns the write-model
 (source of truth in its DB) and emits events; a *different* service consumes them

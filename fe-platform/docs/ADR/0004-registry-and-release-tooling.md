@@ -1,6 +1,6 @@
 # ADR-0004: Local registry now, Changesets, packages ship source
 
-Status: accepted, 2026-10-29 (confirmed by the user at the start of P6). Delivery inside this repository superseded by ADR-0009.
+Status: superseded, 2026-12-23. ADR-0009 replaced delivery inside this repository, and npm publishing is dropped: no consumer exists outside it. The registry, Changesets, `docs/governance/` versioning rules and `examples/consumer` are deleted. Accepted 2026-10-29. Still true: the packages ship TypeScript source.
 
 ## Decision
 

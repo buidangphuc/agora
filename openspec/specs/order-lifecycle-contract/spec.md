@@ -124,22 +124,22 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 #### Scenario: Order lifecycle contract: Change is backward compatible
 - **WHEN** `buf breaking` against the base commit the slice branches from (main) runs on the proto before the slice commit
 - **THEN** it exits 0 with no findings
-- **VERIFIED BY**: `make -C platform-core breaking` (tasks 1.3)
+- **VERIFIED BY**: `make contract-breaking` (tasks 1.3)
 
 #### Scenario: Order lifecycle contract: Lint passes
 - **WHEN** `buf lint` runs on the proto
 - **THEN** it exits 0
-- **VERIFIED BY**: `make -C platform-core lint-proto` (tasks 1.3)
+- **VERIFIED BY**: `make contract-lint` (tasks 1.3)
 
 #### Scenario: Order lifecycle contract: Wire-breaking edit is rejected
 - **WHEN** after the slice commit, a mutated copy renumbers or removes any new field, enum value or RPC
 - **THEN** `buf breaking` against the slice's own commit (HEAD) exits non-zero on the mutated copy, and the committed descriptor test, which pins every number, fails on the same edit
-- **VERIFIED BY**: `make -C platform-core breaking` (compares against HEAD = the slice commit) run on a mutated copy plus `lifecycle_compat_test.go` (tasks 1.3, 2.1)
+- **VERIFIED BY**: `make contract-breaking` (compares against HEAD = the slice commit) run on a mutated copy plus `lifecycle_compat_test.go` (tasks 1.3, 2.1)
 
 #### Scenario: Order lifecycle contract: New contract in every generated language
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `ConfirmReceipt`, `CancelReason`, `CompletedBy`, `OrderCompleted` and `PAYMENT_STATUS_CANCELLED`
-- **VERIFIED BY**: `make -C platform-core proto` followed by a grep of each generated tree (tasks 2.2)
+- **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
 
 ### Requirement: Order and payment proto copies are identical across repos
 

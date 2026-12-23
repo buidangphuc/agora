@@ -37,7 +37,7 @@ Dashboard read contract: schema `eval_dash` with views `l1_pass_rate`, `judge_pa
 
 ## Configuration
 
-Loaded by the go-sdk config (`internal/config/config.go`); every key is listed in `.env.example` (`make check-env` runs `TestEnvExampleInSync`): `GRPC_PORT` (Dockerfile default `50067`), `METRICS_PORT` (default `9467`, HTTP `/metrics`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL`, the `ENV`, `LOG_*` and `OTEL_*` groups, `KAFKA_BROKERS`, `KAFKA_IDENTITY_TOPIC`, `KAFKA_ERASURE_GROUP`, `LOG_KEY_FP_SECRET`, `UPSTREAM_IDENTITY_ADDR` (default `localhost:50053`), `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and:
+Loaded by the go-sdk config (`internal/config/config.go`); every key is listed in `.env.example` (`make check-env UNIT=team-eval` runs `TestEnvExampleInSync`): `GRPC_PORT` (Dockerfile default `50067`), `METRICS_PORT` (default `9467`, HTTP `/metrics`), `GRPC_HOST`, `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY`, `DATABASE_URL`, the `ENV`, `LOG_*` and `OTEL_*` groups, `KAFKA_BROKERS`, `KAFKA_IDENTITY_TOPIC`, `KAFKA_ERASURE_GROUP`, `LOG_KEY_FP_SECRET`, `UPSTREAM_IDENTITY_ADDR` (default `localhost:50053`), `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and:
 
 | Variable | Default |
 |---|---|
@@ -63,8 +63,8 @@ A Postgres volume created before `eval_db` was added to `postgres-init` lacks th
 Standalone, against a migrated Postgres:
 
 ```bash
-make proto                                   # once, writes generated/
-DATABASE_URL=postgres://... make run         # go run ./cmd/server
+make proto UNIT=team-eval                                   # once, writes generated/
+DATABASE_URL=postgres://... make run UNIT=team-eval         # go run ./cmd/server
 ```
 
 ## Known gaps

@@ -192,7 +192,7 @@ Postgres `order_db` (compose credentials `order_svc` / `order_pass`, shared Post
 | 0032 | `shipments.tracking_code` is nullable: NULL without a tracking number, still unique when present. Orders shipped earlier without a shipment are not backfilled. Down writes the shipment id into the empty codes before restoring `NOT NULL`. Code older than 0032 cannot read a NULL code: `GetShipmentTracking` and `UpdateShipmentStatus` return `Internal` for those shipments on old replicas during a rolling deploy, and after a code revert until 0032 is migrated down, or at least its `UPDATE shipments SET tracking_code = id WHERE tracking_code IS NULL` is run once no new replica is left |
 | 0033 | `orders.flash_held` (BOOLEAN, NULL = not known). Written at placement; orders placed earlier or by an older replica stay NULL and are marked at cancel as before. No backfill |
 
-The service does **not** migrate on boot. The binary has a `migrate up` subcommand (`go run ./cmd/server migrate up`, `make migrate`) that applies the embedded `migrations/` against `DATABASE_URL`; compose runs it as the one-shot `team-order-migrate` job (the `team-order` image with `migrate up`), which `team-order` depends on, and gitops runs it as an Argo PreSync Job.
+The service does **not** migrate on boot. The binary has a `migrate up` subcommand (`go run ./cmd/server migrate up`, `make migrate UNIT=team-order`) that applies the embedded `migrations/` against `DATABASE_URL`; compose runs it as the one-shot `team-order-migrate` job (the `team-order` image with `migrate up`), which `team-order` depends on, and gitops runs it as an Argo PreSync Job.
 
 **Outbox upgrade deploy order (0011-0022):** scale the old pods to 0, run `migrate up` (`0011`-`0022`) as the PreSync Job, then start the new image. Old pods write the old outbox shape and must not run during the migration. Published rows are purged after 7 days.
 
@@ -246,7 +246,7 @@ Read by `internal/config/config.go` (struct tags are the source of truth). Defau
 | `RETURN_AUTO_APPROVE_AFTER` | `72h` | Go duration: how long a return waits before it is auto-approved. Strict, same rule |
 | `SHIP_BY_AFTER` | `48h` | Go duration: the seller's ship-by deadline after payment. Strict, same rule |
 
-Drift gate: `TestEnvExampleInSync` (`internal/config/config_test.go`) fails if `.env.example` and the declared env keys differ in either direction (run by `make check-env`). `.env.example` points `DATABASE_URL` at `localhost:5437`; compose uses `postgres:5432`.
+Drift gate: `TestEnvExampleInSync` (`internal/config/config_test.go`) fails if `.env.example` and the declared env keys differ in either direction (run by `make check-env UNIT=team-order`). `.env.example` points `DATABASE_URL` at `localhost:5437`; compose uses `postgres:5432`.
 
 ### Feature flag: checkout kill-switch
 
@@ -263,7 +263,7 @@ docker compose up -d --build team-order # this service and its dependencies (tea
 
 `team-order` is wired in `docker-compose.services.yaml` with Flipt at `flipt:9000`, promotion at `team-promotion-svc:50061`, and topics created by `redpanda-init`. Its gRPC port is reachable only on the compose network as `team-order-svc:50055`; use the gateway from the host.
 
-Standalone (no compose): generate code (below), run `make migrate` against a Postgres, then:
+Standalone (no compose): generate code (below), run `make migrate UNIT=team-order` against a Postgres, then:
 
 ```bash
 set -a; . ./.env; set +a   # from .env.example; the process reads the environment and does not load .env itself
@@ -274,14 +274,14 @@ go run ./cmd/server
 ## Build, test and lint
 
 ```bash
-make proto                  # buf generate into generated/
-make build                  # go build ./...
-make check                  # vet + lint + test (-race, Docker required) + check-env
-GO_SDK_REQUIRE_DOCKER=1 make test
+make proto UNIT=team-order                  # buf generate into generated/
+make build UNIT=team-order                  # go build ./...
+make check UNIT=team-order                  # vet + lint + test (-race, Docker required) + check-env
+GO_SDK_REQUIRE_DOCKER=1 make test UNIT=team-order
 docker build -t team-order:local .
 ```
 
-The shared targets come from `platform-core/make/go-service.mk`; lint uses the SDK `.golangci.yml`. Tests that need Postgres or Kafka use the SDK `testkit` containers and fail, not skip, when `GO_SDK_REQUIRE_DOCKER=1` and Docker is missing.
+The targets come from the root `Makefile`, run from the repository root; lint uses the SDK `.golangci.yml`. Tests that need Postgres or Kafka use the SDK `testkit` containers and fail, not skip, when `GO_SDK_REQUIRE_DOCKER=1` and Docker is missing.
 
 ## Spec and verification
 

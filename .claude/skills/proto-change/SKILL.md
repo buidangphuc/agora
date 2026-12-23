@@ -27,9 +27,9 @@ code and never fork/duplicate a message into a service to "fix it locally".
 
 2. **Lint + breaking-check + generate in platform-core.**
    ```bash
-   make -C platform-core proto        # buf lint + buf generate (go, python, ts, jvm)
-   make -C platform-core lint-proto   # lint only
-   # breaking gate: make -C platform-core check
+   make contract-proto   # buf lint + breaking check + buf generate (go, python, ts, jvm)
+   make contract-lint    # lint only
+   make contract-check   # lint, breaking check and dashboards
    ```
    → verify: lint passes; if `buf breaking` flags something, either make it additive
    or confirm the coordinated breaking rollout with the user.

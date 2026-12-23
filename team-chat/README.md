@@ -114,7 +114,7 @@ Root compose, from the repo root. `team-chat` depends on `team-chat-migrate` and
 and `redpanda` services must be available from the compose files:
 
 ```bash
-docker compose -f docker-compose.services.yaml up -d --build team-chat
+docker compose up -d --build team-chat
 ```
 
 Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `UPSTREAM_DOMAIN_ADDR` and `ENV`.
@@ -125,7 +125,7 @@ not installed on the host per the root `AGENTS.md`, so use a Go 1.26 container.
 
 ## 6. Build, test and lint
 
-There is no Makefile and no repo-local CI config here.
+The root `Makefile` runs the gate: `make check UNIT=team-chat`. There is no repo-local CI config here.
 
 | Task | Command |
 |---|---|
@@ -135,7 +135,7 @@ There is no Makefile and no repo-local CI config here.
 | Regenerate stubs | `buf generate` (`buf.gen.yaml`, input `../platform-core/packages/proto`, Go package prefix `github.com/buidangphuc/team-chat/generated`) |
 
 Other tests use in-memory repositories (`InMemoryChatRepository`, `InMemoryOutboxRepository`)
-and an ephemeral gRPC server. `coverage.out` feeds the root `sonar-project.properties`. No
+and an ephemeral gRPC server. No
 lint command is defined here.
 
 ## 7. Spec and verification

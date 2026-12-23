@@ -255,7 +255,7 @@ describe("CockpitView with real data", () => {
       .map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("http://localhost:16686");
     expect(hrefs).toContain("http://localhost:8088");
-    expect(hrefs).toContain("http://localhost:3001");
+    expect(hrefs).toContain("http://localhost:3003");
     expect(hrefs).toContain(
       "http://localhost:16686/search?service=team-gateway",
     );

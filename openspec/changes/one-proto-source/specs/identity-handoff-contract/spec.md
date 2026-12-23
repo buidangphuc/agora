@@ -21,7 +21,7 @@ Every unit whose `buf.gen.yaml` lists `platform/identity/v1` SHALL generate code
 `buf lint` and `buf breaking --against main` (FILE rules) SHALL exit 0 for the whole proto module after this change, and regeneration SHALL be reproducible. Enforcement and authz tests are owned by the feature slices.
 
 #### Scenario: Lint and breaking pass
-- **WHEN** `make check` runs in platform-core
+- **WHEN** `make contract-check` runs
 - **THEN** `buf lint` and `buf breaking` both exit 0 with 0 findings
 - **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`
 

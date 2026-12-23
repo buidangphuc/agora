@@ -198,23 +198,22 @@ The only flag is `flash-sale-enabled` (fail-open, default true). Switched off, i
 
 ## Run locally
 
-Root compose (from the repo root; needs the `platform-core` infra up for `postgres`, `redpanda`
-and `flipt` on the external `platform-core_default` network):
+Root compose (from the repo root; it also starts Postgres and Redpanda; add `flipt` for flag evaluation):
 
 ```bash
-docker compose -f docker-compose.services.yaml up --build team-promotion
+docker compose up --build team-promotion
 ```
 
 This runs `team-promotion-migrate` first, then the server on `:50061` with `DATABASE_URL` pointing
 at the shared `postgres:5432`. There is no `--profile jobs` component.
 
-Standalone (from `team-promotion/`):
+Standalone, from the repository root:
 
 ```bash
-cp .env.example .env     # DATABASE_URL points at localhost:5438
-make proto               # generated/ is gitignored; needs buf
-go run ./cmd/server migrate up   # needs a reachable Postgres
-make run                 # go run ./cmd/server
+cp team-promotion/.env.example team-promotion/.env     # DATABASE_URL points at localhost:5438
+make proto UNIT=team-promotion               # generated/ is gitignored; needs buf
+(cd team-promotion && go run ./cmd/server migrate up)   # needs a reachable Postgres
+make run UNIT=team-promotion                 # go run ./cmd/server
 ```
 
 Smoke test (grpcurl; set `GRPC_REFLECTION_ENABLED=true` locally):
@@ -231,12 +230,12 @@ grpcurl -plaintext localhost:50061 grpc.health.v1.Health/Check
 
 | Command | What it does |
 |---|---|
-| `make proto` | `buf generate` into `generated/` |
-| `make check` | merge gate: `gofmt`, `go vet ./...`, golangci-lint with the SDK config, race tests with `GO_SDK_REQUIRE_DOCKER=1` |
-| `make test` | `go test ./...` |
+| `make proto UNIT=team-promotion` | `buf generate` into `generated/` |
+| `make check UNIT=team-promotion` | merge gate: `gofmt`, `go vet ./...`, golangci-lint with the SDK config, race tests with `GO_SDK_REQUIRE_DOCKER=1` |
+| `make test UNIT=team-promotion` | `go test ./...` |
 
 Database tests run against Docker Postgres and never skip; a skip is a gate failure. This repo has no
-`.github/workflows`; `make check` is the gate to run before merging.
+`.github/workflows`; `make check UNIT=team-promotion` is the gate to run before merging.
 
 ## Spec and verification
 
@@ -249,7 +248,7 @@ Database tests run against Docker Postgres and never skip; a skip is a gate fail
 ## Gotchas
 
 - `generated/` is gitignored (`buf generate`, ADR-0021). A fresh checkout does not compile until
-  `make proto` has run. The Dockerfile does not run `buf`, so image builds need `generated/` present.
+  `make proto UNIT=team-promotion` has run. The Dockerfile does not run `buf`, so image builds need `generated/` present.
 - The contract is `platform-core/packages/proto` (ADR-0021). Change it there and regenerate. A package this unit starts to use
   also goes in the `paths` of `buf.gen.yaml` and `buf.gen.local.yaml`.
 - `GRPC_PORT` has no code default; the Dockerfile sets `GRPC_PORT=50061`.
