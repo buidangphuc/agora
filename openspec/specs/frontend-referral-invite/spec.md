@@ -163,5 +163,5 @@ The redeem form on `/account/referral` SHALL state the rule and SHALL surface a 
 
 #### Scenario: S25 Guest cannot redeem (permission)
 - **WHEN** a guest session submits `redeemReferralAction`
-- **THEN** the system SHALL show the gateway refusal as an error toast and keep the field value
+- **THEN** the system SHALL show the error text of the action, the generic Vietnamese message, as an error toast and keep the field value
 - **VERIFIED BY**: `team-frontend/src/features/account/referral/RedeemReferralForm.test.tsx` `S25 a guest refusal toasts the gateway message and keeps the field value`

@@ -80,16 +80,16 @@ The checkout page SHALL obtain the shipping fee from `CalculateShippingFee(addre
 
 ### Requirement: A price change at checkout is explained and recoverable
 
-WHEN `checkoutAction` receives `FAILED_PRECONDITION` with the reason "price changed", the system SHALL return a failure flagged `priceChanged` with the fixed Vietnamese message, SHALL revalidate `/cart` and `/checkout`, and SHALL NOT report success or fire the `purchase` event. The checkout page SHALL then show the message and the re-priced lines and total, and the buyer SHALL be able to place the order again at the new price. Any other error SHALL keep the existing generic handling.
+WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED` of domain `team-order`, the system SHALL return a failure flagged `priceChanged` with the fixed Vietnamese message, SHALL revalidate `/cart` and `/checkout`, and SHALL NOT report success or fire the `purchase` event. The checkout page SHALL then show the message and the re-priced lines and total, and the buyer SHALL be able to place the order again at the new price. The message text SHALL NOT decide the outcome.
 
 #### Scenario: Advertised price: action maps the price-changed refusal
-- **WHEN** `createOrder` rejects with a `ConnectError` of code `FailedPrecondition` and raw message "price changed"
+- **WHEN** `createOrder` rejects with a `ConnectError` of code `FailedPrecondition` and `ErrorInfo.reason` `PRICE_CHANGED`, whatever its message says
 - **THEN** `checkoutAction` returns `{ ok: false, priceChanged: true }` with the message "Giá một số sản phẩm trong giỏ đã thay đổi. Giỏ hàng đã được cập nhật, vui lòng kiểm tra tổng tiền mới rồi đặt hàng lại." and revalidates `/cart` and `/checkout`
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `maps price changed to a refresh-worthy failure`
 
 #### Scenario: Advertised price: another failed precondition keeps the generic error
-- **WHEN** `createOrder` rejects with `FailedPrecondition` and a raw message that does not contain "price changed"
-- **THEN** `checkoutAction` returns `{ ok: false }` without `priceChanged` and with the server message as today
+- **WHEN** `createOrder` rejects with `FailedPrecondition` and another reason, or with no reason and the text "price changed"
+- **THEN** `checkoutAction` returns `{ ok: false }` without `priceChanged` and without any server text
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `other failed preconditions are not price changes`
 
 #### Scenario: Advertised price: the form refreshes and unlocks after a price change

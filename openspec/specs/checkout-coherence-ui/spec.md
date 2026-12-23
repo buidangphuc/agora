@@ -30,7 +30,7 @@ The checkout page SHALL obtain every figure from `OrderService.PreviewCheckout` 
 - **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `a failed preview raises and shows no total`
 
 #### Scenario: Checkout coherence: an empty preview selection returns to the cart
-- **WHEN** `PreviewCheckout` fails with FAILED_PRECONDITION "cart is empty"
+- **WHEN** `PreviewCheckout` fails with `ErrorInfo.reason` `CART_EMPTY` of domain `team-order`, whatever the message says
 - **THEN** the page redirects to `/cart`
 - **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `cart is empty redirects to the cart`
 
@@ -104,7 +104,7 @@ The PDP SHALL show "Nhận hàng dự kiến dd/mm" for a signed-in buyer with a
 
 ### Requirement: An order is placed only at the address the buyer saw
 
-The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrderForm` SHALL send it as `confirmed_address` together with `address_id`. `checkoutAction` SHALL map FAILED_PRECONDITION "address changed" to `addressChanged: true` with a fixed message, FAILED_PRECONDITION "address not found" to a fixed message with a link to the address step, and UNAVAILABLE to a fixed retry message; `PlaceOrderForm` SHALL on `addressChanged` release the lock and call `router.refresh()`. All other errors SHALL keep the generic handling. Address fields SHALL NOT appear in the URL, analytics events or logs.
+The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrderForm` SHALL send it as `confirmed_address` together with `address_id`. `checkoutAction` SHALL choose by `ErrorInfo.reason` of domain `team-order`, never by the message text: it SHALL map `ADDRESS_CHANGED` to `addressChanged: true` with a fixed message, `ADDRESS_NOT_FOUND` to a fixed message with a link to the address step, and UNAVAILABLE to a fixed retry message; `PlaceOrderForm` SHALL on `addressChanged` release the lock and call `router.refresh()`. Every other known reason SHALL have its own fixed Vietnamese text, and an unknown or missing reason SHALL show the generic message. Address fields SHALL NOT appear in the URL, analytics events or logs.
 
 #### Scenario: Checkout coherence: the confirmed address is sent with the order
 - **WHEN** the buyer presses "Đặt hàng" with the preview address shown at confirm
@@ -112,13 +112,13 @@ The confirm step SHALL display `PreviewCheckout.shipping_address` and `PlaceOrde
 - **VERIFIED BY**: `team-frontend/src/features/order/PlaceOrderForm.test.tsx` `sends the confirmed address`
 
 #### Scenario: Checkout coherence: an edited address is refused and refreshed
-- **WHEN** `CreateOrder` fails with FAILED_PRECONDITION "address changed"
+- **WHEN** `CreateOrder` fails with `ErrorInfo.reason` `ADDRESS_CHANGED` of domain `team-order`
 - **THEN** the action returns `addressChanged: true` with the fixed message, no `purchase` event is tracked, the form is unlocked and `router.refresh()` is called once
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `maps address changed`
 
 #### Scenario: Checkout coherence: a missing address is explained
-- **WHEN** `CreateOrder` fails with FAILED_PRECONDITION "address not found" (including a buyer who has addresses but no default and sent an empty `address_id`; the server never falls back to the first address)
-- **THEN** the action returns the fixed message and the form offers a link to the address step; no other FAILED_PRECONDITION reason is mapped to it
+- **WHEN** `CreateOrder` fails with `ErrorInfo.reason` `ADDRESS_NOT_FOUND` of domain `team-order` (including a buyer who has addresses but no default and sent an empty `address_id`; the server never falls back to the first address)
+- **THEN** the action returns the fixed message and the form offers a link to the address step; no other reason is mapped to it
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `maps address not found and leaves other preconditions generic`
 
 #### Scenario: Checkout coherence: an identity outage asks the buyer to retry
