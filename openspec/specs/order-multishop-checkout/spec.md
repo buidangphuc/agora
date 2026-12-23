@@ -228,7 +228,7 @@ When `voucher_code` is set, the system SHALL treat it exactly as `platform_vouch
 #### Scenario: Multishop checkout: A promotion outage blocks a voucher checkout
 - **WHEN** `ValidateAndReserve` fails with a transport error during CreateOrder or PreviewCheckout
 - **THEN** the call fails UNAVAILABLE, no order is placed and every hold of the attempt is released
-- **VERIFIED BY**: `order` `internal/order` `TestVoucherTransportErrorUnavailable_MultishopCheckout`
+- **VERIFIED BY**: `order` `internal/order` `TestVoucherTransportErrorUnavailable_MultishopCheckout`, `TestPreviewReleasesHoldsTakenBeforeResolutionError`, `TestSweepReleasesVoucherHoldsLeftByCompensation`
 
 ### Requirement: Preview releases its voucher holds and never commits
 

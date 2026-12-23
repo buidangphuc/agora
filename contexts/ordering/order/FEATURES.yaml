@@ -5207,7 +5207,7 @@ features:
       - "Multishop checkout: A promotion outage blocks a voucher checkout"
     tags: [order, checkout, unit]
     status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestVoucherTransportErrorUnavailable`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY order `internal/order` `TestVoucherTransportErrorUnavailable_MultishopCheckout`, `TestPreviewReleasesHoldsTakenBeforeResolutionError`, `TestSweepReleasesVoucherHoldsLeftByCompensation`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-preview-holds-are-released-and-never-committed
     title: "Multishop checkout: Preview holds are released and never committed"
     persona: buyer
