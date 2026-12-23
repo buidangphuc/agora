@@ -2323,3 +2323,203 @@ features:
       unit:
         - "infra/gitops/tests/test_deploy_go_sdk_v1_manifests.py::test_the_indexer_is_probed_over_grpc"
     notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."
+
+  - id: gitops.cluster-run-the-image-push-changes-only-tags
+    title: "The image push changes only tags"
+    persona: admin
+    priority: P1
+    summary: "The image push changes only tags"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When `images.sh push` runs on a copy of the manifests"
+      - "Then only `images[].newTag` of a kustomization that lists the image changes"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_local_image_wiring.py::test_image_push_changes_only_tags"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-an-application-that-needs-an-operator-retries
+    title: "An application that needs an operator retries until it is up"
+    persona: admin
+    priority: P1
+    summary: "An application that needs an operator retries until it is up"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the Applications that hold operator resources are read"
+      - "Then each has a retry limit of 30 and a backoff of at most one minute"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_local_image_wiring.py::test_an_application_that_needs_an_operator_retries_until_the_operator_is_up"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-the-log-format-variable-exists-without-any-ingress
+    title: "nginx loads the hand-off log format without any ingress"
+    persona: admin
+    priority: P1
+    summary: "nginx loads the hand-off log format without any ingress"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the controller ConfigMap is read"
+      - "Then `$handoff_log_uri` is declared before the log format that uses it"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_handoff_log_redaction_manifests.py::test_the_log_format_variable_exists_without_any_ingress"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-captures-use-the-syntax-nginx-knows
+    title: "The hand-off redaction uses captures nginx knows"
+    persona: admin
+    priority: P1
+    summary: "The hand-off redaction uses captures nginx knows"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the buyer and seller ingresses are rendered for local and staging"
+      - "Then no snippet has a braced capture"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_handoff_log_redaction_manifests.py::test_captures_use_the_syntax_nginx_knows"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-the-seed-writes-every-key-the-relay-asks-for
+    title: "The Vault seed writes every key the GA4 relay asks for"
+    persona: admin
+    priority: P1
+    summary: "The Vault seed writes every key the GA4 relay asks for"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the seed script runs against an empty store"
+      - "Then every property of the ExternalSecret exists and the GA4 keys are empty"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_ga4_relay_manifests.py::test_the_seed_writes_every_key_the_externalsecret_asks_for"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-a-key-set-by-an-operator-survives-the-next-seed
+    title: "A GA4 key set by an operator survives the next seed"
+    persona: admin
+    priority: P1
+    summary: "A GA4 key set by an operator survives the next seed"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the seed script runs with both GA4 keys already stored"
+      - "Then it writes the stored values again"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_ga4_relay_manifests.py::test_a_key_set_by_an_operator_survives_the_next_seed"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-an-application-source-has-no-empty-option
+    title: "An application source has no empty option"
+    persona: admin
+    priority: P1
+    summary: "An application source has no empty option"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the Applications are read"
+      - "Then no source holds an empty option that ArgoCD would drop"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_run_manifests.py::test_an_application_source_has_no_empty_option"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-the-buyer-probe-does-not-need-the-gateway
+    title: "The buyer probe does not need the gateway"
+    persona: admin
+    priority: P1
+    summary: "The buyer probe does not need the gateway"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the buyer settings and its probe route are read"
+      - "Then the probe path is a route that calls no backend"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_run_manifests.py::test_the_buyer_probe_does_not_need_the_gateway"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-mlflow-runs-inside-its-memory-limit
+    title: "MLflow runs inside its memory limit"
+    persona: admin
+    priority: P1
+    summary: "MLflow runs inside its memory limit"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the MLflow Deployment is read"
+      - "Then it starts one worker and no job workers"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_run_manifests.py::test_mlflow_runs_one_worker_inside_its_memory_limit"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
+
+  - id: gitops.cluster-run-a-scheduled-claim-does-not-hold-the-health
+    title: "A claim only a scheduled job binds does not hold the application health"
+    persona: admin
+    priority: P1
+    summary: "A claim only a scheduled job binds does not hold the application health"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: static check of the repository, no stack."
+    acceptance:
+      - "When the claims that only CronJobs mount are read"
+      - "Then each is excluded from the health of its Application"
+    tags: [ops, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_cluster_run_manifests.py::test_a_claim_only_a_scheduled_job_binds_does_not_hold_the_application_health"
+    notes: "Found by the first cluster run of 2026-12-23; no e2e scenario."
