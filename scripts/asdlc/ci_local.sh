@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Run the asdlc-gates jobs locally, without act (mirrors .github/workflows/asdlc-gates.yml).
-#   ci_local.sh [--docker-tools] [job...]      jobs: specs features repo proto tests-asdlc tdd security
+#   ci_local.sh [--docker-tools] [job...]      jobs: specs features repo proto tests-asdlc tdd security go python web
+#   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another.
+#   UNITS="order search" names units instead, UNITS=all takes every one; --docker-tools also builds the web images.
 # Default: all jobs except mutation/security-review (CI-only, advisory/optional).
 # env: BASE (default main; PR base ref), ALLOW_DIRTY=1 (let the tdd job ignore uncommitted changes). --docker-tools runs gitleaks/trivy/semgrep via official images.
 set -uo pipefail
@@ -12,11 +14,11 @@ JOBS=()
 for a in "$@"; do
   case "$a" in
     --docker-tools) DOCKER_TOOLS=1 ;;
-    -h|--help) sed -n 2,5p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,7p "$0"; exit 0 ;;
     *) JOBS+=("$a") ;;
   esac
 done
-[ ${#JOBS[@]} -eq 0 ] && JOBS=(specs features repo proto tests-asdlc tdd security)
+[ ${#JOBS[@]} -eq 0 ] && JOBS=(specs features repo proto tests-asdlc tdd security go python web)
 
 PY=python3
 [ -x platform-e2e/.venv/bin/python ] && PY="$ROOT/platform-e2e/.venv/bin/python"
@@ -42,6 +44,7 @@ job_specs() {
 }
 job_features() { make -C platform-e2e features-check; }
 job_repo() {
+  $PY scripts/units.py --check
   $PY scripts/repo_doctor.py
   local d
   for d in plans/*/; do
@@ -91,6 +94,150 @@ job_security() {
   return $rc
 }
 
+# units_of KIND... : `<final id> <path>` of the units to test, from the map
+units_of() {
+  local k args=() id path wanted
+  for k in "$@"; do args+=(--kind "$k"); done
+  case "${UNITS:-changed}" in
+    all) $PY scripts/units.py --list "${args[@]}" ;;
+    changed) changed | sort -u | $PY scripts/units.py --affected "${args[@]}" ;;
+    *) for wanted in $UNITS; do $PY scripts/units.py --path "$wanted" >/dev/null || return 1; done
+       $PY scripts/units.py --list "${args[@]}" | while read -r id path; do
+         case " $UNITS " in *" $id "*) echo "$id $path" ;; esac
+       done ;;
+  esac
+}
+shared_selected() { # shared_selected ID : a shared path of the map is named, changed, or UNITS=all
+  local path
+  path=$($PY scripts/units.py --path "$1") || exit 1
+  case "${UNITS:-changed}" in
+    all) return 0 ;;
+    changed) changed | grep "^$path/" >/dev/null ;;
+    *) case " $UNITS " in *" $1 "*) return 0 ;; *) return 1 ;; esac ;;
+  esac
+}
+# check_unit FUNCTION ID PATH : a plain statement, so set -e stays active in the subshell; a failure sets UNIT_RC
+UNIT_RC=0
+check_unit() {
+  local rc
+  echo "--- $2 ($3)"
+  set +e
+  ( set -e; "$1" "$2" "$3" )
+  rc=$?
+  set -e
+  if [ $rc -eq 0 ]; then echo "--- $2: PASS"; else echo "--- $2: FAIL"; UNIT_RC=1; fi
+}
+each_unit() { # each_unit FUNCTION KIND... : one unit after another; every unit runs
+  local check="$1" list id path
+  shift
+  list=$(units_of "$@")
+  [ -n "$list" ] || { echo "no $* unit selected (UNITS=${UNITS:-changed}, base $BASE)"; return 0; }
+  while read -r id path <&3; do check_unit "$check" "$id" "$path"; done 3<<< "$list"
+}
+go_stubs() { # local plugins, because unauthenticated BSR plugins are rate-limited
+  local template
+  [ -f buf.gen.yaml ] || return 0
+  template=$(mktemp -d "${TMPDIR:-/tmp}/ci-buf.XXXXXX")
+  sed -E -e 's#remote: buf.build/protocolbuffers/go([: ].*)?$#local: protoc-gen-go#' \
+    -e 's#remote: buf.build/grpc/go([: ].*)?$#local: protoc-gen-go-grpc#' \
+    -e 's#remote: buf.build/connectrpc/go([: ].*)?$#local: protoc-gen-connect-go#' buf.gen.yaml > "$template/buf.gen.yaml"
+  PATH="$HOME/go/bin:$PATH" buf generate --template "$template/buf.gen.yaml"
+  rm -r "$template"
+}
+check_go() {
+  local unformatted
+  cd "$2"
+  go_stubs
+  unformatted=$(git ls-files -z '*.go' | xargs -0 gofmt -l)
+  [ -z "$unformatted" ] || { echo "gofmt: $unformatted"; return 1; }
+  go vet ./...
+  go test -p 2 ./...
+}
+job_go() {
+  if [ -z "${DOCKER_HOST:-}" ] && have docker; then
+    DOCKER_HOST=$(docker context inspect --format '{{.Endpoints.docker.Host}}'); export DOCKER_HOST
+  fi
+  export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock GO_SDK_REQUIRE_DOCKER=1
+  if shared_selected go-sdk; then check_unit check_go go-sdk "$($PY scripts/units.py --path go-sdk)"; fi
+  each_unit check_go go
+  return $UNIT_RC
+}
+py_env() { # py_env VERSION [ARGS...] : a throwaway venv first on PATH, with `uv pip install ARGS` done here
+  local version="$1"
+  shift
+  VENV_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ci-venv.XXXXXX")
+  trap 'rm -r "$VENV_DIR"' EXIT
+  uv venv -q --allow-existing --python "$version" "$VENV_DIR"
+  export VIRTUAL_ENV="$VENV_DIR" PATH="$VENV_DIR/bin:$PATH"
+  [ $# -eq 0 ] || uv pip install -q "$@"
+}
+check_python() {
+  cd "$2"
+  case "$1" in
+    ai)
+      uv sync -q --dev --all-extras
+      uv run --all-extras python -m scripts.gen_proto
+      uv run ruff format --check app tests scripts
+      uv run ruff check app tests scripts
+      uv run --all-extras pyright --project pyproject.toml
+      uv run --all-extras python -m scripts.check_env_example
+      uv run --all-extras pytest -q --cov=app --cov-report=term-missing --cov-fail-under=80
+      if [ -n "${REAL_REDIS_URL:-}" ]; then
+        uv run --all-extras pytest -q -p tests.plugins.real_redis tests/unit/modules/test_rate_limit.py tests/unit/modules/test_quota.py
+      else echo "SKIP real Redis tests: REAL_REDIS_URL is not set"; fi
+      uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8
+      py_env 3.12
+      export UV_PROJECT_ENVIRONMENT="$VENV_DIR"
+      uv sync -q --frozen --no-dev
+      uv run --no-dev --env-file .env.example python -c "import main; print('boots on core dependencies only')" ;;
+    recsys)
+      py_env 3.10 -r requirements-dev.txt -e .
+      make compile lint check-env test-host eval PY=python ;;
+    modelserve)
+      py_env 3.12 -r requirements-dev.txt -e .
+      make lint test ;;
+    finetune)
+      py_env 3.11 -e '.[dev,cpu]' 'mlflow>=3.18.2,<3.19'
+      python -m pytest tests -q ;;
+    forecast)
+      py_env 3.12 -e '.[dev]'
+      python -m pytest tests -q ;;
+    modelregistry)
+      py_env 3.10 -e '.[dev]'
+      ruff check .
+      mypy src
+      pytest -q ;;
+    featurestore|langfuse-setup)
+      uv run --frozen --all-extras pytest -q ;;
+    *) echo "no check is defined for the python unit $1"; return 1 ;;
+  esac
+}
+job_python() {
+  have uv || { echo "uv is not installed"; return 1; }
+  if shared_selected modelregistry; then check_unit check_python modelregistry "$($PY scripts/units.py --path modelregistry)"; fi
+  each_unit check_python python
+  return $UNIT_RC
+}
+check_web() {
+  cd "$2"
+  npm run proto
+  npm run check
+  if [ "$1" = web ]; then
+    npm run build -w @fe-platform/app
+    BASE="$BASE" npm run release:status --if-present
+    return 0
+  fi
+  npm run build
+  if [ "$DOCKER_TOOLS" -eq 1 ]; then docker build -t "agora-$1:ci" -f Dockerfile "$ROOT"; fi
+}
+job_web() {
+  local list
+  list=$(units_of web web-packages)
+  if [ -n "$list" ] && [ ! -d node_modules ]; then npm ci --ignore-scripts --no-audit --no-fund; fi
+  each_unit check_web web web-packages
+  return $UNIT_RC
+}
+
 for j in "${JOBS[@]}"; do
   case "$j" in
     specs) run_job specs job_specs ;;
@@ -103,6 +250,9 @@ for j in "${JOBS[@]}"; do
       if [ "$DOCKER_TOOLS" -ne 1 ] && ! have gitleaks && ! have trivy; then
         job_security; skip security "gitleaks/trivy not installed; --docker-tools to use images"
       else run_job security job_security; fi ;;
+    go) run_job go job_go ;;
+    python) run_job python job_python ;;
+    web) run_job web job_web ;;
     mutation|security-review) skip "$j" "CI-only (advisory/optional)" ;;
     *) echo "unknown job: $j" >&2; record "$j" "FAIL (unknown)" ;;
   esac
