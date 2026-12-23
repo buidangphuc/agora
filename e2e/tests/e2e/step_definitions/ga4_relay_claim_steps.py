@@ -1,26 +1,38 @@
 """Steps for analytics/ga4_relay_claim.feature (change engagement-side-integrity).
 
-Builds on ga4_purchase_relay_steps (mock, relay container, order producer). The only new steps are
-the dead-letter redrive and the UserErased event for the relay's erasure consumer.
+The buyers of ga4_purchase_relay_steps are handed to the account deletion steps, which delete the
+account through the gateway and let the identity sweeper publish the real UserErased.
 """
 
 from __future__ import annotations
 
-import os
+from pytest_bdd import given, parsers, then
 
-from pytest_bdd import parsers, when
-
-from tests.e2e.step_definitions.ga4_purchase_relay_steps import _n
-from tests.e2e.support import erasure_events_support as ev
-from tests.e2e.support import plp_stack as stack
+from config.settings import get_settings
+from tests.e2e.step_definitions.ga4_purchase_relay_steps import _client_ids, _oic
+from tests.e2e.support import ga4_relay_support as ga
 from tests.e2e.support.world import World
 
 
-def _erasure_group() -> str:
-    return os.getenv("GA4_RELAY_ERASURE_CONSUMER_GROUP", "analytics.ga4-relay-erasure")
+@given(parsers.parse('"{name}" is signed in with no obligations'))
+def signed_in(world: World, name: str) -> None:
+    actor = _oic(world).actors[name]
+    world.state.extra.setdefault("users", {})[name] = {
+        "id": actor.user_id,
+        "username": actor.username,
+        "password": get_settings().seed_password,
+        "token": actor.token,
+    }
 
 
-@when(parsers.parse('a UserErased event for buyer "{buyer}" is consumed by the relay'))
-def erase_buyer_in_relay(world: World, buyer: str) -> None:
-    ev.publish_user_erased(_n(world, buyer))
-    stack.wait_group_caught_up(_erasure_group(), timeout=ev.CONSUME_WAIT_S)
+@then(
+    parsers.parse(
+        'the relay holds no GA client id of buyer "{erased}" and still holds the one of buyer "{kept}"'
+    )
+)
+def mapping_deleted(world: World, erased: str, kept: str) -> None:
+    actors = _oic(world).actors
+    ga.wait_client_ids(
+        [actors[erased].user_id, actors[kept].user_id],
+        {actors[kept].user_id: _client_ids(world)[kept]},
+    )

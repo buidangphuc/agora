@@ -1694,13 +1694,13 @@ features:
 
   - id: ga4-purchase-relay.paid-order-is-relayed
     title: "Paid order is relayed"
-    persona: guest
+    persona: buyer
     priority: P2
     summary: "Paid order is relayed"
     entry_route: /
-    services: [analytics]
+    services: [analytics, gateway, identity, listing, order, payment]
     preconditions:
-      login: guest
+      login: buyer
     acceptance:
       - "Paid order is relayed"
     tags: [tracking, analytics, ga4-purchase-relay]
@@ -1709,13 +1709,13 @@ features:
 
   - id: ga4-purchase-relay.payload-carries-no-personal-data
     title: "Payload carries no personal data"
-    persona: guest
+    persona: buyer
     priority: P2
     summary: "Payload carries no personal data"
     entry_route: /
-    services: [analytics]
+    services: [analytics, gateway, identity, listing, order, payment]
     preconditions:
-      login: guest
+      login: buyer
     acceptance:
       - "Payload carries no personal data"
     tags: [tracking, analytics, ga4-purchase-relay]
@@ -5780,20 +5780,20 @@ features:
 
   - id: analytics.user-erasure.aue-41-usererased-deletes-the-relay-mapping
     title: "AUE-41 UserErased deletes the relay mapping"
-    persona: admin
+    persona: buyer
     priority: P1
     summary: "AUE-41 UserErased deletes the relay mapping (change engagement-side-integrity)"
     entry_route: /
-    services: [analytics, gateway]
+    services: [analytics, gateway, identity, listing]
     preconditions:
-      login: admin
+      login: buyer
     acceptance:
       - "When buyer U has a client-id mapping and a `UserErased` for U is consumed by the relay, then an `OrderPaidEvent` for U arrives"
       - "Then the row of U in `ga4_relay_client_map` is gone, the GA4 mock receives 0 requests, and the rows of other buyers are unchanged"
     tags: [analytics, user-erasure, e2e]
     status: automated
     covered_by: "analytics/ga4_relay_claim.feature::AUE-41 UserErased deletes the relay mapping"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: analytics `internal/events` `TestRelayErasureDeletesClientMapRow`; analytics `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`"
+    notes: "e2e deletes the account through the gateway and reads the relay mapping before and after; an erased buyer cannot buy, so the 0 requests of a later OrderPaidEvent are proved by the integration test; spec VERIFIED BY: analytics `internal/events` `TestRelayErasureDeletesClientMapRow`; analytics `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`"
 
   - id: analytics.user-erasure.aue-42-a-replayed-usererased-changes-nothing
     title: "AUE-42 A replayed UserErased changes nothing"
