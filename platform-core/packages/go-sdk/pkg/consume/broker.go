@@ -15,7 +15,15 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/kafkax"
 )
 
-const fetchErrorWindow = 30 * time.Second
+const (
+	fetchErrorWindow   = 30 * time.Second
+	unknownTopicWindow = 20 * time.Second
+	writeAlertAfter    = 10
+)
+
+func unknownTopic(err error) bool {
+	return errors.Is(err, kerr.UnknownTopicOrPartition) || errors.Is(err, kerr.UnknownTopicID)
+}
 
 func transientBrokerError(err error) bool {
 	if errors.Is(err, kgo.ErrClientClosed) {
@@ -56,12 +64,36 @@ func (r brokerRetry) do(ctx context.Context, what string, call func() error, att
 			return ctx.Err()
 		}
 		delay := backoff(r.base, r.ceiling, attempt)
-		r.log.WarnContext(ctx, "consume: broker unavailable; will retry",
+		level := slog.LevelWarn
+		if attempt > writeAlertAfter {
+			level = slog.LevelError
+		}
+		r.log.Log(ctx, level, "consume: broker write failed; will retry",
 			append([]any{"operation", what, "attempt", attempt, "retry_in", delay, "err", err}, attrs...)...)
 		if !r.clock.sleep(ctx, delay) {
 			return ctx.Err()
 		}
 	}
+}
+
+func (r brokerRetry) commit(ctx context.Context, done handled, c groupClient) error {
+	var unknownSince time.Time
+	return r.do(ctx, "commit offsets", func() error {
+		err := commitFetch(ctx, r.log, done, c)
+		if !unknownTopic(err) {
+			unknownSince = time.Time{}
+			return err
+		}
+		now := r.clock.now()
+		if unknownSince.IsZero() {
+			unknownSince = now
+		}
+		if now.Sub(unknownSince) < unknownTopicWindow {
+			return err
+		}
+		r.log.ErrorContext(ctx, "consume: commit dropped; its topic does not exist", "err", err)
+		return nil
+	})
 }
 
 type brokerState struct {

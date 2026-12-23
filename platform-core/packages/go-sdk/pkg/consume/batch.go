@@ -151,8 +151,7 @@ func (c *BatchConsumer) fetch(ctx context.Context, fetches kgo.Fetches) error {
 	for _, r := range recs {
 		done.add(r)
 	}
-	commit := func() error { return commitFetch(ctx, c.opts.Logger, done, c.client) }
-	if err := c.broker().do(ctx, "commit offsets", commit); err != nil {
+	if err := c.broker().commit(ctx, done, c.client); err != nil {
 		return fmt.Errorf("consume: commit batch of %d: %w", len(recs), err)
 	}
 	return nil

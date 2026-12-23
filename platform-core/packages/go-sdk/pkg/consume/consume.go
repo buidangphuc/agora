@@ -152,7 +152,15 @@ func newConsumer(client groupClient, group string, h Handler, dlq DLQProducer, o
 // MaxBackoff) until it succeeds or ctx ends, and no further record is polled
 // meanwhile. The handler does not run again for a retried write. Records whose
 // commit was still open when ctx ended, or when the group replaced the member
-// during the outage, are redelivered. Check reports the outage.
+// during the outage, are redelivered. Check reports the outage. A write that
+// still fails after 10 attempts is logged at ERROR.
+//
+// A commit that fails because a topic of the fetch does not exist is retried for
+// 20 s, in case the broker is still loading its metadata, and is then logged at
+// ERROR and dropped, so a deleted topic does not block the consumer's other
+// topics. The fetch was handled, so nothing is lost; its records may be
+// redelivered. A missing dead-letter topic has no such limit: dropping that
+// write would lose the record.
 //
 // Each poll returns at most Options.MaxPollRecords records. Offsets are
 // committed once per fetch, after every record of it was handled or
@@ -226,12 +234,11 @@ func (c *Consumer) fetch(ctx context.Context, fetches kgo.Fetches) error {
 		done.add(rec)
 	}
 	// Records handled before a failure are committed; the failed record never is.
-	commit := func() error { return commitFetch(ctx, c.opts.Logger, done, c.client) }
 	if failure != nil {
-		_ = commit()
+		_ = commitFetch(ctx, c.opts.Logger, done, c.client)
 		return failure
 	}
-	if err := c.broker().do(ctx, "commit offsets", commit); err != nil {
+	if err := c.broker().commit(ctx, done, c.client); err != nil {
 		return fmt.Errorf("consume: commit offsets: %w", err)
 	}
 	return nil

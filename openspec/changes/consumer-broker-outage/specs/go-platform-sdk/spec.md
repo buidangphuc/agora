@@ -2,7 +2,7 @@
 
 ### Requirement: Consumers outlast a broker outage
 
-`consume.Consumer` and `consume.BatchConsumer` SHALL retry an offset commit or a DLQ produce that fails with a transient broker error, with exponential backoff from `BaseBackoff` to `MaxBackoff`, until it succeeds or the run context ends. A transient broker error is a network error, a timeout, a retriable Kafka error, or a produce that ended on its delivery timeout, its retries or a full buffer. During the retry the handler SHALL NOT run again, no further record SHALL be polled and rebalances SHALL stay blocked. A commit that fails because the member lost its group generation SHALL be dropped, so the records are redelivered. `Run` SHALL return only when the context ends, the client is closed, or a commit or DLQ produce fails with an error that is not transient. `Check(ctx) error` on both consumers SHALL return an error while such a write is failing, for 30 s after a fetch error other than a lost generation, and when no broker answers a ping, and SHALL return nil otherwise.
+`consume.Consumer` and `consume.BatchConsumer` SHALL retry an offset commit or a DLQ produce that fails with a transient broker error, with exponential backoff from `BaseBackoff` to `MaxBackoff`, until it succeeds or the run context ends. A transient broker error is a network error, a timeout, a retriable Kafka error, or a produce that ended on its delivery timeout, its retries or a full buffer. During the retry the handler SHALL NOT run again, no further record SHALL be polled and rebalances SHALL stay blocked. A commit that fails because the member lost its group generation SHALL be dropped, so the records are redelivered. A commit that fails because a topic does not exist SHALL be retried for 20 s and then be logged at ERROR and dropped, so the other topics of the consumer go on; a DLQ produce to a missing topic SHALL have no such limit. Each failed attempt SHALL be logged, at WARN up to the tenth and at ERROR after it. `Run` SHALL return only when the context ends, the client is closed, or a commit or DLQ produce fails with an error that is not transient. `Check(ctx) error` on both consumers SHALL return an error while such a write is failing, for 30 s after a fetch error other than a lost generation, and when no broker answers a ping, and SHALL return nil otherwise.
 
 #### Scenario: The broker stops between handling and commit
 - **WHEN** a consumer or a batch consumer has handled a record and the broker stops before the offset is committed, for longer than one commit attempt may take
@@ -38,6 +38,21 @@
 - **WHEN** a poll reports an authorization error, or a lost generation
 - **THEN** `Check` fails for 30 s after the authorization error and passes after the lost generation
 - **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCheckReportsBrokerState`
+
+#### Scenario: A commit for a deleted topic does not block the other topics
+- **WHEN** a consumer reads two topics and one of them is deleted between handling and commit
+- **THEN** the commit for the deleted topic is given up after 20 s, `Run` does not return, and records of the other topic are handled and committed
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCommitForADeletedTopicIsDropped`
+
+#### Scenario: A commit for an unknown topic is retried for a bounded time
+- **WHEN** every commit fails with an unknown topic error, or only the first two do
+- **THEN** in the first case the commit is dropped after 20 s of the consumer's clock with one ERROR record and `Check` passes, and in the second the third commit succeeds
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCommitForAnUnknownTopicIsRetriedForABoundedTime`
+
+#### Scenario: A write that keeps failing is logged at ERROR
+- **WHEN** a commit fails 12 times with a transient broker error and then succeeds
+- **THEN** the first 10 failures are logged at WARN and the last 2 at ERROR
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestLastingWriteFailureIsLoggedAtError`
 
 ## MODIFIED Requirements
 

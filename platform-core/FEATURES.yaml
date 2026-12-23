@@ -13641,3 +13641,51 @@ features:
     - unit
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCheckReportsBrokerState"
+
+  - id: go-sdk.a-commit-for-a-deleted-topic-does-not-block-the-other-topics
+    title: "A commit for a deleted topic does not block the other topics"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a consumer reads two topics and one of them is deleted between handling and commit"
+    - "Then the commit for the deleted topic is given up after 20 s, `Run` does not return, and records of the other topic are handled and committed"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCommitForADeletedTopicIsDropped"
+
+  - id: go-sdk.a-commit-for-an-unknown-topic-is-retried-for-a-bounded-time
+    title: "A commit for an unknown topic is retried for a bounded time"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When every commit fails with an unknown topic error, or only the first two do"
+    - "Then in the first case the commit is dropped after 20 s of the consumer's clock with one ERROR record and `Check` passes, and in the second the third commit succeeds"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCommitForAnUnknownTopicIsRetriedForABoundedTime"
+
+  - id: go-sdk.a-write-that-keeps-failing-is-logged-at-error
+    title: "A write that keeps failing is logged at ERROR"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a commit fails 12 times with a transient broker error and then succeeds"
+    - "Then the first 10 failures are logged at WARN and the last 2 at ERROR"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestLastingWriteFailureIsLoggedAtError"

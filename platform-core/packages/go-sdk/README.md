@@ -59,7 +59,8 @@ To upgrade, `go get` the new tag and review the diff in a PR.
 
 ## Unreleased rules
 
-- Broker outage: `consume.Consumer` and `consume.BatchConsumer` keep running. An offset commit or a dead-letter write that fails with a transient broker error is retried with backoff (`BaseBackoff` doubling to `MaxBackoff`) until it succeeds or the context ends; the handler does not run again and nothing is polled meanwhile. `Run` returns only at context end or on an error that no retry can fix, such as a failed authorization. Records whose commit was still open at shutdown, or when the group replaced the member, are redelivered, so handlers stay idempotent.
+- Broker outage: `consume.Consumer` and `consume.BatchConsumer` keep running. An offset commit or a dead-letter write that fails with a transient broker error is retried with backoff (`BaseBackoff` doubling to `MaxBackoff`) until it succeeds or the context ends; the handler does not run again and nothing is polled meanwhile. `Run` returns only at context end or on an error that no retry can fix, such as a failed authorization. Records whose commit was still open at shutdown, or when the group replaced the member, are redelivered, so handlers stay idempotent. A write is logged at WARN per attempt and at ERROR after the tenth.
+- Missing topics: a commit for a topic that does not exist is retried for 20 s, then logged at ERROR and dropped, so the consumer's other topics go on. A missing dead-letter topic blocks the consumer, because dropping that write would lose the record.
 - `Consumer.Check` and `BatchConsumer.Check` are `healthx` checks that fail while such a write is failing, for 30 s after a fetch error, and when no broker answers a ping. Register them in a process whose only job is consuming. In a service that also answers requests they would take it out of rotation during a Kafka outage.
 
 ## v1.2.0 rules
