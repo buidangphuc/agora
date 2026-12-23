@@ -230,7 +230,7 @@ type RequeueFilter struct {
 // lease, error cleared. Published rows and rows that are only backing off are
 // left alone. It returns the number of rows requeued. Use it after fixing the
 // cause of a parked burst, for example to put back every row that a broker size
-// limit rejected, or to clear the failed rows a v0 relayer left behind.
+// limit rejected.
 func (s *Store) RequeueParked(ctx context.Context, f RequeueFilter) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `UPDATE `+s.table+`
 		SET status = 'pending', attempts = 0, available_at = now(), locked_until = NULL, error = NULL

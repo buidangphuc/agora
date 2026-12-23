@@ -1,6 +1,6 @@
 # packages/go
 
-Last release: v1.2.0, the version that services with their own `go.mod` still require. No later tag is made ([ADR-0023](../../platform-core/docs/ADR/0023-one-go-module.md)).
+Last release: v1.2.0. Every Go service now uses these packages from source, so no later tag is made ([ADR-0023](../../platform-core/docs/ADR/0023-one-go-module.md)).
 
 Shared platform layer for Go services: config, logging, tracing, auth, health,
 lifecycle, Postgres, migrations, retries and the gRPC server chain.
@@ -42,7 +42,7 @@ All under `pkg/`.
 ## How a service adopts it
 
 1. Create the service in the root module, at `contexts/<context>/<unit>`, without a `go.mod`, a `buf.gen.yaml` or a Dockerfile. It imports these packages from source, so there is no version to pick, no `replace` and no vendored copy.
-2. gRPC stubs come from `gen/`, which `make proto UNIT=<service directory>` writes from `buf.gen.yaml` for every package of the contract. `gen/` is gitignored.
+2. gRPC stubs come from `gen/`, which `make proto` writes from `contracts/buf.gen.yaml` for every package of the contract. `gen/` is gitignored.
    The service has no Makefile: the root `Makefile` runs it and passes `packages/go/.golangci.yml` as the lint config.
 3. Copy `examples/hello` as the starting layout: `cmd/<binary>/main.go`, `internal/app`, `internal/config`, `internal/rpc`.
 4. From the repository root run `make check UNIT=<service directory>`; `make help` lists the targets. If the main binary is not `cmd/server`, add a `BIN_<unit>` line to the root `Makefile`.
@@ -50,7 +50,7 @@ All under `pkg/`.
 
 Kubernetes probes: set `probes.livenessService: liveness` in the chart values so the liveness probe uses the `liveness` health service.
 
-A change here reaches every service of the root module in the same commit, so run the suites of those services with it. A service that still has its own `go.mod` keeps v1.2.0 until it moves.
+A change here reaches every service of the root module in the same commit, so run the suites of those services with it.
 
 ## Unreleased rules
 
@@ -178,60 +178,11 @@ v1 changes API and configuration on purpose; there are no deprecated aliases. Th
 
 `BlockRebalanceOnPoll` needs a call to `Client.AllowRebalance()` after each fetch is committed, and before `Close`. `consume.Consumer` and `consume.BatchConsumer` do it. A service that polls a group client from `kafkax.NewConsumerClient` directly must call `AllowRebalance()` itself, or the group stops rebalancing and `Close` blocks.
 
-### Outbox table migration
+### Outbox table
 
-A v0 table needs the columns `topic`, `traceparent` and `seq`, two new indexes, and loses `claim_idx`. `outbox.SchemaSQL(table)` creates a table for a service that has none; applied to a v0 table it fails on the `seq` index and changes nothing that matters. Do not add `seq` as `BIGSERIAL`: that rewrites the table under ACCESS EXCLUSIVE and numbers the old rows in heap order, so a retried row (rewritten by an update) would move behind newer events of its aggregate.
+`outbox.SchemaSQL(table)` creates the table of a service that has none.
 
-Before you start, in this order:
-
-1. Stop the v0 relayers (or let them drain the pending rows): a v0 relayer ignores `seq`.
-2. Deal with rows a v0 relayer parked. v0 parked a row as `failed` after `OUTBOX_MAX_ATTEMPTS` attempts; v1 never sends a `failed` row but keeps it as the head of its aggregate, so it blocks every later event of that aggregate. List them with `SELECT event_id, aggregate_type, aggregate_id, attempts, error FROM <table> WHERE status = 'failed'`. Fix the cause, then either `DELETE` the rows you will not send or put the rest back, which works on the v0 table as it is: `UPDATE <table> SET status = 'pending', attempts = 0, available_at = now(), locked_until = NULL, error = NULL WHERE status = 'failed'`. After the migration, `Store.RequeueParked(ctx, outbox.RequeueFilter{})` does the same for the rows v1 parks later, and can be narrowed by topic or error text.
-3. `Store.Purge` the published rows you do not need, or `DELETE FROM <table> WHERE status = 'published'`. Published rows need no ordered numbers, and every Backfill batch sorts all rows that are still unnumbered, so fewer rows means faster batches.
-
-Then run these steps; `outbox.UpgradeSQL(table)` returns the same statements and the order (`Prepare` and `Finish` statement by statement, `Backfill` until `updated` is 0, `Switch` in one transaction):
-
-```sql
--- 1. columns and sequence (instant)
-ALTER TABLE <table> ADD COLUMN IF NOT EXISTS topic       TEXT;
-ALTER TABLE <table> ADD COLUMN IF NOT EXISTS traceparent TEXT;
-ALTER TABLE <table> ADD COLUMN IF NOT EXISTS seq         BIGINT;
-CREATE SEQUENCE IF NOT EXISTS <table>_seq_seq OWNED BY <table>.seq;
-
--- 2. number the old rows by (created_at, event_id), 10000 at a time; repeat until updated = 0.
---    Numbers come from the sequence in that order and each batch locks its rows,
---    so two runs at once cannot number a row twice or out of order.
-WITH b AS MATERIALIZED (SELECT event_id, nextval('<table>_seq_seq') AS n FROM
-       (SELECT event_id FROM <table> WHERE seq IS NULL ORDER BY created_at, event_id LIMIT 10000 FOR UPDATE) x),
-     u AS (UPDATE <table> t SET seq = b.n FROM b WHERE t.event_id = b.event_id AND t.seq IS NULL RETURNING 1)
-SELECT count(*) AS updated FROM u;
-
--- 3. switch, one transaction: block writers, number the rows a v0 writer inserted since
---    the last batch, give new rows a number. No row is left without a seq afterwards.
-BEGIN;
-LOCK TABLE <table> IN SHARE ROW EXCLUSIVE MODE;
-WITH b AS MATERIALIZED (SELECT event_id, nextval('<table>_seq_seq') AS n FROM
-       (SELECT event_id FROM <table> WHERE seq IS NULL ORDER BY created_at, event_id) x)
-UPDATE <table> t SET seq = b.n FROM b WHERE t.event_id = b.event_id;
-ALTER TABLE <table> ALTER COLUMN seq SET DEFAULT nextval('<table>_seq_seq');
-COMMIT;
-
--- 4. NOT NULL without a long scan under ACCESS EXCLUSIVE (the first line makes a rerun safe)
-ALTER TABLE <table> DROP CONSTRAINT IF EXISTS <table>_seq_nn;
-ALTER TABLE <table> ADD CONSTRAINT <table>_seq_nn CHECK (seq IS NOT NULL) NOT VALID;
-ALTER TABLE <table> VALIDATE CONSTRAINT <table>_seq_nn;
-ALTER TABLE <table> ALTER COLUMN seq SET NOT NULL;
-ALTER TABLE <table> DROP CONSTRAINT <table>_seq_nn;
-
--- 5. indexes, not in a transaction; if one fails, DROP the invalid index and rerun
-CREATE INDEX CONCURRENTLY IF NOT EXISTS <table>_status_idx  ON <table> (status);
-CREATE INDEX CONCURRENTLY IF NOT EXISTS <table>_agg_idx     ON <table> (aggregate_type, aggregate_id, seq) WHERE status <> 'published';
-CREATE INDEX CONCURRENTLY IF NOT EXISTS <table>_pending_idx ON <table> (seq) WHERE status = 'pending';
-DROP INDEX CONCURRENTLY IF EXISTS <table>_claim_idx;
-```
-
-Do not run step 2 again after step 3. The switch blocks inserts into the table for as long as it takes to number the rows still unnumbered, normally a moment; v0 writers wait on that lock and then get a `seq` from the new default.
-
-`seq` orders events: `created_at` is the transaction start, so events enqueued in one transaction tie on it. The old `principal` column may stay or be dropped. Deploy v1 once step 5 is done.
+`seq` orders events: `created_at` is the transaction start, so events enqueued in one transaction tie on it.
 
 Parked rows: alert on `Store.Stats(ctx).Parked` (a parked row blocks its aggregate). After fixing the cause, `Store.Requeue(ctx, eventID)` resets one row; `Store.RequeueParked(ctx, outbox.RequeueFilter{Topic: ..., ErrorContains: ...})` resets every parked row that matches. Do not edit rows by hand. Only an error permanent for the record parks a row (`MessageTooLarge`, `RecordListTooLarge`, `CorruptMessage`, `InvalidRecord`, `InvalidTimestamp`, or one a custom `Publisher` wraps in `outbox.Permanent`); everything else retries and is logged at ERROR after `RelayerOptions.AlertAfter` attempts.
 

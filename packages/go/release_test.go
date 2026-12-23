@@ -169,11 +169,11 @@ func TestServiceExclusionsArePathScoped(t *testing.T) {
 	pathRe := regexp.MustCompile(`(?m)^(?:- )?path:\s*["']?([^"'\n]+)`)
 	for _, r := range rules {
 		m := pathRe.FindStringSubmatch(r)
-		names := strings.Contains(r, "team-") || strings.Contains(r, "contexts/")
+		names := strings.Contains(r, "contexts/") || strings.Contains(r, "edge/")
 		switch {
 		case m == nil && names:
 			t.Errorf("rule without path names a service:\n%s", r)
-		case m != nil && names && !strings.HasPrefix(strings.TrimSpace(m[1]), "team-") && !strings.HasPrefix(strings.TrimSpace(m[1]), "contexts/"):
+		case m != nil && names && !strings.HasPrefix(strings.TrimSpace(m[1]), "contexts/") && !strings.HasPrefix(strings.TrimSpace(m[1]), "edge/"):
 			t.Errorf("rule names a service but path %q does not start with its directory:\n%s", m[1], r)
 		}
 	}
