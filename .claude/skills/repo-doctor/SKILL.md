@@ -15,7 +15,7 @@ it reports; you (or the right skill) fix.
 ## When to run
 - Before opening a PR that touched more than one repo.
 - Before `openspec archive <id>` (drift is cheapest to catch pre-archive).
-- Right after `new-go-service` / `gitops-scaffold-service` (registration is the #1 drift).
+- Right after `new-go-service` (registration is the #1 drift).
 - After any `proto-change` (propagation to consumers is the #2 drift).
 - Any time the user asks whether things are consistent / "có bị lệch không".
 

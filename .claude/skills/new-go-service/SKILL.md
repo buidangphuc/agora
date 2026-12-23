@@ -1,6 +1,6 @@
 ---
 name: new-go-service
-description: Scaffold a new Go gRPC service at contexts/<context>/<name> by copying contexts/audit/audit (ADR-0016 layout: app, config, rpc, domain package, store with migrations; auth, tracing and health from packages/go; codegen from `contracts`; one root Go module, ADR-0023). Use when adding a brand-new backend service. Pairs with the gitops-scaffold-service skill (Helm/ArgoCD infra) — this does the service code.
+description: Scaffold a new Go gRPC service at contexts/<context>/<name> by copying contexts/audit/audit (ADR-0016 layout: app, config, rpc, domain package, store with migrations; auth, tracing and health from packages/go; codegen from `contracts`; one root Go module, ADR-0023). Use when adding a brand-new backend service. Covers the service code, the local stack and the GitOps settings file (chart values, image tag, Vault). Triggers also: "thêm service vào gitops", "scaffold gitops service".
 disable-model-invocation: true
 ---
 
@@ -9,8 +9,8 @@ disable-model-invocation: true
 Create `contexts/<context>/<name>/`, a package tree of the root Go module (`go.mod`, ADR-0023), in the shape of
 the existing ones (`contexts/audit/audit`, `contexts/ordering/order`). **Read `AGENTS.md` first** and obey §3
 (service owns its DB; talks to others only via gRPC; contract lives in
-`contracts`). This skill scaffolds the **service code**; run
-`gitops-scaffold-service` for the Helm/ArgoCD infra, and `proto-change` /
+`contracts`). This skill scaffolds the service code, the compose entry and the
+GitOps settings file; run `proto-change` /
 `contracts` for the contract.
 
 ## Inputs to confirm with the user
@@ -83,7 +83,39 @@ the existing ones (`contexts/audit/audit`, `contexts/ordering/order`). **Read `A
    `internal/rpc` with one per RPC of the new contract.
    → verify: `make check UNIT=contexts/<context>/<name>` green.
 
+8. **Deploy it (GitOps).** One settings file; there is no new chart and no new Application, because the ApplicationSet
+   `infra/gitops/apps/services.yaml` renders `infra/gitops/chart` for every file in `services/`. Read
+   `infra/gitops/services/search.yaml` and `infra/gitops/chart/values.yaml` (every knob) first, then write
+   `infra/gitops/services/<name>.yaml`:
+
+   ```yaml
+   name: <name>
+   containerPort: <port>
+   service: {port: <port>}
+   grpcPort: <port>
+   resources:
+     requests: {cpu: 50m, memory: 64Mi}
+     limits: {cpu: 250m, memory: 256Mi}
+   env: {GRPC_PORT: "<port>"}
+   probes: {livenessService: liveness}
+   migrate: {enabled: true}
+   secrets: {enabled: true}
+   networkPolicy: {allowFrom: [<caller>]}
+   ```
+
+   - Leave out `ENV` and `KAFKA_BROKERS` (`global.env` of the env file), the image repository and every value equal to a code
+     default. Omit a block the service does not use (`migrate` without a database, `secrets` without secrets).
+   - HTTP only: `healthPath: /healthz` in place of `grpcPort` and `probes`; `ingress: {enabled: true, host: <host>, path: /}` only
+     when it is reached from outside. A worker has no `service`, `grpcPort`, `healthPath` or `ingress`.
+   - Autoscaling: `autoscaling: {enabled: true, minReplicas: 1, maxReplicas: 4, targetCPUUtilizationPercentage: 50}`; it needs a CPU request.
+   - `infra/gitops/envs/local.yaml`: add `agora-<name>: local` under `images`.
+   - With secrets, append `<name>` to `SERVICES` in `infra/gitops/platform/vault-config/vault-config.yaml`; keys beyond the
+     defaults go into its `vault kv put` block. With a database, also to `SERVICES` in `infra/gitops/platform/postgres/postgres.yaml`.
+   - Every caller is in `calls` of `units.yaml` and in `allowFrom`; a route of the gateway needs `UPSTREAM_<NAME>_ADDR` in
+     `infra/gitops/services/gateway.yaml`. Set `cluster: chart` for the unit in `units.yaml`.
+   → verify: `helm template <name> infra/gitops/chart -f infra/gitops/envs/local.yaml -f infra/gitops/services/<name>.yaml` renders;
+     `e2e/.venv/bin/python -m pytest infra/gitops/tests -q` is green. Ship with `make -C infra/cluster images gitops-push`.
+
 ## Then
-- Run `gitops-scaffold-service` to add the Helm sub-chart + ArgoCD wiring.
 - If this service introduced/changed any proto, that change belongs in
   `contracts` — use the `proto-change` skill.
