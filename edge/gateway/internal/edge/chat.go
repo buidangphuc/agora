@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"time"
 
 	"connectrpc.com/connect"
 
@@ -25,18 +26,29 @@ func NewChatForwarder(client, aiChat chatv1.ChatServiceClient, edge *Edge) *Chat
 
 // StreamChat forwards the AI token stream from ai's ChatService to the
 // browser (via Connect server-streaming). No callRead timeout wrapper — this is
-// a long-lived stream; each upstream delta is relayed as it arrives.
+// a long-lived stream; each upstream delta is relayed as it arrives. Only the
+// wait for the next delta is bounded, never the time the client takes to read.
 func (f *ChatForwarder) StreamChat(
 	ctx context.Context,
 	req *connect.Request[chatv1.StreamChatRequest],
 	stream *connect.ServerStream[chatv1.StreamChatResponse],
 ) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	idle := f.edge.streamIdle
+	if idle <= 0 {
+		idle = defaultStreamIdle
+	}
 	up, err := f.aiChat.StreamChat(f.edge.outgoing(ctx, req.Header()), req.Msg)
 	if err != nil {
 		return f.streamErr(ctx, err)
 	}
 	for {
+		timer := time.AfterFunc(idle, cancel)
 		msg, err := up.Recv()
+		if !timer.Stop() {
+			return sanitized(connect.CodeDeadlineExceeded, msgUpstreamTimeout, errStreamIdle)
+		}
 		if errors.Is(err, io.EOF) {
 			return nil
 		}

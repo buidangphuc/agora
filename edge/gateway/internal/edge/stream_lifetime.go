@@ -13,7 +13,11 @@ import (
 // against the revocation denylist (STREAM_REVOCATION_CHECK_SECONDS).
 const defaultStreamRevocationCheck = 5 * time.Second
 
+// defaultStreamIdle is how long a stream waits for the next upstream message.
+const defaultStreamIdle = 45 * time.Second
+
 var (
+	errStreamIdle    = errors.New("upstream sent nothing within the stream idle limit")
 	errStreamExpired = errors.New("token expired while the stream was open")
 	errStreamRevoked = errors.New("session revoked while the stream was open")
 )
@@ -22,6 +26,11 @@ var (
 // denylist (an in-memory read). Zero or negative keeps the default.
 func (e *Edge) WithStreamRevocationCheck(d time.Duration) *Edge {
 	e.streamRevocationEvery = d
+	return e
+}
+
+func (e *Edge) WithStreamIdleTimeout(d time.Duration) *Edge {
+	e.streamIdle = d
 	return e
 }
 

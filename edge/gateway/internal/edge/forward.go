@@ -66,6 +66,7 @@ type Edge struct {
 	streamMaxBytes int
 	// streamRevocationEvery is how often an open stream polls the revocation list.
 	streamRevocationEvery time.Duration
+	streamIdle            time.Duration
 	reflection            bool
 	retry                 resilience.Policy
 	trackTimeout          time.Duration
