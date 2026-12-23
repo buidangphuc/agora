@@ -160,7 +160,7 @@ def test_a_glob_that_matches_no_tracked_file_fails():
 def test_a_risk_tag_with_fewer_files_than_the_floor_fails():
     cfg = asdlc_config.load()
     cfg["risk_paths"] = {**cfg["risk_paths"], "payment": []}
-    assert [e for e in asdlc_config.tree_errors(config=cfg) if e.startswith("routed_files.payment: 0 is under")]
+    assert [e for e in asdlc_config.tree_errors(config=cfg) if e.startswith("routed_files.payment: 4 is under")]
 
 
 @pytest.mark.parametrize("path", [
