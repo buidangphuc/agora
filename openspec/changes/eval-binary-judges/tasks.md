@@ -32,4 +32,4 @@ Two tracks with disjoint write sets: the code track (platform-langfuse, platform
 - [x] 2.2 Add the assistant-trace steps (buyer calls `AIService.ShoppingAssistant` through the gateway, trace found by metadata `request_id`; needs eval-inline-guard tracing) and
   scenarios `assistant_trace_judged`, `untagged_trace_not_judged`, `judge_failure_isolated` on the assistant path; set `ASSISTANT_BACKEND=llm_router`
   in `compose/langfuse-local.override.yaml` if needed. Verify: `-m langfuse` run on a feature env via `agora_env.py`.
-- [ ] 2.3 Run the whole `llm_judge.feature` lane and record the date in `platform-langfuse/FEATURES.yaml` notes (the e2e-author edits it). Scenarios: all above.
+- [x] 2.3 Run the whole `llm_judge.feature` lane and record the date in `platform-langfuse/FEATURES.yaml` notes (the e2e-author edits it). Scenarios: all above.

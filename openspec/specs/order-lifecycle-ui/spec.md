@@ -30,13 +30,13 @@ The buyer order detail SHALL offer "Hủy đơn" only for PENDING and PAID order
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `unknown cancel reason is refused`
 
 #### Scenario: Order lifecycle: a refused cancel keeps the dialog open with the server error
-- **WHEN** the buyer confirms a cancel and the server answers `FAILED_PRECONDITION` with a message
-- **THEN** an error toast shows that message, the dialog stays open and "Xác nhận hủy đơn" is enabled again
+- **WHEN** the buyer confirms a cancel and the server answers `FAILED_PRECONDITION`
+- **THEN** an error toast shows the error text of the action, the dialog stays open and "Xác nhận hủy đơn" is enabled again
 - **VERIFIED BY**: `team-frontend/src/features/order/OrderActionButtons.test.tsx` `a refused cancel keeps the dialog open`
 
 #### Scenario: Order lifecycle: cancelling an order that is not the buyer's is refused
 - **WHEN** a buyer submits `cancelOrderAction` for another buyer's order and the server answers `PERMISSION_DENIED`
-- **THEN** the action returns `{ ok: false }` with the error message and revalidates nothing
+- **THEN** the action returns `{ ok: false }` with the generic message and revalidates nothing
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `cancel of a foreign order is refused`
 
 #### Scenario: Order lifecycle: the buyer cancels a paid order with a reason
@@ -159,7 +159,7 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 
 #### Scenario: Order lifecycle: a refused confirm shows the server error
 - **WHEN** `confirmReceiptAction` gets `PERMISSION_DENIED` or any other error
-- **THEN** it returns `{ ok: false }` with the error message and does not revalidate
+- **THEN** it returns `{ ok: false }` with the generic message and does not revalidate
 - **VERIFIED BY**: `team-frontend/src/features/order/actions.test.ts` `refused confirm returns the server error`
 
 #### Scenario: Order lifecycle: only the buyer view offers the receipt button
@@ -184,7 +184,7 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 
 ### Requirement: Returns follow the return window
 
-The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A server refusal "return window closed" SHALL be shown as a fixed Vietnamese message.
+The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `team-order` SHALL be shown as a fixed Vietnamese message.
 
 #### Scenario: Order lifecycle: a return is offered for shipped orders and inside the window
 - **WHEN** `canReturn` is evaluated for a SHIPPED order and for a COMPLETED order whose `return_window_ends_at` is one day after now
@@ -207,13 +207,13 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 - **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `completed order without window is offered`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`
 
 #### Scenario: Order lifecycle: a window-closed refusal is explained
-- **WHEN** `createReturnRequestAction` gets `FAILED_PRECONDITION` with message "return window closed"
-- **THEN** it returns the error "Đã hết thời hạn trả hàng (15 ngày kể từ khi đơn hoàn thành)." and for any other `FAILED_PRECONDITION` returns that server message unchanged
+- **WHEN** `createReturnRequestAction` gets a refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `team-order`
+- **THEN** it returns the error "Đã hết thời hạn trả hàng (15 ngày kể từ khi đơn hoàn thành)." for `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN` and `REFUND_AMOUNT_INVALID` their own fixed Vietnamese texts, and for any other refusal the generic message
 - **VERIFIED BY**: `team-frontend/src/features/order/returns.actions.test.ts` `window closed refusal is explained`
 
 #### Scenario: Order lifecycle: a return on an order that is not the buyer's is refused
 - **WHEN** `createReturnRequestAction` for an order that is not the owner's gets `PERMISSION_DENIED` (403) from the server
-- **THEN** it returns `{ ok: false }` with the server message and the returns list is not revalidated
+- **THEN** it returns `{ ok: false }` with the generic message and the returns list is not revalidated
 - **VERIFIED BY**: `team-frontend/src/features/order/returns.actions.test.ts` `foreign order return is refused`
 
 #### Scenario: Order lifecycle: a return is accepted on a shipped order

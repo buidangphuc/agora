@@ -12,8 +12,8 @@
 
 ## 2. E2E track (platform-e2e, run in a feature env via `agora_env.py`)
 
-- [ ] 2.1 Feature `admin_eval_labeling_ui.feature` with steps and POM for the labelling screen, batch and labeler forms: scenarios "Labeling UI: A labeler works through the queue in the browser", "Labeling UI: A labeler lands on the labelling screen and cannot open admin pages" (covers "Labeling UI: Login sends a labeler to the labelling screen"), "Eval admin UI: An admin creates a labeler who can sign in" (includes the forced change-password step)
-- [ ] 2.2 One-time password leaves no trace: scenario "Eval admin UI: The one-time password is absent from browser state in the browser" (URL, cookies, localStorage, sessionStorage, reloaded page)
-- [ ] 2.3 Moderation scenario with seeded assistant review items (approve one, reject one with a reason): "Moderation UI: A moderator resolves an assistant reply in the browser"; wording assertion on the page text
+- [x] 2.1 Feature `admin_eval_labeling_ui.feature` with steps and POM for the labelling screen, batch and labeler forms: scenarios "Labeling UI: A labeler works through the queue in the browser", "Labeling UI: A labeler lands on the labelling screen and cannot open admin pages" (covers "Labeling UI: Login sends a labeler to the labelling screen"), "Eval admin UI: An admin creates a labeler who can sign in" (includes the forced change-password step)
+- [x] 2.2 One-time password leaves no trace: scenario "Eval admin UI: The one-time password is absent from browser state in the browser" (URL, cookies, localStorage, sessionStorage, reloaded page)
+- [x] 2.3 Moderation scenario with seeded assistant review items (approve one, reject one with a reason): "Moderation UI: A moderator resolves an assistant reply in the browser"; wording assertion on the page text
 - [ ] 2.4 Seeding tags for a labeler account, a synthetic batch and review items (through team-eval/identity APIs, no direct DB); a timing line for the non-gating `/label` first-task NFR
-- [ ] 2.5 `openspec validate eval-admin-labeling-ui --strict`, `spec_lint`, features check, pre-commit-ci
+- [x] 2.5 `openspec validate eval-admin-labeling-ui --strict`, `spec_lint`, features check, pre-commit-ci

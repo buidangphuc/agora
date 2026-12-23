@@ -20,7 +20,7 @@ The team-domain Kafka consumer SHALL log `key_fp`, the first 12 lowercase hex ch
 - **VERIFIED BY**: team-domain `internal/events` `TestIdentityConsumerParkLogsNoRawKey`
 
 #### Scenario: Domain key redaction: DLQ produce failure logs the fingerprint
-- **WHEN** the DLQ produce fails for a record keyed `user-123` after its handler attempts are exhausted
+- **WHEN** the DLQ produce fails with an error that is not a transient broker error for a record keyed `user-123` after its handler attempts are exhausted
 - **THEN** the consumer run returns a non-nil error, the error log line has `key_fp` and does not contain `user-123`
 - **VERIFIED BY**: team-domain `internal/events` `TestIdentityConsumerDLQFailureLogsFingerprint`
 

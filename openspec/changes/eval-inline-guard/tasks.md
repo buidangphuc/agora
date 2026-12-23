@@ -19,7 +19,7 @@
 - [x] 1.6 Trace the unary assistant call with `LangfuseLLMTracker` (tags `assistant`, `feature:<id>`, `arm:<id>`, `guard_fail`, `guard_error`, `synthetic`;
   metadata `request_id`, `feature`, `arm`, `guard_verdict`); default safe answers as pinned in `interfaces.md`.
   Scenarios: traced-call requirement, default safe answers; export failure never fails the RPC. reply key joins trace, tracing failure.
-- [ ] 1.7 Unit tests per scenario above, a latency check for the flag path, and a `scopes.py`/descriptor test showing the RPC
+- [x] 1.7 Unit tests per scenario above, a latency check for the flag path, and a `scopes.py`/descriptor test showing the RPC
   gate is unchanged. Add the capability to `team-ai/FEATURES.yaml` is done by the e2e author, not here.
 - [x] 1.8 Export the card facts used for grounding as trace output `{answer, cards}` (listing id, redacted title, price, currency,
   image url) on the direct and deferred flag exports; the judge facts name each card's listing id (human-approved 2026-12-15).
@@ -31,15 +31,15 @@
 
 ## 2. E2E track (platform-e2e, run in a feature env via `agora_env.py`)
 
-- [ ] 2.1 Feature `assistant_guard`: hold pass, regenerate-then-pass, two-fail safe answer + `guard_fail`, timeout +
+- [x] 2.1 Feature `assistant_guard`: hold pass, regenerate-then-pass, two-fail safe answer + `guard_fail`, timeout +
   `guard_error`, malformed verdict, judge never sees user id (llm-fake scripted verdicts; Langfuse fake ingestion or real
   Langfuse profile to read tags). Scenarios: all hold-feature scenarios.
 - [ ] 2.2 Feature `assistant_guard` flag mode: reply not delayed by a slow judge, fail tags only, p95 within 50 ms over guard
   off (200 + 200 requests), pending bound. Scenarios: flag requirements.
-- [ ] 2.3 Feature `assistant_arms`: seed a Flipt flag with variants and attachments; sticky arm, split, Flipt down, client
+- [x] 2.3 Feature `assistant_arms`: seed a Flipt flag with variants and attachments; sticky arm, split, Flipt down, client
   header cannot choose arm, each override, out-of-range attachment. Scenarios: arm requirements.
-- [ ] 2.4 Feature `assistant_synthetic_tag`: call team-ai directly (internal gRPC) as `service-eval-synth` and as a buyer through
+- [x] 2.4 Feature `assistant_synthetic_tag`: call team-ai directly (internal gRPC) as `service-eval-synth` and as a buyer through
   the gateway with a forged header; assert tag presence/absence by `request_id`. Scenarios: synthetic requirement.
-- [ ] 2.5 Classification e2e rows for price, COD, general and grounding failure. Scenarios: classification requirement.
-- [ ] 2.6 Feature `assistant_metrics`: scrape team-ai `/metrics` after scripted hold/flag/arm calls and assert the pinned
+- [x] 2.5 Classification e2e rows for price, COD, general and grounding failure. Scenarios: classification requirement.
+- [x] 2.6 Feature `assistant_metrics`: scrape team-ai `/metrics` after scripted hold/flag/arm calls and assert the pinned
   counters and histograms. Scenarios: metrics requirement, traced-call requirement.

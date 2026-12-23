@@ -1,7 +1,7 @@
 # [W0-T1] eval-contract
 
 ## Role
-feature-run worker (change `openspec/changes/eval-contract`)
+feature-run worker (change `openspec/changes/archive/2026-12-23-eval-contract`)
 
 ## Objective
 Implement OpenSpec change `eval-contract` test-first per its tasks.md (scenario names there); context in plans/llm-eval-platform/00-spec.md, plans/llm-eval-platform/interfaces.md and the change's proposal.md.

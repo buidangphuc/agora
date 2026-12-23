@@ -36,7 +36,7 @@ A long-running `python -m recsys.erasure` process SHALL consume `identity.events
 
 ### Requirement: platform-featurestore drops pseudonymised entities and stale user rows
 
-The featurestore input views `events`, `facts` and `orders` SHALL exclude rows whose `user_key`, `user_id` or `buyer_id` starts with `erased:`; `registry/sql/*` and `registry/features.lock` SHALL stay unchanged. After writing the new rows and before moving the `current` and `meta` pointers, `materialize` SHALL delete every online key of the views `user_activity` and `user_preferences` whose entity is absent from the new snapshot. The offline snapshot and the `als_interactions@v1` dataset SHALL contain no `erased:` entity.
+The featurestore input views `events`, `facts` and `orders` SHALL exclude rows whose `user_key`, `user_id` or `buyer_id` starts with `erased:`; `registry/sql/*` and `registry/features.lock` SHALL stay unchanged. After writing the new rows and before moving the `current` and `meta` pointers, `materialize` SHALL delete every online key of the views `user_activity` and `user_preferences` whose entity is absent from the new snapshot. A run refused for its row counts publishes no snapshot and SHALL delete no online key; the keys of a user erased since the last accepted run SHALL then go with the next accepted run, or when their `FEATURESTORE_ONLINE_TTL_SECONDS` (48 h) ends, whichever is first. The offline snapshot and the `als_interactions@v1` dataset SHALL contain no `erased:` entity.
 
 #### Scenario: AUE-24 A user erased upstream disappears from the online store
 - **WHEN** `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v2:<U>` and `fs:user_preferences:v1:<U>` from the previous run
@@ -58,9 +58,14 @@ The featurestore input views `events`, `facts` and `orders` SHALL exclude rows w
 - **THEN** `materialize` exits non-zero and does not write the `current` and `meta` pointers
 - **VERIFIED BY**: `platform-featurestore/tests/test_erasure_reconcile.py` `test_redis_failure_during_reconcile_fails_run_AUE_27`
 
+#### Scenario: A refused run neither deletes nor renews online keys
+- **WHEN** a run is refused for a sharp row drop
+- **THEN** no online key is written or deleted, so the keys of the last accepted run expire on their own TTL
+- **VERIFIED BY**: `platform-featurestore/tests/test_refused_run_visibility.py` `test_a_refused_run_publishes_no_file_and_no_online_key`
+
 ### Requirement: team-ai erases the user's chat and counter state
 
-team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.events` in group `team-ai.user-erasure`, acting only on `platform.identity.v1.UserErased`, and SHALL delete `chat:session:<quote(id)>:*` and every key under `QUOTA_REDIS_PREFIX` and `RATE_LIMIT_REDIS_PREFIX:principal` that embeds the principal `user:<id>`. Offsets SHALL be committed after the deletions. Undecodable records and an empty `user_id` SHALL go to `identity.events.team-ai.dlq`. A different user's keys, including one whose id has the erased id as a prefix, SHALL NOT be deleted.
+team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.events` in group `team-ai.user-erasure`, acting only on `platform.identity.v1.UserErased`, and SHALL delete `chat:session:<quote(id)>:*` and every key under `QUOTA_REDIS_PREFIX` and `RATE_LIMIT_REDIS_PREFIX:principal` that embeds the principal `user:<id>`. The chat quota writer SHALL key an authenticated principal's counters and idempotency keys by `user:<id>` (`caller_key`), so those keys are among the keys deleted; reservation hashes `QUOTA_REDIS_PREFIX:r:<reservation_id>` are not scanned and SHALL expire by their TTL (seconds to the end of the quota window plus the margin, at most 25 hours with the default window). Offsets SHALL be committed after the deletions. Undecodable records and an empty `user_id` SHALL go to `identity.events.team-ai.dlq`. A different user's keys, including one whose id has the erased id as a prefix, SHALL NOT be deleted.
 
 #### Scenario: AUE-28 Chat sessions, quota and rate-limit keys are removed
 - **WHEN** a `UserErased` for U arrives while Redis holds three chat sessions, a quota counter and a rate-limit counter of U
@@ -86,6 +91,26 @@ team-ai SHALL run an erasure addon on its aiokafka stack consuming `identity.eve
 - **WHEN** U's erasure is processed with debug logging
 - **THEN** the log output contains zero occurrences of U's id
 - **VERIFIED BY**: `team-ai/tests/unit/modules/erasure/test_erasure_consumer.py` `test_aue_32_erasure_logs_carry_no_raw_id`
+
+#### Scenario: AUE-33 Keys written by the real chat quota writer are removed
+- **WHEN** an authenticated user U completes a chat reply through the quota service and a `UserErased` for U is consumed
+- **THEN** the counter `quota:c:user:<U>:chat:<window>` and the idempotency key written by that reply no longer exist, and V's counter written the same way is present
+- **VERIFIED BY**: team-ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_33_real_quota_writer_keys_are_removed
+
+#### Scenario: AUE-34 The chat quota writer keys by the principal key
+- **WHEN** an authenticated user with id `u1` completes a chat reply
+- **THEN** the quota counter is stored under `user:u1` and no key under the quota prefix embeds the raw id without the `user:` segment
+- **VERIFIED BY**: team-ai tests/unit/modules/chat/test_llm_chat_service.py test_quota_subject_is_caller_key
+
+#### Scenario: AUE-35 A reservation hash is left to its TTL
+- **WHEN** a `UserErased` for U is consumed while U holds a live reservation hash `quota:r:<id>`
+- **THEN** that hash is not deleted by the consumer and its TTL does not exceed the seconds to the end of the window plus the margin
+- **VERIFIED BY**: team-ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_35_reservation_hash_expires_by_ttl
+
+#### Scenario: AUE-36 A prefix-sharing quota subject is not matched
+- **WHEN** U's id is `abc`, another user has id `abcd` with a quota counter written by the quota service, and U is erased
+- **THEN** the counter of `abcd` is present
+- **VERIFIED BY**: team-ai tests/unit/modules/erasure/test_erasure_consumer.py test_aue_36_prefix_sharing_quota_subject_kept
 
 ### Requirement: Local stack wires the erasure consumers
 

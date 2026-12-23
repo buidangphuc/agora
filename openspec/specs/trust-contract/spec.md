@@ -258,9 +258,9 @@ The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL li
 - **THEN** the helper reports failure naming `listing.moderate` (the test expects it)
 - **VERIFIED BY**: Go test `auditquery_roundtrip_test.go` (tasks 2.2)
 
-### Requirement: Change is backward compatible and copies match
+### Requirement: Change is backward compatible
 
-All edits SHALL be additive: `buf lint` and `buf breaking` (FILE) against the base pass, and `make contract-proto` generates the new RPCs, messages and enums in Go, Python, JVM and TypeScript. The source protos SHALL be copied byte-identical to the consumer trees listed in the proposal, and each consumer copy SHALL lint.
+All edits SHALL be additive: `buf lint` and `buf breaking` (FILE) against the base pass, and `make contract-proto` generates the new RPCs, messages and enums in Go, Python, JVM and TypeScript.
 
 #### Scenario: Trust contract: Change is backward compatible
 - **WHEN** `make contract-lint contract-breaking` runs against the committed base
@@ -276,18 +276,3 @@ All edits SHALL be additive: `buf lint` and `buf breaking` (FILE) against the ba
 - **WHEN** `make contract-proto` completes
 - **THEN** the Go, Python, JVM and TypeScript outputs each expose `ModerateListing`, `ListModerationQueue`, `ScreenListing`, `AccountAdminService`, `UserStatusChanged`, `CreateReport`, `ListReports`, `ResolveReport`, `ListOrderDisputes`, `ListDisputes` and `DisputeResolved`
 - **VERIFIED BY**: grep over `platform-core/gen` outputs, recorded in tasks 2.3
-
-#### Scenario: Trust contract: Copies match the source
-- **WHEN** `cmp` compares each listed consumer copy with its source proto
-- **THEN** every pair is identical
-- **VERIFIED BY**: one-off `cmp` loop recorded in tasks 3.1
-
-#### Scenario: Trust contract: Drifted or missing copy is rejected
-- **WHEN** the same loop runs against a consumer tree with one byte changed or a copy deleted
-- **THEN** it reports a mismatch or a missing file and exits non-zero (a missing file is a failure, not a skip)
-- **VERIFIED BY**: scratch-tree run of the `cmp` loop, recorded in tasks 3.1
-
-#### Scenario: Trust contract: Consumer copies lint
-- **WHEN** `buf lint` runs in the proto directory of each consumer that has a `buf.yaml`
-- **THEN** it passes (the added `events.proto` in team-order compiles with its `engagement.proto`)
-- **VERIFIED BY**: `buf lint` run per consumer, recorded in tasks 3.2

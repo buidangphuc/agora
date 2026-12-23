@@ -191,30 +191,16 @@ The analytics proto SHALL add `rpc GetSearchPerformance(GetSearchPerformanceRequ
 - **THEN** they contain the texts `rows is empty when the window has no search impressions` and `attribution_window_hours is the attribution window used for purchases`
 - **VERIFIED BY**: `platform-core/packages/proto/platform/analytics/v1/discovery_compat_test.go` "TestDiscovery_GetSearchPerformanceResponseDocumented"
 
-### Requirement: Contract is additive and consumers are in sync
-The change SHALL pass `buf lint` and `buf breaking` (FILE rules) against `origin/main`, and every consumer repo that vendors one of the five edited protos SHALL hold a byte-identical copy at `<repo>/proto/platform/<path>`.
+### Requirement: Contract is additive
+
+The change SHALL pass `buf lint` and `buf breaking` (FILE rules) against `origin/main`.
 
 #### Scenario: Lint and breaking check pass
 - **WHEN** `buf lint` and `buf breaking --against` the `origin/main` module run in `platform-core/packages/proto`
 - **THEN** both exit 0
-- **VERIFIED BY**: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` "Discovery SEO contract: buf lint and breaking pass"
-
-#### Scenario: Copies match the source
-- **WHEN** every vendored copy of `search.proto`, `order.proto`, engagement `events.proto`, `recommendation.proto` and `analytics.proto` is compared with the platform-core source
-- **THEN** all copies are byte-identical
-- **VERIFIED BY**: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` "Discovery SEO contract: Copies match the source"
-
-#### Scenario: Drifted or missing copy is rejected
-- **WHEN** the check runs on a synthetic tree where one copy has an extra byte and another copy is missing
-- **THEN** the check fails and names both paths
-- **VERIFIED BY**: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` "Discovery SEO contract: Drifted or missing copy is rejected"
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`
 
 #### Scenario: Renumbering is rejected
 - **WHEN** `buf breaking` runs against a scratch copy of the module where `SearchHit.stock` is renumbered
 - **THEN** it exits non-zero and names `SearchHit`
-- **VERIFIED BY**: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` "Discovery SEO contract: Renumbering is rejected"
-
-#### Scenario: Consumer protos still build
-- **WHEN** `buf build` runs in every consumer repo that holds a refreshed copy of any of the five edited protos (the union of the repos in the proposal, no sampling)
-- **THEN** each exits 0 and the check lists the repos it built, failing if any repo in the union is missing from the list
-- **VERIFIED BY**: `platform-core/packages/proto/discovery_seo_consumer_copies_test.sh` "Discovery SEO contract: Consumer protos build"
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` check `renumbering SearchHit.stock`

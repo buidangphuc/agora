@@ -162,7 +162,7 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 
 ### Requirement: The service follows the ADR-0016 layout and the shared build files
 
-team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory, and SHALL pin golangci-lint as a `tool` directive. `cmd/server/main.go` SHALL only load settings and call `app.Run(ctx, settings)`. `internal/app.Run` SHALL build, in order, the logger (`logx`), telemetry (`otelx`), health (`healthx`), the Postgres pool with its health check, the gRPC server (`grpcx.NewServer` with the SDK interceptor chain) and the lifecycle (`lifecycle.Run`), and SHALL close what it opened in reverse order on shutdown and on an early failure. The `Makefile` SHALL include `../platform-core/make/go-service.mk`, and the service SHALL NOT contain its own `.golangci.yml` or a copy of `go-service.mk`.
+team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory, and SHALL pin golangci-lint as a `tool` directive. `cmd/server/main.go` SHALL only load settings and call `app.Run(ctx, settings)`. `internal/app.Run` SHALL build, in order, the logger (`logx`), telemetry (`otelx`), health (`healthx`), the Postgres pool with its health check, the gRPC server (`grpcx.NewServer` with the SDK interceptor chain) and the lifecycle (`lifecycle.Run`), and SHALL close what it opened in reverse order on shutdown and on an early failure. The root `Makefile` SHALL run its gate with `UNIT=team-referral` and lint with `platform-core/packages/go-sdk/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
 
 #### Scenario: The module requires the tag without a replace
 - **WHEN** `team-referral/go.mod` is read
@@ -170,8 +170,8 @@ team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages
 - **VERIFIED BY**: `team-referral/internal/config` `TestModuleRequiresSDKTagWithoutReplace`
 
 #### Scenario: The Makefile uses the shared files
-- **WHEN** `team-referral/Makefile` is read
-- **THEN** it includes `../platform-core/make/go-service.mk`, sets `LINT_CONFIG` to `../platform-core/packages/go-sdk/.golangci.yml`, and `team-referral/.golangci.yml` and `team-referral/make/` do not exist
+- **WHEN** the files of `team-referral` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: `team-referral/internal/config` `TestMakefileUsesSharedFiles`
 
 #### Scenario: A failed start releases what was opened
@@ -186,8 +186,8 @@ team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages
 
 #### Scenario: The service answers on its port after the migration
 - **WHEN** the stack runs with the migrated image and a buyer creates a referral code through the gateway
-- **THEN** the call succeeds and the container is running, has not restarted and carries no removed flag; the service has no Docker healthcheck, and its gRPC health is verified by `TestHealthReportsDatabaseDown` and the other health scenarios
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "The service answers on its port after the migration"
+- **THEN** the call succeeds; the service has no Docker healthcheck, its gRPC health is verified by `TestHealthReportsDatabaseDown` and the other health scenarios, and removed flags are refused by "Compose and gitops carry no removed flag"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"
 
 ### Requirement: Referral codes are minted once per user and redeeming attributes the referee without crediting
 
@@ -210,8 +210,8 @@ team-referral SHALL require `github.com/buidangphuc/agora/platform-core/packages
 
 #### Scenario: An unknown code is not found
 - **WHEN** a user calls `RedeemReferral` with the code `NOT-A-REAL-CODE`
-- **THEN** the call returns `NotFound`, and the referral page shows an error toast with the server message
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/account_ui.feature` scenario "An unknown code is not found"
+- **THEN** the call returns `NotFound`, and the referral page shows "Mã giới thiệu không tồn tại." in the error toast and under the field, chosen by the code and not by the message
+- **VERIFIED BY**: `team-referral/internal/rpc` `TestHandlerScopesToPrincipal`, `team-frontend/src/features/account/referral/actions.test.ts` `tells the buyer that an unknown code does not exist, by code and not by message`
 
 #### Scenario: Self-referral and a second redeem are refused
 - **WHEN** `alice` redeems her own code, and separately `bob` redeems `alice`'s code and then `carol`'s code
@@ -414,30 +414,6 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` team-referral SHALL select `PENDING` rew
 - **THEN** the inviter's reward is `RELEASED` within `RETURN_WINDOW` plus 2 seconds and `released_xu` shows 10000 through `GetMyReferral`
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/referral/referral_reward.feature` scenario "A sweep releases within twice the interval"
 
-### Requirement: The reward ledger and summary show state in xu
-
-`ListReferralRewards` SHALL return the caller's rewards in status `PENDING` or `RELEASED`, newest first, each with `status`, `amount` in xu and `release_at`; `VOID` rewards SHALL be omitted. Rewards that existed before migration `002` (credited immediately) SHALL become `RELEASED` with `released_at` and `release_at` equal to their `created_at`, and their referrals `REWARDED`. `GetMyReferral.pending_xu` and `released_xu` SHALL be computed from the caller's own rewards only. The summary SHALL NOT be derived from rows of another user.
-
-#### Scenario: Pending and released totals are separate
-- **WHEN** `alice` has one `PENDING` reward of 10000 and two `RELEASED` rewards of 10000 and calls `GetMyReferral`
-- **THEN** `pending_xu` is 10000, `released_xu` is 20000 and `rewards_total` is 20000
-- **VERIFIED BY**: `team-referral/internal/referral` `TestSummarySplitsPendingAndReleased`
-
-#### Scenario: A void reward is not listed
-- **WHEN** `alice` has one `VOID`, one `PENDING` and one `RELEASED` reward and lists rewards
-- **THEN** the response holds two rewards, with statuses `PENDING` and `RELEASED`, and no `VOID`
-- **VERIFIED BY**: `team-referral/internal/referral` `TestListRewardsOmitsVoid`
-
-#### Scenario: Another user's rewards never appear in the summary
-- **WHEN** `bob` calls `GetMyReferral` and `ListReferralRewards` while `alice` has pending and released rewards
-- **THEN** `bob` sees `pending_xu` 0, `released_xu` 0 and an empty list
-- **VERIFIED BY**: `team-referral/internal/rpc` `TestSummaryScopedToPrincipal`
-
-#### Scenario: Legacy rewards migrate as released
-- **WHEN** migration `002` runs over a database that holds a reward and a referral created by migration `001` code
-- **THEN** the reward is `RELEASED` with `released_at` equal to its `created_at` and the referral is `REWARDED`
-- **VERIFIED BY**: `team-referral/internal/store` `TestMigration002BackfillsLegacyRewards`
-
 ### Requirement: The service publishes through the outbox and runs consumers and the sweeper under the lifecycle
 
 `internal/app.Run` SHALL, after the Postgres pool opens, start under `lifecycle.Run` the go-sdk outbox relayer over `referral_outbox_events` (`OUTBOX_POLL_INTERVAL`, `OUTBOX_BATCH_SIZE`, `OUTBOX_CLAIM_LOCK`), a `kafkax` consumer per source topic (`identity.events`, `order.events`) with its own group and dead-letter topic, and the reward sweeper, and SHALL stop all of them on shutdown within `SHUTDOWN_GRACE`. The service SHALL return an error from `app.Run` before opening the gRPC listener when the broker cannot be configured, SHALL NOT offer an in-memory or no-op substitute for Kafka or the outbox, and SHALL write `referral.events` only through the outbox in the same transaction as the state change. Logs of consumers, relayer and sweeper SHALL carry only `principal_fp` / `key_fp` fingerprints and SHALL NOT contain a raw user id, referral code or order id.
@@ -463,8 +439,8 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` team-referral SHALL select `PENDING` rew
 - **VERIFIED BY**: `team-referral/internal/consumer` `TestLogsContainNoRawIdentifiers`
 
 #### Scenario: The deploy files carry the Kafka and referral settings
-- **WHEN** the `team-referral` service in `docker-compose.services.yaml` and `platform-gitops/envs/services/team-referral.yaml` are read
-- **THEN** each sets `KAFKA_BROKERS`, `REFERRAL_EVENTS_TOPIC` and the `OUTBOX_*` keys, compose lists `redpanda-init` in `depends_on` and creates `referral.events` and both referral DLQ topics, and no file contains a removed `*_ENABLED` flag
+- **WHEN** the `team-referral` service in `docker-compose.services.yaml` and `platform-gitops/services/team-referral.yaml` are read
+- **THEN** compose sets `KAFKA_BROKERS`, any topic either file sets equals the code default, compose lists `redpanda-init` in `depends_on` and creates `referral.events` and both referral DLQ topics, and no file contains a removed `*_ENABLED` flag
 - **VERIFIED BY**: `team-referral/internal/config` `TestDeployFilesCarryKafkaSettings`
 
 #### Scenario: Invite attribution works end to end through the chain
@@ -505,3 +481,31 @@ team-referral SHALL treat a referrer whose `referral_codes` row does not exist a
 - **WHEN** a sweep runs
 - **THEN** the reward is released exactly as in the existing sweeper requirement
 - **VERIFIED BY**: team-referral/internal/referral TestSweepReleasesDueReward
+
+### Requirement: The schema is one initial migration that also holds the share links
+
+team-referral SHALL embed exactly one migration, `internal/store/migrations/0001_init`, which creates the referral tables, `referral_outbox_events` and `share_links` in `referral_db` with their defaults, checks and indexes. The schema, its privileges and its rows SHALL equal those of the former team-referral and team-sharing migrations applied to one database. A database migrated by an older version SHALL be recreated; no upgrade path exists, because nothing runs in production.
+
+#### Scenario: The initial migration sets defaults, checks and indexes
+- **WHEN** the migration runs on an empty database, a referral and a reward are inserted without a status, and each status is then set to an unknown value
+- **THEN** the referral is `ATTRIBUTED`, the reward is `PENDING`, both unknown values are refused, and the indexes on the reward release columns and on the share link target exist
+- **VERIFIED BY**: `team-referral/internal/store` `TestInitialMigrationSetsDefaultsChecksAndIndexes`
+
+### Requirement: The reward ledger and the summary show the reward state in xu
+
+`ListReferralRewards` SHALL return the caller's rewards in status `PENDING` or `RELEASED`, newest first, each with `status`, `amount` in xu and `release_at`; `VOID` rewards SHALL be omitted. `GetMyReferral.pending_xu` and `released_xu` SHALL be computed from the caller's own rewards only. The summary SHALL NOT be derived from rows of another user.
+
+#### Scenario: Pending and released totals are separate
+- **WHEN** `alice` has one `PENDING` reward of 10000 and two `RELEASED` rewards of 10000 and calls `GetMyReferral`
+- **THEN** `pending_xu` is 10000, `released_xu` is 20000 and `rewards_total` is 20000
+- **VERIFIED BY**: `team-referral/internal/referral` `TestSummarySplitsPendingAndReleased`
+
+#### Scenario: A void reward is not listed
+- **WHEN** `alice` has one `VOID`, one `PENDING` and one `RELEASED` reward and lists rewards
+- **THEN** the response holds two rewards, with statuses `PENDING` and `RELEASED`, and no `VOID`
+- **VERIFIED BY**: `team-referral/internal/referral` `TestListRewardsOmitsVoid`
+
+#### Scenario: Another user's rewards never appear in the summary
+- **WHEN** `bob` calls `GetMyReferral` and `ListReferralRewards` while `alice` has pending and released rewards
+- **THEN** `bob` sees `pending_xu` 0, `released_xu` 0 and an empty list
+- **VERIFIED BY**: `team-referral/internal/rpc` `TestSummaryScopedToPrincipal`

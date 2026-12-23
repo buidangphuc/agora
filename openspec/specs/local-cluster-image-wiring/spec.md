@@ -12,7 +12,7 @@ how single-writer volumes are rolled out.
 The raw-manifest apps `platform/recsys`, `platform/featurestore`, `platform/team-analytics` and `platform/search-indexer`
 SHALL NOT hardcode a tag on a `localhost:5001` image; each directory SHALL hold a `kustomization.yaml` whose `images[]`
 entries name every such image, and its Application SHALL NOT force `directory` mode. The `newTag` of each entry SHALL equal
-`images.<key>` of `envs/local/values.yaml`.
+`images.<key>` of `envs/local.yaml`.
 
 #### Scenario: No recsys manifest hardcodes a local tag
 
@@ -25,17 +25,6 @@ entries name every such image, and its Application SHALL NOT force `directory` m
 - **WHEN** the local values and the kustomizations of the raw-manifest apps are read
 - **THEN** each kustomization image tag equals the `images` value of its image key, and their Applications set no `directory`
 - **VERIFIED BY**: `platform-gitops/tests/test_local_image_wiring.py` `test_kustomization_tags_equal_the_local_values`
-
-### Requirement: The push list matches the compose images
-
-`deploy/images/push-images.sh` SHALL list every key of `images:` in `envs/local/values.yaml`, each with the `image:` name a
-compose service declares, and SHALL resolve the built image from `agora-<name>` or `<name>`.
-
-#### Scenario: The push list names real compose images
-
-- **WHEN** the push script, the compose files and the local values are read
-- **THEN** every source image of the push list is an `image:` of the compose files, every values image key is on the list, and every repo a gitops manifest pulls from `localhost:5001` is on the list
-- **VERIFIED BY**: `platform-gitops/tests/test_local_image_wiring.py` `test_push_list_names_compose_images_and_covers_every_pulled_repo`
 
 ### Requirement: Publishing gitops never commits to the agora repo
 
@@ -75,12 +64,12 @@ topic provisioning by the `redpanda-init` hook alone is not enough because the h
 ### Requirement: Every cluster workload pulls an image the local registry can serve
 
 The model-serving Deployments of `platform-gitops` (`modelserve-router`, `tei-embed`, `tei-rerank`) SHALL pull from
-`localhost:5001` an image that `deploy/images/push-images.sh` pushes, with the tag set by the kustomization of their
+`localhost:5001` an image that `deploy/images/images.sh` pushes, with the tag set by the kustomization of their
 app; the TEI pods run the compose stand-in `tei-fake`, which is built for the node's architecture.
 
 #### Scenario: The modelserve images come from the local registry
 
-- **WHEN** the modelserve app of platform-gitops is rendered with kustomize and the push script is read
+- **WHEN** the modelserve app of platform-gitops is rendered with kustomize and the image list is read
 - **THEN** every container image of modelserve-router, tei-embed and tei-rerank is a localhost:5001 repo that the push list ships, tei-embed and tei-rerank run tei-fake, and no image is pulled from ghcr.io or carries the `agora/` prefix
 - **VERIFIED BY**: `platform-gitops/tests/test_local_image_wiring.py` `test_modelserve_runs_only_pushed_local_images`
 
@@ -106,3 +95,19 @@ an ImagePullBackOff and hold an ArgoCD sync hook.
 - **WHEN** every manifest under platform-gitops/platform is read
 - **THEN** each container and init container image outside localhost:5001 has a tag, the tag is not `latest`, and no image is `minio/mc`
 - **VERIFIED BY**: `platform-gitops/tests/test_local_image_wiring.py` `test_no_third_party_image_floats`
+
+### Requirement: One image script reads the image list of the local environment
+
+`deploy/images/images.sh` SHALL be the only script that tags and pushes images, and `images:` of `envs/local.yaml` SHALL be its list. The key is the repository in the local registry; compose builds it as `<key>:local` unless `imageSources` of the same file names another image. `images.sh push` SHALL write a content tag to the local environment, and `images.sh release` SHALL write a commit tag to staging, for the images staging deploys, or to local. The script SHALL resolve a built image from `agora-<name>` or `<name>`, SHALL refuse any other environment, and SHALL refuse a release from a dirty tree.
+
+#### Scenario: The push list names real compose images
+
+- **WHEN** `images` and `imageSources` of `envs/local.yaml`, the compose files and the manifests are read
+- **THEN** every source image is an `image:` of the compose files, and every repository a manifest or a service pulls from `localhost:5001` is on the list
+- **VERIFIED BY**: `platform-gitops/tests/test_local_image_wiring.py` `test_push_list_names_compose_images_and_covers_every_pulled_repo`
+
+#### Scenario: The image script plans exactly the list of the values file
+
+- **WHEN** `images.sh push` and `images.sh release` run with `DRY_RUN=1`, and `release` runs with `RELEASE_ENV=prod`
+- **THEN** the first plans every entry of the list, the second only the images of `envs/staging/values.yaml`, and the third is rejected with exit code 2
+- **VERIFIED BY**: `platform-gitops/tests/test_local_image_wiring.py` `test_image_script_plans_exactly_the_list_of_the_values_file`

@@ -41,7 +41,7 @@ Defines the branding form on `/seller/shop` where a seller edits the storefront 
 
 ### Requirement: The tagline and theme are validated before sending
 
-The form SHALL block submit and show an inline error when the tagline is longer than 120 characters (counted as Unicode code points after trimming) or contains a control character, and when the theme is not one of `default`, `dark`, `festive`. An empty tagline SHALL be valid. The server answer remains authoritative: an `INVALID_ARGUMENT` from the action SHALL be shown as an alert with the server message and the form SHALL keep the seller's input.
+The form SHALL block submit and show an inline error when the tagline is longer than 120 characters (counted as Unicode code points after trimming) or contains a control character, and when the theme is not one of `default`, `dark`, `festive`. An empty tagline SHALL be valid. The server answer remains authoritative: an `INVALID_ARGUMENT` from the action SHALL be shown as an alert with the generic Vietnamese message and the form SHALL keep the seller's input.
 
 #### Scenario: Seller shop UI: a 120-character tagline is accepted and 121 is refused
 - **WHEN** the seller enters a tagline of exactly 120 characters and submits, then enters 121 characters and submits
@@ -60,7 +60,7 @@ The form SHALL block submit and show an inline error when the tagline is longer 
 
 #### Scenario: Seller shop UI: a server rejection is shown and the input kept
 - **WHEN** the action receives `INVALID_ARGUMENT` from `UpsertStorefront`
-- **THEN** the form shows an error alert with the server message, the typed tagline and the chosen featured listings stay in the form, and no success toast appears
+- **THEN** the form shows an error alert with the generic Vietnamese message, the typed tagline and the chosen featured listings stay in the form, and no success toast appears
 - **VERIFIED BY**: `team-frontend-seller/src/features/seller/ShopProfileForm.test.tsx` `server rejection keeps the input`
 
 ### Requirement: The banner is uploaded through the listing image bucket

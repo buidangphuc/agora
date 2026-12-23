@@ -205,9 +205,9 @@ The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL ca
 - **THEN** fields 1 to 5 equal the pre-change expectations
 - **VERIFIED BY**: Go test `platform-core/packages/proto/platform/identity/v1/trust_legal_compat_test.go` (tasks 2.1)
 
-### Requirement: The change is backward compatible and consumers carry identical copies
+### Requirement: The change is backward compatible and generated
 
-Every edit SHALL be additive so that `buf breaking` against the base from main passes and `buf lint` passes. Consumer repos SHALL carry byte-identical copies of the changed protos: `identity.proto`, `order.proto`, `payment.proto` and `audit.proto` where they already exist, `verification.proto` in its six consumers, plus new `identity.proto` and `events.proto` copies in team-verification. A missing or drifted copy SHALL make the copy check fail. Generated code SHALL contain the new symbols in every language `make proto` targets.
+Every edit SHALL be additive so that `buf breaking` against the base from main passes and `buf lint` passes. Generated code SHALL contain the new symbols in every language `make proto` targets.
 
 #### Scenario: Trust legal contract: Change is backward compatible
 - **WHEN** `make contract-breaking` runs against the base
@@ -223,21 +223,6 @@ Every edit SHALL be additive so that `buf breaking` against the base from main p
 - **WHEN** `buf lint` runs over the proto tree
 - **THEN** it exits 0
 - **VERIFIED BY**: `make contract-lint` (tasks 1.6)
-
-#### Scenario: Trust legal contract: Copies match the source
-- **WHEN** the copy script compares each listed source and consumer path with `cmp`
-- **THEN** every pair is identical
-- **VERIFIED BY**: shell test `platform-core/packages/proto/trust_legal_consumer_copies_test.sh` (tasks 3.1)
-
-#### Scenario: Trust legal contract: Drifted or missing copy is rejected
-- **WHEN** the copy script runs on a scratch tree with one changed byte and one deleted copy
-- **THEN** it exits non-zero and names both files
-- **VERIFIED BY**: shell test `platform-core/packages/proto/trust_legal_consumer_copies_test.sh` (tasks 3.1)
-
-#### Scenario: Trust legal contract: Consumer protos build
-- **WHEN** `buf build` runs in `team-verification/proto` and in each consumer proto directory with a `buf.yaml`
-- **THEN** every build exits 0
-- **VERIFIED BY**: shell test `platform-core/packages/proto/trust_legal_consumer_copies_test.sh` (tasks 3.2)
 
 #### Scenario: Trust legal contract: New contract in every generated language
 - **WHEN** `make contract-proto` runs and the Go, Python, JVM and TS outputs are searched for `PrivacyService`, `UserErased`, `GetUserObligations`, `GetPayoutObligations`, `CreateKycUploadUrl` and `GetPublicBadges`

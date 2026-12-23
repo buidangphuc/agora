@@ -53,26 +53,16 @@ The action catalogue comment in `platform/audit/v1/audit.proto` SHALL state `Act
 - **THEN** the catalogue check exits non-zero and names the mismatch
 - **VERIFIED BY**: platform-core `packages/proto/pah_contract_test.sh` (negative case on a temp file)
 
-### Requirement: Consumer copies stay byte-identical
+### Requirement: Event consumers generate ReviewHidden
 
-Every vendored copy of the changed files SHALL be byte-identical to the platform-core source: `events.proto` in team-engagement, team-analytics and team-order, `audit.proto` in all 11 repos that vendor it. Consumers SHALL pass `buf lint` on their proto module and SHALL compile with the new files.
-
-#### Scenario: Hardening contract: Copies match the source
-- **WHEN** every vendored `events.proto` (team-engagement, team-analytics, team-order) and `audit.proto` (11 repos) is compared with the source
-- **THEN** all 14 comparisons report identical content
-- **VERIFIED BY**: platform-core `packages/proto/pah_contract_test.sh` (cmp over copies, same approach as `consumer_copies_test.sh`)
-
-#### Scenario: Hardening contract: Drifted or missing copy is rejected
-- **WHEN** one vendored copy differs by one byte or is missing in a synthetic tree
-- **THEN** the copy check exits non-zero and prints the path of that copy
-- **VERIFIED BY**: platform-core `packages/proto/pah_contract_test.sh` (synthetic tree, as in `consumer_copies_test.sh`)
-
-#### Scenario: Hardening contract: Consumer proto modules lint and build
-- **WHEN** `buf lint` and `buf build` run in the proto module of team-engagement and of team-analytics
-- **THEN** each exits 0 with 0 findings
-- **VERIFIED BY**: platform-core `packages/proto/pah_contract_test.sh` (loops over the two consumer modules)
+team-engagement and team-analytics SHALL compile with the code they generate for `events.proto`.
 
 #### Scenario: Hardening contract: Generated ReviewHidden type exists in consumers
 - **WHEN** `buf generate` has run in team-engagement and team-analytics
 - **THEN** each repo's generated Go package exposes type `ReviewHidden` with getters `GetReviewId`, `GetListingId`, `GetHiddenAt`, and `go build ./...` exits 0
 - **VERIFIED BY**: platform-core `packages/proto/pah_contract_test.sh` (runs `buf generate` itself in both repos, greps the generated code, runs `go build`)
+
+#### Scenario: Hardening contract: A consumer without the generated ReviewHidden is rejected
+- **WHEN** the generated code of a consumer that lists `platform/engagement/v1` lacks `ReviewHidden`
+- **THEN** the codegen check fails and names the unit and `ReviewHidden`
+- **VERIFIED BY**: `platform-core/packages/proto/consumer_codegen_test.sh` check `reviewhidden-builds: missing symbol rejected`

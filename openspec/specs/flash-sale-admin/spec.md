@@ -277,7 +277,7 @@ The admin app `/admin/campaigns` SHALL list every campaign with a status filter 
 #### Scenario: Admin token without promotion.admin reaches no campaign screen
 - **WHEN** a session holding `admin` but not `promotion.admin` opens `/admin/campaigns` or `/admin/campaigns/new`, or runs the create, cancel or update action
 - **THEN** the app shows forbidden or returns a failed result and no campaign request is sent
-- **VERIFIED BY**: team-frontend-admin `src/app/admin/campaigns/**/page.test.tsx`, `src/features/campaigns/actions.test.ts` and `src/features/admin/campaignActions.test.ts` "(admin token without promotion.admin)"
+- **VERIFIED BY**: team-frontend-admin `src/app/admin/campaigns/**/page.test.tsx` and `src/features/campaigns/actions.test.ts` "(admin token without promotion.admin)"
 
 ### Requirement: A cancelled campaign reads as not active
 

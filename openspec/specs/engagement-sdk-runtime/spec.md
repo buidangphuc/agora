@@ -7,7 +7,7 @@ TBD - created by archiving change engagement-go-sdk-v1. Update Purpose after arc
 
 ### Requirement: The service follows the SDK layout and keeps no runtime fallback
 
-The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The Makefile SHALL include `../platform-core/make/go-service.mk` and lint with `../platform-core/packages/go-sdk/.golangci.yml`; `golangci-lint` SHALL be pinned as a `tool` in `go.mod`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
+The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=team-engagement` and lint with `platform-core/packages/go-sdk/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned as a `tool` in `go.mod`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
 
 #### Scenario: Engagement SDK: Module requires the tag and nothing else
 - **WHEN** `go.mod` is parsed and the directory tree is listed
@@ -30,8 +30,8 @@ The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go
 - **VERIFIED BY**: team-engagement `internal/docs` `TestNoRuntimeFallbacksDetectsViolation`
 
 #### Scenario: Engagement SDK: Makefile uses the shared files
-- **WHEN** the Makefile is read
-- **THEN** it includes `../platform-core/make/go-service.mk`, sets `LINT_CONFIG` to `../platform-core/packages/go-sdk/.golangci.yml`, and no `.golangci.yml` exists in the service
+- **WHEN** the files of `team-engagement` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
 - **VERIFIED BY**: team-engagement `internal/docs` `TestMakefileUsesSharedFiles`
 
 ### Requirement: Migrations are applied by a subcommand and never at boot
@@ -594,7 +594,7 @@ team-engagement SHALL load its settings with `config.Load` of go-sdk from the gr
 
 ### Requirement: The listing.events consumer runs on the SDK consumer with a retry budget
 
-The service SHALL consume `KAFKA_LISTING_TOPIC` with group `KAFKA_CONSUMER_GROUP`, a fresh group starting at the earliest offset, through `consume.NewConsumer` with DLQ topic `<topic>.dlq`, handing each record to the `ListingEventHandler` of the requirement above. The consumer SHALL retry a failing record by a budget of 25 s per record (`RetryBudget`, no `MaxAttempts`) and SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call and stays under the 60 s group rebalance timeout. A record whose bytes cannot be decoded SHALL go to the DLQ after one attempt; any other handler failure SHALL be retried, with at least 2 attempts, until the budget is spent and then go to the DLQ, after which the offset advances. When a record can be neither handled nor parked, the consumer SHALL return an error, the offset SHALL NOT advance and the process SHALL exit non-zero.
+The service SHALL consume `KAFKA_LISTING_TOPIC` with group `KAFKA_CONSUMER_GROUP`, a fresh group starting at the earliest offset, through `consume.NewConsumer` with DLQ topic `<topic>.dlq`, handing each record to the `ListingEventHandler` of the requirement above. The consumer SHALL retry a failing record by a budget of 25 s per record (`RetryBudget`, no `MaxAttempts`) and SHALL poll one record at a time (`MaxPollRecords` 1), so one poll takes at most the budget plus one handler call and stays under the 60 s group rebalance timeout. A record whose bytes cannot be decoded SHALL go to the DLQ after one attempt; any other handler failure SHALL be retried, with at least 2 attempts, until the budget is spent and then go to the DLQ, after which the offset advances. When a record cannot be handled and its DLQ produce fails with an error that is not a transient broker error, the consumer SHALL return an error, the offset SHALL NOT advance and the process SHALL exit non-zero.
 
 #### Scenario: Engagement SDK: Undecodable record is dead-lettered after one attempt
 - **WHEN** a record with bytes that are not an `EventEnvelope` is consumed
@@ -607,7 +607,7 @@ The service SHALL consume `KAFKA_LISTING_TOPIC` with group `KAFKA_CONSUMER_GROUP
 - **VERIFIED BY**: team-engagement `internal/events` `TestFailingRecordParkedWithinTheRetryBudget`
 
 #### Scenario: Engagement SDK: Unparkable record stops the service
-- **WHEN** the handler keeps failing until the retry budget is spent and the DLQ produce also fails
+- **WHEN** the handler keeps failing until the retry budget is spent and the DLQ produce also fails with an error that is not a transient broker error
 - **THEN** the consumer returns an error, the offset does not advance, and `app.Run` returns that error
 - **VERIFIED BY**: team-engagement `internal/app` `TestConsumerFailureStopsService`
 

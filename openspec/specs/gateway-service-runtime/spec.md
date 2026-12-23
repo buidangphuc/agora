@@ -7,7 +7,7 @@ TBD - created by archiving change gateway-go-sdk-v1. Update Purpose after archiv
 
 ### Requirement: team-gateway builds on a tagged go-sdk release with the ADR-0016 layout
 
-team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` copy, and SHALL pin golangci-lint as a `tool` directive. `cmd/gateway/main.go` SHALL only load `internal/config` settings and call `internal/app.Run(ctx, settings)`. The Makefile SHALL include `../platform-core/make/go-service.mk` and the SDK `.golangci.yml`. The binary SHALL NOT import a test fake, a no-op publisher or an in-memory stand-in for a dependency. The image SHALL build from `cmd/gateway` without a `third_party` directory.
+team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` copy, and SHALL pin golangci-lint as a `tool` directive. `cmd/gateway/main.go` SHALL only load `internal/config` settings and call `internal/app.Run(ctx, settings)`. The root `Makefile` SHALL run its gate with `UNIT=team-gateway` and lint with `platform-core/packages/go-sdk/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The binary SHALL NOT import a test fake, a no-op publisher or an in-memory stand-in for a dependency. The image SHALL build from `cmd/gateway` without a `third_party` directory.
 
 #### Scenario: go.mod uses the tag without replace
 - **WHEN** `go.mod` is parsed
@@ -20,8 +20,8 @@ team-gateway SHALL require `github.com/buidangphuc/agora/platform-core/packages/
 - **VERIFIED BY**: team-gateway `internal/app` `TestRuntimeDoesNotImportFakes`
 
 #### Scenario: The Makefile uses the shared targets
-- **WHEN** `make help` is run in `team-gateway`
-- **THEN** the output lists `check`, `lint`, `test`, `check-env` and `docker` from `go-service.mk`
+- **WHEN** the files of `team-gateway` are listed and `make help` is run at the repository root
+- **THEN** `team-gateway` has no `Makefile`, `make/` or `.golangci.yml`, and the output lists `check`, `lint`, `test`, `check-env` and `docker`
 - **VERIFIED BY**: team-gateway `internal/app` `TestMakefileIncludesSharedTargets`
 
 ### Requirement: Settings take the SDK listener keys and keep the edge keys
@@ -448,3 +448,22 @@ WHEN `ENV` is staging, stage, prod or production, `config.Load` SHALL refuse a m
 - **WHEN** `Run` starts with `ENV=local` and `MOCK_DATA=payments`
 - **THEN** `Run` returns an error naming `payments` within 2 s and the listen port accepts no connection
 - **VERIFIED BY**: team-gateway `internal/app` `TestUnknownMockAdapterFailsBoot`
+
+### Requirement: The eval upstream address is required
+
+`internal/config` SHALL declare `UPSTREAM_EVAL_ADDR` (team-eval gRPC port `50067`) for team-eval's `LabelingService`, `EvalAdminService` and `FeedbackService`. The key SHALL be required in every `ENV`: an empty value SHALL be refused naming the key, with no default substituted and no disabled mode. `.env.example` SHALL list it, and the gateway service in `docker-compose.services.yaml` SHALL set it.
+
+#### Scenario: An empty eval address is rejected
+- **WHEN** config loads with `UPSTREAM_EVAL_ADDR` set to the empty string
+- **THEN** `Load` returns an error naming `UPSTREAM_EVAL_ADDR`
+- **VERIFIED BY**: team-gateway `internal/config` `TestLoadRefusesEmptyUpstreamAddr`
+
+#### Scenario: The eval address is listed in the env example
+- **WHEN** the declared env keys of Settings and the keys of `.env.example` are compared
+- **THEN** both contain `UPSTREAM_EVAL_ADDR` and the sets are equal
+- **VERIFIED BY**: team-gateway `internal/config` `TestEvalAddrListedInEnvExample_gatewayServiceRuntime_EnvExampleListsIt`
+
+#### Scenario: The eval address is set in the compose file
+- **WHEN** the gateway service block in `docker-compose.services.yaml` is read
+- **THEN** it sets `UPSTREAM_EVAL_ADDR` to the team-eval service address on port 50067
+- **VERIFIED BY**: platform-e2e `security/eval_gateway_routes.feature` (stack starts and eval routes answer)

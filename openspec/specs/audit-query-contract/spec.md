@@ -88,36 +88,17 @@ The `WriteAuditEventRequest` comment SHALL state the action naming rule `<entity
 - **THEN** it states that a caller holding the `admin` (team-order: `order.admin`; team-promotion: `admin` and `promotion.admin`) scope is audited even when they own the resource, and that a caller without that scope (permission denied for the admin path) is never audited
 - **VERIFIED BY**: comment-text assertion in `auditquery_roundtrip_test.go` (tasks 2.1)
 
-### Requirement: Proto copies are identical across repos
-
-The updated `audit.proto` SHALL be copied byte-identical to `proto/platform/audit/v1/audit.proto` in team-audit, team-gateway, team-analytics, team-engagement, team-frontend, team-verification, team-domain, team-order, team-payment and team-promotion. Consumers SHALL NOT edit their copy.
-
-#### Scenario: Copies match the source
-- **WHEN** each of the ten copies is compared with `platform-core/packages/proto/platform/audit/v1/audit.proto`
-- **THEN** all ten comparisons report identical content (exit 0)
-- **VERIFIED BY**: `cmp` of the ten copies against the source (tasks 2.3)
-
-#### Scenario: Drifted or missing copy is rejected
-- **WHEN** any consumer copy differs from the source by one byte, or the file is missing
-- **THEN** the `cmp` check exits non-zero and the contract slice is not done
-- **VERIFIED BY**: `cmp` of the ten copies against the source (tasks 2.3)
-
-#### Scenario: Consumer copies lint where a buf module exists
-- **WHEN** `buf lint` runs in the `proto` directory of each copy owner that has a `buf.yaml` (team-payment has none: its copy is verified by `cmp` only)
-- **THEN** each exits 0 with the new fields present
-- **VERIFIED BY**: `buf lint` per consumer proto directory with a `buf.yaml` (tasks 2.3)
-
 ### Requirement: Producers receive the audit address in compose
 
 The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=team-audit-svc:50066` in the environment of team-verification, team-domain, team-order, team-payment and team-promotion, and SHALL keep the existing value on team-engagement. No other service SHALL gain the variable.
 
 #### Scenario: Six producers have the audit address
-- **WHEN** `docker compose -f docker-compose.services.yaml config --format json` is rendered and each service environment is read
+- **WHEN** `docker compose config --format json` is rendered and each service environment is read
 - **THEN** `team-verification`, `team-domain`, `team-order`, `team-payment`, `team-promotion` and `team-engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `team-audit-svc:50066`, and exactly those six services have it
 - **VERIFIED BY**: rendered-config assertion script run in tasks 3.1 (reads only the root `docker-compose.services.yaml`)
 
 #### Scenario: Compose file stays valid
-- **WHEN** `docker compose -f docker-compose.services.yaml config -q` runs
+- **WHEN** `docker compose config -q` runs
 - **THEN** it exits 0
 - **VERIFIED BY**: `docker compose config -q` (tasks 3.1)
 

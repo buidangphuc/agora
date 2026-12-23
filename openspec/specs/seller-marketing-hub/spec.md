@@ -194,7 +194,7 @@ with `FlashSaleService.CreateCampaign`, sending a per-form idempotency key and n
 
 #### Scenario: Server rejection is shown and nothing is created
 - **WHEN** the RPC answers INVALID_ARGUMENT or FAILED_PRECONDITION, for example a sale price not below the listing price
-- **THEN** the server message is shown, the form keeps its values and the list is unchanged
+- **THEN** the generic Vietnamese message is shown without the server text, the form keeps its values and the list is unchanged
 - **VERIFIED BY**: `team-frontend-seller/src/features/seller/marketing/FlashSaleForm.test.tsx` `shows the server message and keeps the form values`
 
 #### Scenario: Foreign listing id is denied

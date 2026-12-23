@@ -187,7 +187,7 @@ At job start, before any training, the job SHALL run a registry reachability pre
 
 ### Requirement: A stale dataset is refused
 
-`MAX_DATASET_AGE_MINUTES` SHALL be an integer of 0 or more (a negative or non-numeric value is a configuration error, exit 2). When it is positive, the job SHALL refuse to train if the newest `als_interactions` snapshot's `as_of` is older than that many minutes: it SHALL exit with status 2 before Spark starts, register no model version and publish nothing. The value 0 disables the check. The gitops init container `dataset-fresh` SHALL remain.
+`MAX_DATASET_AGE_MINUTES` SHALL be an integer of 0 or more (a negative or non-numeric value is a configuration error, exit 2). When it is positive, the job SHALL refuse to train if the newest `als_interactions` snapshot's `as_of` is older than that many minutes: it SHALL exit with status 2 before Spark starts, register no model version and publish nothing. The value 0 disables the check. The gitops init container `dataset-fresh` SHALL remain. The manifest `as_of` SHALL be read in both the form platform-featurestore writes (`2026-10-09T12:00:00Z`) and the compact form (`20261009T120000Z`), as UTC; any other value SHALL be a configuration error (exit 2).
 
 #### Scenario: RAT-22 A 26-hour-old dataset is refused
 - **WHEN** the newest snapshot is 26 hours old and `MAX_DATASET_AGE_MINUTES=1500`
@@ -208,6 +208,26 @@ At job start, before any training, the job SHALL run a registry reachability pre
 - **WHEN** `MAX_DATASET_AGE_MINUTES=-5`
 - **THEN** the job exits 2 before starting Spark
 - **VERIFIED BY**: `platform-recsys/tests/test_config.py::test_max_dataset_age_bounds`
+
+#### Scenario: RAT-49 A manifest written by platform-featurestore passes the guard
+- **WHEN** the newest snapshot's manifest holds `as_of` `2026-10-09T12:00:00Z` written by the featurestore writer, 100 minutes before now, and `MAX_DATASET_AGE_MINUTES=1500`
+- **THEN** the job proceeds to training
+- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_featurestore_manifest_as_of_passes_guard
+
+#### Scenario: RAT-50 A stale featurestore-form manifest is refused
+- **WHEN** the manifest `as_of` is `2026-10-08T00:00:00Z`, 26 hours before now, and `MAX_DATASET_AGE_MINUTES=1500`
+- **THEN** the job exits 2 naming the age and `MAX_DATASET_AGE_MINUTES`
+- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_stale_featurestore_manifest_is_refused
+
+#### Scenario: RAT-51 A compact manifest is still accepted
+- **WHEN** the manifest `as_of` is `20261009T120000Z`, 100 minutes before now
+- **THEN** the job proceeds to training
+- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_compact_manifest_as_of_still_accepted
+
+#### Scenario: RAT-52 An unparseable as_of is a configuration error
+- **WHEN** the manifest `as_of` is `yesterday` and `MAX_DATASET_AGE_MINUTES=1500`
+- **THEN** the job exits 2 with "is not a UTC timestamp" before starting Spark
+- **VERIFIED BY**: platform-recsys tests/test_dataset.py test_unparseable_as_of_is_config_error
 
 ### Requirement: Nothing personal reaches MLflow
 
@@ -353,3 +373,51 @@ The gitops CronJob `platform-recsys` SHALL set `ENABLE_GBDT=true`, `ENABLE_TWO_T
 - **WHEN** the CronJob `recsys-config` lacks `MLFLOW_TRACKING_URI` or sets `ENABLE_GBDT=false`
 - **THEN** the manifest test fails naming the missing or wrong key
 - **VERIFIED BY**: `platform-recsys/tests/test_gitops_manifest.py::test_manifest_missing_key_fails`
+
+### Requirement: A refused or failed run keeps the serving generation alive
+
+When a run is refused (configuration, dataset, snapshot or registry pre-flight) or fails at any later step, the job SHALL refresh the TTL of every key of the serving and previous generations to `RECS_CACHE_TTL_SECONDS` and SHALL then raise the original error, so the exit code is unchanged. A refresh that fails SHALL be logged and SHALL NOT replace the original error. A run whose settings cannot be parsed is excluded: it has no store address to use.
+
+#### Scenario: A refused run refreshes the serving TTL
+
+- **WHEN** the job runs with no governed dataset, or with the registry unreachable, while `recs:v1:serving` names `g2`
+- **THEN** the job exits non-zero with the original error and the keys of `g2` and of the previous generation have a TTL of 172800 s again
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_failures.py` `test_refused_run_without_a_dataset_refreshes_the_serving_ttl`, `platform-recsys/tests/test_pipeline_failures.py` `test_run_with_the_registry_down_refreshes_the_serving_ttl`
+
+#### Scenario: A run that fails during training refreshes the serving TTL
+
+- **WHEN** the ALS trainer raises while `recs:v1:serving` names `g2`
+- **THEN** the error is raised and the keys of `g2` and of the previous generation have a TTL of 172800 s again
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_failures.py` `test_failed_training_refreshes_the_serving_ttl`
+
+#### Scenario: A failed refresh does not hide the run error
+
+- **WHEN** the run is refused and Redis is down
+- **THEN** the error raised is the refusal, not the Redis error
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_failures.py` `test_a_failed_refresh_does_not_replace_the_run_error`
+
+### Requirement: An evaluation read error is not an empty holdout
+
+An error while reading the interactions for the evaluation split SHALL fail the run with exit 1. The decision `skipped` SHALL be used only when the interactions were read and the split left no test event.
+
+#### Scenario: Unreadable evaluation timestamps fail the run
+
+- **WHEN** reading the timestamped interactions raises
+- **THEN** the job exits 1, registers no version, publishes nothing and does not report `skipped`
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_failures.py` `test_a_timestamp_read_error_is_not_an_empty_holdout`, `platform-recsys/tests/test_pipeline_failures.py` `test_a_run_that_cannot_read_its_timestamps_exits_1`
+
+### Requirement: A failure after the serving switch does not reject the served generation
+
+Once `recs:v1:serving` names the new generation, a failure while reading the pointers, deleting older generations or refreshing TTLs SHALL be logged and SHALL NOT fail the publish: the job SHALL still `apply` every published model. A failed step SHALL NOT stop the other steps, and when the pointers cannot be read no generation SHALL be deleted.
+
+#### Scenario: A cleanup failure keeps the promotion
+
+- **WHEN** Qdrant or Redis fails while older generations are dropped after the switch
+- **THEN** serving names the new generation, its version is tagged `gate.outcome=promoted` and is `champion`, the log names the failed step and the run decision is `promoted`
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_failures.py` `test_a_cleanup_failure_after_the_switch_does_not_reject_the_generation`
+
+#### Scenario: A failed prune still refreshes the kept generations
+
+- **WHEN** deleting an old Qdrant collection fails after the switch
+- **THEN** the previous generation's keys have a TTL of 172800 s again
+- **VERIFIED BY**: `platform-recsys/tests/test_pipeline_failures.py` `test_a_failed_prune_still_refreshes_the_kept_generations`

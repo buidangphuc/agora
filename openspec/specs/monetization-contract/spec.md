@@ -184,25 +184,16 @@ Defines the platform-core proto contract for monetization: the price breakdown o
 - **THEN** every earlier rpc, message, field name, number and type is identical
 - **VERIFIED BY**: `platform-core/packages/proto/platform/promotion/v1/monetization_compat_test.go` "TestMonetization_ExistingPromotionSurfaceUntouched"
 
-### Requirement: Consumer copies stay identical
-Every repo that vendors `order.proto`, `payment.proto` or `promotion.proto` under `proto/platform/` SHALL hold a byte-identical copy of the platform-core file after this change, and the contract SHALL pass `buf lint` and `buf breaking` against `origin/main`.
+### Requirement: Monetization contract stays wire compatible
 
-#### Scenario: Copies match the source
-- **WHEN** each vendored `proto/platform/{order,payment,promotion}/v1/*.proto` in the 14, 14 and 7 consumer repos is compared with the platform-core file
-- **THEN** all 35 copies are byte-identical
-- **VERIFIED BY**: `platform-core/packages/proto/monetization_consumer_copies_test.sh` check `copies match`
-
-#### Scenario: Drifted or missing copy is rejected
-- **WHEN** the check runs on a tree where one vendored copy has an extra byte and another is missing
-- **THEN** it exits non-zero and names both files
-- **VERIFIED BY**: `platform-core/packages/proto/monetization_consumer_copies_test.sh` check `drifted and missing copy rejected and named`
+The contract SHALL pass `buf lint` and `buf breaking` against `origin/main`, and a change of a field or enum number added for monetization SHALL be rejected.
 
 #### Scenario: Renumbering is rejected
 - **WHEN** a scratch copy of the proto module renumbers one new field or enum value and `buf breaking` runs against the real module
 - **THEN** it fails and names the changed element, for at least `items_subtotal`, `COMMISSION`, `ChargeSellerFeeRequest.amount`, `term_days`, `impression_token` and `PAUSED_BUDGET`
-- **VERIFIED BY**: `platform-core/packages/proto/monetization_consumer_copies_test.sh` check `renumbering $label rejected and names $name`
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `renumbering items_subtotal`, `renumbering COMMISSION`, `renumbering ChargeSellerFeeRequest.amount`, `renumbering term_days`, `renumbering impression_token`, `renumbering PAUSED_BUDGET`
 
 #### Scenario: Lint and breaking check pass
 - **WHEN** `buf lint` and `buf breaking --against '.git#branch=origin/main'` (FILE) run in `platform-core/packages/proto`
 - **THEN** both exit 0
-- **VERIFIED BY**: `platform-core/packages/proto/monetization_consumer_copies_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`
+- **VERIFIED BY**: `platform-core/packages/proto/wire_gates_test.sh` checks `buf lint` and `buf breaking vs $BASE_REF`

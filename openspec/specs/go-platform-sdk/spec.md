@@ -344,7 +344,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 
 ### Requirement: Consumer never commits past an unhandled record
 
-`consume.Consumer` SHALL be a lifecycle component reading a consumer group with manual commits. For each record it SHALL call the handler. A handler error that is not wrapped with `consume.Permanent` SHALL be retried with exponential backoff starting at `BaseBackoff` (default 100 ms), doubling up to `MaxBackoff` (default 30 s). Retrying SHALL stop when `MaxAttempts` handler calls were made (when `MaxAttempts` is positive) or when the time since the record's first failure plus the next backoff would exceed `RetryBudget` (when `RetryBudget` is positive), whichever comes first. When both `MaxAttempts` and `RetryBudget` are zero, `RetryBudget` SHALL default to `consume.DefaultRetryBudget` (5 minutes) with no attempt limit. When `MaxAttempts` is positive and `RetryBudget` is zero, only the attempt limit SHALL apply. `consume.BatchConsumer` SHALL apply the same rule to a batch. A record whose handling finally fails SHALL be produced to `DLQTopic`, carrying the original key, value and headers plus `error` and `source-topic` headers, before its offset is committed. If the DLQ produce fails, `Run` SHALL return an error without committing that record.
+`consume.Consumer` SHALL be a lifecycle component reading a consumer group with manual commits. For each record it SHALL call the handler. A handler error that is not wrapped with `consume.Permanent` SHALL be retried with exponential backoff starting at `BaseBackoff` (default 100 ms), doubling up to `MaxBackoff` (default 30 s). Retrying SHALL stop when `MaxAttempts` handler calls were made (when `MaxAttempts` is positive) or when the time since the record's first failure plus the next backoff would exceed `RetryBudget` (when `RetryBudget` is positive), whichever comes first. When both `MaxAttempts` and `RetryBudget` are zero, `RetryBudget` SHALL default to `consume.DefaultRetryBudget` (5 minutes) with no attempt limit. When `MaxAttempts` is positive and `RetryBudget` is zero, only the attempt limit SHALL apply. `consume.BatchConsumer` SHALL apply the same rule to a batch. A record whose handling finally fails SHALL be produced to `DLQTopic`, carrying the original key, value and headers plus `error` and `source-topic` headers, before its offset is committed. If the DLQ produce fails with an error that is not a transient broker error, `Run` SHALL return an error without committing that record; a transient one is retried (see "Consumers outlast a broker outage").
 
 #### Scenario: Poison record goes to the DLQ and the offset moves on
 - **WHEN** the handler returns `consume.Permanent(err)` for one record
@@ -352,7 +352,7 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 - **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestPermanentErrorGoesToDLQ` (testkit Redpanda)
 
 #### Scenario: DLQ failure stops without committing
-- **WHEN** handling fails and the DLQ produce also fails
+- **WHEN** handling fails and the DLQ produce also fails with an error that is not a transient broker error
 - **THEN** `Run` returns an error and, after restart, the same record is delivered again
 - **VERIFIED BY**: `TestDLQFailureDoesNotCommit`
 
@@ -481,15 +481,6 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 - **THEN** it returns `PermissionDenied`
 - **VERIFIED BY**: `TestRequireScopesAllowAnonymousDeniesMissingScope`
 
-### Requirement: The Go service template follows ADR-0016
-
-`platform-core/templates/_service-go` SHALL mirror `examples/hello`: the layout, `internal/app` wiring, a `Makefile` that includes `../platform-core/make/go-service.mk`, `.env.example`, and a README with the rename and `go get` steps. Its `go.mod` SHALL `require` the SDK at a tag, without a `replace` and without a `third_party` directory. It SHALL NOT contain its own interceptors, platform code, `.golangci.yml` or copy of `go-service.mk`.
-
-#### Scenario: A service scaffolded from the template builds without platform copies
-- **WHEN** the template is copied to a scratch dir, renamed, and its SDK `require` resolved to the current tag
-- **THEN** `go build ./...` and `go vet ./...` pass and no `internal/interceptor`, `internal/grpcserver` or `third_party` exists
-- **VERIFIED BY**: `platform-core/tools/template_smoke_test.sh`
-
 ### Requirement: Principal type gates
 
 `auth` SHALL export `TypeUser = "user"`, `TypeService = "service"`, `TypeAnonymous = "anonymous"`, `RequireService(ctx, scopes...) (Principal, error)` and `RequireUser(ctx) (Principal, error)`. A missing or anonymous principal SHALL yield Unauthenticated; a principal of the wrong type or missing a scope SHALL yield PermissionDenied.
@@ -524,7 +515,9 @@ New package `idempotency` SHALL export `MDKey = "idempotency-key"` and `Validate
 
 ### Requirement: Error rules are ordered and can fix the client message
 
-`grpcx.ErrorTable` SHALL be an ordered list built with `grpcx.NewErrorTable(rules ...grpcx.Rule) (ErrorTable, error)`, which SHALL return an error for a rule with a nil `Target` or with `codes.OK`, where `Rule{Target error; Code codes.Code; Message string}`. `grpcx.Status` SHALL evaluate in this order: (1) an error that itself is a gRPC status with a code other than `Unknown` (the error value implements `GRPCStatus`, not merely wraps one) is returned unchanged; (2) `context.Canceled` and `context.DeadlineExceeded` map to `Canceled` and `DeadlineExceeded` and are logged at Info; (3) the first rule whose Target matches with `errors.Is` wins, so the order is the precedence; a matching rule with a Message SHALL use it as the status message, and an empty Message SHALL send `Target.Error()`, never the wrapped chain; (4) a Postgres unique violation `23505` maps to `AlreadyExists`; (5) an error that wraps a gRPC status SHALL be reported with that status's code and a fixed message when the code is `NotFound`, `InvalidArgument`, `FailedPrecondition`, `AlreadyExists`, `ResourceExhausted`, `Unavailable`, `DeadlineExceeded` or `Canceled`, and SHALL be logged at Warn with the full error; (6) every other error, including a wrapped status with any other code, becomes `Internal` with the fixed internal message and is logged at Error. No status produced by steps 2 to 6 SHALL contain text from the wrapped chain.
+`grpcx.ErrorTable` SHALL be an ordered list built with `grpcx.NewErrorTable(rules ...grpcx.Rule) (ErrorTable, error)`, which SHALL return an error for a rule with a nil `Target`, with `codes.OK`, or with only one of `Reason` and `Domain` set, where `Rule{Target error; Code codes.Code; Message string; Reason string; Domain string}`. `grpcx.Status` SHALL evaluate in this order: (1) an error that itself is a gRPC status with a code other than `Unknown` (the error value implements `GRPCStatus`, not merely wraps one) is returned unchanged; (2) `context.Canceled` and `context.DeadlineExceeded` map to `Canceled` and `DeadlineExceeded` and are logged at Info; (3) the first rule whose Target matches with `errors.Is` wins, so the order is the precedence; a matching rule with a Message SHALL use it as the status message, and an empty Message SHALL send `Target.Error()`, never the wrapped chain; (4) a Postgres unique violation `23505` maps to `AlreadyExists`; (5) an error that wraps a gRPC status SHALL be reported with that status's code and a fixed message when the code is `NotFound`, `InvalidArgument`, `FailedPrecondition`, `AlreadyExists`, `ResourceExhausted`, `Unavailable`, `DeadlineExceeded` or `Canceled`, and SHALL be logged at Warn with the full error; (6) every other error, including a wrapped status with any other code, becomes `Internal` with the fixed internal message and is logged at Error. No status produced by steps 2 to 6 SHALL contain text from the wrapped chain.
+
+When the matching rule has a `Reason`, the status SHALL carry exactly one `google.rpc.ErrorInfo` detail with that reason and domain and no metadata, and the matched error SHALL be logged once at Info with the gRPC method, the code, the reason and the full error. The SDK SHALL NOT add the principal id, request metadata or payload to that record. When the matching rule has no `Reason`, the status SHALL carry no detail and nothing SHALL be logged for the match.
 
 #### Scenario: Rule message replaces wrapped error text
 - **WHEN** `fmt.Errorf("listing 7: %w", ErrNotFound)` matches `Rule{Target: ErrNotFound, Code: NotFound, Message: "not_found"}`
@@ -570,6 +563,26 @@ New package `idempotency` SHALL export `MDKey = "idempotency-key"` and `Validate
 - **WHEN** the error wraps both `ErrNotFound` and `status.Error(codes.Unavailable, "dial tcp")`, and the table has `Rule{Target: ErrNotFound, Code: NotFound, Message: "not_found"}`
 - **THEN** the status is NotFound with message `not_found`
 - **VERIFIED BY**: `TestStatusRuleBeatsWrappedStatus`
+
+#### Scenario: A rule with a reason attaches ErrorInfo
+- **WHEN** a handler returns `grpcx.Status` of an error that matches `Rule{Target: ErrTaken, Code: FailedPrecondition, Message: "price changed", Reason: "PRICE_CHANGED", Domain: "team-order"}`
+- **THEN** the client receives FailedPrecondition with message `price changed` and one `google.rpc.ErrorInfo` detail with reason `PRICE_CHANGED`, domain `team-order` and no metadata
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusRuleWithReasonAttachesErrorInfo`
+
+#### Scenario: A rule with a reason logs the hidden cause once
+- **WHEN** a call from principal `buyer-secret` fails with `fmt.Errorf("compare quote: %w", ErrTaken)`, which matches a rule with a reason, and the result passes through `grpcx.Status` a second time
+- **THEN** exactly one Info record holds the method, the code, the reason and `compare quote: name taken`, and no record holds the principal id or the payload
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusRuleWithReasonLogsCauseOnce`
+
+#### Scenario: A rule without a reason is unchanged
+- **WHEN** an error matches a rule that sets no `Reason`
+- **THEN** the status has the rule's code and message and no detail, and nothing is logged
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestStatusRuleWithoutReasonIsUnchanged`
+
+#### Scenario: A half-set reason is rejected
+- **WHEN** `NewErrorTable` receives a rule with a `Reason` and no `Domain`, or a `Domain` and no `Reason`
+- **THEN** it returns an error
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/grpcx` `TestNewErrorTableRejectsHalfSetReason`
 
 ### Requirement: Config helpers for strict envs, durations and empty values
 
@@ -872,49 +885,6 @@ New package `pagination` SHALL export `Clamp(size, def, max int) int` (non-posit
 - **WHEN** `Validate` rejects a key
 - **THEN** `errors.Is(err, ErrInvalidKey)` is true
 - **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/idempotency` `TestValidateReturnsErrInvalidKey`
-
-### Requirement: The SDK is a tagged Go module that services require
-
-The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK, its examples and the service template SHALL use it. A release SHALL be a git tag `platform-core/packages/go-sdk/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the release `v1.0.1` for this change. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
-
-#### Scenario: Module path and imports use the fetchable path
-- **WHEN** the SDK `go.mod` and every `.go` file under `platform-core/packages/go-sdk` are read
-- **THEN** the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestModulePathIsFetchable`
-
-#### Scenario: Changelog names the release
-- **WHEN** the first release heading of `CHANGELOG.md` and the version line of `README.md` are read
-- **THEN** both are `v1.0.1`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestReleaseVersionIsDocumented`
-
-#### Scenario: The service template requires a tag and does not vendor
-- **WHEN** `platform-core/templates/_service-go/go.mod` is read
-- **THEN** it has a `require` for the go-sdk module, does not contain a `replace` for it, and the template has no `third_party` directory
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateRequiresTagWithoutReplace`
-
-#### Scenario: Vendoring tooling is gone
-- **WHEN** the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up
-- **THEN** none exists and no workflow or `ci_local.sh` references them
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestVendoringToolingIsRemoved`
-
-### Requirement: Services share the make and lint files by reference
-
-`platform-core/make/go-service.mk` and `platform-core/packages/go-sdk/.golangci.yml` SHALL be the only copies of the shared make rules and lint configuration. A service SHALL reference them by relative path (`include ../platform-core/make/go-service.mk`; `golangci-lint run --config ../platform-core/packages/go-sdk/.golangci.yml`) and SHALL NOT hold copies. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
-
-#### Scenario: Shared lint file has no service-local block and one prefix
-- **WHEN** `.golangci.yml` is parsed
-- **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestSharedLintConfigIsServiceNeutral`
-
-#### Scenario: Service exclusions are path-scoped
-- **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
-- **THEN** each carries a `path` that starts with `team-`, and a rule without a `path` does not name a service
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestServiceExclusionsArePathScoped`
-
-#### Scenario: The template references the shared files
-- **WHEN** the template `Makefile` is read
-- **THEN** it includes `../platform-core/make/go-service.mk`, passes the shared lint config path, and the template directory has no `.golangci.yml` and no copy of `go-service.mk`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateReferencesSharedMakeAndLint`
 
 ### Requirement: The SDK has no dependency enable flags
 
@@ -1255,11 +1225,104 @@ A panic in the function given to `lifecycle.Every` SHALL be recovered, logged at
 - **THEN** `Load` returns no error from `Runtime.Validate`
 - **VERIFIED BY**: `TestRuntimeAcceptsKnownEnvs`
 
-### Requirement: The service template leaves time for closers
+### Requirement: Consumers outlast a broker outage
 
-The Go service template SHALL pass `lifecycle.Options` a `ShutdownGrace` of the gRPC shutdown grace plus twice a `closeGrace` constant, and `CloseGrace: closeGrace`, so closers run after gRPC has drained.
+`consume.Consumer` and `consume.BatchConsumer` SHALL retry an offset commit or a DLQ produce that fails with a transient broker error, with exponential backoff from `BaseBackoff` to `MaxBackoff`, until it succeeds or the run context ends. A transient broker error is a network error, a timeout, a retriable Kafka error, or a produce that ended on its delivery timeout, its retries or a full buffer. During the retry the handler SHALL NOT run again, no further record SHALL be polled and rebalances SHALL stay blocked. A commit that fails because the member lost its group generation SHALL be dropped, so the records are redelivered. A commit that fails because a topic does not exist SHALL be retried for 20 s and then be logged at ERROR and dropped, so the other topics of the consumer go on; a DLQ produce to a missing topic SHALL have no such limit. Each failed attempt SHALL be logged, at WARN up to the tenth and at ERROR after it. `Run` SHALL return only when the context ends, the client is closed, or a commit or DLQ produce fails with an error that is not transient. `Check(ctx) error` on both consumers SHALL return an error while such a write is failing, for 30 s after a fetch error other than a lost generation, and when no broker answers a ping, and SHALL return nil otherwise.
 
-#### Scenario: Template shutdown budget exceeds the gRPC drain
-- **WHEN** the template's `internal/app/app.go` is read
-- **THEN** its `lifecycle.Options` sets `ShutdownGrace` to `s.ShutdownGrace + 2*closeGrace` and sets `CloseGrace`
-- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestTemplateShutdownBudgetLeavesTimeForClosers`
+#### Scenario: The broker stops between handling and commit
+- **WHEN** a consumer or a batch consumer has handled a record and the broker stops before the offset is committed, for longer than one commit attempt may take
+- **THEN** `Run` does not return, `Check` fails during the outage, and after the broker is back the offset is committed, the next record is handled and `Check` passes
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestBrokerStoppedBetweenHandlingAndCommit`
+
+#### Scenario: A commit retry does not run the handler again
+- **WHEN** the commit of a fetch fails twice with a transient broker error and then succeeds
+- **THEN** the same offsets are sent three times with a doubling delay, the handler ran once per record, and rebalances are allowed only after the commit
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestTransientCommitErrorIsRetriedWithoutHandlingAgain`
+
+#### Scenario: A transient dead-letter failure is retried
+- **WHEN** a record fails permanently and the DLQ produce times out twice before it succeeds
+- **THEN** the record is on the DLQ once, its offset is committed and `Run` goes on
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestTransientDeadLetterErrorIsRetried`
+
+#### Scenario: Shutdown ends a commit retry
+- **WHEN** the context ends while a commit is retried
+- **THEN** `Run` returns nil and rebalances are allowed
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestContextEndStopsTheCommitRetry`
+
+#### Scenario: An error that no retry can fix ends the consumer
+- **WHEN** a commit or a DLQ produce fails with an authorization error, an oversized record or a closed client
+- **THEN** `Run` returns that error at the first attempt
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestErrorsNoRetryCanFixStayFatal`
+
+#### Scenario: A broker outage while idle is reported and survived
+- **WHEN** the broker stops while the consumer waits for records
+- **THEN** `Check` fails, `Run` goes on without a busy loop, and a record produced after the outage is handled and committed
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestBrokerStoppedWhileIdle`
+
+#### Scenario: Check reports a failing fetch but not a rebalance
+- **WHEN** a poll reports an authorization error, or a lost generation
+- **THEN** `Check` fails for 30 s after the authorization error and passes after the lost generation
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCheckReportsBrokerState`
+
+#### Scenario: A commit for a deleted topic does not block the other topics
+- **WHEN** a consumer reads two topics and one of them is deleted between handling and commit
+- **THEN** the commit for the deleted topic is given up after 20 s, `Run` does not return, and records of the other topic are handled and committed
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCommitForADeletedTopicIsDropped`
+
+#### Scenario: A commit for an unknown topic is retried for a bounded time
+- **WHEN** every commit fails with an unknown topic error, or only the first two do
+- **THEN** in the first case the commit is dropped after 20 s of the consumer's clock with one ERROR record and `Check` passes, and in the second the third commit succeeds
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestCommitForAnUnknownTopicIsRetriedForABoundedTime`
+
+#### Scenario: A write that keeps failing is logged at ERROR
+- **WHEN** a commit fails 12 times with a transient broker error and then succeeds
+- **THEN** the first 10 failures are logged at WARN and the last 2 at ERROR
+- **VERIFIED BY**: `platform-core/packages/go-sdk/pkg/consume` `TestLastingWriteFailureIsLoggedAtError`
+
+### Requirement: Services require the SDK at a git tag
+
+The SDK module path SHALL be `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, and every import inside the SDK and its examples SHALL use it. A release SHALL be a git tag `platform-core/packages/go-sdk/vX.Y.Z`. A service SHALL obtain the SDK with a `require` on a tag and SHALL NOT use a `replace` directive or a `third_party/go-sdk` directory for it. The SDK `README.md` and `CHANGELOG.md` SHALL name the same latest release. The repository SHALL NOT contain `platform-core/tools/sync-go-sdk.sh`, `platform-core/tools/check-go-sdk-vendor.sh` or their tests.
+
+#### Scenario: Module path and imports use the fetchable path
+- **WHEN** the SDK `go.mod` and every `.go` file under `platform-core/packages/go-sdk` are read
+- **THEN** the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestModulePathIsFetchable`
+
+#### Scenario: Changelog names the release
+- **WHEN** the first release heading of `CHANGELOG.md` and the version line of `README.md` are read
+- **THEN** both name the latest release
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestReleaseVersionIsDocumented`
+
+#### Scenario: Vendoring tooling is gone
+- **WHEN** the files `platform-core/tools/sync-go-sdk.sh`, `sync-go-sdk_test.sh`, `check-go-sdk-vendor.sh` and `check-go-sdk-vendor_test.sh` are looked up
+- **THEN** none exists and no workflow or `ci_local.sh` references them, otherwise the test fails
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestVendoringToolingIsRemoved`
+
+### Requirement: The make rules and the lint configuration have one copy
+
+The root `Makefile` and `platform-core/packages/go-sdk/.golangci.yml` SHALL be the only copies of the make rules and the lint configuration of the Go units. A target that works on one unit SHALL take it as `UNIT=<directory>` and SHALL fail when `UNIT` is missing or is not a Go module. A Go unit SHALL NOT hold a `Makefile`, a `go-service.mk` or a `.golangci.yml`. The root `Makefile` SHALL also hold the gate of the proto contract and of the provisioned dashboards. The shared `.golangci.yml` SHALL NOT contain a `service-local` block; a service-specific exclusion SHALL be a rule scoped by `path: team-<service>/...`. The goimports `local-prefixes` SHALL be `github.com/buidangphuc`.
+
+#### Scenario: Shared lint file has no service-local block and one prefix
+- **WHEN** `.golangci.yml` is parsed
+- **THEN** it has no `BEGIN service-local` marker, and `local-prefixes` equals `github.com/buidangphuc`
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestSharedLintConfigIsServiceNeutral`
+
+#### Scenario: Service exclusions are path-scoped
+- **WHEN** every exclusion rule of `.golangci.yml` that names a service is read
+- **THEN** each carries a `path` that starts with `team-`, and a rule without a `path` does not name a service
+- **VERIFIED BY**: `platform-core/packages/go-sdk` `TestServiceExclusionsArePathScoped`
+
+#### Scenario: A unit target without a Go unit is refused
+- **WHEN** a unit target such as `check` runs without `UNIT`, and then with `UNIT=no-such-unit`
+- **THEN** each run exits non-zero, the first names `UNIT=` and the second names the unknown directory
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_a_unit_target_refuses_a_missing_or_unknown_unit`
+
+#### Scenario: Every Go unit has the full gate and no build file of its own
+- **WHEN** `make -n check UNIT=<unit>` runs for every tracked `team-*/go.mod`, and the files of these units are listed
+- **THEN** each plan has vet, lint with the shared configuration, race tests with Docker required and the environment example check, and no unit holds a `Makefile`, `make/`, `go-service.mk` or `.golangci.yml`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_every_go_unit_runs_the_full_gate_from_the_root`, `test_no_go_unit_holds_its_own_make_or_lint_file`
+
+#### Scenario: The contract gate runs from the root
+- **WHEN** `make -n contract-check` runs at the repository root
+- **THEN** the plan has `buf lint`, `buf breaking` and the dashboard checker
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_makefile.py` `test_the_contract_gate_lints_compares_and_checks_dashboards`
