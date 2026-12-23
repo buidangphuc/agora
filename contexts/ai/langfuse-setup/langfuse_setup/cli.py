@@ -6,6 +6,7 @@ import httpx
 from langfuse import Langfuse
 
 from langfuse_setup import definitions as d
+from langfuse_setup.ai import LangfuseTraces, ai_address, ai_caller
 from langfuse_setup.api import LangfuseApi
 from langfuse_setup.assistant_experiment import (
     JUDGE_TIMEOUT,
@@ -18,7 +19,6 @@ from langfuse_setup.bootstrap import fail, run_bootstrap
 from langfuse_setup.errors import StepError
 from langfuse_setup.experiment import run_experiment
 from langfuse_setup.settings import load_settings
-from langfuse_setup.ai import LangfuseTraces, ai_address, ai_caller
 
 
 def build_parser() -> argparse.ArgumentParser:

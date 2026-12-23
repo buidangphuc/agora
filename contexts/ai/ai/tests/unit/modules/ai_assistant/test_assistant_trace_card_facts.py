@@ -191,9 +191,7 @@ def test_sdk_export_serialises_card_facts_into_the_root_observation_output():
         span_exporter=exporter,
         tracer_provider=TracerProvider(),
     )
-    tracker = LangfuseLLMTracker(
-        instance_id="t", service_name="ai.test", client=client
-    )
+    tracker = LangfuseLLMTracker(instance_id="t", service_name="ai.test", client=client)
     tracker.export_trace(
         LLMTraceContext(
             run_name="shopping_assistant",

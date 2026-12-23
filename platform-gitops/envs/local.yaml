@@ -21,6 +21,7 @@ imageSources:
   audit: agora-audit:local
   order: agora-order:local
   agora-search-indexer: agora-search:local
+  ai: agora-ai:local
   platform-mlflow: ghcr.io/mlflow/mlflow:v3.18.2-full
 images:
   identity: sha-fa1299bec716

@@ -117,7 +117,7 @@ class Nearline(unittest.TestCase):
         pod = dep["spec"]["template"]["spec"]
         c = pod["containers"][0]
         self.assertEqual(c["command"], ["python", "-m", "recsys.nearline"])
-        self.assertEqual(c["image"].rsplit("/", 1)[-1].split(":")[0], "recsys")
+        self.assertEqual(c["image"].rsplit("/", 1)[-1].split(":")[0], "agora-recsys")
         self.assertEqual(c["envFrom"], [{"configMapRef": {"name": "recsys-nearline-config"}}])
         env = dict(one(docs, "ConfigMap", "recsys-nearline-config")["data"])
         env.update(env_of(c))
@@ -162,10 +162,10 @@ class Nearline(unittest.TestCase):
 class Delivery(unittest.TestCase):
     def test_recommendation_images_are_on_the_push_list(self):
         push = {key: source for key, source in push_list()}
-        self.assertEqual(push.get("featurestore"), "agora-featurestore:local")
-        self.assertEqual(push.get("recsys"), "agora-recsys:local")
+        self.assertEqual(push.get("agora-featurestore"), "agora-featurestore:local")
+        self.assertEqual(push.get("agora-recsys"), "agora-recsys:local")
         values = docs_of("envs/local.yaml")[0]["images"]
-        self.assertLessEqual({"featurestore", "recsys"}, set(values))
+        self.assertLessEqual({"agora-featurestore", "agora-recsys"}, set(values))
         used = set()
         for rel in (
             "platform/recsys/cronjob.yaml",
@@ -173,7 +173,7 @@ class Delivery(unittest.TestCase):
             "platform/featurestore/featurestore.yaml",
         ):
             used |= set(re.findall(r"localhost:5001/([a-z0-9-]+)", (ROOT / rel).read_text()))
-        self.assertEqual(used, {"recsys", "featurestore"})
+        self.assertEqual(used, {"agora-recsys", "agora-featurestore"})
 
     def test_qdrant_and_nearline_are_synced_by_an_application(self):
         for rel in ("platform/infra/qdrant.yaml", "platform/recsys/nearline.yaml"):

@@ -83,9 +83,7 @@ async def test_aue_31_open_consumes_identity_events_and_parks_on_ai_dlq() -> Non
                 "group": "ai.user-erasure",
             }
         ]
-        assert dlq_args == [
-            {"brokers": "b:9092", "topic": "identity.events.ai.dlq"}
-        ]
+        assert dlq_args == [{"brokers": "b:9092", "topic": "identity.events.ai.dlq"}]
 
     assert source.stopped is True
     assert sink.stopped is True

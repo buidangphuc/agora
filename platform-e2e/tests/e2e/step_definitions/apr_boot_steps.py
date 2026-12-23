@@ -72,9 +72,7 @@ def start_production(world: World) -> None:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=RUN_TIMEOUT_S)
     except subprocess.TimeoutExpired as exc:
         pe.docker("rm", "-f", name, check=False)
-        raise AssertionError(
-            f"ai kept running instead of refusing to boot: {exc.stdout}"
-        ) from exc
+        raise AssertionError(f"ai kept running instead of refusing to boot: {exc.stdout}") from exc
     _x(world)["apr_boot"] = proc
 
 

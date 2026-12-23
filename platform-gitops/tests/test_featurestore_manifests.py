@@ -50,7 +50,7 @@ class FeaturestoreManifests(unittest.TestCase):
         self.assertEqual([c["args"] for c in pod["initContainers"]], [["materialize"], ["parity"]])
         self.assertEqual([c["args"] for c in pod["containers"]], [["dataset"]])
         images = {c["image"].rsplit("/", 1)[-1].split(":")[0] for c in pod["initContainers"] + pod["containers"]}
-        self.assertEqual(images, {"featurestore"})
+        self.assertEqual(images, {"agora-featurestore"})
         self.assertEqual(self.fs_cron["spec"]["concurrencyPolicy"], "Forbid")
 
     def test_featurestore_is_scheduled_before_recsys_and_synced_by_an_application(self):

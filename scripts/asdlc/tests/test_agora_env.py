@@ -203,7 +203,7 @@ def test_promote_builds_job_only_images_that_exist_locally():
         "team-frontend-admin": {"image": "team-frontend-admin:local", "build": {"context": "/r/team-frontend-admin"}},
     }
     owners = ["referral", "featurestore", "team-frontend-admin"]
-    have = {"featurestore"}
+    have = {"agora-featurestore"}
     got = ae.deployed_owners(services, owners, existing={"referral"}, has_image=lambda img: img in have)
     assert got == ["featurestore", "referral"]
 
@@ -699,9 +699,9 @@ def test_override_points_rpk_at_the_internal_listener():
 
 
 def test_env_images_include_names_with_digits(monkeypatch):
-    listing = "platform-e2e:q7\nagora-identity:q7\nagora-identity:local\nredis:q7\nrecsys-nearline:q7\n"
+    listing = "platform-e2e:q7\nagora-identity:q7\nagora-identity:local\nredis:q7\nagora-recsys:q7\n"
     monkeypatch.setattr(ae, "out", lambda cmd, cwd=None: listing)
-    assert ae.env_images("q7") == ["agora-identity:q7", "platform-e2e:q7", "recsys-nearline:q7"]
+    assert ae.env_images("q7") == ["agora-identity:q7", "agora-recsys:q7", "platform-e2e:q7"]
 
 
 def test_with_is_repeatable_and_accepts_commas():
@@ -712,8 +712,8 @@ def test_with_is_repeatable_and_accepts_commas():
 
 
 def test_resolve_builders_reads_build_dirs_from_the_src_tree():
-    services = {"forecast": {"image": "agora-forecast:local", "build": {"context": "/w/contexts/analytics/forecast"}}}
-    assert ae.resolve_builders(services, ["forecast"], "/w") == ["forecast"]
+    services = {"nightly": {"image": "agora-forecast:local", "build": {"context": "/w/contexts/analytics/forecast"}}}
+    assert ae.resolve_builders(services, ["forecast"], "/w") == ["nightly"]
     with pytest.raises(SystemExit):
         ae.resolve_builders(services, ["forecast"], "/elsewhere")
 

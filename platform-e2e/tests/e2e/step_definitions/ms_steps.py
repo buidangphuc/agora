@@ -29,9 +29,7 @@ def post_two_texts(mctx: dict, path: str) -> None:
     mctx["resp"] = ms.router_post(path, {"texts": mctx["texts"]})
 
 
-@then(
-    "the router answers 200 with embeddings that pass the ai vector validation at dimension 384"
-)
+@then("the router answers 200 with embeddings that pass the ai vector validation at dimension 384")
 def embeddings_conform(mctx: dict) -> None:
     resp = mctx["resp"]
     assert resp.status_code == 200, f"{resp.status_code}: {resp.text[:300]}"

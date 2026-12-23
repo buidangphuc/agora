@@ -53,9 +53,7 @@ def test_export_trace_sets_the_root_observation_input_and_output():
         span_exporter=exporter,
         tracer_provider=TracerProvider(),
     )
-    tracker = LangfuseLLMTracker(
-        instance_id="t", service_name="ai.test", client=client
-    )
+    tracker = LangfuseLLMTracker(instance_id="t", service_name="ai.test", client=client)
     tracker.export_trace(
         LLMTraceContext(
             run_name="shopping_assistant",

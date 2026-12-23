@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 
 from langfuse_setup import experiment as legacy
+from langfuse_setup.ai import ai_caller
 from langfuse_setup.assistant_experiment import run_assistant_experiment
 from langfuse_setup.cli import main
 from langfuse_setup.errors import StepError
-from langfuse_setup.ai import ai_caller
 from tests.conftest import SECRET, FakeLangfuse
 from tests.test_experiment import FakeDataset, FakeGateway, FakeSdk
 

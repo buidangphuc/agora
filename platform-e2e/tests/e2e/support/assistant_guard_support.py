@@ -485,9 +485,7 @@ def scrape_text() -> str:
         f"sys.stdout.write(urllib.request.urlopen('http://127.0.0.1:{port}/metrics',timeout=10).read().decode())"
     )
     out = pe.docker("exec", pe.ai_container(), "python", "-c", script, check=False, timeout=60)
-    assert (
-        out.returncode == 0
-    ), f"could not scrape ai /metrics: {(out.stderr or out.stdout)[-300:]}"
+    assert out.returncode == 0, f"could not scrape ai /metrics: {(out.stderr or out.stdout)[-300:]}"
     return out.stdout
 
 
