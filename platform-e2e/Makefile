@@ -3,8 +3,8 @@ VENV ?= $(shell which .venv/bin/pytest >/dev/null 2>&1 && echo ".venv/bin/" || e
 .PHONY: install browsers check lint format collect smoke buyer seller auth wap test report clean
 
 install:            ## Install deps + Playwright Chromium
-	pip install -e ".[dev]"
-	playwright install chromium
+	uv sync --frozen --all-extras
+	uv run --no-sync playwright install chromium
 
 browsers:
 	playwright install chromium

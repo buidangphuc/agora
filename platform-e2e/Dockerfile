@@ -1,10 +1,18 @@
 FROM mcr.microsoft.com/playwright/python:v1.48.0-noble
 
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_NO_CACHE=1 \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    PATH="/opt/venv/bin:${PATH}"
+
 WORKDIR /workspace
 
 # Install dependencies first for layer caching
-COPY pyproject.toml .
-RUN pip install --no-cache-dir -e ".[dev]"
+COPY pyproject.toml uv.lock ./
+RUN --mount=from=ghcr.io/astral-sh/uv:0.5.4,source=/uv,target=/usr/local/bin/uv \
+    uv sync --frozen --all-extras
 
 # Install Chromium browser binary and system dependencies
 RUN playwright install chromium --with-deps
