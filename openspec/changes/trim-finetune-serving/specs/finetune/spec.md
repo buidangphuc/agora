@@ -1,6 +1,13 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: The finetune pipeline is imported with history as finetune
+
+**Reason**: it kept the six serving files and required a notice on them; the files are deleted.
+**Migration**: none, nothing used them. "The finetune pipeline is imported with history and without its serving half" replaces it.
+
+## ADDED Requirements
+
+### Requirement: The finetune pipeline is imported with history and without its serving half
 
 The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree add --prefix=platform-finetune` from the MLOps repo branch `main`, so that its commit history is kept and `artifacts/` is not tracked. The import SHALL NOT contain `ops/docker-compose.yml`. The unported serving half SHALL be absent: no serving, packaging, ONNX export or serving analysis module, no `config/serving.yaml`, no serving image, and no command for them; no compose service and no gitops manifest SHALL reference them. The imported tree and history SHALL contain no secrets.
 
@@ -28,6 +35,8 @@ The workspace SHALL contain `contexts/ai/finetune/`, created with `git subtree a
 - **WHEN** detect-secrets scans `finetune` (tree and subtree history)
 - **THEN** it reports zero findings
 - **VERIFIED BY**: `e2e` `test_pft_import.py::test_detect_secrets_zero_findings`
+
+## MODIFIED Requirements
 
 ### Requirement: The weekly CronJob trains unattended on the GPU pool
 
