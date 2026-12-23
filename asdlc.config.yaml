@@ -53,9 +53,19 @@ routing:                 # globs (fnmatch) on changed paths that tag a change NE
     - "{admin}/src/app/admin/layout*"
     - "{admin}/src/components/shell/nav.ts"
     - "{admin}/src/features/*actions*"
+    - "go.mod"
+    - "go.sum"
+    - "{go-image}/go.Dockerfile*"
   pii:                   # personal data (PDPA / GDPR)
     - "**/address*"
     - "**/profile*"
+    - "go.mod"
+    - "go.sum"
+    - "{go-image}/go.Dockerfile*"
+  payment:
+    - "go.mod"
+    - "go.sum"
+    - "{go-image}/go.Dockerfile*"
   release:               # deploy surface: staging tags and image publishing
     - "{gitops}/envs/staging/**"
     - "{cluster}/images/**"
