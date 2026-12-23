@@ -7,7 +7,7 @@
   "required": ["repo", "features"],
   "additionalProperties": false,
   "properties": {
-    "repo": { "type": "string", "description": "Owning repo directory name, e.g. team-order." },
+    "repo": { "type": "string", "description": "Owning repo directory name, e.g. order." },
     "owner": { "type": "string", "description": "Optional team/handle responsible for these features." },
     "features": {
       "type": "array",

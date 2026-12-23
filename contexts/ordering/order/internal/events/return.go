@@ -18,7 +18,7 @@ import (
 // returnRefundedNamespace seeds deterministic ReturnRefunded event ids. A return
 // reaches REFUNDED at most once (a compare-and-set out of APPROVED into a terminal
 // status), so one id per return is stable across rebuilds and redelivery.
-var returnRefundedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/ReturnRefunded"))
+var returnRefundedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/ReturnRefunded"))
 
 // ReturnRefundedEventID is the stable EventEnvelope.event_id for a return's REFUNDED fact.
 func ReturnRefundedEventID(returnID string) string {
@@ -26,7 +26,7 @@ func ReturnRefundedEventID(returnID string) string {
 }
 
 // BuildReturnRefundedOutboxRow is the store.ReturnOutboxBuilder for
-// team-order: it wraps ReturnRefunded in an EventEnvelope keyed by order_id, ready
+// the order service: it wraps ReturnRefunded in an EventEnvelope keyed by order_id, ready
 // to commit in the same transaction as the won APPROVED -> REFUNDED
 // compare-and-set. ret is the row that CAS returned, so refund_amount is the
 // stored return amount (never a client value) and ret.UpdatedAt the refund time;

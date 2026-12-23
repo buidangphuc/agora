@@ -32,8 +32,8 @@ import (
 )
 
 const (
-	serviceName      = "team-order"
-	servicePrincipal = "service-team-order"
+	serviceName      = "order"
+	servicePrincipal = "service-order"
 	auditScope       = "audit.write"
 	outboxTable      = "order_outbox_events"
 	closeGrace       = 2 * time.Second
@@ -295,6 +295,6 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 
 const (
 	identityEventsTopic = "identity.events"
-	defaultErasureGroup = "team-order.erasure"
+	defaultErasureGroup = "order.erasure"
 	defaultErasureDLQ   = "identity.events.order.dlq"
 )

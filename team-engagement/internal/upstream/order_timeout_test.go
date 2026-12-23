@@ -48,7 +48,7 @@ func TestVerifyPurchase_BoundedWhenOrderHangs(t *testing.T) {
 	// The inbound context has NO deadline: only the per-call timeout can stop it.
 	_, _, err = c.VerifyPurchase(context.Background(), "buyer-1", "listing-1", "order-1")
 	if err == nil {
-		t.Fatal("expected an error when team-order hangs")
+		t.Fatal("expected an error when order hangs")
 	}
 	if el := time.Since(start); el > 2*time.Second+500*time.Millisecond {
 		t.Fatalf("lookup was not bounded: took %v", el)
@@ -129,7 +129,7 @@ func TestGetOrderParties_BoundedWhenOrderHangs(t *testing.T) {
 	defer func() { _ = c.Close() }()
 	start := time.Now()
 	if _, _, err = c.GetOrderParties(context.Background(), "order-1"); err == nil {
-		t.Fatal("expected an error when team-order hangs")
+		t.Fatal("expected an error when order hangs")
 	}
 	if el := time.Since(start); el > 2*time.Second+500*time.Millisecond {
 		t.Fatalf("lookup was not bounded: took %v", el)

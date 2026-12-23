@@ -55,10 +55,10 @@ The action catalogue comment in `platform/audit/v1/audit.proto` SHALL state `Act
 
 ### Requirement: Consumer copies stay byte-identical
 
-Every vendored copy of the changed files SHALL be byte-identical to the platform-core source: `events.proto` in team-engagement, team-analytics and team-order, `audit.proto` in all 11 repos that vendor it. Consumers SHALL pass `buf lint` on their proto module and SHALL compile with the new files.
+Every vendored copy of the changed files SHALL be byte-identical to the platform-core source: `events.proto` in team-engagement, team-analytics and `order`, `audit.proto` in all 11 repos that vendor it. Consumers SHALL pass `buf lint` on their proto module and SHALL compile with the new files.
 
 #### Scenario: Hardening contract: Copies match the source
-- **WHEN** every vendored `events.proto` (team-engagement, team-analytics, team-order) and `audit.proto` (11 repos) is compared with the source
+- **WHEN** every vendored `events.proto` (team-engagement, team-analytics, `order`) and `audit.proto` (11 repos) is compared with the source
 - **THEN** all 14 comparisons report identical content
 - **VERIFIED BY**: platform-core `packages/proto/pah_contract_test.sh` (cmp over copies, same approach as `consumer_copies_test.sh`)
 

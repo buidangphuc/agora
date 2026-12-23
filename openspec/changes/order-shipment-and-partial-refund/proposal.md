@@ -26,7 +26,7 @@ none
 
 ## Impact
 
-- `team-order`: `internal/order`, `internal/store` and its fake, one migration, README, FEATURES.yaml.
+- `order`: `internal/order`, `internal/store` and its fake, one migration, README, FEATURES.yaml.
 - `team-frontend-seller`: one more reason text in the bulk ship result, FEATURES.yaml.
 - A seller can no longer give two orders the same tracking number from the order screen.
 - `platform-e2e`: no step asserted the old behaviour.
@@ -53,7 +53,7 @@ a carrier in the seller app.
 
 | Field | Where | Class | Purpose | Retention |
 |---|---|---|---|---|
-| tracking code, carrier | `shipments` (team-order) | business record linked to an order | delivery tracking | unchanged |
+| tracking code, carrier | `shipments` (`order`) | business record linked to an order | delivery tracking | unchanged |
 
 No new field is collected, logged or sent.
 

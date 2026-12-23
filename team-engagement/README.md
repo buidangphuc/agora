@@ -25,7 +25,7 @@ Defined in `platform-core/packages/proto/platform/engagement/v1/engagement.proto
 | `AskQuestion` | `engagement:write` | |
 | `AnswerQuestion` | `engagement:write` | `is_shop_reply` is honoured only when the caller owns the question's listing (per the `seller_listings` projection); otherwise it is stored as `false`. |
 | `ListQuestionsByListing` | public | `page.cursor` is a decimal row offset (as `ListReviews`; malformed or negative is `InvalidArgument` `invalid page cursor`); `next_cursor` is the next offset while rows remain and empty on the last page; page size default 20, maximum 100. |
-| `CreateDispute` | `engagement:write` | Claimant must be the order's buyer and defendant its seller (both read from team-order); status starts `OPEN`. Optional `return_id` escalates a return: a defendant other than the order's seller is `InvalidArgument`; `FailedPrecondition` when `can_escalate` is false on the order or return (read via team-order `GetReturnRequest`); `AlreadyExists` while a dispute for the same return is `OPEN` or `INVESTIGATING`. Re-escalation is allowed while `can_escalate` is true. |
+| `CreateDispute` | `engagement:write` | Claimant must be the order's buyer and defendant its seller (both read from `order`); status starts `OPEN`. Optional `return_id` escalates a return: a defendant other than the order's seller is `InvalidArgument`; `FailedPrecondition` when `can_escalate` is false on the order or return (read via `order` `GetReturnRequest`); `AlreadyExists` while a dispute for the same return is `OPEN` or `INVESTIGATING`. Re-escalation is allowed while `can_escalate` is true. |
 | `GetDispute` | `engagement:read` | Only the claimant, the defendant or an admin. |
 | `ResolveDispute` | `engagement:write` **and** `admin` | Sets status plus a resolution text and an optional `ruling` (`BUYER_FAVOUR` or `SELLER_FAVOUR`). Transitions: `OPEN` to `INVESTIGATING` or `REJECTED`; `INVESTIGATING` to `INVESTIGATING` (note update), `RESOLVED` or `REJECTED`; every other move, including `OPEN` to `RESOLVED`, is `FailedPrecondition`. `ruling` is required for `RESOLVED` on a return-linked dispute and is `InvalidArgument` with any other status. The `dispute.resolve` audit entry is written first; a move to `RESOLVED` or `REJECTED` emits one `DisputeResolved`. Every status change, including the `INVESTIGATING` update, is a compare-and-set on the status the service read: a stale write changes nothing and is `FailedPrecondition` (`ErrDisputeNotInState`), so a dispute another admin just resolved is never reopened. |
 | `ListOrderDisputes` | `engagement:read` | The order's disputes, newest first. Callable by the order's buyer, the order's seller or an admin (others `PermissionDenied`); empty `order_id` is `InvalidArgument`. |
@@ -38,9 +38,9 @@ Defined in `platform-core/packages/proto/platform/engagement/v1/engagement.proto
 | `CheckIn` | `engagement:write` | Idempotent per calendar day; advances streak, awards coins. |
 | `GetLoyalty` | `engagement:read` | |
 
-Verified purchase (`CreateReview`): when the request has an `order_id`, the service calls `team-order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). `verified_purchase = true` requires the order's `buyer_id` to equal the caller, status `ORDER_STATUS_COMPLETED`, and the order to contain the listing. The order's `seller_id` is stored on the review. If no `order_id` is given, or the upstream call fails, the review is saved unverified (upstream errors are logged as a warning, never returned).
+Verified purchase (`CreateReview`): when the request has an `order_id`, the service calls `order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). `verified_purchase = true` requires the order's `buyer_id` to equal the caller, status `ORDER_STATUS_COMPLETED`, and the order to contain the listing. The order's `seller_id` is stored on the review. If no `order_id` is given, or the upstream call fails, the review is saved unverified (upstream errors are logged as a warning, never returned).
 
-Consumes: `team-order` `GetOrder` (gRPC), called as the service principal `service-team-engagement` (type `service`, scope `order.read`; team-order requires a principal). Also calls `audit` (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
+Consumes: `order` `GetOrder` (gRPC), called as the service principal `service-team-engagement` (type `service`, scope `order.read`; `order` requires a principal). Also calls `audit` (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
 
 ## 2. Events
 
@@ -54,7 +54,7 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 ## 3. Layout and data
 
-Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (team-order and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing consumer and envelope builder).
+Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing consumer and envelope builder).
 
 Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `internal/store/migrations/0001_init.up.sql` / `.down.sql`:
 
@@ -92,7 +92,7 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `DB_MAX_CONNS` | `10` | pgx pool size |
 | `KAFKA_BROKERS` | required | Comma-separated seed brokers (root compose: `redpanda:9092`) |
 | `LOG_KEY_FP_SECRET` | required | HMAC secret for the `key_fp` log fields |
-| `UPSTREAM_ORDER_ADDR` | required | `team-order` gRPC address (root compose: `team-order-svc:50055`) |
+| `UPSTREAM_ORDER_ADDR` | required | `order` gRPC address (root compose: `order:50055`) |
 | `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
 | `KAFKA_CONSUMER_GROUP` | `team-engagement-feed` | Consumer group |
 | `KAFKA_LISTING_TOPIC` | `listing.events` | Topic; the DLQ is `<topic>.dlq` |
@@ -132,7 +132,7 @@ make migrate UNIT=team-engagement
 make run UNIT=team-engagement                                                # go run ./cmd/server
 ```
 
-`UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` must point at running `team-order` and `audit` instances.
+`UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` must point at running `order` and `audit` instances.
 
 ## 6. Build, test, lint
 
@@ -164,7 +164,7 @@ This repo has no CI workflow of its own; `make check UNIT=team-engagement` is th
 ## 9. Known gaps
 
 - **Follow feed depends on the consumer.** It is empty until the group has read `listing.events`. A stale redelivery of an old `PUBLISHED` event after a `DELETED` can re-add a listing (events for one listing are keyed together, so this needs a replay or rebalance race).
-- **Dispute creation fails closed.** `CreateDispute` verifies the order, its buyer and its seller against `team-order` (fails closed with `UNAVAILABLE` when team-order is down).
+- **Dispute creation fails closed.** `CreateDispute` verifies the order, its buyer and its seller against `order` (fails closed with `UNAVAILABLE` when `order` is down).
 - **Review display name is synthetic.** `CreateReview` sets `user_name` to `"User " + first 6 chars of id` (or a Vietnamese placeholder for short ids).
 - Root `AGENTS.md` describes this service as "Favorites, stats, reviews, Q&A, disputes"; it omits wishlist, follows and loyalty.
 

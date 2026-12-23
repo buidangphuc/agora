@@ -16,7 +16,7 @@ env:
   UPSTREAM_DOMAIN_ADDR: "team-domain:50051"
   # audit sink: audited admin mutations fail closed (Unavailable) when unset.
   UPSTREAM_AUDIT_ADDR: "audit:50066"
-  UPSTREAM_ORDER_ADDR: "team-order:50055"
+  UPSTREAM_ORDER_ADDR: "order:50055"
   UPSTREAM_PAYMENT_ADDR: "team-payment:50056"
 probes:
   livenessService: liveness
@@ -25,4 +25,4 @@ migrate:
 secrets:
   enabled: true
 networkPolicy:
-  allowFrom: [team-gateway, team-order, team-domain]
+  allowFrom: [team-gateway, order, team-domain]

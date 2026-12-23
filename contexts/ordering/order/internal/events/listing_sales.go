@@ -17,7 +17,7 @@ import (
 
 const ListingSalesChangedEventType = "platform.order.v1.ListingSalesChanged"
 
-var listingSalesNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/ListingSalesChanged"))
+var listingSalesNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/ListingSalesChanged"))
 
 func ListingSalesChangedEventID(listingID string, soldCount int64, sourceEventID string) string {
 	return uuid.NewSHA1(listingSalesNamespace, []byte(listingID+"\x00"+strconv.FormatInt(soldCount, 10)+"\x00"+sourceEventID)).String()

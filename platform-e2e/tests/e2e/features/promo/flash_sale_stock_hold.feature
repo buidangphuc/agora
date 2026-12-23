@@ -8,7 +8,7 @@ Feature: The order service holds flash-sale stock without overselling
 
   Scenario: The order service principal is served
     Given a flash campaign with stock cap 5 and sale price 499000
-    When the service principal service-team-order with scope promotion.reserve reserves, commits and releases in turn
+    When the service principal service-order with scope promotion.reserve reserves, commits and releases in turn
     Then every direct call returns ok
     Given the order service holds 2 units under reservation "sold"
     Then the stock meter shows 3 remaining of 5

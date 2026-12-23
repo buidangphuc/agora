@@ -17,14 +17,14 @@ import (
 )
 
 // orderPlacedNamespace seeds deterministic OrderPlaced event ids (one per order).
-var orderPlacedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderPlaced"))
+var orderPlacedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderPlaced"))
 
 // OrderPlacedEventID is the stable EventEnvelope.event_id for an order's PLACED fact.
 func OrderPlacedEventID(orderID string) string {
 	return uuid.NewSHA1(orderPlacedNamespace, []byte(orderID)).String()
 }
 
-// BuildPlacedOutboxRow is the store.PlacedOutboxBuilder for team-order: it
+// BuildPlacedOutboxRow is the store.PlacedOutboxBuilder for the order service: it
 // wraps OrderPlaced in an EventEnvelope keyed by order_id, ready to commit in the
 // placement transaction. order.CreatedAt is placed_at; payment_due_at is the
 // order's own (unset for COD); ship_by is the order's own (set for COD only).

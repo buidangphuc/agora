@@ -13,7 +13,7 @@ them leaves half of an audited change applied.
   real hold under a preview id.
 - A daily job deletes released holds and expired unbound holds older than 30 days. Committed and order-bound holds stay.
 - `UpdateVoucher` is one conditional UPDATE over all four fields.
-- No proto change, migration or new configuration. team-order is unchanged; its release of a preview id is a no-op.
+- No proto change, migration or new configuration. `order` is unchanged; its release of a preview id is a no-op.
 
 ## Capabilities
 
@@ -31,7 +31,7 @@ rows are not restored.
 
 ## Non-goals
 
-Removing the release calls from team-order's preview; erasing reservations when a user is erased.
+Removing the release calls from `order`'s preview; erasing reservations when a user is erased.
 
 ## Non-functional requirements
 

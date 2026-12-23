@@ -58,7 +58,7 @@ service ListingService {
   // active -> committed | released; only an active reservation expires and is
   // restored by the TTL sweeper.
   //
-  // ReserveStock atomically reserves inventory for checkout (called by team-order).
+  // ReserveStock atomically reserves inventory for checkout (called by order).
   // reservation_id is required; reserving an id that was already released fails.
   rpc ReserveStock(ReserveStockRequest) returns (ReserveStockResponse);
   // ReleaseStock releases a reservation by reservation_id, restoring the quantity

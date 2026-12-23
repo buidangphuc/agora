@@ -11,7 +11,7 @@ features:
     summary: A buyer applies a valid voucher code at checkout and pays the discounted total.
     entry_route: /checkout
     related_routes: ["/vouchers", /cart]
-    services: [team-promotion, team-order]
+    services: [team-promotion, order]
     preconditions:
       login: buyer
       data: A shop/platform voucher exists and the cart meets its min-spend.
@@ -84,7 +84,7 @@ features:
     summary: >-
       A live voucher hold of an open order takes a quota slot, so another buyer is refused until the order is cancelled.
     entry_route: /
-    services: [team-promotion, team-order, team-gateway]
+    services: [team-promotion, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -105,7 +105,7 @@ features:
     summary: >-
       Buyer previews of a voucher with a per-user limit of 1 write no hold, so the buyer can still redeem it once.
     entry_route: /
-    services: [team-promotion, team-order, team-gateway]
+    services: [team-promotion, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -150,7 +150,7 @@ features:
     summary: >-
       Checkout with a voucher and mock payment pays the discounted total and commits the redemption once.
     entry_route: /
-    services: [team-promotion, team-order, team-payment, team-domain, team-gateway]
+    services: [team-promotion, order, team-payment, team-domain, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -5594,7 +5594,7 @@ features:
     priority: P1
     summary: "new_user_only refuses a buyer with a completed order (promotion-new-user-vouchers)."
     entry_route: /
-    services: [team-promotion, team-order, team-gateway]
+    services: [team-promotion, order, team-gateway]
     preconditions:
       login: buyer
     api:
@@ -5672,7 +5672,7 @@ features:
     priority: P1
     summary: "HasCompletedOrder is not routed at the gateway (promotion-new-user-vouchers)."
     entry_route: /
-    services: [team-gateway, team-order]
+    services: [team-gateway, order]
     preconditions:
       login: buyer
     api:

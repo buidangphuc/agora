@@ -7,7 +7,7 @@
 #
 # Uncommitted holds expire after 20s and the sweeper runs every 2s. Placed orders are
 # committed and immune to the sweep, so the whole suite is safe with this overlay.
-# team-order also runs the order lifecycle on short timers (change order-unpaid-expiry):
+# order also runs the order lifecycle on short timers (change order-unpaid-expiry):
 # PAYMENT_DEADLINE=45s, PAYMENT_REMINDER_BEFORE=30s (reminder due 15s after placement),
 # LIFECYCLE_SWEEP_INTERVAL=2s. Online-pay orders left Pending longer than 45s are cancelled.
 # order-receipt-completion adds AUTO_COMPLETE_AFTER=12s, RETURN_WINDOW=20s,
@@ -19,7 +19,7 @@ services:
     environment:
       RESERVATION_TTL: 20s
       RESERVATION_SWEEP_INTERVAL: 2s
-  team-order:
+  order:
     environment:
       RESERVATION_TTL: 20s
       RESERVATION_SWEEP_INTERVAL: 2s

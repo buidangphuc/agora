@@ -19,7 +19,7 @@ type servicePromotionClient struct {
 }
 
 // NewServicePromotionClient wraps inner so ValidateAndReserve, CommitReservation
-// and ReleaseReservation are sent as team-order's service principal with scope
+// and ReleaseReservation are sent as the order service's service principal with scope
 // promotion.reserve, in a buyer's request, the PaymentSettled consumer and
 // compensation alike.
 func NewServicePromotionClient(inner promotionv1.VoucherServiceClient) promotionv1.VoucherServiceClient {
@@ -55,7 +55,7 @@ type serviceFlashClient struct {
 }
 
 // NewServiceFlashClient wraps inner so ReserveFlashSaleStock, CommitFlashSaleStock
-// and ReleaseFlashSaleStock are sent as team-order's service principal.
+// and ReleaseFlashSaleStock are sent as the order service's service principal.
 func NewServiceFlashClient(inner promotionv1.FlashSaleServiceClient) promotionv1.FlashSaleServiceClient {
 	if inner == nil {
 		return nil

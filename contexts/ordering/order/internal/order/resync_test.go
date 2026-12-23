@@ -16,7 +16,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/ordering/order/internal/upstream/upstreamtest"
 )
 
-// Orders placed before the upgrade: team-order has COMMITTED reservations whose
+// Orders placed before the upgrade: the order service has COMMITTED reservations whose
 // team-domain twins are still active (one was already swept).
 func preUpgradeState(t *testing.T, n int) (*fake.InMemorySagaRepository, *upstreamtest.Domain, []string) {
 	t.Helper()

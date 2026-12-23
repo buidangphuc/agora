@@ -2,7 +2,7 @@ import { GENERIC_ERROR_MESSAGE } from "./action-result";
 import { errorReason } from "./errors";
 
 export function orderErrorReason(err: unknown): string {
-  return errorReason(err, "team-order");
+  return errorReason(err, "order");
 }
 
 export function orderErrorMessage(

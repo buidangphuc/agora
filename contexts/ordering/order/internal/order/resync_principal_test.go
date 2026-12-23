@@ -72,7 +72,7 @@ func TestResyncCommitsAsServicePrincipal(t *testing.T) {
 		t.Fatal("team-domain never received the call")
 	}
 	for k, want := range map[string]string{
-		"x-principal-id":     "service-team-order",
+		"x-principal-id":     "service-order",
 		"x-principal-type":   "service",
 		"x-principal-scopes": "listing.write",
 	} {

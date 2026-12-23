@@ -409,8 +409,8 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 `upstream.Dial(addr, opts...)` SHALL create a gRPC client with otelgrpc. It SHALL forward the incoming `x-request-id`, and either forward the incoming principal metadata or, with `upstream.AsService(id, scopes...)`, replace it with that service principal. `upstream.Bounded(ctx, d)` SHALL return a context whose deadline is the earlier of the parent deadline minus a margin and now plus `d`.
 
 #### Scenario: Service principal replaces the caller and the buyer is not forwarded
-- **WHEN** a call is made with `AsService("team-order", "listing.read")` while the incoming principal is a buyer
-- **THEN** the upstream sees `x-principal-id=team-order`, type `service`, scope `listing.read`, and not the buyer id
+- **WHEN** a call is made with `AsService("order", "listing.read")` while the incoming principal is a buyer
+- **THEN** the upstream sees `x-principal-id=order`, type `service`, scope `listing.read`, and not the buyer id
 - **VERIFIED BY**: `packages/go/pkg/upstream` `TestAsServiceReplacesPrincipal`
 
 ### Requirement: Feature flags fail open to defaults
@@ -436,8 +436,8 @@ TBD - created by archiving change add-go-platform-sdk-core. Update Purpose after
 `upstream.WithServicePrincipal(ctx, id, scopes...)` SHALL return a context. A call made with that context SHALL send that service principal instead of the forwarded or connection-level principal.
 
 #### Scenario: Per-call service principal overrides forwarding, not other calls
-- **WHEN** two calls on one connection are made, one with `WithServicePrincipal(ctx, "team-order", "listing.read")` and one without, while the incoming principal is a buyer
-- **THEN** the first sends `team-order`/`service`/`listing.read`, and the second forwards the buyer, not the service principal
+- **WHEN** two calls on one connection are made, one with `WithServicePrincipal(ctx, "order", "listing.read")` and one without, while the incoming principal is a buyer
+- **THEN** the first sends `order`/`service`/`listing.read`, and the second forwards the buyer, not the service principal
 - **VERIFIED BY**: `packages/go/pkg/upstream` `TestPerCallServicePrincipal`
 
 ### Requirement: Flags can be built over any provider
@@ -1019,8 +1019,8 @@ The SDK SHALL provide the settings group `config.MockData` with variable `MOCK_D
 - **VERIFIED BY**: `packages/go/pkg/config` `TestStrictEnvRequiresAuditAddr`
 
 #### Scenario: Dial attaches a service principal
-- **WHEN** a client made with `auditx.Dial(cfg, "team-order", "audit.write")` calls a test server
-- **THEN** the server sees principal type `service`, id `team-order` and scope `audit.write`, and a dial with an empty address returns a nil connection and no error
+- **WHEN** a client made with `auditx.Dial(cfg, "order", "audit.write")` calls a test server
+- **THEN** the server sees principal type `service`, id `order` and scope `audit.write`, and a dial with an empty address returns a nil connection and no error
 - **VERIFIED BY**: `packages/go/pkg/auditx` `TestDialSendsServicePrincipal`
 
 ### Requirement: Kafka consumers log a keyed key fingerprint, never the raw key

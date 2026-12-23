@@ -214,7 +214,7 @@ func TestDialSendsServicePrincipal(t *testing.T) {
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 
-	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "team-order", "audit.write")
+	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "order", "audit.write")
 	if err != nil {
 		t.Fatalf("Dial: %v", err)
 	}
@@ -230,7 +230,7 @@ func TestDialSendsServicePrincipal(t *testing.T) {
 	}
 	md := <-got
 	for key, want := range map[string]string{
-		auth.MDPrincipalID:     "team-order",
+		auth.MDPrincipalID:     "order",
 		auth.MDPrincipalType:   "service",
 		auth.MDPrincipalScopes: "audit.write",
 	} {
@@ -258,7 +258,7 @@ func TestDialServicePrincipalReplacesCallerPrincipal(t *testing.T) {
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 
-	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "team-order", "audit.write")
+	conn, err := auditx.Dial(config.Audit{Addr: lis.Addr().String()}, "order", "audit.write")
 	if err != nil {
 		t.Fatalf("Dial: %v", err)
 	}
@@ -275,7 +275,7 @@ func TestDialServicePrincipalReplacesCallerPrincipal(t *testing.T) {
 	}
 	md := <-got
 	for key, want := range map[string]string{
-		auth.MDPrincipalID:     "team-order",
+		auth.MDPrincipalID:     "order",
 		auth.MDPrincipalType:   "service",
 		auth.MDPrincipalScopes: "audit.write",
 	} {
@@ -286,7 +286,7 @@ func TestDialServicePrincipalReplacesCallerPrincipal(t *testing.T) {
 }
 
 func TestDialEmptyAddressReturnsNilConnection(t *testing.T) {
-	conn, err := auditx.Dial(config.Audit{}, "team-order", "audit.write")
+	conn, err := auditx.Dial(config.Audit{}, "order", "audit.write")
 	if err != nil {
 		t.Fatalf("Dial: %v", err)
 	}

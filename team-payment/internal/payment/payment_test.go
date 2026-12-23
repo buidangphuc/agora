@@ -661,7 +661,7 @@ func TestService_ProcessMockPayment_RefusesRefundedPayments(t *testing.T) {
 	}
 }
 
-// An unreachable team-order must not read as a missing order (it would surface as
+// An unreachable order service must not read as a missing order (it would surface as
 // 404 to a seller refunding or reading a payment).
 func TestService_OrderSellerID_UnreachableOrderServiceIsNotNotFound(t *testing.T) {
 	for _, c := range []struct {

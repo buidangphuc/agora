@@ -503,11 +503,11 @@ func TestKafkaEngagementConsumerSettings(t *testing.T) {
 	s := mustLoad(t)
 	defaults := map[string]string{
 		"PaymentTopic":    "payment.events",
-		"PaymentGroup":    "team-order.payment",
+		"PaymentGroup":    "order.payment",
 		"PaymentDLQ":      "payment.events.dlq",
 		"OrderTopic":      "order.events",
 		"EngagementTopic": "engagement.events",
-		"DisputeGroup":    "team-order.dispute",
+		"DisputeGroup":    "order.dispute",
 		"EngagementDLQ":   "engagement.events.order.dlq",
 	}
 	for field, want := range defaults {

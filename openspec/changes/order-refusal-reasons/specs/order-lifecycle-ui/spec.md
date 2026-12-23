@@ -95,7 +95,7 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 
 ### Requirement: Returns follow the return window
 
-The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `team-order` SHALL be shown as a fixed Vietnamese message.
+The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for a COMPLETED order while `now < return_window_ends_at`, and SHALL NOT be offered it for a PAID order or from the instant `return_window_ends_at` is reached. A COMPLETED order with a window SHALL show "Có thể trả hàng đến <date>" while open and "Đã hết thời hạn trả hàng" after. A server refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order` SHALL be shown as a fixed Vietnamese message.
 
 #### Scenario: Order lifecycle: a return is offered for shipped orders and inside the window
 - **WHEN** `canReturn` is evaluated for a SHIPPED order and for a COMPLETED order whose `return_window_ends_at` is one day after now
@@ -118,7 +118,7 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 - **VERIFIED BY**: `team-frontend/src/features/order/domain/lifecycle.test.ts` `completed order without window is offered`; `team-frontend/src/features/order/OrderDetailView.test.tsx` `completed order without window shows no return deadline`
 
 #### Scenario: Order lifecycle: a window-closed refusal is explained
-- **WHEN** `createReturnRequestAction` gets a refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `team-order`
+- **WHEN** `createReturnRequestAction` gets a refusal with `ErrorInfo.reason` `RETURN_WINDOW_CLOSED` of domain `order`
 - **THEN** it returns the error "Đã hết thời hạn trả hàng (15 ngày kể từ khi đơn hoàn thành)." for `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN` and `REFUND_AMOUNT_INVALID` their own fixed Vietnamese texts, and for any other refusal the generic message
 - **VERIFIED BY**: `team-frontend/src/features/order/returns.actions.test.ts` `window closed refusal is explained`
 

@@ -7,7 +7,7 @@
  * this provider's server-side (REST) evaluation is acceptable here. The required
  * BEHAVIOR is: flags are evaluated ONLY on the server; the browser receives
  * already-resolved markup and never learns FLIPT_ADDR. The authoritative checkout
- * block stays in team-order — this is UX only.
+ * block stays in the order service — this is UX only.
  */
 import "server-only";
 

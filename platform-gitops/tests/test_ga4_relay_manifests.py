@@ -147,14 +147,14 @@ class RedpandaPolicy(unittest.TestCase):
         self.assertIsNotNone(m, "ACL entry `analytics.ga4-relay.dlq — PRODUCE/CONSUME: ...` missing")
         self.assertRegex(m.group(1), r"ONLY\s+(?:principal\s+)?(?:ga4-relay|team-analytics)")
 
-    def test_scenario_forged_orderpaidevent_acl_order_events_produce_only_team_order(self):
+    def test_scenario_forged_orderpaidevent_acl_order_events_produce_only_order(self):
         # ACLs are documented as comment blocks until broker auth is on (see file header).
         comments = [l.lstrip("# ").rstrip() for l in self.text.splitlines() if l.startswith("#")]
         block = "\n".join(comments)
         m = re.search(r"order\.events\s+[—-]\s+PRODUCE:(.*?)(?=\n\s*•|\n[^\s]|\Z)", block, re.S)
         self.assertIsNotNone(m, "ACL entry `order.events — PRODUCE: ...` missing")
         entry = m.group(1)
-        self.assertRegex(entry, r"ONLY\s+(?:principal\s+)?team-order")
+        self.assertRegex(entry, r"ONLY\s+(?:principal\s+)?order")
         self.assertRegex(entry, r"(?i)deny\s+all\s+other")
         self.assertNotRegex(entry, r"allow[^.]*ga4-relay")
 

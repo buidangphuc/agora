@@ -25,4 +25,4 @@ migrate:
 secrets:
   enabled: true
 networkPolicy:
-  allowFrom: [team-gateway, team-order, team-notification, team-promotion, team-chat, team-ai]
+  allowFrom: [team-gateway, order, team-notification, team-promotion, team-chat, team-ai]

@@ -98,7 +98,7 @@ func TestSharedMakeAndLintAreReferenced(t *testing.T) {
 	// scenario: Shared make and lint files are referenced without a local copy
 	for _, cp := range []string{"Makefile", ".golangci.yml", "make/go-service.mk", "go-service.mk", "third_party"} {
 		if exists(cp) {
-			t.Errorf("%s must not exist in team-order", cp)
+			t.Errorf("%s must not exist in order", cp)
 		}
 	}
 }

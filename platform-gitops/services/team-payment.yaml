@@ -14,7 +14,7 @@ env:
   # audit sink: audited admin mutations fail closed (Unavailable) when unset.
   UPSTREAM_AUDIT_ADDR: "audit:50066"
   # PaymentService order client; the default localhost:50055 is unreachable in-cluster.
-  UPSTREAM_ORDER_ADDR: "team-order:50055"
+  UPSTREAM_ORDER_ADDR: "order:50055"
   UPSTREAM_VERIFICATION_ADDR: "team-verification:50064"
 probes:
   livenessService: liveness

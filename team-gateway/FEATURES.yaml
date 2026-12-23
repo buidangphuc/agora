@@ -399,7 +399,7 @@ features:
     entry_route: /
     services:
     - team-gateway
-    - team-order
+    - order
     preconditions:
       login: buyer
     api:
@@ -425,7 +425,7 @@ features:
     summary: >-
       ListingService/CommitReservation is service-to-service: the gateway answers unimplemented (501) to a logged-in seller and to an anonymous caller without changing stock.
     entry_route: /
-    services: [team-gateway, team-domain, team-order]
+    services: [team-gateway, team-domain, order]
     preconditions:
       login: seller
     api:

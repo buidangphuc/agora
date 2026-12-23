@@ -50,7 +50,7 @@ The frontend routes review writing through completed orders, labels verified and
 - **THEN** the action returns the error "Chỉ có thể đánh giá sản phẩm trong đơn hàng đã hoàn thành của chính bạn."
 - **VERIFIED BY**: `actions.test.ts` `maps FailedPrecondition`
 
-#### Scenario: team-order unavailable
+#### Scenario: order unavailable
 - **WHEN** the gateway answers `Unavailable`
 - **THEN** the action returns the error "Chưa xác minh được đơn hàng của bạn. Vui lòng thử lại sau." and the modal keeps the typed comment
 - **VERIFIED BY**: `actions.test.ts` `maps Unavailable`; `team-frontend/src/features/review/ReviewModal.test.tsx` `keeps the modal open and the comment on error`

@@ -240,7 +240,7 @@ The three RPCs `ReserveFlashSaleStock`, `CommitFlashSaleStock` and `ReleaseFlash
 - **VERIFIED BY**: team-promotion `internal/handler` `TestFlashHoldRPCsAreServiceOnly`
 
 #### Scenario: The order service principal is served
-- **WHEN** a service principal `service-team-order` with scope `promotion.reserve` calls reserve, commit and release in turn
+- **WHEN** a service principal `service-order` with scope `promotion.reserve` calls reserve, commit and release in turn
 - **THEN** each call returns OK
 - **VERIFIED BY**: platform-e2e `features/promo/flash_sale_stock_hold.feature` "The order service principal is served"
 

@@ -12,7 +12,7 @@ When an order becomes `Paid`, `team-payment` SHALL append exactly one `ORDER_SET
 `COMPLETED` for the order's seller, referencing the order's payment transaction. Its amount SHALL be the amount of
 that payment transaction plus the `platform_discount_amount` carried by the `OrderPaidEvent` (the platform funds the
 platform voucher), and SHALL be the payment transaction amount alone when the event carries no price breakdown. The
-credit SHALL be driven by `team-order`'s `OrderPaidEvent` on `order.events`, not by the payment RPC, so it appears
+credit SHALL be driven by `order`'s `OrderPaidEvent` on `order.events`, not by the payment RPC, so it appears
 asynchronously after the payment succeeds. Paying an already paid order again, or settling one order concurrently
 more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT write any ledger entry itself.
 
@@ -55,7 +55,7 @@ more than once, SHALL NOT add a second credit. `ProcessMockPayment` SHALL NOT wr
 
 ### Requirement: Only an order that became paid credits its seller
 
-A payment for an order `team-order` did not move to `Paid` SHALL NOT credit the seller. A payment attempted after the
+A payment for an order `order` did not move to `Paid` SHALL NOT credit the seller. A payment attempted after the
 order was cancelled is refused by team-payment (see `unpaid-order-payment`) and reads `CANCELLED`.
 
 #### Scenario: A late payment for a cancelled order does not credit the seller

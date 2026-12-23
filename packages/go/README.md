@@ -63,7 +63,7 @@ A change here reaches every service of the root module in the same commit, so ru
 - `grpcx.Rule` has optional `Reason` and `Domain`. Set both or neither: `NewErrorTable` returns an error otherwise. `Reason` is a stable UPPER_SNAKE_CASE name that a client may branch on, `Domain` is the service name:
 
   ```go
-  grpcx.Rule{Target: order.ErrPriceChanged, Code: codes.FailedPrecondition, Message: "price changed", Reason: "PRICE_CHANGED", Domain: "team-order"}
+  grpcx.Rule{Target: order.ErrPriceChanged, Code: codes.FailedPrecondition, Message: "price changed", Reason: "PRICE_CHANGED", Domain: "order"}
   ```
 
   A match attaches one `google.rpc.ErrorInfo` detail with the reason and domain. Clients read the detail and never the message text, so a message can be reworded and a reason cannot.

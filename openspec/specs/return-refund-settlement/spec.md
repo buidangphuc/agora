@@ -1,7 +1,7 @@
 # return-refund-settlement Specification
 
 ## Purpose
-Defines how an approved RMA return actually refunds the buyer. `team-order` records the return's refund as a durable
+Defines how an approved RMA return actually refunds the buyer. `order` records the return's refund as a durable
 fact, and `team-payment` applies it once to the order's payment and the seller's ledger. A return can never take
 back more than the order and the payment still allow.
 
@@ -10,7 +10,7 @@ back more than the order and the payment still allow.
 ### Requirement: Refunding a return records one ReturnRefunded fact in the same transaction
 
 `UpdateReturnStatus` to `REFUNDED` SHALL succeed only for a return that is `APPROVED`, as a compare-and-set on that
-status. In the same transaction it SHALL write one `ReturnRefunded` fact to `order.events` through `team-order`'s
+status. In the same transaction it SHALL write one `ReturnRefunded` fact to `order.events` through `order`'s
 outbox, keyed by the order id. The fact SHALL carry:
 
 - the return id, the order id, the buyer and the seller;
@@ -25,7 +25,7 @@ cash-on-delivery refunds are handled outside the system`, the return SHALL keep 
 written. Approving and rejecting such a return stay allowed.
 
 A transition that is refused or lost to a concurrent transition SHALL write no fact. Concurrent refunds of one return SHALL leave exactly one winner, the others failing with
-`FAILED_PRECONDITION`. Only the order's seller or an admin SHALL be able to make the transition. `team-order` SHALL
+`FAILED_PRECONDITION`. Only the order's seller or an admin SHALL be able to make the transition. `order` SHALL
 NOT call `team-payment` to refund.
 
 #### Scenario: Refunding an approved return emits one ReturnRefunded with the stored amount
@@ -125,7 +125,7 @@ the credited seller exactly as `seller-refund-deduction` requires. This SHALL ho
 
 ### Requirement: A return never refunds more than the order and the payment still allow
 
-`team-order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
+`order` SHALL refuse a `CreateReturnRequest` with `INVALID_ARGUMENT` when its refund amount exceeds the order's
 returnable remainder: the order total minus the refund amounts of the order's returns that are not `REJECTED`.
 
 - A request without an amount SHALL default to the remainder. A remainder of 0 SHALL refuse the request with
@@ -180,7 +180,7 @@ be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT 
 
 ### Requirement: A ReturnRefunded that cannot be applied is parked
 
-`team-order` never emits a `ReturnRefunded` for an order that was not paid online, so this is a defensive fallback.
+`order` never emits a `ReturnRefunded` for an order that was not paid online, so this is a defensive fallback.
 A `ReturnRefunded` that is well-formed but whose order has no `PAID`, `PARTIALLY_REFUNDED` or `REFUNDED` payment SHALL
 be parked on `order.events.payment-settlement.dlq` and write nothing. The same SHALL apply to a `ReturnRefunded` that lacks a return id or an order id,
 or has a non-positive amount. Later records SHALL still be applied.

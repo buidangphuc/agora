@@ -38,7 +38,7 @@ browser ─▶ team-frontend{,-seller,-admin} (Next.js SSR) ─▶ team-gateway 
 | **team-domain** | Go | Listing write-model + owner enforcement, emits Kafka events | :50051 |
 | **team-search** | Go | Consumes `listing.events` → OpenSearch; search/suggest (read-model) | :50052 |
 | **team-engagement** | Go | Favorites, stats, reviews, Q&A, disputes | :50054 |
-| **team-order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
+| **order** | Go | Distributed Saga purchase, cart, SPX shipment & RMA returns | :50055 |
 | **team-payment** | Go | Mock payment transactions, refund & seller wallet payouts | :50056 |
 | **team-chat** | Go | Buyer-seller chat threads & real-time messaging | :50057 |
 | **team-notification**| Go | In-app notification center | :50058 |
@@ -94,7 +94,7 @@ Shared library (not a service): **`platform-core/packages/py-modelregistry`** (p
    `platform.events.v1.EventEnvelope`. Scheduled work is a batch job
    or a ticker in the owning service, not a queue message.
 6. **Admin mutations audit first, fail closed.** Every call by a caller holding
-   the `admin` scope (team-order: `order.admin`; team-promotion:
+   the `admin` scope (order: `order.admin`; team-promotion:
    `promotion.admin`) to a catalogued admin mutation
    RPC writes an `audit` event first (`AuditService.WriteAuditEvent`, action
    `<entity>.<verb>`, catalogue in `audit.proto`), including an admin who owns

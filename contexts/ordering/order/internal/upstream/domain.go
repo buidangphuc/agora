@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	servicePrincipalID = "service-team-order"
+	servicePrincipalID = "service-order"
 	stockServiceScope  = "listing.write"
 	promotionScope     = "promotion.reserve"
 	listingReadScope   = "listing.read"
@@ -87,13 +87,13 @@ type BundleClient interface {
 
 // serviceStockClient marks exactly the stock-changing RPCs AsService and leaves
 // every other call (GetListing) untouched, so a buyer's read still forwards the
-// buyer principal while stock changes carry team-order's own authority.
+// buyer principal while stock changes carry the order service's own authority.
 type serviceStockClient struct {
 	DomainClient
 }
 
 // NewServiceStockClient wraps inner so ReserveStock, CommitReservation and ReleaseStock are sent as
-// team-order's service principal, in a buyer's request and in background
+// the order service's service principal, in a buyer's request and in background
 // compensation/sweeping alike.
 func NewServiceStockClient(inner DomainClient) DomainClient {
 	if inner == nil {

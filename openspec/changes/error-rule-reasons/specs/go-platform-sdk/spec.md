@@ -52,8 +52,8 @@ When the matching rule has a `Reason`, the status SHALL carry exactly one `googl
 - **VERIFIED BY**: `TestStatusRuleBeatsWrappedStatus`
 
 #### Scenario: A rule with a reason attaches ErrorInfo
-- **WHEN** a handler returns `grpcx.Status` of an error that matches `Rule{Target: ErrTaken, Code: FailedPrecondition, Message: "price changed", Reason: "PRICE_CHANGED", Domain: "team-order"}`
-- **THEN** the client receives FailedPrecondition with message `price changed` and one `google.rpc.ErrorInfo` detail with reason `PRICE_CHANGED`, domain `team-order` and no metadata
+- **WHEN** a handler returns `grpcx.Status` of an error that matches `Rule{Target: ErrTaken, Code: FailedPrecondition, Message: "price changed", Reason: "PRICE_CHANGED", Domain: "order"}`
+- **THEN** the client receives FailedPrecondition with message `price changed` and one `google.rpc.ErrorInfo` detail with reason `PRICE_CHANGED`, domain `order` and no metadata
 - **VERIFIED BY**: `packages/go/pkg/grpcx` `TestStatusRuleWithReasonAttachesErrorInfo`
 
 #### Scenario: A rule with a reason logs the hidden cause once

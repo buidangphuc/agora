@@ -19,7 +19,7 @@ import (
 
 const (
 	disputeResolvedType = "platform.engagement.v1.DisputeResolved"
-	disputeConsumerName = "team-order.dispute"
+	disputeConsumerName = "order.dispute"
 	disputeRefundAction = "return.dispute_refund"
 )
 

@@ -2,7 +2,7 @@
 
 ### Requirement: A price change at checkout is explained and recoverable
 
-WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED` of domain `team-order`, the system SHALL return a failure flagged `priceChanged` with the fixed Vietnamese message, SHALL revalidate `/cart` and `/checkout`, and SHALL NOT report success or fire the `purchase` event. The checkout page SHALL then show the message and the re-priced lines and total, and the buyer SHALL be able to place the order again at the new price. The message text SHALL NOT decide the outcome.
+WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED` of domain `order`, the system SHALL return a failure flagged `priceChanged` with the fixed Vietnamese message, SHALL revalidate `/cart` and `/checkout`, and SHALL NOT report success or fire the `purchase` event. The checkout page SHALL then show the message and the re-priced lines and total, and the buyer SHALL be able to place the order again at the new price. The message text SHALL NOT decide the outcome.
 
 #### Scenario: Advertised price: action maps the price-changed refusal
 - **WHEN** `createOrder` rejects with a `ConnectError` of code `FailedPrecondition` and `ErrorInfo.reason` `PRICE_CHANGED`, whatever its message says

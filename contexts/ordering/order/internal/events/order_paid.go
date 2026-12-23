@@ -99,14 +99,14 @@ func recordBreakdownSkipped() {
 // orderPaidNamespace seeds deterministic event ids so a re-emitted PAID fact for
 // the same order collapses onto one outbox row (ON CONFLICT DO NOTHING) and one
 // consumer-side dedupe key.
-var orderPaidNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderPaid"))
+var orderPaidNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderPaid"))
 
 // OrderPaidEventID is the stable EventEnvelope.event_id for an order's PAID fact.
 func OrderPaidEventID(orderID string) string {
 	return uuid.NewSHA1(orderPaidNamespace, []byte(orderID)).String()
 }
 
-// BuildPaidOutboxRow is the store.PaidOutboxBuilder for team-order: it wraps
+// BuildPaidOutboxRow is the store.PaidOutboxBuilder for the order service: it wraps
 // the order's OrderPaidEvent (with line items) in an EventEnvelope, keyed by
 // order_id, ready to commit in the same transaction as the PAID transition.
 // order.UpdatedAt is the transition time and becomes occurred_at / paid_at.

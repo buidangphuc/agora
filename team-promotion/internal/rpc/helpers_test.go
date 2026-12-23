@@ -241,7 +241,7 @@ func anonCtx(t *testing.T) context.Context {
 
 func orderSvcCtx(t *testing.T) context.Context {
 	t.Helper()
-	return principalCtx(t, "service-team-order", "service", "promotion.reserve")
+	return principalCtx(t, "service-order", "service", "promotion.reserve")
 }
 
 func code(err error) codes.Code { return status.Code(err) }

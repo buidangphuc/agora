@@ -80,11 +80,11 @@ func orderSettings(port int, url, brokers string) config.Settings {
 		LogKeyFP: sdkconfig.LogKeyFP{Secret: "test-log-key-fp-secret"},
 		Events: config.Events{
 			PaymentTopic:    "payment.events",
-			PaymentGroup:    "team-order.payment",
+			PaymentGroup:    "order.payment",
 			PaymentDLQ:      "payment.events.dlq",
 			OrderTopic:      "order.events",
 			EngagementTopic: "engagement.events",
-			DisputeGroup:    "team-order.dispute",
+			DisputeGroup:    "order.dispute",
 			EngagementDLQ:   "engagement.events.order.dlq",
 		},
 		Upstream:    config.Upstream{DomainAddr: "127.0.0.1:1", IdentityAddr: "127.0.0.1:1", PromotionAddr: "127.0.0.1:1"},

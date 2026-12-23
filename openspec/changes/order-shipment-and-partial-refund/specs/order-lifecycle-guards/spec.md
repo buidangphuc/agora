@@ -2,7 +2,7 @@
 
 ### Requirement: Order status changes follow one transition table with actor classes
 
-`team-order` SHALL accept a status change only if it is in this table, made by an allowed actor class:
+`order` SHALL accept a status change only if it is in this table, made by an allowed actor class:
 
 | From | To | Actor |
 |---|---|---|
@@ -29,76 +29,76 @@ Orders already `Shipped` without a shipment SHALL NOT be backfilled.
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Pending` on their `Completed` order
 - **THEN** the call fails and the order read through the gateway is still `Completed`
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusPendingTargetRefused`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusPendingTargetRefused`
 
 #### Scenario: A seller cannot mark an order paid
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Paid` on their `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending`
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusPaidTargetRefused`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusPaidTargetRefused`
 
 #### Scenario: Skipping from paid straight to completed is refused
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Completed` on their `Paid` order
 - **THEN** the call fails with `failed_precondition` and the order is still `Paid`
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
 
 #### Scenario: A stranger cannot change an order's status
 
 - **WHEN** a buyer who is neither the order's buyer nor its seller calls `UpdateOrderStatus` on it
 - **THEN** the call fails with `permission_denied` and the order is unchanged
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusRefusedWritesNoAudit`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusRefusedWritesNoAudit`
 
 #### Scenario: Order expiry: System may cancel only from Pending
 - **WHEN** the transition table is asked for the source statuses from which the system actor may reach `Cancelled`
 - **THEN** it returns exactly `Pending`, and the buyer actor's set stays `Pending` and `Paid`
-- **VERIFIED BY**: team-order `internal/order` `TestAllowedFromCancelledSystemIsPendingOnly`
+- **VERIFIED BY**: `order` `internal/order` `TestAllowedFromCancelledSystemIsPendingOnly`
 
 #### Scenario: Order expiry: A seller or admin cannot request Cancelled through UpdateOrderStatus
 - **WHEN** the seller calls `UpdateOrderStatus` to `Cancelled` on their `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending`
-- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusCancelledStillForbidden`
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusCancelledStillForbidden`
 
 #### Scenario: The seller ships a paid order
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order
 - **THEN** the order is `Shipped`, exactly one `OrderShipped` outbox row exists for it and `GetShipmentTracking` finds its shipment by the given tracking number
-- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusShippedStoresTheGivenTrackingCode`
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShippedStoresTheGivenTrackingCode`
 
 #### Scenario: Fulfilment: UpdateOrderStatus ships a COD order from Pending
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order
 - **THEN** the order is `Shipped`, one `OrderShipped` outbox row exists for it and one shipment without a carrier exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShipsCODFromPending`
 
 #### Scenario: Fulfilment: UpdateOrderStatus cannot ship an unpaid online-pay order
 - **WHEN** the seller or an admin calls `UpdateOrderStatus` to `Shipped` on a `Pending` order with an online payment method
 - **THEN** the call fails with `failed_precondition`, the order is still `Pending` and no `OrderShipped` row exists
-- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusShippedPendingOnlineRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShippedPendingOnlineRefused`
 
 #### Scenario: Fulfilment: A shipment is refused for an order already shipped through UpdateOrderStatus
 - **WHEN** the seller calls `CreateShipment` for an order already `Shipped` through `UpdateOrderStatus`
 - **THEN** the call fails with `failed_precondition`, the first shipment is unchanged and the order has exactly one `OrderShipped` outbox row
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
 
 #### Scenario: Fulfilment: A COD order is shipped from Pending
 - **WHEN** the seller calls `CreateShipment` for their `Pending` order whose payment method is COD
 - **THEN** the order is `Shipped` and one shipment exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_CODPendingOrderShips`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_CODPendingOrderShips`
 
 #### Scenario: Fulfilment: A legacy order with payment method 0 counts as COD
 - **WHEN** the seller calls `CreateShipment` for a `Pending` order whose stored payment method is 0
 - **THEN** the order is `Shipped` and one shipment exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_PaidOrderShips`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PaidOrderShips`
 
 #### Scenario: Fulfilment: An unpaid online-pay order cannot be shipped
 - **WHEN** the seller calls `CreateShipment` for a `Pending` order whose payment method is an online method
 - **THEN** the call fails with `failed_precondition`, the order is still `Pending` and no shipment exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_PendingOnlineOrderRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PendingOnlineOrderRefused`
 
 #### Scenario: Fulfilment: The COD rule is decided inside the compare-and-set write
 - **WHEN** `UpdateOrderStatusFrom` is asked to move a `Pending` order with an online payment method to `Shipped` from `Pending`
 - **THEN** it returns `ErrStatusConflict` and the stored row is unchanged
-- **VERIFIED BY**: team-order `internal/store` `TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres`
+- **VERIFIED BY**: `order` `internal/store` `TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres`
 
 ### Requirement: Shipment creation moves the order through the table
 
@@ -116,29 +116,29 @@ duplicate SHALL fail with `ALREADY_EXISTS` from both RPCs and leave the order un
 
 - **WHEN** the seller calls `CreateShipment` for an order the buyer has cancelled
 - **THEN** the call fails with `failed_precondition`, no shipment exists for the order, and the order is still `Cancelled`
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
 
 #### Scenario: Fulfilment: A paid order ships through one transaction
 - **WHEN** the seller calls `CreateShipment` for their `Paid` order
 - **THEN** the order is `Shipped`, `tracking_code` is returned, and `GetShipmentTracking` by order id returns the shipment with one checkpoint
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_PaidOrderShips`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PaidOrderShips`
 
 #### Scenario: Fulfilment: CreateShipment without a carrier uses the default
 - **WHEN** the seller calls `CreateShipment` without a carrier for their `Paid` order
 - **THEN** the shipment's carrier is `SPX` and its first checkpoint names it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipmentWithoutACarrierUsesTheDefault`
 
 #### Scenario: Fulfilment: A non-seller cannot create a shipment
 - **WHEN** a buyer who is not the order's seller and not an admin calls `CreateShipment`
 - **THEN** the call fails with `permission_denied` and the order is unchanged
-- **VERIFIED BY**: team-order `internal/rpc` `TestCreateShipmentStrangerDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentStrangerDenied`
 
 #### Scenario: Fulfilment: Shipping without a tracking code stores none
 - **WHEN** the seller ships two `Paid` orders without a tracking code, one through `CreateShipment` and one through `UpdateOrderStatus`
 - **THEN** both orders are `Shipped`, each has a shipment, and no shipment or order has a tracking code
-- **VERIFIED BY**: team-order `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`
+- **VERIFIED BY**: `order` `internal/order` `TestShippingWithoutATrackingCodeNeverInventsOne`
 
 #### Scenario: Fulfilment: The tracking code is optional in the database
 - **WHEN** shipments with and without a tracking code are stored for an order
 - **THEN** several shipments without a tracking code are accepted and a second shipment with an existing code is rejected
-- **VERIFIED BY**: team-order `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`
+- **VERIFIED BY**: `order` `internal/store` `TestShipmentTrackingCodeIsOptionalAndUnique`

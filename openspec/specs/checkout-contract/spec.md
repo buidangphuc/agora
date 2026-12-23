@@ -138,7 +138,7 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 
 ### Requirement: Order and promotion proto copies are identical across repos
 
-The updated `order.proto` SHALL be copied byte-identical to `proto/platform/order/v1/order.proto` in team-analytics, team-chat, team-domain, team-engagement, team-frontend, team-gateway, team-notification, team-order, team-payment and team-search, and the updated `promotion.proto` SHALL be copied byte-identical to `proto/platform/promotion/v1/promotion.proto` in the five repos that already hold it (team-analytics, team-frontend, team-gateway, team-order, team-promotion); no repo gains a new proto file. Consumers SHALL NOT edit their copy, and each consumer slice SHALL re-run the `cmp` check before it is done.
+The updated `order.proto` SHALL be copied byte-identical to `proto/platform/order/v1/order.proto` in team-analytics, team-chat, team-domain, team-engagement, team-frontend, team-gateway, team-notification, `order`, team-payment and team-search, and the updated `promotion.proto` SHALL be copied byte-identical to `proto/platform/promotion/v1/promotion.proto` in the five repos that already hold it (team-analytics, team-frontend, team-gateway, `order`, team-promotion); no repo gains a new proto file. Consumers SHALL NOT edit their copy, and each consumer slice SHALL re-run the `cmp` check before it is done.
 
 #### Scenario: Checkout contract: Copies match the source
 - **WHEN** each of the ten `order.proto` copies and five `promotion.proto` copies is compared with its `platform-core/packages/proto/platform/...` source

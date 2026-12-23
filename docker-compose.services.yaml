@@ -5,12 +5,12 @@ services:
   # Redpanda (dev-container) does not reliably auto-create on first produce, so the
   # payment-event topics are created explicitly before the producers run: the
   # team-payment outbox relayer produces PaymentSettled to payment.events, and the
-  # team-order consumer parks poison records on payment.events.dlq (AD1/AD4), and
-  # the team-order outbox relayer produces OrderPaidEvent and OrderShipped to order.events
+  # order consumer parks poison records on payment.events.dlq (AD1/AD4), and
+  # the order outbox relayer produces OrderPaidEvent and OrderShipped to order.events
   # (ADR-0013), team-chat produces ChatMessage to chat.events, and team-notification
   # consumes both (poison records park on <topic>.dlq).
   # One-shot: waits for the shared broker to be healthy, then creates the topics
-  # idempotently (|| true tolerates re-runs). team-payment/team-order depend on it.
+  # idempotently (|| true tolerates re-runs). team-payment/order depend on it.
   redpanda-init:
     image: redpandadata/redpanda:v24.3.1
     container_name: redpanda-init
@@ -91,9 +91,8 @@ services:
       - DATABASE_URL=postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
     command: ["migrate", "up"]
 
-  team-order-migrate:
-    image: team-order:local
-    container_name: team-order-migrate
+  order-migrate:
+    image: agora-order:local
     restart: "no"
     depends_on:
       postgres:
@@ -249,7 +248,7 @@ services:
       - SEED_ADMIN_PASSWORD=${SEED_ADMIN_PASSWORD:-admin-dev-password-123}
       # SetUserStatus audits through the audit service and fails closed without it.
       - UPSTREAM_AUDIT_ADDR=audit:50066
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
+      - UPSTREAM_ORDER_ADDR=order:50055
       - UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056
       - ACCOUNT_DELETION_CANCEL_WINDOW=${ACCOUNT_DELETION_CANCEL_WINDOW:-48h}
       - ACCOUNT_ERASURE_SWEEP_INTERVAL=${ACCOUNT_ERASURE_SWEEP_INTERVAL:-1h}
@@ -346,8 +345,8 @@ services:
         condition: service_completed_successfully
     environment:
       - DATABASE_URL=postgres://engagement_svc:engagement_pass@postgres:5432/engagement_db?sslmode=disable
-      # verified-purchase check: engagement calls team-order to confirm a delivered order (no cross-DB join)
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
+      # verified-purchase check: engagement calls the order service to confirm a delivered order (no cross-DB join)
+      - UPSTREAM_ORDER_ADDR=order:50055
       # HideReview writes an audit record via the audit service; fails closed (Unavailable) when unset
       - UPSTREAM_AUDIT_ADDR=audit:50066
       # Follow feed: consume listing.events into seller_listings (DLQ listing.events.dlq).
@@ -364,17 +363,16 @@ services:
       - GRPC_REFLECTION_ENABLED=true
       - LOG_KEY_FP_SECRET=local-e2e-log-key-fp-secret
 
-  team-order:
+  order:
     build:
       context: .
       dockerfile: infra/docker/go.Dockerfile
       args:
         UNIT: contexts/ordering/order
-    image: team-order:local
-    container_name: team-order-svc
+    image: agora-order:local
     restart: on-failure:5
     depends_on:
-      team-order-migrate:
+      order-migrate:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
@@ -390,10 +388,10 @@ services:
       # internal/bootstrap/kafka.go::KafkaConfigFromEnv.
       - KAFKA_BROKERS=redpanda:9092
       - PAYMENT_EVENTS_TOPIC=payment.events
-      - ORDER_PAYMENT_CONSUMER_GROUP=team-order.payment
+      - ORDER_PAYMENT_CONSUMER_GROUP=order.payment
       - PAYMENT_EVENTS_DLQ_TOPIC=payment.events.dlq
       - ENGAGEMENT_EVENTS_DLQ_TOPIC=engagement.events.order.dlq
-      - ORDER_ERASURE_CONSUMER_GROUP=team-order.erasure
+      - ORDER_ERASURE_CONSUMER_GROUP=order.erasure
       - ORDER_ERASURE_DLQ_TOPIC=identity.events.order.dlq
       # order.events outbox relayer (ADR-0013): publishes OrderPaidEvent (line
       # items) written in the same tx as the PAID transition. Same OUTBOX_* names
@@ -420,7 +418,7 @@ services:
         condition: service_completed_successfully
       redpanda-init:
         condition: service_completed_successfully
-      team-order:
+      order:
         condition: service_started
     environment:
       - UPSTREAM_AUDIT_ADDR=audit:50066
@@ -431,7 +429,7 @@ services:
       - PROMOTION_EVENTS_TOPIC=promotion.events
       # CreateCampaign checks listing ownership against team-domain (fails closed if unset).
       - UPSTREAM_DOMAIN_ADDR=team-domain-svc:50051
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
+      - UPSTREAM_ORDER_ADDR=order:50055
       - UPSTREAM_ORDER_TIMEOUT=500ms
       - UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056
       - NEW_USER_WELCOME_AMOUNT=20000
@@ -462,7 +460,7 @@ services:
     environment:
       - UPSTREAM_AUDIT_ADDR=audit:50066
       - DATABASE_URL=postgres://payment_svc:payment_pass@postgres:5432/payment_db?sslmode=disable
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
+      - UPSTREAM_ORDER_ADDR=order:50055
       - UPSTREAM_VERIFICATION_ADDR=team-verification-svc:50064
       # Transactional-outbox relayer (AD4): settle writes payment=PAID + a
       # PaymentSettled outbox row in one tx; the relayer drains it to
@@ -508,7 +506,7 @@ services:
       - KAFKA_ERASURE_CONSUMER_GROUP=team-chat-erasure
       # chat.events outbox relayer: SendMessage writes the event in the message tx
       # (chat_outbox_events) and the relayer publishes it, so a Kafka hiccup delays
-      # but never loses a notification. Same OUTBOX_* names as team-order.
+      # but never loses a notification. Same OUTBOX_* names as order.
       - OUTBOX_POLL_INTERVAL=1s
       - OUTBOX_BATCH_SIZE=100
       - OUTBOX_CLAIM_LOCK=60s
@@ -685,7 +683,7 @@ services:
       - UPSTREAM_LISTING_ADDR=team-domain-svc:50051
       - UPSTREAM_SEARCH_ADDR=team-search-svc:50052
       - UPSTREAM_ENGAGEMENT_ADDR=team-engagement-svc:50054
-      - UPSTREAM_ORDER_ADDR=team-order-svc:50055
+      - UPSTREAM_ORDER_ADDR=order:50055
       - UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056
       - UPSTREAM_CHAT_ADDR=team-chat-svc:50057
       - UPSTREAM_NOTIFICATION_ADDR=team-notification-svc:50058

@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-// team-order (Go) owns this: shopping cart + order placement + order lifecycle.
+// order (Go) owns this: shopping cart + order placement + order lifecycle.
 // It reserves and releases stock via gRPC to team-domain (Rule 3).
 package platform.order.v1;
 

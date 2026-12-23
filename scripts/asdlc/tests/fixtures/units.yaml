@@ -55,11 +55,9 @@ units:
     risk: []
     calls: {}
     specs: []
-  team-order:
-    path: team-order
-    target_path: contexts/ordering/order
-    target_id: order
-    name: team-order
+  order:
+    path: contexts/ordering/order
+    name: order
     kind: go
     subdomain: core
     port: 50055
@@ -269,9 +267,7 @@ units:
     calls: {}
     specs: []
   audit:
-    path: audit
-    target_path: contexts/audit/audit
-    target_id: audit
+    path: contexts/audit/audit
     name: audit
     kind: go
     subdomain: generic

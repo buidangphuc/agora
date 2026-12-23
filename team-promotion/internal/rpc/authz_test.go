@@ -26,7 +26,7 @@ func seedShopVoucher(t *testing.T, vc promotionv1.VoucherServiceClient, code str
 func TestSagaRPCsAreServiceOnly(t *testing.T) {
 	vc := startRig(t, rigOpts{}).vc
 	seedShopVoucher(t, vc, "SAGA")
-	svc := principalCtx(t, "service-team-order", "service", "promotion.reserve")
+	svc := principalCtx(t, "service-order", "service", "promotion.reserve")
 	if _, err := vc.ValidateAndReserve(svc, &promotionv1.ValidateAndReserveRequest{
 		ReservationId: "o1", Code: "SAGA", BuyerId: "b1", CartSubtotal: 1000, SellerId: "seller-1",
 	}); err != nil {
@@ -79,7 +79,7 @@ func TestValidateAndReserveDualMode(t *testing.T) {
 		{"user bare id", buyer, req("order-1", "buyer-1"), codes.PermissionDenied},
 		{"user other's namespace", buyer, req("preview:buyer-2:DUAL", "buyer-2"), codes.PermissionDenied},
 		{"service without scope", principalCtx(t, "service-x", "service", "listing.read"), req("o2", "b1"), codes.PermissionDenied},
-		{"service with scope", principalCtx(t, "service-team-order", "service", "promotion.reserve"), req("o2", "b1"), codes.OK},
+		{"service with scope", principalCtx(t, "service-order", "service", "promotion.reserve"), req("o2", "b1"), codes.OK},
 	} {
 		if _, err := vc.ValidateAndReserve(tc.ctx, tc.req); code(err) != tc.want {
 			t.Errorf("%s: got %v, want %v (err=%v)", tc.name, code(err), tc.want, err)
@@ -126,7 +126,7 @@ func TestSubscribeAndEntitlementsAuthz(t *testing.T) {
 		{"unspecified-type other seller", principalCtx(t, "seller-1", "", "listing.write"), other, codes.PermissionDenied},
 		{"admin other seller", authCtx(t, "admin-1", "admin"), other, codes.PermissionDenied},
 		{"user self", authCtx(t, "seller-1", "listing.write"), &promotionv1.GetEntitlementsRequest{}, codes.OK},
-		{"service other seller", principalCtx(t, "service-team-order", "service", "identity.read"), other, codes.OK},
+		{"service other seller", principalCtx(t, "service-order", "service", "identity.read"), other, codes.OK},
 	} {
 		if _, err := sub.GetEntitlements(tc.ctx, tc.req); code(err) != tc.want {
 			t.Errorf("entitlements %s: got %v, want %v (err=%v)", tc.name, code(err), tc.want, err)

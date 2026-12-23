@@ -22,7 +22,7 @@ initiative: llm-eval-platform
   Exit codes: 0 pass, 1 breach, 2 configuration error.
 - **team-ai, run history.** After a run, the summary is posted directly over internal gRPC (`TEAM_EVAL_ADDR`) to team-eval
   `EvalAdminService.RecordEvalRun` as principal `service-team-ai` with scope `eval.run`, using the service-principal
-  metadata pattern (`x-principal-id`, `x-principal-type`, `x-principal-scopes`) of team-order's upstream client. No token. The request carries only the pinned fields (`run_id`, `commit_sha`, `suite`, per-feature counters); no case ids.
+  metadata pattern (`x-principal-id`, `x-principal-type`, `x-principal-scopes`) of `order`'s upstream client. No token. The request carries only the pinned fields (`run_id`, `commit_sha`, `suite`, per-feature counters); no case ids.
   When `TEAM_EVAL_ADDR` is empty, team-eval is unreachable or rejects the call, the run logs a warning and the gate result
   is unchanged.
 - **team-ai, generator.** New `python -m scripts.generate_cases`. It calls the LLM through `ModelRouter`

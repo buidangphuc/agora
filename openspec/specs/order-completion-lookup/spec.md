@@ -89,9 +89,9 @@ Unlike `canViewOrder`, the `order.admin` scope does not grant access here.
 
 ### Requirement: HasCompletedOrder is not routed at team-gateway
 
-team-gateway SHALL NOT forward `OrderService.HasCompletedOrder` to team-order.
+team-gateway SHALL NOT forward `OrderService.HasCompletedOrder` to `order`.
 
 #### Scenario: Not routed at the gateway
 
 - **WHEN** any caller, an admin included, POSTs `/platform.order.v1.OrderService/HasCompletedOrder` to team-gateway
-- **THEN** the gateway SHALL answer 501 unimplemented with team-order receiving 0 calls
+- **THEN** the gateway SHALL answer 501 unimplemented with `order` receiving 0 calls

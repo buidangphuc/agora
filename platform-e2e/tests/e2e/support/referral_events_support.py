@@ -13,7 +13,7 @@ REJECTED = "platform.referral.v1.ReferralRejected"
 RELEASED = "platform.referral.v1.ReferralRewardReleased"
 OVERLAY = "platform-e2e/compose/referral-reward.override.yaml"
 REFERRAL_SERVICE = "team-referral"
-ORDER_SERVICE = "team-order"
+ORDER_SERVICE = "order"
 
 
 @dataclass
@@ -120,7 +120,7 @@ def require_fast_stack(daily_cap: int | None = None) -> tuple[float, float]:
     if interval is None or interval > 1.0:
         problems.append(f"REFERRAL_RELEASE_SWEEP_INTERVAL is {interval}, want 1s")
     if window is None or window > 3.0:
-        problems.append(f"team-order RETURN_WINDOW is {window}, want 3s")
+        problems.append(f"order RETURN_WINDOW is {window}, want 3s")
     if daily_cap is not None:
         cap = stack.container_env(REFERRAL_SERVICE).get("REFERRAL_DAILY_CAP", "")
         if cap != str(daily_cap):

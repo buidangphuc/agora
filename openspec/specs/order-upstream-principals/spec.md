@@ -1,14 +1,14 @@
 # order-upstream-principals Specification
 
 ## Purpose
-Defines the identity team-order presents to the services it calls, and the rule that a buyer cannot purchase their
+Defines the identity `order` presents to the services it calls, and the rule that a buyer cannot purchase their
 own listing.
 
 ## Requirements
 
-### Requirement: team-order calls upstream with least privilege
+### Requirement: order calls upstream with least privilege
 
-team-order SHALL call the voucher saga RPCs as the SERVICE principal `service-team-order` with exactly the scope
+`order` SHALL call the voucher saga RPCs as the SERVICE principal `service-order` with exactly the scope
 `promotion.reserve`, never forwarding the buyer's principal or bearer token. It SHALL call `ReserveStock`,
 `CommitReservation` and `ReleaseStock` of `ListingService` as that service principal with exactly `listing.write`,
 whether the call is made inside a buyer's request or by background compensation and sweeping. It SHALL forward the
@@ -28,7 +28,7 @@ buyer's own scopes unchanged on reads made for the buyer, without adding scopes.
 
 ### Requirement: A buyer cannot buy their own listing
 
-team-order SHALL reject an order whose buyer is the seller of a listing in it, with `failed_precondition`, before
+`order` SHALL reject an order whose buyer is the seller of a listing in it, with `failed_precondition`, before
 any stock or voucher is reserved.
 
 #### Scenario: A seller cannot check out their own listing

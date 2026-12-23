@@ -1,6 +1,6 @@
 @order @integration
 Feature: A listing's sold count is published as an absolute value
-  team-order keeps a per-listing sold count (paid minus cancelled-from-PAID or refunded) in the
+  order keeps a per-listing sold count (paid minus cancelled-from-PAID or refunded) in the
   same transaction as each order transition and publishes it on order.events as a
   ListingSalesChanged message keyed by listing_id (order-listing-sales). The count is observed
   black box through those messages: each message carries the absolute post-change value.

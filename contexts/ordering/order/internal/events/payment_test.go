@@ -360,7 +360,7 @@ func TestPaymentConsumer_PaymentRacingCancelEndsCancelled(t *testing.T) {
 	}
 }
 
-// Scenario: Order expiry: A payment settling after the expiry changes nothing in team-order
+// Scenario: Order expiry: A payment settling after the expiry changes nothing in the order service
 func TestLateSettleAfterExpiryLeavesOrderCancelled(t *testing.T) {
 	ctx := context.Background()
 	r := newRig(t)

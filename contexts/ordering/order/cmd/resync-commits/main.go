@@ -1,7 +1,7 @@
 // Command resync-commits is the one-off backfill of change
 // port-order-inventory-correctness: it calls team-domain's CommitReservation for
 // every local COMMITTED order_reservations row, so orders placed before
-// team-order started committing are not restored by team-domain's TTL sweep. It
+// the order service started committing are not restored by team-domain's TTL sweep. It
 // is read-only locally and idempotent; safe to re-run.
 //
 // Usage (same env as the server: DATABASE_URL, UPSTREAM_DOMAIN_ADDR, ...):

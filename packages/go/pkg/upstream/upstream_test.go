@@ -81,11 +81,11 @@ func TestForwardsRequestIDAndPrincipal(t *testing.T) {
 }
 
 func TestAsServiceReplacesPrincipal(t *testing.T) {
-	hdr := invoke(buyerCtx(), t, withBufconn(echoServer(t)), AsService("team-order", "listing.read"))
+	hdr := invoke(buyerCtx(), t, withBufconn(echoServer(t)), AsService("order", "listing.read"))
 
 	for key, want := range map[string]string{
 		reqctx.MetadataRequestID: "req-1",
-		auth.MDPrincipalID:       "team-order",
+		auth.MDPrincipalID:       "order",
 		auth.MDPrincipalType:     "service",
 		auth.MDPrincipalScopes:   "listing.read",
 	} {
@@ -162,7 +162,7 @@ func TestPerCallServicePrincipal(t *testing.T) {
 		}
 	}
 
-	want(call(WithServicePrincipal(buyerCtx(), "team-order", "listing.read")), "team-order", "service", "listing.read")
+	want(call(WithServicePrincipal(buyerCtx(), "order", "listing.read")), "order", "service", "listing.read")
 	want(call(buyerCtx()), "buyer-9", "user", "order.write")
 }
 

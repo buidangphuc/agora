@@ -93,14 +93,14 @@ func BuildOrderPaidEnvelope(
 // orderPaidNamespace seeds deterministic event ids so a re-emitted PAID fact for
 // the same order collapses onto one outbox row (ON CONFLICT DO NOTHING) and one
 // consumer-side dedupe key.
-var orderPaidNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderPaid"))
+var orderPaidNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderPaid"))
 
 // OrderPaidEventID is the stable EventEnvelope.event_id for an order's PAID fact.
 func OrderPaidEventID(orderID string) string {
 	return uuid.NewSHA1(orderPaidNamespace, []byte(orderID)).String()
 }
 
-// BuildPaidOutboxRow is the store.PaidOutboxBuilder for team-order: it wraps
+// BuildPaidOutboxRow is the store.PaidOutboxBuilder for the order service: it wraps
 // the order's OrderPaidEvent (with line items) in an EventEnvelope, keyed by
 // order_id, ready to commit in the same transaction as the PAID transition.
 // order.UpdatedAt is the transition time and becomes occurred_at / paid_at.
@@ -126,14 +126,14 @@ func BuildPaidOutboxRow(order store.Order) (outbox.Row, error) {
 // orderCancelledNamespace seeds deterministic OrderCancelled event ids. An order
 // is cancelled at most once (the claim is a compare-and-set out of Pending/Paid
 // into a terminal status), so one id per order is stable across redelivery.
-var orderCancelledNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderCancelled"))
+var orderCancelledNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderCancelled"))
 
 // OrderCancelledEventID is the stable EventEnvelope.event_id for an order's CANCELLED fact.
 func OrderCancelledEventID(orderID string) string {
 	return uuid.NewSHA1(orderCancelledNamespace, []byte(orderID)).String()
 }
 
-// BuildCancelledOutboxRow is the store.CancelledOutboxBuilder for team-order:
+// BuildCancelledOutboxRow is the store.CancelledOutboxBuilder for the order service:
 // it wraps OrderCancelled in an EventEnvelope keyed by order_id, ready to commit in
 // the same transaction as the winning claim to CANCELLED. order is the row the
 // claim returned: previous_status is PAID iff paid_at is set (paid_at is written
@@ -182,14 +182,14 @@ func BuildCancelledOutboxRow(order store.Order) (outbox.Row, error) {
 }
 
 // orderPlacedNamespace seeds deterministic OrderPlaced event ids (one per order).
-var orderPlacedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderPlaced"))
+var orderPlacedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderPlaced"))
 
 // OrderPlacedEventID is the stable EventEnvelope.event_id for an order's PLACED fact.
 func OrderPlacedEventID(orderID string) string {
 	return uuid.NewSHA1(orderPlacedNamespace, []byte(orderID)).String()
 }
 
-// BuildPlacedOutboxRow is the store.PlacedOutboxBuilder for team-order: it
+// BuildPlacedOutboxRow is the store.PlacedOutboxBuilder for the order service: it
 // wraps OrderPlaced in an EventEnvelope keyed by order_id, ready to commit in the
 // placement transaction. order.CreatedAt is placed_at; payment_due_at is the
 // order's own (unset for COD); ship_by is the order's own (set for COD only).
@@ -241,7 +241,7 @@ func BuildPlacedOutboxRow(order store.Order) (outbox.Row, error) {
 // COMPLETED fact; an order completes at most once.
 func OrderCompletedEventID(orderID string) string { return "order-completed:" + orderID }
 
-// BuildCompletedOutboxRow is the store.CompletedOutboxBuilder for team-order:
+// BuildCompletedOutboxRow is the store.CompletedOutboxBuilder for the order service:
 // it wraps OrderCompleted in an EventEnvelope keyed by order_id, committed in the
 // same transaction as the winning move to COMPLETED. order is the row that move
 // returned; paid_online is true iff the order has a paid_at.
@@ -292,7 +292,7 @@ func BuildCompletedOutboxRow(order store.Order) (outbox.Row, error) {
 
 // orderPaymentReminderNamespace seeds deterministic OrderPaymentReminder event ids
 // (one per order: the reminder is emitted at most once).
-var orderPaymentReminderNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderPaymentReminder"))
+var orderPaymentReminderNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderPaymentReminder"))
 
 // OrderPaymentReminderEventID is the stable EventEnvelope.event_id for an order's reminder.
 func OrderPaymentReminderEventID(orderID string) string {
@@ -300,7 +300,7 @@ func OrderPaymentReminderEventID(orderID string) string {
 }
 
 // BuildPaymentReminderOutboxRow is the store.ReminderOutboxBuilder for
-// team-order: it wraps OrderPaymentReminder in an EventEnvelope keyed by order_id,
+// the order service: it wraps OrderPaymentReminder in an EventEnvelope keyed by order_id,
 // committed in the same transaction as the payment_reminder_sent_at stamp.
 // order.PaymentReminderSentAt is occurred_at; payment_due_at is the order's own.
 func BuildPaymentReminderOutboxRow(order store.Order) (outbox.Row, error) {
@@ -342,14 +342,14 @@ func BuildPaymentReminderOutboxRow(order store.Order) (outbox.Row, error) {
 }
 
 // orderShippedNamespace seeds deterministic OrderShipped event ids (one per shipment).
-var orderShippedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderShipped"))
+var orderShippedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderShipped"))
 
 // OrderShippedEventID is the stable EventEnvelope.event_id for a shipment's OrderShipped fact.
 func OrderShippedEventID(shipmentID string) string {
 	return uuid.NewSHA1(orderShippedNamespace, []byte(shipmentID)).String()
 }
 
-// BuildShippedOutboxRow is the store.ShipmentOutboxBuilder for team-order: it
+// BuildShippedOutboxRow is the store.ShipmentOutboxBuilder for the order service: it
 // wraps OrderShipped in an EventEnvelope keyed by order_id, ready to commit in the
 // same transaction as the shipment. s.BuyerID/SellerID come from the order.
 func BuildShippedOutboxRow(s store.Shipment) (outbox.Row, error) {
@@ -391,7 +391,7 @@ func BuildShippedOutboxRow(s store.Shipment) (outbox.Row, error) {
 // returnRefundedNamespace seeds deterministic ReturnRefunded event ids. A return
 // reaches REFUNDED at most once (a compare-and-set out of APPROVED into a terminal
 // status), so one id per return is stable across rebuilds and redelivery.
-var returnRefundedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/ReturnRefunded"))
+var returnRefundedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/ReturnRefunded"))
 
 // ReturnRefundedEventID is the stable EventEnvelope.event_id for a return's REFUNDED fact.
 func ReturnRefundedEventID(returnID string) string {
@@ -399,7 +399,7 @@ func ReturnRefundedEventID(returnID string) string {
 }
 
 // BuildReturnRefundedOutboxRow is the store.ReturnOutboxBuilder for
-// team-order: it wraps ReturnRefunded in an EventEnvelope keyed by order_id, ready
+// the order service: it wraps ReturnRefunded in an EventEnvelope keyed by order_id, ready
 // to commit in the same transaction as the won APPROVED -> REFUNDED
 // compare-and-set. ret is the row that CAS returned, so refund_amount is the
 // stored return amount (never a client value) and ret.UpdatedAt the refund time;

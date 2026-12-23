@@ -36,8 +36,8 @@ func wantRefusal(t *testing.T, err error, code codes.Code, message, reason strin
 			infos = append(infos, info)
 		}
 	}
-	if len(infos) != 1 || infos[0].GetReason() != reason || infos[0].GetDomain() != "team-order" {
-		t.Fatalf("error info = %v, want one with reason %s and domain team-order", infos, reason)
+	if len(infos) != 1 || infos[0].GetReason() != reason || infos[0].GetDomain() != "order" {
+		t.Fatalf("error info = %v, want one with reason %s and domain order", infos, reason)
 	}
 }
 

@@ -32,7 +32,7 @@ from tests.e2e.support import plp_stack as stack
 PROTO_FILE = "platform/promotion/v1/promotion.proto"
 SERVICE = "platform.promotion.v1.FlashSaleService"
 GATEWAY_FLASH = "/platform.promotion.v1.FlashSaleService/"
-ORDER_PRINCIPAL = "service-team-order"
+ORDER_PRINCIPAL = "service-order"
 RESERVE_SCOPE = "promotion.reserve"
 
 # (id, type, scopes) per principal kind the scenarios use.

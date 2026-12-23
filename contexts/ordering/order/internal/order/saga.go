@@ -399,7 +399,7 @@ func (s *OrderService) releaseReservationWithRetry(ctx context.Context, res stor
 	return nil
 }
 
-// SweepExpiredReservations is the team-order sweep. Each tick it:
+// SweepExpiredReservations is the order sweep. Each tick it:
 //
 //  1. releases reservations past their TTL that no order owns (RESERVED, or parked
 //     RELEASE_FAILED) — a checkout that crashed or failed to compensate;

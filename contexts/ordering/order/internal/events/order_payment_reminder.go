@@ -17,7 +17,7 @@ import (
 
 // orderPaymentReminderNamespace seeds deterministic OrderPaymentReminder event ids
 // (one per order: the reminder is emitted at most once).
-var orderPaymentReminderNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderPaymentReminder"))
+var orderPaymentReminderNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderPaymentReminder"))
 
 // OrderPaymentReminderEventID is the stable EventEnvelope.event_id for an order's reminder.
 func OrderPaymentReminderEventID(orderID string) string {
@@ -25,7 +25,7 @@ func OrderPaymentReminderEventID(orderID string) string {
 }
 
 // BuildPaymentReminderOutboxRow is the store.ReminderOutboxBuilder for
-// team-order: it wraps OrderPaymentReminder in an EventEnvelope keyed by order_id,
+// the order service: it wraps OrderPaymentReminder in an EventEnvelope keyed by order_id,
 // committed in the same transaction as the payment_reminder_sent_at stamp.
 // order.PaymentReminderSentAt is occurred_at; payment_due_at is the order's own.
 func BuildPaymentReminderOutboxRow(order store.Order) (outbox.Row, error) {

@@ -33,10 +33,10 @@ type ResyncReport struct {
 func (r ResyncReport) NeedsAttention() bool { return r.Released+r.NotFound+r.Failed > 0 }
 
 // ResyncCommittedReservations calls team-domain's CommitReservation for every
-// reservation team-order already records as COMMITTED (orders placed before the
+// reservation the order service already records as COMMITTED (orders placed before the
 // commit call existed), so team-domain's TTL sweep stops restoring their stock.
 // Cross-database backfill is not allowed (Rule 3), so it goes over gRPC, as the
-// service-team-order principal. It writes nothing locally and CommitReservation is
+// service-order principal. It writes nothing locally and CommitReservation is
 // idempotent: a second run changes nothing. dryRun only counts the rows.
 func ResyncCommittedReservations(ctx context.Context, repo store.SagaRepository, domain upstream.DomainClient, logger *slog.Logger, dryRun bool) (ResyncReport, error) {
 	if logger == nil {

@@ -34,7 +34,7 @@ The settings of a service deployed by `charts/service` SHALL live in `platform-g
 
 #### Scenario: A service value overrides the shared environment
 
-- **WHEN** team-order is rendered with its own `env.KAFKA_BROKERS`
+- **WHEN** `order` is rendered with its own `env.KAFKA_BROKERS`
 - **THEN** the container and the migrate Job have the value of the service, once
 - **VERIFIED BY**: `platform-gitops/tests/test_service_layout.py` `test_a_service_value_overrides_the_shared_env_in_the_job_and_the_container`
 
@@ -186,7 +186,7 @@ Each `services/<svc>.yaml` of a Go service SHALL carry none of the removed keys 
 
 ### Requirement: gRPC services are health-probed
 
-The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (team-chat, team-verification, team-search, `audit`, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-gateway, team-order, team-identity, team-referral, and the team-analytics consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; team-gateway is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (team-frontend) use `healthPath`.
+The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, render Kubernetes native gRPC `readinessProbe`, `livenessProbe` and `startupProbe` against that port, so a gRPC service that is not yet ready is kept out of endpoints, a hung one is restarted, and a slow-starting one is not killed during boot. Every Go service on the platform (team-chat, team-verification, team-search, `audit`, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-gateway, `order`, team-identity, team-referral, and the team-analytics consumer and ga4-relay) SHALL declare `grpcPort` (or the raw-manifest equivalent) and SHALL set `probes.livenessService: liveness`, so the `livenessProbe` names the health service `liveness`, which does not depend on Postgres or any upstream, while the `readinessProbe` and `startupProbe` carry no service name and follow the overall status (readiness is Postgres and required upstream checks only; no probe checks Kafka). Because Kubernetes permits only one probe of each kind per container, `grpcPort` and `healthPath` are mutually exclusive; team-gateway is probed over gRPC on its `GRPC_PORT` (8080) and only HTTP-only services (team-frontend) use `healthPath`.
 
 #### Scenario: gRPC service renders all three probes
 
@@ -220,12 +220,12 @@ The shared `charts/service` chart SHALL, when a service declares a `grpcPort`, r
 
 ### Requirement: Every database service migrates through a PreSync Job running the service image
 
-For each Go service that owns a Postgres database (team-chat, team-verification, team-search, `audit`, team-notification, team-promotion, team-payment, team-engagement, team-domain, team-order, team-identity, team-referral), `charts/service` SHALL render, when `migrate.enabled` is true, one `batch/v1` Job named `<name>-migrate` with the Argo CD annotations `argocd.argoproj.io/hook: PreSync` and `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, the same image as the Deployment, `args: ["migrate","up"]`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never`, no `sync-wave` annotation (default wave 0, later than the `-1` wave of the secret resources), `ENV` and the other keys of `global.env` from the environment file and `DATABASE_URL` from the service's Vault-synced Secret (`envFrom` `<name>-env`) when `secrets.enabled` is true, or from `env.DATABASE_URL` of the values (no `envFrom`) when it is false, and no volume. The Deployment container `args` SHALL never contain `migrate`. When the Job fails (a pod fails more than `backoffLimit` times or runs past `activeDeadlineSeconds`), the sync SHALL fail; for every rollout other than the first rollout of an outbox service the old pods SHALL keep running, and the first rollout of an outbox service follows the failure rule of the rollout requirement below. `migrate.enabled` SHALL default to false, so a chart render without it is byte-identical to the previous one. Services without a database (team-gateway, team-analytics, team-search indexer) SHALL render no migrate Job. The baseline and argocd inline block of every database service SHALL set `migrate.enabled: true`.
+For each Go service that owns a Postgres database (team-chat, team-verification, team-search, `audit`, team-notification, team-promotion, team-payment, team-engagement, team-domain, `order`, team-identity, team-referral), `charts/service` SHALL render, when `migrate.enabled` is true, one `batch/v1` Job named `<name>-migrate` with the Argo CD annotations `argocd.argoproj.io/hook: PreSync` and `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation`, the same image as the Deployment, `args: ["migrate","up"]`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never`, no `sync-wave` annotation (default wave 0, later than the `-1` wave of the secret resources), `ENV` and the other keys of `global.env` from the environment file and `DATABASE_URL` from the service's Vault-synced Secret (`envFrom` `<name>-env`) when `secrets.enabled` is true, or from `env.DATABASE_URL` of the values (no `envFrom`) when it is false, and no volume. The Deployment container `args` SHALL never contain `migrate`. When the Job fails (a pod fails more than `backoffLimit` times or runs past `activeDeadlineSeconds`), the sync SHALL fail; for every rollout other than the first rollout of an outbox service the old pods SHALL keep running, and the first rollout of an outbox service follows the failure rule of the rollout requirement below. `migrate.enabled` SHALL default to false, so a chart render without it is byte-identical to the previous one. Services without a database (team-gateway, team-analytics, team-search indexer) SHALL render no migrate Job. The baseline and argocd inline block of every database service SHALL set `migrate.enabled: true`.
 
 #### Scenario: A database service renders one PreSync migrate Job
 
-- **WHEN** `charts/service` is rendered for team-order with `global.env.ENV` set to "staging"
-- **THEN** exactly one `Job` named `team-order-migrate` is rendered with hook `PreSync`, delete policy `BeforeHookCreation`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `args` `migrate` and `up`, the Deployment's image, `ENV` "staging" and `envFrom` secret `team-order-env`
+- **WHEN** `charts/service` is rendered for `order` with `global.env.ENV` set to "staging"
+- **THEN** exactly one `Job` named `order-migrate` is rendered with hook `PreSync`, delete policy `BeforeHookCreation`, `backoffLimit` 2, `activeDeadlineSeconds` 600, `args` `migrate` and `up`, the Deployment's image, `ENV` "staging" and `envFrom` secret `order-env`
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_database_service_renders_one_presync_migrate_job`
 
 #### Scenario: Every database service renders a migrate Job and no other service does
@@ -242,19 +242,19 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 
 #### Scenario: The secret exists before the migrate Job runs
 
-- **WHEN** `charts/service` is rendered for team-order with `migrate.enabled=true` and `secrets.enabled=true`
+- **WHEN** `charts/service` is rendered for `order` with `migrate.enabled=true` and `secrets.enabled=true`
 - **THEN** the ServiceAccount, SecretStore and ExternalSecret carry the hook `PreSync` with sync-wave `-1`, and the Job carries the hook `PreSync` and no `sync-wave` annotation (wave 0, later)
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_secret_resources_precede_migrate_job`
 
 #### Scenario: A failing migrate Job is bounded and fails the sync
 
-- **WHEN** `charts/service` is rendered for team-order with `migrate.enabled=true`
+- **WHEN** `charts/service` is rendered for `order` with `migrate.enabled=true`
 - **THEN** the Job has `backoffLimit` 2, `activeDeadlineSeconds` 600, `restartPolicy: Never` and the hook `PreSync`, so a Job that fails three pod attempts or runs past 600 s fails the sync before the Deployment is applied
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_failure_bounds`
 
 #### Scenario: The migrate Job renders without an ExternalSecret
 
-- **WHEN** `charts/service` is rendered for team-order with `migrate.enabled=true`, `secrets.enabled=false` and `--set env.DATABASE_URL=postgres://x/y`
+- **WHEN** `charts/service` is rendered for `order` with `migrate.enabled=true`, `secrets.enabled=false` and `--set env.DATABASE_URL=postgres://x/y`
 - **THEN** the Job renders with `ENV` and `DATABASE_URL` `postgres://x/y` in `env`, no `envFrom`, and no ServiceAccount, SecretStore or ExternalSecret with a hook annotation is rendered
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_without_secrets`
 
@@ -294,13 +294,13 @@ For each Go service that owns a Postgres database (team-chat, team-verification,
 
 ### Requirement: The first rollout of an outbox service never runs two relayers
 
-The chart SHALL accept an opt-in `strategy` value that renders the Deployment `spec.strategy` verbatim and renders nothing when the value is empty. The rollout runbook `platform-gitops/docs/runbooks/outbox-first-rollout.md` SHALL order the first rollout of team-chat, team-payment, team-engagement, team-domain, team-order and team-identity as: (1) disable Argo CD auto-sync and `selfHeal` for the Application (`argocd app set <app> --sync-policy none`) so that it cannot revert the scale-down (the ApplicationSet ignores differences in `syncPolicy`); (2) scale the old Deployment to 0 with `kubectl scale` and wait until no pod of it runs; (3) commit the image bump together with the one-line edit in `services/<svc>.yaml` `strategy: {type: Recreate}` and sync once, which runs the PreSync migrate Job (it requeues rows parked as `failed`) and then starts the new pods; (4) re-enable auto-sync and `selfHeal` and remove the `strategy` line in a follow-up commit. Published outbox rows SHALL be purged after 7 days by the service, with no deploy step.
+The chart SHALL accept an opt-in `strategy` value that renders the Deployment `spec.strategy` verbatim and renders nothing when the value is empty. The rollout runbook `platform-gitops/docs/runbooks/outbox-first-rollout.md` SHALL order the first rollout of team-chat, team-payment, team-engagement, team-domain, `order` and team-identity as: (1) disable Argo CD auto-sync and `selfHeal` for the Application (`argocd app set <app> --sync-policy none`) so that it cannot revert the scale-down (the ApplicationSet ignores differences in `syncPolicy`); (2) scale the old Deployment to 0 with `kubectl scale` and wait until no pod of it runs; (3) commit the image bump together with the one-line edit in `services/<svc>.yaml` `strategy: {type: Recreate}` and sync once, which runs the PreSync migrate Job (it requeues rows parked as `failed`) and then starts the new pods; (4) re-enable auto-sync and `selfHeal` and remove the `strategy` line in a follow-up commit. Published outbox rows SHALL be purged after 7 days by the service, with no deploy step.
 
 In this first rollout the old pods are already at 0 when the Job runs, so a failed Job leaves the service down. The runbook SHALL state that outcome and its bound: the on-call operator restores service within 30 minutes of the failed sync, by fixing the cause and re-syncing, or by scaling the old Deployment back up on the old image (allowed only while the new outbox table holds no rows, because the old relayer ignores `seq`); the runbook SHALL name the check for that (`SELECT count(*)` of the outbox table is 0). The 30 minute bound is an operator action; it is verified by the document content only. Every other rollout keeps the old pods running when the Job fails.
 
 #### Scenario: The strategy value renders a Recreate Deployment
 
-- **WHEN** `helm template` renders `charts/service` for team-order with the value `strategy.type=Recreate` (passed with `--set` in the render test only; the runbook sets it in the service file)
+- **WHEN** `helm template` renders `charts/service` for `order` with the value `strategy.type=Recreate` (passed with `--set` in the render test only; the runbook sets it in the service file)
 - **THEN** the Deployment has `spec.strategy.type` equal to `Recreate`
 - **VERIFIED BY**: `platform-e2e` `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_strategy_value_renders_recreate_deployment`
 
@@ -312,7 +312,7 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 
 #### Scenario: The migrate Job precedes the new pods
 
-- **WHEN** the rendered resources of team-order are ordered by Argo CD phase
+- **WHEN** the rendered resources of `order` are ordered by Argo CD phase
 - **THEN** the migrate Job is in phase `PreSync` and the Deployment is a normal sync resource, so the Deployment is applied only after the Job succeeds
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_migrate_job_is_presync_deployment_is_not`
 
@@ -327,7 +327,7 @@ In this first rollout the old pods are already at 0 when the Job runs, so a fail
 When `ENV` is `staging`, `stage`, `prod` or `production` (any case; a strict environment), every Go service SHALL refuse to start with `GRPC_REFLECTION_ENABLED=true` and SHALL report the offending setting by name. An `ENV` outside `local`, `test` and the strict set SHALL fail the load with an error naming `ENV`. Per service, in a strict environment:
 - team-payment, team-verification, team-gateway and the team-analytics consumer and ga4-relay SHALL refuse a non-empty `MOCK_DATA` before any other validation; local and test environments SHALL accept it.
 - team-identity SHALL refuse the committed development signing key (by public-key fingerprint, whatever the `JWT_KID`), `JWT_KID=dev-2026` and `PASSWORD_RESET_EXPOSE_TOKEN=true`, an empty `KAFKA_BROKERS` and an empty `LOG_KEY_FP_SECRET`, reporting every refusal of one start together.
-- team-chat, team-notification, team-promotion, team-payment, team-engagement, team-domain and team-order SHALL refuse an empty `KAFKA_BROKERS`; team-chat, team-notification, team-payment, team-engagement, team-domain, team-order, team-search (indexer) and the team-analytics consumer and ga4-relay SHALL refuse an empty `LOG_KEY_FP_SECRET`. team-promotion has no `LOG_KEY_FP_SECRET` requirement.
+- team-chat, team-notification, team-promotion, team-payment, team-engagement, team-domain and `order` SHALL refuse an empty `KAFKA_BROKERS`; team-chat, team-notification, team-payment, team-engagement, team-domain, `order`, team-search (indexer) and the team-analytics consumer and ga4-relay SHALL refuse an empty `LOG_KEY_FP_SECRET`. team-promotion has no `LOG_KEY_FP_SECRET` requirement.
 - team-domain SHALL refuse `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY` equal to `minioadmin`.
 - team-analytics SHALL refuse an empty `GA4_API_SECRET`, `GA4_MEASUREMENT_ID` or `GA4_EXPORT_DATASET`.
 
@@ -335,11 +335,11 @@ In every `ENV`, including `local`, every Go service that uses Postgres SHALL ref
 
 | Address | Required by |
 |---|---|
-| `UPSTREAM_AUDIT_ADDR` | team-verification, team-promotion, team-payment, team-engagement, team-domain, team-order, team-identity |
+| `UPSTREAM_AUDIT_ADDR` | team-verification, team-promotion, team-payment, team-engagement, team-domain, `order`, team-identity |
 | `UPSTREAM_ORDER_ADDR` | team-payment, team-engagement |
-| `UPSTREAM_DOMAIN_ADDR` | team-order, team-promotion, team-notification |
-| `UPSTREAM_PROMOTION_ADDR` | team-order |
-| `UPSTREAM_IDENTITY_ADDR` | team-order, team-notification |
+| `UPSTREAM_DOMAIN_ADDR` | `order`, team-promotion, team-notification |
+| `UPSTREAM_PROMOTION_ADDR` | `order` |
+| `UPSTREAM_IDENTITY_ADDR` | `order`, team-notification |
 | `UPSTREAM_AI_ADDR` | team-domain, team-search indexer |
 
 The team-identity session store is team-identity's own Postgres tables, reached through `DATABASE_URL`; it is not a separate deploy setting and has no address key. `ENV` and `GRPC_PORT` SHALL have no default: an unset or empty value is refused in every `ENV`. Each refusal SHALL exit non-zero with a message naming the setting. In `local` and `test` the strict-only refusals SHALL not apply.
@@ -390,7 +390,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 #### Scenario: Strict environments refuse missing brokers and log key secret
 
-- **WHEN** team-chat, team-notification, team-payment, team-engagement, team-domain and team-order each load with a strict `ENV` and once with an empty `KAFKA_BROKERS` and once with an empty `LOG_KEY_FP_SECRET`
+- **WHEN** team-chat, team-notification, team-payment, team-engagement, team-domain and `order` each load with a strict `ENV` and once with an empty `KAFKA_BROKERS` and once with an empty `LOG_KEY_FP_SECRET`
 - **THEN** each of the twelve loads is refused naming the empty variable
 - **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`
 
@@ -424,11 +424,11 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 - **THEN** each load is refused naming the empty variable
 - **VERIFIED BY**: `team-analytics/internal/config` `TestStrictEnvRequiresGA4Credentials`, `TestStrictEnvRequiresGA4ExportDataset`, `TestStrictEnvRequiresLogKeyFPSecret`, `TestStrictEnvRequiresKafkaBrokers`
 
-#### Scenario: team-order refuses to start without a database in production
+#### Scenario: order refuses to start without a database in production
 
-- **WHEN** the team-order image is started with `ENV=production` and no `DATABASE_URL`
+- **WHEN** the `order` image is started with `ENV=production` and no `DATABASE_URL`
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`
-- **VERIFIED BY**: `contexts/ordering/order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `platform-e2e` `features/ops/boot_guard_order.feature` "team-order refuses to start without a database in production"
+- **VERIFIED BY**: `contexts/ordering/order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `platform-e2e` `features/ops/boot_guard_order.feature` "`order` refuses to start without a database in production"
 
 #### Scenario: team-search refuses in-memory storage in production
 

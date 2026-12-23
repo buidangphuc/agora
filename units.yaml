@@ -28,7 +28,7 @@ units:
     risk: [auth, pii]
     calls:
       audit: [UPSTREAM_AUDIT_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
     specs:
       - admin-bootstrap
@@ -85,10 +85,9 @@ units:
       - search-read-model-deletes
       - search-retrieval
       - search-stock-read-model
-  team-order:
+  order:
     path: contexts/ordering/order
-    target_id: order
-    name: team-order
+    name: order
     kind: go
     subdomain: core
     port: 50055
@@ -119,7 +118,7 @@ units:
     risk: [payment]
     calls:
       audit: [UPSTREAM_AUDIT_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-verification: [UPSTREAM_VERIFICATION_ADDR]
     specs:
       - payment-access-control
@@ -142,7 +141,7 @@ units:
     calls:
       audit: [UPSTREAM_AUDIT_ADDR]
       team-domain: [UPSTREAM_DOMAIN_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
     specs:
       - promo-vouchers
@@ -174,7 +173,7 @@ units:
     risk: []
     calls:
       audit: [UPSTREAM_AUDIT_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
     specs:
       - engagement-facts
       - review-pagination
@@ -371,7 +370,7 @@ units:
       team-eval: [UPSTREAM_EVAL_ADDR]
       team-identity: [UPSTREAM_IDENTITY_ADDR, JWKS_URL]
       team-notification: [UPSTREAM_NOTIFICATION_ADDR]
-      team-order: [UPSTREAM_ORDER_ADDR]
+      order: [UPSTREAM_ORDER_ADDR]
       team-payment: [UPSTREAM_PAYMENT_ADDR]
       team-promotion: [UPSTREAM_PROMOTION_ADDR]
       team-referral: [UPSTREAM_REFERRAL_ADDR]

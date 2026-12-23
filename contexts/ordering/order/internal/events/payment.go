@@ -26,7 +26,7 @@ func permanent(format string, args ...any) error {
 
 const (
 	paymentSettledType  = "platform.payment.v1.PaymentSettled"
-	paymentConsumerName = "team-order.payment"
+	paymentConsumerName = "order.payment"
 )
 
 var dedupe consume.Dedupe

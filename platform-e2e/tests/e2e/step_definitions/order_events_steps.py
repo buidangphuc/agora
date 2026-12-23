@@ -1,5 +1,5 @@
 """Steps for the real order.events assertion (ADR-0013): a PAID order is published
-by team-order's outbox relayer as an OrderPaidEvent envelope with its line items.
+by the order service's outbox relayer as an OrderPaidEvent envelope with its line items.
 
 Stack-gated: needs the broker (`KAFKA_BROKERS`) and confluent-kafka in the runner.
 """

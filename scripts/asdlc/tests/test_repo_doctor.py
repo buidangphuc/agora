@@ -136,7 +136,7 @@ def test_unit_without_a_directory_fails_the_doctor(workspace):
     (workspace / "contexts/ordering/order").rmdir()
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "team-order", CONTEXTS)
+    assert lines_with(run, "❌", "order", CONTEXTS)
 
 
 def test_features_file_outside_the_map_fails_the_doctor(workspace):
@@ -149,14 +149,14 @@ def test_features_file_outside_the_map_fails_the_doctor(workspace):
 @pytest.mark.parametrize(
     ("change", "words"),
     [
-        (lambda m: m["units"]["team-order"].update(port=50099), ["team-order", "50099"]),
-        (lambda m: m["units"]["team-order"].update(db="ghost_db"), ["team-order", "ghost_db"]),
-        (lambda m: m["units"]["team-order"].update(name="ghost"), ["team-order", "ghost", COMPOSE]),
-        (lambda m: m["units"]["team-order"].update(images=["ghost"]), ["team-order", "ghost", COMPOSE]),
-        (lambda m: m["units"]["team-order"].update(cluster="none"), ["team-order", "chart"]),
-        (lambda m: m["units"]["team-order"].update(target_path="contexts/ghost/order"), ["team-order", "contexts/ghost/order"]),
-        (lambda m: m["units"]["team-order"].update(port=50053), ["port", "50053", "twice"]),
-        (lambda m: m["units"]["team-order"].update(specs=["auth"]), ["spec", "auth", "twice"]),
+        (lambda m: m["units"]["order"].update(port=50099), ["order", "50099"]),
+        (lambda m: m["units"]["order"].update(db="ghost_db"), ["order", "ghost_db"]),
+        (lambda m: m["units"]["order"].update(name="ghost"), ["order", "ghost", COMPOSE]),
+        (lambda m: m["units"]["order"].update(images=["ghost"]), ["order", "ghost", COMPOSE]),
+        (lambda m: m["units"]["order"].update(cluster="none"), ["order", "chart"]),
+        (lambda m: m["units"]["order"].update(target_path="contexts/ghost/order"), ["order", "contexts/ghost/order"]),
+        (lambda m: m["units"]["order"].update(port=50053), ["port", "50053", "twice"]),
+        (lambda m: m["units"]["order"].update(specs=["auth"]), ["spec", "auth", "twice"]),
     ],
 )
 def test_map_that_disagrees_with_the_deployment_fails_the_doctor(workspace, change, words):
@@ -178,7 +178,7 @@ def test_missing_context_map_fails_the_doctor(workspace):
     [
         ("team-chat-svc", "UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056", "team-chat", "team-payment"),
         ("team-chat-svc", "UPSTREAM_PAYMENT_ADDR=${PAY:-team-payment:50056}", "team-chat", "team-payment"),
-        ("team-search-indexer-svc", "UPSTREAM_ORDER_ADDR=team-order-svc:50055", "team-search", "team-order"),
+        ("team-search-indexer-svc", "UPSTREAM_ORDER_ADDR=order:50055", "team-search", "order"),
     ],
 )
 def test_undeclared_compose_upstream_fails_the_doctor(workspace, container, entry, caller, callee):
@@ -196,10 +196,10 @@ def test_upstream_that_names_no_unit_fails_the_doctor(workspace):
 
 
 def test_undeclared_team_ai_compose_upstream_fails_the_doctor(workspace):
-    add_env(workspace, "team-ai-svc", "ASSISTANT_ORDER_ADDR=team-order-svc:50055")
+    add_env(workspace, "team-ai-svc", "ASSISTANT_ORDER_ADDR=order:50055")
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "team-ai", "team-order", "ASSISTANT_ORDER_ADDR")
+    assert lines_with(run, "❌", "team-ai", "order", "ASSISTANT_ORDER_ADDR")
 
 
 @pytest.mark.parametrize(
@@ -207,9 +207,9 @@ def test_undeclared_team_ai_compose_upstream_fails_the_doctor(workspace):
     [
         ('ASSISTANT_ORDER_ADDR: str = "localhost:50055"', ["ASSISTANT_ORDER_ADDR"]),
         ('ASSISTANT_ORDER_ADDR: str = ""', ["ASSISTANT_ORDER_ADDR"]),
-        ('ASSISTANT_ORDER_URL: str = "http://team-order-svc:50055"', ["ASSISTANT_ORDER_URL", "team-order"]),
-        ('ORDERS = os.environ.get("ASSISTANT_ORDER_URL", "http://team-order:50055")', ["ASSISTANT_ORDER_URL", "team-order"]),
-        ('ASSISTANT_LISTING_ADDR: str = "team-order-svc:50055"', ["ASSISTANT_LISTING_ADDR", "team-order"]),
+        ('ASSISTANT_ORDER_URL: str = "http://order:50055"', ["ASSISTANT_ORDER_URL", "order"]),
+        ('ORDERS = os.environ.get("ASSISTANT_ORDER_URL", "http://order:50055")', ["ASSISTANT_ORDER_URL", "order"]),
+        ('ASSISTANT_LISTING_ADDR: str = "order:50055"', ["ASSISTANT_LISTING_ADDR", "order"]),
     ],
 )
 def test_undeclared_team_ai_code_upstream_fails_the_doctor(workspace, line, names):
@@ -253,15 +253,15 @@ def test_map_entry_naming_an_unknown_unit_fails_the_doctor(workspace, change):
 
 def test_unit_listed_in_two_contexts_fails_the_doctor(workspace):
     path = workspace / CONTEXTS
-    path.write_text(path.read_text(encoding="utf-8").replace("\nunits:\n", "\nunits:\n  team-order: {}\n"), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace("\nunits:\n", "\nunits:\n  order: {}\n"), encoding="utf-8")
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
-    assert lines_with(run, "❌", "team-order", "twice")
+    assert lines_with(run, "❌", "order", "twice")
 
 
 def test_spec_mapping_without_a_spec_fails_the_doctor(workspace):
     shutil.copytree(ROOT / "openspec/specs", workspace / "openspec/specs")
-    edit_map(workspace, lambda m: m["units"]["team-order"]["specs"].append("ghost-spec"))
+    edit_map(workspace, lambda m: m["units"]["order"]["specs"].append("ghost-spec"))
     run = doctor(workspace)
     assert run.returncode != 0, run.stdout
     assert lines_with(run, "❌", "ghost-spec")

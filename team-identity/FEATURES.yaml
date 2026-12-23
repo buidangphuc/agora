@@ -6071,7 +6071,7 @@ features:
     priority: P1
     summary: "Open order blocks deletion (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6088,7 +6088,7 @@ features:
     priority: P1
     summary: "Non-zero wallet balance blocks deletion (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6120,7 +6120,7 @@ features:
     priority: P1
     summary: "Obligations are checked for the caller only (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6140,7 +6140,7 @@ features:
     priority: P1
     summary: "Zero obligations on every counter allows deletion (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6179,7 +6179,7 @@ features:
       - "Order service unreachable fails closed (unit-verified)"
     tags: [auth, unit]
     status: not-testable
-    notes: "identity-account-deletion: VERIFIED BY team-identity `internal/rpc` TestRequestAccountDeletionOrderErrorFailsClosed. Not producible end to end: needs team-order to return an error while payment is reachable, and the unused-result check is internal."
+    notes: "identity-account-deletion: VERIFIED BY team-identity `internal/rpc` TestRequestAccountDeletionOrderErrorFailsClosed. Not producible end to end: needs order to return an error while payment is reachable, and the unused-result check is internal."
 
   - id: identity.account-deletion-other-sessions-are-revoked-current-stays
     title: "Other sessions are revoked, current stays"
@@ -6187,7 +6187,7 @@ features:
     priority: P1
     summary: "Other sessions are revoked, current stays (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:
@@ -6204,7 +6204,7 @@ features:
     priority: P1
     summary: "Failed scheduling revokes nothing (change identity-account-deletion)"
     entry_route: /
-    services: [team-identity, team-gateway, team-order, team-payment]
+    services: [team-identity, team-gateway, order, team-payment]
     preconditions:
       login: buyer
     api:

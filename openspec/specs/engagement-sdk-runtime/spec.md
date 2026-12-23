@@ -65,7 +65,7 @@ The binary SHALL implement `migrate up`: it SHALL apply every pending migration 
 
 ### Requirement: The database is required at boot and readiness follows it
 
-`app.Run` SHALL open Postgres with `postgres.Open` in every `ENV` and SHALL return an error before the gRPC port opens when the database is unreachable. The health server SHALL register one readiness check, `postgres`; Kafka SHALL NOT be a readiness check (readiness is Postgres only, because engagement has no required upstream health check: team-order and `audit` are called per request and fail the request, not the pod). The overall status (service name empty) SHALL be NOT_SERVING while the check fails. The `liveness` service SHALL stay SERVING while the check fails. A Kafka outage SHALL NOT change either status.
+`app.Run` SHALL open Postgres with `postgres.Open` in every `ENV` and SHALL return an error before the gRPC port opens when the database is unreachable. The health server SHALL register one readiness check, `postgres`; Kafka SHALL NOT be a readiness check (readiness is Postgres only, because engagement has no required upstream health check: `order` and `audit` are called per request and fail the request, not the pod). The overall status (service name empty) SHALL be NOT_SERVING while the check fails. The `liveness` service SHALL stay SERVING while the check fails. A Kafka outage SHALL NOT change either status.
 
 #### Scenario: Engagement SDK: Unreachable database fails boot
 - **WHEN** `app.Run` starts with a `DATABASE_URL` that points at a closed port
@@ -131,7 +131,7 @@ Every error that a handler gets back from the service layer or the store SHALL b
 
 `upstream.ErrOrderIDRequired` has no rule: it is a guard of the verifier, and the review service rejects an empty order id with `ErrEmptyOrderID` before it calls the verifier, so it never reaches the table (if it did it would become `Internal` `internal error`). `ErrAuditUnavailable` and `ErrOrderClientNotConfigured` are deleted. Cursor errors keep exactly today's behaviour, RPC by RPC: `ListFollowedListings` answers `InvalidArgument` `invalid cursor` through `ErrInvalidCursor` (the table row); `ListReports` answers `InvalidArgument` `invalid cursor` and `ListReviews` `InvalidArgument` `invalid page cursor` for an offset cursor that is not a non-negative integer, both as explicit status errors written by the handler (not table rows, not `ErrInvalidCursor`); `ListDisputes` with a cursor that is not base64url of `<unix-micro>|<id>` returns `Internal` `internal error` today, because the store's parse error is not a sentinel, and it SHALL keep doing so (accepted: no behaviour change, no new sentinel); `ListFavorites`, `ListFollowedSellers`, `GetRecentlyViewed` and `ListCollectionItems` use an id keyset cursor that is never validated (`ListCollections` has no paging), and answer OK with an empty page for a cursor that matches nothing.
 
-Unmatched SQLSTATE 23505 SHALL map to `AlreadyExists` with the SDK message `already exists`, `context.Canceled` to `Canceled` and `context.DeadlineExceeded` to `DeadlineExceeded`. A status error passes through unchanged (the audit gate's `Unavailable` `audit trail unavailable` and the auth helpers' errors). An error that matches no rule SHALL become `Internal` with the fixed message `internal error`; the text of a wrapped driver or upstream error SHALL NOT reach the caller. The `CreateDispute` outcomes that depend on a team-order lookup rather than on a sentinel SHALL stay explicit `status.Error` calls with today's code and text: unknown order or order not owned by the caller `NotFound` `order not found`, defendant not the order's seller `PermissionDenied` (`InvalidArgument` when a `return_id` is sent) `defendant must be the order's seller`, a return of another order `NotFound` `return not found`, a return that cannot be escalated `FailedPrecondition` `return cannot be escalated`, a failing order or return lookup `Unavailable` `order verification unavailable` or `return verification unavailable`. Request-validation errors that name a field (`listing_id is required`) SHALL stay explicit `InvalidArgument` calls. The party checks SHALL stay explicit `status.Error` calls with today's code and text: a caller who is neither buyer nor seller nor admin gets `NotFound` `order not found` from `CreateDispute` and `NotFound` `dispute not found` from `GetDispute` (identical to a missing id, so dispute ids cannot be probed), and `PermissionDenied` `not a party to this order` from `ListOrderDisputes` (an unknown order id gets the same answer); a failing order lookup in `ListOrderDisputes` is `Unavailable` `order verification unavailable`.
+Unmatched SQLSTATE 23505 SHALL map to `AlreadyExists` with the SDK message `already exists`, `context.Canceled` to `Canceled` and `context.DeadlineExceeded` to `DeadlineExceeded`. A status error passes through unchanged (the audit gate's `Unavailable` `audit trail unavailable` and the auth helpers' errors). An error that matches no rule SHALL become `Internal` with the fixed message `internal error`; the text of a wrapped driver or upstream error SHALL NOT reach the caller. The `CreateDispute` outcomes that depend on an `order` lookup rather than on a sentinel SHALL stay explicit `status.Error` calls with today's code and text: unknown order or order not owned by the caller `NotFound` `order not found`, defendant not the order's seller `PermissionDenied` (`InvalidArgument` when a `return_id` is sent) `defendant must be the order's seller`, a return of another order `NotFound` `return not found`, a return that cannot be escalated `FailedPrecondition` `return cannot be escalated`, a failing order or return lookup `Unavailable` `order verification unavailable` or `return verification unavailable`. Request-validation errors that name a field (`listing_id is required`) SHALL stay explicit `InvalidArgument` calls. The party checks SHALL stay explicit `status.Error` calls with today's code and text: a caller who is neither buyer nor seller nor admin gets `NotFound` `order not found` from `CreateDispute` and `NotFound` `dispute not found` from `GetDispute` (identical to a missing id, so dispute ids cannot be probed), and `PermissionDenied` `not a party to this order` from `ListOrderDisputes` (an unknown order id gets the same answer); a failing order lookup in `ListOrderDisputes` is `Unavailable` `order verification unavailable`.
 
 #### Scenario: Engagement SDK: Unique violation is AlreadyExists
 - **WHEN** a store call returns a `pgconn.PgError` with SQLSTATE 23505 that no sentinel wraps
@@ -154,27 +154,27 @@ Unmatched SQLSTATE 23505 SHALL map to `AlreadyExists` with the SDK message `alre
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestCreateDisputeOpenExistsKeepsMessage`
 
 #### Scenario: Engagement SDK: Unknown or foreign order is not found
-- **WHEN** a buyer calls `CreateDispute` for an order id unknown to team-order, and then for an order whose buyer is someone else
+- **WHEN** a buyer calls `CreateDispute` for an order id unknown to `order`, and then for an order whose buyer is someone else
 - **THEN** both calls return `NotFound` with message `order not found` and no dispute row exists
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestCreateDisputeOrderNotFoundKeepsMessage`
 
 #### Scenario: Engagement SDK: Unknown return or return of another order is not found
-- **WHEN** a buyer calls `CreateDispute` with a `return_id` unknown to team-order, and then with a return that belongs to another order
+- **WHEN** a buyer calls `CreateDispute` with a `return_id` unknown to `order`, and then with a return that belongs to another order
 - **THEN** both calls return `NotFound` with message `return not found`
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestCreateDisputeReturnNotFoundKeepsMessage`
 
 #### Scenario: Engagement SDK: A return that cannot be escalated is refused
-- **WHEN** a buyer calls `CreateDispute` with a `return_id` whose team-order answer has `can_escalate` false
+- **WHEN** a buyer calls `CreateDispute` with a `return_id` whose `order` answer has `can_escalate` false
 - **THEN** the call returns `FailedPrecondition` with message `return cannot be escalated` and no dispute row exists
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestCreateDisputeReturnCannotEscalateKeepsMessage`
 
 #### Scenario: Engagement SDK: Failing order or return lookup is Unavailable
-- **WHEN** team-order returns an error (not `NotFound`) for `GetOrder`, and in a second case for `GetReturn`
+- **WHEN** `order` returns an error (not `NotFound`) for `GetOrder`, and in a second case for `GetReturn`
 - **THEN** the calls return `Unavailable` with messages `order verification unavailable` and `return verification unavailable` respectively and no dispute row exists
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestCreateDisputeLookupFailureKeepsMessage`
 
 #### Scenario: Engagement SDK: Order listing with a failing lookup is Unavailable
-- **WHEN** a buyer calls `ListOrderDisputes` and team-order returns an error that is not `NotFound`
+- **WHEN** a buyer calls `ListOrderDisputes` and `order` returns an error that is not `NotFound`
 - **THEN** the call returns `Unavailable` with message `order verification unavailable`
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestListOrderDisputesLookupFailureKeepsMessage`
 
@@ -256,12 +256,12 @@ The 5 + 14 + 10 + 7 rows cover all 36 RPCs. Behaviour of the public RPCs for an 
 - **THEN** the call returns OK, the stored answer is not marked as a shop reply and the question has that one ordinary answer
 - **VERIFIED BY**: team-engagement `internal/rpc` `TestShopReplyOwnerOnly`
 
-### Requirement: Calls to team-order and audit carry a service principal
+### Requirement: Calls to order and audit carry a service principal
 
-The order client and the audit connection SHALL be built with `upstream.NewClient` and `upstream.AsService` (the audit one through `auditx.Dial`), both with the principal id `service-team-engagement`, which the SDK sends verbatim and which the unmodified specs `review-moderation`, `dispute-audit` and `report-resolution` require. Every call to team-order (`GetOrder` for reviews, `GetOrder` and `GetReturn` for disputes) SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `order.read`; calls to `audit` SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `audit.write`; in both cases the inbound caller's principal SHALL NOT be forwarded. A call to team-order and a call to `audit` SHALL each be bounded by the SDK's fixed 2 s or the inbound deadline, whichever is earlier; no environment variable changes that bound.
+The order client and the audit connection SHALL be built with `upstream.NewClient` and `upstream.AsService` (the audit one through `auditx.Dial`), both with the principal id `service-team-engagement`, which the SDK sends verbatim and which the unmodified specs `review-moderation`, `dispute-audit` and `report-resolution` require. Every call to `order` (`GetOrder` for reviews, `GetOrder` and `GetReturn` for disputes) SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `order.read`; calls to `audit` SHALL carry `x-principal-id=service-team-engagement`, `x-principal-type=service` and scope `audit.write`; in both cases the inbound caller's principal SHALL NOT be forwarded. A call to `order` and a call to `audit` SHALL each be bounded by the SDK's fixed 2 s or the inbound deadline, whichever is earlier; no environment variable changes that bound.
 
 #### Scenario: Engagement SDK: Order call carries the order.read service principal
-- **WHEN** `CreateReview` is called by a user principal and verifies the order against a recording team-order
+- **WHEN** `CreateReview` is called by a user principal and verifies the order against a recording `order`
 - **THEN** the recorded metadata has id `service-team-engagement`, type `service` and scope `order.read`, and the user id appears in no `x-principal-*` value
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestOrderCallCarriesServicePrincipal`
 
@@ -271,12 +271,12 @@ The order client and the audit connection SHALL be built with `upstream.NewClien
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestAuditCallCarriesServicePrincipal`
 
 #### Scenario: Engagement SDK: Return lookup carries the order.read service principal
-- **WHEN** a buyer calls `CreateDispute` with a `return_id` against a recording team-order
+- **WHEN** a buyer calls `CreateDispute` with a `return_id` against a recording `order`
 - **THEN** the recorded `GetOrder` and `GetReturn` calls both carry id `service-team-engagement`, type `service` and scope `order.read`, and the buyer id appears in no `x-principal-*` value
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestReturnCallCarriesServicePrincipal`
 
-#### Scenario: Engagement SDK: Slow team-order times out
-- **WHEN** team-order does not answer within 2 s
+#### Scenario: Engagement SDK: Slow order times out
+- **WHEN** `order` does not answer within 2 s
 - **THEN** the verifier returns an error within 2 s plus 500 ms and `CreateReview` returns `Unavailable` with 0 rows written
 - **VERIFIED BY**: team-engagement `internal/upstream` `TestVerifyPurchaseTimeoutIsError`
 
@@ -530,7 +530,7 @@ List RPCs SHALL clamp page sizes with `pagination.Clamp` to the current defaults
 
 ### Requirement: Settings come from the SDK groups, name every variable and refuse an unrecognised ENV
 
-team-engagement SHALL load its settings with `config.Load` of go-sdk from the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit`, `LogKeyFP` and the service groups `Events` (`KAFKA_CONSUMER_GROUP`, `KAFKA_LISTING_TOPIC`, `ENGAGEMENT_EVENTS_TOPIC`), `Upstream` (`UPSTREAM_ORDER_ADDR`) and `Reports` (`REPORT_RETENTION_DAYS`, `REPORT_SWEEP_INTERVAL`). `ENV`, `GRPC_PORT` (positive, no SDK default), `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV`: every upstream the service calls has a required address and there is no mode without it; the SDK `Audit` group alone would accept an empty address in `local` and `test`, so the service SHALL add its own check after the SDK groups. The service image and `.env.example` SHALL keep supplying `GRPC_PORT=50054`. The service SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`: every call to team-order and `audit` is bounded by the SDK's fixed 2 s. `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` whenever `ENV` is anything other than `local` or `test`. An `ENV` outside `local`, `test`, `staging`, `stage`, `prod` and `production` (the four strict names matched case-insensitively), for example `dev`, SHALL fail `Load` with an error that names `ENV`, whatever the other settings are. When `ENV` is staging, stage, prod or production (case-insensitive), `Load` SHALL also refuse an empty `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET`. `.env.example` SHALL list exactly the declared variables.
+team-engagement SHALL load its settings with `config.Load` of go-sdk from the groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit`, `LogKeyFP` and the service groups `Events` (`KAFKA_CONSUMER_GROUP`, `KAFKA_LISTING_TOPIC`, `ENGAGEMENT_EVENTS_TOPIC`), `Upstream` (`UPSTREAM_ORDER_ADDR`) and `Reports` (`REPORT_RETENTION_DAYS`, `REPORT_SWEEP_INTERVAL`). `ENV`, `GRPC_PORT` (positive, no SDK default), `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV`: every upstream the service calls has a required address and there is no mode without it; the SDK `Audit` group alone would accept an empty address in `local` and `test`, so the service SHALL add its own check after the SDK groups. The service image and `.env.example` SHALL keep supplying `GRPC_PORT=50054`. The service SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `ENGAGEMENT_OUTBOX_RELAY_INTERVAL`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`: every call to `order` and `audit` is bounded by the SDK's fixed 2 s. `Load` SHALL refuse `GRPC_REFLECTION_ENABLED=true` whenever `ENV` is anything other than `local` or `test`. An `ENV` outside `local`, `test`, `staging`, `stage`, `prod` and `production` (the four strict names matched case-insensitively), for example `dev`, SHALL fail `Load` with an error that names `ENV`, whatever the other settings are. When `ENV` is staging, stage, prod or production (case-insensitive), `Load` SHALL also refuse an empty `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET`. `.env.example` SHALL list exactly the declared variables.
 
 #### Scenario: Engagement SDK: Missing ENV is refused
 - **WHEN** `Load` runs with `ENV` unset and `GRPC_PORT=50054`, `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` set

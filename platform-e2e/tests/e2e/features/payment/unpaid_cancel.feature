@@ -1,6 +1,6 @@
 @order
 Feature: A cancelled unpaid order's payment is voided and cannot be paid
-  When team-order cancels an unpaid order (the payment deadline sweep or the buyer), team-payment
+  When order cancels an unpaid order (the payment deadline sweep or the buyer), team-payment
   voids the order's payment transaction to PAYMENT_STATUS_CANCELLED and refuses any later pay
   attempt. (payment-unpaid-cancel, q10-order-lifecycle; e2e overlay deadline 45s, sweep every 2s)
 

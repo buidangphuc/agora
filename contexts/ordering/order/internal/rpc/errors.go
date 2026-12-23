@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	errorDomain = "team-order"
+	errorDomain = "order"
 
 	reasonStatusNotAllowed   = "ORDER_STATUS_NOT_ALLOWED"
 	reasonVoucherRejected    = "VOUCHER_REJECTED"

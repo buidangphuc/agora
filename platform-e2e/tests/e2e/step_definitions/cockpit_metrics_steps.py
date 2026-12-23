@@ -127,7 +127,7 @@ def buyer_places_and_pays(world: World, qty: int, price: int) -> None:
     order_id = world.state.order_id
     world.service_factory.set_token(buyer.token)
     world.service_factory.payment.mock_pay(order_id, qty * price, success=True)
-    # PAID lands when team-order consumes PaymentSettled; OrderPaidEvent follows.
+    # PAID lands when the order service consumes PaymentSettled; OrderPaidEvent follows.
     deadline = time.monotonic() + 20.0
     status = ""
     while time.monotonic() < deadline:

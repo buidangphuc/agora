@@ -10,7 +10,7 @@ export interface FlagsConfig {
    * API, so this is normalized to an http(s) URL. FLIPT_ADDR may be given as a
    * bare "host:port" (e.g. "flipt:8080") or a full URL.
    *
-   * NOTE (apply-time): team-order (Go) uses the Flipt gRPC endpoint (:9000); the
+   * NOTE (apply-time): the order service (Go) uses the Flipt gRPC endpoint (:9000); the
    * JS provider here uses the REST endpoint (:8080). Point FLIPT_ADDR at the HTTP
    * port for the frontend.
    */

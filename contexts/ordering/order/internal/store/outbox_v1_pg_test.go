@@ -189,19 +189,19 @@ func TestProcessedEventsKeyIsPerConsumer(t *testing.T) {
 	}
 	ctx := t.Context()
 
-	if dup, err := dedupe.Seen(ctx, pool, "team-order.payment", "e-1"); err != nil || dup {
+	if dup, err := dedupe.Seen(ctx, pool, "order.payment", "e-1"); err != nil || dup {
 		t.Fatalf("first Seen = dup %v err %v, want a fresh insert", dup, err)
 	}
-	if done, err := dedupe.Processed(ctx, pool, "team-order.dispute", "e-1"); err != nil || done {
+	if done, err := dedupe.Processed(ctx, pool, "order.dispute", "e-1"); err != nil || done {
 		t.Fatalf("dispute Processed(e-1) = %v err %v, want not processed", done, err)
 	}
-	if done, err := dedupe.Processed(ctx, pool, "team-order.payment", "e-1"); err != nil || !done {
+	if done, err := dedupe.Processed(ctx, pool, "order.payment", "e-1"); err != nil || !done {
 		t.Fatalf("payment Processed(e-1) = %v err %v, want processed", done, err)
 	}
-	if dup, err := dedupe.Seen(ctx, pool, "team-order.dispute", "e-1"); err != nil || dup {
+	if dup, err := dedupe.Seen(ctx, pool, "order.dispute", "e-1"); err != nil || dup {
 		t.Fatalf("dispute Seen(e-1) = dup %v err %v, want its own insert", dup, err)
 	}
-	if dup, err := dedupe.Seen(ctx, pool, "team-order.payment", "e-1"); err != nil || !dup {
+	if dup, err := dedupe.Seen(ctx, pool, "order.payment", "e-1"); err != nil || !dup {
 		t.Fatalf("payment Seen(e-1) again = dup %v err %v, want a duplicate", dup, err)
 	}
 }

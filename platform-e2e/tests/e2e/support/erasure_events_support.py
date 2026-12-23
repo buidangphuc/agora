@@ -15,7 +15,7 @@ environment with the compose defaults:
     STACK_NETWORK              docker network of the stack (default agora_default)
     KAFKA_BROKERS              host-side broker (default localhost:9092; the local stack uses 19092)
     PLP_REDPANDA_CONTAINER     redpanda container used for `rpk group describe`
-    ERASURE_ORDER_ADDR         default team-order-svc:50055
+    ERASURE_ORDER_ADDR         default order:50055
     ERASURE_PAYMENT_ADDR       default team-payment-svc:50056
     ERASURE_GRPCURL_IMAGE      default fullstorydev/grpcurl:latest
 """
@@ -37,7 +37,7 @@ TOPIC = ide.TOPIC
 USER_ERASED_TYPE = "platform.identity.v1.UserErased"
 MASK = "Đã xóa"
 
-ORDER_GROUP = "team-order.erasure"
+ORDER_GROUP = "order.erasure"
 PAYMENT_GROUP = "team-payment.erasure"
 PROMOTION_GROUP = "team-promotion.erasure"
 REFERRAL_GROUP = "team-referral-erasure"
@@ -56,7 +56,7 @@ NOTIFICATION_DLQ = "identity.events.notification.dlq"
 CONSUME_WAIT_S = 40.0
 POLL_S = 0.5
 
-ORDER_OBLIGATIONS = ("order/v1/order.proto", "team-order", "platform.order.v1.OrderService")
+ORDER_OBLIGATIONS = ("order/v1/order.proto", "order", "platform.order.v1.OrderService")
 PAYMENT_OBLIGATIONS = (
     "payment/v1/payment.proto",
     "team-payment",
@@ -75,8 +75,8 @@ def repo_root() -> Path:
 
 
 def addr_of(service: str) -> str:
-    if service == "team-order":
-        return os.getenv("ERASURE_ORDER_ADDR", "team-order-svc:50055")
+    if service == "order":
+        return os.getenv("ERASURE_ORDER_ADDR", "order:50055")
     return os.getenv("ERASURE_PAYMENT_ADDR", "team-payment-svc:50056")
 
 

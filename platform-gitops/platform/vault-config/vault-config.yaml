@@ -27,7 +27,7 @@ metadata:
   name: vault-config-script
   namespace: vault
 data:
-  SERVICES: "team-gateway team-identity team-domain team-search team-engagement team-order team-payment team-chat team-notification team-promotion team-ai audit team-referral team-verification team-analytics ga4-relay mlflow platform-finetune"
+  SERVICES: "team-gateway team-identity team-domain team-search team-engagement order team-payment team-chat team-notification team-promotion team-ai audit team-referral team-verification team-analytics ga4-relay mlflow platform-finetune"
   config.sh: |
     #!/bin/sh
     set -e

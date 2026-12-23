@@ -1,4 +1,4 @@
-name: team-order
+name: order
 containerPort: 50055
 service:
   port: 50055

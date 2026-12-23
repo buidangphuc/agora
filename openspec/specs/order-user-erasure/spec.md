@@ -5,9 +5,9 @@ TBD - created by archiving change commerce-user-erasure. Update Purpose after ar
 
 ## Requirements
 
-### Requirement: team-order erases a user's contact data on UserErased
+### Requirement: order erases a user's contact data on UserErased
 
-On `identity.events/UserErased` team-order SHALL, in one transaction and keyed only by the event's `user_id`,
+On `identity.events/UserErased` `order` SHALL, in one transaction and keyed only by the event's `user_id`,
 replace `recipient_name`, `phone`, `street`, `ward`, `district` and `city` of `shipping_address` with "Đã xóa" on
 every order whose `buyer_id` is the user, replace `reason` with "Đã xóa" on every return whose `buyer_id` is the
 user, and delete the user's cart items. It SHALL keep order and return ids, buyer and seller ids, items, amounts,

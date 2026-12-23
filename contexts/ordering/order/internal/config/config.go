@@ -50,13 +50,13 @@ func (a Audit) ResolveFor(sdkconfig.Runtime) error {
 
 type Events struct {
 	PaymentTopic    string `env:"PAYMENT_EVENTS_TOPIC" default:"payment.events"`
-	PaymentGroup    string `env:"ORDER_PAYMENT_CONSUMER_GROUP" default:"team-order.payment"`
+	PaymentGroup    string `env:"ORDER_PAYMENT_CONSUMER_GROUP" default:"order.payment"`
 	PaymentDLQ      string `env:"PAYMENT_EVENTS_DLQ_TOPIC" default:"payment.events.dlq"`
 	OrderTopic      string `env:"ORDER_EVENTS_TOPIC" default:"order.events"`
 	EngagementTopic string `env:"ENGAGEMENT_EVENTS_TOPIC" default:"engagement.events"`
-	DisputeGroup    string `env:"ORDER_DISPUTE_CONSUMER_GROUP" default:"team-order.dispute"`
+	DisputeGroup    string `env:"ORDER_DISPUTE_CONSUMER_GROUP" default:"order.dispute"`
 	EngagementDLQ   string `env:"ENGAGEMENT_EVENTS_DLQ_TOPIC" default:"engagement.events.order.dlq"`
-	ErasureGroup    string `env:"ORDER_ERASURE_CONSUMER_GROUP" default:"team-order.erasure"`
+	ErasureGroup    string `env:"ORDER_ERASURE_CONSUMER_GROUP" default:"order.erasure"`
 	ErasureDLQ      string `env:"ORDER_ERASURE_DLQ_TOPIC" default:"identity.events.order.dlq"`
 }
 

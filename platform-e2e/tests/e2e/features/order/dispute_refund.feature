@@ -1,6 +1,6 @@
 @order @engagement
 Feature: A buyer-favour dispute ruling refunds the rejected return
-  team-order consumes DisputeResolved from engagement.events. A buyer-favour ruling moves the
+  order consumes DisputeResolved from engagement.events. A buyer-favour ruling moves the
   return to APPROVED and, for an order paid online, to REFUNDED, so team-payment refunds once; the
   refund is audited as return.dispute_refund before any change and waits for audit when it
   is down. Everything runs through the gateway with real users. (order-dispute-refund, initiative

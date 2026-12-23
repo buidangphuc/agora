@@ -23,6 +23,6 @@ func TestNoRPCAcceptsSoldCount(t *testing.T) {
 		}
 	}
 	if methods < 10 {
-		t.Fatalf("expected the team-order RPC methods, found %d", methods)
+		t.Fatalf("expected the order RPC methods, found %d", methods)
 	}
 }

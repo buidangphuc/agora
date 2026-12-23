@@ -14,7 +14,7 @@
 - upstream `flipt` (`FLIPT_ADDR=flipt:9000`)
 - upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
 - upstream `team-domain` (`UPSTREAM_DOMAIN_ADDR=team-domain:50051`)
-- upstream `team-order` (`UPSTREAM_ORDER_ADDR=team-order:50055`)
+- upstream `order` (`UPSTREAM_ORDER_ADDR=order:50055`)
 - upstream `team-payment` (`UPSTREAM_PAYMENT_ADDR=team-payment:50056`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - Postgres (own database, `platform/postgres`; `DATABASE_URL` from Vault)

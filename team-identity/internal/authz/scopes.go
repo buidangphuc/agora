@@ -12,7 +12,7 @@ const (
 
 // roleScopes is the role → scopes table. Scopes match what services enforce via
 // RequireScopes (listing.read/write, search:read/write, engagement:read/write,
-// recommendations:read, ai:use) plus the `admin` marker, `order.admin` (team-order admin overrides and
+// recommendations:read, ai:use) plus the `admin` marker, `order.admin` (the order service admin overrides and
 // ForceFailSaga) and `promotion.admin` (team-promotion admin-only voucher and campaign RPCs and the admin
 // branch of its mixed RPCs; team-gateway edge policy), all granted to the admin role only.
 // recommendations:read and ai:use are the team-ai gates (gateway-and-ai-hardening D7,
@@ -22,10 +22,10 @@ const (
 // service principal and are declared in coverage_test.go (serviceOnlyScopes):
 //   - inventory.write   reserved for team-domain stock RPCs (not enforced yet: they gate on
 //     a SERVICE principal with listing.write; authz-hardening-wave2 moves them here)
-//   - order.read        team-order GetOrder, held by the service principals of team-payment
+//   - order.read        the order service GetOrder, held by the service principals of team-payment
 //     and team-engagement
 //   - promotion.reserve team-promotion voucher saga RPCs and flash-sale stock holds
-//     (Reserve/Commit/ReleaseFlashSaleStock), held by service-team-order
+//     (Reserve/Commit/ReleaseFlashSaleStock), held by service-order
 //   - audit.write       the audit service WriteAuditEvent, held by audit-producing services
 //   - identity.read     team-identity GetPublicProfiles, held by team-notification
 //   - features.read     FeatureService online serving, held by service-team-ai

@@ -243,7 +243,7 @@ func TestCreateDisputeReturnForeignOrderNoReturnRead(t *testing.T) {
 		t.Fatalf("want NotFound, got %v", err)
 	}
 	if f.returns.calls != 0 {
-		t.Fatalf("team-order must receive 0 return reads, got %d", f.returns.calls)
+		t.Fatalf("order must receive 0 return reads, got %d", f.returns.calls)
 	}
 }
 
@@ -255,7 +255,7 @@ func TestCreateDisputeReturnWrongDefendantInvalid(t *testing.T) {
 		t.Fatalf("want InvalidArgument, got %v", err)
 	}
 	if f.returns.calls != 0 {
-		t.Fatalf("team-order must receive 0 return reads, got %d", f.returns.calls)
+		t.Fatalf("order must receive 0 return reads, got %d", f.returns.calls)
 	}
 	if n := len(f.disputesOfOrder(t, "o-1")); n != 0 {
 		t.Fatalf("no dispute may be stored, got %d", n)
@@ -292,7 +292,7 @@ func TestCreateDisputeWithoutReturnUnchanged(t *testing.T) {
 		t.Fatalf("unexpected dispute %v", res.GetDispute())
 	}
 	if f.returns.calls != 0 {
-		t.Fatalf("team-order must receive 0 return reads, got %d", f.returns.calls)
+		t.Fatalf("order must receive 0 return reads, got %d", f.returns.calls)
 	}
 	if _, err := f.create(userCtx("buyer-1"), "o-1", "someone-else", ""); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("wrong defendant without return must stay PermissionDenied, got %v", err)
@@ -309,7 +309,7 @@ func TestCreateDisputeReturnAnonymousDenied(t *testing.T) {
 		}
 	}
 	if f.returns.calls != 0 || f.orders.calls != 0 {
-		t.Fatalf("team-order must receive 0 calls, got returns=%d orders=%d", f.returns.calls, f.orders.calls)
+		t.Fatalf("order must receive 0 calls, got returns=%d orders=%d", f.returns.calls, f.orders.calls)
 	}
 }
 
@@ -567,7 +567,7 @@ func TestListOrderDisputesPartiesNewestFirst(t *testing.T) {
 // Scenario: Dispute escalation: Admin lists any order's disputes
 func TestListOrderDisputesAdminNoUpstream(t *testing.T) {
 	f := newEscFixture(t)
-	f.orders.err = errors.New("team-order down")
+	f.orders.err = errors.New("order down")
 	f.seed(t, store.Dispute{})
 	res, err := f.h.ListOrderDisputes(adminCtx(), &engagementv1.ListOrderDisputesRequest{OrderId: "o-1"})
 	if err != nil {
@@ -577,7 +577,7 @@ func TestListOrderDisputesAdminNoUpstream(t *testing.T) {
 		t.Fatalf("disputes = %v", res.GetDisputes())
 	}
 	if f.orders.calls != 0 {
-		t.Fatalf("team-order must receive 0 calls, got %d", f.orders.calls)
+		t.Fatalf("order must receive 0 calls, got %d", f.orders.calls)
 	}
 }
 

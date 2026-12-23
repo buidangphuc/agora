@@ -12,7 +12,7 @@
 
 ## Dependencies
 - upstream `audit` (`UPSTREAM_AUDIT_ADDR=audit:50066`)
-- upstream `team-order` (`UPSTREAM_ORDER_ADDR=team-order:50055`)
+- upstream `order` (`UPSTREAM_ORDER_ADDR=order:50055`)
 - upstream `team-verification` (`UPSTREAM_VERIFICATION_ADDR=team-verification:50064`)
 - Kafka/Redpanda `redpanda.marketplace.svc:9092`
 - Postgres (own database, `platform/postgres`; `DATABASE_URL` from Vault)

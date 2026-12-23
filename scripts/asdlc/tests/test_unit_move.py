@@ -15,9 +15,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import units  # noqa: E402
 
 REAL = units.load(ROOT)
-OLD = REAL.unit("order")
+OLD = REAL.unit("payment")
 E2E = REAL.path("e2e")
-NEW_PATH = OLD.target_path or "contexts/payment/order"
+NEW_PATH = OLD.target_path
+NEW = OLD.target_id
 TOOLS = ("scripts/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
@@ -58,11 +59,11 @@ def rewrite_references(root: Path) -> None:
         text = path.read_text(encoding="utf-8", errors="surrogateescape")
         new = folder.sub(NEW_PATH, text)
         if rel.startswith(DEPLOYMENT):
-            new = name.sub("order", image.sub("agora-order", new))
+            new = name.sub(NEW, image.sub(f"agora-{NEW}", new))
         if new != text:
             path.write_text(new, encoding="utf-8", errors="surrogateescape")
     charts = root / REAL.path("gitops") / "services"
-    (charts / f"{OLD.name}.yaml").rename(charts / "order.yaml")
+    (charts / f"{OLD.name}.yaml").rename(charts / f"{NEW}.yaml")
     up = "../" * len(Path(NEW_PATH).parts)
     for config in (root / NEW_PATH).glob("buf.gen*.yaml"):
         config.write_text(re.sub(r"directory: (\.\./)+", f"directory: {up}", config.read_text()))
@@ -71,10 +72,10 @@ def rewrite_references(root: Path) -> None:
 def update_map(root: Path) -> None:
     data = yaml.safe_load((root / units.MAP).read_text(encoding="utf-8"))
     moved = {k: v for k, v in data["units"][OLD.id].items() if k not in ("target_path", "target_id")}
-    moved.update(path=NEW_PATH, name="order")
-    data["units"] = {("order" if k == OLD.id else k): (moved if k == OLD.id else v) for k, v in data["units"].items()}
+    moved.update(path=NEW_PATH, name=NEW)
+    data["units"] = {(NEW if k == OLD.id else k): (moved if k == OLD.id else v) for k, v in data["units"].items()}
     for unit in data["units"].values():
-        unit["calls"] = {("order" if k == OLD.id else k): v for k, v in unit["calls"].items()}
+        unit["calls"] = {(NEW if k == OLD.id else k): v for k, v in unit["calls"].items()}
     (root / units.MAP).write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
@@ -119,7 +120,7 @@ def probes(root: Path, path: str, name: str) -> dict:
     return {
         "red_first": [line.replace(path, "UNIT") for line in red.stdout.splitlines() if line.startswith("WOULD RUN")],
         "ci_local": [line.replace(path, "UNIT") for line in jobs.stdout.splitlines() if line.startswith("--- ")],
-        "cross_change": (slices.returncode, slices.stdout.replace(OLD.id, "UNIT").replace("`order`", "`UNIT`")),
+        "cross_change": (slices.returncode, slices.stdout.replace(OLD.id, "UNIT").replace(f"`{NEW}`", "`UNIT`")),
         "changed_builders": [re.sub(rf"^{re.escape(name)}(?=$|-)", "UNIT", b) for b in json.loads(builders.stdout)],
     }
 
@@ -187,7 +188,7 @@ def test_every_tool_finds_a_moved_and_renamed_unit_with_equal_counts(scratch, be
         [sys.executable, "scripts/units.py", "--affected", "--kind", "go"], cwd=scratch, input=f"{NEW_PATH}/main.go\n",
         capture_output=True, text=True,
     )
-    assert affected.stdout == f"order {NEW_PATH}\n"
+    assert affected.stdout == f"{NEW} {NEW_PATH}\n"
 
 
 def test_tools_that_read_changed_files_pick_a_moved_and_renamed_unit(tmp_path):
@@ -202,10 +203,10 @@ def test_tools_that_read_changed_files_pick_a_moved_and_renamed_unit(tmp_path):
     rewrite_references(root)
     update_map(root)
     slices = root / SLICES
-    slices.write_text(re.sub(rf"(?m)(owner:\s*){re.escape(OLD.id)}\b", r"\1order", slices.read_text()))
+    slices.write_text(re.sub(rf"(?m)(owner:\s*){re.escape(OLD.id)}\b", rf"\g<1>{NEW}", slices.read_text()))
     git(root, "add", "-A", "-f")
     git(root, "commit", "-q", "--no-verify", "-m", "move")
-    assert probes(root, NEW_PATH, "order") == old
+    assert probes(root, NEW_PATH, NEW) == old
 
 
 def test_every_tool_fails_when_the_map_does_not_follow_the_move(scratch):

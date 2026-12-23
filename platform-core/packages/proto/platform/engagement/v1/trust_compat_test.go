@@ -256,7 +256,7 @@ func TestTrustContract_DisputeEscalationErrorsAreDocumented(t *testing.T) {
 	c := tcRPCComment(t, fd, "EngagementService", "CreateDispute")
 	tcCheck(t, "CreateDispute", c, "return_id", "claimant must be the order's buyer", "defendant is the order's seller",
 		"INVALID_ARGUMENT", "FAILED_PRECONDITION", "can_escalate", "ALREADY_EXISTS", "OPEN or INVESTIGATING",
-		"while can_escalate is true", "NOT_FOUND", "UNAVAILABLE", "team-order")
+		"while can_escalate is true", "NOT_FOUND", "UNAVAILABLE", "order")
 }
 
 // Scenario: Trust contract: Dispute state machine is documented

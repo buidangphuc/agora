@@ -1,14 +1,14 @@
 # order-lifecycle-guards Specification
 
 ## Purpose
-Defines which order status changes are legal and who may make them, how `team-order` enforces them atomically under
+Defines which order status changes are legal and who may make them, how `order` enforces them atomically under
 concurrency on every write path, what a cancel does to stock and vouchers, and how late payment events are handled.
 
 ## Requirements
 
 ### Requirement: Order status changes follow one transition table with actor classes
 
-`team-order` SHALL accept a status change only if it is in this table, made by an allowed actor class:
+`order` SHALL accept a status change only if it is in this table, made by an allowed actor class:
 
 | From | To | Actor |
 |---|---|---|
@@ -32,76 +32,76 @@ write itself and SHALL be the same guard for `CreateShipment` and `UpdateOrderSt
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Pending` on their `Completed` order
 - **THEN** the call fails and the order read through the gateway is still `Completed`
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusPendingTargetRefused`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusPendingTargetRefused`
 
 #### Scenario: A seller cannot mark an order paid
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Paid` on their `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending`
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusPaidTargetRefused`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusPaidTargetRefused`
 
 #### Scenario: Skipping from paid straight to completed is refused
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Completed` on their `Paid` order
 - **THEN** the call fails with `failed_precondition` and the order is still `Paid`
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusAdminInvalidTransitionAfterAudit`
 
 #### Scenario: A stranger cannot change an order's status
 
 - **WHEN** a buyer who is neither the order's buyer nor its seller calls `UpdateOrderStatus` on it
 - **THEN** the call fails with `permission_denied` and the order is unchanged
-- **VERIFIED BY**: team-order `internal/rpc` `TestUpdateOrderStatusRefusedWritesNoAudit`
+- **VERIFIED BY**: `order` `internal/rpc` `TestUpdateOrderStatusRefusedWritesNoAudit`
 
 #### Scenario: Order expiry: System may cancel only from Pending
 - **WHEN** the transition table is asked for the source statuses from which the system actor may reach `Cancelled`
 - **THEN** it returns exactly `Pending`, and the buyer actor's set stays `Pending` and `Paid`
-- **VERIFIED BY**: team-order `internal/order` `TestAllowedFromCancelledSystemIsPendingOnly`
+- **VERIFIED BY**: `order` `internal/order` `TestAllowedFromCancelledSystemIsPendingOnly`
 
 #### Scenario: Order expiry: A seller or admin cannot request Cancelled through UpdateOrderStatus
 - **WHEN** the seller calls `UpdateOrderStatus` to `Cancelled` on their `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending`
-- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusCancelledStillForbidden`
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusCancelledStillForbidden`
 
 #### Scenario: The seller ships a paid order
 
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Paid` order
 - **THEN** the order is `Shipped`, exactly one `OrderShipped` outbox row exists for it and no shipment row exists
-- **VERIFIED BY**: team-order `internal/store` `TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres`
+- **VERIFIED BY**: `order` `internal/store` `TestUpdateOrderStatusShippedWritesOutboxRowNoShipment_Postgres`
 
 #### Scenario: Fulfilment: UpdateOrderStatus ships a COD order from Pending
 - **WHEN** the seller calls `UpdateOrderStatus` to `Shipped` on their `Pending` COD order
 - **THEN** the order is `Shipped` and one `OrderShipped` outbox row exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusShipsCODFromPending`
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShipsCODFromPending`
 
 #### Scenario: Fulfilment: UpdateOrderStatus cannot ship an unpaid online-pay order
 - **WHEN** the seller or an admin calls `UpdateOrderStatus` to `Shipped` on a `Pending` order with an online payment method
 - **THEN** the call fails with `failed_precondition`, the order is still `Pending` and no `OrderShipped` row exists
-- **VERIFIED BY**: team-order `internal/order` `TestUpdateOrderStatusShippedPendingOnlineRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestUpdateOrderStatusShippedPendingOnlineRefused`
 
 #### Scenario: Fulfilment: A shipment is refused for an order already shipped through UpdateOrderStatus
 - **WHEN** the seller calls `CreateShipment` for an order already `Shipped` through `UpdateOrderStatus`
 - **THEN** the call fails with `failed_precondition`, no shipment row exists and the order has exactly one `OrderShipped` outbox row
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipmentAfterUpdateOrderStatusShippedRefused`
 
 #### Scenario: Fulfilment: A COD order is shipped from Pending
 - **WHEN** the seller calls `CreateShipment` for their `Pending` order whose payment method is COD
 - **THEN** the order is `Shipped` and one shipment exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_CODPendingOrderShips`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_CODPendingOrderShips`
 
 #### Scenario: Fulfilment: A legacy order with payment method 0 counts as COD
 - **WHEN** the seller calls `CreateShipment` for a `Pending` order whose stored payment method is 0
 - **THEN** the order is `Shipped` and one shipment exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_PaidOrderShips`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PaidOrderShips`
 
 #### Scenario: Fulfilment: An unpaid online-pay order cannot be shipped
 - **WHEN** the seller calls `CreateShipment` for a `Pending` order whose payment method is an online method
 - **THEN** the call fails with `failed_precondition`, the order is still `Pending` and no shipment exists for it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_PendingOnlineOrderRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PendingOnlineOrderRefused`
 
 #### Scenario: Fulfilment: The COD rule is decided inside the compare-and-set write
 - **WHEN** `UpdateOrderStatusFrom` is asked to move a `Pending` order with an online payment method to `Shipped` from `Pending`
 - **THEN** it returns `ErrStatusConflict` and the stored row is unchanged
-- **VERIFIED BY**: team-order `internal/store` `TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres`
+- **VERIFIED BY**: `order` `internal/store` `TestUpdateOrderStatusFrom_PendingToShippedRequiresCOD_Postgres`
 
 ### Requirement: Status changes are compare-and-set
 
@@ -129,17 +129,17 @@ commit together or not at all. The database SHALL reject any `orders.status` out
 #### Scenario: Fulfilment: A duplicate tracking code leaves the order unshipped
 - **WHEN** the seller calls `CreateShipment` with a `tracking_code` that already belongs to another shipment, for their `Paid` order
 - **THEN** the call fails, the order is still `Paid`, no shipment row and no `OrderShipped` outbox row exists for it, and a retry with a fresh code ships it
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_DuplicateTrackingCodeLeavesOrderUnshipped_Postgres`
 
 #### Scenario: Fulfilment: Status, shipment, checkpoints and outbox row commit together
 - **WHEN** the seller ships a `Paid` order
 - **THEN** the order status `Shipped`, one shipment row, its first checkpoint and one `OrderShipped` outbox row are all visible after the same single transaction, and when the outbox write is forced to fail none of the four is present
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_OutboxSameTransaction_Postgres`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_OutboxSameTransaction_Postgres`
 
 #### Scenario: Fulfilment: A losing status write creates no shipment
 - **WHEN** the buyer's cancel wins the compare-and-set while the seller's `CreateShipment` runs for the same order
 - **THEN** the seller's call fails with `failed_precondition` and no shipment row exists
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
 
 ### Requirement: Cancelling claims the order first, then returns its stock and voucher hold
 
@@ -147,7 +147,7 @@ A cancel SHALL first move the order to `Cancelled` with the compare-and-set writ
 the order's own reservations by their original reservation ids and then release the voucher hold placed for the order
 (`ReleaseReservation` on `<order id>`, and on `platform:<checkout id>` under the rule of the platform voucher requirement).
 The unpaid-order expiry sweep SHALL use the same path. A release that fails SHALL be recorded durably and retried by the
-`team-order` sweep until it succeeds; the sweep SHALL also release reservations still held by a `Cancelled` order (a crash
+`order` sweep until it succeeds; the sweep SHALL also release reservations still held by a `Cancelled` order (a crash
 between claim and release). A voucher release failure SHALL be logged, SHALL NOT fail the cancel, and SHALL be retried by the lifecycle sweep until it succeeds (see "Voucher settlement is durable"). A cancel of an order
 that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and release nothing.
 
@@ -174,12 +174,12 @@ that is not `Pending` or `Paid` SHALL fail with `FAILED_PRECONDITION` and releas
 #### Scenario: Fulfilment: Cancelling an order releases its bound voucher hold
 - **WHEN** a buyer cancels a `Pending` order whose shop voucher hold was bound to it at placement
 - **THEN** `ReleaseReservation` is called once with the order id and the order is `Cancelled`
-- **VERIFIED BY**: team-order `internal/order` `TestCancelOrderReleasesBoundVoucherHold`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelOrderReleasesBoundVoucherHold`
 
 #### Scenario: Fulfilment: A failing voucher release does not fail the cancel
 - **WHEN** `ReleaseReservation` fails with a transport error while the buyer cancels a `Pending` order that holds a voucher
 - **THEN** the cancel succeeds with the order `Cancelled`
-- **VERIFIED BY**: team-order `internal/order` `TestCancelPlatformReleaseErrorNeverFailsCancel`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelPlatformReleaseErrorNeverFailsCancel`
 
 ### Requirement: Only a still-pending order is marked paid by settlement
 
@@ -195,7 +195,7 @@ the order is `Cancelled` SHALL be refused by team-payment (see `unpaid-order-pay
 - **WHEN** a buyer starts an online payment for a `Pending` order, cancels the order, and then pays it
 - **THEN** the payment call fails with `failed_precondition`, the order read through the gateway stays `Cancelled` and
   its listing's stock is restored once
-- **VERIFIED BY**: team-order `internal/events` `TestPaymentConsumer_LateSuccessAfterCancelIsIgnored`
+- **VERIFIED BY**: `order` `internal/events` `TestPaymentConsumer_LateSuccessAfterCancelIsIgnored`
 
 #### Scenario: Payment racing cancel ends cancelled with stock restored once
 
@@ -208,12 +208,12 @@ the order is `Cancelled` SHALL be refused by team-payment (see `unpaid-order-pay
 - **WHEN** a buyer checks out with a voucher whose quota is 1, cancels the order, and then pays it
 - **THEN** the payment call fails with `failed_precondition`, the order stays `Cancelled` and another buyer can still
   check out with that voucher
-- **VERIFIED BY**: team-order `internal/events` `TestPaymentConsumer_LateSuccessAfterCancelIsIgnored`
+- **VERIFIED BY**: `order` `internal/events` `TestPaymentConsumer_LateSuccessAfterCancelIsIgnored`
 
 #### Scenario: Fulfilment: A late settlement on a shipped order is acknowledged without change
 - **WHEN** a `PaymentSettled` event arrives for a COD order that is already `Shipped` and holds a shop voucher
 - **THEN** the order stays `Shipped` with no `paid_at`, no `CommitReservation` call is made and the event is acknowledged
-- **VERIFIED BY**: team-order `internal/events` `TestPaymentConsumer_ShippedOrderAcknowledgedWithoutChange`
+- **VERIFIED BY**: `order` `internal/events` `TestPaymentConsumer_ShippedOrderAcknowledgedWithoutChange`
 
 ### Requirement: Shipment creation moves the order through the table
 
@@ -228,22 +228,22 @@ the status change back. It SHALL NOT discard a failed status write.
 
 - **WHEN** the seller calls `CreateShipment` for an order the buyer has cancelled
 - **THEN** the call fails with `failed_precondition`, no shipment exists for the order, and the order is still `Cancelled`
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_CancelledOrderIsRefused`
 
 #### Scenario: Fulfilment: A paid order ships through one transaction
 - **WHEN** the seller calls `CreateShipment` for their `Paid` order
 - **THEN** the order is `Shipped`, `tracking_code` is returned, and `GetShipmentTracking` by order id returns the shipment with one checkpoint
-- **VERIFIED BY**: team-order `internal/order` `TestCreateShipment_PaidOrderShips`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateShipment_PaidOrderShips`
 
 #### Scenario: Fulfilment: A non-seller cannot create a shipment
 - **WHEN** a buyer who is not the order's seller and not an admin calls `CreateShipment`
 - **THEN** the call fails with `permission_denied` and the order is unchanged
-- **VERIFIED BY**: team-order `internal/rpc` `TestCreateShipmentStrangerDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateShipmentStrangerDenied`
 
 ### Requirement: A cash-on-delivery order's vouchers are committed when it completes
 
 When a cash-on-delivery order (`payment_method` COD or the legacy value 0) moves to `Completed`, by the seller through
-`UpdateOrderStatus`, by the buyer through `ConfirmReceipt` or by the system through `AutoCompleteShipped`, `team-order` SHALL,
+`UpdateOrderStatus`, by the buyer through `ConfirmReceipt` or by the system through `AutoCompleteShipped`, `order` SHALL,
 after the winning compare-and-set write, call `CommitReservation` for `<order id>` when the order has a `voucher_code` and
 for `platform:<checkout id>` when it has a `platform_voucher_code` and a `checkout_id`. A call that loses the
 compare-and-set SHALL commit nothing. A commit failure SHALL be logged, SHALL NOT undo or fail the completion, and SHALL be retried by the lifecycle sweep (see "Voucher settlement is durable"). An online
@@ -252,32 +252,32 @@ order SHALL NOT be committed here (it commits on `PaymentSettled`). A COD order 
 #### Scenario: Fulfilment: The buyer confirming a COD order commits its voucher
 - **WHEN** the buyer calls `ConfirmReceipt` for a `Shipped` COD order that holds a shop voucher and a platform voucher
 - **THEN** the order is `Completed` and `CommitReservation` is called once with the order id and once with `platform:<checkout id>`
-- **VERIFIED BY**: team-order `internal/order` `TestConfirmReceiptCommitsCODVouchers`
+- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptCommitsCODVouchers`
 
 #### Scenario: Fulfilment: The seller completing a COD order commits its voucher
 - **WHEN** the seller calls `UpdateOrderStatus` to `Completed` on a `Shipped` COD order that holds a shop voucher
 - **THEN** `CommitReservation` is called once with the order id
-- **VERIFIED BY**: team-order `internal/order` `TestSellerCompletionCommitsCODVoucher`
+- **VERIFIED BY**: `order` `internal/order` `TestSellerCompletionCommitsCODVoucher`
 
 #### Scenario: Fulfilment: The auto-complete sweep commits a COD order's voucher
 - **WHEN** `AutoCompleteShipped` completes a `Shipped` COD order that holds a shop voucher
 - **THEN** `CommitReservation` is called once with the order id, and a second sweep makes no commit call
-- **VERIFIED BY**: team-order `internal/order` `TestAutoCompleteCommitsCODVoucherOnce`
+- **VERIFIED BY**: `order` `internal/order` `TestAutoCompleteCommitsCODVoucherOnce`
 
 #### Scenario: Fulfilment: An online order completing commits nothing
 - **WHEN** the buyer calls `ConfirmReceipt` for a `Shipped` online-pay order that holds a shop voucher
 - **THEN** the order is `Completed` and no `CommitReservation` call is made
-- **VERIFIED BY**: team-order `internal/order` `TestConfirmReceiptOnlineOrderCommitsNothing`
+- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptOnlineOrderCommitsNothing`
 
 #### Scenario: Fulfilment: A losing completion commits nothing
 - **WHEN** the buyer and the system race to complete the same COD order and one loses the compare-and-set
 - **THEN** `CommitReservation` is called once in total for the shop voucher
-- **VERIFIED BY**: team-order `internal/order` `TestConcurrentCODCompletionCommitsOnce`
+- **VERIFIED BY**: `order` `internal/order` `TestConcurrentCODCompletionCommitsOnce`
 
 #### Scenario: Fulfilment: A commit failure does not undo the completion
 - **WHEN** `CommitReservation` fails with a transport error while the buyer confirms a COD order
 - **THEN** the call succeeds with the order `Completed`
-- **VERIFIED BY**: team-order `internal/order` `TestCODCommitFailureDoesNotFailCompletion`
+- **VERIFIED BY**: `order` `internal/order` `TestCODCommitFailureDoesNotFailCompletion`
 
 ### Requirement: Voucher settlement is durable
 
@@ -286,34 +286,34 @@ When an order that holds a shop or platform voucher reaches `Paid`, reaches `Com
 #### Scenario: Fulfilment: A failed inline commit of a completed COD order is settled by the sweep
 - **WHEN** `CommitReservation` fails with a transport error while the buyer confirms a COD order with a shop voucher, and the next lifecycle sweep runs with promotion healthy
 - **THEN** the order was `Completed` at once, `voucher_settle_state` was 1 after the confirm, the sweep calls `CommitReservation` with the order id, and the state is 0 afterwards
-- **VERIFIED BY**: team-order `internal/order` `TestSweepSettlesCODCommitAfterInlineFailure`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepSettlesCODCommitAfterInlineFailure`
 
 #### Scenario: Fulfilment: A failed inline commit of a paid online order is settled by the sweep
 - **WHEN** the `PaymentSettled` consumer marks an order `Paid` and `CommitReservation` fails, and the sweep runs with promotion healthy
 - **THEN** the sweep commits the hold and clears the state
-- **VERIFIED BY**: team-order `internal/order` `TestSweepSettlesOnlinePaidCommitAfterInlineFailure`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepSettlesOnlinePaidCommitAfterInlineFailure`
 
 #### Scenario: Fulfilment: A failed inline release of a cancelled order is settled by the sweep
 - **WHEN** `ReleaseReservation` fails while the buyer cancels an unpaid order, and the sweep runs with promotion healthy
 - **THEN** the sweep calls `ReleaseReservation` with the order id and the state is 0 afterwards; an expired unpaid order is settled the same way
-- **VERIFIED BY**: team-order `internal/order` `TestSweepSettlesCancelReleaseAfterInlineFailure`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepSettlesCancelReleaseAfterInlineFailure`
 
 #### Scenario: Fulfilment: The sweep keeps retrying while promotion is down
 - **WHEN** promotion keeps failing across three sweep ticks
 - **THEN** the state stays non-zero each tick, no tick fails or panics, and the first tick with promotion healthy settles it
-- **VERIFIED BY**: team-order `internal/order` `TestSweepRetriesVoucherSettlementUntilSuccess`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepRetriesVoucherSettlementUntilSuccess`
 
 #### Scenario: Fulfilment: A refused settlement call is treated as settled
 - **WHEN** the sweep calls `ReleaseReservation` and promotion answers `FAILED_PRECONDITION` because the hold was already committed
 - **THEN** the state is cleared and a warning is logged naming the order id
-- **VERIFIED BY**: team-order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepTreatsRefusedCommitAsSettled`
 
 #### Scenario: Fulfilment: An order without a voucher is never marked
 - **WHEN** an order with no `voucher_code` and no `platform_voucher_code` is paid, completed or cancelled
 - **THEN** its `voucher_settle_state` stays 0 and the sweep makes no promotion call for it
-- **VERIFIED BY**: team-order `internal/store` `TestVoucherSettleMarkIgnoresOrdersWithoutVoucher_Postgres`
+- **VERIFIED BY**: `order` `internal/store` `TestVoucherSettleMarkIgnoresOrdersWithoutVoucher_Postgres`
 
 #### Scenario: Fulfilment: A paid order that is later cancelled keeps its owed commit
 - **WHEN** a paid online order whose commit is still owed is cancelled
 - **THEN** `voucher_settle_state` stays 1 and no release is owed
-- **VERIFIED BY**: team-order `internal/store` `TestVoucherSettleMarkPaidThenCancelledKeepsCommit_Postgres`
+- **VERIFIED BY**: `order` `internal/store` `TestVoucherSettleMarkPaidThenCancelledKeepsCommit_Postgres`

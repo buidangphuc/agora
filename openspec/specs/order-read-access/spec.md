@@ -1,7 +1,7 @@
 # order-read-access Specification
 
 ## Purpose
-Requires `team-order`'s saga view and its force-fail helper to describe what actually happened to an order, built from
+Requires `order`'s saga view and its force-fail helper to describe what actually happened to an order, built from
 persisted order, reservation and payment facts instead of a simulated story.
 
 ## Requirements
@@ -86,7 +86,7 @@ view SHALL be the persisted one. An order that cannot be cancelled SHALL fail wi
 ### Requirement: Admin overrides on order RPCs require order.admin
 
 Wherever an order RPC lets an admin act on an order that is not theirs (`GetOrder`, `GetSagaState`, `UpdateOrderStatus`,
-`CreateShipment`, the return-request RPCs), team-order SHALL recognise the admin by the `order.admin` scope only. The
+`CreateShipment`, the return-request RPCs), `order` SHALL recognise the admin by the `order.admin` scope only. The
 bare `admin` scope SHALL NOT open an order. The order's own buyer or seller keeps their access, and a SERVICE principal
 holding `order.read` keeps `GetOrder`.
 
@@ -115,30 +115,30 @@ holding `order.read` keeps `GetOrder`.
 - **GIVEN** an order of buyer B and seller S with a shipment and two checkpoints
 - **WHEN** B calls `GetShipmentTracking` by `order_id`, and S calls it by `tracking_code`
 - **THEN** both receive the shipment with its two checkpoints
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingBuyerAndSellerAllowed`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingBuyerAndSellerAllowed`
 
 #### Scenario: A service with order.read and an admin may read it
 - **WHEN** a service principal with scope `order.read`, and an admin principal, call `GetShipmentTracking` by `shipment_id`
 - **THEN** both receive the shipment
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingServiceAndAdminAllowed`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingServiceAndAdminAllowed`
 
 #### Scenario: A stranger gets nothing by any lookup key
 - **GIVEN** an order of buyer B with a shipment
 - **WHEN** user X, who is neither its buyer nor its seller, calls `GetShipmentTracking` by `order_id`, by `shipment_id` and by `tracking_code`
 - **THEN** each call fails `PermissionDenied` and the response carries no carrier, location or description
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingStrangerPermissionDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingStrangerPermissionDenied`
 
 #### Scenario: A service without order.read is denied
 - **WHEN** a service principal with no `order.read` scope calls `GetShipmentTracking`
 - **THEN** the call fails `PermissionDenied`
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingServiceWithoutScopeDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingServiceWithoutScopeDenied`
 
 #### Scenario: An anonymous caller is unauthenticated
 - **WHEN** a caller with no principal, and a caller with principal id `anonymous`, call `GetShipmentTracking` with a valid tracking code
 - **THEN** both fail `Unauthenticated`
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingAnonymousUnauthenticated`
 
 #### Scenario: An empty request or an unknown shipment is rejected
 - **WHEN** an authenticated user calls `GetShipmentTracking` with no key, and then with an unknown `tracking_code`
 - **THEN** the first fails `InvalidArgument` and the second `NotFound`
-- **VERIFIED BY**: team-order `internal/rpc` `TestGetShipmentTrackingInvalidAndUnknown`
+- **VERIFIED BY**: `order` `internal/rpc` `TestGetShipmentTrackingInvalidAndUnknown`

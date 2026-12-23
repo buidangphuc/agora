@@ -41,11 +41,11 @@ func newLoopEnv(t *testing.T) *loopEnv {
 	s.Kafka = sdkconfig.Kafka{Brokers: brokers}
 	s.Events = config.Events{
 		PaymentTopic:    "payment.events." + id,
-		PaymentGroup:    "team-order.payment." + id,
+		PaymentGroup:    "order.payment." + id,
 		PaymentDLQ:      "payment.events.dlq." + id,
 		OrderTopic:      "order.events",
 		EngagementTopic: "engagement.events." + id,
-		DisputeGroup:    "team-order.dispute." + id,
+		DisputeGroup:    "order.dispute." + id,
 		EngagementDLQ:   "engagement.events.order.dlq." + id,
 	}
 	return &loopEnv{brokers: brokers, s: s, fp: fp}

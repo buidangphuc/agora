@@ -1,6 +1,6 @@
 ## Why
 
-team-order commits flash-sale holds in team-promotion before any order exists, but no row names them. A crash after
+`order` commits flash-sale holds in team-promotion before any order exists, but no row names them. A crash after
 the commit, or one failed release, leaves `stock_sold` raised for the rest of the campaign, and buyers see the sale
 end early. The cancel path has the same single attempt, and there the saga is already COMPLETED, so no sweep looks at
 it. Separately, `voucher_code` is specified as the platform voucher slot, but `CreateOrder` redeemed it on the first
@@ -34,7 +34,7 @@ none
 
 ## Impact
 
-- `team-order`: `internal/order` (checkout, saga, flash pricing, redemption), `internal/store` and its fake, migrations,
+- `order`: `internal/order` (checkout, saga, flash pricing, redemption), `internal/store` and its fake, migrations,
   README, FEATURES.yaml.
 - API clients that sent a shop code in `voucher_code` are now refused, as the contract already says. The buyer web app
   does not send the field; the e2e helpers send platform vouchers.

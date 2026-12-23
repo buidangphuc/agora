@@ -78,7 +78,7 @@ var cockpitRoster = []serviceRow{
 	{name: "team-search", port: 50052, rpcServices: []string{"platform.search.v1.SearchService"}},
 	{name: "team-identity", port: 50053, rpcServices: []string{"platform.identity.v1.AuthService", "platform.identity.v1.AddressService"}},
 	{name: "team-engagement", port: 50054, rpcServices: []string{"platform.engagement.v1.EngagementService"}},
-	{name: "team-order", port: 50055, rpcServices: []string{"platform.order.v1.CartService", "platform.order.v1.OrderService"}},
+	{name: "order", port: 50055, rpcServices: []string{"platform.order.v1.CartService", "platform.order.v1.OrderService"}},
 	{name: "team-payment", port: 50056, rpcServices: []string{"platform.payment.v1.PaymentService"}},
 	{name: "team-chat", port: 50057, rpcServices: []string{"platform.chat.v1.ChatService"}},
 	{name: "team-notification", port: 50058, rpcServices: []string{"platform.notification.v1.NotificationService"}},

@@ -7,20 +7,20 @@ Escalating a return to a dispute, its persistence and its state machine in team-
 
 ### Requirement: A buyer escalates an escalatable return to a dispute
 
-`EngagementService.CreateDispute` SHALL accept an optional `return_id`. When it is set, after the scope, validation and order-party checks pass, the service SHALL read the return from team-order with `GetReturnRequest` as the service principal with scope `order.read`, SHALL require the return to belong to the request's `order_id` and to have `can_escalate` true, and SHALL store the dispute `OPEN` with `return_id`, claimant the buyer and defendant the order's seller. With `return_id` set, a `defendant_id` other than the order's seller SHALL be `INVALID_ARGUMENT` and SHALL NOT call `GetReturnRequest`; without `return_id` the existing `PERMISSION_DENIED` for that case is unchanged. At most one dispute per return SHALL be `OPEN` or `INVESTIGATING` at a time. When `return_id` is empty the RPC SHALL behave as before and SHALL NOT call `GetReturnRequest`. The read of the return SHALL fail closed.
+`EngagementService.CreateDispute` SHALL accept an optional `return_id`. When it is set, after the scope, validation and order-party checks pass, the service SHALL read the return from `order` with `GetReturnRequest` as the service principal with scope `order.read`, SHALL require the return to belong to the request's `order_id` and to have `can_escalate` true, and SHALL store the dispute `OPEN` with `return_id`, claimant the buyer and defendant the order's seller. With `return_id` set, a `defendant_id` other than the order's seller SHALL be `INVALID_ARGUMENT` and SHALL NOT call `GetReturnRequest`; without `return_id` the existing `PERMISSION_DENIED` for that case is unchanged. At most one dispute per return SHALL be `OPEN` or `INVESTIGATING` at a time. When `return_id` is empty the RPC SHALL behave as before and SHALL NOT call `GetReturnRequest`. The read of the return SHALL fail closed.
 
 #### Scenario: Dispute escalation: Buyer escalates a rejected return
-- **WHEN** the buyer of order "o-1" calls CreateDispute with order_id "o-1", the order's seller as defendant, a reason and return_id "r-1", and team-order reports "r-1" REJECTED with can_escalate true for order "o-1"
-- **THEN** the call returns OK with a dispute in status OPEN, return_id "r-1", claimant the buyer and defendant the seller, and team-order received exactly 1 GetReturnRequest call whose principal is `service-team-engagement` with scope `order.read`
+- **WHEN** the buyer of order "o-1" calls CreateDispute with order_id "o-1", the order's seller as defendant, a reason and return_id "r-1", and `order` reports "r-1" REJECTED with can_escalate true for order "o-1"
+- **THEN** the call returns OK with a dispute in status OPEN, return_id "r-1", claimant the buyer and defendant the seller, and `order` received exactly 1 GetReturnRequest call whose principal is `service-team-engagement` with scope `order.read`
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeEscalatesRejectedReturn`
 
 #### Scenario: Dispute escalation: Buyer escalates a return the seller never answered
-- **WHEN** the buyer calls CreateDispute with the return_id of a PENDING return for which team-order reports can_escalate true
+- **WHEN** the buyer calls CreateDispute with the return_id of a PENDING return for which `order` reports can_escalate true
 - **THEN** the call returns OK with a dispute in status OPEN linked to that return
 - **VERIFIED BY**: platform-e2e `engagement/dispute_escalation.feature` "Dispute escalation: Buyer escalates a return the seller never answered" (q10 compose overlay shortens the seller answer time)
 
 #### Scenario: Dispute escalation: Return that cannot be escalated is refused
-- **WHEN** the buyer calls CreateDispute with the return_id of a return for which team-order reports can_escalate false
+- **WHEN** the buyer calls CreateDispute with the return_id of a return for which `order` reports can_escalate false
 - **THEN** the call returns `FAILED_PRECONDITION` and no dispute row exists for that return
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnNotEscalatable`; `team-engagement/internal/rpc/disputes_escalation_test.go` `TestCreateDisputeReturnNotEscalatable`
 
@@ -35,38 +35,38 @@ Escalating a return to a dispute, its persistence and its state machine in team-
 - **VERIFIED BY**: team-engagement `internal/repository` `TestCreateDisputeUniqueOpenPerReturnConcurrent`
 
 #### Scenario: Dispute escalation: A closed dispute lets the return be escalated again
-- **WHEN** the only dispute for return "r-1" is REJECTED and the buyer calls CreateDispute for "r-1" while team-order still reports can_escalate true
+- **WHEN** the only dispute for return "r-1" is REJECTED and the buyer calls CreateDispute for "r-1" while `order` still reports can_escalate true
 - **THEN** the call returns OK with a new OPEN dispute and "r-1" has 2 dispute rows
 - **VERIFIED BY**: team-engagement `internal/repository` `TestCreateDisputeAfterClosedDisputeOnReturn`
 
 #### Scenario: Dispute escalation: Unknown return or return of another order
-- **WHEN** the buyer calls CreateDispute with a return_id team-order does not know, or one whose order_id differs from the request's order_id
+- **WHEN** the buyer calls CreateDispute with a return_id `order` does not know, or one whose order_id differs from the request's order_id
 - **THEN** each call returns `NOT_FOUND` and no dispute is stored
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnNotFoundOrWrongOrder`
 
 #### Scenario: Dispute escalation: Not the buyer of the order
 - **WHEN** a user who is not the buyer of order "o-1" calls CreateDispute with order_id "o-1" and a return_id
-- **THEN** the call returns `NOT_FOUND` and team-order receives 0 GetReturnRequest calls
+- **THEN** the call returns `NOT_FOUND` and `order` receives 0 GetReturnRequest calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnForeignOrderNoReturnRead`
 
 #### Scenario: Dispute escalation: Escalation naming another defendant is invalid
 - **WHEN** the buyer of order "o-1" calls CreateDispute with return_id "r-1" and a defendant_id that is not the seller of "o-1"
-- **THEN** the call returns `INVALID_ARGUMENT`, no dispute is stored and team-order receives 0 GetReturnRequest calls
+- **THEN** the call returns `INVALID_ARGUMENT`, no dispute is stored and `order` receives 0 GetReturnRequest calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnWrongDefendantInvalid`
 
 #### Scenario: Dispute escalation: Team-order unavailable fails closed
-- **WHEN** the buyer calls CreateDispute with a return_id while team-order is down, times out, or `UPSTREAM_ORDER_ADDR` is unset
+- **WHEN** the buyer calls CreateDispute with a return_id while `order` is down, times out, or `UPSTREAM_ORDER_ADDR` is unset
 - **THEN** the call returns `UNAVAILABLE` and no dispute is stored
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnUpstreamUnavailable`; team-engagement `internal/upstream` `TestGetReturnTimeout`
 
 #### Scenario: Dispute escalation: Dispute without return_id is unchanged
 - **WHEN** the buyer calls CreateDispute with an empty return_id for their own order
-- **THEN** the call returns OK with a dispute whose return_id is empty and team-order receives 0 GetReturnRequest calls
+- **THEN** the call returns OK with a dispute whose return_id is empty and `order` receives 0 GetReturnRequest calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeWithoutReturnUnchanged`
 
 #### Scenario: Dispute escalation: Anonymous caller cannot create a dispute
 - **WHEN** an anonymous caller calls CreateDispute with a return_id
-- **THEN** the call returns `UNAUTHENTICATED` and team-order receives 0 calls
+- **THEN** the call returns `UNAUTHENTICATED` and `order` receives 0 calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestCreateDisputeReturnAnonymousDenied`
 
 ### Requirement: Disputes persist their return link and ruling
@@ -199,7 +199,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 
 ### Requirement: Parties and admins list the disputes of an order
 
-`EngagementService.ListOrderDisputes` SHALL require scope `engagement:read`, SHALL return the disputes of `order_id` newest first to the order's buyer, the order's seller or an admin, and SHALL return `PERMISSION_DENIED` to any other caller, also when the order does not exist. A non-admin check SHALL use the order's parties from team-order and SHALL fail closed.
+`EngagementService.ListOrderDisputes` SHALL require scope `engagement:read`, SHALL return the disputes of `order_id` newest first to the order's buyer, the order's seller or an admin, and SHALL return `PERMISSION_DENIED` to any other caller, also when the order does not exist. A non-admin check SHALL use the order's parties from `order` and SHALL fail closed.
 
 #### Scenario: Dispute escalation: Buyer and seller list the order's disputes newest first
 - **WHEN** the buyer, then the seller, of an order with 2 disputes call ListOrderDisputes
@@ -207,8 +207,8 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesPartiesNewestFirst`; `team-engagement/internal/store/pgtest_dispute_test.go` `TestListDisputesByOrderNewestFirst`, `team-engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesPartiesNewestFirst`
 
 #### Scenario: Dispute escalation: Admin lists any order's disputes
-- **WHEN** an admin calls ListOrderDisputes for an order they are not a party of while team-order is down
-- **THEN** the response holds the order's disputes and team-order receives 0 calls
+- **WHEN** an admin calls ListOrderDisputes for an order they are not a party of while `order` is down
+- **THEN** the response holds the order's disputes and `order` receives 0 calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesAdminNoUpstream`
 
 #### Scenario: Dispute escalation: Non-party is denied
@@ -217,7 +217,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesNonPartyDenied`; `team-engagement/internal/rpc/disputes_escalation_test.go` `TestListOrderDisputesNonPartyDenied`
 
 #### Scenario: Dispute escalation: Unknown order gives the same answer as a foreign order
-- **WHEN** a non-admin calls ListOrderDisputes with an order id team-order does not know
+- **WHEN** a non-admin calls ListOrderDisputes with an order id `order` does not know
 - **THEN** the call returns `PERMISSION_DENIED`
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesUnknownOrderDenied`
 
@@ -233,11 +233,11 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 
 #### Scenario: Dispute escalation: List without engagement read scope is denied
 - **WHEN** a signed-in buyer of the order whose token lacks scope `engagement:read` calls ListOrderDisputes
-- **THEN** the call returns `PERMISSION_DENIED`, no dispute is returned and team-order receives 0 calls
+- **THEN** the call returns `PERMISSION_DENIED`, no dispute is returned and `order` receives 0 calls
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesMissingScopeDenied`
 
 #### Scenario: Dispute escalation: Team-order down blocks a non-admin list
-- **WHEN** the buyer calls ListOrderDisputes while team-order is down
+- **WHEN** the buyer calls ListOrderDisputes while `order` is down
 - **THEN** the call returns `UNAVAILABLE`
 - **VERIFIED BY**: team-engagement `internal/handler` `TestListOrderDisputesUpstreamUnavailable`
 
@@ -267,7 +267,7 @@ The `disputes` table SHALL carry `return_id` and `ruling`, a dispute opened with
 
 ### Requirement: Dispute escalation works end to end
 
-With the q10 compose overlay (short seller answer time) and the e2e stack running team-order, team-engagement, `audit` and Kafka, a buyer SHALL be able to escalate a rejected return and an admin SHALL be able to work the dispute to a ruling through the gateway.
+With the q10 compose overlay (short seller answer time) and the e2e stack running `order`, team-engagement, `audit` and Kafka, a buyer SHALL be able to escalate a rejected return and an admin SHALL be able to work the dispute to a ruling through the gateway.
 
 #### Scenario: Dispute escalation: Rejected return to resolved dispute end to end
 - **WHEN** a buyer's return is rejected by the seller, the buyer escalates it, and an admin moves the dispute to INVESTIGATING and then to RESOLVED with ruling BUYER_FAVOUR through the gateway
@@ -276,7 +276,7 @@ With the q10 compose overlay (short seller answer time) and the e2e stack runnin
 
 #### Scenario: Dispute escalation: Return keeps its status until the refund consumer acts
 - **WHEN** a dispute is moved to INVESTIGATING
-- **THEN** the linked return's status in team-order stays unchanged
+- **THEN** the linked return's status in `order` stays unchanged
 - **VERIFIED BY**: `platform-e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Rejected return to resolved dispute end to end`
 
 #### Scenario: Dispute escalation: A buyer cannot rule on their own dispute end to end

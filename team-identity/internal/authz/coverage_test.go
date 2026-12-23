@@ -24,7 +24,7 @@ var enforcedScopes = []enforcedScope{
 	{"engagement:write", "team-engagement"},
 	{"recommendations:read", "team-ai"},
 	{"ai:use", "team-ai"},
-	{"order.admin", "team-order (ForceFailSaga with admin; admin override on GetOrder, GetSagaState, UpdateOrderStatus, shipment and return RPCs)"},
+	{"order.admin", "order (ForceFailSaga with admin; admin override on GetOrder, GetSagaState, UpdateOrderStatus, shipment and return RPCs)"},
 	{"promotion.admin", "team-promotion (admin-only voucher and campaign RPCs with admin; admin branch of CreateVoucher, CreateCampaign and CreateAdCampaign), team-gateway edge policy"},
 	{"eval.label", "team-eval"},
 	{"eval.admin", "team-eval"},
@@ -35,8 +35,8 @@ var enforcedScopes = []enforcedScope{
 // they live only on a service principal (design D9).
 var serviceOnlyScopes = []enforcedScope{
 	{"inventory.write", "reserved for team-domain stock RPCs; today they gate on SERVICE + listing.write (authz-hardening-wave2)"},
-	{"order.read", "team-order (GetOrder for a service principal, held by team-payment and team-engagement)"},
-	{"promotion.reserve", "team-promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-team-order)"},
+	{"order.read", "order (GetOrder for a service principal, held by team-payment and team-engagement)"},
+	{"promotion.reserve", "team-promotion (ValidateAndReserve service path, CommitReservation, ReleaseReservation; held by service-order)"},
 	{"audit.write", "audit (WriteAuditEvent; held by any audit-producing service)"},
 	{"identity.read", "team-identity (GetPublicProfiles for a service principal, held by team-notification)"},
 	{"features.read", "team-analytics FeatureService GetOnlineFeatures/DescribeFeatures (held by service-team-ai)"},

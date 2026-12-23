@@ -69,7 +69,7 @@ enum PayoutOutcome {
 
 // PaymentSettled is emitted on Kafka topic "payment.events" (key = order_id),
 // wrapped in platform.events.v1.EventEnvelope, via team-payment's transactional
-// outbox. team-order consumes it idempotently to transition the order (ADR-0009).
+// outbox. order consumes it idempotently to transition the order (ADR-0009).
 message PaymentSettled {
   string payment_id = 1;
   string order_id = 2;

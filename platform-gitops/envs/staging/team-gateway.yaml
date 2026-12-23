@@ -13,7 +13,7 @@ env:
   UPSTREAM_LISTING_ADDR: "team-domain.marketplace.svc:50051"
   UPSTREAM_SEARCH_ADDR: "team-search.marketplace.svc:50052"
   UPSTREAM_ENGAGEMENT_ADDR: "team-engagement.marketplace.svc:50054"
-  UPSTREAM_ORDER_ADDR: "team-order.marketplace.svc:50055"
+  UPSTREAM_ORDER_ADDR: "order.marketplace.svc:50055"
   UPSTREAM_PAYMENT_ADDR: "team-payment.marketplace.svc:50056"
   UPSTREAM_CHAT_ADDR: "team-chat.marketplace.svc:50057"
   UPSTREAM_AI_ADDR: "team-ai.marketplace.svc:50060"

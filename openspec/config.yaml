@@ -19,7 +19,7 @@ context: |
     team-domain     — listing write-model + stock holds, emits Kafka :50051
     team-search     — OpenSearch CQRS read-model (SearchListings/Suggest) :50052
     team-engagement — favorites, reviews, Q&A, disputes :50054
-    team-order      — cart, 4-step purchase saga, shipment, RMA :50055
+    order      — cart, 4-step purchase saga, shipment, RMA :50055
     team-payment    — mock payment, refund, seller wallet/payout :50056
     team-chat       — buyer↔seller chat :50057
     team-notification — in-app notifications :50058

@@ -1,6 +1,6 @@
 @order
 Feature: An unpaid online-pay order is reminded, then expires and releases its stock
-  team-order stamps a payment deadline on every online-pay order, reminds the buyer once
+  order stamps a payment deadline on every online-pay order, reminds the buyer once
   before it, and cancels the order with reason PAYMENT_EXPIRED once it passes, releasing
   stock through the cancel path. COD orders have no deadline. A buyer's cancel stores the
   buyer's reason and cannot carry a system reason. (order-unpaid-expiry, e2e overlay:

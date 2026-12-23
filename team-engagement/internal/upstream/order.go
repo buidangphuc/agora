@@ -34,7 +34,7 @@ type OrderClient struct {
 func NewOrderClient(addr string) (*OrderClient, error) {
 	conn, err := sdkupstream.NewClient(addr, sdkupstream.AsService(servicePrincipalID, servicePrincipalScope))
 	if err != nil {
-		return nil, fmt.Errorf("dial team-order at %s: %w", addr, err)
+		return nil, fmt.Errorf("dial order at %s: %w", addr, err)
 	}
 	return &OrderClient{conn: conn, svc: orderv1.NewOrderServiceClient(conn)}, nil
 }
@@ -90,7 +90,7 @@ func (c *OrderClient) GetOrderParties(ctx context.Context, orderID string) (buye
 		if status.Code(err) == codes.NotFound {
 			return "", "", ErrOrderNotFound
 		}
-		slog.ErrorContext(ctx, "get order parties: cannot read order from team-order",
+		slog.ErrorContext(ctx, "get order parties: cannot read order from the order service",
 			"order_id", orderID, "grpc_code", status.Code(err).String(), "err", err)
 		return "", "", fmt.Errorf("get order %s: %w", orderID, err)
 	}
@@ -115,7 +115,7 @@ func (c *OrderClient) GetReturn(ctx context.Context, returnID string) (string, o
 		if status.Code(err) == codes.NotFound {
 			return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, ErrReturnNotFound
 		}
-		slog.ErrorContext(ctx, "get return: cannot read return from team-order",
+		slog.ErrorContext(ctx, "get return: cannot read return from the order service",
 			"return_id", returnID, "grpc_code", status.Code(err).String(), "err", err)
 		return "", orderv1.ReturnStatus_RETURN_STATUS_UNSPECIFIED, false, fmt.Errorf("get return %s: upstream unavailable (%s)", returnID, status.Code(err))
 	}

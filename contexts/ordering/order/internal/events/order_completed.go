@@ -18,7 +18,7 @@ import (
 // COMPLETED fact; an order completes at most once.
 func OrderCompletedEventID(orderID string) string { return "order-completed:" + orderID }
 
-// BuildCompletedOutboxRow is the store.CompletedOutboxBuilder for team-order:
+// BuildCompletedOutboxRow is the store.CompletedOutboxBuilder for the order service:
 // it wraps OrderCompleted in an EventEnvelope keyed by order_id, committed in the
 // same transaction as the winning move to COMPLETED. order is the row that move
 // returned; paid_online is true iff the order has a paid_at.

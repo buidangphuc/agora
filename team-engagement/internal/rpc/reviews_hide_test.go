@@ -28,7 +28,7 @@ import (
 
 // ── shared fakes for the review handler tests (also used by engagement_test.go) ──
 
-// reviewVerifier is a fake team-order: eligible only for "buyer|order|listing".
+// reviewVerifier is a fake of the order service: eligible only for "buyer|order|listing".
 type reviewVerifier struct {
 	orders map[string]string // key -> seller
 	err    error

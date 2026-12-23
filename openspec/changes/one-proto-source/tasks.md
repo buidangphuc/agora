@@ -5,7 +5,7 @@
 
 ## 2. Pilot
 
-- [x] 2.1 `team-order` generates from the source; vet and full test suite
+- [x] 2.1 `order` generates from the source; vet and full test suite
 - [x] 2.2 `team-ai`: `gen_proto.py`, Dockerfile, compose; pytest and one image build
 
 ## 3. Other units

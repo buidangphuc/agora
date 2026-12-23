@@ -38,7 +38,7 @@ func ruleMatchRecords(t *testing.T, logs string) []map[string]any {
 func TestStatusRuleWithReasonAttachesErrorInfo(t *testing.T) {
 	table := mustTable(t, grpcx.Rule{
 		Target: errTaken, Code: codes.FailedPrecondition, Message: "price changed",
-		Reason: "PRICE_CHANGED", Domain: "team-order",
+		Reason: "PRICE_CHANGED", Domain: "order",
 	})
 	e := start(t, map[string]grpc.MethodHandler{
 		"Buy": unary("Buy", func(ctx context.Context, _ *wrapperspb.StringValue) (proto.Message, error) {
@@ -59,15 +59,15 @@ func TestStatusRuleWithReasonAttachesErrorInfo(t *testing.T) {
 	if !ok {
 		t.Fatalf("detail is %T, want ErrorInfo", details[0])
 	}
-	if info.GetReason() != "PRICE_CHANGED" || info.GetDomain() != "team-order" || len(info.GetMetadata()) != 0 {
-		t.Errorf("ErrorInfo = %v, want only reason PRICE_CHANGED and domain team-order", info)
+	if info.GetReason() != "PRICE_CHANGED" || info.GetDomain() != "order" || len(info.GetMetadata()) != 0 {
+		t.Errorf("ErrorInfo = %v, want only reason PRICE_CHANGED and domain order", info)
 	}
 }
 
 func TestStatusRuleWithReasonLogsCauseOnce(t *testing.T) {
 	table := mustTable(t, grpcx.Rule{
 		Target: errTaken, Code: codes.FailedPrecondition, Message: "price changed",
-		Reason: "PRICE_CHANGED", Domain: "team-order",
+		Reason: "PRICE_CHANGED", Domain: "order",
 	})
 	logs := &syncBuffer{}
 	logger := slog.New(slog.NewJSONHandler(logs, nil))
@@ -124,7 +124,7 @@ func TestStatusRuleWithoutReasonIsUnchanged(t *testing.T) {
 func TestNewErrorTableRejectsHalfSetReason(t *testing.T) {
 	for name, r := range map[string]grpcx.Rule{
 		"reason without domain": {Target: errTaken, Code: codes.AlreadyExists, Reason: "NAME_TAKEN"},
-		"domain without reason": {Target: errTaken, Code: codes.AlreadyExists, Domain: "team-order"},
+		"domain without reason": {Target: errTaken, Code: codes.AlreadyExists, Domain: "order"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := grpcx.NewErrorTable(r); err == nil {

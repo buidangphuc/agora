@@ -16,7 +16,7 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
   are in `src/api/`. The gateway enforces authorization; the tests only probe it (for example
   cross-user access checks).
 - **Kafka** (read-only consumers, `confluent-kafka`): `analytics.events` (tracking envelopes
-  produced by the gateway) and `order.events` (team-order outbox facts). Flows:
+  produced by the gateway) and `order.events` (`order` outbox facts). Flows:
   `tests/e2e/flows/tracking_flow.py`, `order_events_flow.py`. Nothing is produced.
 - **Flipt** (`FLIPT_URL`): toggles flags per scenario (`flipt_flow.py`), notably
   `checkout-enabled`.
@@ -126,7 +126,7 @@ collections) is not touched.
 
 ### Order / inventory scenarios (short reservation TTL)
 
-The reservation-expiry scenarios need `team-domain` and `team-order` to expire holds in seconds,
+The reservation-expiry scenarios need `team-domain` and `order` to expire holds in seconds,
 not 15 minutes. `compose/order-inventory.override.yaml` sets `RESERVATION_TTL=20s` and
 `RESERVATION_SWEEP_INTERVAL=2s` on both services. Layer it as an extra `-f` on the stack, from
 the workspace root, whatever the compose project name is (it names services only, no container

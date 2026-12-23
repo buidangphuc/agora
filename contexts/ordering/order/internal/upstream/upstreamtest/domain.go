@@ -1,4 +1,4 @@
-// Package upstreamtest holds test doubles for team-order's upstreams. It is
+// Package upstreamtest holds test doubles for the order service's upstreams. It is
 // imported only by tests.
 package upstreamtest
 

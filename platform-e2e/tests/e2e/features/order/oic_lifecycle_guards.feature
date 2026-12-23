@@ -1,6 +1,6 @@
 @order
 Feature: Order status changes follow one transition table and are compare-and-set
-  Which status changes are legal and who may make them, how team-order enforces them atomically
+  Which status changes are legal and who may make them, how order enforces them atomically
   under concurrency, what a cancel does to stock and vouchers, and how late payments are handled.
   (port-order-inventory-correctness / order-lifecycle-guards)
 

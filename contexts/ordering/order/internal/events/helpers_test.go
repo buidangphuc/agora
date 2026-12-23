@@ -22,8 +22,8 @@ import (
 
 const (
 	outboxTable         = "order_outbox_events"
-	paymentConsumerName = "team-order.payment"
-	disputeConsumerName = "team-order.dispute"
+	paymentConsumerName = "order.payment"
+	disputeConsumerName = "order.dispute"
 	paymentSettledType  = "platform.payment.v1.PaymentSettled"
 )
 

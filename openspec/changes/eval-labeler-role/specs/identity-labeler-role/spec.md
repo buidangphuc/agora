@@ -267,7 +267,7 @@ granted to no role. A user principal SHALL get `PERMISSION_DENIED`, a service pr
 
 `consent.read` SHALL be held only by service principal `service-team-eval` and `eval.run` only by `service-team-ai`.
 Both SHALL appear in `serviceOnlyScopes` of `coverage_test.go` and SHALL be held by none of `admin`, `seller`, `buyer`,
-`labeler`. Service principals SHALL be recognised from internal gRPC metadata as in the existing pattern (team-order
+`labeler`. Service principals SHALL be recognised from internal gRPC metadata as in the existing pattern (`order`
 `servicePrincipalID`), without token issuance.
 
 #### Scenario: The service-only scopes are granted to no role

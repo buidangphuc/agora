@@ -272,11 +272,11 @@ func TestRejectedRunLeavesMetricsUnchanged_EO25(t *testing.T) {
 func TestOnlyServiceTeamAIRecordsRuns_L1Reject(t *testing.T) {
 	admin, pool, _ := runEnv(t)
 	other := auth.WithPrincipal(context.Background(), auth.Principal{
-		ID: "service-team-order", Type: auth.TypeService, Scopes: []string{"eval.run"},
+		ID: "service-order", Type: auth.TypeService, Scopes: []string{"eval.run"},
 	})
 	_, err := admin.RecordEvalRun(other, runReq("r-other", fr("price", 18, 20)))
 	if status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("service-team-order with eval.run: %v, want PermissionDenied", err)
+		t.Fatalf("service-order with eval.run: %v, want PermissionDenied", err)
 	}
 	var n int
 	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM eval_l1_runs`).Scan(&n); err != nil {

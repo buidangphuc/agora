@@ -172,7 +172,7 @@ func TestGetUserConsentRPC_AnonymousUnauthenticated(t *testing.T) { // scenario:
 }
 
 func TestGetUserConsentRPC_OtherServiceWithScopeDenied(t *testing.T) { // scenario: A service without the scope is denied
-	for _, id := range []string{"service-team-notification", "service-team-ai", "service-team-order"} {
+	for _, id := range []string{"service-team-notification", "service-team-ai", "service-order"} {
 		t.Run(id, func(t *testing.T) {
 			fake := &fakeConsentStore{granted: map[string]bool{"u1|ANALYTICS": true}}
 			c := startConsentServer(t, fake)

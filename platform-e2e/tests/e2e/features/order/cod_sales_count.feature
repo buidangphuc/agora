@@ -1,6 +1,6 @@
 @order @integration
 Feature: A completed COD order raises the listing's sold count in search
-  A COD order never reaches PAID, so team-order counts it into the per-listing sold count when it
+  A COD order never reaches PAID, so order counts it into the per-listing sold count when it
   moves from SHIPPED to COMPLETED, whoever completes it, and publishes the absolute value as
   ListingSalesChanged (order-cod-sales-count). The count is observed black box as the sold_count
   of the listing in team-search. An online-paid order is counted at PAID only, and an order is

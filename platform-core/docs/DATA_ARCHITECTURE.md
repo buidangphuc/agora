@@ -36,7 +36,7 @@ Tài liệu thiết kế luồng dữ liệu, tính toàn vẹn (Data Consistenc
                                               └─────────────────┘
 ```
 
-The team-search indexer (group `team-search-indexer`) also consumes `order.events` (`platform.order.v1.ListingSalesChanged`, key `listing_id`, from team-order) and `engagement.events` (`platform.engagement.v1.ListingRatingChanged`, key `listing_id`, from team-engagement) to project `sold_count`, `rating_avg` and `review_count` into OpenSearch.
+The team-search indexer (group `team-search-indexer`) also consumes `order.events` (`platform.order.v1.ListingSalesChanged`, key `listing_id`, from `order`) and `engagement.events` (`platform.engagement.v1.ListingRatingChanged`, key `listing_id`, from team-engagement) to project `sold_count`, `rating_avg` and `review_count` into OpenSearch.
 
 ### Topic sự kiện hành vi (Analytics stream)
 

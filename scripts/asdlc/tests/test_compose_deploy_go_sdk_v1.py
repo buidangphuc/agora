@@ -31,7 +31,7 @@ DB_SERVICES = [
     "identity",
     "referral",
 ]
-MOVED = {"audit"}
+MOVED = {"audit", "order"}
 
 
 def _name(service: str) -> str:
@@ -154,7 +154,7 @@ def test_go_services_depend_on_migrate_and_carry_no_removed_key():
 def test_go_services_depend_on_migrate_and_carry_no_removed_key_overrides():
     services = _services()
     assert _env(services["team-engagement"])["LOG_KEY_FP_SECRET"] == "local-e2e-log-key-fp-secret"
-    assert _env(services["team-order"])["LOG_KEY_FP_SECRET"] == "local-dev-key-fp-secret"
+    assert _env(services["order"])["LOG_KEY_FP_SECRET"] == "local-dev-key-fp-secret"
     assert _env(services["team-promotion"])["FEATURE_FLAGS_EVAL_TIMEOUT"] == "500ms"
     assert _env(services["team-payment"])["MOCK_DATA"] == "payment-provider"
     domain_dep = _depends(services["team-domain"])

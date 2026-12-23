@@ -1,7 +1,7 @@
 # order-bundle-checkout Specification
 
 ## Purpose
-Defines how a bundle becomes buyable in team-order and team-gateway: `CartService.AddBundleToCart`, the bundle tag on cart and order lines, the pro-rata bundle discount in checkout totals, and the guards that drop the tag when the bundle no longer holds.
+Defines how a bundle becomes buyable in `order` and team-gateway: `CartService.AddBundleToCart`, the bundle tag on cart and order lines, the pro-rata bundle discount in checkout totals, and the guards that drop the tag when the bundle no longer holds.
 
 ## Requirements
 
@@ -164,7 +164,7 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 #### Scenario: Fulfilment: A bundle whose lines vanished at the second read is reported dropped
 - **WHEN** every cart line of a bundle is removed between the first and the second cart read of `CreateOrder`
 - **THEN** the call fails with the price-changed error, the process does not panic, and no stock or voucher reservation exists
-- **VERIFIED BY**: team-order `internal/order` `TestBundleLinesGoneAtSecondReadIsDropped`
+- **VERIFIED BY**: `order` `internal/order` `TestBundleLinesGoneAtSecondReadIsDropped`
 
 ### Requirement: Lines without a bundle are plain lines
 

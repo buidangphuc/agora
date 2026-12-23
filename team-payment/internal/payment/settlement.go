@@ -7,7 +7,7 @@ import (
 	"github.com/buidangphuc/team-payment/internal/store"
 )
 
-// CreditSettlement credits sellerID for the order's payment, driven by team-order's
+// CreditSettlement credits sellerID for the order's payment, driven by the order service's
 // OrderPaidEvent (design D1/D2): one ORDER_SETTLEMENT of the payment transaction's
 // amount, referencing it, idempotent across redelivery. The transaction amount wins over
 // the event's total (a mismatch is logged). ErrNotSettled when the order has no
@@ -52,7 +52,7 @@ func (s *Service) credit(ctx context.Context, orderID, sellerID string, eventTot
 	return nil
 }
 
-// RefundCancelledOrder applies team-order's OrderCancelled for an order cancelled from
+// RefundCancelledOrder applies the order service's OrderCancelled for an order cancelled from
 // Paid (design D4): it refunds whatever is still refundable on the order's payment as one
 // refund keyed cancel:<order_id> (remainder mode, reason order_cancelled), so a credited
 // seller gets exactly one deduction for it whichever of the cancel and the credit is
@@ -73,7 +73,7 @@ func (s *Service) RefundCancelledOrder(ctx context.Context, orderID string) erro
 	return err
 }
 
-// RefundReturn applies team-order's ReturnRefunded (design D6/D7): one refund of the
+// RefundReturn applies the order service's ReturnRefunded (design D6/D7): one refund of the
 // order's payment keyed return:<return_id>, source RETURN, reason return_refunded, in clamp
 // mode. It refunds min(amount, remaining) and records the requested and applied amounts;
 // with nothing left it records an applied 0 and no deduction. A redelivered fact is a
@@ -104,7 +104,7 @@ type unpaidCanceller interface {
 	CancelUnpaid(ctx context.Context, orderID string) (store.CancelUnpaidOutcome, error)
 }
 
-// VoidCancelledOrder applies team-order's OrderCancelled for an order cancelled unpaid:
+// VoidCancelledOrder applies the order service's OrderCancelled for an order cancelled unpaid:
 // a PENDING/FAILED transaction is voided (compare-and-set to CANCELLED, no money moves).
 // Absent and already-CANCELLED are no-ops. When the compare-and-set finds the payment
 // settled meanwhile, it falls back to the refund keyed cancel:<order_id>.

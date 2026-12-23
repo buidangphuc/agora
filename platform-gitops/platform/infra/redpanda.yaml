@@ -7,12 +7,12 @@
 #   • payment.events        — PRODUCE: allow ONLY principal team-payment (the sole
 #                             writer via its transactional outbox, AD4); deny all
 #                             other producers.
-#                             CONSUME: allow group team-order.payment (team-order).
-#   • payment.events.dlq    — PRODUCE/CONSUME: allow ONLY team-order (parks and
+#                             CONSUME: allow group order.payment (order).
+#   • payment.events.dlq    — PRODUCE/CONSUME: allow ONLY order (parks and
 #                             replays poison PaymentSettled records, AD1).
 #   • analytics.ga4-relay.dlq — PRODUCE/CONSUME: allow ONLY ga4-relay or team-analytics
 #                             (parks retries-exhausted purchase relays).
-#   • order.events — PRODUCE: allow ONLY principal team-order; deny all other producers
+#   • order.events — PRODUCE: allow ONLY principal order; deny all other producers
 #                             (the GA4 purchase relay trusts it; ga4-relay is consume-only).
 # Mirrors the network-layer default-deny in charts/service NetworkPolicy: only the
 # rightful writer reaches the topic, closing the "any workload forges a settle
@@ -78,8 +78,8 @@ spec:
 # PostSync hook: re-runs on every sync once the broker is Healthy; `rpk topic create`
 # is idempotent for existing topics (errors tolerated per topic). Event topics follow
 # <domain>.events with a .dlq park for consumers that dead-letter poison records.
-#   payment.events   produced by team-payment (outbox)      consumed by team-order (+ .dlq)
-#   order.events     produced by team-order (outbox)        consumed by team-notification, team-analytics (+ .dlq)
+#   payment.events   produced by team-payment (outbox)      consumed by order (+ .dlq)
+#   order.events     produced by order (outbox)        consumed by team-notification, team-analytics (+ .dlq)
 #   analytics.ga4-relay.dlq  owner: team-analytics (ga4-relay parks retries-exhausted records)
 #   chat.events      produced by team-chat                  consumed by team-notification (+ .dlq)
 #   listing.events   produced by team-domain (outbox)       consumed by team-search indexer, team-notification (+ .dlq)

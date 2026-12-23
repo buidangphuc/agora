@@ -143,7 +143,7 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 
 ### Requirement: Order and payment proto copies are identical across repos
 
-The updated `order.proto` SHALL be copied byte-identical to `proto/platform/order/v1/order.proto` in team-frontend, team-order, team-engagement, team-gateway, team-domain, team-notification, team-chat, team-payment, team-search and team-analytics, and `payment.proto` to `proto/platform/payment/v1/payment.proto` in team-chat, team-gateway, team-frontend, team-payment, team-search, team-analytics, team-notification, team-order, team-domain and team-engagement. Consumers SHALL NOT edit their copy, and each consumer slice SHALL re-run the `cmp` check before it is done.
+The updated `order.proto` SHALL be copied byte-identical to `proto/platform/order/v1/order.proto` in team-frontend, `order`, team-engagement, team-gateway, team-domain, team-notification, team-chat, team-payment, team-search and team-analytics, and `payment.proto` to `proto/platform/payment/v1/payment.proto` in team-chat, team-gateway, team-frontend, team-payment, team-search, team-analytics, team-notification, `order`, team-domain and team-engagement. Consumers SHALL NOT edit their copy, and each consumer slice SHALL re-run the `cmp` check before it is done.
 
 #### Scenario: Order lifecycle contract: Copies match the source
 - **WHEN** each of the twenty copies is compared with its source under `platform-core/packages/proto/platform/`

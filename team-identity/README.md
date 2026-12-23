@@ -34,7 +34,7 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | `AuthService.Login`, `RefreshSession` (deleted account) | A `deleted` account gets the same `UNAUTHENTICATED` as wrong credentials; a refresh revokes the session and fails (`internal/identity/auth.go`, `internal/identity/refresh.go`). |
 | `PrivacyService.RecordConsent` | `RequireUser`. 1-6 records, one per purpose, `version` 1-32 chars, `source` one of `banner`, `register`, `account`, `seller_onboarding`. `TERMS` and `PRIVACY_POLICY` must be granted at the current (first) configured version, `SELLER_TERMS` at any `SELLER_TERMS_VERSIONS` entry; any violation is `INVALID_ARGUMENT`. Appends rows to `consents` (`internal/rpc/privacy.go:62`). |
 | `PrivacyService.ListMyConsents` | `RequireUser`; the caller's consent rows, newest first, page size default 20, max 100; a bad cursor is `INVALID_ARGUMENT` (`internal/rpc/privacy.go:112`). |
-| `PrivacyService.RequestAccountDeletion` | `RequireUser`; `password` required (`INVALID_ARGUMENT`), wrong password `PERMISSION_DENIED`. Asks team-order `GetUserObligations` and team-payment `GetPayoutObligations`; open orders, open returns, a wallet balance or pending payouts are `FAILED_PRECONDITION` naming the categories, an unreachable upstream is `UNAVAILABLE`. Sets `users.deletion_requested_at` and `erase_after` (now + `ACCOUNT_DELETION_CANCEL_WINDOW`) and revokes every session except the one in `x-principal-sid` (forwarded by the gateway, `team-gateway/internal/edge/privacy.go:76`); an admin caller is audited first as `account.deletion_request` (`internal/rpc/privacy.go:161`, `internal/identity/account_deletion.go`). |
+| `PrivacyService.RequestAccountDeletion` | `RequireUser`; `password` required (`INVALID_ARGUMENT`), wrong password `PERMISSION_DENIED`. Asks `order` `GetUserObligations` and team-payment `GetPayoutObligations`; open orders, open returns, a wallet balance or pending payouts are `FAILED_PRECONDITION` naming the categories, an unreachable upstream is `UNAVAILABLE`. Sets `users.deletion_requested_at` and `erase_after` (now + `ACCOUNT_DELETION_CANCEL_WINDOW`) and revokes every session except the one in `x-principal-sid` (forwarded by the gateway, `team-gateway/internal/edge/privacy.go:76`); an admin caller is audited first as `account.deletion_request` (`internal/rpc/privacy.go:161`, `internal/identity/account_deletion.go`). |
 | `PrivacyService.CancelAccountDeletion` | `RequireUser`; clears a pending deletion, `FAILED_PRECONDITION` when none is pending; admin callers audited as `account.deletion_cancel` (`internal/rpc/privacy.go:199`). |
 | `PrivacyService.GetAccountDeletionStatus` | `RequireUser`; returns `pending` and `erase_after` (`internal/rpc/privacy.go:222`). |
 | `PrivacyService.ExportMyData` | `RequireUser`; returns a JSON document (account, addresses, sessions, login history, consents) as bytes; login history then sessions are halved and flagged `truncated` while it exceeds the size cap; DB network errors are `UNAVAILABLE` (`internal/rpc/export.go:147`). |
@@ -68,7 +68,7 @@ any role, so no user token can carry it, and nothing in this service mints servi
 scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-team-notification` `identity.read`,
 `service-team-eval` `consent.read`, `service-team-ai` `features.read`, `eval.run`.
 
-Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and admin account-deletion requests. team-order `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and team-payment `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` (`internal/upstream/obligations.go`). Vendored contracts only: `platform.common.v1.Principal`,
+Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and admin account-deletion requests. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and team-payment `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` (`internal/upstream/obligations.go`). Vendored contracts only: `platform.common.v1.Principal`,
 `platform.events.v1.EventEnvelope`, `platform.identity.v1.*`.
 
 ## Events
@@ -170,7 +170,7 @@ and the session sweeper are always on.
 | `PRIVACY_POLICY_VERSIONS` | empty | Required. Same shape for the privacy policy |
 | `ACCOUNT_DELETION_CANCEL_WINDOW` | `48h` | Must be > 0; time between a deletion request and erasure |
 | `ACCOUNT_ERASURE_SWEEP_INTERVAL` | `1h` | Must be > 0 |
-| `UPSTREAM_ORDER_ADDR` | empty | Required. team-order gRPC address (obligation check) |
+| `UPSTREAM_ORDER_ADDR` | empty | Required. `order` gRPC address (obligation check) |
 | `UPSTREAM_PAYMENT_ADDR` | empty | Required. team-payment gRPC address (obligation check) |
 | `UPSTREAM_AUDIT_ADDR` | empty | Required. `audit` gRPC address; user-status changes, hand-off mint and redeem and a first seller grant fail closed when it is down |
 | `LOG_KEY_FP_SECRET` | empty | |

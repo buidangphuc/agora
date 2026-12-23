@@ -55,7 +55,7 @@ The proto comments of the five new promotion RPCs and of the existing `CreateVou
 
 ### Requirement: Promotion consumers are regenerated
 
-Every repo that vendors `platform/promotion/v1` (found by globbing `team-*/proto/platform/promotion/v1`; today team-promotion, team-gateway, team-order, team-analytics, team-frontend, team-frontend-admin, team-frontend-seller) SHALL hold a `proto/platform/promotion/v1/promotion.proto` byte-identical to the platform-core source and generated code that builds.
+Every repo that vendors `platform/promotion/v1` (found by globbing `team-*/proto/platform/promotion/v1`; today team-promotion, team-gateway, `order`, team-analytics, team-frontend, team-frontend-admin, team-frontend-seller) SHALL hold a `proto/platform/promotion/v1/promotion.proto` byte-identical to the platform-core source and generated code that builds.
 
 #### Scenario: Promotion copies match the source
 - **WHEN** the vendored `promotion.proto` of each consumer found by the glob is compared with the platform-core source

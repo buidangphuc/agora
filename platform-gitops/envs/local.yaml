@@ -8,6 +8,7 @@ networkPolicy:
   enabled: false
 imageSources:
   audit: agora-audit:local
+  order: agora-order:local
   team-search-indexer: team-search:local
   platform-modelserve: modelserve-router:local
   platform-mlflow: ghcr.io/mlflow/mlflow:v3.18.2-full
@@ -16,7 +17,7 @@ images:
   team-domain: sha-85d55b9c3a0f
   team-search: sha-c54d65acc3d9
   team-engagement: sha-bcd537bcaf17
-  team-order: sha-75219218819c
+  order: sha-75219218819c
   team-payment: sha-5ad53cca61ae
   team-chat: sha-983828040efa
   team-notification: sha-b789fd70fa86

@@ -2,11 +2,11 @@
 
 ### Requirement: Producers receive the audit address in compose
 
-The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:50066` in the environment of team-verification, team-domain, team-order, team-payment and team-promotion, and SHALL keep the existing value on team-engagement. No other service SHALL gain the variable.
+The root `docker-compose.services.yaml` SHALL set `UPSTREAM_AUDIT_ADDR=audit:50066` in the environment of team-verification, team-domain, `order`, team-payment and team-promotion, and SHALL keep the existing value on team-engagement. No other service SHALL gain the variable.
 
 #### Scenario: Six producers have the audit address
 - **WHEN** `docker compose config --format json` is rendered and each service environment is read
-- **THEN** `team-verification`, `team-domain`, `team-order`, `team-payment`, `team-promotion` and `team-engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `audit:50066`, and exactly those six services have it
+- **THEN** `team-verification`, `team-domain`, `order`, `team-payment`, `team-promotion` and `team-engagement` each have `UPSTREAM_AUDIT_ADDR` equal to `audit:50066`, and exactly those six services have it
 - **VERIFIED BY**: rendered-config assertion script run in tasks 3.1 (reads only the root `docker-compose.services.yaml`)
 
 #### Scenario: Compose file stays valid

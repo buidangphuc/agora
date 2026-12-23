@@ -84,7 +84,7 @@ notification preferences.
 
 ### Requirement: Shipping an order notifies the buyer
 
-When a seller creates a shipment for an order, `team-order` SHALL write an `OrderShipped`
+When a seller creates a shipment for an order, `order` SHALL write an `OrderShipped`
 event (order id, buyer id, seller id, carrier, tracking number, shipped_at) to its outbox in
 the same transaction as the shipment, relayed to `order.events` keyed by order id.
 `team-notification` SHALL consume it and create one `NOTIFICATION_TYPE_ORDER` notification

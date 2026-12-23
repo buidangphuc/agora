@@ -159,7 +159,7 @@ having an item whose title contains `query`, both case-insensitive. `%`, `_` and
 #### Scenario: Seller orders: The query text is not logged
 
 - **WHEN** a seller calls with `query = "secret-needle-title"`
-- **THEN** no log line of `team-order-svc` for that call contains "secret-needle-title"
+- **THEN** no log line of `order` for that call contains "secret-needle-title"
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/seller_orders_list_test.go` `TestSellerOrdersHandler_QueryTextIsNotLogged`
 
 ### Requirement: ListSellerOrders returns stable status counts

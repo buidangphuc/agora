@@ -1,5 +1,5 @@
 @order
-Feature: team-order answers whether a buyer has a completed order, to internal callers only
+Feature: order answers whether a buyer has a completed order, to internal callers only
   OrderService.HasCompletedOrder returns has_completed = true iff the buyer has at least one order
   in status Completed, whoever completed it. Only a SERVICE principal holding order.read may call
   it; users, admins and scope-less services are refused, and the gateway never routes it.

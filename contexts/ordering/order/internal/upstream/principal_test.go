@@ -203,7 +203,7 @@ func TestStockCallsCarryServicePrincipal(t *testing.T) {
 	}
 	for _, rpc := range []string{"ReserveStock", "ReleaseStock", "CommitReservation"} {
 		md := w.seen.get(rpc)
-		assertPrincipal(t, rpc, md, "service-team-order", "service", "listing.write")
+		assertPrincipal(t, rpc, md, "service-order", "service", "listing.write")
 		if v := md.Get("authorization"); len(v) != 0 {
 			t.Errorf("%s: authorization forwarded: %v", rpc, v)
 		}
@@ -236,7 +236,7 @@ func TestPromotionCallsCarryPromotionScope(t *testing.T) {
 		"ValidateAndReserve", "VoucherCommit", "VoucherRelease",
 		"ReserveFlashSaleStock", "CommitFlashSaleStock", "ReleaseFlashSaleStock",
 	} {
-		assertPrincipal(t, rpc, w.seen.get(rpc), "service-team-order", "service", "promotion.reserve")
+		assertPrincipal(t, rpc, w.seen.get(rpc), "service-order", "service", "promotion.reserve")
 	}
 }
 
@@ -269,8 +269,8 @@ func TestServiceCallDoesNotForwardBuyerToken(t *testing.T) {
 	if v := md.Get("authorization"); len(v) != 0 {
 		t.Fatalf("authorization forwarded: %v", v)
 	}
-	if got := one(md, "x-principal-id"); got == "u-7" || got != "service-team-order" {
-		t.Fatalf("principal id = %q, want service-team-order and never u-7", got)
+	if got := one(md, "x-principal-id"); got == "u-7" || got != "service-order" {
+		t.Fatalf("principal id = %q, want service-order and never u-7", got)
 	}
 }
 
@@ -280,7 +280,7 @@ func TestBackgroundReadGetsReadOnlyScope(t *testing.T) {
 	if _, err := w.stock.GetListing(context.Background(), &listingv1.GetListingRequest{}); err != nil {
 		t.Fatal(err)
 	}
-	assertPrincipal(t, "GetListing", w.seen.get("GetListing"), "service-team-order", "service", "listing.read")
+	assertPrincipal(t, "GetListing", w.seen.get("GetListing"), "service-order", "service", "listing.read")
 }
 
 // Scenario: Only GetListing gets a synthesized background identity
@@ -305,8 +305,8 @@ func TestOnlyGetListingGetsBackgroundIdentity(t *testing.T) {
 			t.Errorf("%s: synthesized principal id %v, want none", rpc, v)
 		}
 	}
-	if got := one(w.seen.get("GetListing"), "x-principal-id"); got != "service-team-order" {
-		t.Errorf("GetListing principal id = %q, want service-team-order", got)
+	if got := one(w.seen.get("GetListing"), "x-principal-id"); got != "service-order" {
+		t.Errorf("GetListing principal id = %q, want service-order", got)
 	}
 }
 
@@ -325,7 +325,7 @@ func TestServiceFlashClientSendsServicePrincipal(t *testing.T) {
 	}
 	for _, rpc := range []string{"ReserveFlashSaleStock", "CommitFlashSaleStock", "ReleaseFlashSaleStock"} {
 		md := w.seen.get(rpc)
-		assertPrincipal(t, rpc, md, "service-team-order", "service", "promotion.reserve")
+		assertPrincipal(t, rpc, md, "service-order", "service", "promotion.reserve")
 		if got := one(md, "x-principal-id"); got == "u-7" {
 			t.Errorf("%s: buyer id forwarded", rpc)
 		}

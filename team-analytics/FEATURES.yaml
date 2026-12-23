@@ -561,7 +561,7 @@ features:
     priority: P1
     summary: "OrderPaidEvent.buyer_id is stored on every order_facts row and exported in order_facts.parquet."
     entry_route: "/"
-    services: [team-analytics, team-order]
+    services: [team-analytics, order]
     preconditions:
       login: buyer
     acceptance:

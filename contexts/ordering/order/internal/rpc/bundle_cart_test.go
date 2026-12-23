@@ -283,7 +283,7 @@ func TestCartBundleLineOfAnotherBuyerNotFound(t *testing.T) {
 type deniedDomain struct{ *bundleDomain }
 
 func (deniedDomain) GetListing(context.Context, *listingv1.GetListingRequest, ...grpc.CallOption) (*listingv1.GetListingResponse, error) {
-	return nil, status.Error(codes.PermissionDenied, "scope listing.read missing for service-team-order")
+	return nil, status.Error(codes.PermissionDenied, "scope listing.read missing for service-order")
 }
 
 func TestAddToCartUpstreamStatusReachesCallerSanitised(t *testing.T) {

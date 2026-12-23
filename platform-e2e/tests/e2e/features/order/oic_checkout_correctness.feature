@@ -1,6 +1,6 @@
 @order
 Feature: Checkout is all-or-nothing, per-attempt and idempotent on the client's key
-  The team-order checkout reserves every seller group's stock before creating any order,
+  The order checkout reserves every seller group's stock before creating any order,
   gives each attempt its own reservations and honours the Idempotency-Key the gateway forwards.
   (port-order-inventory-correctness / order-checkout-correctness, storefront requirement excluded)
 

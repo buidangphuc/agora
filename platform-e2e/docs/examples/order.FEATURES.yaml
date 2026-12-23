@@ -1,8 +1,8 @@
 # EXAMPLE manifest (proposal) — would live at contexts/ordering/order/FEATURES.yaml
-# Grounded in team-order's real RPCs/routes
+# Grounded in order's real RPCs/routes
 # and the actual frontend selectors used by platform-e2e today.
 # Validate against: platform-e2e/schemas/features.schema.json
-repo: team-order
+repo: order
 owner: order-team
 
 features:
@@ -13,7 +13,7 @@ features:
     summary: Add, view and clear items in the cart before checkout.
     entry_route: /listing/{listing_id}
     related_routes: [/cart]
-    services: [team-order, team-domain]
+    services: [order, team-domain]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -42,7 +42,7 @@ features:
     summary: Placing an order runs the 4-step saga to a PAID order.
     entry_route: /checkout
     related_routes: [/account/orders, "/checkout/pay/{order_id}"]
-    services: [team-order, team-domain, team-payment]
+    services: [order, team-domain, team-payment]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -68,7 +68,7 @@ features:
     priority: P1
     summary: A forced payment failure releases stock and cancels the order.
     entry_route: /checkout
-    services: [team-order, team-domain, team-payment]
+    services: [order, team-domain, team-payment]
     preconditions:
       login: buyer
       seed_tag: needsListing
@@ -88,7 +88,7 @@ features:
     priority: P2
     summary: Buyer requests a return; seller approval refunds and restocks.
     entry_route: /account/orders/{order_id}
-    services: [team-order, team-payment]
+    services: [order, team-payment]
     preconditions:
       login: buyer
       data: A delivered, paid order belonging to the buyer.

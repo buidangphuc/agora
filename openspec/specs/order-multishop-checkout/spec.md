@@ -17,7 +17,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Free shipping is decided per group
 - **WHEN** a buyer previews a selection of 600000 from shop A and 100000 from shop B
 - **THEN** the shop A group has shipping_fee 0 and is_free_shipping true and the shop B group has a non-zero shipping_fee
-- **VERIFIED BY**: team-order `internal/service` `TestQuoteCheckoutFreeShippingPerGroup`
+- **VERIFIED BY**: `order` `internal/service` `TestQuoteCheckoutFreeShippingPerGroup`
 
 #### Scenario: Multishop checkout: Preview totals equal the placed orders
 - **WHEN** a buyer previews a two-shop selection and then places the same selection with the same addresses and vouchers
@@ -27,52 +27,52 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview reserves nothing
 - **WHEN** a buyer previews a two-shop selection that carries a shop voucher
 - **THEN** no stock reservation, flash hold, saga or order exists afterwards and the cart is unchanged
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutReservesNothing`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutReservesNothing`
 
 #### Scenario: Multishop checkout: Preview limits itself to the selected lines
 - **WHEN** a buyer with three cart lines across two shops previews with item_ids naming one line
 - **THEN** the response holds one group containing only that line's item id
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutSelectsItemIDs`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutSelectsItemIDs`
 
 #### Scenario: Multishop checkout: Preview of an empty selection is refused
 - **WHEN** a buyer previews with item_ids that match no cart line
 - **THEN** the call fails FAILED_PRECONDITION with the message "cart is empty"
-- **VERIFIED BY**: team-order `internal/handler` `TestPreviewCheckoutEmptySelectionFailedPrecondition`
+- **VERIFIED BY**: `order` `internal/handler` `TestPreviewCheckoutEmptySelectionFailedPrecondition`
 
 #### Scenario: Multishop checkout: Preview without an address quotes no shipping
 - **WHEN** a buyer without any saved address previews a selection of 300000
 - **THEN** the response has shipping_quoted false, shipping_fee 0, no estimated_delivery_at and total_amount 300000
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutNoAddressNotQuoted`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutNoAddressNotQuoted`
 
 #### Scenario: Multishop checkout: Preview with an unknown address id is refused
 - **WHEN** a buyer previews with an address_id that is not one of their addresses
 - **THEN** the call fails FAILED_PRECONDITION with the message "address not found"
-- **VERIFIED BY**: team-order `internal/handler` `TestPreviewCheckoutUnknownAddressFailedPrecondition`
+- **VERIFIED BY**: `order` `internal/handler` `TestPreviewCheckoutUnknownAddressFailedPrecondition`
 
 #### Scenario: Multishop checkout: Preview with addresses but no default is refused
 - **WHEN** a buyer who has two saved addresses, none marked default, previews with an empty address_id
 - **THEN** the call fails FAILED_PRECONDITION with the message "address not found" and no address is picked as a fallback
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutNoDefaultAddressFailedPrecondition`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutNoDefaultAddressFailedPrecondition`
 
 #### Scenario: Multishop checkout: Preview fails closed when identity is unreachable
 - **WHEN** a buyer previews a selection while ListAddresses fails with a transport error
 - **THEN** the call fails UNAVAILABLE and no voucher hold is left
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutIdentityUnavailable`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutIdentityUnavailable`
 
 #### Scenario: Multishop checkout: Preview echoes the address it quoted
 - **WHEN** a buyer with a default address previews a selection
 - **THEN** shipping_address equals that address and each group carries an estimated_delivery_at
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutEchoesShippingAddress`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutEchoesShippingAddress`
 
 #### Scenario: Multishop checkout: Preview refuses a changed price
 - **WHEN** a buyer previews a cart line whose cart unit_price differs from its current price
 - **THEN** the call fails FAILED_PRECONDITION with the message "price changed" and the line is re-priced to the current price
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutPriceChangedRepricesCart`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutPriceChangedRepricesCart`
 
 #### Scenario: Multishop checkout: Preview of the buyer's own listing is refused
 - **WHEN** a buyer previews a selection that contains a listing of their own shop
 - **THEN** the call fails FAILED_PRECONDITION with the message "cannot buy your own listing"
-- **VERIFIED BY**: team-order `internal/service` `TestPreviewCheckoutSelfPurchaseRefused`
+- **VERIFIED BY**: `order` `internal/service` `TestPreviewCheckoutSelfPurchaseRefused`
 
 #### Scenario: Multishop checkout: Preview ignores another buyer's cart
 - **WHEN** buyer B previews with item_ids naming a cart line of buyer A
@@ -82,7 +82,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 #### Scenario: Multishop checkout: Preview needs a user principal
 - **WHEN** a service principal, or a call without any principal, invokes PreviewCheckout
 - **THEN** the service principal gets PERMISSION_DENIED and the call without a principal gets UNAUTHENTICATED
-- **VERIFIED BY**: team-order `internal/handler` `TestPreviewCheckoutRequiresUserPrincipal`
+- **VERIFIED BY**: `order` `internal/handler` `TestPreviewCheckoutRequiresUserPrincipal`
 
 #### Scenario: Multishop checkout: Preview is reachable through the gateway for a signed-in buyer
 - **WHEN** a signed-in buyer calls PreviewCheckout through the gateway, and an anonymous visitor makes the same call
@@ -96,27 +96,27 @@ The quote function SHALL split a platform voucher discount `D` computed once on 
 #### Scenario: Multishop checkout: Platform discount splits across groups and sums back
 - **WHEN** a platform voucher discount of 10001 is split over groups of items_subtotal 200000, 100000 and 100000
 - **THEN** the shares are 5001, 2500 and 2500 and sum to 10001
-- **VERIFIED BY**: team-order `internal/service` `TestQuoteCheckoutProratesPlatformDiscount`
+- **VERIFIED BY**: `order` `internal/service` `TestQuoteCheckoutProratesPlatformDiscount`
 
 #### Scenario: Multishop checkout: Remainder ties go to the lowest seller id
 - **WHEN** a platform discount of 100000 is split over three groups of equal items_subtotal 100000
 - **THEN** the shares are 33334 for the lowest seller id and 33333 for each of the others
-- **VERIFIED BY**: team-order `internal/service` `TestQuoteCheckoutRemainderTieLowestSellerID`
+- **VERIFIED BY**: `order` `internal/service` `TestQuoteCheckoutRemainderTieLowestSellerID`
 
 #### Scenario: Multishop checkout: A single group takes the whole platform discount
 - **WHEN** a platform discount of 50000 applies to a selection with one group
 - **THEN** that group's platform_discount_amount is 50000
-- **VERIFIED BY**: team-order `internal/service` `TestQuoteCheckoutSingleGroupWholeDiscount`
+- **VERIFIED BY**: `order` `internal/service` `TestQuoteCheckoutSingleGroupWholeDiscount`
 
 #### Scenario: Multishop checkout: Stacked discounts never make a negative total
 - **WHEN** a group of items_subtotal 100000 and shipping_fee 35000 carries a shop discount of 100000 and a platform share of 60000
 - **THEN** that group's total_amount is 0 and the response total_amount equals the sum of the group totals
-- **VERIFIED BY**: team-order `internal/service` `TestQuoteCheckoutClampsGroupTotalAtZero`
+- **VERIFIED BY**: `order` `internal/service` `TestQuoteCheckoutClampsGroupTotalAtZero`
 
 #### Scenario: Multishop checkout: Totals always add up
 - **WHEN** the quote function runs over a table of selections with 1 to 5 groups, free and paid shipping, and shop and platform discounts
 - **THEN** for every row the sum of group totals equals the response total_amount and the platform shares equal D
-- **VERIFIED BY**: team-order `internal/service` `TestQuoteCheckoutTableTotalsInvariant`
+- **VERIFIED BY**: `order` `internal/service` `TestQuoteCheckoutTableTotalsInvariant`
 
 ### Requirement: A shop voucher discounts only its own group
 
@@ -135,22 +135,22 @@ For each entry of `shop_vouchers`, the system SHALL call `ValidateAndReserve` on
 #### Scenario: Multishop checkout: CreateOrder aborts on a refused shop voucher and holds nothing
 - **WHEN** a buyer places a two-shop checkout with shop A's voucher in shop B's slot
 - **THEN** the call fails FAILED_PRECONDITION with promotion's reason, no order exists and every stock and voucher hold of the attempt is released
-- **VERIFIED BY**: team-order `internal/service` `TestCreateOrderShopVoucherWrongShopAbortsAndReleases`
+- **VERIFIED BY**: `order` `internal/service` `TestCreateOrderShopVoucherWrongShopAbortsAndReleases`
 
 #### Scenario: Multishop checkout: A platform code in a shop slot is refused
 - **WHEN** a buyer sends a platform voucher code in a shop_vouchers entry
 - **THEN** the voucher is refused because the echoed scope is not SHOP, and the preview reports valid=false
-- **VERIFIED BY**: team-order `internal/service` `TestShopSlotRefusesPlatformScope`
+- **VERIFIED BY**: `order` `internal/service` `TestShopSlotRefusesPlatformScope`
 
 #### Scenario: Multishop checkout: A shop voucher for a shop outside the selection is refused
 - **WHEN** a buyer sends a shop_vouchers entry whose seller_id has no group in the selection
 - **THEN** the preview reports it valid=false with the reason "voucher does not apply to this checkout" and no promotion call is made for it
-- **VERIFIED BY**: team-order `internal/service` `TestShopVoucherSellerNotInSelectionRefused`
+- **VERIFIED BY**: `order` `internal/service` `TestShopVoucherSellerNotInSelectionRefused`
 
 #### Scenario: Multishop checkout: Two shop vouchers for one seller are rejected
 - **WHEN** a buyer sends two shop_vouchers entries with the same seller_id, once to PreviewCheckout and once to CreateOrder
 - **THEN** both calls fail INVALID_ARGUMENT, no promotion call is made and no order is placed
-- **VERIFIED BY**: team-order `internal/handler` `TestShopVouchersDuplicateSellerInvalidArgument`
+- **VERIFIED BY**: `order` `internal/handler` `TestShopVouchersDuplicateSellerInvalidArgument`
 
 ### Requirement: One platform voucher is computed once and split across groups
 
@@ -164,7 +164,7 @@ The system SHALL validate a platform voucher with one `ValidateAndReserve` call 
 #### Scenario: Multishop checkout: Platform min spend is checked on the whole selection
 - **WHEN** a buyer applies a platform voucher with min_spend 500000 to two groups of 300000
 - **THEN** the voucher is valid with one ValidateAndReserve call whose cart_subtotal is 600000
-- **VERIFIED BY**: team-order `internal/service` `TestPlatformVoucherMinSpendOnSelectionSubtotal`
+- **VERIFIED BY**: `order` `internal/service` `TestPlatformVoucherMinSpendOnSelectionSubtotal`
 
 #### Scenario: Multishop checkout: Platform voucher below min spend is refused
 - **WHEN** a buyer applies a platform voucher with min_spend 700000 to a selection of 600000
@@ -174,22 +174,22 @@ The system SHALL validate a platform voucher with one `ValidateAndReserve` call 
 #### Scenario: Multishop checkout: A shop code in the platform slot is refused
 - **WHEN** a buyer sends a shop voucher code as platform_voucher_code
 - **THEN** the voucher is refused because the echoed scope is not PLATFORM, and CreateOrder fails FAILED_PRECONDITION
-- **VERIFIED BY**: team-order `internal/service` `TestPlatformSlotRefusesShopScope`
+- **VERIFIED BY**: `order` `internal/service` `TestPlatformSlotRefusesShopScope`
 
 #### Scenario: Multishop checkout: Platform and shop vouchers stack on one group
 - **WHEN** a buyer applies shop A's 30000 voucher and a platform voucher worth 60000 to a two-shop selection of 300000 each
 - **THEN** group A has shop_discount_amount 30000 and platform_discount_amount 30000, and group A total_amount is 275000 (300000 + 35000 - 60000)
-- **VERIFIED BY**: team-order `internal/service` `TestQuoteCheckoutStacksShopAndPlatform`
+- **VERIFIED BY**: `order` `internal/service` `TestQuoteCheckoutStacksShopAndPlatform`
 
 #### Scenario: Multishop checkout: CreateOrder aborts on a refused platform voucher and holds nothing
 - **WHEN** a buyer places a two-shop checkout with a platform voucher that promotion refuses
 - **THEN** the call fails FAILED_PRECONDITION with promotion's reason, no order exists and the stock holds and any shop voucher hold of the attempt are released
-- **VERIFIED BY**: team-order `internal/service` `TestCreateOrderPlatformVoucherRefusedAbortsAndReleases`
+- **VERIFIED BY**: `order` `internal/service` `TestCreateOrderPlatformVoucherRefusedAbortsAndReleases`
 
 #### Scenario: Multishop checkout: Every voucher hold of a failed checkout is released
 - **WHEN** a checkout holding two shop vouchers and a platform voucher fails in a later phase
 - **THEN** failAndCompensate releases both shop holds under their order ids and the platform hold under platform:<checkout_id>
-- **VERIFIED BY**: team-order `internal/service` `TestFailAndCompensateReleasesAllVoucherHolds`
+- **VERIFIED BY**: `order` `internal/service` `TestFailAndCompensateReleasesAllVoucherHolds`
 
 ### Requirement: The legacy voucher_code is the platform-voucher slot only
 
@@ -198,61 +198,61 @@ When `voucher_code` is set, the system SHALL treat it exactly as `platform_vouch
 #### Scenario: Multishop checkout: A legacy platform code becomes the platform voucher
 - **WHEN** a client sends only voucher_code with a platform voucher on a two-shop selection
 - **THEN** the discount is split across both groups as a platform voucher
-- **VERIFIED BY**: team-order `internal/service` `TestLegacyVoucherCodePlatformScopeRouted`
+- **VERIFIED BY**: `order` `internal/service` `TestLegacyVoucherCodePlatformScopeRouted`
 
 #### Scenario: Multishop checkout: A legacy shop code is refused as a platform voucher
 - **WHEN** a client sends only voucher_code with shop B's voucher on a two-shop selection, once to PreviewCheckout and once to CreateOrder, and again with the voucher of a shop that has no group in the selection
 - **THEN** the preview reports the code valid=false because the echoed scope is not PLATFORM with no shop discount on any group, CreateOrder fails FAILED_PRECONDITION with no order placed and no hold left, and no second ValidateAndReserve is made for a seller group
-- **VERIFIED BY**: team-order `internal/service` `TestLegacyVoucherCodeShopScopeRefused`
+- **VERIFIED BY**: `order` `internal/service` `TestLegacyVoucherCodeShopScopeRefused`
 
 #### Scenario: Multishop checkout: An unknown legacy code is refused
 - **WHEN** a client sends voucher_code with a code promotion does not know, once to PreviewCheckout and once to CreateOrder
 - **THEN** the preview reports it valid=false with promotion's reason and the totals carry no discount, and CreateOrder fails FAILED_PRECONDITION with that reason, places no order and leaves no hold
-- **VERIFIED BY**: team-order `internal/service` `TestLegacyVoucherCodeUnknownRefused`
+- **VERIFIED BY**: `order` `internal/service` `TestLegacyVoucherCodeUnknownRefused`
 
 #### Scenario: Multishop checkout: A voucher named twice is rejected
 - **WHEN** a client sends the same code in voucher_code and in shop_vouchers, to PreviewCheckout and to CreateOrder
 - **THEN** both calls fail INVALID_ARGUMENT and no promotion call is made
-- **VERIFIED BY**: team-order `internal/handler` `TestVoucherCodeNamedTwiceInvalidArgument`
+- **VERIFIED BY**: `order` `internal/handler` `TestVoucherCodeNamedTwiceInvalidArgument`
 
 #### Scenario: Multishop checkout: Legacy and platform voucher fields together are rejected
 - **WHEN** a client sets both voucher_code and platform_voucher_code, to PreviewCheckout and to CreateOrder
 - **THEN** both calls fail INVALID_ARGUMENT and no promotion call is made
-- **VERIFIED BY**: team-order `internal/handler` `TestLegacyAndPlatformVoucherTogetherInvalidArgument`
+- **VERIFIED BY**: `order` `internal/handler` `TestLegacyAndPlatformVoucherTogetherInvalidArgument`
 
 #### Scenario: Multishop checkout: Vouchers are ignored without a promotion client
-- **WHEN** CreateOrder runs in a team-order started without `UPSTREAM_PROMOTION_ADDR` with vouchers in the request, and PreviewCheckout is called the same way
+- **WHEN** CreateOrder runs in an `order` started without `UPSTREAM_PROMOTION_ADDR` with vouchers in the request, and PreviewCheckout is called the same way
 - **THEN** the order is placed with no discount and the preview reports every voucher valid=false with the reason "vouchers unavailable"
-- **VERIFIED BY**: team-order `internal/service` `TestVouchersIgnoredWithoutPromotionClient`
+- **VERIFIED BY**: `order` `internal/service` `TestVouchersIgnoredWithoutPromotionClient`
 
 #### Scenario: Multishop checkout: A promotion outage blocks a voucher checkout
 - **WHEN** `ValidateAndReserve` fails with a transport error during CreateOrder or PreviewCheckout
 - **THEN** the call fails UNAVAILABLE, no order is placed and every hold of the attempt is released
-- **VERIFIED BY**: team-order `internal/service` `TestVoucherTransportErrorUnavailable`
+- **VERIFIED BY**: `order` `internal/service` `TestVoucherTransportErrorUnavailable`
 
 ### Requirement: Preview releases its voucher holds and never commits
 
-`PreviewCheckout` SHALL validate each applied voucher under a reservation id `preview:<buyer id>:<random>` as team-order's service principal and SHALL call `ReleaseReservation` for each right after quoting, best effort. It SHALL never call `CommitReservation` and never `BindReservation`. When voucher resolution fails after some holds were taken, the holds taken so far, and the hold of the call that failed, SHALL be released before the error is returned. A release failure SHALL be logged and SHALL NOT fail the preview.
+`PreviewCheckout` SHALL validate each applied voucher under a reservation id `preview:<buyer id>:<random>` as `order`'s service principal and SHALL call `ReleaseReservation` for each right after quoting, best effort. It SHALL never call `CommitReservation` and never `BindReservation`. When voucher resolution fails after some holds were taken, the holds taken so far, and the hold of the call that failed, SHALL be released before the error is returned. A release failure SHALL be logged and SHALL NOT fail the preview.
 
 #### Scenario: Multishop checkout: Preview holds are released and never committed
 - **WHEN** a buyer previews a selection with one shop voucher and one platform voucher
 - **THEN** two ValidateAndReserve calls carry preview-namespace ids, two ReleaseReservation calls follow and no CommitReservation call is made
-- **VERIFIED BY**: team-order `internal/order` `TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout`
+- **VERIFIED BY**: `order` `internal/order` `TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout`
 
 #### Scenario: Multishop checkout: A preview release failure does not fail the preview
 - **WHEN** `ReleaseReservation` fails during a preview
 - **THEN** the preview still returns its quote
-- **VERIFIED BY**: team-order `internal/order` `TestPreviewCheckoutReleaseErrorIgnored_MultishopCheckout`
+- **VERIFIED BY**: `order` `internal/order` `TestPreviewCheckoutReleaseErrorIgnored_MultishopCheckout`
 
 #### Scenario: Fulfilment: A preview that fails midway releases the holds already taken
 - **WHEN** a buyer previews a selection with a shop voucher and a platform voucher and the promotion service fails the second `ValidateAndReserve` with a transport error
 - **THEN** the preview fails with the promotion-unavailable error and `ReleaseReservation` was called for the first hold id and for the failed call's id
-- **VERIFIED BY**: team-order `internal/order` `TestPreviewReleasesHoldsTakenBeforeResolutionError`
+- **VERIFIED BY**: `order` `internal/order` `TestPreviewReleasesHoldsTakenBeforeResolutionError`
 
 #### Scenario: Fulfilment: A preview never binds a hold
 - **WHEN** a buyer previews a selection with a shop voucher
 - **THEN** no `BindReservation` call is made
-- **VERIFIED BY**: team-order `internal/order` `TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout`
+- **VERIFIED BY**: `order` `internal/order` `TestPreviewCheckoutReleasesPreviewHoldsNeverCommits_MultishopCheckout`
 
 ### Requirement: CreateOrder places each order at the quoted figures
 
@@ -266,36 +266,36 @@ When `voucher_code` is set, the system SHALL treat it exactly as `platform_vouch
 #### Scenario: Multishop checkout: Placed totals equal the quote function
 - **WHEN** runCheckout places a two-shop checkout with a shop voucher and a platform voucher
 - **THEN** each stored order equals its group row of quoteCheckout in shipping_fee, discount_amount and total_amount
-- **VERIFIED BY**: team-order `internal/service` `TestRunCheckoutPlacesQuotedFigures`
+- **VERIFIED BY**: `order` `internal/service` `TestRunCheckoutPlacesQuotedFigures`
 
 #### Scenario: Multishop checkout: A checkout without vouchers is unchanged
 - **WHEN** a buyer places a two-shop checkout with no voucher field set
 - **THEN** each order has discount_amount 0, empty platform_voucher_code and total_amount equal to items_subtotal plus its shipping_fee
-- **VERIFIED BY**: team-order `internal/service` `TestRunCheckoutNoVoucherUnchanged`
+- **VERIFIED BY**: `order` `internal/service` `TestRunCheckoutNoVoucherUnchanged`
 
 #### Scenario: Multishop checkout: A non-user principal cannot place a multi-voucher checkout
 - **WHEN** a service principal calls CreateOrder with shop_vouchers and a platform_voucher_code
 - **THEN** the call fails PERMISSION_DENIED and no promotion call is made
-- **VERIFIED BY**: team-order `internal/handler` `TestCreateOrderVouchersRequireUserPrincipal`
+- **VERIFIED BY**: `order` `internal/handler` `TestCreateOrderVouchersRequireUserPrincipal`
 
 #### Scenario: Multishop checkout: The order repository returns checkout siblings
 - **WHEN** ListOrdersByCheckout is called with a checkout_id of three placed orders, and with an unknown checkout_id
 - **THEN** the first call returns the three orders and the second returns none
-- **VERIFIED BY**: team-order `internal/repository` `TestListOrdersByCheckout`
+- **VERIFIED BY**: `order` `internal/repository` `TestListOrdersByCheckout`
 
 #### Scenario: Multishop checkout: Order rows stay readable before the migration data exists
 - **WHEN** an order placed before the new columns existed is read
 - **THEN** its checkout_id and platform_voucher_code are empty and its platform_discount_amount is 0
-- **VERIFIED BY**: team-order `internal/repository` `TestOrderLegacyRowDefaultsNewColumns`
+- **VERIFIED BY**: `order` `internal/repository` `TestOrderLegacyRowDefaultsNewColumns`
 
 ### Requirement: The platform voucher is committed on the first paid order
 
-When an order with a `platform_voucher_code` settles as paid, the payment consumer SHALL call `CommitReservation("platform:<checkout_id>")`; when a cash-on-delivery order with a `platform_voucher_code` completes, `team-order` SHALL make the same call (see the requirement on cash-on-delivery commits in `order-lifecycle-guards`). A repeat for a later paid or completed order of the same checkout SHALL be an idempotent no-op in promotion, so the voucher counts as used once. A commit failure SHALL fail the settle event for retry as the shop voucher commit does. An order without a `platform_voucher_code` SHALL cause no platform commit.
+When an order with a `platform_voucher_code` settles as paid, the payment consumer SHALL call `CommitReservation("platform:<checkout_id>")`; when a cash-on-delivery order with a `platform_voucher_code` completes, `order` SHALL make the same call (see the requirement on cash-on-delivery commits in `order-lifecycle-guards`). A repeat for a later paid or completed order of the same checkout SHALL be an idempotent no-op in promotion, so the voucher counts as used once. A commit failure SHALL fail the settle event for retry as the shop voucher commit does. An order without a `platform_voucher_code` SHALL cause no platform commit.
 
 #### Scenario: Multishop checkout: First paid order commits the platform voucher
 - **WHEN** the first order of a two-order checkout with a platform voucher settles as paid
 - **THEN** CommitReservation is called once with platform:<checkout_id>
-- **VERIFIED BY**: team-order `internal/events` `TestSettleCommitsPlatformVoucherOnFirstPaid`
+- **VERIFIED BY**: `order` `internal/events` `TestSettleCommitsPlatformVoucherOnFirstPaid`
 
 #### Scenario: Multishop checkout: Platform voucher is counted once for two paid orders
 - **WHEN** the second order of the same checkout settles after the first
@@ -305,17 +305,17 @@ When an order with a `platform_voucher_code` settles as paid, the payment consum
 #### Scenario: Multishop checkout: An order without a platform voucher makes no platform commit
 - **WHEN** an order with only a shop voucher settles as paid
 - **THEN** only the shop voucher is committed under the order id
-- **VERIFIED BY**: team-order `internal/events` `TestSettleNoPlatformCommitWithoutPlatformVoucher`
+- **VERIFIED BY**: `order` `internal/events` `TestSettleNoPlatformCommitWithoutPlatformVoucher`
 
 #### Scenario: Multishop checkout: A platform commit failure is retried
 - **WHEN** CommitReservation for the platform voucher fails with a transport error during settle
 - **THEN** the consumer returns the error so the event is retried, not acknowledged
-- **VERIFIED BY**: team-order `internal/events` `TestSettlePlatformCommitErrorRetried`
+- **VERIFIED BY**: `order` `internal/events` `TestSettlePlatformCommitErrorRetried`
 
 #### Scenario: Fulfilment: A completed COD order commits the platform voucher once
 - **WHEN** two COD orders of one checkout with a platform voucher both reach Completed
 - **THEN** `CommitReservation` is called with `platform:<checkout_id>` for each completion and promotion counts the voucher used once
-- **VERIFIED BY**: team-order `internal/order` `TestCODCompletionsCommitPlatformVoucherIdempotently`
+- **VERIFIED BY**: `order` `internal/order` `TestCODCompletionsCommitPlatformVoucherIdempotently`
 
 ### Requirement: The platform voucher is released only when the whole checkout is cancelled unpaid
 
@@ -329,27 +329,27 @@ After a cancel claim, on every cancel path (buyer `CancelOrder` and the system c
 #### Scenario: Multishop checkout: Cancelling the last unpaid order releases the platform voucher
 - **WHEN** the second and last unpaid order of the checkout is cancelled after the first
 - **THEN** ReleaseReservation is called once with platform:<checkout_id>
-- **VERIFIED BY**: team-order `internal/service` `TestCancelLastOrderReleasesPlatformVoucher`
+- **VERIFIED BY**: `order` `internal/service` `TestCancelLastOrderReleasesPlatformVoucher`
 
 #### Scenario: Multishop checkout: A paid sibling blocks the platform release
 - **WHEN** one order of the checkout is paid and the other is cancelled
 - **THEN** no platform release call is made
-- **VERIFIED BY**: team-order `internal/service` `TestCancelWithPaidSiblingKeepsPlatformVoucher`
+- **VERIFIED BY**: `order` `internal/service` `TestCancelWithPaidSiblingKeepsPlatformVoucher`
 
 #### Scenario: Multishop checkout: The system cancel of an expired order follows the same rule
 - **WHEN** the unpaid-order expiry sweeper cancels the last unpaid order of a checkout whose siblings are all cancelled
 - **THEN** ReleaseReservation is called once with platform:<checkout_id>
-- **VERIFIED BY**: team-order `internal/service` `TestSystemCancelReleasesPlatformVoucherWhenAllCancelled`
+- **VERIFIED BY**: `order` `internal/service` `TestSystemCancelReleasesPlatformVoucherWhenAllCancelled`
 
 #### Scenario: Multishop checkout: A platform release failure never fails the cancel
 - **WHEN** ReleaseReservation for the platform voucher fails while the last order is cancelled
 - **THEN** the cancel succeeds with the order Cancelled
-- **VERIFIED BY**: team-order `internal/service` `TestCancelPlatformReleaseErrorNeverFailsCancel`
+- **VERIFIED BY**: `order` `internal/service` `TestCancelPlatformReleaseErrorNeverFailsCancel`
 
 #### Scenario: Multishop checkout: Cancelling an order without a platform voucher makes no platform call
 - **WHEN** an order without a platform_voucher_code or checkout_id is cancelled
 - **THEN** no ListOrdersByCheckout and no platform release call is made
-- **VERIFIED BY**: team-order `internal/service` `TestCancelWithoutPlatformVoucherNoPlatformCalls`
+- **VERIFIED BY**: `order` `internal/service` `TestCancelWithoutPlatformVoucherNoPlatformCalls`
 
 ### Requirement: The gateway forwards PreviewCheckout for a signed-in buyer
 
@@ -367,67 +367,67 @@ After a cancel claim, on every cancel path (buyer `CancelOrder` and the system c
 
 ### Requirement: Voucher holds are bound to their order before placement
 
-Before `PlaceOrders` runs, once stock is committed and the quote is fixed, `team-order` SHALL call `BindReservation(reservation_id, order_id)` as its service principal for each voucher hold the checkout took, using the order ids generated for the seller groups before any hold was taken: the shop hold `<order id>` of every group whose voucher was applied, bound to that order, and the platform hold `platform:<checkout id>` once, bound to the first order of the checkout. `bound=true` for a hold already bound to the same order SHALL count as bound; promotion answers `FAILED_PRECONDITION` for a released hold or a hold bound to another order. When any bind fails, the checkout SHALL fail as any other saga step does: no order is placed, stock, flash holds and all voucher holds (bound or not) are released by compensation, and the buyer receives `UNAVAILABLE` for a transport error or the voucher-rejected error for `FAILED_PRECONDITION`. When `PlaceOrders` fails after binding, compensation SHALL release the bound holds. A checkout with no voucher SHALL make no `BindReservation` call, and a replay through the idempotency key SHALL NOT bind again.
+Before `PlaceOrders` runs, once stock is committed and the quote is fixed, `order` SHALL call `BindReservation(reservation_id, order_id)` as its service principal for each voucher hold the checkout took, using the order ids generated for the seller groups before any hold was taken: the shop hold `<order id>` of every group whose voucher was applied, bound to that order, and the platform hold `platform:<checkout id>` once, bound to the first order of the checkout. `bound=true` for a hold already bound to the same order SHALL count as bound; promotion answers `FAILED_PRECONDITION` for a released hold or a hold bound to another order. When any bind fails, the checkout SHALL fail as any other saga step does: no order is placed, stock, flash holds and all voucher holds (bound or not) are released by compensation, and the buyer receives `UNAVAILABLE` for a transport error or the voucher-rejected error for `FAILED_PRECONDITION`. When `PlaceOrders` fails after binding, compensation SHALL release the bound holds. A checkout with no voucher SHALL make no `BindReservation` call, and a replay through the idempotency key SHALL NOT bind again.
 
 #### Scenario: Fulfilment: Every voucher hold is bound before placement
 - **WHEN** a buyer checks out two orders of one checkout with a shop voucher on the first and a platform voucher on the checkout
 - **THEN** `BindReservation` is called once with the first order's id as both reservation id and order id, and once with `platform:<checkout id>` and the first order's id, each before `PlaceOrders` is called
-- **VERIFIED BY**: team-order `internal/order` `TestCreateOrdersBindsEveryVoucherHoldBeforePlacement`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateOrdersBindsEveryVoucherHoldBeforePlacement`
 
 #### Scenario: Fulfilment: A checkout without a voucher binds nothing
 - **WHEN** a buyer checks out with no voucher
 - **THEN** no `BindReservation` call is made
-- **VERIFIED BY**: team-order `internal/order` `TestCreateOrdersWithoutVoucherMakesNoBind`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateOrdersWithoutVoucherMakesNoBind`
 
 #### Scenario: Fulfilment: A bind failure fails the checkout through compensation
 - **WHEN** `BindReservation` fails with a transport error
 - **THEN** the call fails with `unavailable`, no order exists for the buyer, each listing's stock equals its value before the checkout, `ReleaseReservation` was called for each voucher hold, `PlaceOrders` was never called and the saga is compensated
-- **VERIFIED BY**: team-order `internal/order` `TestCreateOrdersBindFailureCompensates`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateOrdersBindFailureCompensates`
 
 #### Scenario: Fulfilment: A hold released or bound elsewhere is refused
 - **WHEN** promotion answers `BindReservation` with `FAILED_PRECONDITION` for the shop hold
 - **THEN** the checkout fails with the voucher-rejected error, no order is placed and every hold is released
-- **VERIFIED BY**: team-order `internal/order` `TestCreateOrdersBindRefusedFailsCheckout`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateOrdersBindRefusedFailsCheckout`
 
 #### Scenario: Fulfilment: A placement failure after binding releases the bound holds
 - **WHEN** `PlaceOrders` fails definitively after every hold was bound
 - **THEN** `ReleaseReservation` is called for each bound hold and no order exists
-- **VERIFIED BY**: team-order `internal/order` `TestCreateOrdersPlacementFailureReleasesBoundHolds`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateOrdersPlacementFailureReleasesBoundHolds`
 
 #### Scenario: Fulfilment: An already bound hold counts as bound
 - **WHEN** promotion answers `BindReservation` with `bound=true` for a hold bound earlier to the same order
 - **THEN** the checkout succeeds and returns its orders
-- **VERIFIED BY**: team-order `internal/order` `TestCreateOrdersAlreadyBoundHoldIsAccepted`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateOrdersAlreadyBoundHoldIsAccepted`
 
 #### Scenario: Fulfilment: A replayed checkout does not bind again
 - **WHEN** the buyer repeats a completed checkout with the same idempotency key
 - **THEN** the same orders are returned and no further `BindReservation` call is made
-- **VERIFIED BY**: team-order `internal/order` `TestIdempotentReplayDoesNotBindAgain`
+- **VERIFIED BY**: `order` `internal/order` `TestIdempotentReplayDoesNotBindAgain`
 
 ### Requirement: Voucher holds of a checkout that placed no order are released durably
 
-Before the first `BindReservation` call, `team-order` SHALL record the reservation ids of every voucher hold the checkout took on the saga row. A recorded hold SHALL stay recorded until a `ReleaseReservation` call for it succeeds or the checkout's orders are placed. When compensation cannot release a recorded hold, or the process stops between binding and placement, or placement ends with an unknown outcome and no order row exists, the lifecycle sweep SHALL release the recorded holds of every saga that is not completed and has no order row, and SHALL clear each hold only after its release succeeded. A promotion answer of `released=false` for a hold already released or committed SHALL count as released.
+Before the first `BindReservation` call, `order` SHALL record the reservation ids of every voucher hold the checkout took on the saga row. A recorded hold SHALL stay recorded until a `ReleaseReservation` call for it succeeds or the checkout's orders are placed. When compensation cannot release a recorded hold, or the process stops between binding and placement, or placement ends with an unknown outcome and no order row exists, the lifecycle sweep SHALL release the recorded holds of every saga that is not completed and has no order row, and SHALL clear each hold only after its release succeeded. A promotion answer of `released=false` for a hold already released or committed SHALL count as released.
 
 #### Scenario: Fulfilment: A failed release at compensation is retried by the sweep
 - **WHEN** a bind failure triggers compensation and `ReleaseReservation` fails for the shop hold
 - **THEN** the saga row still records that hold, and the next lifecycle sweep calls `ReleaseReservation` for it and clears it once the call succeeds
-- **VERIFIED BY**: team-order `internal/order` `TestSweepReleasesVoucherHoldsLeftByCompensation`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepReleasesVoucherHoldsLeftByCompensation`
 
 #### Scenario: Fulfilment: A checkout that stopped after binding has its holds released
 - **WHEN** a saga recorded and bound its voucher holds and no order row exists for it after the stale-saga window
 - **THEN** the lifecycle sweep releases every recorded hold and the saga ends compensated only after all of them are released
-- **VERIFIED BY**: team-order `internal/order` `TestSweepReleasesBoundHoldsOfStaleSagaWithoutOrders`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepReleasesBoundHoldsOfStaleSagaWithoutOrders`
 
 #### Scenario: Fulfilment: A completed checkout keeps its holds
 - **WHEN** a checkout placed its orders
 - **THEN** no recorded hold of that saga is released by the sweep
-- **VERIFIED BY**: team-order `internal/order` `TestSweepKeepsHoldsOfCompletedSaga`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepKeepsHoldsOfCompletedSaga`
 
 ### Requirement: A commit or release refusal from promotion is treated as settled with a warning
 
-When `CommitReservation` answers `committed=false` or `ReleaseReservation` answers `released=false`, `team-order` SHALL treat the settlement as done, clear the settle marker and log a warning without raw ids; a transport error SHALL leave the marker set for the sweep.
+When `CommitReservation` answers `committed=false` or `ReleaseReservation` answers `released=false`, `order` SHALL treat the settlement as done, clear the settle marker and log a warning without raw ids; a transport error SHALL leave the marker set for the sweep.
 
 #### Scenario: Fulfilment: A refused commit clears the marker with a warning
 - **WHEN** the sweep commits an order's voucher and promotion answers `committed=false`
 - **THEN** the order's `voucher_settle_state` is 0 and a warning is logged
-- **VERIFIED BY**: team-order `internal/order` `TestSweepTreatsRefusedCommitAsSettled`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepTreatsRefusedCommitAsSettled`

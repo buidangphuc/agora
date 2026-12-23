@@ -153,7 +153,7 @@ func ColumnNames() []string {
 }
 
 // OrderFactRecord is one row in the order_facts warehouse table, representing
-// an authoritative purchased line item emitted by team-order on PAID transition (ADR-0013).
+// an authoritative purchased line item emitted by the order service on PAID transition (ADR-0013).
 type OrderFactRecord struct {
 	EventID    string
 	OrderID    string

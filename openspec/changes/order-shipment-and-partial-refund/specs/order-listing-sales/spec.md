@@ -45,14 +45,14 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 - **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_CancelThenRefundSubtractsOnce`, `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnPendingOrCancelledRefused`
 
 #### Scenario: The count never goes below 0
-- **VERIFIED BY**: team-order `internal/store` `TestListingSales_FloorsAtZeroWithSeededCount`
+- **VERIFIED BY**: `order` `internal/store` `TestListingSales_FloorsAtZeroWithSeededCount`
 
 - **GIVEN** `listing_sales.sold_count` for L is seeded directly to 1, bypassing the ledger, and a counted order O with 2 units of L
 - **WHEN** O is cancelled from PAID
 - **THEN** `sold_count` for L is 0 and the stored value is never negative
 
 #### Scenario: A refund or cancel with no counted ledger rows changes nothing
-- **VERIFIED BY**: team-order `internal/store` `TestListingSales_NoCountedRowsChangesNothing`
+- **VERIFIED BY**: `order` `internal/store` `TestListingSales_NoCountedRowsChangesNothing`
 
 - **GIVEN** a PAID order O whose ledger has no `counted` rows, and `sold_count` 5 for L
 - **WHEN** O is cancelled from PAID or its return is refunded
@@ -60,12 +60,12 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 
 #### Scenario: A client cannot set the sold count
 
-- **WHEN** any caller, including a seller or an admin, sends a request to any team-order RPC with a `sold_count` value
+- **WHEN** any caller, including a seller or an admin, sends a request to any `order` RPC with a `sold_count` value
 - **THEN** no RPC accepts that field and `listing_sales` stays unchanged
 - **VERIFIED BY**: `contexts/ordering/order/internal/rpc/listing_sales_test.go` `TestListingSales_UnchangedAfterOrderRPCsWithArbitraryInput`, `contexts/ordering/order/internal/rpc/no_sold_count_rpc_test.go` `TestNoRPCAcceptsSoldCount`
 
 #### Scenario: An order with several lines of the same listing is summed
-- **VERIFIED BY**: team-order `internal/store` `TestListingSales_SeveralLinesOfOneListingAreSummed`
+- **VERIFIED BY**: `order` `internal/store` `TestListingSales_SeveralLinesOfOneListingAreSummed`
 
 - **GIVEN** order O with lines of 1 and 3 units of L in different variants
 - **WHEN** O moves to PAID

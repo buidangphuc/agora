@@ -51,12 +51,12 @@ service EngagementService {
 
   // ── Disputes ──
   // CreateDispute opens a dispute on an order. The claimant must be the order's
-  // buyer and the defendant is the order's seller, both read from team-order.
+  // buyer and the defendant is the order's seller, both read from order.
   // An optional return_id links the dispute to a return. INVALID_ARGUMENT for
   // missing fields; NOT_FOUND for an unknown order; FAILED_PRECONDITION when
   // the order or return cannot be escalated (can_escalate is false). ALREADY_EXISTS
   // when a dispute for the same return is OPEN or INVESTIGATING; a new dispute is
-  // accepted only while can_escalate is true. UNAVAILABLE when team-order cannot
+  // accepted only while can_escalate is true. UNAVAILABLE when order cannot
   // be reached.
   rpc CreateDispute(CreateDisputeRequest) returns (CreateDisputeResponse);
   rpc GetDispute(GetDisputeRequest) returns (GetDisputeResponse);

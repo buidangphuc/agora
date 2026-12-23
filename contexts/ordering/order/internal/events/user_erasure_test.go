@@ -189,7 +189,7 @@ func TestErasureConsumerLogsNoRawPersonalData(t *testing.T) {
 func TestErasureLoopParksMalformedRecordsAndAppliesNothing(t *testing.T) {
 	e := newLoopEnv(t)
 	topic := "identity.events." + e.s.Events.PaymentGroup
-	e.s.Events.ErasureGroup = "team-order.erasure." + topic
+	e.s.Events.ErasureGroup = "order.erasure." + topic
 	e.s.Events.ErasureDLQ = "identity.events.order.dlq." + topic
 	r := newRig(t)
 	r.seedErasable("u-1")

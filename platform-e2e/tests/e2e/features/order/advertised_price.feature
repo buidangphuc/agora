@@ -1,6 +1,6 @@
 @order @promo
 Feature: A buyer is charged the price advertised to them
-  team-order prices a cart line at the active flash price, refuses a checkout whose price changed
+  order prices a cart line at the active flash price, refuses a checkout whose price changed
   (failed_precondition "price changed") after re-pricing the cart, holds and commits flash stock
   while the order is placed, and returns the units when the order is cancelled. Everything goes
   through the gateway; campaigns are seeded as the owning seller and a sale ends by moving its

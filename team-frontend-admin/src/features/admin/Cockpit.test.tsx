@@ -52,7 +52,7 @@ const EMPTY: CockpitData = {
   total_revenue_24h: null,
   services: [
     {
-      name: "team-order",
+      name: "order",
       port: 50055,
       status: "UNKNOWN",
       rps: 0,
@@ -90,7 +90,7 @@ describe("CockpitView without data", () => {
     expect(cards.textContent).not.toMatch(/\d+\.\d/);
     expect(cards.textContent).not.toMatch(/\d,\d{3}/);
     const health = screen.getByTestId("cockpit_health");
-    const row = within(health).getByText("team-order").closest("tr");
+    const row = within(health).getByText("order").closest("tr");
     expect(row?.textContent).not.toMatch(/\d+(\.\d+)?\s*(ms|%)/);
     expect(
       within(screen.getByTestId("cockpit_orders")).getByText("Chưa có dữ liệu"),

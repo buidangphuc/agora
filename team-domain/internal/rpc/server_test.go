@@ -448,7 +448,7 @@ func TestReserveStock_Success(t *testing.T) {
 		Stock:  10,
 	})
 	client := startServer(t, repo)
-	ctx, cancel := principalCtxAs(t, "service-team-order", "service", "listing.read,listing.write")
+	ctx, cancel := principalCtxAs(t, "service-order", "service", "listing.read,listing.write")
 	defer cancel()
 
 	resp, err := client.ReserveStock(ctx, &listingv1.ReserveStockRequest{
@@ -478,7 +478,7 @@ func TestReserveStock_OutOfStock(t *testing.T) {
 		Stock:  2,
 	})
 	client := startServer(t, repo)
-	ctx, cancel := principalCtxAs(t, "service-team-order", "service", "listing.read,listing.write")
+	ctx, cancel := principalCtxAs(t, "service-order", "service", "listing.read,listing.write")
 	defer cancel()
 
 	resp, err := client.ReserveStock(ctx, &listingv1.ReserveStockRequest{
@@ -548,7 +548,7 @@ func TestReleaseStock_EmptyReservationIDRejected(t *testing.T) {
 }
 
 // TestStockRPCs_RequireServicePrincipal: ReserveStock/ReleaseStock are internal
-// (called by team-order) — only a service principal with listing.write passes.
+// (called by the order service) — only a service principal with listing.write passes.
 func TestStockRPCs_RequireServicePrincipal(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -557,8 +557,8 @@ func TestStockRPCs_RequireServicePrincipal(t *testing.T) {
 		scopes string
 		want   codes.Code
 	}{
-		{"service allowed", "service-team-order", "service", "listing.read,listing.write", codes.OK},
-		{"service without listing.write denied", "service-team-order", "service", "listing.read", codes.PermissionDenied},
+		{"service allowed", "service-order", "service", "listing.read,listing.write", codes.OK},
+		{"service without listing.write denied", "service-order", "service", "listing.read", codes.PermissionDenied},
 		{"user denied", "u1", "user", "listing.read", codes.PermissionDenied},
 		{"seller user with listing.write denied", "seller-1", "user", "listing.read,listing.write", codes.PermissionDenied},
 		{"no principal denied", "", "", "", codes.Unauthenticated},
@@ -594,7 +594,7 @@ func TestStockRPCs_RequireServicePrincipal(t *testing.T) {
 
 func serviceCtx(t *testing.T) (context.Context, context.CancelFunc) {
 	t.Helper()
-	return principalCtxAs(t, "service-team-order", "service", "listing.read,listing.write")
+	return principalCtxAs(t, "service-order", "service", "listing.read,listing.write")
 }
 
 func TestCommitReservation_Outcomes(t *testing.T) {
@@ -647,11 +647,11 @@ func TestCommitReservation_RequiresServicePrincipal(t *testing.T) {
 		scopes string
 		want   codes.Code
 	}{
-		{"service without listing.write denied", "service-team-order", "service", "listing.read", codes.PermissionDenied},
+		{"service without listing.write denied", "service-order", "service", "listing.read", codes.PermissionDenied},
 		{"user denied", "u1", "user", "listing.read", codes.PermissionDenied},
 		{"seller user with listing.write denied", "seller-1", "user", "listing.read,listing.write", codes.PermissionDenied},
 		{"no principal denied", "", "", "", codes.Unauthenticated},
-		{"service allowed", "service-team-order", "service", "listing.read,listing.write", codes.OK},
+		{"service allowed", "service-order", "service", "listing.read,listing.write", codes.OK},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -765,8 +765,8 @@ func TestStockEvents_WireEnvelope(t *testing.T) {
 		if env.GetType() != "platform.listing.v1.ListingStockChanged" || env.GetEventId() != rows[i].EventID || env.GetOccurredAt() == nil {
 			t.Fatalf("bad envelope: %+v", &env)
 		}
-		if env.GetPrincipal().GetId() != "service-team-order" {
-			t.Errorf("principal = %q, want service-team-order", env.GetPrincipal().GetId())
+		if env.GetPrincipal().GetId() != "service-order" {
+			t.Errorf("principal = %q, want service-order", env.GetPrincipal().GetId())
 		}
 		var ev listingv1.ListingStockChanged
 		if err := proto.Unmarshal(env.GetPayload(), &ev); err != nil {

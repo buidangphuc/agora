@@ -1,7 +1,7 @@
 """Stack access for port-order-inventory-correctness (area oic-inv).
 
 Container and image names come from the environment with the local compose defaults
-(project `agora`: containers `agora-team-<svc>-svc`, images `agora-team-<svc>:local`):
+(project `agora`: containers `agora-team-<svc>-svc` or `agora-<unit>-1`, images `agora-team-<svc>:local` or `agora-<unit>:local`):
 
     OIC_INV_<SVC>_CONTAINER / OIC_INV_<SVC>_IMAGE   e.g. OIC_INV_TEAM_DOMAIN_CONTAINER
     OIC_INV_POSTGRES_CONTAINER                      default agora-postgres-1
@@ -9,7 +9,7 @@ Container and image names come from the environment with the local compose defau
 
 Reservation TTL scenarios need the short-TTL overlay
 (`platform-e2e/compose/order-inventory.override.yaml`: RESERVATION_TTL=20s,
-RESERVATION_SWEEP_INTERVAL=2s on team-domain and team-order). The effective cadence is read
+RESERVATION_SWEEP_INTERVAL=2s on team-domain and order). The effective cadence is read
 from the running container's environment, so a stack without the overlay fails the wait
 guard with a message naming the overlay instead of sleeping for 17 minutes.
 """
@@ -34,7 +34,7 @@ def _key(service: str) -> str:
 
 def container_name(service: str) -> str:
     """Compose container of `team-domain` etc. (default `agora-team-domain-svc`)."""
-    return os.getenv(f"OIC_INV_{_key(service)}_CONTAINER", f"agora-{service}-svc")
+    return os.getenv(f"OIC_INV_{_key(service)}_CONTAINER", f"agora-{service}-svc" if service.startswith("team-") else f"agora-{service}-1")
 
 
 def image_name(service: str) -> str:
@@ -111,7 +111,7 @@ def effective_cadence_s(service: str) -> tuple[float, float]:
 def sweep_wait_s(margin_s: float = 3.0) -> float:
     """More than the TTL plus two sweep intervals, of BOTH services (the larger one)."""
     waits = []
-    for service in ("team-domain", "team-order"):
+    for service in ("team-domain", "order"):
         ttl, sweep = effective_cadence_s(service)
         waits.append(ttl + 2 * sweep)
     return max(waits) + margin_s
@@ -123,7 +123,7 @@ def require_wait_within_budget() -> float:
     if wait > max_wait_s():
         raise AssertionError(
             f"the reservation sweep wait is {wait:.0f}s (> OIC_INV_MAX_WAIT_S={max_wait_s():.0f}s): "
-            f"the short-TTL overlay is not active on team-domain/team-order; start the stack with "
+            f"the short-TTL overlay is not active on team-domain/order; start the stack with "
             f"`docker compose -f docker-compose.yaml -f {OVERLAY} up -d` "
             f"(or raise OIC_INV_MAX_WAIT_S to wait out the default 15m TTL)"
         )

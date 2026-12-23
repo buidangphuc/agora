@@ -119,7 +119,7 @@ WHEN `checkoutAction` receives `FAILED_PRECONDITION` with the reason "price chan
 
 ### Requirement: The gateway routes the shipping fee quote
 
-team-gateway SHALL forward `OrderService.CalculateShippingFee` to team-order as a read call with the caller's forwarded principal, the same way it forwards the other order reads, and SHALL return team-order's response unchanged (Clarifications Round 2).
+team-gateway SHALL forward `OrderService.CalculateShippingFee` to `order` as a read call with the caller's forwarded principal, the same way it forwards the other order reads, and SHALL return `order`'s response unchanged (Clarifications Round 2).
 
 #### Scenario: Advertised price: the gateway forwards the shipping fee quote
 - **GIVEN** team-gateway with an order client that answers `CalculateShippingFee(city "Hà Nội", items_subtotal 350000)` with fee 20000, is_free false

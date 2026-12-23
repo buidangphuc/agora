@@ -46,7 +46,7 @@ REQUIRED_UPSTREAMS = {
     "team-engagement": ["UPSTREAM_ORDER_ADDR", "UPSTREAM_AUDIT_ADDR"],
     "team-identity": ["UPSTREAM_AUDIT_ADDR"],
     "team-notification": ["UPSTREAM_DOMAIN_ADDR", "UPSTREAM_IDENTITY_ADDR"],
-    "team-order": [
+    "order": [
         "UPSTREAM_DOMAIN_ADDR",
         "UPSTREAM_IDENTITY_ADDR",
         "UPSTREAM_PROMOTION_ADDR",
@@ -68,7 +68,7 @@ GO_SERVICES = [
     "team-payment",
     "team-engagement",
     "team-domain",
-    "team-order",
+    "order",
     "team-identity",
     "team-referral",
     "team-gateway",
@@ -127,7 +127,7 @@ def test_a_go_service_waits_for_its_migration_and_no_removed_key_remains_local_t
     services = _all()
     assert _env_of(services["team-chat"])["OUTBOX_CLAIM_LOCK"] == "60s"
     assert _env_of(services["team-engagement"])["OUTBOX_POLL_INTERVAL"] == "500ms"
-    for name in ("team-chat", "team-engagement", "team-order"):
+    for name in ("team-chat", "team-engagement", "order"):
         assert "OUTBOX_CLAIM_LOCK_SECONDS" not in _env_of(services[name]), name
 
 

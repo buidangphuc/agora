@@ -1,6 +1,6 @@
-# team-order
+# order
 
-Go gRPC service that owns the **cart, order lifecycle, purchase saga, shipments and returns (RMA)** bounded context. It is a deployed service (compose: `team-order-svc`, gRPC `:50055`, no host port published) with its own Postgres database `order_db` (Rule 3, database per service). It reserves and releases stock in `team-domain`, reads addresses from `team-identity`, optionally holds vouchers in `team-promotion`, moves orders to PAID from `PaymentSettled` events, and publishes order facts through a transactional outbox.
+Go gRPC service that owns the **cart, order lifecycle, purchase saga, shipments and returns (RMA)** bounded context. It is a deployed service (compose: `order`, gRPC `:50055`, no host port published) with its own Postgres database `order_db` (Rule 3, database per service). It reserves and releases stock in `team-domain`, reads addresses from `team-identity`, optionally holds vouchers in `team-promotion`, moves orders to PAID from `PaymentSettled` events, and publishes order facts through a transactional outbox.
 
 Go 1.26, package `github.com/buidangphuc/agora/contexts/ordering/order` of the root module (`go.mod` at the repository root, ADR-0023). The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/ordering/order` and holds `/server` and `/resync-commits`.
 
@@ -37,7 +37,7 @@ Served from `platform-core/packages/proto/platform/order/v1/order.proto`. The pr
 | `CreateReturnRequest` | authenticated; buyer of the order; order must not be PENDING or CANCELLED. **Return cap:** `refund_amount` may not exceed the order's returnable remainder, the order total minus the `refund_amount` of the order's returns that are not REJECTED (`InvalidArgument`, also when the remainder is 0). No amount (`<= 0`) defaults to the remainder; no amount with a remainder of 0 is `FailedPrecondition`. The check and the insert run under the order row lock (`SELECT ... FOR UPDATE`), so concurrent requests never exceed the total; a rejected return frees its amount. |
 | `GetReturnRequest` | buyer or seller of the return, or admin |
 | `ListOrderReturns` | buyer or seller of the order, or admin (else `PermissionDenied`; unknown order `NotFound`). All returns of the order, newest first. |
-| `UpdateReturnStatus` | seller of the return or admin (the buyer gets `PermissionDenied`). PENDING -> APPROVED/REJECTED; APPROVED -> REFUNDED/REJECTED; REJECTED and REFUNDED are terminal (`FailedPrecondition`). Every transition is a compare-and-set on the status read (`TransitionReturn`): of concurrent transitions one wins, the others get `FailedPrecondition`. The won APPROVED -> REFUNDED writes `ReturnRefunded` to the outbox in the same transaction. A move to REFUNDED on an order with no `paid_at` (never paid online, e.g. cash on delivery) is refused with `FailedPrecondition: order was not paid online; cash-on-delivery refunds are handled outside the system`, keeps the return's status and writes nothing; approve and reject still work. team-order never calls team-payment to refund. |
+| `UpdateReturnStatus` | seller of the return or admin (the buyer gets `PermissionDenied`). PENDING -> APPROVED/REJECTED; APPROVED -> REFUNDED/REJECTED; REJECTED and REFUNDED are terminal (`FailedPrecondition`). Every transition is a compare-and-set on the status read (`TransitionReturn`): of concurrent transitions one wins, the others get `FailedPrecondition`. The won APPROVED -> REFUNDED writes `ReturnRefunded` to the outbox in the same transaction. A move to REFUNDED on an order with no `paid_at` (never paid online, e.g. cash on delivery) is refused with `FailedPrecondition: order was not paid online; cash-on-delivery refunds are handled outside the system`, keeps the return's status and writes nothing; approve and reject still work. `order` never calls team-payment to refund. |
 | `CreateShipment` | seller of the order or admin. Ships through the `OrderShipper` (`ShipOrder`) in ONE store transaction: the status compare-and-set to SHIPPED, the shipment, its checkpoints and the `OrderShipped` outbox row commit together or not at all. Allowed from PAID, or from PENDING only for a cash-on-delivery order (`payment_method` COD; legacy `0` counts as COD); an unpaid online-pay PENDING order, or any other status -> `FailedPrecondition`, no shipment. A duplicate `tracking_code` -> `AlreadyExists` and the order stays unshipped. Defaults carrier to `SPX`. An empty `tracking_code` stays empty; a number is never invented. |
 | `GetUserObligations` | SERVICE principal with scope `order.internal.read` only (USER or other scopes `PermissionDenied`, no principal `Unauthenticated`, empty `user_id` `InvalidArgument`). Returns `open_buyer_orders` (buyer, PENDING/PAID/SHIPPED), `open_seller_orders` (seller, same statuses) and `open_returns` (buyer or seller, PENDING/APPROVED); zeros for an unknown user. A store failure returns an error and no counts. Not routed by the gateway (501). |
 | `GetShipmentTracking` | none; by `tracking_code`, `order_id` or `shipment_id` |
@@ -46,7 +46,7 @@ The gRPC server also registers `grpc.health.v1` and, when `GRPC_REFLECTION_ENABL
 
 ### Refusal reasons (`internal/rpc/errors.go`)
 
-A refusal that a user can hit carries a `google.rpc.ErrorInfo` detail with domain `team-order`. Clients branch on the reason, never on the message.
+A refusal that a user can hit carries a `google.rpc.ErrorInfo` detail with domain `order`. Clients branch on the reason, never on the message.
 
 | Area | Reasons |
 |---|---|
@@ -66,7 +66,7 @@ The SDK logs the full error behind a reason at Info, so never format a user id, 
 
 ### Voucher holds and settlement (`internal/order/voucher_settle.go`)
 
-- **Bind before placement.** Order ids are generated for the seller groups first. After the holds are taken and before `PlaceOrders`, team-order calls promotion `BindReservation` (service principal, scope `promotion.reserve`) for every hold: each shop hold `<order id>` and the platform hold `platform:<checkout id>` once, bound to the first group's order. A bound hold no longer expires on the 15 minute TTL. `bound=false` or promotion `FailedPrecondition`/`NotFound` -> the voucher-rejected error; any other error -> `Unavailable`. A bind failure is a saga failure: compensation releases stock and every hold, nothing is placed. A placement failure after binding releases the bound holds the same way. Hold ids are recorded on `order_sagas.voucher_holds` before the first bind; a release that fails keeps its id there, each id is removed only after its release succeeded, and the saga is marked COMPENSATED only once every recorded hold is released. The reservation sweep releases the recorded holds of a stale PENDING saga that has no order, so a hold bound before a crash or an unknown placement outcome is not leaked. An idempotent replay of a completed checkout does not bind again; `PreviewCheckout` never binds.
+- **Bind before placement.** Order ids are generated for the seller groups first. After the holds are taken and before `PlaceOrders`, `order` calls promotion `BindReservation` (service principal, scope `promotion.reserve`) for every hold: each shop hold `<order id>` and the platform hold `platform:<checkout id>` once, bound to the first group's order. A bound hold no longer expires on the 15 minute TTL. `bound=false` or promotion `FailedPrecondition`/`NotFound` -> the voucher-rejected error; any other error -> `Unavailable`. A bind failure is a saga failure: compensation releases stock and every hold, nothing is placed. A placement failure after binding releases the bound holds the same way. Hold ids are recorded on `order_sagas.voucher_holds` before the first bind; a release that fails keeps its id there, each id is removed only after its release succeeded, and the saga is marked COMPENSATED only once every recorded hold is released. The reservation sweep releases the recorded holds of a stale PENDING saga that has no order, so a hold bound before a crash or an unknown placement outcome is not leaked. An idempotent replay of a completed checkout does not bind again; `PreviewCheckout` never binds.
 - **Holds returned on error.** `resolveVouchers` returns the holds taken so far together with its error, so `CreateOrder` compensation and `PreviewCheckout` release them, including the hold of the call that failed.
 - **Durable settlement state.** `orders.voucher_settle_state` (0 none, 1 commit owed, 2 release owed) is written by the same `UPDATE` that changes `orders.status` (`UpdateOrderStatusFrom`), only when the order has a shop or platform voucher code: 1 on Paid, 1 on Completed for a COD order (`payment_method` COD or legacy 0), 2 on Cancelled when `paid_at` is null. A paid order later cancelled keeps state 1.
 - **Commit and release.** The inline `CommitReservation`/`ReleaseReservation` attempt stays, bounded by a detached timeout, and clears the state with a compare-and-set on success. Online orders commit in the `PaymentSettled` consumer (its error is still returned for redelivery). A COD order commits at `Completed`, from `UpdateOrderStatus`, `ConfirmReceipt` or the auto-complete sweep; the platform hold is committed with it, idempotently in promotion. A failing settlement call never fails the status change.
@@ -137,10 +137,10 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 |---|---|---|
 | team-domain (`UPSTREAM_DOMAIN_ADDR`) | `GetListing`, `GetBundle`, `ReserveStock`, `CommitReservation`, `ReleaseStock` | cart add, bundle add and checkout re-check, checkout, cancel, compensation, sweep, `cmd/resync-commits` |
 | team-identity (`UPSTREAM_IDENTITY_ADDR`) | `ListAddresses` | `CreateOrder` shipping address, fail-closed (see Address resolution) |
-| `audit` (`UPSTREAM_AUDIT_ADDR`) | `WriteAuditEvent` as `service-team-order` with only `audit.write` | admin audit, written before the change; failure or unset address -> `Unavailable`, no change |
+| `audit` (`UPSTREAM_AUDIT_ADDR`) | `WriteAuditEvent` as `service-order` with only `audit.write` | admin audit, written before the change; failure or unset address -> `Unavailable`, no change |
 | team-promotion (`UPSTREAM_PROMOTION_ADDR`) | `ValidateAndReserve`, `BindReservation`, `CommitReservation`, `ReleaseReservation`, `GetActiveFlashSale`, `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock` | voucher hold, bind before placement, commit on settle or COD completion, release on saga failure or cancel; flash price and flash stock holds |
 
-`ReserveStock`, `CommitReservation` and `ReleaseStock` always go to team-domain as the service principal `service-team-order` (type `service`) with exactly the scope `listing.write`, never the end user's principal; voucher saga RPCs carry only `promotion.reserve`. Other upstream calls forward the incoming principal metadata unchanged; with none they use the same service principal with only `listing.read` (`internal/upstream/domain.go`).
+`ReserveStock`, `CommitReservation` and `ReleaseStock` always go to team-domain as the service principal `service-order` (type `service`) with exactly the scope `listing.write`, never the end user's principal; voucher saga RPCs carry only `promotion.reserve`. Other upstream calls forward the incoming principal metadata unchanged; with none they use the same service principal with only `listing.read` (`internal/upstream/domain.go`).
 
 ## Events
 
@@ -157,9 +157,9 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 | produce | `order.events` | `platform.order.v1.OrderPaymentReminder` | `order_id` | Outbox row written in the same transaction as the once-only reminder stamp, when a Pending order enters its reminder window (`PAYMENT_REMINDER_BEFORE` before its deadline). The lifecycle sweeper also cancels Pending orders past their payment deadline with reason code `PAYMENT_EXPIRED` (emits `OrderCancelled`) and releases their stock |
 | produce | `payment.events.dlq` (`PAYMENT_EVENTS_DLQ_TOPIC`) | original record | original key | Poison records, or records that exhausted retries |
 
-- The payment consumer commits offsets only after a record is applied or dead-lettered (auto-commit disabled), retries up to 5 times in process, dedupes on `processed_events` (consumer `team-order.payment`), and is always on. The consumers (`PaymentSettled`, `DisputeResolved`) and the outbox relayer live in `internal/events`, built on the SDK `consume` and `outbox` packages.
+- The payment consumer commits offsets only after a record is applied or dead-lettered (auto-commit disabled), retries up to 5 times in process, dedupes on `processed_events` (consumer `order.payment`), and is always on. The consumers (`PaymentSettled`, `DisputeResolved`) and the outbox relayer live in `internal/events`, built on the SDK `consume` and `outbox` packages.
 - The outbox relayer claims rows with a lease, publishes the stored envelope verbatim, retries with backoff (1s doubling to 5m), and parks a row (`status='failed'`) after the SDK outbox attempt limit. It is always on, and a purger deletes published rows older than 7 days.
-- Event ids are deterministic UUIDv5s (per order for paid and cancelled, per shipment for shipped, per return for `ReturnRefunded`, per listing, `sold_count` and source transition for `ListingSalesChanged`, namespace `agora/team-order/order.events/<Type>`). Consumers in this workspace include team-analytics (`OrderPaidEvent`), team-search (`ListingSalesChanged`, indexer group `team-search-indexer`), team-notification (`order.events`) and team-payment (consumer group `team-payment.settlement`: `OrderPaidEvent` credits the seller, `OrderCancelled` with `previous_status = ORDER_STATUS_PAID` refunds what remains of the payment and deducts the seller, `ReturnRefunded` refunds the return). Consumers filter on `EventEnvelope.type`, so ones that do not handle `OrderCancelled` or `ReturnRefunded` ignore them.
+- Event ids are deterministic UUIDv5s (per order for paid and cancelled, per shipment for shipped, per return for `ReturnRefunded`, per listing, `sold_count` and source transition for `ListingSalesChanged`, namespace `agora/order/order.events/<Type>`). Consumers in this workspace include team-analytics (`OrderPaidEvent`), team-search (`ListingSalesChanged`, indexer group `team-search-indexer`), team-notification (`order.events`) and team-payment (consumer group `team-payment.settlement`: `OrderPaidEvent` credits the seller, `OrderCancelled` with `previous_status = ORDER_STATUS_PAID` refunds what remains of the payment and deducts the seller, `ReturnRefunded` refunds the return). Consumers filter on `EventEnvelope.type`, so ones that do not handle `OrderCancelled` or `ReturnRefunded` ignore them.
 - Deploy order: team-payment (which understands `ReturnRefunded`) must be deployed before this service emits it; an older team-payment ignores and commits the record, losing it.
 
 ## Data
@@ -180,7 +180,7 @@ One initial migration, `0001_initial`, creates the whole schema:
 | `processed_events` | Consumer dedupe ledger, primary key `(consumer, event_id)` |
 | `order_outbox_events` | SDK outbox table (status `pending` / `published` / `failed`); published rows are purged after 7 days |
 
-The service does **not** migrate on boot. The binary has a `migrate up` subcommand (`go run ./cmd/server migrate up`, `make migrate UNIT=contexts/ordering/order`) that applies the embedded `internal/store/migrations/` against `DATABASE_URL`; compose runs it as the one-shot `team-order-migrate` job (the `team-order` image with `migrate up`), which `team-order` depends on, and gitops runs it as an Argo PreSync Job.
+The service does **not** migrate on boot. The binary has a `migrate up` subcommand (`go run ./cmd/server migrate up`, `make migrate UNIT=contexts/ordering/order`) that applies the embedded `internal/store/migrations/` against `DATABASE_URL`; compose runs it as the one-shot `order-migrate` job (the `order` image with `migrate up`), which `order` depends on, and gitops runs it as an Argo PreSync Job.
 
 **Health.** The gRPC server registers `grpc.health.v1` with two services: the default (readiness, checks `postgres`) and `liveness` (process only); gitops sets `probes.livenessService: liveness`.
 
@@ -210,13 +210,13 @@ Read by `internal/config/config.go` (struct tags are the source of truth). Defau
 | `FLIPT_ADDR` | `localhost:9000` | Flipt gRPC address |
 | `FEATURE_FLAGS_EVAL_TIMEOUT` | `500ms` | Go duration |
 | `KAFKA_BROKERS` | required | Comma-separated; the payment and dispute consumers and the outbox relayer are always on |
-| `ORDER_PAYMENT_CONSUMER_GROUP` | `team-order.payment` | |
+| `ORDER_PAYMENT_CONSUMER_GROUP` | `order.payment` | |
 | `PAYMENT_EVENTS_TOPIC` | `payment.events` | |
 | `PAYMENT_EVENTS_DLQ_TOPIC` | `payment.events.dlq` | |
 | `ENGAGEMENT_EVENTS_TOPIC` | `engagement.events` | Dispute-resolution consumer topic |
-| `ORDER_DISPUTE_CONSUMER_GROUP` | `team-order.dispute` | |
+| `ORDER_DISPUTE_CONSUMER_GROUP` | `order.dispute` | |
 | `ENGAGEMENT_EVENTS_DLQ_TOPIC` | `engagement.events.order.dlq` | |
-| `ORDER_ERASURE_CONSUMER_GROUP` | `team-order.erasure` | `UserErased` consumer on `identity.events`: masks the buyer's `shipping_address` fields and return reasons as `Đã xóa` and deletes the cart, in one transaction; idempotent; malformed events go to the DLQ |
+| `ORDER_ERASURE_CONSUMER_GROUP` | `order.erasure` | `UserErased` consumer on `identity.events`: masks the buyer's `shipping_address` fields and return reasons as `Đã xóa` and deletes the cart, in one transaction; idempotent; malformed events go to the DLQ |
 | `ORDER_ERASURE_DLQ_TOPIC` | `identity.events.order.dlq` | |
 | `ORDER_EVENTS_TOPIC` | `order.events` | |
 | `OUTBOX_POLL_INTERVAL` | `1s` | Go duration; invalid or non-positive falls back to 1s |
@@ -244,10 +244,10 @@ Root compose (preferred), from the repo root:
 
 ```bash
 docker compose up -d --build            # whole stack: shared infra + services + migrate jobs
-docker compose up -d --build team-order # this service and its dependencies (team-order-migrate, redpanda-init, Postgres)
+docker compose up -d --build order # this service and its dependencies (order-migrate, redpanda-init, Postgres)
 ```
 
-`team-order` is wired in `docker-compose.services.yaml` with Flipt at `flipt:9000`, promotion at `team-promotion-svc:50061`, and topics created by `redpanda-init`. Its gRPC port is reachable only on the compose network as `team-order-svc:50055`; use the gateway from the host.
+`order` is wired in `docker-compose.services.yaml` with Flipt at `flipt:9000`, promotion at `team-promotion-svc:50061`, and topics created by `redpanda-init`. Its gRPC port is reachable only on the compose network as `order:50055`; use the gateway from the host.
 
 Standalone (no compose): generate code (below), run `make migrate UNIT=contexts/ordering/order` against a Postgres, then:
 
@@ -264,7 +264,7 @@ make proto UNIT=contexts/ordering/order                  # buf generate into pac
 make build UNIT=contexts/ordering/order                  # go build ./...
 make check UNIT=contexts/ordering/order                  # vet + lint + test (-race, Docker required) + check-env
 GO_SDK_REQUIRE_DOCKER=1 make test UNIT=contexts/ordering/order
-docker build -t team-order:local .
+docker build -t agora-order:local .
 ```
 
 The targets come from the root `Makefile`, run from the repository root; lint uses the SDK `.golangci.yml`. Tests that need Postgres or Kafka use the SDK `testkit` containers and fail, not skip, when `GO_SDK_REQUIRE_DOCKER=1` and Docker is missing.
@@ -290,14 +290,14 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 
 ## Runbook: commit re-sync (after deploying port-order-inventory-correctness)
 
-Orders placed before team-order started calling `CommitReservation` have `active` reservations in team-domain, which its TTL sweep would restore. Right after deploying team-domain and then team-order, run once (same env as the server):
+Orders placed before `order` started calling `CommitReservation` have `active` reservations in team-domain, which its TTL sweep would restore. Right after deploying team-domain and then `order`, run once (same env as the server):
 
 ```bash
 go run ./cmd/resync-commits -dry-run   # counts local COMMITTED reservations
 go run ./cmd/resync-commits            # commits them in team-domain
 ```
 
-It reads `order_reservations` (no local write) and calls `CommitReservation` per row as `service-team-order`; it is idempotent, so re-running changes nothing. Exit 0 = all committed; 2 = some rows need attention: `FAILED_PRECONDITION` (already swept in team-domain: that order's stock was given back before the upgrade) and `NOT_FOUND` are logged and skipped; other errors are safe to retry. Exit 1 = fatal (including team-domain answering `UNIMPLEMENTED`: deploy it first).
+It reads `order_reservations` (no local write) and calls `CommitReservation` per row as `service-order`; it is idempotent, so re-running changes nothing. Exit 0 = all committed; 2 = some rows need attention: `FAILED_PRECONDITION` (already swept in team-domain: that order's stock was given back before the upgrade) and `NOT_FOUND` are logged and skipped; other errors are safe to retry. Exit 1 = fatal (including team-domain answering `UNIMPLEMENTED`: deploy it first).
 
 ## Links
 

@@ -111,7 +111,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `team-order` twice"
+      - "When `units.yaml` declares a call with `team-ghost`, maps a spec to `team-ghost`, maps a spec that does not exist, or lists `order` twice"
       - "Then `repo_doctor` exits non-zero and names the wrong entry"
     tags: [ops]
     status: not-testable
@@ -151,8 +151,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` lists `team-order` and the directory `team-order` does not exist"
-      - "Then `repo_doctor` exits non-zero and names `team-order` and `units.yaml`"
+      - "When `units.yaml` lists `order` and the directory `order` does not exist"
+      - "Then `repo_doctor` exits non-zero and names `order` and `units.yaml`"
     tags: [ops]
     status: not-testable
     tests:
@@ -189,8 +189,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `units.yaml` gives `team-order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use"
-      - "Then `repo_doctor` exits non-zero and names `team-order` and the wrong value"
+      - "When `units.yaml` gives `order` a port, database, runtime name, image or cluster kind that compose or `platform-gitops` does not use"
+      - "Then `repo_doctor` exits non-zero and names `order` and the wrong value"
     tags: [ops]
     status: not-testable
     tests:
@@ -247,7 +247,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `team-order`"
+      - "When `team-chat` gains `UPSTREAM_PAYMENT_ADDR=team-payment-svc:50056`, or the `team-search` indexer gains an address of `order`"
       - "Then `repo_doctor` exits non-zero and names the caller, the callee and the setting"
     tags: [ops]
     status: not-testable
@@ -285,7 +285,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `team-order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://team-order-svc:50055`"
+      - "When `team-ai` gains `ASSISTANT_ORDER_ADDR`, once in compose with an address of `order` and once as a Python setting, or a Python setting `ASSISTANT_ORDER_URL` with the default `http://order:50055`"
       - "Then `repo_doctor` exits non-zero in each case and names `team-ai` and the setting"
     tags: [ops]
     status: not-testable
@@ -1793,7 +1793,7 @@ features:
       login: admin
       data: "None: static check of the repository, no stack."
     acceptance:
-      - "When team-order is rendered with its own `env.KAFKA_BROKERS`"
+      - "When order is rendered with its own `env.KAFKA_BROKERS`"
       - "Then the container and the migrate Job have the value of the service, once"
     tags: [ops, unit]
     status: not-testable

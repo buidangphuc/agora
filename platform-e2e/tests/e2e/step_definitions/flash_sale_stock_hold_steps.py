@@ -110,7 +110,7 @@ def releases_labelled(world: World, label: str) -> None:
 
 # ── When ─────────────────────────────────────────────────────────────────
 @when(
-    "the service principal service-team-order with scope promotion.reserve reserves, commits and releases in turn"
+    "the service principal service-order with scope promotion.reserve reserves, commits and releases in turn"
 )
 def order_service_full_cycle(world: World) -> None:
     st = _x(world)

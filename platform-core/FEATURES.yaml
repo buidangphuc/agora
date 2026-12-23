@@ -4763,9 +4763,9 @@ features:
     services:
     - platform-core
     acceptance:
-    - When a call is made with AsService("team-order", "listing.read") while the incoming principal is a
+    - When a call is made with AsService("order", "listing.read") while the incoming principal is a
       buyer
-    - Then the upstream sees x-principal-id=team-order, type service, scope listing.read, and not the buyer
+    - Then the upstream sees x-principal-id=order, type service, scope listing.read, and not the buyer
       id
     tags:
     - go-sdk
@@ -4833,7 +4833,7 @@ features:
     services:
     - platform-core
     acceptance:
-    - When two calls on one connection are made, one with WithServicePrincipal(ctx, "team-order", "listing.read")
+    - When two calls on one connection are made, one with WithServicePrincipal(ctx, "order", "listing.read")
       and one without, while the incoming principal is a buyer
     - Then the first sends contexts/ordering/order/service/listing.read, and the second forwards the buyer, not the service
       principal
@@ -7306,8 +7306,8 @@ features:
     services:
     - platform-core
     acceptance:
-    - "When a client made with `auditx.Dial(cfg, \"team-order\", \"audit.write\")` calls a test server"
-    - "Then the server sees principal type `service`, id `team-order` and scope `audit.write`, and a dial with an empty address returns a nil connection and no error"
+    - "When a client made with `auditx.Dial(cfg, \"order\", \"audit.write\")` calls a test server"
+    - "Then the server sees principal type `service`, id `order` and scope `audit.write`, and a dial with an empty address returns a nil connection and no error"
     tags:
     - go-sdk
     - unit
@@ -7690,8 +7690,8 @@ features:
     services:
     - platform-core
     acceptance:
-    - "When a handler returns `grpcx.Status` of an error that matches `Rule{Target: ErrTaken, Code: FailedPrecondition, Message: \"price changed\", Reason: \"PRICE_CHANGED\", Domain: \"team-order\"}`"
-    - "Then the client receives FailedPrecondition with message `price changed` and one `google.rpc.ErrorInfo` detail with reason `PRICE_CHANGED`, domain `team-order` and no metadata"
+    - "When a handler returns `grpcx.Status` of an error that matches `Rule{Target: ErrTaken, Code: FailedPrecondition, Message: \"price changed\", Reason: \"PRICE_CHANGED\", Domain: \"order\"}`"
+    - "Then the client receives FailedPrecondition with message `price changed` and one `google.rpc.ErrorInfo` detail with reason `PRICE_CHANGED`, domain `order` and no metadata"
     tags:
     - go-sdk
     - unit

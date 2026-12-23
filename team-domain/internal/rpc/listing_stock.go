@@ -76,7 +76,7 @@ func (h *ListingHandler) ReleaseStock(
 	return &listingv1.ReleaseStockResponse{Success: true}, nil
 }
 
-// CommitReservation makes an active reservation permanent (team-order calls it
+// CommitReservation makes an active reservation permanent (the order service calls it
 // for every reservation of a checkout before placing the orders). Idempotent on
 // reservation_id: OK for active or already committed; FAILED_PRECONDITION when
 // the reservation was released (the order must not be placed); NOT_FOUND for an

@@ -29,7 +29,7 @@ none
 
 ## Non-goals
 
-Giving team-order reasons, moving team-payment and team-domain onto the rule, changing the apps, and `ErrorInfo` metadata,
+Giving `order` reasons, moving team-payment and team-domain onto the rule, changing the apps, and `ErrorInfo` metadata,
 which no planned caller needs.
 
 ## Non-functional requirements

@@ -1229,7 +1229,7 @@ features:
   services:
   - team-referral
   - team-identity
-  - team-order
+  - order
   - team-gateway
   acceptance:
   - Given an inviter with a referral code
@@ -1250,7 +1250,7 @@ features:
   services:
   - team-referral
   - team-identity
-  - team-order
+  - order
   - team-gateway
   acceptance:
   - Given the stack runs with REFERRAL_RELEASE_SWEEP_INTERVAL=1s and RETURN_WINDOW=3s
@@ -1271,7 +1271,7 @@ features:
   services:
   - team-referral
   - team-identity
-  - team-order
+  - order
   - team-gateway
   acceptance:
   - Given an invitee whose first order created a pending reward
@@ -1315,7 +1315,7 @@ features:
   services:
   - team-referral
   - team-identity
-  - team-order
+  - order
   - team-gateway
   acceptance:
   - Given a buyer with a completed order
@@ -1338,7 +1338,7 @@ features:
   services:
   - team-referral
   - team-identity
-  - team-order
+  - order
   - team-gateway
   acceptance:
   - Given the stack runs with REFERRAL_DAILY_CAP=2, REFERRAL_RELEASE_SWEEP_INTERVAL=1s and RETURN_WINDOW=3s

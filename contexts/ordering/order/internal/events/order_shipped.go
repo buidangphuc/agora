@@ -16,14 +16,14 @@ import (
 )
 
 // orderShippedNamespace seeds deterministic OrderShipped event ids (one per shipment).
-var orderShippedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderShipped"))
+var orderShippedNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderShipped"))
 
 // OrderShippedEventID is the stable EventEnvelope.event_id for a shipment's OrderShipped fact.
 func OrderShippedEventID(shipmentID string) string {
 	return uuid.NewSHA1(orderShippedNamespace, []byte(shipmentID)).String()
 }
 
-// BuildShippedOutboxRow is the store.ShipmentOutboxBuilder for team-order: it
+// BuildShippedOutboxRow is the store.ShipmentOutboxBuilder for the order service: it
 // wraps OrderShipped in an EventEnvelope keyed by order_id, ready to commit in the
 // same transaction as the shipment. s.BuyerID/SellerID come from the order.
 func BuildShippedOutboxRow(s store.Shipment) (outbox.Row, error) {

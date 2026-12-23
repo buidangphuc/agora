@@ -19,7 +19,7 @@ env:
   UPSTREAM_AUDIT_ADDR: "audit:50066"
   # First-admin seed is intentionally NOT configured here (default off; enforced by
   # scripts/check_identity_seed.py). Create the first admin out of band.
-  UPSTREAM_ORDER_ADDR: "team-order:50055"
+  UPSTREAM_ORDER_ADDR: "order:50055"
   UPSTREAM_PAYMENT_ADDR: "team-payment:50056"
   SELLER_TERMS_VERSIONS: "2026-11-02"
   LEGAL_TERMS_VERSIONS: "2026-11"
@@ -32,4 +32,4 @@ secrets:
   enabled: true      # DATABASE_URL, REFRESH_TOKEN_HMAC_SECRET + RS256 signing key from Vault (svc/team-identity + shared/jwt)
   jwtShared: true    # now the RS256 PRIVATE key + kid (JWT_PRIVATE_KEY, JWT_KID); identity-only
 networkPolicy:
-  allowFrom: [team-gateway, team-order, team-notification, team-eval]
+  allowFrom: [team-gateway, order, team-notification, team-eval]

@@ -18,14 +18,14 @@ import (
 // orderCancelledNamespace seeds deterministic OrderCancelled event ids. An order
 // is cancelled at most once (the claim is a compare-and-set out of Pending/Paid
 // into a terminal status), so one id per order is stable across redelivery.
-var orderCancelledNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/team-order/order.events/OrderCancelled"))
+var orderCancelledNamespace = uuid.NewSHA1(uuid.NameSpaceURL, []byte("agora/order/order.events/OrderCancelled"))
 
 // OrderCancelledEventID is the stable EventEnvelope.event_id for an order's CANCELLED fact.
 func OrderCancelledEventID(orderID string) string {
 	return uuid.NewSHA1(orderCancelledNamespace, []byte(orderID)).String()
 }
 
-// BuildCancelledOutboxRow is the store.CancelledOutboxBuilder for team-order:
+// BuildCancelledOutboxRow is the store.CancelledOutboxBuilder for the order service:
 // it wraps OrderCancelled in an EventEnvelope keyed by order_id, ready to commit in
 // the same transaction as the winning claim to CANCELLED. order is the row the
 // claim returned: previous_status is PAID iff paid_at is set (paid_at is written

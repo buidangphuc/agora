@@ -227,11 +227,11 @@ features:
       least 300,000 (other orders may be paid concurrently) and the order is in
       recent_orders with a total of 300,000 (within 30 s).
     entry_route: /admin/cockpit
-    services: [team-frontend-admin, team-gateway, team-analytics, team-order, team-payment, team-identity]
+    services: [team-frontend-admin, team-gateway, team-analytics, order, team-payment, team-identity]
     preconditions:
       login: admin
       seed_tag: needsListing
-      data: Requires Redpanda, the team-order outbox relayer and the team-analytics consumer running.
+      data: Requires Redpanda, the order outbox relayer and the team-analytics consumer running.
     api:
       exercised: [analytics.v1.GetPlatformOrderSummary, analytics.v1.ListRecentOrders]
     acceptance:
@@ -2744,7 +2744,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, team-order, team-gateway]
+    services: [team-frontend-admin, team-engagement, order, team-gateway]
     acceptance:
       - "Buyer escalates a rejected return in the browser"
     tags: [buyer, order, engagement]
@@ -2757,7 +2757,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, team-order, team-gateway]
+    services: [team-frontend-admin, team-engagement, order, team-gateway]
     acceptance:
       - "Admin investigates and rules for the buyer in the browser"
     tags: [admin, order, engagement]
@@ -2770,7 +2770,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, team-order, team-gateway]
+    services: [team-frontend-admin, team-engagement, order, team-gateway]
     acceptance:
       - "Seller-favour ruling moves no return in the browser"
     tags: [admin, order, engagement]
@@ -2786,7 +2786,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, team-order, team-gateway]
+    services: [team-frontend-admin, team-engagement, order, team-gateway]
     acceptance:
       - "Admin cannot skip investigation in the browser"
     tags: [admin, order, engagement]
@@ -2802,7 +2802,7 @@ features:
     priority: P2
     summary: "Browser scenario of change frontend-dispute-cases."
     entry_route: /
-    services: [team-frontend-admin, team-engagement, team-order, team-gateway]
+    services: [team-frontend-admin, team-engagement, order, team-gateway]
     acceptance:
       - "A buyer opening the tab in the browser is refused"
     tags: [buyer, order, engagement]

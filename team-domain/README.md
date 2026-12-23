@@ -20,7 +20,7 @@ Served: `platform.listing.v1.ListingService` (`platform-core/packages/proto/plat
 | `CreateBundle` | `listing.write` | owner-scoped; 2 to 10 distinct own non-variant listings, price above 0 and below their sum (foreign or unknown listing: PermissionDenied; other rule breaks: InvalidArgument) |
 | `GetBundle`, `ListBundlesBySeller` | `listing.read` | |
 | `ModerateListing`, `ListModerationQueue` | `admin` scope (`PermissionDenied` with `missing scope` otherwise). `ModerateListing` writes a `listing.moderate` audit entry first (`Unavailable` with no change and the message `audit trail unavailable` if `audit` is down) |
-| `ReserveStock`, `ReleaseStock`, `CommitReservation` | **SERVICE principal** (type `service`) holding `listing.write` | internal RPCs; team-order calls them as `service-team-order`. A user, even a seller with the scope, gets `PermissionDenied` |
+| `ReserveStock`, `ReleaseStock`, `CommitReservation` | **SERVICE principal** (type `service`) holding `listing.write` | internal RPCs; `order` calls them as `service-order`. A user, even a seller with the scope, gets `PermissionDenied` |
 
 Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → committed | released`, `committed → released`. Only `active` reservations expire; stock is restored once, when a reservation becomes `released`, by the quantity stored on it.
 
@@ -30,7 +30,7 @@ Reservation lifecycle (spec `inventory-reservations`, ADR-0008): `active → com
 
 Also serves gRPC health, and reflection when `GRPC_REFLECTION_ENABLED=true`.
 
-Callers (root compose): `team-gateway` (`UPSTREAM_LISTING_ADDR`), `team-order`, `team-promotion` and `team-notification` (`UPSTREAM_DOMAIN_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), team-ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and team-promotion `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-team-domain`, scope `promotion.read`, fails closed).
+Callers (root compose): `team-gateway` (`UPSTREAM_LISTING_ADDR`), `order`, `team-promotion` and `team-notification` (`UPSTREAM_DOMAIN_ADDR`). Upstream calls: `audit` (`UPSTREAM_AUDIT_ADDR`), team-ai `ScreenListing` (`UPSTREAM_AI_ADDR`, fails safe to no verdict) and team-promotion `SubscriptionService/GetEntitlements` (`UPSTREAM_PROMOTION_ADDR`, service principal `service-team-domain`, scope `promotion.read`, fails closed).
 
 ## Events
 

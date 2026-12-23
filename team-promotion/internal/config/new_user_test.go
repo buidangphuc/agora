@@ -95,12 +95,12 @@ func TestOrderAddrIsOptionalAtBoot(t *testing.T) {
 	if _, err := loadSettings(t); err != nil {
 		t.Fatalf("an unset UPSTREAM_ORDER_ADDR must not stop boot (checks fail closed at call time): %v", err)
 	}
-	t.Setenv("UPSTREAM_ORDER_ADDR", "team-order-svc:50055")
+	t.Setenv("UPSTREAM_ORDER_ADDR", "order:50055")
 	s, err := loadSettings(t)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := settingByEnvKey(t, s, "UPSTREAM_ORDER_ADDR").(string); got != "team-order-svc:50055" {
+	if got, _ := settingByEnvKey(t, s, "UPSTREAM_ORDER_ADDR").(string); got != "order:50055" {
 		t.Errorf("UPSTREAM_ORDER_ADDR = %q", got)
 	}
 }
