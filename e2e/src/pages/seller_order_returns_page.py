@@ -31,11 +31,8 @@ class SellerOrderReturnsPage(BasePage):
     def refund_state(self, return_id: str) -> Locator:
         return self.row(return_id).get_by_test_id("return-refund-state")
 
-    def cod_message(self, return_id: str) -> Locator:
-        return self.row(return_id).get_by_test_id("return-cod-message")
-
     def action(self, return_id: str, name: str) -> Locator:
-        """`approve`, `reject` or `refund` button of one return."""
+        """`approve`, `reject`, `refund` or `settle` button of one return."""
         return self.row(return_id).get_by_test_id(f"return-{name}")
 
     @property

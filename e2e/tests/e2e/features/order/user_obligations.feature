@@ -14,3 +14,15 @@ Feature: GetUserObligations counts a user's open orders and returns for the iden
     And "U" has a pending return on its shipped order
     When the identity service calls GetUserObligations for "U"
     Then the obligations are open buyer orders 3, open seller orders 1, open returns 1
+
+  Scenario: Return endings: A closed cash-on-delivery return is no obligation of either party
+    Given a seller "V" with a stocked listing "L"
+    And a buyer "U"
+    And "U" is buyer of 1 shipped order of "L"
+    And "U" has a pending return on its shipped order
+    When "V" moves the return of "U" to APPROVED
+    Then the identity service counts 0 open returns for "U"
+    And the identity service counts 1 open returns for "V"
+    When "V" moves the return of "U" to SETTLED_OUTSIDE
+    Then the identity service counts 0 open returns for "U"
+    And the identity service counts 0 open returns for "V"
