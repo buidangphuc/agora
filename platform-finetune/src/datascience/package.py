@@ -162,7 +162,7 @@ def _bundle_deps(shared_deps: Path) -> None:
     reqs = [r for r in requires("datascience-pipeline") or [] if "extra ==" not in r]
     log.info(f"bundling deps -> {shared_deps} ({len(reqs)} base requirements, Python 3.10)")
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", *reqs,
+        ["uv", "pip", "install", "--python", sys.executable, *reqs,
          "gliner==0.2.21", "--target", str(shared_deps)]
     )
     _assert_abi(shared_deps)

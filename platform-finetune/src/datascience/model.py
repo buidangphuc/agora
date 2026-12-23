@@ -44,7 +44,9 @@ def qat_prepare(model, scheme):
     try:
         from torchao.quantization.qat import IntxFakeQuantizeConfig, QATConfig
     except ImportError as e:
-        raise quant.Unsupported("installed torchao has no QATConfig (pip install -e .[quant])") from e
+        raise quant.Unsupported(
+            "installed torchao has no QATConfig (uv sync --frozen --extra dev --extra gpu --extra quant)"
+        ) from e
     if scheme == "int8-dyn":
         # QATConfig can't infer fake-quant from Int8DynamicActivationInt8WeightConfig: spell out
         # the serving scheme (int8 per-token activations, symmetric per-channel weights). Activations
