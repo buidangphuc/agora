@@ -24,7 +24,7 @@ means the directory of a unit.
 | `e2e` | the e2e platform |
 | `compose.yaml`, `infra/` | the local stack (`infra/compose`), dashboards (`infra/observability`), the cluster (`infra/gitops`, `infra/cluster`) |
 | `tools/` | gates and process scripts (`asdlc`, `gates`), local environments (`devenv`), demo data (`seed`) |
-| `docs/`, `openspec/`, `plans/` | rules and ADRs, specs, initiatives |
+| `docs/`, `openspec/`, `plans/`, `BACKLOG.md` | rules and ADRs, specs, active initiatives, open points without a plan |
 
 Read [`docs/architecture/CONTEXT_MAP.md`](docs/architecture/CONTEXT_MAP.md) before adding a unit or a call between
 units. Services talk **gRPC**. Browsers reach services only through one edge (`gateway`). The write side emits
