@@ -92,7 +92,7 @@ func orderSettings(port int, url, brokers string) config.Settings {
 		Reservation: config.Reservation{TTL: "15m", SweepInterval: "1m"},
 		Lifecycle: config.Lifecycle{
 			PaymentDeadline: "24h", PaymentReminderBefore: "2h", SweepInterval: "1m",
-			AutoCompleteAfter: "168h", ReturnWindow: "360h", ReturnAutoApproveAfter: "72h", ShipByAfter: "48h",
+			AutoCompleteAfter: "168h", ReturnWindow: "360h", ReturnAutoApproveAfter: "72h", ReturnAutoRefundAfter: "72h", ShipByAfter: "48h",
 		},
 	}
 }

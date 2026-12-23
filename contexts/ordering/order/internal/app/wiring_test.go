@@ -167,6 +167,31 @@ func TestRunSweepApprovesAReturnLeftUnansweredPastTheWindow(t *testing.T) {
 	})
 }
 
+func TestRunSweepRefundsAnApprovedReturnLeftPastTheDeadline(t *testing.T) {
+	seed := newAppSeed(t)
+	o := seed.order(t, 1, store.OrderStatusPaid, store.OrderStatusShipped)
+	r := startSweeping(t, seed.url, func(s *config.Settings) { s.Lifecycle.ReturnAutoRefundAfter = "1s" })
+	client := orderv1.NewOrderServiceClient(r.conn)
+
+	created, err := client.CreateReturnRequest(userContext(t, "b"),
+		&orderv1.CreateReturnRequestRequest{OrderId: o.ID, Reason: "damaged", RefundAmount: 100000})
+	if err != nil {
+		t.Fatalf("request a return: %v", err)
+	}
+	id := created.GetReturnRequest().GetId()
+	if _, err := client.UpdateReturnStatus(userContext(t, "s"),
+		&orderv1.UpdateReturnStatusRequest{Id: id, Status: orderv1.ReturnStatus_RETURN_STATUS_APPROVED}); err != nil {
+		t.Fatalf("approve the return: %v", err)
+	}
+	testkit.Eventually(t, 10*time.Second, func() bool {
+		got, err := client.GetReturnRequest(userContext(t, "b"), &orderv1.GetReturnRequestRequest{Id: id})
+		return err == nil && got.GetReturnRequest().GetStatus() == orderv1.ReturnStatus_RETURN_STATUS_REFUNDED
+	})
+	if n := len(seed.outboxPayloads(t, o.ID, "ReturnRefunded")); n != 1 {
+		t.Fatalf("ReturnRefunded rows = %d, want 1", n)
+	}
+}
+
 func TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow(t *testing.T) {
 	seed := newAppSeed(t)
 	due := time.Now().Add(4 * time.Hour)
