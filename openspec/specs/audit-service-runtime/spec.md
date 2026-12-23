@@ -65,16 +65,16 @@ TBD - created by archiving change audit-go-sdk-v1. Update Purpose after archive.
 
 ### Requirement: Migrations are embedded and applied only by the migrate up subcommand
 
-The migrations SHALL be embedded in the binary from `internal/store/migrations` with four-digit names `0001_create_audit_events` and `0002_audit_action_created_index`, keeping versions 1 and 2. The command `server migrate up` SHALL apply pending migrations through `migrate.Up` and exit 0; any migration failure, including a dirty `schema_migrations` row or an unreachable database, SHALL exit non-zero in every `ENV`. `app.Run` SHALL NOT apply migrations. A database already at version 2 SHALL be left unchanged.
+The migrations SHALL be embedded in the binary from `internal/store/migrations` with the four-digit name `0001_init` (version 1). The command `server migrate up` SHALL apply pending migrations through `migrate.Up` and exit 0; any migration failure, including a dirty `schema_migrations` row or an unreachable database, SHALL exit non-zero in every `ENV`. `app.Run` SHALL NOT apply migrations. A database already at version 1 SHALL be left unchanged.
 
 #### Scenario: An empty database is migrated by migrate up
 - **WHEN** `app.Migrate` (the `migrate up` command) runs against an empty Postgres database
-- **THEN** it returns nil, the table `audit_events` and the index `idx_audit_events_action_created` exist and `schema_migrations.version` is 2
+- **THEN** it returns nil, the table `audit_events` and the index `idx_audit_events_action_created` exist and `schema_migrations.version` is 1
 - **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpMigratesEmptyDatabase`
 
-#### Scenario: A database already at version 2 is unchanged
-- **WHEN** `migrate up` runs against a database that holds version 2 and 3 audit rows
-- **THEN** it returns nil, the rows are unchanged and the version stays 2
+#### Scenario: A database already at version 1 is unchanged
+- **WHEN** `migrate up` runs against a database that holds version 1 and 3 audit rows
+- **THEN** it returns nil, the rows are unchanged and the version stays 1
 - **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpLeavesMigratedDatabaseUnchanged`
 
 #### Scenario: A dirty migration state fails migrate up
@@ -92,10 +92,10 @@ The migrations SHALL be embedded in the binary from `internal/store/migrations` 
 - **THEN** it exits non-zero within 10 seconds and starts no listener
 - **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpSubcommandExitsNonZeroOnUnreachableDatabase`
 
-#### Scenario: Migration 002 creates and drops the action index
-- **WHEN** migration 0002 is applied up and then down on a database holding migration 0001
-- **THEN** the index exists after up and is absent after down, and existing rows are untouched
-- **VERIFIED BY**: team-audit `internal/store` `TestMigration002ActionIndex`
+#### Scenario: The initial migration creates and drops the action index
+- **WHEN** migration `0001_init` is applied up and then down on an empty database
+- **THEN** the index exists after up and is absent after down
+- **VERIFIED BY**: team-audit `internal/store` `TestInitialMigrationActionIndex`
 
 ### Requirement: Readiness follows Postgres and liveness does not
 

@@ -419,7 +419,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/store TestMigration002ActionIndex. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY team-audit internal/store TestInitialMigrationActionIndex. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-migration-up-is-re-runnable-without-failure
     title: Migration up is re-runnable without failure
     persona: admin
@@ -435,7 +435,7 @@ features:
     - audit
     - unit
     status: not-testable
-    notes: "VERIFIED BY team-audit internal/store TestMigration002ActionIndex. Not producible end to end through the gateway (unit or database level)."
+    notes: "VERIFIED BY team-audit internal/app TestMigrateUpLeavesMigratedDatabaseUnchanged. Not producible end to end through the gateway (unit or database level)."
   - id: audit.qf-helper-finds-seeded-events-through-the-gateway
     title: Helper finds seeded events through the gateway
     persona: admin
@@ -730,8 +730,8 @@ features:
     - unit
     status: not-testable
     notes: "VERIFIED BY `team-audit/internal/app` `TestMigrateUpMigratesEmptyDatabase`. Not producible end to end through the gateway (unit, database, log or boot level)."
-  - id: audit-runtime.a-database-already-at-version-2-is-unchanged
-    title: "A database already at version 2 is unchanged"
+  - id: audit-runtime.a-database-already-at-version-1-is-unchanged
+    title: "A database already at version 1 is unchanged"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change audit-go-sdk-v1.
@@ -739,7 +739,7 @@ features:
     services:
     - team-audit
     acceptance:
-    - "A database already at version 2 is unchanged"
+    - "A database already at version 1 is unchanged"
     tags:
     - go-sdk
     - unit
@@ -790,8 +790,8 @@ features:
     - unit
     status: not-testable
     notes: "VERIFIED BY `team-audit/internal/app` `TestMigrateUpSubcommandExitsNonZeroOnUnreachableDatabase`. Not producible end to end through the gateway (unit, database, log or boot level)."
-  - id: audit-runtime.migration-002-creates-and-drops-the-action-index
-    title: "Migration 002 creates and drops the action index"
+  - id: audit-runtime.the-initial-migration-creates-and-drops-the-action-index
+    title: "The initial migration creates and drops the action index"
     persona: admin
     priority: P2
     summary: Unit-verified scenario of change audit-go-sdk-v1.
@@ -799,12 +799,12 @@ features:
     services:
     - team-audit
     acceptance:
-    - "Migration 002 creates and drops the action index"
+    - "The initial migration creates and drops the action index"
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `team-audit/internal/store` `TestMigration002ActionIndex`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY `team-audit/internal/store` `TestInitialMigrationActionIndex`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: audit-runtime.readiness-fails-while-liveness-stays-serving
     title: "Readiness fails while liveness stays serving"
     persona: admin
