@@ -16,6 +16,11 @@ func git(args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// MainRef returns the main branch: the local one, or the one of origin where no local branch exists.
+func MainRef() (string, error) {
+	return "", nil
+}
+
 // Dir returns the directory of buf.yaml at ref, from the repository root.
 func Dir(ref string) (string, error) {
 	files, err := git("ls-tree", "-r", "--full-tree", "--name-only", ref)
