@@ -3,8 +3,6 @@ package store_test
 import (
 	"io/fs"
 	"os"
-	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -50,15 +48,6 @@ func migrationsFS(t *testing.T) fs.FS {
 	return sub
 }
 
-func migrationSQL(t *testing.T, name string) string {
-	t.Helper()
-	body, err := fs.ReadFile(store.Migrations, "migrations/"+name)
-	if err != nil {
-		t.Fatalf("read embedded migration %s: %v", name, err)
-	}
-	return string(body)
-}
-
 func newTestPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := schemaDSN(t)
@@ -66,37 +55,6 @@ func newTestPool(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("migrate up: %v", err)
 	}
 	return openPool(t, dsn)
-}
-
-func newPoolUpTo(t *testing.T, version int) *pgxpool.Pool {
-	t.Helper()
-	pool := openPool(t, schemaDSN(t))
-	entries, err := fs.ReadDir(store.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("list embedded migrations: %v", err)
-	}
-	applied := 0
-	for _, e := range entries {
-		name := e.Name()
-		if !strings.HasSuffix(name, ".up.sql") {
-			continue
-		}
-		n, err := strconv.Atoi(strings.SplitN(name, "_", 2)[0])
-		if err != nil {
-			t.Fatalf("migration %s has no numeric prefix", name)
-		}
-		if n > version {
-			continue
-		}
-		if _, err := pool.Exec(t.Context(), migrationSQL(t, name)); err != nil {
-			t.Fatalf("apply %s: %v", name, err)
-		}
-		applied++
-	}
-	if applied != version {
-		t.Fatalf("applied %d migrations up to %d, want %d", applied, version, version)
-	}
-	return pool
 }
 
 func newOutbox(t *testing.T, pool *pgxpool.Pool) *outbox.Store {

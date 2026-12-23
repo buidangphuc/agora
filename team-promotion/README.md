@@ -122,30 +122,27 @@ by the SDK outbox relay, so a Kafka outage delays publication but never fails th
 
 ## Data
 
-Own database `promotion_db` (user `promotion_svc`). Migrations in `internal/store/migrations/` (golang-migrate,
-`.up.sql`/`.down.sql`):
+Own database `promotion_db` (user `promotion_svc`). One initial migration, `0001_initial`, in
+`internal/store/migrations/` (golang-migrate, `.up.sql`/`.down.sql`) creates the whole schema:
 
-| Migration | Tables |
+| Table | Notes |
 |---|---|
-| `0001_promotion` | `vouchers`, `voucher_reservations` (unique `reservation_id`), `flash_sale_campaigns` |
-| `0002_subscriptions` | `subscription_plans` (seeded `plan_free`, `plan_pro`, `plan_premium`), `seller_subscriptions` (unique `seller_id`) |
-| `0003_sponsored` | `ad_campaigns` (index on `(status, bid DESC)`) |
-| `0004_flash_sale_holds` | Flash-sale stock holds (`reserve`, `commit`, `release`; see Flash stock holds) |
-| `0005_outbox` | `outbox` (transactional event outbox) |
-| `0006_voucher_active` | adds `vouchers.active` (default true), `deactivated_at` |
-| `0007_campaign_cancel_idempotency` | adds `flash_sale_campaigns.cancelled_at`; `campaign_idempotency` (PK `actor_id`, `key`; payload hash, campaign id) |
-| `0008_user_vouchers` | adds `vouchers.owner_user_id`, `kind`, `per_user_limit`, `new_user_only`; `voucher_reservations.expires_at`; `promotion_processed_events` |
-| `0009_campaign_seller` | adds `flash_sale_campaigns.seller_id` (default `''`) and a partial index on it |
-| `0010_ad_serving` | adds `ad_campaigns.spent`, `impressions`, `clicks`, `category_id`; sets active campaigns with bid below 500 or budget below the bid to `ENDED`; `ad_impressions` (PK `token`, `campaign_id`, `listing_id`, `expires_at`, `clicked_at`); indexes `ad_impressions_campaign_idx`, `ad_campaigns_serving_idx` |
-| `0011_plan_billing` | adds `subscription_plans.term_days` (default 30, CHECK > 0) and sets PRO 199000 / PREMIUM 499000; adds `seller_subscriptions.current_period_start`, `current_period_end`, `auto_renew`, `pending_plan_id`, `period_seq` and index `seller_subscriptions_due_idx`; existing active paid rows get one free term with `auto_renew` on |
-| `0012_reservation_order_binding` | adds `voucher_reservations.order_id` (text, default `''`) and `bound_at` (nullable); existing rows stay unbound |
-| `0013_reservation_live_idx` | partial index `voucher_reservations_live_idx` on `(voucher_id)` where `status = 'reserved'` (`CREATE INDEX CONCURRENTLY`, one statement) |
-| `0014_subscription_charge_attempt` | adds nullable `seller_subscriptions.attempt_plan_id`, `attempt_period_seq`, `attempt_amount`: the plan charge sent but not yet settled |
+| `vouchers` | unique `code`; `active` (default true), `deactivated_at`; `owner_user_id`, `kind`, `per_user_limit`, `new_user_only`; one new-user voucher (`kind` 2) per owner |
+| `voucher_reservations` | unique `reservation_id`; `expires_at`; `order_id` (default `''`) and `bound_at` once bound to an order; partial index `voucher_reservations_live_idx` on the `reserved` holds of a voucher |
+| `new_user_voucher_state` | one row per registered user: `has_code`, `verdict`, `issued_at`; the referral code itself is not stored |
+| `flash_sale_campaigns` | `cancelled_at`; `seller_id` (default `''`, unassigned) with a partial index |
+| `flash_sale_holds` | Flash-sale stock holds, primary key `reservation_id` (`reserve`, `commit`, `release`; see Flash stock holds) |
+| `campaign_idempotency` | PK `actor_id`, `key`; payload hash, campaign id |
+| `subscription_plans` | seeded `plan_free` (0), `plan_pro` (199000), `plan_premium` (499000); `term_days` (default 30, CHECK > 0) |
+| `seller_subscriptions` | unique `seller_id`; period, `auto_renew`, `pending_plan_id`, `period_seq`; nullable `attempt_plan_id`, `attempt_period_seq`, `attempt_amount`: the plan charge sent but not yet settled |
+| `ad_campaigns` | `spent`, `impressions`, `clicks`, `category_id`; indexes for bid order and serving |
+| `ad_impressions` | PK `token`; `campaign_id`, `listing_id`, `expires_at`, `clicked_at` |
+| `promotion_processed_events` | consumer dedupe ledger |
+| `promotion_outbox` | transactional event outbox used by the relay (SDK shape) |
 
 Migrations are embedded in `internal/store/migrations` and applied by `server migrate up` (the
 `team-promotion-migrate` one-shot container in the root compose runs it; it needs only `ENV` and
-`DATABASE_URL`). `0005_outbox` adds the `outbox` table used by the relay. The server itself does not
-run migrations.
+`DATABASE_URL`). The server itself does not run migrations.
 
 ## Configuration
 

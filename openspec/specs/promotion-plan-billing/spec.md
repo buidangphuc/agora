@@ -7,22 +7,17 @@ Defines paid seller plans in team-promotion: integer VND prices per 30-day term,
 
 ### Requirement: Plan catalog prices are integer VND per 30-day term
 
-`ListPlans` SHALL return FREE price 0, PRO price 199000 and PREMIUM price 499000, each with `term_days` 30, as integer VND per term. A migration SHALL correct existing rows that hold 19900000 and 49900000.
+`ListPlans` SHALL return FREE price 0, PRO price 199000 and PREMIUM price 499000, each with `term_days` 30, as integer VND per term. The initial migration SHALL seed these plans.
 
-#### Scenario: Catalog shows corrected prices
-- **WHEN** a client calls `ListPlans` on a database migrated from the previous seed
+#### Scenario: Catalog shows the seeded prices
+- **WHEN** a client calls `ListPlans` on a freshly migrated database
 - **THEN** the plans are returned as (0, 30), (199000, 30) and (499000, 30) for price and term_days in tier order
-- **VERIFIED BY**: team-promotion `internal/store` `TestMigrationCorrectsPlanPrices_CatalogShowsCorrectedPrices`
+- **VERIFIED BY**: team-promotion `internal/store` `TestSeededPlanPrices_CatalogRows`, `TestSeededPlanPrices_ListPlans`
 
 #### Scenario: Go catalog and migrated rows agree
 - **WHEN** `DefaultPlans()` is compared with the rows of `subscription_plans` after all migrations
 - **THEN** id, tier, price, term_days and limits are equal for all three plans
 - **VERIFIED BY**: team-promotion `internal/store` `TestDefaultPlansMatchMigratedCatalog_GoCatalogAndMigratedRowsAgree`
-
-#### Scenario: Existing paid subscription is grandfathered for one term
-- **WHEN** the migration runs over an ACTIVE PRO row that has no period
-- **THEN** the row has `current_period_end` 30 days after migration time, `auto_renew` true and no `ChargeSellerFee` call is made
-- **VERIFIED BY**: team-promotion `internal/store` `TestMigrationGrandfathersActiveSubscriptions_ActivePaidRowGetsOneTerm`
 
 #### Scenario: Non-positive term is rejected by the schema
 - **WHEN** a plan row is inserted or updated with `term_days` 0

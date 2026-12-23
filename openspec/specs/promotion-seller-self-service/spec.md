@@ -176,8 +176,8 @@ ErrorInfo reason `PROMOTION_UNAVAILABLE`.
 `team-promotion backfill-campaign-sellers` SHALL set `seller_id` from `ListingService.GetListing(listing_id).seller_id`
 on every campaign whose `seller_id` is `''`, in batches of 100, and SHALL be idempotent: a second run changes no row.
 A row whose listing is not found SHALL stay `''` and be counted in the summary; a lookup failure SHALL stop the run
-with a non-zero exit, leaving finished batches intact. The migration SHALL add the column with default `''` so old
-rows keep working for every existing RPC.
+with a non-zero exit, leaving finished batches intact. The column SHALL default to `''`, which means
+unassigned.
 
 #### Scenario: Backfill fills old campaigns once
 - **WHEN** three campaigns with `seller_id` = '' exist for listings owned by A, A and B, and the subcommand runs twice
@@ -194,7 +194,7 @@ rows keep working for every existing RPC.
 - **THEN** the subcommand exits non-zero without changing the current batch, and a re-run after recovery completes
 - **VERIFIED BY**: `team-promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersStopsOnLookupFailure`
 
-#### Scenario: Migration keeps old rows valid
-- **WHEN** migration 0009 is applied to a database holding campaigns created before it
-- **THEN** those rows have `seller_id` = '' and the admin ListCampaigns, GetActiveFlashSale and stock reserve return the same results as before
-- **VERIFIED BY**: `team-promotion/internal/store/migration_test.go` `TestMigration0009CampaignSeller_KeepsOldRowsValid`
+#### Scenario: A campaign without a seller is unassigned
+- **WHEN** a campaign row is inserted without `seller_id`
+- **THEN** the insert succeeds and the row has `seller_id` = ''
+- **VERIFIED BY**: `team-promotion/internal/store/migration_test.go` `TestCampaignWithoutSellerIsUnassigned`

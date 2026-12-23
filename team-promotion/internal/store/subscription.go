@@ -65,7 +65,7 @@ type SellerSubscription struct {
 
 // DefaultPlans is the canonical FREE/PRO/PREMIUM catalog. It is the single source
 // of truth shared by the in-memory repository (seeded in its constructor) and the
-// SQL seed in migration 0002 — keep the two in sync. Money stays mock: prices are
+// SQL seed in the initial migration — keep the two in sync. Money stays mock: prices are
 // display-only minor units, this service never charges (AGENTS.md §7).
 func DefaultPlans() []Plan {
 	return []Plan{
@@ -154,7 +154,7 @@ type SubscriptionRepository interface {
 // ── Postgres implementation ──
 
 // PostgresSubscriptionRepository persists subscriptions in promotion_db. Plans are
-// read-only reference data seeded by migration 0002.
+// read-only reference data seeded by the initial migration.
 type PostgresSubscriptionRepository struct {
 	pool *pgxpool.Pool
 }

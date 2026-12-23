@@ -69,7 +69,7 @@ team-promotion SHALL consume `identity.events` (`platform.identity.v1.UserRegist
 - **THEN** startup fails with a message naming the variable; with the defaults it boots
 - **VERIFIED BY**: unit `team-promotion/internal/config/config_test.go` `TestNewUserConfigValidate`
 
-#### Scenario: Migration 0008 keeps existing vouchers unchanged
-- **WHEN** migration 0008 runs on a database that holds vouchers created before it
-- **THEN** each existing voucher has kind 1, empty `owner_user_id`, `per_user_limit` 0, `new_user_only` false, each existing `reserved` reservation has `expires_at` = `created_at` + 15m, and the down migration restores the 0007 schema
-- **VERIFIED BY**: `team-promotion/internal/store/migration_test.go` `TestMigration0008UpDown`
+#### Scenario: A plain voucher carries no new-user rule
+- **WHEN** a voucher row is inserted without an owner, kind or per-user fields
+- **THEN** it has kind 1, empty `owner_user_id`, `per_user_limit` 0 and `new_user_only` false, and `new_user_voucher_state` has no column for the referral code
+- **VERIFIED BY**: `team-promotion/internal/store/migration_test.go` `TestNewVoucherDefaults`, `TestNewUserVoucherStateKeepsNoReferralCode`

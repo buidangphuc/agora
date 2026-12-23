@@ -2028,19 +2028,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-promotion `internal/app` `TestMigrateUpMigratesEmptyDatabase`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.runtime-migrate-up-continues-from-version-4
-    title: "migrate up continues from version 4"
-    persona: admin
-    priority: P2
-    summary: Unit-verified scenario of change promotion-go-sdk-v1.
-    entry_route: /
-    services: [team-promotion]
-    acceptance:
-      - "migrate up continues from version 4"
-    tags: [promotion, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-promotion `internal/store` `TestMigrateFromVersion4AppliesOutboxOnly`. Not producible end to end through the gateway (unit level)."
-
   - id: promotion.runtime-migrate-up-twice-is-a-no-op
     title: "migrate up twice is a no-op"
     persona: admin
@@ -5895,20 +5882,20 @@ features:
     status: not-testable
     notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/config/config_test.go` TestNewUserConfigValidate. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
-  - id: promotion.nuv-unit-migration-0008-keeps-existing-vouchers-unchanged
-    title: "Migration 0008 keeps existing vouchers unchanged"
+  - id: promotion.nuv-unit-a-plain-voucher-carries-no-new-user-rule
+    title: "A plain voucher carries no new-user rule"
     persona: admin
     priority: P1
-    summary: "Migration 0008 keeps existing vouchers unchanged (promotion-new-user-vouchers)."
+    summary: "A plain voucher carries no new-user rule (promotion-new-user-vouchers)."
     entry_route: /
     services: [team-promotion]
     preconditions:
       login: guest
     acceptance:
-      - "Migration 0008 keeps existing vouchers unchanged (unit-verified)"
+      - "A plain voucher carries no new-user rule (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/store/migration_test.go` TestMigration0008UpDown. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-new-user-vouchers: VERIFIED BY team-promotion `internal/store/migration_test.go` TestNewVoucherDefaults, TestNewUserVoucherStateKeepsNoReferralCode. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.nuv-unit-subtotal-below-the-minimum-spend-is-refused-for-a-voucher-kind-new-user-voucher
     title: "Subtotal below the minimum spend is refused for a VOUCHER_KIND_NEW_USER voucher"
@@ -6711,50 +6698,20 @@ features:
     status: not-testable
     notes: "promotion-ads-serving: VERIFIED BY team-promotion `internal/consumer` TestSweeperPurgeFailureDoesNotBlockVouchers. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
 
-  - id: promotion.ads-unit-legacy-campaigns-that-could-never-serve-are-ended
-    title: "Legacy campaigns that could never serve are ended"
+  - id: promotion.ppb-unit-catalog-shows-the-seeded-prices
+    title: "Catalog shows the seeded prices"
     persona: seller
     priority: P2
-    summary: "Legacy campaigns that could never serve are ended (promotion-ads-serving)."
+    summary: "Catalog shows the seeded prices (promotion-plan-billing)."
     entry_route: /
     services: [team-promotion]
     preconditions:
       login: guest
     acceptance:
-      - "Legacy campaigns that could never serve are ended (unit-verified)"
-    tags: [promotion, ads, unit]
-    status: not-testable
-    notes: "promotion-ads-serving: VERIFIED BY team-promotion `internal/store` TestMigrationEndsUnservableLegacyCampaigns. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
-
-  - id: promotion.ads-unit-the-migration-reverses-cleanly
-    title: "The migration reverses cleanly"
-    persona: seller
-    priority: P2
-    summary: "The migration reverses cleanly (promotion-ads-serving)."
-    entry_route: /
-    services: [team-promotion]
-    preconditions:
-      login: guest
-    acceptance:
-      - "The migration reverses cleanly (unit-verified)"
-    tags: [promotion, ads, unit]
-    status: not-testable
-    notes: "promotion-ads-serving: VERIFIED BY team-promotion `internal/store` TestMigrationDownRestoresSchema. Not producible end to end: internal consumer, store or service-only RPC behaviour that needs injected faults, clocks or a database."
-
-  - id: promotion.ppb-unit-catalog-shows-corrected-prices
-    title: "Catalog shows corrected prices"
-    persona: seller
-    priority: P2
-    summary: "Catalog shows corrected prices (promotion-plan-billing)."
-    entry_route: /
-    services: [team-promotion]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Catalog shows corrected prices (unit-verified)"
+      - "Catalog shows the seeded prices (unit-verified)"
     tags: [promotion, unit]
     status: not-testable
-    notes: "promotion-plan-billing: VERIFIED BY team-promotion `internal/store` `TestMigrationCorrectsPlanPrices_CatalogShowsCorrectedPrices`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
+    notes: "promotion-plan-billing: VERIFIED BY team-promotion `internal/store` `TestSeededPlanPrices_CatalogRows`, `TestSeededPlanPrices_ListPlans`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.ppb-unit-go-catalog-and-migrated-rows-agree
     title: "Go catalog and migrated rows agree"
@@ -6770,21 +6727,6 @@ features:
     tags: [promotion, unit]
     status: not-testable
     notes: "promotion-plan-billing: VERIFIED BY team-promotion `internal/store` `TestDefaultPlansMatchMigratedCatalog_GoCatalogAndMigratedRowsAgree`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
-
-  - id: promotion.ppb-unit-existing-paid-subscription-is-grandfathered-for-one-term
-    title: "Existing paid subscription is grandfathered for one term"
-    persona: seller
-    priority: P2
-    summary: "Existing paid subscription is grandfathered for one term (promotion-plan-billing)."
-    entry_route: /
-    services: [team-promotion]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Existing paid subscription is grandfathered for one term (unit-verified)"
-    tags: [promotion, unit]
-    status: not-testable
-    notes: "promotion-plan-billing: VERIFIED BY team-promotion `internal/store` `TestMigrationGrandfathersActiveSubscriptions_ActivePaidRowGetsOneTerm`. Not producible end to end: internal consumer, store, config or service-only RPC behaviour that needs injected faults, clocks or a database."
 
   - id: promotion.ppb-unit-non-positive-term-is-rejected-by-the-schema
     title: "Non-positive term is rejected by the schema"
@@ -8201,18 +8143,18 @@ features:
     status: not-testable
     notes: "VERIFIED BY `team-promotion/internal/app/backfill_test.go` `TestBackfillCampaignSellersStopsOnLookupFailure`. Not producible end to end through the gateway (unit level)."
 
-  - id: promotion.sss-unit-migration-keeps-old-rows-valid
-    title: "Migration keeps old rows valid"
+  - id: promotion.sss-unit-a-campaign-without-a-seller-is-unassigned
+    title: "A campaign without a seller is unassigned"
     persona: seller
     priority: P1
-    summary: "Migration keeps old rows valid (promotion-seller-self-service)."
+    summary: "A campaign without a seller is unassigned (promotion-seller-self-service)."
     entry_route: /
     services: [team-promotion]
     acceptance:
-      - "Migration keeps old rows valid"
+      - "A campaign without a seller is unassigned"
     tags: [promotion, seller-centre, unit]
     status: not-testable
-    notes: "VERIFIED BY `team-promotion/internal/store/migration_test.go` `TestMigration0009CampaignSeller_KeepsOldRowsValid`. Not producible end to end through the gateway (unit level)."
+    notes: "VERIFIED BY `team-promotion/internal/store/migration_test.go` `TestCampaignWithoutSellerIsUnassigned`. Not producible end to end through the gateway (unit level)."
 
   - id: promotion.sss-unit-seller-reaches-the-seller-rpcs-but-not-the-admin-ones
     title: "Seller reaches the seller RPCs but not the admin ones"
