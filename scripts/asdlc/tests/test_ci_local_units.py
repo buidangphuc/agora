@@ -1,5 +1,6 @@
 """ci_local.sh go, python and web: which units each job picks, with fake toolchains first on PATH."""
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -83,3 +84,14 @@ def test_skipped_opensearch_tests_are_announced(ci, extra, skipped):
     out, _ = ci("search", "go", **extra)
     assert summary(out) == {"go": "PASS"}, out.stdout + out.stderr
     assert ("SKIP real OpenSearch tests of search" in out.stdout) is skipped
+
+
+@pytest.mark.parametrize(("changed", "tested"), [("go.mod", True), ("go.sum", True), ("packages/go/pkg/x.go", True), ("package.json", False)])
+def test_the_shared_go_packages_are_tested_when_the_root_module_changes(ci, tmp_path, changed, tested):
+    git = tmp_path / "bin/git"
+    git.write_text(f'#!/bin/sh\ncase "$1" in\n  diff) echo {changed} ;;\n  ls-files) [ "$2" = --others ] || exec {shutil.which("git")} "$@" ;;\n'
+                   f'  *) exec {shutil.which("git")} "$@" ;;\nesac\n')
+    git.chmod(0o755)
+    out, log = ci("changed", "go")
+    assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
+    assert (f"{Path(REAL.path('go-sdk')).name}: go test -p 2 ./..." in log) is tested

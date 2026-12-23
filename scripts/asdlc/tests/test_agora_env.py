@@ -773,6 +773,7 @@ def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
     "go.mod",
     "go.sum",
     "infra/docker/go.Dockerfile",
+    "infra/docker/go.Dockerfile.dockerignore",
 ])
 def test_changed_builders_rebuilds_every_go_image_on_a_shared_go_input(tmp_path, path):
     services = {n: {"image": f"{n}:local", "build": {"context": str(tmp_path / ("contexts/ordering/order" if n == "order" else n))}} for n in ("order", "team-gateway", "platform-forecast")}
