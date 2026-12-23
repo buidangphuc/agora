@@ -1,1 +1,0 @@
-ALTER TABLE outbox_events ALTER COLUMN seq DROP DEFAULT;

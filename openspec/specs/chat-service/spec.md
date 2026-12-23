@@ -7,11 +7,11 @@ TBD - created by archiving change chat-go-sdk-v1. Update Purpose after archive.
 
 ### Requirement: The service binary applies migrations through a migrate up subcommand and never at boot
 
-`team-chat/cmd/server` SHALL accept the subcommand `migrate up`, which SHALL apply the embedded migrations (`migrations.Files`) to `DATABASE_URL` with `migrate.Up`, exit 0 when applied or when nothing is pending, and exit non-zero with the cause when it fails. `app.Run` SHALL NOT call `migrate.Up` or run any DDL; a service started against an unmigrated database SHALL make `SendMessage` fail with `Internal` and SHALL NOT create any table. The `migrate up` subcommand SHALL be configured by `ENV` and `DATABASE_URL` only (a separate `config.LoadMigrate`), and SHALL NOT require Kafka, `GRPC_PORT` or any other variable.
+`team-chat/cmd/server` SHALL accept the subcommand `migrate up`, which SHALL apply the embedded migrations (`internal/store/migrations`) to `DATABASE_URL` with `migrate.Up`, exit 0 when applied or when nothing is pending, and exit non-zero with the cause when it fails. `app.Run` SHALL NOT call `migrate.Up` or run any DDL; a service started against an unmigrated database SHALL make `SendMessage` fail with `Internal` and SHALL NOT create any table. The `migrate up` subcommand SHALL be configured by `ENV` and `DATABASE_URL` only (a separate `config.LoadMigrate`), and SHALL NOT require Kafka, `GRPC_PORT` or any other variable.
 
 #### Scenario: migrate up applies all migrations and is idempotent
 - **WHEN** the `migrate up` subcommand runs twice against an empty database with only `ENV=local` and `DATABASE_URL` set
-- **THEN** both runs exit 0, and after the first the table `chat_outbox_events` matches `outbox.SchemaSQL` and `schema_migrations` holds version 12
+- **THEN** both runs exit 0, and after the first the table `chat_outbox_events` matches `outbox.SchemaSQL` and `schema_migrations` holds version 1
 - **VERIFIED BY**: `team-chat/internal/app` `TestMigrateUpAppliesAndIsIdempotent` (Postgres)
 
 #### Scenario: migrate up fails loudly on an unreachable database
@@ -210,39 +210,19 @@ The port SHALL keep today's thread, message and quick-reply behaviour. `ListQuic
 - **THEN** the envelope has principal id `u1`, `request_id` `r1`, and the row's `RequestID` is `r1`
 - **VERIFIED BY**: `team-chat/internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`
 
-### Requirement: The outbox table is upgraded to the SDK v1 schema without losing rows or order
+### Requirement: The outbox table has the SDK v1 schema
 
-Migrations `0004` to `0012` SHALL move `chat_outbox_events` from the v0 shape to the shape of `outbox.SchemaSQL` (columns `topic`, `traceparent`, `seq`; `seq` NOT NULL with a sequence default; indexes `chat_outbox_events_status_idx`, `chat_outbox_events_agg_idx`, `chat_outbox_events_pending_idx`; the v0 claim index dropped), and migration `0012` SHALL requeue every row parked as `failed` (status `pending`, attempts and last error cleared). Rows that exist before the migration SHALL receive `seq` in `(created_at, event_id)` order and SHALL still be relayed. Each statement that cannot run in a transaction (`CREATE INDEX CONCURRENTLY`) SHALL be in its own migration file. Every migration SHALL have a down file (the `0012` down file is a no-op, a requeue is not reversible). The backfill (`0005`) numbers all remaining rows in one transaction and SHALL finish in under 5 seconds on 10,000 rows; the only locks are on `chat_outbox_events`, which no v1 writer uses because the first rollout scales the old pods to 0 before any new pod starts (a one-time Recreate; two relayers never run together).
+The initial migration `0001_init` SHALL create `chat_outbox_events` in the shape of `outbox.SchemaSQL` (columns `topic`, `traceparent`, `seq`; `seq` NOT NULL with a sequence default; indexes `chat_outbox_events_status_idx`, `chat_outbox_events_agg_idx`, `chat_outbox_events_pending_idx`; no v0 claim index), and SHALL have a down file that removes the whole schema of the service. Published rows older than 7 days SHALL be purged on a schedule.
 
-#### Scenario: Old rows keep their order after the upgrade
-- **WHEN** migrations `0001`..`0003` are applied, three pending v0 rows are inserted with increasing `created_at`, and `0004`..`0012` are applied
-- **THEN** the three rows have `seq` ascending in `created_at` order and the relayer publishes them in that order
-- **VERIFIED BY**: `team-chat/internal/store` `TestOutboxUpgradeKeepsRowOrder` (Postgres)
-
-#### Scenario: The backfill of 10,000 rows is bounded
-- **WHEN** migrations `0001`..`0003` are applied, 10,000 pending v0 rows are inserted, and `0004`..`0012` are applied
-- **THEN** every row has a distinct non-null `seq` and the run of `0005` takes under 5 seconds
-- **VERIFIED BY**: `team-chat/internal/store` `TestOutboxBackfillIsBounded` (Postgres)
-
-#### Scenario: The upgraded table matches the SDK schema
+#### Scenario: The outbox table matches the SDK schema
 - **WHEN** all migrations are applied to an empty database
 - **THEN** every column and index named in `outbox.SchemaSQL("chat_outbox_events")` exists, `seq` is NOT NULL and the v0 claim index does not exist
 - **VERIFIED BY**: `team-chat/internal/store` `TestOutboxSchemaMatchesSDK` (Postgres)
 
-#### Scenario: Rows parked as failed are requeued by the upgrade
-- **WHEN** migrations `0001`..`0003` are applied, two v0 rows with status `failed` and one `pending` row are inserted, and `0004`..`0012` are applied
-- **THEN** all three rows have status `pending` and the relayer publishes all three, in `seq` order
-- **VERIFIED BY**: `team-chat/internal/store` `TestOutboxUpgradeRequeuesFailedRows` (Postgres)
-
-#### Scenario: A concurrent index migration is not wrapped in a transaction
-- **WHEN** the migration files `0008`, `0009` and `0010` are read
-- **THEN** each contains exactly one statement, a `CREATE INDEX CONCURRENTLY IF NOT EXISTS`, and no `BEGIN`
-- **VERIFIED BY**: `team-chat/migrations` `TestConcurrentIndexMigrationsAreSingleStatement`
-
 #### Scenario: Every up migration has a down migration
 - **WHEN** the embedded migration files are listed
-- **THEN** each `NNNN_name.up.sql` has a matching `NNNN_name.down.sql`, and `migrate.Up` followed by the down files leaves no `chat_outbox_events` v1 column
-- **VERIFIED BY**: `team-chat/migrations` `TestEveryUpHasDown`
+- **THEN** they are `0001_init.up.sql` and `0001_init.down.sql`, and `migrate.Up` followed by the down file leaves no table, index or sequence of the service
+- **VERIFIED BY**: `team-chat/internal/store` `TestEveryUpHasDown` (Postgres)
 
 #### Scenario: Published rows older than 7 days are purged on a schedule
 - **WHEN** the service runs with the purge interval set to 100 ms in the test, and the table holds a published row aged 8 days, a published row aged 6 days and a pending row aged 8 days

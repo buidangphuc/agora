@@ -208,13 +208,13 @@ func TestMigrateUpMigratesEmptyDatabase(t *testing.T) {
 	if !exists(t, url, "idx_audit_events_action_created") {
 		t.Error("idx_audit_events_action_created missing after migrate up")
 	}
-	if v, dirty := schemaVersion(t, url); v != 2 || dirty {
-		t.Errorf("schema_migrations = (%d, dirty=%v), want (2, false)", v, dirty)
+	if v, dirty := schemaVersion(t, url); v != 1 || dirty {
+		t.Errorf("schema_migrations = (%d, dirty=%v), want (1, false)", v, dirty)
 	}
 }
 
 func TestMigrateUpLeavesMigratedDatabaseUnchanged(t *testing.T) {
-	// scenario: A database already at version 2 is unchanged
+	// scenario: A database already at version 1 is unchanged
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
 	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("seed migrate: %v", err)
@@ -232,8 +232,11 @@ func TestMigrateUpLeavesMigratedDatabaseUnchanged(t *testing.T) {
 	if n := count(t, url, "audit_events"); n != 3 {
 		t.Errorf("audit_events rows = %d, want 3", n)
 	}
-	if v, dirty := schemaVersion(t, url); v != 2 || dirty {
-		t.Errorf("schema_migrations = (%d, dirty=%v), want (2, false)", v, dirty)
+	if !exists(t, url, "idx_audit_events_action_created") {
+		t.Error("idx_audit_events_action_created missing after the second migrate up")
+	}
+	if v, dirty := schemaVersion(t, url); v != 1 || dirty {
+		t.Errorf("schema_migrations = (%d, dirty=%v), want (1, false)", v, dirty)
 	}
 }
 
@@ -249,8 +252,8 @@ func TestMigrateUpFailsWhenMigrationStateIsDirty(t *testing.T) {
 	if err := app.Migrate(context.Background(), settings(testkit.FreePort(t), url)); err == nil {
 		t.Fatal("Migrate returned nil on a dirty schema_migrations row")
 	}
-	if v, dirty := schemaVersion(t, url); v != 2 || !dirty {
-		t.Errorf("schema_migrations = (%d, dirty=%v), want (2, true) unchanged", v, dirty)
+	if v, dirty := schemaVersion(t, url); v != 1 || !dirty {
+		t.Errorf("schema_migrations = (%d, dirty=%v), want (1, true) unchanged", v, dirty)
 	}
 }
 

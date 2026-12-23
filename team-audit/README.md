@@ -23,7 +23,7 @@ None. There is no Kafka code in this repo.
 
 ## Data
 
-Database `audit_db` (role `audit_svc`) on the stack's shared Postgres. One table, `audit_events`, from `migrations/001_create_audit_events.up.sql`:
+Database `audit_db` (role `audit_svc`) on the stack's shared Postgres. One table, `audit_events`, from `internal/store/migrations/0001_init.up.sql`:
 
 | Column | Type |
 |---|---|
@@ -34,7 +34,7 @@ Database `audit_db` (role `audit_svc`) on the stack's shared Postgres. One table
 | `metadata` | `JSONB` not null, default `{}` |
 | `created_at` | `TIMESTAMPTZ` not null, default `NOW()` (the service writes `NOW()`) |
 
-Indexes: `(actor_id, created_at DESC)`, `(target_type, target_id, created_at DESC)` and `(action, created_at DESC)` (migration `002_audit_action_created_index`). Rows are immutable: the code never issues `UPDATE` or `DELETE`, and there is no such RPC.
+Indexes: `(actor_id, created_at DESC)`, `(target_type, target_id, created_at DESC)` and `(action, created_at DESC)`. Rows are immutable: the code never issues `UPDATE` or `DELETE`, and there is no such RPC.
 
 The binary embeds the migrations: `server migrate up` (reads `DATABASE_URL`) applies them and exits non-zero on failure or a dirty state. `app.Run` never migrates and fails boot when Postgres is unreachable.
 

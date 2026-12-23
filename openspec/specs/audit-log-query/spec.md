@@ -121,17 +121,17 @@ When both `created_after` and `created_before` are set and `created_before` is e
 
 ### Requirement: Action index serves action-only queries
 
-The `audit_events` table SHALL have the index `idx_audit_events_action_created` on `(action, created_at DESC)`, created by migration `002` and removable by its down migration.
+The `audit_events` table SHALL have the index `idx_audit_events_action_created` on `(action, created_at DESC)`, created by the initial migration and removed with the table by its down migration.
 
 #### Scenario: Migration creates and drops the index
-- **WHEN** migration 002 is applied up and then down on a database holding migration 001
-- **THEN** the index exists after up and is absent after down, and existing rows are untouched
-- **VERIFIED BY**: team-audit `internal/repository` `TestMigration002ActionIndex` (runs when `TEST_DATABASE_URL` is set)
+- **WHEN** the initial migration is applied up and then down on an empty database
+- **THEN** the index exists after up and is absent after down
+- **VERIFIED BY**: team-audit `internal/store` `TestInitialMigrationActionIndex`
 
 #### Scenario: Migration up is re-runnable without failure
-- **WHEN** migration 002 up is applied twice in a row
+- **WHEN** `migrate up` runs twice in a row
 - **THEN** the second run does not fail and exactly one `idx_audit_events_action_created` index exists
-- **VERIFIED BY**: team-audit `internal/repository` `TestMigration002ActionIndex` (runs when `TEST_DATABASE_URL` is set)
+- **VERIFIED BY**: team-audit `internal/app` `TestMigrateUpLeavesMigratedDatabaseUnchanged`
 
 ### Requirement: Shared e2e audit helper
 

@@ -41,7 +41,6 @@ import (
 	"github.com/buidangphuc/team-engagement/internal/app"
 	"github.com/buidangphuc/team-engagement/internal/config"
 	"github.com/buidangphuc/team-engagement/internal/store"
-	"github.com/buidangphuc/team-engagement/migrations"
 )
 
 const (
@@ -68,7 +67,7 @@ func freshURL(t *testing.T) string {
 func migratedURL(t *testing.T) string {
 	t.Helper()
 	url := freshURL(t)
-	if err := migrate.Up(context.Background(), url, migrations.FS); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return url
@@ -132,7 +131,7 @@ func schemaVersion(t *testing.T, url string) (int, bool) {
 
 func embeddedMigrationCount(t *testing.T) int {
 	t.Helper()
-	files, err := fs.Glob(migrations.FS, "*.up.sql")
+	files, err := fs.Glob(store.Migrations(), "*.up.sql")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("embedded migrations: %v (n=%d)", err, len(files))
 	}
@@ -303,8 +302,8 @@ func TestMigrateUpAppliesEmbeddedMigrations(t *testing.T) {
 		}
 	}
 	v, dirty := schemaVersion(t, url)
-	if want := embeddedMigrationCount(t); dirty || v != want || v != 15 {
-		t.Fatalf("schema version = %d dirty=%v, want 15 clean (embedded files: %d)", v, dirty, want)
+	if want := embeddedMigrationCount(t); dirty || v != want || v != 1 {
+		t.Fatalf("schema version = %d dirty=%v, want 1 clean (embedded files: %d)", v, dirty, want)
 	}
 }
 
@@ -318,8 +317,8 @@ func TestMigrateUpTwiceIsNoOp(t *testing.T) {
 	if err := app.Migrate(context.Background(), ms); err != nil {
 		t.Fatalf("second Migrate: %v", err)
 	}
-	if v, dirty := schemaVersion(t, url); dirty || v != 15 {
-		t.Fatalf("version after rerun = %d dirty=%v, want 15 clean", v, dirty)
+	if v, dirty := schemaVersion(t, url); dirty || v != 1 {
+		t.Fatalf("version after rerun = %d dirty=%v, want 1 clean", v, dirty)
 	}
 }
 

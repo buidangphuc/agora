@@ -68,18 +68,6 @@ type reviewRepo interface {
 	HideReview(ctx context.Context, id, adminID, reason string) (bool, error)
 }
 
-func poolBefore0011(t *testing.T) *pgxpool.Pool {
-	t.Helper()
-	pool := emptyPool(t)
-	applyUp(t, pool, upTo(10))
-	return pool
-}
-
-func run0011(t *testing.T, pool *pgxpool.Pool, suffix string) {
-	t.Helper()
-	runMigrationFile(t, pool, "0011_review_integrity."+suffix+".sql")
-}
-
 func rawReview(t *testing.T, pool *pgxpool.Pool, id, listing, order string, verified bool, rating int, createdAt time.Time) {
 	t.Helper()
 	_, err := pool.Exec(context.Background(), `INSERT INTO reviews
@@ -90,92 +78,22 @@ func rawReview(t *testing.T, pool *pgxpool.Pool, id, listing, order string, veri
 	}
 }
 
-func verifiedOf(t *testing.T, pool *pgxpool.Pool, id string) bool {
-	t.Helper()
-	var v bool
-	if err := pool.QueryRow(context.Background(), `SELECT verified_purchase FROM reviews WHERE id=$1`, id).Scan(&v); err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
-
-// Scenario: Migration demotes later duplicates
-func TestMigration0011DemotesDuplicateVerified(t *testing.T) {
-	pool := poolBefore0011(t)
+// Scenario: Unverified rows may share an order and listing
+func TestUnverifiedReviewsMayShareOrderAndListing(t *testing.T) {
+	pool := testPool(t)
 	base := time.Now().Add(-time.Hour).Truncate(time.Microsecond)
-	// Inserted out of order so "earliest created_at" differs from insertion order.
-	rawReview(t, pool, "dup-b", "L1", "O1", true, 5, base.Add(time.Minute))
-	rawReview(t, pool, "dup-c", "L1", "O1", true, 4, base.Add(2*time.Minute))
-	rawReview(t, pool, "dup-a", "L1", "O1", true, 3, base)
-	rawReview(t, pool, "other", "L1", "O2", true, 5, base)
-	// Equal created_at: the smaller id wins the tiebreak.
-	rawReview(t, pool, "tie-2", "L2", "O3", true, 5, base)
-	rawReview(t, pool, "tie-1", "L2", "O3", true, 5, base)
-
-	run0011(t, pool, "up")
-
-	for id, want := range map[string]bool{
-		"dup-a": true, "dup-b": false, "dup-c": false, "other": true, "tie-1": true, "tie-2": false,
-	} {
-		if got := verifiedOf(t, pool, id); got != want {
-			t.Errorf("review %s verified_purchase = %v, want %v", id, got, want)
-		}
-	}
-	var n int
-	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM reviews`).Scan(&n); err != nil || n != 6 {
-		t.Fatalf("rows after migration = %d err=%v, want 6 (none deleted)", n, err)
-	}
-	var idx int
-	_ = pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_indexes WHERE indexname='uq_reviews_order_listing_verified'`).Scan(&idx)
-	if idx != 1 {
-		t.Fatal("partial unique index uq_reviews_order_listing_verified not created")
-	}
-}
-
-// Scenario: Migration leaves unverified rows alone
-func TestMigration0011IgnoresUnverified(t *testing.T) {
-	pool := poolBefore0011(t)
-	base := time.Now().Add(-time.Hour).Truncate(time.Microsecond)
+	rawReview(t, pool, "v1", "L1", "O1", true, 5, base)
 	rawReview(t, pool, "u1", "L1", "O1", false, 5, base)
 	rawReview(t, pool, "u2", "L1", "O1", false, 4, base.Add(time.Second))
 	rawReview(t, pool, "u3", "L1", "", false, 3, base)
 	rawReview(t, pool, "u4", "L1", "", false, 2, base.Add(time.Second))
-
-	run0011(t, pool, "up")
-
-	for _, id := range []string{"u1", "u2", "u3", "u4"} {
-		if verifiedOf(t, pool, id) {
-			t.Errorf("review %s became verified", id)
-		}
+	if n := countRows(t, pool, "reviews"); n != 5 {
+		t.Fatalf("rows = %d, want 5", n)
 	}
-	var n int
-	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM reviews`).Scan(&n); err != nil || n != 4 {
-		t.Fatalf("rows = %d err=%v, want 4", n, err)
-	}
-}
-
-// Scenario: Down migration removes the new schema
-func TestMigration0011Down(t *testing.T) {
-	pool := testPool(t)
-	ctx := context.Background()
-	rawReview(t, pool, "keep-1", "L1", "O1", true, 5, time.Now())
-	rawReview(t, pool, "keep-2", "L1", "O2", false, 3, time.Now())
-
-	run0011(t, pool, "down")
-
-	var cols, idx, rows int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
-		WHERE table_name='reviews' AND column_name IN ('hidden_at','hidden_by','hide_reason')`).Scan(&cols); err != nil {
-		t.Fatal(err)
-	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_indexes WHERE indexname='uq_reviews_order_listing_verified'`).Scan(&idx); err != nil {
-		t.Fatal(err)
-	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM reviews`).Scan(&rows); err != nil {
-		t.Fatal(err)
-	}
-	if cols != 0 || idx != 0 || rows != 2 {
-		t.Fatalf("after down: hidden columns=%d index=%d rows=%d, want 0/0/2", cols, idx, rows)
+	var idx int
+	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_indexes
+		WHERE schemaname = current_schema() AND indexname = 'uq_reviews_order_listing_verified'`).Scan(&idx); err != nil || idx != 1 {
+		t.Fatalf("partial unique index uq_reviews_order_listing_verified count=%d err=%v, want 1", idx, err)
 	}
 }
 

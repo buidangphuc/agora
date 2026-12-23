@@ -19,7 +19,7 @@ import (
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/testkit"
 	eventsv1 "github.com/buidangphuc/team-engagement/generated/platform/events/v1"
 	listingv1 "github.com/buidangphuc/team-engagement/generated/platform/listing/v1"
-	"github.com/buidangphuc/team-engagement/migrations"
+	"github.com/buidangphuc/team-engagement/internal/store"
 )
 
 const (
@@ -114,7 +114,7 @@ func (b *syncBuffer) find(t *testing.T, msg string) []map[string]any {
 func factsDB(t *testing.T) (*pgxpool.Pool, *outbox.Store) {
 	t.Helper()
 	url := testkit.Schema(t, testkit.SharedPostgres(t))
-	if err := migrate.Up(context.Background(), url, migrations.FS); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
 	pool, err := pgxpool.New(context.Background(), url)

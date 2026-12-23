@@ -66,24 +66,22 @@ Known consumer: `team-notification` (group `team-notification.chat`, dead-letter
 
 ## 3. Data
 
-Database `chat_db`, user `chat_svc` (the shared `postgres` instance in compose). Migrations are
-in `migrations/` (each with a `.down.sql`) and are **not** applied by the service binary.
+Database `chat_db`, user `chat_svc` (the shared `postgres` instance in compose). The schema is
+one initial migration, `internal/store/migrations/0001_init.up.sql` (with a `.down.sql`).
 
-| Table | Migration | Purpose |
-|---|---|---|
-| `chat_threads` | 0001 | Thread with listing context, last message, `unread_count_buyer`, `unread_count_seller`. Unique `uq_chat_threads_parties`. |
-| `chat_messages` | 0001, 0002 | Messages (FK to thread, cascade delete). 0002 adds `message_type`, `listing_id`, `payload`. |
-| `quick_replies` | 0002 | Seller canned replies, ordered by `sort_order`. Nothing in this service writes it. |
-| `chat_outbox_events` | 0003 | Outbox: `event_id` PK, `aggregate_id` (thread id), `payload` (envelope bytes), `status` (`pending`/`published`/`failed`), `attempts`, `available_at`, `locked_until`, `error`. |
+| Table | Purpose |
+|---|---|
+| `chat_threads` | Thread with listing context, last message, `unread_count_buyer`, `unread_count_seller`. Unique `uq_chat_threads_parties`. |
+| `chat_messages` | Messages (FK to thread, cascade delete), with `message_type`, `listing_id`, `payload`. |
+| `quick_replies` | Seller canned replies, ordered by `sort_order`. Nothing in this service writes it. |
+| `chat_outbox_events` | Outbox (the go-sdk v1 schema): `event_id` PK, `aggregate_id` (thread id), `payload` (envelope bytes), `status` (`pending`/`published`/`failed`), `attempts`, `available_at`, `locked_until`, `error`. |
 
 ## Deploying the go-sdk v1 outbox
 
 The binary embeds the migrations: `server migrate up` (reads `DATABASE_URL`) applies them and
-exits non-zero on failure or a dirty state. Migrations 0004-0012 upgrade `chat_outbox_events`
-to the go-sdk v1 outbox schema (the SDK `UpgradeSQL`). Deploy order: run `server migrate up`
-(compose `team-chat-migrate`) first, then start the new `server`. `app.Run` never migrates and
-fails boot when Postgres is unreachable. Rows still `pending` from the old schema are
-backfilled and published by the new relayer.
+exits non-zero on failure or a dirty state. Deploy order: run `server migrate up` (compose
+`team-chat-migrate`) first, then start the new `server`. `app.Run` never migrates and fails
+boot when Postgres is unreachable.
 
 ## 4. Configuration
 

@@ -641,8 +641,8 @@ features:
     status: not-testable
     notes: "VERIFIED BY `team-chat/internal/events` `TestEnvelopeCarriesPrincipalAndRequestID`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
-  - id: chat-runtime.old-rows-keep-their-order-after-the-upgrade
-    title: "Old rows keep their order after the upgrade"
+  - id: chat-runtime.the-outbox-table-matches-the-sdk-schema
+    title: "The outbox table matches the SDK schema"
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change chat-go-sdk-v1.
@@ -650,81 +650,13 @@ features:
     services:
     - team-chat
     acceptance:
-    - "Old rows keep their order after the upgrade"
-    tags:
-    - chat
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `team-chat/internal/store` `TestOutboxUpgradeKeepsRowOrder` (Postgres). Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: chat-runtime.the-backfill-of-10-000-rows-is-bounded
-    title: "The backfill of 10,000 rows is bounded"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change chat-go-sdk-v1.
-    entry_route: /
-    services:
-    - team-chat
-    acceptance:
-    - "The backfill of 10,000 rows is bounded"
-    tags:
-    - chat
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `team-chat/internal/store` `TestOutboxBackfillIsBounded` (Postgres). Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: chat-runtime.the-upgraded-table-matches-the-sdk-schema
-    title: "The upgraded table matches the SDK schema"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change chat-go-sdk-v1.
-    entry_route: /
-    services:
-    - team-chat
-    acceptance:
-    - "The upgraded table matches the SDK schema"
+    - "The outbox table matches the SDK schema"
     tags:
     - chat
     - go-sdk
     - unit
     status: not-testable
     notes: "VERIFIED BY `team-chat/internal/store` `TestOutboxSchemaMatchesSDK` (Postgres). Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: chat-runtime.rows-parked-as-failed-are-requeued-by-the-upgrade
-    title: "Rows parked as failed are requeued by the upgrade"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change chat-go-sdk-v1.
-    entry_route: /
-    services:
-    - team-chat
-    acceptance:
-    - "Rows parked as failed are requeued by the upgrade"
-    tags:
-    - chat
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `team-chat/internal/store` `TestOutboxUpgradeRequeuesFailedRows` (Postgres). Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: chat-runtime.a-concurrent-index-migration-is-not-wrapped-in-a-transaction
-    title: "A concurrent index migration is not wrapped in a transaction"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change chat-go-sdk-v1.
-    entry_route: /
-    services:
-    - team-chat
-    acceptance:
-    - "A concurrent index migration is not wrapped in a transaction"
-    tags:
-    - chat
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "VERIFIED BY `team-chat/migrations` `TestConcurrentIndexMigrationsAreSingleStatement`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.every-up-migration-has-a-down-migration
     title: "Every up migration has a down migration"
@@ -741,7 +673,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "VERIFIED BY `team-chat/migrations` `TestEveryUpHasDown`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY `team-chat/internal/store` `TestEveryUpHasDown` (Postgres). Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: chat-runtime.published-rows-older-than-7-days-are-purged-on-a-schedule
     title: "Published rows older than 7 days are purged on a schedule"

@@ -47,24 +47,21 @@ Outbox: the listing write and its outbox row commit in one DB transaction. The r
 
 ## Data
 
-Postgres `listing_db` (role `listing_svc`). Migrations in `migrations/` (golang-migrate, `NNNN_name.up/down.sql`):
+Postgres `listing_db` (role `listing_svc`). One initial migration, `internal/store/migrations/0001_init.up.sql` (golang-migrate, with a `.down.sql`):
 
-| Migration | Adds |
+| Table | Holds |
 |---|---|
-| 0001 `init` | `listings` |
-| 0002 `seller` | `listings.seller_id` (owner) |
-| 0003 `images` | `listings.image_keys` |
-| 0004 `categories` | `categories` |
-| 0005 `variants` | `listing_variants` |
-| 0006 `outbox_events` | `outbox_events` (status `pending/published/failed`, attempts, `available_at`, `locked_until`) |
-| 0007 `reservations` | `reservations` (idempotency key, `expires_at` TTL, `active/released`) |
-| 0008 `storefronts` | `storefronts` |
-| 0009 `bundles` | `bundles` |
-| 0011 `listing_moderation` | `listings.moderation_reason_code`, `moderation_note`, `screen_flags`, `moderation_decided_at`, `submitted_at`; moderation queue index (`status = 'pending_review'`) |
-| 0012 `seller_enforcement_hold` | `listings.held_prior_status`; `processed_events` (dedupe of `UserStatusChanged`); `seller_status_applied` (stale-event guard) |
-| 0010 `reservation_lifecycle_constraints` | `NOT VALID` checks: `reservations.status IN ('active','committed','released')`, `listings.stock >= 0`, `listing_variants.stock >= 0`. Validate later with `psql "$DATABASE_URL" -f scripts/validate_0010_constraints.sql` (refuses unless every violation count is 0) |
-| 0013-0016 `outbox_v1_*` | `outbox_events.topic`, `traceparent`, `seq` (NOT NULL): SDK v1 outbox shape (columns, backfill, switch, finish) |
-| 0017 `listings_owner_status_idx` | index `listings (seller_id, status, id)` for the seller's filtered listing page |
+| `listings` | the listing: `seller_id` (owner), `image_keys`, `category_id`, `stock`, moderation fields (`moderation_reason_code`, `moderation_note`, `screen_flags`, `moderation_decided_at`, `submitted_at`) and `held_prior_status`; indexes for the seller's filtered page (`seller_id, status, id`) and the moderation queue (`status = 'pending_review'`) |
+| `categories` | category tree; the migration seeds the 8 top-level categories |
+| `listing_variants` | variants with their own price and stock |
+| `outbox_events` | SDK v1 outbox (status `pending/published/failed`, attempts, `available_at`, `locked_until`, `topic`, `traceparent`, `seq`) |
+| `reservations` | stock reservations (idempotency key, `expires_at` TTL, `active/committed/released`) |
+| `storefronts` | public shop page per seller |
+| `bundles` | bundle deals |
+| `processed_events` | dedupe of `UserStatusChanged` |
+| `seller_status_applied` | stale-event guard |
+
+The checks `reservations.status IN ('active','committed','released')`, `listings.stock >= 0` and `listing_variants.stock >= 0` are `NOT VALID`. Validate them with `psql "$DATABASE_URL" -f scripts/validate_constraints.sql` (refuses unless every violation count is 0).
 
 Applied by `make migrate UNIT=team-domain` (`go run ./cmd/server migrate up`) locally, or by the one-shot `team-domain-migrate` container in the root compose (the service waits for it to complete). A reservation sweeper (`internal/service/sweeper.go`, tick `RESERVATION_SWEEP_INTERVAL`, TTL `RESERVATION_TTL`; defaults 1m / 15m) runs inside this service and restores stock for expired `active` reservations only (committed ones are never swept).
 

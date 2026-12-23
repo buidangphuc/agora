@@ -655,41 +655,17 @@ features:
     status: not-testable
     notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/engagement` `TestCreateReviewSameOrderTwoListings`"
 
-  - id: engagement-review-integrity.migration-demotes-later-duplicates
-    title: "Migration demotes later duplicates"
+  - id: engagement-review-integrity.unverified-rows-may-share-an-order-and-listing
+    title: "Unverified rows may share an order and listing"
     persona: guest
     priority: P2
     entry_route: /
     services: [team-engagement]
     acceptance:
-      - "Migration demotes later duplicates"
+      - "Unverified rows may share an order and listing"
     tags: [review-integrity, unit]
     status: not-testable
-    notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/store` `TestMigration0011DemotesDuplicateVerified`"
-
-  - id: engagement-review-integrity.migration-leaves-unverified-rows-alone
-    title: "Migration leaves unverified rows alone"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Migration leaves unverified rows alone"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/store` `TestMigration0011IgnoresUnverified`"
-
-  - id: engagement-review-integrity.down-migration-removes-the-new-schema
-    title: "Down migration removes the new schema"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Down migration removes the new schema"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/store` `TestMigration0011Down`"
+    notes: "engagement-review-integrity: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/store` `TestUnverifiedReviewsMayShareOrderAndListing`"
 
   - id: engagement-review-integrity.listing-summary-ignores-unverified-reviews
     title: "Listing summary ignores unverified reviews"
@@ -2199,7 +2175,7 @@ features:
       - "Listing reports: Down migration removes the schema"
     tags: [listing-reports, unit]
     status: not-testable
-    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/store` `TestMigrationReportsDown`"
+    notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: team-engagement `internal/store` `TestInitialMigrationFilesAndDown`"
 
   - id: engagement-listing-reports.listing-reports-in-memory-repository-matches-postgres
     title: "Listing reports: In-memory repository matches Postgres"
@@ -2854,20 +2830,20 @@ features:
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: team-engagement `internal/rpc` `TestCreateDisputeReturnAnonymousDenied`. Not producible end to end."
 
-  - id: engagement.dispute-escalation.unit-existing-disputes-survive-the-migration
-    title: "Dispute escalation: Existing disputes survive the migration"
+  - id: engagement.dispute-escalation.unit-a-dispute-without-a-return-reads-back-empty
+    title: "Dispute escalation: A dispute without a return reads back empty"
     persona: admin
     priority: P2
-    summary: "Dispute escalation: Existing disputes survive the migration"
+    summary: "Dispute escalation: A dispute without a return reads back empty"
     entry_route: /account/orders
     services: [team-engagement]
     preconditions:
       login: admin
     acceptance:
-      - "Dispute escalation: Existing disputes survive the migration (unit-verified)"
+      - "Dispute escalation: A dispute without a return reads back empty (unit-verified)"
     tags: [engagement, unit]
     status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: team-engagement `internal/store` `TestDisputeMigrationKeepsExistingRows`. Not producible end to end."
+    notes: "engagement-dispute-escalation: unit-verified: team-engagement `internal/store` `TestDisputeWithoutReturnReadsBackEmpty`. Not producible end to end."
 
   - id: engagement.dispute-escalation.unit-getdispute-shows-the-link-and-the-ruling
     title: "Dispute escalation: GetDispute shows the link and the ruling"
@@ -4459,83 +4435,31 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-engagement `internal/events` `TestTwoRelayersPublishOnce`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
-  - id: engagement-go-sdk.engagement-sdk-unpublished-legacy-facts-are-copied-in-order
-    title: "Engagement SDK: Unpublished legacy facts are copied in order"
+  - id: engagement-go-sdk.engagement-sdk-down-migration-removes-the-schema
+    title: "Engagement SDK: Down migration removes the schema"
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
     entry_route: /
     services: [team-engagement]
     acceptance:
-      - "Engagement SDK: Unpublished legacy facts are copied in order"
+      - "Engagement SDK: Down migration removes the schema"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-engagement `migrations` `TestMigration0014CopiesUnpublishedFacts`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY team-engagement `internal/store` `TestInitialMigrationFilesAndDown`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
-  - id: engagement-go-sdk.engagement-sdk-parked-rows-are-requeued-by-the-migration
-    title: "Engagement SDK: Parked rows are requeued by the migration"
+  - id: engagement-go-sdk.engagement-sdk-service-role-keeps-its-grants
+    title: "Engagement SDK: Service role keeps its grants"
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
     entry_route: /
     services: [team-engagement]
     acceptance:
-      - "Engagement SDK: Parked rows are requeued by the migration"
+      - "Engagement SDK: Service role keeps its grants"
     tags: [engagement, go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-engagement `migrations` `TestMigration0014RequeuesParkedRows`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: engagement-go-sdk.engagement-sdk-copy-is-idempotent
-    title: "Engagement SDK: Copy is idempotent"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change engagement-go-sdk-v1.
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Engagement SDK: Copy is idempotent"
-    tags: [engagement, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-engagement `migrations` `TestMigration0014CopyIsIdempotent`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: engagement-go-sdk.engagement-sdk-empty-legacy-outbox
-    title: "Engagement SDK: Empty legacy outbox"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change engagement-go-sdk-v1.
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Engagement SDK: Empty legacy outbox"
-    tags: [engagement, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-engagement `migrations` `TestMigration0014EmptyLegacyOutbox`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: engagement-go-sdk.engagement-sdk-down-migration-keeps-the-legacy-table
-    title: "Engagement SDK: Down migration keeps the legacy table"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change engagement-go-sdk-v1.
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Engagement SDK: Down migration keeps the legacy table"
-    tags: [engagement, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-engagement `migrations` `TestMigration0014DownKeepsLegacyOutbox`. Not producible end to end through the gateway (unit, database, log or boot level)."
-
-  - id: engagement-go-sdk.engagement-sdk-service-role-keeps-its-grants-after-0014
-    title: "Engagement SDK: Service role keeps its grants after 0014"
-    persona: buyer
-    priority: P2
-    summary: Unit-verified scenario of change engagement-go-sdk-v1.
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Engagement SDK: Service role keeps its grants after 0014"
-    tags: [engagement, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-engagement `migrations` `TestMigration0014ServiceRoleKeepsGrants`. Not producible end to end through the gateway (unit, database, log or boot level)."
+    notes: "VERIFIED BY team-engagement `internal/store` `TestMigrationServiceRoleKeepsGrants`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-published-listing-appears-in-the-follower-s-feed
     title: "Engagement SDK: Published listing appears in the follower's feed"
@@ -4901,19 +4825,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-engagement `internal/rpc` `TestErrorTableUniqueViolationAlreadyExists`, `TestErrorTableContextErrors`, `TestErrorTableHidesInternalDetail`, `TestErrorTableKeepsDomainCodes`, `TestInternalErrorsAreGeneric`. Not producible end to end."
 
-  - id: engagement.sdk-migration-0014
-    title: SDK migration 0014 copy
-    persona: buyer
-    priority: P2
-    summary: Unit-verified boot and runtime gate of change engagement-go-sdk-v1.
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - SDK migration 0014 copy
-    tags: [engagement, go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-engagement `migrations` `TestMigration0014CopiesUnpublishedFacts`, `TestMigration0014MapsAggregatesAndPrincipalTypes`, `TestMigration0014RequeuesParkedRows`, `TestMigration0014CopyIsIdempotent`, `TestMigration0014DownKeepsLegacyOutbox`. Database level."
-
   - id: engagement.sdk-audit-gate
     title: SDK audit gate message
     persona: buyer
@@ -5068,25 +4979,6 @@ features:
         - "team-engagement/internal/app/app_test.go::TestFactsQueuedWhileKafkaIsDownArePublishedOnce"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: engagement-listing-rating-events.backfill-reaches-the-topic
-    title: "Backfill reaches the topic"
-    persona: admin
-    priority: P1
-    entry_route: /
-    services: [team-engagement, team-gateway]
-    preconditions:
-      login: admin
-    api:
-      exercised: [engagement.v1.GetListingRatingSummary]
-    acceptance:
-      - "Backfill reaches the topic"
-    tags: [admin, listing-rating-events]
-    status: not-testable
-    tests:
-      integration:
-        - "team-engagement/migrations/migration_test.go::TestMigration0015BackfillsRatingPerReviewedListing"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: engagement-listing-rating-events.hiding-the-last-review-publishes-zero
     title: "Hiding the last review publishes zero"
     persona: admin
@@ -5158,66 +5050,6 @@ features:
     tags: [listing-rating-events, unit]
     status: not-testable
     notes: "engagement-listing-rating-events: unit-verified, not producible end to end (outbox/store/migration internals). Verified by: team-engagement `internal/events` `TestListingRatingChangedEnvelopeCarriesNoPersonalData`"
-
-  - id: engagement-listing-rating-events.each-reviewed-listing-gets-one-backfill-event
-    title: "Each reviewed listing gets one backfill event"
-    persona: admin
-    priority: P2
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Each reviewed listing gets one backfill event"
-    tags: [listing-rating-events, unit]
-    status: not-testable
-    notes: "engagement-listing-rating-events: unit-verified, not producible end to end (outbox/store/migration internals). Verified by: team-engagement `migrations` `TestMigration0015BackfillsRatingPerReviewedListing`"
-
-  - id: engagement-listing-rating-events.backfill-payload-decodes-with-the-contract-type
-    title: "Backfill payload decodes with the contract type"
-    persona: admin
-    priority: P2
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Backfill payload decodes with the contract type"
-    tags: [listing-rating-events, unit]
-    status: not-testable
-    notes: "engagement-listing-rating-events: unit-verified, not producible end to end (outbox/store/migration internals). Verified by: team-engagement `migrations` `TestMigration0015PayloadDecodesAsContractType`"
-
-  - id: engagement-listing-rating-events.backfill-is-idempotent
-    title: "Backfill is idempotent"
-    persona: admin
-    priority: P2
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Backfill is idempotent"
-    tags: [listing-rating-events, unit]
-    status: not-testable
-    notes: "engagement-listing-rating-events: unit-verified, not producible end to end (outbox/store/migration internals). Verified by: team-engagement `migrations` `TestMigration0015IsIdempotent`"
-
-  - id: engagement-listing-rating-events.empty-database-backfills-nothing
-    title: "Empty database backfills nothing"
-    persona: admin
-    priority: P2
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Empty database backfills nothing"
-    tags: [listing-rating-events, unit]
-    status: not-testable
-    notes: "engagement-listing-rating-events: unit-verified, not producible end to end (outbox/store/migration internals). Verified by: team-engagement `migrations` `TestMigration0015EmptyReviews`"
-
-  - id: engagement-listing-rating-events.down-migration-removes-only-pending-backfill-rows
-    title: "Down migration removes only pending backfill rows"
-    persona: admin
-    priority: P2
-    entry_route: /
-    services: [team-engagement]
-    acceptance:
-      - "Down migration removes only pending backfill rows"
-    tags: [listing-rating-events, unit]
-    status: not-testable
-    notes: "engagement-listing-rating-events: unit-verified, not producible end to end (outbox/store/migration internals). Verified by: team-engagement `migrations` `TestMigration0015DownRemovesOnlyPendingBackfill`"
 
   - id: engagement.cue-a-review-keeps-rating-and-text-under-an-anonymised-author
     title: "A review keeps rating and text under an anonymised author"

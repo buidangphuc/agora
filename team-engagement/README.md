@@ -44,7 +44,7 @@ Consumes: `team-order` `GetOrder` (gRPC), called as the service principal `servi
 
 ## 2. Events
 
-Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden`, `DisputeResolved`; no free text) to `engagement.events` through a transactional outbox (migration 0010) and the SDK `outbox` relayer that publishes in `seq` order, keyed by listing id (seller id for follows); an hourly job owned by `internal/app` deletes published rows older than 7 days; an idempotent no-op writes no fact (an already-hidden `HideReview` writes no `ReviewHidden`). `DisputeResolved` (dispute id, order id, `return_id`, status, `ruling`, resolver id, resolved time) is written in the same transaction as the move to `RESOLVED` or `REJECTED`, keyed by dispute id. Deploy order for `ReviewHidden`: deploy team-analytics before team-engagement, so the consumer understands the fact before it is published. Consumes `listing.events` (`platform.events.v1.EventEnvelope`) with the SDK `consume` loop; the consumer and relayer always run (no enable flags, Kafka and Postgres are required); it is the only writer of `seller_listings` (the follow-feed source). `platform.engagement.v1.ListingRatingChanged` (key = listing id, no principal in the envelope; average rating and count of verified, visible reviews) is written in the same transaction as every `CreateReview` and every `HideReview` that hides a review, under a per-listing advisory lock (`pg_advisory_xact_lock`), so summaries for one listing are enqueued in commit order; an already-hidden `HideReview` writes none. Migration 0015 backfills one `ListingRatingChanged` per reviewed listing. team-search consumes it (indexer group `team-search-indexer`) to project `rating_avg` and `review_count`.
+Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`, `SellerUnfollowed`, `ReviewCreated`, `ReviewHidden`, `DisputeResolved`; no free text) to `engagement.events` through a transactional outbox (`engagement_outbox_events`) and the SDK `outbox` relayer that publishes in `seq` order, keyed by listing id (seller id for follows); an hourly job owned by `internal/app` deletes published rows older than 7 days; an idempotent no-op writes no fact (an already-hidden `HideReview` writes no `ReviewHidden`). `DisputeResolved` (dispute id, order id, `return_id`, status, `ruling`, resolver id, resolved time) is written in the same transaction as the move to `RESOLVED` or `REJECTED`, keyed by dispute id. Deploy order for `ReviewHidden`: deploy team-analytics before team-engagement, so the consumer understands the fact before it is published. Consumes `listing.events` (`platform.events.v1.EventEnvelope`) with the SDK `consume` loop; the consumer and relayer always run (no enable flags, Kafka and Postgres are required); it is the only writer of `seller_listings` (the follow-feed source). `platform.engagement.v1.ListingRatingChanged` (key = listing id, no principal in the envelope; average rating and count of verified, visible reviews) is written in the same transaction as every `CreateReview` and every `HideReview` that hides a review, under a per-listing advisory lock (`pg_advisory_xact_lock`), so summaries for one listing are enqueued in commit order; an already-hidden `HideReview` writes none. team-search consumes it (indexer group `team-search-indexer`) to project `rating_avg` and `review_count`.
 
 - `ListingChanged` with a `PUBLISHED` listing (created or updated): upsert `(seller_id, listing_id)`. `created_at` is the envelope's `occurred_at` and is kept on redelivery and later updates, so editing a listing does not bump it in the feed. A listing has one owning seller.
 - `ListingChanged` `DELETED`, or any non-published status; and `ListingStatusChanged` to a non-published status: remove the row. `ListingStatusChanged` to `PUBLISHED` is ignored (it carries no seller id; the matching `ListingChanged` upserts).
@@ -56,24 +56,21 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (team-order and team-audit clients), `internal/rpc` (gRPC handlers), `internal/events` (listing consumer and envelope builder).
 
-Own Postgres `engagement_db`, role `engagement_svc`. Tables by migration (`migrations/NNNN_*.up.sql` / `.down.sql`):
+Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `internal/store/migrations/0001_init.up.sql` / `.down.sql`:
 
-| Migration | Tables |
+| Tables | Purpose |
 |---|---|
-| 0001 | `favorites`, `listing_stats` |
-| 0002 | `reviews` |
-| 0003 | `product_questions`, `product_answers`, `disputes` |
-| 0004 | `collections`, `collection_items` |
-| 0005 | review enrichment (`media_urls`, `seller_id`, helpful count) and `review_helpful_votes` |
-| 0006 | `view_history` |
-| 0007 | `follows`, `seller_listings` |
-| 0008 | `loyalty_accounts`, `checkins` |
-| 0009 | indexes for the newest-first follow feed on `seller_listings` |
-| 0010 | `outbox` (engagement facts) |
-| 0011 | review integrity: `reviews.hidden_at`, `hidden_by`, `hide_reason`; at most one verified review per (order, listing) |
-| 0012 | `reports` (listing reports) |
-| 0013 | dispute escalation: `return_id` and `ruling` on `disputes` |
-| 0015 | backfill: one `ListingRatingChanged` outbox row per reviewed listing (no new table) |
+| `favorites`, `listing_stats` | favourites and per-listing counters |
+| `reviews`, `review_helpful_votes` | reviews (media, seller, helpful count, `hidden_at`, `hidden_by`, `hide_reason`); at most one verified review per (order, listing) |
+| `product_questions`, `product_answers` | product Q&A |
+| `disputes` | order disputes with `return_id` and `ruling` |
+| `collections`, `collection_items` | wishlist collections |
+| `view_history` | recently viewed listings |
+| `follows`, `seller_listings` | follow graph and the newest-first follow feed |
+| `loyalty_accounts`, `checkins` | loyalty coins and daily check-ins |
+| `reports` | listing reports |
+| `engagement_outbox_events` | engagement facts (SDK v1 outbox) |
+| `outbox` | legacy outbox; nothing writes or reads it |
 
 Migrations are applied by the same binary: `server migrate up` (`internal/app/migrate.go`), never by the serving process. Root compose: the `team-engagement-migrate` one-shot runs it before `team-engagement`. Standalone: `make migrate UNIT=team-engagement`.
 

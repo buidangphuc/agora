@@ -243,28 +243,16 @@ func TestMigrationFilesAreFourDigit(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	want := []string{
-		"0001_create_audit_events.down.sql", "0001_create_audit_events.up.sql",
-		"0002_audit_action_created_index.down.sql", "0002_audit_action_created_index.up.sql",
-	}
+	want := []string{"0001_init.down.sql", "0001_init.up.sql"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 }
 
-func TestMigration002ActionIndex(t *testing.T) {
+func TestInitialMigrationActionIndex(t *testing.T) {
 	ctx := context.Background()
-	url := testkit.Postgres(t)
-	pool := openPool(t, url)
-	execFile(t, pool, "0001_create_audit_events.up.sql")
-	if _, err := pool.Exec(ctx, `INSERT INTO audit_events (id, action) VALUES ('keep-1', 'a.b')`); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	if n := actionIndexCount(t, pool); n != 0 {
-		t.Fatalf("index must not exist before 0002, got %d", n)
-	}
-
-	execFile(t, pool, "0002_audit_action_created_index.up.sql")
+	pool := openPool(t, testkit.Postgres(t))
+	execFile(t, pool, "0001_init.up.sql")
 	if n := actionIndexCount(t, pool); n != 1 {
 		t.Fatalf("after up: want 1 index, got %d", n)
 	}
@@ -280,18 +268,13 @@ func TestMigration002ActionIndex(t *testing.T) {
 		}
 	}
 
-	execFile(t, pool, "0002_audit_action_created_index.up.sql")
-	if n := actionIndexCount(t, pool); n != 1 {
-		t.Fatalf("after second up: want exactly 1 index, got %d", n)
+	execFile(t, pool, "0001_init.down.sql")
+	var gone bool
+	if err := pool.QueryRow(ctx, `SELECT to_regclass('audit_events') IS NULL`).Scan(&gone); err != nil || !gone {
+		t.Fatalf("after down: audit_events gone=%v err=%v, want true", gone, err)
 	}
-
-	execFile(t, pool, "0002_audit_action_created_index.down.sql")
 	if n := actionIndexCount(t, pool); n != 0 {
 		t.Fatalf("after down: want 0 indexes, got %d", n)
-	}
-	var rows int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM audit_events`).Scan(&rows); err != nil || rows != 1 {
-		t.Fatalf("existing rows must be untouched: rows=%d err=%v", rows, err)
 	}
 }
 

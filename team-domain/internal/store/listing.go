@@ -90,7 +90,7 @@ type Listing struct {
 	StockDelta         int32
 	VariantStockDeltas []VariantStockDelta
 
-	// Moderation state (columns added by migration 0011).
+	// Moderation state.
 	ModerationReasonCode string
 	ModerationNote       string
 	ScreenFlags          []string
