@@ -2356,7 +2356,7 @@ features:
       data: "None: static check of the repository, no stack."
     acceptance:
       - "When the Applications that hold operator resources are read"
-      - "Then each has a retry limit of 30 and a backoff of at most one minute"
+      - "Then each has a retry limit of 30, a backoff of at most one minute, and takes the newest revision on each retry"
     tags: [ops, unit]
     status: not-testable
     tests:

@@ -32,6 +32,8 @@ Sync waves: 0 infra, 1 operators (vault, external-secrets, keda, argo-rollouts),
 / prometheus / postgres backup, 4 services, 5 the staging pair. The wave of the services is on the
 ApplicationSet, because the root app orders only its direct children. The waves do not wait for the operators to be ready, so every
 Application that uses their resources has `syncPolicy.retry` (30 attempts, at most one minute apart).
+`refresh: true` makes each attempt use the newest git revision; without it a retrying Application stays on the
+revision it started with and ignores a later `gitops-push`. ArgoCD v3.6.7 has the field.
 
 | Group | Applications |
 |---|---|
