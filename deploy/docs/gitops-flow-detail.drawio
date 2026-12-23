@@ -33,7 +33,7 @@
         <mxCell id="reg" value="Registry :5001 (ECR)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#FFE6CC;strokeColor=#D79B00;" vertex="1" parent="1">
           <mxGeometry x="80" y="240" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="ciWrite" value="CI commits new image tag&#10;(yq → envs/local/values.yaml)&#10;— the ONLY write CI makes to deploy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
+        <mxCell id="ciWrite" value="CI commits new image tag&#10;(yq → envs/local.yaml)&#10;— the ONLY write CI makes to deploy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
           <mxGeometry x="40" y="360" width="260" height="80" as="geometry" />
         </mxCell>
         <mxCell id="noPush" value="No kubectl / helm from CI — push CD is forbidden" style="text;html=1;fontSize=10;fontStyle=2;align=center;" vertex="1" parent="1">
@@ -44,7 +44,7 @@
         <mxCell id="gitBranch" value="branch: main" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="370" y="90" width="280" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="gValues" value="envs/local/values.yaml&#10;image tags per service  ⇐ CI writes here" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;align=left;spacingLeft=6;" vertex="1" parent="1">
+        <mxCell id="gValues" value="envs/local.yaml&#10;image tags per service  ⇐ CI writes here" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;align=left;spacingLeft=6;" vertex="1" parent="1">
           <mxGeometry x="370" y="140" width="280" height="56" as="geometry" />
         </mxCell>
         <mxCell id="gApps" value="argocd/apps/*.yaml&#10;child Applications (app-of-apps)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;align=left;spacingLeft=6;" vertex="1" parent="1">
