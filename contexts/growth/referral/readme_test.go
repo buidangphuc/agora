@@ -74,9 +74,9 @@ func TestReadmeDropsStaleClaims_TheEnvExampleMatchesTheSettings(t *testing.T) {
 	}
 }
 
-func TestReadmeLayoutAndSDKTag_TheEnvExampleMatchesTheSettings(t *testing.T) {
+func TestReadmeLayoutAndSharedPackages_TheEnvExampleMatchesTheSettings(t *testing.T) {
 	md := read(t, "README.md")
-	for _, p := range []string{"internal/app", "internal/rpc", "internal/referral", "internal/sharelink", "internal/store", "internal/consumer", "internal/events", "ADR-0016", "go-sdk", "tagged release"} {
+	for _, p := range []string{"internal/app", "internal/rpc", "internal/referral", "internal/sharelink", "internal/store", "internal/consumer", "internal/events", "ADR-0016", "`packages/go`", "ADR-0023"} {
 		if !strings.Contains(md, p) {
 			t.Errorf("README missing %s", p)
 		}
