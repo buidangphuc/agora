@@ -30,7 +30,7 @@ seen.
 | Payment | `payment` (supporting; money, so held to the core standard) | `payment_db`: transactions, refunds, seller wallets, wallet ledger, payout requests |
 | Promotion & Growth | `promotion`, `referral` (core) | `promotion_db`: vouchers, flash sales, ad campaigns, seller subscriptions. `referral_db`: codes, referrals, rewards, share links |
 | Community | `engagement` (supporting) | `engagement_db`: reviews, Q&A, favorites, follows, collections, view history, disputes, reports, loyalty accounts, check-ins |
-| Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages, quick replies. `notification_db`: notifications, preferences, alert subscriptions |
+| Messaging | `chat`, `notification` (supporting) | `chat_db`: threads, messages. `notification_db`: notifications, preferences, alert subscriptions |
 | AI | `ai`, `eval`, `modelserve`, `langfuse-setup`, `finetune`, `recsys`, `featurestore` (core) | `eval_db`: labels, judge scores, trace snapshots. Qdrant collections, Redis features |
 | Analytics | `analytics`, `forecast` (supporting) | Warehouse, Parquet exports, forecasts in Redis DB 3 |
 | Audit | `audit` (generic) | `audit_db`: audit events |

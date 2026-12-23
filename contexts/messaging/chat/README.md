@@ -2,7 +2,7 @@
 
 Go gRPC service for the **Chat** bounded context: 1:1 buyer-to-seller conversation threads tied
 to a listing, messages (text, listing card, quick reply), per-party unread counters,
-participant-scoped message search, and seller quick-reply templates. It also produces the
+participant-scoped message search, and built-in quick replies. It also produces the
 `chat.events` Kafka stream (one `ChatMessage` event per stored message) through a transactional
 outbox. It owns the `chat_db` database and serves `platform.chat.v1.ChatService` on `:50057`.
 
@@ -18,13 +18,13 @@ interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are
 
 | RPC | Authorization rule |
 |---|---|
-| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner `listing` reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable domain is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. The thread title is the hard-coded string "Sản phẩm" with an empty image. |
+| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner `listing` reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable domain is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. A new thread stores the title and the first image key of the same `GetListing` response; a later change of the listing does not change it. |
 | `ListThreads` | Any authenticated user; returns only threads where the caller is buyer or seller. |
 | `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). |
-| `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); `payload` is not capped here (the edge bounds the request). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
+| `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); the type must be one of the three in the contract, a `LISTING_CARD` needs `listing_id`, and a non-empty `payload` must be valid JSON of at most 4096 bytes (`InvalidArgument` otherwise). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
 | `MarkThreadRead` | Same participant check. Resets only the caller's unread counter. |
 | `SearchMessages` | Any authenticated user; `ILIKE` search limited to threads the caller participates in. A blank query returns an empty result. |
-| `ListQuickReplies` | Any authenticated user; `seller_id` may be any seller, and an empty one defaults to the caller. Returns four built-in Vietnamese defaults if the seller has no rows. |
+| `ListQuickReplies` | Any authenticated user. Returns the same four built-in Vietnamese replies for every `seller_id`. |
 | `StreamChat` | Not implemented here (`Unimplemented` from the embedded server). The gateway serves it by forwarding to `ai`. |
 
 Paging: the service clamps `page_size` to 1..100 (default 20 for `ListThreads`, 50 for messages
@@ -67,13 +67,12 @@ Known consumer: `notification` (group `notification.chat`, dead-letter topic
 ## 3. Data
 
 Database `chat_db`, user `chat_svc` (the shared `postgres` instance in compose). The schema is
-one initial migration, `internal/store/migrations/0001_init.up.sql` (with a `.down.sql`).
+`internal/store/migrations`: `0001_init`, and `0002_drop_quick_replies`, which drops a table nothing wrote. Each has a down file.
 
 | Table | Purpose |
 |---|---|
 | `chat_threads` | Thread with listing context, last message, `unread_count_buyer`, `unread_count_seller`. Unique `uq_chat_threads_parties`. |
 | `chat_messages` | Messages (FK to thread, cascade delete), with `message_type`, `listing_id`, `payload`. |
-| `quick_replies` | Seller canned replies, ordered by `sort_order`. Nothing in this service writes it. |
 | `chat_outbox_events` | Outbox (the `packages/go/pkg/outbox` schema): `event_id` PK, `aggregate_id` (thread id), `payload` (envelope bytes), `status` (`pending`/`published`/`failed`), `attempts`, `available_at`, `locked_until`, `error`. |
 
 ## Deploying the go-sdk v1 outbox
@@ -160,13 +159,8 @@ lint command is defined here.
 
 ## 9. Known gaps
 
-- The thread's listing title is the hard-coded "Sản phẩm" and the image is empty; the listing
-  lookup reads only the owner.
-- Nothing in this repo writes `quick_replies`, so `ListQuickReplies` returns the built-in
-  defaults unless rows are inserted by hand.
-- `ListQuickReplies` lets any authenticated user read any seller's templates (intended so
-  buyers can fetch them). `SendMessage` does not validate `payload` or `listing_id` for rich
-  message types.
+- Sellers cannot write their own quick replies.
+- `SendMessage` does not check that the `listing_id` of a listing card names a real listing.
 - Live chat push is not wired end to end. `gateway` has an SSE broker with a
   `chat:{thread}` room, but it does not consume `chat.events` and nothing publishes into that
   room; only `notification` consumes the topic.

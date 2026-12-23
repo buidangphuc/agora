@@ -583,7 +583,7 @@ func TestBadCursorAndNegativePageSizeFallBack(t *testing.T) {
 	}
 }
 
-// Scenario: Every seller has the same built-in quick replies
+// Scenario: Quick replies default to the caller and to seeded defaults
 func TestChatHandler_ListQuickReplies(t *testing.T) {
 	h, _ := setup(t)
 	_, err := h.ListQuickReplies(context.Background(), &chatv1.ListQuickRepliesRequest{SellerId: "seller-1"})
@@ -606,7 +606,7 @@ func TestChatHandler_ListQuickReplies(t *testing.T) {
 	}
 }
 
-// Scenario: A malformed rich message is refused
+// Scenario: A malformed rich message is refused; A well-formed rich message is accepted; A stranger is refused before the message is checked
 func TestSendMessageRefusesMalformedRichMessages(t *testing.T) {
 	const (
 		text  = chatv1.MessageType_MESSAGE_TYPE_TEXT
