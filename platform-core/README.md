@@ -63,7 +63,7 @@ one instance (`postgres:16-alpine`, host port 5432, superuser `postgres`/`postgr
 `infra/postgres-init/10-create-service-databases.sh` runs once on first init of the
 `pg_data` volume and creates, idempotently, one database and role per service:
 `<svc>_db`, owner `<svc>_svc`, password `<svc>_pass`, for `identity listing search
-engagement order payment chat notification promotion audit referral sharing
+engagement order payment chat notification promotion audit referral
 verification`. To add a service, append it to that script's `SERVICES` list, then
 `make clean && make dev` (init scripts do not re-run on an existing volume).
 Table migrations live in each service repo, not here.

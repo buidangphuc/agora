@@ -187,17 +187,17 @@ def test_team_ai_setting_that_calls_no_undeclared_unit_passes_the_doctor(workspa
 
 
 def test_declared_call_nobody_uses_is_reported(workspace):
-    replace_in_map(workspace, "\ncalls:\n", "\ncalls:\n  team-sharing:\n    team-audit: [UPSTREAM_AUDIT_ADDR]\n")
+    replace_in_map(workspace, "\ncalls:\n", "\ncalls:\n  team-referral:\n    team-audit: [UPSTREAM_AUDIT_ADDR]\n")
     run = doctor(workspace)
     assert run.returncode == 0, run.stdout
-    assert lines_with(run, "⚠️", "team-sharing", "team-audit", "UPSTREAM_AUDIT_ADDR")
+    assert lines_with(run, "⚠️", "team-referral", "team-audit", "UPSTREAM_AUDIT_ADDR")
 
 
 @pytest.mark.parametrize(
     ("old", "new"),
     [
         ("\ncalls:\n", "\ncalls:\n  team-ghost:\n    team-audit: [UPSTREAM_AUDIT_ADDR]\n"),
-        ("\ncalls:\n", "\ncalls:\n  team-sharing:\n    team-ghost: [UPSTREAM_GHOST_ADDR]\n"),
+        ("\ncalls:\n", "\ncalls:\n  team-referral:\n    team-ghost: [UPSTREAM_GHOST_ADDR]\n"),
         ("\nspecs:\n", "\nspecs:\n  ghost-spec: team-ghost\n"),
     ],
 )

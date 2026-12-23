@@ -54,7 +54,6 @@ spec:
                 - { name: team-notification }
                 - { name: team-referral }
                 - { name: team-verification }
-                - { name: team-sharing }
                 - { name: team-audit }
                 - { name: team-gateway }
                 - { name: team-frontend }

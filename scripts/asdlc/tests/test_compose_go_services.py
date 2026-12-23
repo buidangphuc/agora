@@ -1,7 +1,6 @@
-"""Task 2.1 of sharing-go-sdk-v1, scenario: The removed enable flag is ignored.
+"""Compose environment of the Go services.
 
-team-sharing no longer reads DATABASE_ENABLED, so its compose service must not set it; the rest of its
-environment stays untouched.
+team-referral serves SharingService too (ADR-0022): one compose service, one database, one erasure dead-letter topic.
 """
 
 from __future__ import annotations
@@ -14,23 +13,32 @@ ROOT = Path(__file__).resolve().parents[3]
 COMPOSE = ROOT / "docker-compose.services.yaml"
 
 
-def _sharing_env() -> dict:
-    svc = yaml.safe_load(COMPOSE.read_text())["services"]["team-sharing"]
+def _referral_env() -> dict:
+    svc = yaml.safe_load(COMPOSE.read_text())["services"]["team-referral"]
     env = svc["environment"]
     if isinstance(env, dict):
         return {k: str(v) for k, v in env.items()}
     return dict(item.split("=", 1) for item in env)
 
 
-def test_removed_enable_flag_is_ignored_team_sharing_does_not_set_database_enabled():
-    assert "DATABASE_ENABLED" not in _sharing_env()
+def test_removed_enable_flag_is_ignored_team_referral_does_not_set_database_enabled():
+    assert "DATABASE_ENABLED" not in _referral_env()
 
 
-def test_removed_enable_flag_is_ignored_team_sharing_keeps_other_environment():
-    env = _sharing_env()
-    assert env["DATABASE_URL"].startswith("postgres://sharing_svc:")
-    assert env["GRPC_PORT"] == "50065"
+def test_removed_enable_flag_is_ignored_team_referral_keeps_other_environment():
+    env = _referral_env()
+    assert env["DATABASE_URL"].startswith("postgres://referral_svc:")
+    assert env["GRPC_PORT"] == "50062"
     assert env["ENV"] == "local"
+
+
+def test_sharing_runs_inside_team_referral():
+    text = COMPOSE.read_text()
+    services = yaml.safe_load(text)["services"]
+    assert not [name for name in services if "sharing" in name]
+    assert "UPSTREAM_SHARING_ADDR" not in _env_of(services["team-gateway"])
+    assert "identity.events.sharing.dlq" not in text
+    assert "identity.events.referral.dlq" in text
 
 
 REQUIRED_UPSTREAMS = {
@@ -62,7 +70,6 @@ GO_SERVICES = [
     "team-domain",
     "team-order",
     "team-identity",
-    "team-sharing",
     "team-referral",
     "team-gateway",
     "team-analytics",

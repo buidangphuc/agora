@@ -14,7 +14,6 @@ images:
   team-notification: sha-b789fd70fa86
   team-referral: sha-a95429078379
   team-verification: sha-fac350e49c3c
-  team-sharing: sha-579de5eeae9b
   team-audit: sha-0cbd57268313
   team-gateway: sha-0cb4441cbbe8
   team-frontend: sha-26c131479c3a

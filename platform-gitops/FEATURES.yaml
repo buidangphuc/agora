@@ -247,7 +247,7 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `contexts.yaml` declares a call from `team-sharing` to `team-audit` that neither compose nor `team-sharing` code uses"
+      - "When `contexts.yaml` declares a call from `team-referral` to `team-audit` that neither compose nor `team-referral` code uses"
       - "Then `repo_doctor` prints a warning naming both units and the setting, and exits zero"
     tags: [ops]
     status: not-testable
@@ -1690,21 +1690,6 @@ features:
     status: not-testable
     notes: "deploy-go-sdk-v1: unit-verified: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_dlq_topics_have_seven_day_retention`. Not producible end to end."
 
-  - id: gitops.dgsv1-team-sharing-migrate-up-applies-the-embedded-migrations
-    title: "team-sharing migrate up applies the embedded migrations"
-    persona: admin
-    priority: P2
-    summary: "team-sharing migrate up applies the embedded migrations"
-    entry_route: /
-    services: [platform-gitops]
-    preconditions:
-      login: admin
-    acceptance:
-      - "team-sharing migrate up applies the embedded migrations (unit-verified)"
-    tags: [ops, unit]
-    status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-sharing/internal/app` `TestMigrateUpAppliesEmbeddedMigrations`, `TestMigrateUpIsIdempotent`. Not producible end to end."
-
   - id: gitops.dgsv1-team-referral-migrate-up-applies-the-embedded-migrations
     title: "team-referral migrate up applies the embedded migrations"
     persona: admin
@@ -1733,7 +1718,7 @@ features:
       - "migrate up fails on an unreachable database or an empty DATABASE_URL (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-sharing/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`; `team-referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-referral/internal/app` `TestMigrateUpRefusesEmptyDatabaseURL`, `TestMigrateUpFailsOnUnreachableDatabase`. Not producible end to end."
 
   - id: gitops.dgsv1-server-boot-never-migrates
     title: "Server boot never migrates"
@@ -1748,7 +1733,7 @@ features:
       - "Server boot never migrates (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-sharing/internal/app` `TestBootBinaryNeverMigrates`; `team-referral/internal/app` `TestBootBinaryNeverMigrates`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-referral/internal/app` `TestBootBinaryNeverMigrates`. Not producible end to end."
 
   - id: gitops.dgsv1-the-migrate-job-and-compose-job-run-the-service-image
     title: "The migrate Job and compose job run the service image"

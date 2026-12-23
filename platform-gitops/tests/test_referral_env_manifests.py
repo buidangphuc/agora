@@ -1,8 +1,8 @@
-"""Task 2.2 (sharing-go-sdk-v1): team-sharing renders ENV per environment and a database-independent liveness probe.
+"""team-referral renders ENV per environment and a database-independent liveness probe.
 
-Scenarios: "Missing ENV or GRPC_PORT is refused" (ENV set by overlays, GRPC_PORT from the image);
+Scenarios: "Missing ENV or GRPC_PORT is refused" (ENV set by overlays);
 "Database loss flips health to NOT_SERVING" (liveness probe targets the liveness health service).
-Run: python3 -m unittest platform-gitops.tests.test_sharing_env_manifests -v   (from the repo root)
+Run: python3 -m unittest platform-gitops.tests.test_referral_env_manifests -v   (from the repo root)
 """
 import json
 import subprocess
@@ -10,10 +10,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = ROOT / "envs/services/team-sharing.yaml"
+BASE = ROOT / "envs/services/team-referral.yaml"
 OVERLAYS = {"local": None,
-            "staging": ROOT / "envs/staging/services/team-sharing.yaml",
-            "production": ROOT / "envs/prod/services/team-sharing.yaml"}
+            "staging": ROOT / "envs/staging/services/team-referral.yaml",
+            "production": ROOT / "envs/prod/services/team-referral.yaml"}
 
 
 def yq_json(text: str) -> dict:
@@ -40,13 +40,13 @@ def env_of(container) -> dict:
 
 
 def inline_values() -> dict:
-    app = yq_json((ROOT / "argocd/apps/team-sharing.yaml").read_text())
+    app = yq_json((ROOT / "argocd/apps/team-referral.yaml").read_text())
     inline = [s["helm"]["values"] for s in app["spec"]["sources"] if s.get("helm", {}).get("values")]
     assert len(inline) == 1
     return yq_json(inline[0])
 
 
-class SharingEnvManifests(unittest.TestCase):
+class ReferralEnvManifests(unittest.TestCase):
     def test_env_rendered_per_overlay_missing_env_is_refused(self):
         for name, overlay in OVERLAYS.items():
             with self.subTest(env=name):
@@ -58,10 +58,10 @@ class SharingEnvManifests(unittest.TestCase):
     def test_argo_inline_mirror_sets_env_local_missing_env_is_refused(self):
         self.assertEqual(inline_values().get("env", {}).get("ENV"), "local")
 
-    def test_grpc_port_not_set_by_manifests_comes_from_image(self):
+    def test_grpc_port_is_the_container_port(self):
         for name, overlay in OVERLAYS.items():
             with self.subTest(env=name):
-                self.assertNotIn("GRPC_PORT", env_of(render(overlay)))
+                self.assertEqual(env_of(render(overlay)).get("GRPC_PORT"), "50062")
 
     def test_database_url_not_inlined_in_env(self):
         for name, overlay in OVERLAYS.items():

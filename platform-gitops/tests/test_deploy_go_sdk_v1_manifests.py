@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 GO_SERVICES = ["team-chat", "team-verification", "team-search", "team-audit", "team-notification",
                "team-promotion", "team-payment", "team-engagement", "team-domain", "team-gateway",
-               "team-order", "team-identity", "team-sharing", "team-referral"]
+               "team-order", "team-identity", "team-referral"]
 DB_SERVICES = [s for s in GO_SERVICES if s != "team-gateway"]
 ENVS = {"staging": "staging", "prod": "production"}
 

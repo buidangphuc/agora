@@ -2,12 +2,12 @@
 # from ../platform-core/make/go-service.mk.
 #
 # The including Makefile sets:
-#   SERVICE    image and binary name, e.g. team-sharing   (required)
-#   GRPC_PORT  gRPC port, e.g. 50065                      (required)
+#   SERVICE    image and binary name, e.g. team-referral  (required)
+#   GRPC_PORT  gRPC port, e.g. 50062                      (required)
 #   BINARIES   binaries under cmd/, first one is run      (default: server)
 #
-#   SERVICE := team-sharing
-#   GRPC_PORT := 50065
+#   SERVICE := team-referral
+#   GRPC_PORT := 50062
 #   LINT_CONFIG := ../platform-core/packages/go-sdk/.golangci.yml
 #   include ../platform-core/make/go-service.mk
 
