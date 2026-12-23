@@ -12,27 +12,27 @@ For every order it places, `order` SHALL set `payment_due_at = created_at + PAYM
 #### Scenario: Order expiry: Online-pay order gets a 24-hour deadline
 - **WHEN** a buyer places an order with payment method MOCK_MOMO and `PAYMENT_DEADLINE` is 24h
 - **THEN** `GetOrder` returns `payment_due_at` equal to `created_at` plus 24 hours (to the second) and one `OrderPlaced` outbox row exists for the order with the same `payment_due_at`
-- **VERIFIED BY**: `order` `internal/repository` `TestPlaceOrdersSetsPaymentDueAtAndOrderPlaced`
+- **VERIFIED BY**: `order` `internal/store` `TestPlaceOrdersSetsPaymentDueAtAndOrderPlaced`
 
 #### Scenario: Order expiry: COD order has no deadline
 - **WHEN** a buyer places an order with payment method COD
 - **THEN** `GetOrder` returns no `payment_due_at` and one `OrderPlaced` outbox row exists whose `payment_due_at` is unset
-- **VERIFIED BY**: `order` `internal/repository` `TestPlaceOrdersCodHasNoPaymentDueAt`
+- **VERIFIED BY**: `order` `internal/store` `TestPlaceOrdersCodHasNoPaymentDueAt`
 
 #### Scenario: Order expiry: Rolled-back placement emits no OrderPlaced
 - **WHEN** `PlaceOrders` fails with `ErrReservationLost` because a reservation was swept
 - **THEN** no order row and no `OrderPlaced` outbox row exist for the attempt
-- **VERIFIED BY**: `order` `internal/repository` `TestPlaceOrdersRollbackWritesNoOrderPlaced`
+- **VERIFIED BY**: `order` `internal/store` `TestPlaceOrdersRollbackWritesNoOrderPlaced`
 
 #### Scenario: Order expiry: Each seller order of one checkout gets its own OrderPlaced
 - **WHEN** a buyer checks out a cart with items from two sellers
 - **THEN** two orders exist and exactly two `OrderPlaced` outbox rows exist, one per order id, each with the order's own seller_id and total_amount
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutEmitsOrderPlacedPerOrder`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutEmitsOrderPlacedPerOrder`
 
 #### Scenario: Order expiry: A later config change does not move an existing deadline
 - **WHEN** an online-pay order was placed with `PAYMENT_DEADLINE` 24h and the service is restarted with `PAYMENT_DEADLINE` 1h
 - **THEN** `GetOrder` still returns the original `payment_due_at`
-- **VERIFIED BY**: `order` `internal/service` `TestPaymentDueAtSnapshotSurvivesConfigChange`
+- **VERIFIED BY**: `order` `internal/order` `TestPaymentDueAtSnapshotSurvivesConfigChange`
 
 ### Requirement: Lifecycle durations are env config with safe fallbacks
 
@@ -60,32 +60,32 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: Reminder boundary is inclusive at deadline minus offset
 - **WHEN** the sweep runs one second before `payment_due_at - PAYMENT_REMINDER_BEFORE`, and again at exactly `payment_due_at - PAYMENT_REMINDER_BEFORE`
 - **THEN** the first run emits no `OrderPaymentReminder` and the second emits one
-- **VERIFIED BY**: `order` `internal/service` `TestReminderBoundary`
+- **VERIFIED BY**: `order` `internal/order` `TestReminderBoundary`
 
 #### Scenario: Order expiry: Repeated sweeps never repeat the reminder
 - **WHEN** the sweep runs three times inside the reminder window, and two replicas run it concurrently
 - **THEN** exactly one `OrderPaymentReminder` outbox row exists for the order
-- **VERIFIED BY**: `order` `internal/service` `TestReminderEmittedOnce`
+- **VERIFIED BY**: `order` `internal/order` `TestReminderEmittedOnce`
 
 #### Scenario: Order expiry: A paid order is never reminded
 - **WHEN** the order moved to Paid before the reminder time and the sweep runs inside the reminder window
 - **THEN** no `OrderPaymentReminder` outbox row exists for the order
-- **VERIFIED BY**: `order` `internal/service` `TestReminderSkipsPaidOrder`
+- **VERIFIED BY**: `order` `internal/order` `TestReminderSkipsPaidOrder`
 
 #### Scenario: Order expiry: A COD order is never reminded
 - **WHEN** the sweep runs for a Pending COD order placed more than `PAYMENT_DEADLINE - PAYMENT_REMINDER_BEFORE` ago
 - **THEN** no `OrderPaymentReminder` outbox row exists for the order
-- **VERIFIED BY**: `order` `internal/service` `TestReminderSkipsCodOrder`
+- **VERIFIED BY**: `order` `internal/order` `TestReminderSkipsCodOrder`
 
 #### Scenario: Order expiry: A sweep that first sees an order past its deadline sends no reminder
 - **WHEN** the first sweep that sees a Pending online order runs after its `payment_due_at`
 - **THEN** the order is cancelled by the expiry pass and no `OrderPaymentReminder` outbox row exists for it
-- **VERIFIED BY**: `order` `internal/service` `TestLateFirstSweepExpiresWithoutReminder`
+- **VERIFIED BY**: `order` `internal/order` `TestLateFirstSweepExpiresWithoutReminder`
 
 #### Scenario: Order expiry: A reminder pass handles at most 100 orders per tick
 - **WHEN** 250 Pending online orders are inside the reminder window and one sweep tick runs
 - **THEN** 100 `OrderPaymentReminder` rows are written, and two more ticks write the remaining 150
-- **VERIFIED BY**: `order` `internal/repository` `TestFindReminderDueBatchBound`
+- **VERIFIED BY**: `order` `internal/store` `TestFindReminderDueBatchBound`
 
 ### Requirement: An unpaid online-pay order expires through the cancel path
 
@@ -104,12 +104,12 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: Expiry releases the voucher hold and flash units once
 - **WHEN** an unpaid online order that holds a voucher reservation and a committed flash-sale line is expired and the sweep runs again
 - **THEN** `ReleaseVoucherReservation` and `ReleaseFlashSaleStock` are each called once per hold id for the order, and the second sweep makes no release call
-- **VERIFIED BY**: `order` `internal/service` `TestExpiryReleasesVoucherAndFlashOnce`
+- **VERIFIED BY**: `order` `internal/order` `TestExpiryReleasesVoucherAndFlashOnce`
 
 #### Scenario: Order expiry: Boundary at the deadline keeps the order payable
 - **WHEN** the sweep runs at exactly `payment_due_at`, and again one second later
 - **THEN** the order is still Pending after the first run and Cancelled after the second
-- **VERIFIED BY**: `order` `internal/service` `TestExpiryBoundaryStrictlyAfterDeadline`
+- **VERIFIED BY**: `order` `internal/order` `TestExpiryBoundaryStrictlyAfterDeadline`
 
 #### Scenario: Order expiry: A COD order is never expired
 - **WHEN** a COD order is left Pending for longer than `PAYMENT_DEADLINE` plus one `LIFECYCLE_SWEEP_INTERVAL`, and a MOCK_MOMO control order placed at the same time is expired by the sweep
@@ -119,42 +119,42 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: An order without a deadline is never expired
 - **WHEN** the sweep runs for a Pending online order whose `payment_due_at` is NULL
 - **THEN** the order is still Pending
-- **VERIFIED BY**: `order` `internal/service` `TestExpirySkipsOrderWithoutDeadline`
+- **VERIFIED BY**: `order` `internal/order` `TestExpirySkipsOrderWithoutDeadline`
 
 #### Scenario: Order expiry: A paid order is never expired
 - **WHEN** an online order is Paid before its deadline and the sweep runs after the deadline
 - **THEN** the order is still Paid and no `OrderCancelled` outbox row exists for it
-- **VERIFIED BY**: `order` `internal/service` `TestExpirySkipsPaidOrder`
+- **VERIFIED BY**: `order` `internal/order` `TestExpirySkipsPaidOrder`
 
 #### Scenario: Order expiry: Payment and expiry racing produce one outcome
 - **WHEN** a `PaymentSettled` PAID and the expiry sweep act on the same Pending order after its deadline
 - **THEN** exactly one compare-and-set wins; the order ends Paid with no `OrderCancelled`, or ends Cancelled with one `OrderCancelled`, never both
-- **VERIFIED BY**: `order` `internal/repository` `TestExpiryVersusPaymentSingleWinner`
+- **VERIFIED BY**: `order` `internal/store` `TestExpiryVersusPaymentSingleWinner`
 
 #### Scenario: Order expiry: Two sweeps expire an order once
 - **WHEN** two lifecycle sweeps run concurrently over the same expired order
 - **THEN** exactly one `OrderCancelled` outbox row exists and each reservation is released exactly once
-- **VERIFIED BY**: `order` `internal/service` `TestExpiryConcurrentSweepsReleaseOnce`
+- **VERIFIED BY**: `order` `internal/order` `TestExpiryConcurrentSweepsReleaseOnce`
 
 #### Scenario: Order expiry: A failed release leaves the order cancelled and parked
 - **WHEN** the domain `ReleaseReservation` call fails during an expiry
 - **THEN** the order is Cancelled, its reservation is RELEASE_FAILED, and the next `SweepExpiredReservations` releases it
-- **VERIFIED BY**: `order` `internal/service` `TestExpiryReleaseFailureParksForSweep`
+- **VERIFIED BY**: `order` `internal/order` `TestExpiryReleaseFailureParksForSweep`
 
 #### Scenario: Order expiry: One failing pass does not stop the next
 - **WHEN** the expiry pass (the first pass of the tick) returns a database error during a lifecycle sweep
 - **THEN** the error is logged and the reminder pass of the same tick still runs and emits the `OrderPaymentReminder` due in that tick
-- **VERIFIED BY**: `order` `internal/service` `TestSweepLifecyclePassesAreIndependent`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepLifecyclePassesAreIndependent`
 
 #### Scenario: Order expiry: An expiry pass handles at most 100 orders per tick
 - **WHEN** 250 Pending online orders are past their deadline and one sweep tick runs
 - **THEN** 100 orders are Cancelled after the tick and the remaining 150 are Cancelled after two more ticks
-- **VERIFIED BY**: `order` `internal/repository` `TestFindExpiredBatchBound`
+- **VERIFIED BY**: `order` `internal/store` `TestFindExpiredBatchBound`
 
 #### Scenario: Order expiry: A payment settling after the expiry changes nothing in order
 - **WHEN** a `PaymentSettled` PAID event arrives for an order that was expired
 - **THEN** the order stays Cancelled, its voucher is not committed, and the event is acknowledged
-- **VERIFIED BY**: `order` `internal/consumer` `TestLateSettleAfterExpiryLeavesOrderCancelled`
+- **VERIFIED BY**: `order` `internal/events` `TestLateSettleAfterExpiryLeavesOrderCancelled`
 
 ### Requirement: Cancel stores a reason code and carries it on OrderCancelled
 
@@ -168,7 +168,7 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: Cancel without a reason code still succeeds
 - **WHEN** the buyer calls `CancelOrder` on their Pending order without `reason_code`
 - **THEN** the order is Cancelled with `cancel_reason` UNSPECIFIED and the stock is released
-- **VERIFIED BY**: `order` `internal/handler` `TestCancelOrderWithoutReasonCode`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCancelOrderWithoutReasonCode`
 
 #### Scenario: Order expiry: Buyer cannot send a system reason code
 - **WHEN** the buyer calls `CancelOrder` with `reason_code` PAYMENT_EXPIRED, and again with ADMIN_FORCE_FAIL
@@ -178,19 +178,19 @@ On each lifecycle sweep tick, `order` SHALL, for every order with status Pending
 #### Scenario: Order expiry: Another user cannot cancel with a reason
 - **WHEN** a user who is not the order's buyer calls `CancelOrder` with `reason_code` CHANGED_MIND
 - **THEN** the call fails with `PERMISSION_DENIED` and the order is unchanged
-- **VERIFIED BY**: `order` `internal/handler` `TestCancelOrderOtherUserWithReasonDenied`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCancelOrderOtherUserWithReasonDenied`
 
 #### Scenario: Order expiry: Cancel of a shipped order is refused
 - **WHEN** the buyer calls `CancelOrder` with `reason_code` CHANGED_MIND on a Shipped order
 - **THEN** the call fails with `FAILED_PRECONDITION`, the order is still Shipped and `cancel_reason` is UNSPECIFIED
-- **VERIFIED BY**: `order` `internal/service` `TestCancelShippedOrderKeepsReasonUnset`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelShippedOrderKeepsReasonUnset`
 
 #### Scenario: Order expiry: Admin force-fail records its own reason
 - **WHEN** an admin calls `ForceFailSaga` on a Pending order
 - **THEN** the order is Cancelled with `cancel_reason` ADMIN_FORCE_FAIL and `OrderCancelled.reason_code` ADMIN_FORCE_FAIL
-- **VERIFIED BY**: `order` `internal/handler` `TestForceFailSagaStoresAdminReason`
+- **VERIFIED BY**: `order` `internal/rpc` `TestForceFailSagaStoresAdminReason`
 
 #### Scenario: Order expiry: Concurrent buyer cancel and expiry keep one reason
 - **WHEN** the buyer's `CancelOrder` (CHANGED_MIND) and the expiry sweep race on the same expired Pending order
 - **THEN** exactly one wins; the stored `cancel_reason` equals the winner's and the single `OrderCancelled` carries the same reason_code
-- **VERIFIED BY**: `order` `internal/repository` `TestCancelReasonMatchesClaimWinner`
+- **VERIFIED BY**: `order` `internal/store` `TestCancelReasonMatchesClaimWinner`

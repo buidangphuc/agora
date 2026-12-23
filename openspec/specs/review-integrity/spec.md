@@ -12,27 +12,27 @@ Only a buyer with a completed order can review, once per order and listing, and 
 #### Scenario: Completed order is reviewed
 - **WHEN** a buyer calls CreateReview with rating 5 for a listing contained in the buyer's COMPLETED order
 - **THEN** the response review has `verified_purchase=true` and ListReviews for the listing returns it
-- **VERIFIED BY**: `engagement` `internal/service` `TestCreateReviewVerifiedStoresVerified`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestCreateReviewVerifiedStoresVerified`
 
 #### Scenario: Empty order id is rejected
 - **WHEN** a buyer calls CreateReview with an empty `order_id`
 - **THEN** the call returns `InvalidArgument` and no review row exists
-- **VERIFIED BY**: `engagement` `internal/handler` `TestCreateReviewEmptyOrderInvalidArgument`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestCreateReviewEmptyOrderInvalidArgument`
 
 #### Scenario: Ineligible order returns one message
 - **WHEN** a buyer calls CreateReview with an order that is not COMPLETED, belongs to another buyer, does not contain the listing, or does not exist
 - **THEN** each call returns `FailedPrecondition` with the identical message text and no review row is written
-- **VERIFIED BY**: `engagement` `internal/handler` `TestCreateReviewIneligibleOrderSingleMessage`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestCreateReviewIneligibleOrderSingleMessage`
 
 #### Scenario: Anonymous caller cannot review
 - **WHEN** an anonymous caller calls CreateReview
 - **THEN** the call returns `Unauthenticated` and the order verifier is not called
-- **VERIFIED BY**: `engagement` `internal/handler` `TestCreateReviewAnonymousUnauthenticated`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestCreateReviewAnonymousUnauthenticated`
 
 #### Scenario: Rating boundary values
 - **WHEN** a buyer with an eligible order calls CreateReview with rating 0, then 6, then 1, then (on a second listing in the order) 5
 - **THEN** ratings 0 and 6 return `InvalidArgument` with no row, and ratings 1 and 5 are stored
-- **VERIFIED BY**: `engagement` `internal/service` `TestCreateReviewRatingBounds`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestCreateReviewRatingBounds`
 
 ### Requirement: CreateReview fails closed when order cannot answer
 
@@ -65,17 +65,17 @@ The system SHALL enforce at most one verified review per (`order_id`, `listing_i
 #### Scenario: Duplicate review is refused
 - **WHEN** a buyer calls CreateReview twice for the same order and listing
 - **THEN** the second call returns `AlreadyExists` and exactly 1 row exists for the pair
-- **VERIFIED BY**: `engagement` `internal/repository` `TestPGCreateReviewDuplicateOrderListing`
+- **VERIFIED BY**: `engagement` `internal/store` `TestPGCreateReviewDuplicateOrderListing`
 
 #### Scenario: Concurrent duplicates yield one row
 - **WHEN** 10 CreateReview calls for the same order and listing run in parallel
 - **THEN** exactly 1 succeeds, 9 return `AlreadyExists`, and exactly 1 `ReviewCreated` outbox row exists
-- **VERIFIED BY**: `engagement` `internal/repository` `TestPGCreateReviewConcurrentDuplicates`
+- **VERIFIED BY**: `engagement` `internal/store` `TestPGCreateReviewConcurrentDuplicates`
 
 #### Scenario: Same order, different listing is allowed
 - **WHEN** a buyer reviews two different listings from one COMPLETED order
 - **THEN** both calls succeed
-- **VERIFIED BY**: `engagement` `internal/service` `TestCreateReviewSameOrderTwoListings`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestCreateReviewSameOrderTwoListings`
 
 #### Scenario: Unverified rows may share an order and listing
 - **WHEN** unverified rows sharing an (order, listing) pair, including empty `order_id`, are stored next to a verified one
@@ -89,32 +89,32 @@ The system SHALL enforce at most one verified review per (`order_id`, `listing_i
 #### Scenario: Listing summary ignores unverified reviews
 - **WHEN** a listing has verified reviews of 5 and 3 stars and one legacy unverified 1-star review
 - **THEN** GetListingRatingSummary returns `average_rating` 4.0, `review_count` 2 and a breakdown of one 5-star and one 3-star
-- **VERIFIED BY**: `engagement` `internal/repository` `TestPGRatingSummaryVerifiedOnly`
+- **VERIFIED BY**: `engagement` `internal/store` `TestPGRatingSummaryVerifiedOnly`
 
 #### Scenario: Shop summary applies the same rule
 - **WHEN** a seller's listings hold verified reviews of 5 and 3 stars, one hidden verified 1-star review and one unverified 1-star review
 - **THEN** GetShopRatingSummary returns `average_rating` 4.0 and `review_count` 2
-- **VERIFIED BY**: `engagement` `internal/repository` `TestPGShopSummaryVerifiedNonHidden`
+- **VERIFIED BY**: `engagement` `internal/store` `TestPGShopSummaryVerifiedNonHidden`
 
 #### Scenario: Listing with no verified reviews
 - **WHEN** a listing without any verified review has only an unverified review
 - **THEN** GetListingRatingSummary returns `review_count` 0 and `average_rating` 0
-- **VERIFIED BY**: `engagement` `internal/repository` `TestRatingSummaryNoVerifiedIsZero`
+- **VERIFIED BY**: `engagement` `internal/store` `TestRatingSummaryNoVerifiedIsZero`
 
 #### Scenario: ListReviews shows legacy reviews
 - **WHEN** ListReviews runs for the listing with 2 verified and 1 unverified non-hidden review
 - **THEN** the response holds 3 reviews, `page.total` is 3, and the unverified one has `verified_purchase=false`
-- **VERIFIED BY**: `engagement` `internal/handler` `TestListReviewsIncludesUnverifiedExcludesHidden`
+- **VERIFIED BY**: `engagement` `internal/rpc` `TestListReviewsIncludesUnverifiedExcludesHidden`
 
 #### Scenario: Hidden review is excluded from the list and the total
 - **WHEN** a listing has reviews A (5 stars), B (5 stars, hidden) and C (3 stars), and ListReviews runs unfiltered and with rating filter 5
 - **THEN** the unfiltered response holds A and C with `page.total` 2, and the filter-5 response holds only A with `page.total` 1
-- **VERIFIED BY**: `engagement` `internal/repository` `TestPGListReviewsExcludesHidden`
+- **VERIFIED BY**: `engagement` `internal/store` `TestPGListReviewsExcludesHidden`
 
 #### Scenario: In-memory repository matches Postgres
 - **WHEN** the same fixture (verified, unverified and hidden reviews across two listings of one seller) runs on both repositories
 - **THEN** list, total, listing summary and shop summary results are equal
-- **VERIFIED BY**: `engagement` `internal/repository` `TestReviewRepoParity`
+- **VERIFIED BY**: `engagement` `internal/store` `TestReviewRepoParity`
 
 ### Requirement: ReviewCreated is emitted only for stored verified reviews
 
@@ -123,12 +123,12 @@ The system SHALL enforce at most one verified review per (`order_id`, `listing_i
 #### Scenario: Stored review emits one event
 - **WHEN** a buyer creates a verified review
 - **THEN** exactly one `ReviewCreated` outbox row exists with that review id, listing id, seller id and rating
-- **VERIFIED BY**: `engagement` `internal/repository` `TestOutboxReviewCreated`
+- **VERIFIED BY**: `engagement` `internal/store` `TestOutboxReviewCreated`
 
 #### Scenario: Refused review emits nothing
 - **WHEN** CreateReview is refused with `Unavailable`, `FailedPrecondition`, `InvalidArgument` or `AlreadyExists`
 - **THEN** the outbox row count does not change
-- **VERIFIED BY**: `engagement` `internal/service` `TestCreateReviewRefusedWritesNoOutbox`
+- **VERIFIED BY**: `engagement` `internal/engagement` `TestCreateReviewRefusedWritesNoOutbox`
 
 ### Requirement: API-level journeys prove the rule end to end
 
@@ -137,7 +137,7 @@ The e2e suite SHALL cover the review rules through the gateway using a shared co
 #### Scenario: Review from a completed order, end to end
 - **WHEN** a buyer completes an order through the gateway and reviews the listing with that order id
 - **THEN** ListReviews shows the review with `verified_purchase=true` and the listing summary `review_count` is 1
-- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "A completed order can be reviewed once"
+- **VERIFIED BY**: platform-e2e `features/engagement/review_integrity.feature` "Review from a completed order, end to end"
 
 #### Scenario: Second review for the same order is refused, end to end
 - **WHEN** the same buyer submits a second review for the same order and listing through the gateway

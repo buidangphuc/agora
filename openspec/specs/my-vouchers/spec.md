@@ -22,7 +22,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 #### Scenario: Any signed-in principal needs no scope
 - **WHEN** a buyer token without `listing.write` or admin scopes calls `ListMyVouchers`
 - **THEN** the call returns OK and the policy map of the gateway still has exactly its previous entries
-- **VERIFIED BY**: unit `edge/gateway/internal/edge/policy_test.go` `TestAdminProceduresSetUnchanged`; `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersNoScope`
+- **VERIFIED BY**: unit `edge/gateway/internal/edge/q7_promotion_test.go` `TestAdminProceduresSetUnchanged`; `contexts/growth/promotion/internal/rpc/voucher_my_test.go` `TestListMyVouchersNoScope`
 
 #### Scenario: Used, expired, inactive and not-yet-started vouchers are hidden
 - **WHEN** the buyer owns four vouchers: one with `used = quota`, one with `ends_at` = now, one deactivated, one with `starts_at` one hour ahead
@@ -56,4 +56,4 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 #### Scenario: HasCompletedOrder is not routed at the gateway
 - **WHEN** a client posts `/platform.order.v1.OrderService/HasCompletedOrder` to the gateway with a valid buyer token
 - **THEN** the response is `UNIMPLEMENTED` (HTTP 404 or 501) and `order` receives zero calls
-- **VERIFIED BY**: `edge/gateway/internal/edge/q7_promotion_test.go` `TestHasCompletedOrderNotRouted`; unit `edge/gateway/internal/edge/order_test.go` `TestHasCompletedOrderNotRouted`
+- **VERIFIED BY**: `edge/gateway/internal/edge/q7_promotion_test.go` `TestHasCompletedOrderNotRouted`

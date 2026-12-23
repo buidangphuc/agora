@@ -100,7 +100,7 @@ The checkout page SHALL, when `parseItemsParam(items)` yields at least one id, r
 #### Scenario: Cart selection: placing the order sends the selected ids
 - **WHEN** the buyer confirms a checkout opened with `?items=l1,l3`
 - **THEN** `CreateOrder` is called with `item_ids = [l1,l3]` and never with an empty list
-- **VERIFIED BY**: `team-frontend/src/features/order/PlaceOrderForm.test.tsx` `submits the selected item ids`
+- **VERIFIED BY**: `team-frontend/src/app/(checkout)/checkout/(summary)/page.test.tsx` `Cart selection: placing the order sends the selected ids: confirm step submits only the selected lines`
 
 #### Scenario: Cart selection: a selection naming no cart line returns to the cart
 - **WHEN** a buyer opens `/checkout?items=ghost` (or `items=ghost1,ghost2`) and the cart has lines
@@ -125,7 +125,7 @@ The checkout page SHALL, when `parseItemsParam(items)` yields at least one id, r
 #### Scenario: Cart selection: another buyer's line id places nothing
 - **WHEN** buyer X opens `/checkout?items=<a line id of buyer Y>`
 - **THEN** the page redirects to `/cart` and buyer Y's cart is unchanged
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: checkout refuses another buyer's line id`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/cart_selection_ui.feature` `Cart selection: another buyer's line id places nothing`
 
 #### Scenario: Cart selection: an anonymous visitor is sent to login
 - **WHEN** an anonymous visitor opens `/checkout?items=l1`

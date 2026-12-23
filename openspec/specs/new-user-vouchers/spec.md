@@ -67,7 +67,7 @@ TBD - created by archiving change promotion-new-user-vouchers. Update Purpose af
 #### Scenario: Config boundary values
 - **WHEN** the service boots with `NEW_USER_WELCOME_AMOUNT=0`, a negative amount, `NEW_USER_MIN_SPEND` negative, or `NEW_USER_VOUCHER_TTL`, `NEW_USER_VERDICT_TIMEOUT` or `VOUCHER_RESERVATION_TTL` of 0
 - **THEN** startup fails with a message naming the variable; with the defaults it boots
-- **VERIFIED BY**: unit `contexts/growth/promotion/internal/config/config_test.go` `TestNewUserConfigValidate`
+- **VERIFIED BY**: unit `contexts/growth/promotion/internal/config/new_user_test.go` `TestNewUserConfigValidate`
 
 #### Scenario: A plain voucher carries no new-user rule
 - **WHEN** a voucher row is inserted without an owner, kind or per-user fields

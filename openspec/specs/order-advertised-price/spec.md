@@ -12,42 +12,42 @@ Before creating the saga or reserving any stock, voucher or flash hold, `CreateO
 #### Scenario: Advertised price: Ended sale refuses checkout and re-prices the cart
 - **WHEN** a buyer checks out a cart line priced 350000 after its campaign ended (regular price 500000)
 - **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed", the cart line unit_price is 500000, and no reservation, voucher hold or flash hold exists for the attempt
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutEndedSaleRefusedAndRepriced`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutEndedSaleRefusedAndRepriced`
 
 #### Scenario: Advertised price: Sale started after add-to-cart refuses checkout
 - **WHEN** a buyer checks out a cart line priced 500000 after a campaign with sale_price 350000 became active for it
 - **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed" and the cart line unit_price is 350000
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutSaleStartedRefusedAndRepriced`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutSaleStartedRefusedAndRepriced`
 
 #### Scenario: Advertised price: Retry after the re-price places the order at the new price
 - **WHEN** a buyer calls CreateOrder again after a "price changed" refusal without changing the cart
 - **THEN** the order is created and its item unit_price equals the re-priced cart unit_price
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutRetryAfterRepriceSucceeds`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutRetryAfterRepriceSucceeds`
 
 #### Scenario: Advertised price: Matching flash price proceeds at the flash price
 - **WHEN** a buyer checks out a line priced 350000 whose campaign is still active with sale_price 350000 and enough remaining stock
 - **THEN** the order item unit_price is 350000, items_subtotal is 350000 times the quantity, and total_amount equals items_subtotal plus shipping_fee minus discount_amount
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutChargesFlashPrice`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutChargesFlashPrice`
 
 #### Scenario: Advertised price: One changed line refuses the whole checkout
 - **WHEN** a buyer checks out two lines of which only the second changed price
 - **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed", the second cart line is re-priced, the first line is unchanged, and no order exists
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutOneChangedLineRefusesAll`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutOneChangedLineRefusesAll`
 
 #### Scenario: Advertised price: Refused checkout frees the idempotency key
 - **WHEN** a keyed checkout is refused with "price changed" and the buyer retries with the same key after the re-price
 - **THEN** the retry creates the order
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutPriceChangedFreesIdempotencyKey`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPriceChangedFreesIdempotencyKey`
 
 #### Scenario: Advertised price: Another buyer's cart is never re-priced
 - **WHEN** a refused checkout re-prices the cart of buyer "b1" while buyer "b2" holds the same listing in the cart
 - **THEN** the "b2" cart line unit_price is unchanged
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutRepriceScopedToBuyer`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutRepriceScopedToBuyer`
 
 #### Scenario: Advertised price: Checkout maps price changed to FAILED_PRECONDITION
 - **WHEN** the service returns `ErrPriceChanged`
 - **THEN** the CreateOrder handler returns code `FailedPrecondition` with message exactly "price changed"
-- **VERIFIED BY**: `order` `internal/handler` `TestCreateOrderPriceChangedFailedPrecondition`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderPriceChangedFailedPrecondition`
 
 #### Scenario: Advertised price: Ended sale is refused end to end and the retry is charged the regular price
 - **WHEN** a buyer carts a flash-priced listing, the campaign is switched off, and the buyer calls CreateOrder, then GetCart, then CreateOrder again
@@ -61,22 +61,22 @@ When `GetActiveFlashSale` returns an error during the checkout pre-check, the li
 #### Scenario: Advertised price: Promotion outage blocks a flash-priced line
 - **WHEN** a buyer checks out a line whose cart price is below the regular price while `GetActiveFlashSale` returns an error
 - **THEN** CreateOrder returns `UNAVAILABLE`, no reservation exists and the cart line unit_price is unchanged
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutPromotionDownFlashLineUnavailable`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownFlashLineUnavailable`
 
 #### Scenario: Advertised price: Promotion outage does not block a regular-priced line
 - **WHEN** a buyer checks out a line priced at its regular price while `GetActiveFlashSale` returns an error
 - **THEN** the order is created at the regular price
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutPromotionDownRegularLineProceeds`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownRegularLineProceeds`
 
 #### Scenario: Advertised price: Cart price above regular is a price change even when promotion is down
 - **WHEN** a buyer checks out a line priced above the listing's current regular price while `GetActiveFlashSale` returns an error
 - **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed" and the cart line unit_price equals the regular price
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutPromotionDownCartAboveRegularPriceChanged`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutPromotionDownCartAboveRegularPriceChanged`
 
 #### Scenario: Advertised price: Hold transport error releases the attempt
 - **WHEN** a checkout of two flash-priced lines gets a transport error on the second `ReserveFlashSaleStock`
 - **THEN** CreateOrder returns `UNAVAILABLE`, the first flash hold is released, the domain reservations are released and no order exists
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutFlashHoldTransportErrorUnavailable`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutFlashHoldTransportErrorUnavailable`
 
 #### Scenario: Advertised price: Unconfigured promotion refuses a flash-priced cart line
 - **WHEN** a buyer checks out a line priced below its regular price in an `order` without a promotion client
@@ -86,7 +86,7 @@ When `GetActiveFlashSale` returns an error during the checkout pre-check, the li
 #### Scenario: Advertised price: Checkout maps promotion unavailable to UNAVAILABLE
 - **WHEN** the service returns `ErrPromotionUnavailable`
 - **THEN** the CreateOrder handler returns code `Unavailable`
-- **VERIFIED BY**: `order` `internal/handler` `TestCreateOrderPromotionUnavailableUnavailable`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateOrderPromotionUnavailableUnavailable`
 
 ### Requirement: Flash-priced lines hold campaign stock in Phase A
 
@@ -95,22 +95,22 @@ For each flash-priced line, `reserveGroup` SHALL call `ReserveFlashSaleStock` af
 #### Scenario: Advertised price: Flash line takes one hold for its full quantity
 - **WHEN** a buyer checks out quantity 3 of a flash-priced line
 - **THEN** exactly one `ReserveFlashSaleStock` call is made with quantity 3, `expected_sale_price` equal to the sale price and the reservation id `<order id>:<listing id>:<variant id>`
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutFlashHoldOnePerLineFullQuantity`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutFlashHoldOnePerLineFullQuantity`
 
 #### Scenario: Advertised price: Regular line makes no hold call
 - **WHEN** a buyer checks out a line priced at its regular price with no active campaign
 - **THEN** no `ReserveFlashSaleStock` call is made
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutRegularLineNoFlashHold`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutRegularLineNoFlashHold`
 
 #### Scenario: Advertised price: Refused hold is a price change and releases everything
 - **WHEN** a checkout with a voucher and two flash-priced lines is refused (`reserved=false`) on the second hold
 - **THEN** CreateOrder returns `FAILED_PRECONDITION` "price changed", the first flash hold, the voucher hold and the domain reservations are released, the refused line's cart unit_price equals its regular price and no order exists
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutRefusedFlashHoldPriceChangedReleasesAll`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutRefusedFlashHoldPriceChangedReleasesAll`
 
 #### Scenario: Advertised price: Voucher is computed on the flash-priced subtotal
 - **WHEN** a buyer checks out quantity 2 of a line at flash price 350000 with a voucher code
 - **THEN** `ValidateAndReserve` receives `cart_subtotal` 700000
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutVoucherReservedOnFlashSubtotal`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutVoucherReservedOnFlashSubtotal`
 
 #### Scenario: Advertised price: Hold call never carries the buyer principal
 - **WHEN** a buyer's checkout places a flash hold
@@ -129,37 +129,37 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL call `CommitFlashSal
 #### Scenario: Advertised price: Flash hold is committed before the order exists
 - **WHEN** a checkout with one flash-priced line reaches Phase B
 - **THEN** `CommitFlashSaleStock` is called once with the line's reservation id before `commitDomainReservations` and before `PlaceOrders` run
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutCommitsFlashHoldInPhaseB`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutCommitsFlashHoldInPhaseB`
 
 #### Scenario: Advertised price: Flash commit failure compensates with domain stock uncommitted
 - **WHEN** `CommitFlashSaleStock` returns an error in Phase B
 - **THEN** CreateOrder returns `UNAVAILABLE`, no domain commit call was made, every flash hold and domain reservation is released, the saga is COMPENSATED and no order exists
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutFlashCommitErrorCompensates`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutFlashCommitErrorCompensates`
 
 #### Scenario: Advertised price: Domain commit failure releases committed flash holds
 - **WHEN** the flash commit succeeds and `commitDomainReservations` then fails
 - **THEN** CreateOrder fails, `ReleaseFlashSaleStock` is called for the committed hold, the saga is COMPENSATED and no order exists
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutDomainCommitFailureReleasesCommittedFlashHold`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutDomainCommitFailureReleasesCommittedFlashHold`
 
 #### Scenario: Advertised price: Uncommitted result is refused
 - **WHEN** `CommitFlashSaleStock` returns `committed=false` in Phase B
 - **THEN** CreateOrder returns `UNAVAILABLE` and no order exists
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutFlashCommitFalseCompensates`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutFlashCommitFalseCompensates`
 
 #### Scenario: Advertised price: Regular-only checkout makes no commit call
 - **WHEN** a buyer checks out lines that are all regular-priced
 - **THEN** no `CommitFlashSaleStock` call is made
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutRegularLineNoFlashCommit`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutRegularLineNoFlashCommit`
 
 #### Scenario: Advertised price: Payment settlement makes no flash call
 - **WHEN** a PaymentSettled(PAID) event moves an order with a flash-priced item to Paid
 - **THEN** no flash RPC is called by the consumer
-- **VERIFIED BY**: `order` `internal/consumer` `TestPaymentConsumerMakesNoFlashCall`
+- **VERIFIED BY**: `order` `internal/events` `TestPaymentConsumerMakesNoFlashCall`
 
 #### Scenario: Advertised price: A retry uses fresh reservation ids
 - **WHEN** a buyer retries a checkout after a refused one
 - **THEN** the retry's flash `reservation_id` differs from the refused attempt's
-- **VERIFIED BY**: `order` `internal/service` `TestCheckoutRetryUsesFreshFlashReservationIDs`
+- **VERIFIED BY**: `order` `internal/order` `TestCheckoutRetryUsesFreshFlashReservationIDs`
 
 #### Scenario: Advertised price: Placing a flash-priced order grows stock_sold end to end
 - **WHEN** a buyer places a flash-priced order of quantity 2
@@ -173,37 +173,37 @@ Before `commitDomainReservations` runs, `runCheckout` SHALL call `CommitFlashSal
 #### Scenario: Advertised price: Failed checkout returns its flash holds
 - **WHEN** Phase B (domain commit) fails after a flash hold was placed
 - **THEN** `ReleaseFlashSaleStock` is called once with that reservation id and the saga is COMPENSATED
-- **VERIFIED BY**: `order` `internal/service` `TestFailAndCompensateReleasesFlashHolds`
+- **VERIFIED BY**: `order` `internal/order` `TestFailAndCompensateReleasesFlashHolds`
 
 #### Scenario: Advertised price: Compensation releases flash lines only
 - **WHEN** a checkout with one flash-priced and one regular line fails in Phase B
 - **THEN** `ReleaseFlashSaleStock` is called once, for the flash line's reservation id
-- **VERIFIED BY**: `order` `internal/service` `TestFailAndCompensateReleasesOnlyFlashLines`
+- **VERIFIED BY**: `order` `internal/order` `TestFailAndCompensateReleasesOnlyFlashLines`
 
 #### Scenario: Advertised price: Cancel returns the flash hold
 - **WHEN** a buyer cancels a Pending order that has a flash-priced item
 - **THEN** `ReleaseFlashSaleStock` is called with the item's hold id and the order is Cancelled
-- **VERIFIED BY**: `order` `internal/service` `TestCancelOrderReleasesFlashHold`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelOrderReleasesFlashHold`
 
 #### Scenario: Advertised price: Cancel calls release for every item
 - **WHEN** a buyer cancels an order with one flash-priced and one regular item
 - **THEN** `ReleaseFlashSaleStock` is called once per item and the order is Cancelled
-- **VERIFIED BY**: `order` `internal/service` `TestCancelOrderReleasesEveryItem`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelOrderReleasesEveryItem`
 
 #### Scenario: Advertised price: Flash release failure never fails the cancel
 - **WHEN** `ReleaseFlashSaleStock` returns an error during CancelOrder
 - **THEN** the cancel succeeds, the order is Cancelled and the error is logged
-- **VERIFIED BY**: `order` `internal/service` `TestCancelOrderFlashReleaseErrorStillCancels`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelOrderFlashReleaseErrorStillCancels`
 
 #### Scenario: Advertised price: Cancel of an order that is not Pending or Paid releases nothing
 - **WHEN** a buyer cancels a Shipped order
 - **THEN** the call is refused with an invalid-status error and no `ReleaseFlashSaleStock` call is made
-- **VERIFIED BY**: `order` `internal/service` `TestCancelOrderRefusedNoFlashRelease`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelOrderRefusedNoFlashRelease`
 
 #### Scenario: Advertised price: Cancel of a Paid order releases the committed hold
 - **WHEN** a buyer cancels a Paid order that has a flash-priced item
 - **THEN** `ReleaseFlashSaleStock` is called with the item's hold id and the order is Cancelled
-- **VERIFIED BY**: `order` `internal/service` `TestCancelPaidOrderReleasesCommittedFlashHold`
+- **VERIFIED BY**: `order` `internal/order` `TestCancelPaidOrderReleasesCommittedFlashHold`
 
 #### Scenario: Advertised price: Cancelled placed order returns flash units end to end
 - **WHEN** a buyer places a flash-priced order for quantity 2 of a campaign with stock_cap 2 (the hold is already committed) and cancels it

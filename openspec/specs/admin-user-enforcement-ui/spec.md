@@ -22,7 +22,7 @@ Admin-only frontend page to find users and change their enforcement status (acti
 #### Scenario: Users UI: Non-admin sees the 403 result
 - **WHEN** a signed-in buyer without the `admin` scope opens `/admin/users`
 - **THEN** the page renders status 403 with the title "Cần tài khoản Quản trị" and a "Quay lại trang chủ" link, and `ListUsers` is called zero times
-- **VERIFIED BY**: `team-frontend-admin/src/app/admin/users/page.test.tsx` `renders 403 for a non-admin`
+- **VERIFIED BY**: `team-frontend-admin/src/app/admin/users/page.test.tsx` `non-admin sees 403 (Referrer hygiene: signed-in non-admin still sees the 403 view) (Users UI: Non-admin sees the 403 result)`
 
 #### Scenario: Users UI: A buyer opening the page in the browser is refused
 - **WHEN** a signed-in buyer opens `/admin/users` in the browser
@@ -101,7 +101,7 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 #### Scenario: Users UI: Admin finds a user by username in the browser
 - **WHEN** an admin searches `/admin/users` for the username of a freshly registered buyer
 - **THEN** the table shows that buyer with status "Hoạt động"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Admin finds a user by username`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin suspends a buyer from the users page`
 
 ### Requirement: Admin changes a user's status
 

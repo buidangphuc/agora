@@ -162,7 +162,7 @@ review text, and the envelope SHALL carry no principal. Writers on one listing S
 
 - **WHEN** a buyer reviews a listing with the text "rất tốt" and an admin then hides that review with a reason
 - **THEN** no `ListingRatingChanged` envelope carries a principal, and neither its payload nor any other envelope field contains the reviewer id, the admin id, the review id, the seller id, the text "rất tốt" or the reason
-- **VERIFIED BY**: `engagement` `internal/events` `TestListingRatingChangedEnvelopeCarriesNoPersonalData`
+- **VERIFIED BY**: `engagement` `internal/store` `TestListingRatingChangedEnvelopeCarriesNoPersonalData`
 
 #### Scenario: A rating event written while Kafka is down is published later
 

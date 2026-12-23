@@ -46,7 +46,7 @@ After `SetUserStatus` commits a `restricted`, `suspended` or `banned` status, th
 #### Scenario: User enforcement edge: Banned user's token is rejected within a minute
 - **WHEN** a logged-in buyer is banned by an admin and the buyer then calls an authenticated RPC with the old access token
 - **THEN** within 60 s the call returns `unauthenticated`
-- **VERIFIED BY**: platform-e2e `features/admin/user_enforcement.feature` "Banned user loses access within a minute"
+- **VERIFIED BY**: platform-e2e `features/admin/user_enforcement.feature` "User enforcement edge: Banned user's token is rejected within a minute"
 
 #### Scenario: User enforcement edge: Banned user's open stream ends
 - **WHEN** a buyer holds an open notification SSE stream and an admin bans them

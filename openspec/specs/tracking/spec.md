@@ -188,7 +188,7 @@ The frontend SHALL load the GTM script only when `NEXT_PUBLIC_GTM_ID` is non-emp
 #### Scenario: No GTM when ID is empty
 - **WHEN** a page loads with `NEXT_PUBLIC_GTM_ID` empty
 - **THEN** the DOM has no `googletagmanager.com` script and the browser issues 0 requests to `googletagmanager.com`
-- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` "[No GTM when ID is empty] NEXT_PUBLIC_GTM_ID unset adds no script"
+- **VERIFIED BY**: `team-frontend/src/lib/analytics/destinations/gtm.test.ts` "[Empty GTM id keeps GTM off even with consent] NEXT_PUBLIC_GTM_ID=%j adds no script"
 
 #### Scenario: GTM loads when ID is set
 - **WHEN** a page loads with `NEXT_PUBLIC_GTM_ID=GTM-TEST`

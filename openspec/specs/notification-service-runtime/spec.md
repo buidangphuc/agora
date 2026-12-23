@@ -188,12 +188,12 @@ Every notification RPC (`ListNotifications`, `MarkAsRead`, `GetUnreadCount`, `Su
 #### Scenario: Preferences default and round-trip per user
 - **WHEN** a user with no stored preferences calls `GetNotificationPrefs`, then `UpdateNotificationPrefs` disabling `NOTIFICATION_TYPE_CHAT`
 - **THEN** the first response holds the defaults (all six real types enabled, digest OFF), a second `GetNotificationPrefs` shows CHAT disabled, and another user's preferences are unchanged
-- **VERIFIED BY**: `notification` `internal/prefs` `TestUpdateRoundtripAndIsolation`
+- **VERIFIED BY**: `notification` `internal/prefs` `TestUpdateRoundtripAndIsolation_PreferencesDefaultAndRoundTripPerUser`
 
 #### Scenario: A missing prefs payload is rejected
 - **WHEN** `UpdateNotificationPrefs` is called with no `prefs` field, and again as a direct call with an empty user id
 - **THEN** each returns `InvalidArgument`, and a following `GetNotificationPrefs` still returns the defaults
-- **VERIFIED BY**: `notification` `internal/prefs` `TestPrefsInputValidation`
+- **VERIFIED BY**: `notification` `internal/prefs` `TestPrefsInputValidation_AMissingPrefsPayloadIsRejected`
 
 ### Requirement: Kafka consumers run on the SDK loop with a transactional ledger
 
@@ -241,7 +241,7 @@ The listing, chat and order consumers SHALL keep producing the notifications spe
 #### Scenario: A price drop after a restart is still detected
 - **WHEN** a listing was seen at 2,000,000, the service restarts, and the price drops to 500,000 for a subscribed user
 - **THEN** that user receives one price-drop notification
-- **VERIFIED BY**: `notification` `internal/events` `TestPriceDropAfterRestartAndRedelivery_Postgres`
+- **VERIFIED BY**: `notification` `internal/events` `TestPriceDropDetectedAfterRestart`
 
 #### Scenario: A first-seen listing creates nothing
 - **WHEN** the first snapshot of a listing arrives with any price and stock
@@ -271,7 +271,7 @@ The listing, chat and order consumers SHALL keep producing the notifications spe
 #### Scenario: The low-stock state survives a restart
 - **WHEN** a listing crosses the low-stock threshold, the service restarts, and the same low level arrives again
 - **THEN** the seller has exactly one low-stock notification
-- **VERIFIED BY**: `notification` `internal/events` `TestLowStockStateDurableAcrossRestart`
+- **VERIFIED BY**: `notification` `internal/events` `TestLowStockStateSurvivesRestart`
 
 #### Scenario: Only the buyer of a shipped order is notified
 - **WHEN** an `OrderShipped` event with buyer "B1" and seller "S1" is handled

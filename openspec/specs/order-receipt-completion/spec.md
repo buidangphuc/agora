@@ -27,12 +27,12 @@
 #### Scenario: Order receipt: Buyer may confirm while their return is open
 - **WHEN** the buyer calls `ConfirmReceipt` on their SHIPPED order that has one PENDING return, and on another SHIPPED order that has one APPROVED return
 - **THEN** each call succeeds, each order reads COMPLETED with `return_window_ends_at` set, and each return keeps its status
-- **VERIFIED BY**: `order` `internal/service` `TestConfirmReceiptAllowedWithOpenReturn`
+- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptAllowedWithOpenReturn`
 
 #### Scenario: Order receipt: Confirming an unknown order is not found
 - **WHEN** the buyer calls `ConfirmReceipt` with an order id that does not exist
 - **THEN** the call fails with `NOT_FOUND`
-- **VERIFIED BY**: `order` `internal/handler` `TestConfirmReceiptUnknownOrderNotFound`
+- **VERIFIED BY**: `order` `internal/rpc` `TestConfirmReceiptUnknownOrderNotFound`
 
 #### Scenario: Order receipt: Anonymous caller cannot confirm receipt
 - **WHEN** a caller without a token calls `ConfirmReceipt` through the gateway
@@ -66,7 +66,7 @@ When an order moves to SHIPPED, `order` SHALL set `shipped_at` to that time and 
 #### Scenario: Order receipt: A shipped order inside its window is not completed
 - **WHEN** the sweep runs while a SHIPPED order's `auto_complete_at` is still in the future
 - **THEN** the order stays SHIPPED and no `OrderCompleted` exists for it
-- **VERIFIED BY**: `order` `internal/service` `TestSweepDoesNotCompleteBeforeDeadline`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepDoesNotCompleteBeforeDeadline`
 
 #### Scenario: Order receipt: An open return blocks auto-complete
 - **WHEN** a SHIPPED order past its `auto_complete_at` has a return in PENDING, and the sweep runs
@@ -76,37 +76,37 @@ When an order moves to SHIPPED, `order` SHALL set `shipped_at` to that time and 
 #### Scenario: Order receipt: An approved unrefunded return blocks auto-complete
 - **WHEN** a SHIPPED order that was paid online, past its `auto_complete_at`, has a return in APPROVED, and the sweep runs
 - **THEN** the order stays SHIPPED, and it moves to COMPLETED on the first run after that return is REFUNDED
-- **VERIFIED BY**: `order` `internal/service` `TestSweepSkipsOrderWithApprovedReturn`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepSkipsOrderWithApprovedReturn`
 
 #### Scenario: Order receipt: An approved return on a cash-on-delivery order does not block auto-complete
 - **WHEN** a SHIPPED cash-on-delivery order (no paid time) past its `auto_complete_at` has a return in APPROVED, and the sweep runs
 - **THEN** the order moves to COMPLETED with `completed_by` SYSTEM and the return still reads APPROVED
-- **VERIFIED BY**: `order` `internal/service` `TestSweepCompletesCODOrderWithApprovedReturn`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepCompletesCODOrderWithApprovedReturn`
 
 #### Scenario: Order receipt: Seller completion clears the auto-complete deadline
 - **WHEN** the seller moves a SHIPPED order to COMPLETED through `UpdateOrderStatus`
 - **THEN** the stored order has `completed_at` set and `auto_complete_at` NULL, and the sweep never selects it
-- **VERIFIED BY**: `order` `internal/repository` `TestCompletionClearsAutoCompleteAt`
+- **VERIFIED BY**: `order` `internal/store` `TestCompletionClearsAutoCompleteAt`
 
 #### Scenario: Order receipt: A rejected return does not block auto-complete
 - **WHEN** a SHIPPED order past its `auto_complete_at` has only a REJECTED return, and the sweep runs
 - **THEN** the order moves to COMPLETED
-- **VERIFIED BY**: `order` `internal/service` `TestSweepCompletesOrderWithRejectedReturn`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepCompletesOrderWithRejectedReturn`
 
 #### Scenario: Order receipt: Confirm racing the sweep completes once
 - **WHEN** the buyer confirms receipt of a SHIPPED order at the same moment the sweep completes it
 - **THEN** exactly one call wins, the loser gets `FAILED_PRECONDITION` or skips the row, and exactly one `OrderCompleted` is written for the order
-- **VERIFIED BY**: `order` `internal/service` `TestConfirmReceiptRacesSweepOneCompletion`
+- **VERIFIED BY**: `order` `internal/order` `TestConfirmReceiptRacesSweepOneCompletion`
 
 #### Scenario: Order receipt: The sweep handles at most one batch per run
 - **WHEN** 250 SHIPPED orders are past their `auto_complete_at` and the sweep runs once
 - **THEN** exactly 100 orders become COMPLETED, oldest deadline first, and the remaining 150 are completed by the next two runs
-- **VERIFIED BY**: `order` `internal/service` `TestSweepAutoCompleteBatchBound`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepAutoCompleteBatchBound`
 
 #### Scenario: Order receipt: A repeated sweep changes nothing
 - **WHEN** the sweep runs twice with no new deadlines in between
 - **THEN** the second run completes no order and writes no outbox row
-- **VERIFIED BY**: `order` `internal/service` `TestSweepAutoCompleteIdempotent`
+- **VERIFIED BY**: `order` `internal/order` `TestSweepAutoCompleteIdempotent`
 
 ### Requirement: Every completion emits one OrderCompleted fact
 
@@ -125,7 +125,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: A cash-on-delivery completion is marked not paid online
 - **WHEN** the buyer confirms receipt of a SHIPPED cash-on-delivery order
 - **THEN** its `OrderCompleted` carries `paid_online` false
-- **VERIFIED BY**: `order` `internal/repository` `TestOrderCompletedPaidOnlineFalseForCOD`
+- **VERIFIED BY**: `order` `internal/store` `TestOrderCompletedPaidOnlineFalseForCOD`
 
 #### Scenario: Order receipt: A refused completion emits nothing
 - **WHEN** a non-buyer confirm, a confirm of a PAID order, and a seller move of a PAID order to COMPLETED are each refused
@@ -140,7 +140,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Outbox failure rolls the completion back
 - **WHEN** the outbox insert fails while an order moves to COMPLETED
 - **THEN** the order stays SHIPPED and the caller gets an error
-- **VERIFIED BY**: `order` `internal/repository` `TestCompletionRollsBackWhenOutboxFails`
+- **VERIFIED BY**: `order` `internal/store` `TestCompletionRollsBackWhenOutboxFails`
 
 ### Requirement: Returns are accepted only inside the return window
 
@@ -164,7 +164,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Return at the exact window end is refused
 - **WHEN** a return is created at the instant equal to `return_window_ends_at`
 - **THEN** the call fails with "return window closed"
-- **VERIFIED BY**: `order` `internal/service` `TestCreateReturnAtWindowEndRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateReturnAtWindowEndRefused`
 
 #### Scenario: Order receipt: Return on a paid unshipped order is refused
 - **WHEN** the buyer creates a return on their PAID order
@@ -174,17 +174,17 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Return on a pending or cancelled order is refused
 - **WHEN** the buyer creates a return on their PENDING order, then on a CANCELLED order
 - **THEN** each call fails with `FAILED_PRECONDITION`
-- **VERIFIED BY**: `order` `internal/service` `TestCreateReturnPendingOrCancelledRefused`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateReturnPendingOrCancelledRefused`
 
 #### Scenario: Order receipt: Another buyer cannot return the order
 - **WHEN** a buyer who does not own the order creates a return on it
 - **THEN** the call fails with `PERMISSION_DENIED` and no `ReturnRequested` is written
-- **VERIFIED BY**: `order` `internal/service` `TestCreateReturnOtherBuyerDenied`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateReturnOtherBuyerDenied`
 
 #### Scenario: Order receipt: Return above the cap is still refused
 - **WHEN** the buyer creates a return whose amount exceeds the order total minus the non-rejected returns
 - **THEN** the call fails with `INVALID_ARGUMENT` and no `ReturnRequested` is written
-- **VERIFIED BY**: `order` `internal/service` `TestCreateReturnCapStillEnforced`
+- **VERIFIED BY**: `order` `internal/order` `TestCreateReturnCapStillEnforced`
 
 ### Requirement: A return the seller does not answer is approved by the system
 
@@ -198,7 +198,7 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 #### Scenario: Order receipt: A return inside its answer window is not approved
 - **WHEN** the sweep runs while a PENDING return's `auto_approve_at` is in the future
 - **THEN** the return stays PENDING
-- **VERIFIED BY**: `order` `internal/service` `TestAutoApproveBeforeDeadlineNoOp`
+- **VERIFIED BY**: `order` `internal/order` `TestAutoApproveBeforeDeadlineNoOp`
 
 #### Scenario: Order receipt: Rejected return is never auto-approved
 - **WHEN** the seller rejects a return and its `auto_approve_at` then passes and the sweep runs
@@ -208,12 +208,12 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 #### Scenario: Order receipt: Approved return is not touched by the sweep
 - **WHEN** the seller approves a return and the sweep runs after `auto_approve_at`
 - **THEN** the return still reads APPROVED, its `updated_at` is unchanged, and the sweep reports zero approvals
-- **VERIFIED BY**: `order` `internal/service` `TestAutoApproveSkipsApproved`
+- **VERIFIED BY**: `order` `internal/order` `TestAutoApproveSkipsApproved`
 
 #### Scenario: Order receipt: Seller answer racing the auto-approve produces one transition
 - **WHEN** the seller rejects a return at the same moment the sweep approves it
 - **THEN** exactly one transition is applied (the return reads REJECTED or APPROVED, never both) and the loser gets `FAILED_PRECONDITION` or skips the row
-- **VERIFIED BY**: `order` `internal/service` `TestAutoApproveRacesSellerAnswerOneTransition`
+- **VERIFIED BY**: `order` `internal/order` `TestAutoApproveRacesSellerAnswerOneTransition`
 
 #### Scenario: Order receipt: Auto-approved return is refunded through the existing path
 - **WHEN** the seller moves an auto-approved return to REFUNDED
@@ -228,7 +228,7 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 #### Scenario: Order receipt: The auto-approve pass handles at most one batch per run
 - **WHEN** 250 PENDING returns are past `auto_approve_at` and the sweep runs once
 - **THEN** exactly 100 returns become APPROVED, oldest first, and the rest follow in the next two runs
-- **VERIFIED BY**: `order` `internal/service` `TestAutoApproveBatchBound`
+- **VERIFIED BY**: `order` `internal/order` `TestAutoApproveBatchBound`
 
 ### Requirement: Every OrderReturn read carries a server-computed can_escalate
 
@@ -242,7 +242,7 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 #### Scenario: Order receipt: A rejected return inside the window after completion can escalate
 - **WHEN** the order is COMPLETED, the window is open, and the buyer reads its REJECTED return
 - **THEN** `can_escalate` is true
-- **VERIFIED BY**: `order` `internal/handler` `TestCanEscalateRejectedInsideWindow`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCanEscalateRejectedInsideWindow`
 
 #### Scenario: Order receipt: A rejected return cannot escalate after the window closes
 - **WHEN** the order is COMPLETED, its `return_window_ends_at` has passed, and the buyer reads its REJECTED return
@@ -252,17 +252,17 @@ When a return is created, `order` SHALL set its `auto_approve_at` to the creatio
 #### Scenario: Order receipt: A return that is not rejected cannot escalate
 - **WHEN** the buyer reads a PENDING, an APPROVED and a REFUNDED return on a SHIPPED order
 - **THEN** each reads `can_escalate` false
-- **VERIFIED BY**: `order` `internal/handler` `TestCanEscalateFalseUnlessRejected`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCanEscalateFalseUnlessRejected`
 
 #### Scenario: Order receipt: ListOrderReturns computes can_escalate per return
 - **WHEN** an order has one REJECTED and one PENDING return and the buyer calls `ListOrderReturns`
 - **THEN** the REJECTED return reads `can_escalate` true and the PENDING one false
-- **VERIFIED BY**: `order` `internal/handler` `TestListOrderReturnsCanEscalatePerReturn`
+- **VERIFIED BY**: `order` `internal/rpc` `TestListOrderReturnsCanEscalatePerReturn`
 
 #### Scenario: Order receipt: A client-sent can_escalate is ignored
 - **WHEN** a buyer sends `CreateReturnRequest` with `can_escalate` true in the request body
 - **THEN** the created PENDING return reads `can_escalate` false
-- **VERIFIED BY**: `order` `internal/handler` `TestCreateReturnIgnoresClientCanEscalate`
+- **VERIFIED BY**: `order` `internal/rpc` `TestCreateReturnIgnoresClientCanEscalate`
 
 ### Requirement: Seller ship-by deadline is stamped at payment or COD placement
 
@@ -286,12 +286,12 @@ When an order moves to PAID, `order` SHALL set `ship_by` to `paid_at` plus `SHIP
 #### Scenario: Order receipt: A passed ship_by changes nothing
 - **WHEN** a PAID order's `ship_by` passes without a shipment and the sweep runs
 - **THEN** the order stays PAID and no event is written for it
-- **VERIFIED BY**: `order` `internal/service` `TestPassedShipByDoesNotChangeOrder`
+- **VERIFIED BY**: `order` `internal/order` `TestPassedShipByDoesNotChangeOrder`
 
 #### Scenario: Order receipt: A changed config does not move an existing ship_by
 - **WHEN** `SHIP_BY_AFTER` is changed after an order was paid
 - **THEN** that order still reads its original `ship_by`
-- **VERIFIED BY**: `order` `internal/repository` `TestShipByIsSnapshottedAtPayment`
+- **VERIFIED BY**: `order` `internal/store` `TestShipByIsSnapshottedAtPayment`
 
 ### Requirement: Lifecycle durations are env config, validated at startup
 
@@ -319,7 +319,7 @@ When an order moves to PAID, `order` SHALL set `ship_by` to `paid_at` plus `SHIP
 #### Scenario: Order receipt: The table allows buyer and system to complete only from shipped
 - **WHEN** `AllowedFrom(Completed, buyer)` and `AllowedFrom(Completed, system)` are evaluated, and `AllowedFrom(Completed, ...)` for each actor is checked against PAID
 - **THEN** buyer and system get exactly `[Shipped]` and no actor gets PAID or PENDING
-- **VERIFIED BY**: `order` `internal/service` `TestTransitionsCompletedActors`
+- **VERIFIED BY**: `order` `internal/order` `TestTransitionsCompletedActors`
 
 #### Scenario: Order receipt: A completed order cannot be reopened or cancelled
 - **WHEN** the buyer calls `CancelOrder` on a COMPLETED order

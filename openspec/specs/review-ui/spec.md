@@ -28,7 +28,7 @@ The frontend routes review writing through completed orders, labels verified and
 #### Scenario: Review from a completed order still works
 - **WHEN** a buyer with a completed order containing the listing clicks "Đánh giá" on that item at `/account/orders`, picks 5 stars, types a comment and submits
 - **THEN** a success toast "Đánh giá sản phẩm thành công!" shows, the modal closes, and the PDP lists the review with the "✓ Đã mua hàng" badge
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Reviewing a completed order item shows a verified review`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Review from a completed order still works`
 
 #### Scenario: A guest following the hint is sent to login, not to a review form
 - **WHEN** a guest clicks the hint link on a PDP
@@ -68,7 +68,7 @@ The frontend routes review writing through completed orders, labels verified and
 #### Scenario: Duplicate review shown end to end
 - **WHEN** a buyer submits a second review for the same item of the same completed order from `/account/orders`
 - **THEN** the modal shows "Bạn đã đánh giá sản phẩm này cho đơn hàng này." and stays open
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `A second review for the same order item is refused`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Duplicate review shown end to end`
 
 ### Requirement: Verified and legacy reviews are labelled honestly
 
@@ -112,7 +112,7 @@ The frontend routes review writing through completed orders, labels verified and
 - **WHEN** an admin clicks "Ẩn" on a review, types "Spam quảng cáo" and confirms
 - **THEN** the dialog closes, the toast "Đã ẩn đánh giá." shows, and the review is absent from the list and from the count on the first re-render after the action resolves, without a manual reload
 - **AND** when a guest then opens the same PDP (a step of the same e2e scenario) the review is absent for the guest too
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Admin hides a review and it disappears for everyone`
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Hide succeeds and the review disappears`
 
 #### Scenario: Hide action sends one call and revalidates
 - **WHEN** `hideReviewAction("r1", "l1", "Spam quảng cáo")` runs and the gateway answers OK

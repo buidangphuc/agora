@@ -42,7 +42,7 @@ Internal ScreenListing RPC in team-ai that returns a moderation verdict for list
 #### Scenario: Default backend is mock and an unknown backend fails startup
 - **WHEN** Settings are built without `SCREEN_BACKEND`, and then with `SCREEN_BACKEND=other`
 - **THEN** the first has `SCREEN_BACKEND == "mock"` and the second raises a validation error
-- **VERIFIED BY**: team-ai `tests/unit/core/test_screen_settings.py` `test_screen_backend_defaults_to_mock_and_rejects_unknown`
+- **VERIFIED BY**: team-ai `tests/unit/core/test_screen_settings.py` `test_default_backend_is_mock_and_defaults_hold_scenario_default_backend_is_mock` and `test_unknown_backend_fails_startup_scenario_unknown_backend_fails`
 
 ### Requirement: llm_router backend fails safe
 

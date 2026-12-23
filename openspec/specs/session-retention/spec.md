@@ -12,42 +12,42 @@ The identity sweeper SHALL delete `sessions` rows that are revoked or past their
 #### Scenario: Session retention: revoked session older than retention is deleted
 - **WHEN** a session revoked 31 days ago exists and a sweep runs
 - **THEN** its row is gone (0 rows with that id) and the sweep reports it in its deleted count
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsDeletesOldRevoked`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsDeletesOldRevoked`
 
 #### Scenario: Session retention: expired refresh session is deleted
 - **WHEN** an un-revoked session has `refresh_expires_at` 31 days in the past and a sweep runs
 - **THEN** its row is deleted
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsDeletesExpiredRefresh`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsDeletesExpiredRefresh`
 
 #### Scenario: Session retention: absolute max age counts as expiry
 - **WHEN** an un-revoked session has `created_at` 121 days ago (90-day absolute max plus 31 days) and a `refresh_expires_at` still in the future, and a sweep runs
 - **THEN** its row is deleted
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsAbsoluteMaxAge`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsAbsoluteMaxAge`
 
 #### Scenario: Session retention: legacy rows without timestamps
 - **WHEN** a revoked session has NULL `revoked_at` and `last_seen` 31 days ago, and an un-revoked legacy session has NULL `refresh_expires_at` and `created_at` 121 days ago
 - **THEN** both rows are deleted
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsLegacyRows`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsLegacyRows`
 
 #### Scenario: Session retention: active session is never touched
 - **WHEN** a sweep runs while the DB holds an un-revoked session with `refresh_expires_at` in the future and `created_at` 80 days ago, and a session whose refresh expired yesterday
 - **THEN** both rows still exist and their columns are unchanged
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsKeepsActive`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsKeepsActive`
 
 #### Scenario: Session retention: boundary at exactly the retention
 - **WHEN** sessions ended `SESSION_RETENTION` minus 1 s, exactly `SESSION_RETENTION`, and `SESSION_RETENTION` plus 1 s ago, and a sweep runs
 - **THEN** only the plus-1-s session is deleted (deletion needs strictly older)
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsRetentionBoundary`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsRetentionBoundary`
 
 #### Scenario: Session retention: recently revoked session is kept
 - **WHEN** a session was revoked 29 days ago and a sweep runs
 - **THEN** its row still exists with `revoked = true`
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeSessionsKeepsRecentRevoked`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeSessionsKeepsRecentRevoked`
 
 #### Scenario: Session retention: revoke records revoked_at
 - **WHEN** a session is revoked by the user, by reuse detection, and by the absolute-lifetime check
 - **THEN** each row has `revoked_at` within 5 s of now
-- **VERIFIED BY**: `identity` `internal/repository` `TestRevokePathsSetRevokedAt`
+- **VERIFIED BY**: `identity` `internal/store` `TestRevokePathsSetRevokedAt`
 
 ### Requirement: Login history is purged after 180 days
 
@@ -56,17 +56,17 @@ The sweeper SHALL delete `login_history` rows whose `created_at` is older than `
 #### Scenario: Session retention: old login history is deleted
 - **WHEN** login_history holds rows aged 181 days and 179 days and a sweep runs
 - **THEN** only the 181-day row is deleted and `ListLoginHistory` for that user returns the 179-day row
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeLoginHistory`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeLoginHistory`
 
 #### Scenario: Session retention: login history without rows or with a failed purge
 - **WHEN** login_history is empty, or the delete fails with a DB error
 - **THEN** the sweep returns 0 deleted without panic, and session purging still ran in the same pass
-- **VERIFIED BY**: `identity` `internal/service` `TestSweepOnceLoginHistoryErrorIsolated`
+- **VERIFIED BY**: `identity` `internal/identity` `TestSweepOnceLoginHistoryErrorIsolated`
 
 #### Scenario: Session retention: login history boundary
 - **WHEN** a row is exactly 180 days old at sweep time
 - **THEN** the row is kept
-- **VERIFIED BY**: `identity` `internal/repository` `TestPurgeLoginHistoryBoundary`
+- **VERIFIED BY**: `identity` `internal/store` `TestPurgeLoginHistoryBoundary`
 
 ### Requirement: The sweeper runs hourly in bounded batches without blocking live traffic
 

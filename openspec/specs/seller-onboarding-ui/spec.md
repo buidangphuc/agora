@@ -67,7 +67,7 @@ For a signed-in principal without `listing.write` whose token has no `status: "r
 #### Scenario: Seller onboarding UI: /sell keeps redirecting
 - **WHEN** a request opens `/sell`
 - **THEN** the response redirects to `/seller/new`
-- **VERIFIED BY**: `team-frontend-seller/src/app/sell/page.test.tsx` `sell redirects to seller new`
+- **VERIFIED BY**: `team-frontend-seller/src/app/sell/page.test.ts` `sell redirects to seller new`
 
 #### Scenario: Seller onboarding UI: a buyer becomes a seller in the browser
 - **WHEN** a freshly registered buyer logs in on the seller app, opens `/sell` and clicks "Đồng ý và trở thành Người Bán"
@@ -101,7 +101,7 @@ A principal whose token carries `status: "restricted"` SHALL see the restricted 
 #### Scenario: Seller onboarding UI: a restricted account sees no onboarding button
 - **WHEN** the seller layout renders for a principal without `listing.write` whose token carries `status: "restricted"`
 - **THEN** it shows "Tài khoản Người Bán đang bị hạn chế", renders no accept button and calls `BecomeSeller` zero times
-- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `restricted principal gets no onboarding`
+- **VERIFIED BY**: `team-frontend-seller/src/app/seller/layout.test.tsx` `[Users UI: Seller layout shows the restricted notice] shows the restricted notice in place for a restricted seller`
 
 #### Scenario: Seller onboarding UI: a suspended buyer is sent to login in the browser
 - **WHEN** a buyer is signed in on the seller app, an admin sets the buyer to "suspended" (sessions revoked), and the buyer clicks "Đồng ý và trở thành Người Bán"
