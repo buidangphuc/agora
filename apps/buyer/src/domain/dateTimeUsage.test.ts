@@ -4,10 +4,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..");
-const ADAPTERS = join(
-  __dirname,
-  "../../../../packages/web/ui/src/adapters",
-);
+const ADAPTERS = join(__dirname, "../../../../packages/web/ui/src/adapters");
 const HELPER = join("domain", "dateTime.ts");
 const DATE_FORMATTING =
   /toLocaleDateString|toLocaleTimeString|DateTimeFormat|new Date\([^;]*?\)\s*\.toLocaleString|toISOString\(\)\s*\.slice|7 \* 60 \* 60 \* 1000/;

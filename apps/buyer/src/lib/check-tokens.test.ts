@@ -4,10 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { scanTree } from "@fe-platform/checks/tokens";
 
-const adapters = join(
-  __dirname,
-  "../../../../packages/web/ui/src/adapters",
-);
+const adapters = join(__dirname, "../../../../packages/web/ui/src/adapters");
 
 describe("token lint gate", () => {
   it("finds no violation in the current source tree", () => {

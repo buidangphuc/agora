@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const REMOVED = ["Cần tài khoản", "Người Bán"].join(" ");
 
 const appRoot = process.cwd();
-const repoRoot = resolve(appRoot, "..");
+const repoRoot = resolve(appRoot, "../..");
 
 const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "coverage"]);
 const ABSENCE = [
