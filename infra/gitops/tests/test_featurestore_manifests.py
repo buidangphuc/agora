@@ -1,6 +1,8 @@
+import importlib.util
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -28,6 +30,15 @@ def config(docs, name):
 def minutes(schedule):
     minute, hour = schedule.split()[:2]
     return int(hour) * 60 + int(minute)
+
+
+def recsys_default_paths():
+    path = ROOT.parents[1] / "contexts/ai/recsys/recsys/config.py"
+    spec = importlib.util.spec_from_file_location("recsys_config", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return {env: default for _, env, default, _ in module._FIELDS if default.startswith("/features/")}
 
 
 def mounts(pod):
@@ -78,6 +89,12 @@ class FeaturestoreManifests(unittest.TestCase):
             self.assertIs(mount.get("readOnly"), True, mount["name"])
             self.assertTrue(dataset_dir.startswith(mount["mountPath"].rstrip("/") + "/"))
         self.assertEqual(config(self.fs, "featurestore-config")["FEATURESTORE_OFFLINE_DIR"], "/features")
+
+    def test_recsys_config_sets_only_the_path_its_freshness_guard_reads(self):
+        defaults = recsys_default_paths()
+        self.assertEqual(len(defaults), 7)
+        cfg = config(self.rx, "recsys-config")
+        self.assertEqual({k: v for k, v in cfg.items() if k in defaults}, {"DATASET_DIR": defaults["DATASET_DIR"]})
 
     def test_analytics_export_claim_is_the_featurestore_read_only_input(self):
         an = docs_of("platform/analytics/consumer.yaml")
@@ -141,7 +158,7 @@ class RecsysFreshnessGuard(unittest.TestCase):
         return subprocess.run(["sh", "-c", self.script], env=env, capture_output=True, text=True, timeout=30)
 
     def snapshot(self, age_minutes):
-        d = self.tmp / "als_interactions" / "v1"
+        d = self.tmp / "als_interactions" / "v3"
         d.mkdir(parents=True)
         f = d / "as_of=20260101T000000Z.parquet"
         f.write_bytes(b"x")
