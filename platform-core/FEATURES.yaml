@@ -353,7 +353,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/config
       TestLoadDefaultsAndOverrides.
 
   - id: go-sdk.unparseable-values-fail-with-the-variable-name
@@ -419,7 +419,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/logx
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/logx
       TestHandlerAddsContextIDs.
 
   - id: go-sdk.missing-identifiers-are-omitted-not-logged-empty
@@ -452,7 +452,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/otelx
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/otelx
       TestInitDisabledIsNoop.
 
   - id: go-sdk.enabled-telemetry-names-the-service
@@ -485,7 +485,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auth
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/auth
       TestRequirePrincipalRejectsAnonymous.
 
   - id: go-sdk.admin-is-not-a-wildcard
@@ -535,7 +535,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/healthx
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/healthx
       TestCheckerFailureFlipsStatus.
 
   - id: go-sdk.drain-wins-over-passing-checks
@@ -584,7 +584,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/lifecycle
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/lifecycle
       TestFailingComponentCancelsOthers.
 
   - id: go-sdk.closers-run-in-reverse-order-after-drain
@@ -665,7 +665,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/pgx
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/pgx
       TestOpenFailsOnUnreachableDB.
 
   - id: go-sdk.withtx-rolls-back-on-error
@@ -699,7 +699,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/migrate
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/migrate
       TestUpIsIdempotent.
 
   - id: go-sdk.invalid-sql-fails-the-migration
@@ -732,7 +732,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/resilience
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/resilience
       TestRetrySkipsNonRetryableCodes.
 
   - id: go-sdk.open-breaker-rejects-calls
@@ -765,7 +765,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/grpcx
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/pkg/grpcx
       TestRecoveryKeepsServing.
 
   - id: go-sdk.request-id-round-trips
@@ -830,7 +830,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/examples/hello/internal/app
+    notes: Platform library behaviour with no user journey; verified by unit test packages/go/examples/hello/internal/app
       TestShutdownDrainsHealthFirst.
 
   - id: go-sdk.calls-without-a-principal-are-rejected
@@ -4603,7 +4603,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/kafkax
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/kafkax
       TestPublishAddsTraceAndRequestHeaders (testkit Redpanda).
 
   - id: go-sdk.produce-failure-is-returned-not-swallowed
@@ -4636,7 +4636,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/outbox
       TestConcurrentRelayersPublishOnce.
 
   - id: go-sdk.a-failing-row-backs-off-and-is-parked
@@ -4687,7 +4687,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/consume
       TestPermanentErrorGoesToDLQ (testkit Redpanda).
 
   - id: go-sdk.dlq-failure-stops-without-committing
@@ -4752,7 +4752,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/lifecycle
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/lifecycle
       TestStopAfterOrdersShutdown.
 
   - id: go-sdk.service-principal-replaces-the-caller-and-the-buyer-is-not-forwarded
@@ -4771,7 +4771,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/upstream
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/upstream
       TestAsServiceReplacesPrincipal.
 
   - id: go-sdk.unreachable-flipt-returns-the-default
@@ -4788,7 +4788,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/flags
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/flags
       TestUnreachableFliptReturnsDefault.
 
   - id: go-sdk.sync-works-on-a-fresh-checkout-without-generated-code
@@ -4822,7 +4822,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/outbox
       TestEnqueueDuplicateIsNoop.
 
   - id: go-sdk.per-call-service-principal-overrides-forwarding-not-other-calls
@@ -4841,7 +4841,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/upstream
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/upstream
       TestPerCallServicePrincipal.
 
   - id: go-sdk.in-memory-provider-toggles-a-flag-and-an-unknown-flag-does-not-fail
@@ -4858,7 +4858,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/flags
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/flags
       TestNewWithProviderEvaluates.
 
   - id: go-sdk.transient-fetch-error-does-not-stop-the-loop
@@ -4875,7 +4875,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/consume
       TestFetchErrorDoesNotStopLoop.
 
   - id: go-sdk.auto-topic-creation-can-be-enabled-for-a-consumer
@@ -4893,7 +4893,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/kafkax
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/kafkax
       TestConsumerClientAcceptsOptions.
 
   - id: go-sdk.anonymous-caller-with-the-public-scope-is-admitted
@@ -4911,7 +4911,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/auth
+    notes: Platform library behaviour with no user journey; verified by packages/go/pkg/auth
       TestRequireScopesAllowAnonymousAdmitsScopedAnonymous.
 
   - id: go-sdk.anonymous-caller-without-the-scope-is-denied-not-unauthenticated
@@ -4977,7 +4977,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/auth TestRequireServiceRejectsUser"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/auth TestRequireServiceRejectsUser"
 
   - id: go-sdk.requireuser-does-not-admit-service-or-anonymous-callers
     title: "RequireUser does not admit service or anonymous callers"
@@ -5009,7 +5009,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/jwtx TestClaimsJSONContract"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/jwtx TestClaimsJSONContract"
 
   - id: go-sdk.out-of-rule-keys-are-not-accepted
     title: "Out-of-rule keys are not accepted"
@@ -5025,7 +5025,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/idempotency TestValidateRule"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/idempotency TestValidateRule"
 
   - id: go-sdk.rule-message-replaces-wrapped-error-text
     title: "Rule message replaces wrapped error text"
@@ -5041,7 +5041,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusUsesRuleMessage"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusUsesRuleMessage"
 
   - id: go-sdk.a-rule-without-message-does-not-change-today-s-text
     title: "A rule without message does not change today's text"
@@ -5073,7 +5073,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/config TestIsStrict"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/config TestIsStrict"
 
   - id: go-sdk.non-positive-durations-are-not-accepted
     title: "Non-positive durations are not accepted"
@@ -5121,7 +5121,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/pagination TestOffsetToken"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/pagination TestOffsetToken"
 
   - id: go-sdk.a-failing-tick-does-not-stop-the-worker
     title: "A failing tick does not stop the worker"
@@ -5137,7 +5137,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/lifecycle TestEveryKeepsRunningAfterError"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/lifecycle TestEveryKeepsRunningAfterError"
 
   - id: go-sdk.http-server-drains-in-flight-requests
     title: "HTTP server drains in-flight requests"
@@ -5169,7 +5169,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/flags TestNewOrDisabledDegrades"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/flags TestNewOrDisabledDegrades"
 
   - id: go-sdk.transient-batch-failure-is-retried-without-commit
     title: "Transient batch failure is retried without commit"
@@ -5185,7 +5185,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBatchRetriesWithoutCommit"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBatchRetriesWithoutCommit"
 
   - id: go-sdk.permanent-batch-failure-goes-to-the-dlq
     title: "Permanent batch failure goes to the DLQ"
@@ -5249,7 +5249,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/kafkax TestGroupLessConsumerClient"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/kafkax TestGroupLessConsumerClient"
 
   - id: go-sdk.extra-dial-options-are-applied
     title: "Extra dial options are applied"
@@ -5265,7 +5265,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/upstream TestDialOptionsApplied"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/upstream TestDialOptionsApplied"
 
   - id: go-sdk.retryif-narrows-retries
     title: "RetryIf narrows retries"
@@ -5281,7 +5281,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/resilience TestRetryIfOverridesDefault"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/resilience TestRetryIfOverridesDefault"
 
   - id: go-sdk.schemas-isolate-tests-that-share-a-container
     title: "Schemas isolate tests that share a container"
@@ -5297,7 +5297,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/testkit TestSchemaIsolation"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/testkit TestSchemaIsolation"
 
   - id: go-sdk.recorder-can-fail-one-key-and-not-others
     title: "Recorder can fail one key and not others"
@@ -5569,7 +5569,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestOrderPerAggregate"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/outbox TestOrderPerAggregate"
 
   - id: go-sdk.a-failing-row-blocks-its-own-aggregate-only
     title: "A failing row blocks its own aggregate only"
@@ -5713,7 +5713,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestTraceAndRequestIDReachHandlerContext"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestTraceAndRequestIDReachHandlerContext"
 
   - id: go-sdk.a-batch-span-links-to-its-records
     title: "A batch span links to its records"
@@ -5825,7 +5825,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/kafkax TestProducerDefaultsRecordDeliveryTimeout"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/kafkax TestProducerDefaultsRecordDeliveryTimeout"
 
   - id: go-sdk.group-clients-block-rebalance-on-poll
     title: "Group clients block rebalance on poll"
@@ -5873,7 +5873,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/auth TestPrincipalTypeConstants"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/auth TestPrincipalTypeConstants"
 
   - id: go-sdk.an-invalid-key-matches-errinvalidkey
     title: "An invalid key matches ErrInvalidKey"
@@ -5889,7 +5889,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/idempotency TestValidateReturnsErrInvalidKey"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/idempotency TestValidateReturnsErrInvalidKey"
 
   - id: go-sdk.env-is-required
     title: "ENV is required"
@@ -6938,13 +6938,13 @@ features:
     services:
     - platform-core
     acceptance:
-    - "When the SDK `go.mod` and every `.go` file under `platform-core/packages/go-sdk` are read"
+    - "When the SDK `go.mod` and every `.go` file under `packages/go` are read"
     - "Then the module line is `github.com/buidangphuc/agora/platform-core/packages/go-sdk` and no file imports `github.com/buidangphuc/platform-core/`"
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestModulePathIsFetchable."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestModulePathIsFetchable."
 
   - id: go-sdk.changelog-names-the-release
     title: "Changelog names the release"
@@ -6960,7 +6960,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestReleaseVersionIsDocumented."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestReleaseVersionIsDocumented."
 
   - id: go-sdk.vendoring-tooling-is-gone
     title: "Vendoring tooling is gone"
@@ -6976,7 +6976,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestVendoringToolingIsRemoved."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestVendoringToolingIsRemoved."
 
   - id: go-sdk.shared-lint-file-has-no-service-local-block-and-one-prefix
     title: "Shared lint file has no service-local block and one prefix"
@@ -6992,7 +6992,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestSharedLintConfigIsServiceNeutral."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestSharedLintConfigIsServiceNeutral."
 
   - id: go-sdk.service-exclusions-are-path-scoped
     title: "Service exclusions are path-scoped"
@@ -7008,7 +7008,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestServiceExclusionsArePathScoped."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestServiceExclusionsArePathScoped."
 
   - id: go-sdk.no-config-group-declares-a-dependency-enable-variable
     title: "No config group declares a dependency enable variable"
@@ -7024,7 +7024,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config TestNoDependencyEnableFlags."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/config TestNoDependencyEnableFlags."
 
   - id: go-sdk.removed-flags-are-ignored-not-honoured
     title: "Removed flags are ignored, not honoured"
@@ -7040,7 +7040,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config TestLoadIgnoresRemovedEnableFlags."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/config TestLoadIgnoresRemovedEnableFlags."
 
   - id: go-sdk.no-package-source-reads-an-enable-flag
     title: "No package source reads an enable flag"
@@ -7056,7 +7056,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk TestNoEnableFlagInSDKSource."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go TestNoEnableFlagInSDKSource."
 
   - id: go-sdk.strict-env-refuses-mock-data-before-other-validation
     title: "Strict ENV refuses MOCK_DATA before other validation"
@@ -7072,7 +7072,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config TestLoadRefusesMockDataInStrictEnvBeforeValidation."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/config TestLoadRefusesMockDataInStrictEnvBeforeValidation."
 
   - id: go-sdk.every-strict-env-spelling-is-refused
     title: "Every strict ENV spelling is refused"
@@ -7088,7 +7088,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config TestMockDataRefusedForEveryStrictSpelling."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/config TestMockDataRefusedForEveryStrictSpelling."
 
   - id: go-sdk.local-and-test-env-accept-mock-data-unset-and-empty-are-accepted-everywhere
     title: "Local and test ENV accept MOCK_DATA, unset and empty are accepted everywhere"
@@ -7104,7 +7104,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config TestMockDataAllowedWhenLocalOrEmpty."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/config TestMockDataAllowedWhenLocalOrEmpty."
 
   - id: go-sdk.unknown-adapter-name-is-refused
     title: "Unknown adapter name is refused"
@@ -7120,7 +7120,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/mockdata TestNewRejectsUnknownAdapter."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/mockdata TestNewRejectsUnknownAdapter."
 
   - id: go-sdk.names-are-trimmed-de-duplicated-and-case-insensitive
     title: "Names are trimmed, de-duplicated and case-insensitive"
@@ -7136,7 +7136,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/mockdata TestNewNormalisesNames."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/mockdata TestNewNormalisesNames."
 
   - id: go-sdk.active-adapters-are-logged-once
     title: "Active adapters are logged once"
@@ -7152,7 +7152,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/mockdata TestLogActiveOncePerSet."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/mockdata TestLogActiveOncePerSet."
 
   - id: go-sdk.select-swaps-only-the-named-adapter
     title: "Select swaps only the named adapter"
@@ -7168,7 +7168,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/mockdata TestSelectSwapsOnlyActiveAdapter."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/mockdata TestSelectSwapsOnlyActiveAdapter."
 
   - id: go-sdk.a-successful-audit-write-lets-the-action-run-once
     title: "A successful audit write lets the action run once"
@@ -7184,7 +7184,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDoWritesBeforeAction."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDoWritesBeforeAction."
 
   - id: go-sdk.a-failed-audit-write-refuses-the-action
     title: "A failed audit write refuses the action"
@@ -7200,7 +7200,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDoFailsClosedOnWriteError."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDoFailsClosedOnWriteError."
 
   - id: go-sdk.a-failed-audit-write-logs-no-ids-or-error-text
     title: "A failed audit write logs no ids or error text"
@@ -7216,7 +7216,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDoFailureLogsNoTargetOrErrorText."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDoFailureLogsNoTargetOrErrorText."
 
   - id: go-sdk.a-missing-writer-refuses-the-action
     title: "A missing writer refuses the action"
@@ -7232,7 +7232,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDoFailsClosedWithoutWriter."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDoFailsClosedWithoutWriter."
 
   - id: go-sdk.a-timed-out-audit-write-refuses-the-action
     title: "A timed-out audit write refuses the action"
@@ -7248,7 +7248,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDoFailsClosedOnTimeout."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDoFailsClosedOnTimeout."
 
   - id: go-sdk.without-a-caller-deadline-the-write-is-bounded-by-2s
     title: "Without a caller deadline the write is bounded by 2s"
@@ -7264,7 +7264,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDoBoundsWriteWithoutCallerDeadline."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDoBoundsWriteWithoutCallerDeadline."
 
   - id: go-sdk.an-action-error-is-returned-as-is
     title: "An action error is returned as is"
@@ -7280,7 +7280,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDoReturnsActionErrorUnchanged."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDoReturnsActionErrorUnchanged."
 
   - id: go-sdk.strict-env-requires-the-audit-address
     title: "Strict ENV requires the audit address"
@@ -7296,7 +7296,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config TestStrictEnvRequiresAuditAddr."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/config TestStrictEnvRequiresAuditAddr."
 
   - id: go-sdk.dial-attaches-a-service-principal
     title: "Dial attaches a service principal"
@@ -7312,7 +7312,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/auditx TestDialSendsServicePrincipal."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/auditx TestDialSendsServicePrincipal."
 
   - id: go-sdk.handler-failure-logs-the-fingerprint-and-not-the-key
     title: "Handler failure logs the fingerprint and not the key"
@@ -7328,7 +7328,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/consume TestHandlerFailureLogsKeyFingerprint."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/consume TestHandlerFailureLogsKeyFingerprint."
 
   - id: go-sdk.dead-letter-logs-carry-the-fingerprint-and-the-dlq-key-is-unchanged
     title: "Dead-letter logs carry the fingerprint and the DLQ key is unchanged"
@@ -7344,7 +7344,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/consume TestDeadLetterLogsFingerprintKeepsDLQKey."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/consume TestDeadLetterLogsFingerprintKeepsDLQKey."
 
   - id: go-sdk.a-failed-dead-letter-write-still-logs-only-the-fingerprint
     title: "A failed dead-letter write still logs only the fingerprint"
@@ -7360,7 +7360,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/consume TestDeadLetterFailureLogsFingerprintOffsetHeld."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/consume TestDeadLetterFailureLogsFingerprintOffsetHeld."
 
   - id: go-sdk.error-text-embedding-the-key-is-scrubbed-in-logs-and-the-dlq-header
     title: "Error text embedding the key is scrubbed in logs and the DLQ header"
@@ -7376,7 +7376,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/consume TestErrorTextIsScrubbedOfKey."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/consume TestErrorTextIsScrubbedOfKey."
 
   - id: go-sdk.the-batch-consumer-scrubs-every-key-of-the-batch
     title: "The batch consumer scrubs every key of the batch"
@@ -7392,7 +7392,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/consume TestBatchLogsFingerprintsOnly."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/consume TestBatchLogsFingerprintsOnly."
 
   - id: go-sdk.fingerprints-are-12-hex-stable-per-key-and-different-across-secrets
     title: "Fingerprints are 12 hex, stable per key and different across secrets"
@@ -7408,7 +7408,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/kafkax TestFingerprintFormatStableAndKeyed."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/kafkax TestFingerprintFormatStableAndKeyed."
 
   - id: go-sdk.an-empty-secret-is-refused
     title: "An empty secret is refused"
@@ -7424,7 +7424,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/kafkax TestNewFingerprinterRejectsEmptySecret."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/kafkax TestNewFingerprinterRejectsEmptySecret."
 
   - id: go-sdk.strict-env-requires-the-secret-and-local-has-a-default
     title: "Strict ENV requires the secret and local has a default"
@@ -7440,7 +7440,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/config TestStrictEnvRequiresLogKeyFPSecret."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/config TestStrictEnvRequiresLogKeyFPSecret."
 
   - id: go-sdk.without-a-configured-fingerprinter-the-key-is-still-not-logged
     title: "Without a configured fingerprinter the key is still not logged"
@@ -7456,7 +7456,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/consume TestNilFingerprinterUsesRandomSecret."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/consume TestNilFingerprinterUsesRandomSecret."
 
   - id: go-sdk.a-unique-violation-becomes-alreadyexists
     title: "A unique violation becomes AlreadyExists"
@@ -7472,7 +7472,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/grpcx TestStatusMapsUniqueViolationToAlreadyExists."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/grpcx TestStatusMapsUniqueViolationToAlreadyExists."
 
   - id: go-sdk.constraint-detail-does-not-reach-the-caller
     title: "Constraint detail does not reach the caller"
@@ -7488,7 +7488,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/grpcx TestStatusUniqueViolationHidesDetail."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/grpcx TestStatusUniqueViolationHidesDetail."
 
   - id: go-sdk.a-service-rule-wins-over-the-built-in-mapping
     title: "A service rule wins over the built-in mapping"
@@ -7504,7 +7504,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleBeatsUniqueViolation."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/grpcx TestStatusRuleBeatsUniqueViolation."
 
   - id: go-sdk.other-database-errors-stay-internal
     title: "Other database errors stay internal"
@@ -7520,7 +7520,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/grpcx TestStatusOtherPgErrorsStayInternal."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/grpcx TestStatusOtherPgErrorsStayInternal."
 
   - id: go-sdk.an-existing-grpc-status-passes-through-before-the-mapping
     title: "An existing gRPC status passes through before the mapping"
@@ -7536,7 +7536,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test platform-core/packages/go-sdk/pkg/grpcx TestStatusGRPCStatusBeatsUniqueViolation."
+    notes: "go-sdk-v1-0-1: platform library behaviour with no user journey; verified by unit test packages/go/pkg/grpcx TestStatusGRPCStatusBeatsUniqueViolation."
 
   - id: go-sdk.a-transient-failure-shorter-than-the-budget-is-not-dead-lettered
     title: "A transient failure shorter than the budget is not dead-lettered"
@@ -7552,7 +7552,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestDefaultBudgetOutlastsTransientFailure"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestDefaultBudgetOutlastsTransientFailure"
 
   - id: go-sdk.a-failure-longer-than-the-budget-is-dead-lettered
     title: "A failure longer than the budget is dead-lettered"
@@ -7568,7 +7568,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBudgetExhaustionDeadLetters"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBudgetExhaustionDeadLetters"
 
   - id: go-sdk.an-explicit-attempt-limit-keeps-the-old-behaviour
     title: "An explicit attempt limit keeps the old behaviour"
@@ -7584,7 +7584,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestExplicitMaxAttemptsIgnoresDefaultBudget"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestExplicitMaxAttemptsIgnoresDefaultBudget"
 
   - id: go-sdk.attempt-limit-and-budget-together-stop-at-the-first-reached
     title: "Attempt limit and budget together stop at the first reached"
@@ -7600,7 +7600,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBudgetWinsOverLargeAttemptLimit"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBudgetWinsOverLargeAttemptLimit"
 
   - id: go-sdk.a-batch-follows-the-same-budget
     title: "A batch follows the same budget"
@@ -7616,7 +7616,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBatchDefaultBudgetOutlastsTransientFailure"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBatchDefaultBudgetOutlastsTransientFailure"
 
   - id: go-sdk.a-direct-status-passes-unchanged
     title: "A direct status passes unchanged"
@@ -7632,7 +7632,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusPassesDirectStatusUnchanged"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusPassesDirectStatusUnchanged"
 
   - id: go-sdk.a-wrapped-upstream-status-keeps-a-safe-code-and-loses-its-text
     title: "A wrapped upstream status keeps a safe code and loses its text"
@@ -7648,7 +7648,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusSanitisesWrappedSafeCode"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusSanitisesWrappedSafeCode"
 
   - id: go-sdk.a-wrapped-upstream-status-with-an-unsafe-code-becomes-internal
     title: "A wrapped upstream status with an unsafe code becomes Internal"
@@ -7664,7 +7664,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusHidesWrappedUnsafeCode"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusHidesWrappedUnsafeCode"
 
   - id: go-sdk.a-table-rule-takes-precedence-over-a-wrapped-status
     title: "A table rule takes precedence over a wrapped status"
@@ -7680,7 +7680,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleBeatsWrappedStatus"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusRuleBeatsWrappedStatus"
 
   - id: go-sdk.a-rule-with-a-reason-attaches-errorinfo
     title: "A rule with a reason attaches ErrorInfo"
@@ -7696,7 +7696,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleWithReasonAttachesErrorInfo"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusRuleWithReasonAttachesErrorInfo"
 
   - id: go-sdk.a-rule-with-a-reason-logs-the-hidden-cause-once
     title: "A rule with a reason logs the hidden cause once"
@@ -7712,7 +7712,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleWithReasonLogsCauseOnce"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusRuleWithReasonLogsCauseOnce"
 
   - id: go-sdk.a-rule-without-a-reason-is-unchanged
     title: "A rule without a reason is unchanged"
@@ -7728,7 +7728,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestStatusRuleWithoutReasonIsUnchanged"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestStatusRuleWithoutReasonIsUnchanged"
 
   - id: go-sdk.a-half-set-reason-is-rejected
     title: "A half-set reason is rejected"
@@ -7744,7 +7744,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/grpcx TestNewErrorTableRejectsHalfSetReason"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/grpcx TestNewErrorTableRejectsHalfSetReason"
 
   - id: go-sdk.a-panicking-record-is-dead-lettered-and-the-consumer-continues
     title: "A panicking record is dead-lettered and the consumer continues"
@@ -7760,7 +7760,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestHandlerPanicIsDeadLettered"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestHandlerPanicIsDeadLettered"
 
   - id: go-sdk.a-panicking-batch-is-dead-lettered
     title: "A panicking batch is dead-lettered"
@@ -7776,7 +7776,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBatchHandlerPanicIsDeadLettered"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBatchHandlerPanicIsDeadLettered"
 
   - id: go-sdk.dead-lettered-records-return-to-their-source-topic
     title: "Dead-lettered records return to their source topic"
@@ -7792,7 +7792,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveReturnsRecordsToSourceTopic (testkit Redpanda)"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestRedriveReturnsRecordsToSourceTopic (testkit Redpanda)"
 
   - id: go-sdk.dry-run-changes-nothing
     title: "Dry run changes nothing"
@@ -7808,7 +7808,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveDryRunCommitsNothing"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestRedriveDryRunCommitsNothing"
 
   - id: go-sdk.a-failed-republish-is-not-committed
     title: "A failed republish is not committed"
@@ -7824,7 +7824,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveDoesNotCommitFailedPublish"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestRedriveDoesNotCommitFailedPublish"
 
   - id: go-sdk.a-record-without-a-source-topic-is-skipped
     title: "A record without a source topic is skipped"
@@ -7840,7 +7840,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestRedriveSkipsRecordWithoutSource"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestRedriveSkipsRecordWithoutSource"
 
   - id: go-sdk.a-panicking-periodic-task-keeps-ticking
     title: "A panicking periodic task keeps ticking"
@@ -7856,7 +7856,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/lifecycle TestEveryRecoversPanicAndKeepsTicking"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/lifecycle TestEveryRecoversPanicAndKeepsTicking"
 
   - id: go-sdk.a-panicking-component-shuts-the-service-down-in-order
     title: "A panicking component shuts the service down in order"
@@ -7872,7 +7872,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/lifecycle TestRunConvertsComponentPanicToError"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/lifecycle TestRunConvertsComponentPanicToError"
 
   - id: go-sdk.a-parked-row-shows-up-in-the-gauge
     title: "A parked row shows up in the gauge"
@@ -7888,7 +7888,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRowsGaugeReportsParkedAndPending (testkit Postgres)"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/outbox TestRowsGaugeReportsParkedAndPending (testkit Postgres)"
 
   - id: go-sdk.the-relayer-registers-and-unregisters-the-gauge
     title: "The relayer registers and unregisters the gauge"
@@ -7904,7 +7904,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRelayerRegistersRowsGauge"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/outbox TestRelayerRegistersRowsGauge"
 
   - id: go-sdk.a-stats-failure-skips-the-collection-without-an-error
     title: "A stats failure skips the collection without an error"
@@ -7920,7 +7920,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/outbox TestRowsGaugeSkipsCollectionOnStatsError (testkit Postgres)"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/outbox TestRowsGaugeSkipsCollectionOnStatsError (testkit Postgres)"
 
   - id: go-sdk.a-mistyped-environment-fails-the-load
     title: "A mistyped environment fails the load"
@@ -7936,7 +7936,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/config TestRuntimeRejectsUnknownEnv"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/config TestRuntimeRejectsUnknownEnv"
 
   - id: go-sdk.every-known-environment-loads
     title: "Every known environment loads"
@@ -7952,7 +7952,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/config TestRuntimeAcceptsKnownEnvs"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/config TestRuntimeAcceptsKnownEnvs"
 
   - id: p10-gaps-contract.unit-hand-off-rpcs-and-messages-exist
     title: "Hand-off RPCs and messages exist"
@@ -13577,7 +13577,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBrokerStoppedBetweenHandlingAndCommit"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBrokerStoppedBetweenHandlingAndCommit"
 
   - id: go-sdk.a-commit-retry-does-not-run-the-handler-again
     title: "A commit retry does not run the handler again"
@@ -13593,7 +13593,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestTransientCommitErrorIsRetriedWithoutHandlingAgain"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestTransientCommitErrorIsRetriedWithoutHandlingAgain"
 
   - id: go-sdk.a-transient-dead-letter-failure-is-retried
     title: "A transient dead-letter failure is retried"
@@ -13609,7 +13609,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestTransientDeadLetterErrorIsRetried"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestTransientDeadLetterErrorIsRetried"
 
   - id: go-sdk.shutdown-ends-a-commit-retry
     title: "Shutdown ends a commit retry"
@@ -13625,7 +13625,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestContextEndStopsTheCommitRetry"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestContextEndStopsTheCommitRetry"
 
   - id: go-sdk.an-error-that-no-retry-can-fix-ends-the-consumer
     title: "An error that no retry can fix ends the consumer"
@@ -13641,7 +13641,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestErrorsNoRetryCanFixStayFatal"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestErrorsNoRetryCanFixStayFatal"
 
   - id: go-sdk.a-broker-outage-while-idle-is-reported-and-survived
     title: "A broker outage while idle is reported and survived"
@@ -13657,7 +13657,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBrokerStoppedWhileIdle"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestBrokerStoppedWhileIdle"
 
   - id: go-sdk.check-reports-a-failing-fetch-but-not-a-rebalance
     title: "Check reports a failing fetch but not a rebalance"
@@ -13673,7 +13673,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCheckReportsBrokerState"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestCheckReportsBrokerState"
 
   - id: go-sdk.a-commit-for-a-deleted-topic-does-not-block-the-other-topics
     title: "A commit for a deleted topic does not block the other topics"
@@ -13689,7 +13689,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCommitForADeletedTopicIsDropped"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestCommitForADeletedTopicIsDropped"
 
   - id: go-sdk.a-commit-for-an-unknown-topic-is-retried-for-a-bounded-time
     title: "A commit for an unknown topic is retried for a bounded time"
@@ -13705,7 +13705,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCommitForAnUnknownTopicIsRetriedForABoundedTime"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestCommitForAnUnknownTopicIsRetriedForABoundedTime"
 
   - id: go-sdk.a-write-that-keeps-failing-is-logged-at-error
     title: "A write that keeps failing is logged at ERROR"
@@ -13721,4 +13721,4 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestLastingWriteFailureIsLoggedAtError"
+    notes: "Platform library behaviour with no user journey; verified by packages/go/pkg/consume TestLastingWriteFailureIsLoggedAtError"

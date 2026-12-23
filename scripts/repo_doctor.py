@@ -336,13 +336,17 @@ def check_go_wiring(m: "units.UnitMap") -> None:
     user-facing ones, so FEATURES.yaml is not expected of them."""
     for unit in m.of_kind("go"):
         folder = m.root / unit.path
-        if not (folder / "go.mod").exists():
+        shared = not (folder / "go.mod").exists()
+        if shared and not (m.root / "go.mod").exists():
             continue
         serves = unit is not m.find("gateway") and not (folder / "cmd/consumer").exists()
         if serves and not (folder / "FEATURES.yaml").exists():
             warn(f"{unit.path}/ has no FEATURES.yaml — spec↔e2e gate can't track its capabilities.")
-        if (folder / "buf.gen.yaml").exists() and not (folder / "generated").exists():
+        if not shared and (folder / "buf.gen.yaml").exists() and not (folder / "generated").exists():
             warn(f"{unit.path}/ has buf.gen.yaml but no generated/ — codegen not run (contract drift).")
+    stubs = m.root / m.path("go-sdk")
+    if (stubs / "buf.gen.yaml").exists() and not (stubs / "gen").exists():
+        warn(f"{m.path('go-sdk')}/ has buf.gen.yaml but no gen/ — codegen not run (contract drift).")
 
 
 def load_map(root: Path) -> "units.UnitMap | None":

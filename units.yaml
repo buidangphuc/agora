@@ -482,8 +482,7 @@ shared:
     target_path: contracts
     risk: [proto]
   go-sdk:
-    path: platform-core/packages/go-sdk
-    target_path: packages/go
+    path: packages/go
     kind: go
     risk: []
   modelregistry:
@@ -508,8 +507,8 @@ inputs:
   go:
     - "{proto}/"
     - "{go-sdk}/"
-    - "?go.mod"
-    - "?go.sum"
+    - go.mod
+    - go.sum
     - "?infra/docker/go.Dockerfile"
   web:
     - "{proto}/"

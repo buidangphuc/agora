@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts"))
+import units  # noqa: E402
+
 UNIT_TARGETS = ("build", "run", "test", "lint", "check-env", "check", "migrate", "docker", "tidy", "proto")
 
 
@@ -14,10 +18,7 @@ def make(*args: str) -> subprocess.CompletedProcess[str]:
 
 
 def go_units() -> list[str]:
-    tracked = subprocess.run(
-        ["git", "ls-files", "team-*/go.mod"], cwd=ROOT, check=True, capture_output=True, text=True
-    )
-    return [Path(line).parent.as_posix() for line in tracked.stdout.splitlines()]
+    return [unit.path for unit in units.load(ROOT).of_kind("go")]
 
 
 @pytest.mark.parametrize("target", UNIT_TARGETS)
@@ -31,13 +32,13 @@ def test_a_unit_target_refuses_a_missing_or_unknown_unit(target: str) -> None:
 
 
 def test_every_go_unit_runs_the_full_gate_from_the_root() -> None:
-    units = go_units()
-    assert len(units) > 10
-    for unit in units:
+    paths = go_units()
+    assert len(paths) > 10
+    for unit in paths:
         plan = make("-n", "check", f"UNIT={unit}")
         assert plan.returncode == 0, plan.stderr
         assert f"cd {unit} && go vet ./..." in plan.stdout
-        assert "platform-core/packages/go-sdk/.golangci.yml" in plan.stdout
+        assert "packages/go/.golangci.yml" in plan.stdout
         assert "GO_SDK_REQUIRE_DOCKER=1" in plan.stdout
         assert "go test -race ./..." in plan.stdout
         assert "TestEnvExampleInSync" in plan.stdout
@@ -66,3 +67,11 @@ def test_the_contract_gate_lints_compares_and_checks_dashboards() -> None:
     assert plan.returncode == 0, plan.stderr
     for step in ("buf lint", "buf breaking", "check_dashboards.py"):
         assert step in plan.stdout
+
+
+def test_stubs_come_from_the_unit_template_or_from_the_shared_one() -> None:
+    for unit in [*go_units(), "packages/go"]:
+        plan = make("-n", "proto", f"UNIT={unit}")
+        assert plan.returncode == 0, plan.stderr
+        own = (ROOT / unit / "buf.gen.yaml").is_file()
+        assert plan.stdout.splitlines()[-1] == f"cd {unit if own else 'packages/go'} && buf generate"

@@ -10,7 +10,7 @@ import unittest
 from test_deploy_go_sdk_v1_manifests import GO_SERVICES, ROOT, SERVICES, WORKSPACE, baseline, yq_docs, yq_json
 
 COMPOSE_FILES = ("docker-compose.services.yaml", "docker-compose.yaml")
-SDK_CONFIG = WORKSPACE / "platform-core/packages/go-sdk/pkg/config/groups.go"
+SDK_CONFIG = WORKSPACE / "packages/go/pkg/config/groups.go"
 STRUCT = re.compile(r"(?ms)^type (\w+) struct \{\n(.*?)^\}")
 FIELD = re.compile(r'`env:"([A-Z0-9_]+)([^"]*)"(?:\s+default:"([^"]*)")?')
 KEPT_DEFAULTS = re.compile(r"^(UPSTREAM_\w+_ADDR|PROMETHEUS_URL|JAEGER_\w+_URL)$")

@@ -157,6 +157,7 @@ each_unit() { # each_unit FUNCTION KIND... : one unit after another; every unit 
 }
 go_stubs() { # local plugins, because unauthenticated BSR plugins are rate-limited
   local template
+  [ -f go.mod ] || cd "$ROOT/$($PY "$ROOT/scripts/units.py" --path go-sdk)"
   [ -f buf.gen.yaml ] || return 0
   template=$(mktemp -d "${TMPDIR:-/tmp}/ci-buf.XXXXXX")
   sed -E -e 's#remote: buf.build/protocolbuffers/go([: ].*)?$#local: protoc-gen-go#' \
@@ -168,7 +169,7 @@ go_stubs() { # local plugins, because unauthenticated BSR plugins are rate-limit
 check_go() {
   local unformatted
   cd "$2"
-  go_stubs
+  ( go_stubs )
   unformatted=$(git ls-files -z '*.go' | xargs -0 gofmt -l)
   [ -z "$unformatted" ] || { echo "gofmt: $unformatted"; return 1; }
   go vet ./...

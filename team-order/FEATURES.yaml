@@ -726,7 +726,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/packages/go-sdk/pkg/flags/flags_test.go::TestNewWithProviderEvaluates"
+        - "packages/go/pkg/flags/flags_test.go::TestNewWithProviderEvaluates"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.flag-client-shutdown
@@ -747,7 +747,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "platform-core/packages/go-sdk/pkg/flags/flags_test.go::TestCloseKeepsOtherClientWorking"
+        - "packages/go/pkg/flags/flags_test.go::TestCloseKeepsOtherClientWorking"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.killswitch-off

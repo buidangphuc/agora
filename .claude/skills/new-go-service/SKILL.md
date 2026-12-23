@@ -32,7 +32,7 @@ platform-core for the contract.
 ## Steps → verify
 
 > The seed is `team-audit`: the smallest service with a database, in the ADR-0016 layout.
-> The rules behind it are in ADR-0016 and `platform-core/packages/go-sdk/README.md`.
+> The rules behind it are in ADR-0016 and `packages/go/README.md`.
 
 1. **Copy `team-audit`.** Copy its tracked files (`git ls-files team-audit`) to `team-<name>/`, then:
    - Replace `github.com/buidangphuc/team-audit` everywhere (`go.mod`, imports, `buf.gen.yaml`

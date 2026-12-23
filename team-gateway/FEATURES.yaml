@@ -3208,7 +3208,7 @@ features:
       - "GW-FP-13a lint rejects the raw key"
     tags: [security, gateway, unit]
     status: not-testable
-    notes: "VERIFIED BY golangci-lint sloglint with platform-core/packages/go-sdk/.golangci.yml on a probe file. Not producible end to end through the stack (unit or lint level)."
+    notes: "VERIFIED BY golangci-lint sloglint with packages/go/.golangci.yml on a probe file. Not producible end to end through the stack (unit or lint level)."
 
   - id: gateway.fp-13b
     title: "GW-FP-13b no other Go repo is flagged"

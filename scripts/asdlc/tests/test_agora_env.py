@@ -769,7 +769,7 @@ def test_compose_up_does_not_retry_a_successful_up(monkeypatch):
 
 
 @pytest.mark.parametrize("path", [
-    "platform-core/packages/go-sdk/pkg/outbox/relayer.go",
+    "packages/go/pkg/outbox/relayer.go",
     "platform-core/packages/proto/platform/order/v1/order.proto",
     "go.mod",
     "go.sum",

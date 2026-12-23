@@ -1,6 +1,6 @@
 # ADR-0021 — One proto source, code generated per unit
 
-**Status:** Accepted · **Date:** 2026-12-23 · **Supersedes:** ADR-0001 · **Relates to:** ADR-0016, ADR-0018, ADR-0020
+**Status:** Accepted; amended by ADR-0023 (one generated Go package) · **Date:** 2026-12-23 · **Supersedes:** ADR-0001 · **Relates to:** ADR-0016, ADR-0018, ADR-0020
 
 ## Context
 

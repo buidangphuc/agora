@@ -24,17 +24,19 @@ gen() {
 
 consumers() {
   local marker="$1" f d
-  for f in "$ROOT"/team-*/buf.gen.yaml "$ROOT"/fe-platform/packages/*/buf.gen.yaml; do
+  for f in "$ROOT"/packages/go/buf.gen.yaml "$ROOT"/team-*/buf.gen.yaml "$ROOT"/fe-platform/packages/*/buf.gen.yaml; do
     [ -f "$f" ] || continue
     d="$(dirname "$f")"
-    [ -f "$d/$marker" ] && echo "$d"
+    if [ -f "$d/$marker" ] || { [ "$marker" = go.mod ] && [ "$d" = "$ROOT/packages/go" ]; }; then echo "$d"; fi
   done
 }
 
-uses() { grep -q "platform-core/packages/proto/platform/$2/v1\$" "$1/buf.gen.yaml"; }
+uses() { ! grep -q "^ *paths:" "$1/buf.gen.yaml" && [ "$1" = "$ROOT/packages/go" ] || grep -q "platform-core/packages/proto/platform/$2/v1\$" "$1/buf.gen.yaml"; }
+
+stubs() { if [ "$1" = "$ROOT/packages/go" ]; then echo gen; else echo "$2"; fi; }
 
 tree_sum() {
-  (cd "$1/generated" && find . -type f | LC_ALL=C sort | while read -r f; do shasum "$f"; done | shasum | cut -d' ' -f1)
+  (cd "$1/$(stubs "$1" generated)" && find . -type f | LC_ALL=C sort | while read -r f; do shasum "$f"; done | shasum | cut -d' ' -f1)
 }
 
 n=0; build_ok=1; regen_ok=1
@@ -45,7 +47,7 @@ for r in $(consumers go.mod); do
   gen "$r" || { echo "FAIL regen-reproducible: second codegen $u"; regen_ok=0; continue; }
   b="$(tree_sum "$r")"
   [ -n "$a" ] && [ "$a" = "$b" ] || { echo "FAIL regen-reproducible: generated tree differs between runs in $u"; regen_ok=0; }
-  (cd "$r" && go build ./... >"$tmp/b.log" 2>&1) || { echo "FAIL consumers-build: go build $u: $(head -3 "$tmp/b.log" | tr '\n' ' ')"; build_ok=0; }
+  (cd "$r" && if [ -f go.mod ]; then go build ./...; else cd "$ROOT" && go build ./...; fi >"$tmp/b.log" 2>&1) || { echo "FAIL consumers-build: go build $u: $(head -3 "$tmp/b.log" | tr '\n' ' ')"; build_ok=0; }
 done
 [ "$n" -gt 0 ] || { echo "FAIL consumers-build: no Go consumers discovered"; build_ok=0; }
 if [ "$build_ok" = 1 ]; then echo "ok   consumers-build: $n Go consumers"; else fail=1; fi
@@ -70,7 +72,7 @@ exposes() {
     uses "$r" "$dom" || continue
     m=$((m+1))
     for sym in "$@"; do
-      grep -rqw "$sym" "$r/$out/platform/$dom/v1" 2>/dev/null || { echo "FAIL $check: $(basename "$r") lacks $sym"; bad=1; }
+      grep -rqw "$sym" "$r/$(stubs "$r" "$out")/platform/$dom/v1" 2>/dev/null || { echo "FAIL $check: $(basename "$r") lacks $sym"; bad=1; }
     done
   done
   [ "$m" -gt 0 ] || { echo "FAIL $check: no consumer discovered ($marker)"; bad=1; }
