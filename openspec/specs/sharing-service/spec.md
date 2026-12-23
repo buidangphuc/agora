@@ -191,25 +191,6 @@ TBD - created by archiving change sharing-go-sdk-v1. Update Purpose after archiv
 - **THEN** the `share_links` table has the columns `short_code`, `target_type`, `target_id`, `utm`, `og_title`, `og_description`, `og_image_url`, `click_count`, `created_at`, `created_by`
 - **VERIFIED BY**: `contexts/growth/referral/internal/store` `TestMigrationsApply`
 
-### Requirement: The service consumes the tagged SDK and the shared build files
-
-`contexts/growth/referral/go.mod` SHALL contain exactly one `require` for `github.com/buidangphuc/agora/platform-core/packages/go-sdk`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL pin golangci-lint as a `tool` directive, SHALL NOT contain a `replace` directive, and the repository SHALL NOT contain `contexts/growth/referral/third_party`, `contexts/growth/referral/make` or `contexts/growth/referral/.golangci.yml`. The root `Makefile` SHALL run its gate with `UNIT=contexts/growth/referral` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error.
-
-#### Scenario: go.mod requires the tag without replace
-- **WHEN** `contexts/growth/referral/go.mod` is parsed
-- **THEN** it requires the go-sdk module exactly once, at a version matching `^v\d+\.\d+\.\d+$`, has a golangci-lint `tool` line and has no `replace` directive
-- **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestModuleRequiresSDKTagWithoutReplace`
-
-#### Scenario: No vendored or copied build files
-- **WHEN** the paths `third_party`, `Makefile`, `make` and `.golangci.yml` of `referral` are looked up
-- **THEN** none exists
-- **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`
-
-#### Scenario: The image builds from the module cache
-- **WHEN** `docker build -t agora-referral:local referral` runs with the repository `Dockerfile`
-- **THEN** the build exits 0
-- **VERIFIED BY**: `docker build -t agora-referral:local referral` (`make docker UNIT=contexts/growth/referral`)
-
 ### Requirement: Calls are logged and panics are contained
 
 Every gRPC call to `referral` SHALL pass through the `grpcx` chain: request id, panic recovery, call logging with request id and the keyed principal fingerprint `principal_fp` (never the raw principal id), and the `auth` interceptor. A panic in a handler SHALL reach the caller as `Internal` with message `internal error` and SHALL NOT stop the process. A call log record SHALL NOT contain the `short_code`, `target_id`, `utm` values or `og_*` text.
@@ -319,3 +300,12 @@ On `identity.events/UserErased` `referral` SHALL set `share_links.created_by` to
 - **WHEN** settings load with `ENV=prod` and `KAFKA_BROKERS` unset
 - **THEN** `Load` returns an error naming `KAFKA_BROKERS`
 - **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestStrictEnvRequiresKafkaBrokers`
+
+### Requirement: The service uses the shared build files
+
+`contexts/growth/referral` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/growth/referral` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error.
+
+#### Scenario: No vendored or copied build files
+- **WHEN** the paths `third_party`, `Makefile`, `make` and `.golangci.yml` of `referral` are looked up
+- **THEN** none exists, otherwise the test fails and names the path
+- **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`

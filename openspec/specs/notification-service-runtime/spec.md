@@ -5,25 +5,6 @@ TBD - created by archiving change notification-go-sdk-v1. Update Purpose after a
 
 ## Requirements
 
-### Requirement: notification depends on the tagged SDK and follows the Go service layout
-
-`notification` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL pin golangci-lint as a `tool` directive, and SHALL NOT contain a `replace` directive or a `third_party/` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/notification` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error. The packages `internal/bootstrap`, `internal/grpcserver`, `internal/interceptor`, `internal/handler`, `internal/repository`, `internal/service`, `internal/consumer` and `internal/upstream` SHALL NOT exist.
-
-#### Scenario: The module requires the SDK tag without a replace
-- **WHEN** `go.mod` and the service tree are inspected
-- **THEN** `go.mod` has exactly one `require` for the SDK module, at a version matching `^v\d+\.\d+\.\d+$`, a golangci-lint `tool` line, no `replace` line, no `third_party` directory, and none of the removed `internal/` packages exists
-- **VERIFIED BY**: `notification` `internal/app` `TestModuleRequiresSDKTagWithoutReplace`
-
-#### Scenario: A go.mod with a replace directive is rejected
-- **WHEN** the module check runs on a `go.mod` that contains `replace github.com/buidangphuc/agora/platform-core/packages/go-sdk => ../x` or requires the SDK at a pseudo-version, at a `-` suffixed version or twice, or has no golangci-lint `tool` line
-- **THEN** the check returns an error naming the offending line
-- **VERIFIED BY**: `notification` `internal/app` `TestModuleCheckRejectsReplaceAndWrongVersion`
-
-#### Scenario: The Makefile reuses the shared targets
-- **WHEN** the files of `notification` are listed
-- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `notification` `internal/app` `TestMakefileIncludesSharedGoServiceMk`
-
 ### Requirement: Settings load from the environment with no dependency enable flags
 
 `config.Load` SHALL build `Settings` from the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka` and `LogKeyFP` plus the service fields `LOW_STOCK_THRESHOLD` (default 5), the topic, DLQ topic and consumer-group names of the listing, chat and order consumers (unchanged names and defaults), `UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR`. It SHALL fail before any resource is opened when `ENV`, `GRPC_PORT` or `DATABASE_URL` is unset, when `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET` is unset in a strict ENV (staging, prod), when `UPSTREAM_LISTING_ADDR` or `UPSTREAM_IDENTITY_ADDR` is unset in any ENV (required, no default and no fallback mode), or when `LOW_STOCK_THRESHOLD` is not an integer in [0, 2147483647]. The service SHALL NOT read `DATABASE_ENABLED`, `KAFKA_ENABLED` or any other dependency enable flag; the only `*_ENABLED` keys are `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED` (default false, refused when `ENV` is strict). `.env.example` SHALL list exactly the keys `Settings` reads.
@@ -441,3 +422,12 @@ A notification SHALL get the id `noti_` followed by a full 36-character UUID and
 - **WHEN** the store creates another notification with the same id
 - **THEN** the call fails with a unique violation and the first row is unchanged
 - **VERIFIED BY**: `notification` `internal/store` `TestCreateNotificationDuplicateIdRefused`
+
+### Requirement: notification is a unit of the root module and follows the Go service layout
+
+`contexts/messaging/notification` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/notification` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only create the signal context, call `config.Load` and `app.Run`, and exit non-zero on error. The packages `internal/bootstrap`, `internal/grpcserver`, `internal/interceptor`, `internal/handler`, `internal/repository`, `internal/service`, `internal/consumer` and `internal/upstream` SHALL NOT exist.
+
+#### Scenario: The Makefile reuses the shared targets
+- **WHEN** the files of `notification` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `notification` `internal/app` `TestMakefileIncludesSharedGoServiceMk`

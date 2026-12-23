@@ -1,14 +1,14 @@
 # repo-coherence Specification
 
 ## Purpose
-Defines the workspace consistency checks `scripts/repo_doctor.py` enforces across the `team-*` and `platform-*`
-directories, so documentation, configuration and code cannot silently drift apart.
+Defines the workspace consistency checks `scripts/repo_doctor.py` enforces across the units of `units.yaml`,
+so documentation, configuration and code cannot silently drift apart.
 
 ## Requirements
 
 ### Requirement: Documented env vars are used by the code
 
-`scripts/repo_doctor.py` SHALL report, for each `team-*` and `platform-*` directory, every env var documented in that
+`scripts/repo_doctor.py` SHALL report, for each unit of `units.yaml`, every env var documented in that
 directory's `README.md` env table but referenced by none of its source files, naming the directory and the variable,
 and SHALL exit non-zero when it finds one. Generated, vendored and dependency directories SHALL be ignored.
 

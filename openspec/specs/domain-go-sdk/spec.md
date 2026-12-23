@@ -5,25 +5,6 @@ TBD - created by archiving change domain-go-sdk-v1. Update Purpose after archive
 
 ## Requirements
 
-### Requirement: listing depends on the tagged go-sdk and follows the ADR-0016 layout
-
-`contexts/catalog/listing/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive, and the repository SHALL contain no `contexts/catalog/listing/third_party` directory. golangci-lint SHALL be pinned as a `tool` directive in `go.mod`. The root `Makefile` SHALL run its gate with `UNIT=contexts/catalog/listing` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run(ctx, settings)` (or `app.Migrate` for `migrate up`). The packages `internal/bootstrap`, `internal/grpcserver`, `internal/interceptor`, `internal/observability`, `internal/handler`, `internal/service`, `internal/repository`, `internal/consumer`, `internal/upstream` and `internal/storage` SHALL NOT exist; their code SHALL live in `internal/app`, `internal/rpc`, `internal/listing`, `internal/store`, `internal/events`, `internal/screen`, `internal/audit` and `internal/objects`.
-
-#### Scenario: Domain SDK: go.mod pins the tag without replace
-- **WHEN** `contexts/catalog/listing/go.mod` is parsed
-- **THEN** it requires go-sdk exactly once, at a version matching `^v\d+\.\d+\.\d+$`, has 0 `replace` directives, declares golangci-lint as a `tool`, and `contexts/catalog/listing/third_party` does not exist
-- **VERIFIED BY**: `listing` `internal/app` `TestGoModRequiresTaggedSDK`
-
-#### Scenario: Domain SDK: Makefile references the shared files
-- **WHEN** the files of `listing` are listed
-- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `listing` `internal/app` `TestMakefileUsesSharedBuildFiles`
-
-#### Scenario: Domain SDK: Superseded packages are gone
-- **WHEN** the directories under `contexts/catalog/listing/internal` are listed
-- **THEN** none of `bootstrap`, `grpcserver`, `interceptor`, `observability`, `handler`, `service`, `repository`, `consumer`, `upstream`, `storage` exists and each of `app`, `config`, `rpc`, `listing`, `store`, `events`, `objects`, `screen`, `audit` does
-- **VERIFIED BY**: `listing` `internal/app` `TestLegacyPackagesRemoved`
-
 ### Requirement: Settings load through the SDK with ENV required and no dependency flags
 
 `listing` SHALL load its settings with `config.Load` over the SDK groups `Runtime`, `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Audit` and `LogKeyFP` plus its own groups for topics, object storage, reservations, the team-ai upstream and the screening term file. `ENV` SHALL have no default, `GRPC_PORT` SHALL have no default and be required, and `DATABASE_URL`, `UPSTREAM_AI_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every `ENV` (an empty value refuses start-up naming the variable; no fallback mode exists for an unset upstream). The settings SHALL NOT declare `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `IDENTITY_CONSUMER_ENABLED`, `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`, and the only variable ending in `_ENABLED` SHALL be `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. `GRPC_REFLECTION_ENABLED` SHALL default to false. When `ENV` is staging, stage, prod or production the service SHALL refuse to start, before any other group is validated and naming the variable, when `GRPC_REFLECTION_ENABLED` is true, `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET` is empty, or `STORAGE_ACCESS_KEY` or `STORAGE_SECRET_KEY` is `minioadmin`. In `ENV=local` or `test` reflection and an empty `KAFKA_BROKERS` or `LOG_KEY_FP_SECRET` SHALL be accepted (defaults fill in), while the two upstream addresses stay required. A non-empty `SCREEN_TERMS_FILE` that cannot be read SHALL be refused naming the variable, a negative `SHUTDOWN_GRACE` or `SHUTDOWN_DRAIN_DELAY` SHALL be refused naming the variable, and a `GRPC_PORT` of 0 or less is refused by the SDK. The environment name SHALL be normalised by trimming whitespace and lower-casing, so `ENV=" Production "` is strict. `.env.example` SHALL list exactly the declared variables.
@@ -275,3 +256,17 @@ team-ai screening SHALL be called through `upstream.NewClient` with the service 
 - **WHEN** a seller updates their own listing while `audit` is down
 - **THEN** the RPC returns OK and the audit fake received 0 calls
 - **VERIFIED BY**: `listing` `internal/rpc` `TestOwnerUpdateIndependentOfAudit`
+
+### Requirement: listing is a unit of the root module with the ADR-0016 layout
+
+`contexts/catalog/listing` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/catalog/listing` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run(ctx, settings)` (or `app.Migrate` for `migrate up`). The packages `internal/bootstrap`, `internal/grpcserver`, `internal/interceptor`, `internal/observability`, `internal/handler`, `internal/service`, `internal/repository`, `internal/consumer`, `internal/upstream` and `internal/storage` SHALL NOT exist; their code SHALL live in `internal/app`, `internal/rpc`, `internal/listing`, `internal/store`, `internal/events`, `internal/screen`, `internal/audit` and `internal/objects`.
+
+#### Scenario: Domain SDK: Makefile references the shared files
+- **WHEN** the files of `listing` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `listing` `internal/app` `TestMakefileUsesSharedBuildFiles`
+
+#### Scenario: Domain SDK: Superseded packages are gone
+- **WHEN** the directories under `contexts/catalog/listing/internal` are listed
+- **THEN** none of `bootstrap`, `grpcserver`, `interceptor`, `observability`, `handler`, `service`, `repository`, `consumer`, `upstream`, `storage` exists and each of `app`, `config`, `rpc`, `listing`, `store`, `events`, `objects`, `screen`, `audit` does
+- **VERIFIED BY**: `listing` `internal/app` `TestLegacyPackagesRemoved`

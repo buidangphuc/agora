@@ -5,25 +5,6 @@ TBD - created by archiving change gateway-go-sdk-v1. Update Purpose after archiv
 
 ## Requirements
 
-### Requirement: gateway builds on a tagged go-sdk release with the ADR-0016 layout
-
-`gateway` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` copy, and SHALL pin golangci-lint as a `tool` directive. `cmd/gateway/main.go` SHALL only load `internal/config` settings and call `internal/app.Run(ctx, settings)`. The root `Makefile` SHALL run its gate with `UNIT=edge/gateway` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The binary SHALL NOT import a test fake, a no-op publisher or an in-memory stand-in for a dependency. The image SHALL build from `cmd/gateway` without a `third_party` directory.
-
-#### Scenario: go.mod uses the tag without replace
-- **WHEN** `go.mod` is parsed
-- **THEN** it requires go-sdk exactly once, at a version matching `^v\d+\.\d+\.\d+$`, has a golangci-lint `tool` line and no `replace` directive, and no `third_party` directory exists
-- **VERIFIED BY**: `gateway` `internal/app` `TestGoModRequiresSDKTagWithoutReplace`
-
-#### Scenario: The runtime binary does not import a fake
-- **WHEN** the dependency graph of `./cmd/gateway` is listed
-- **THEN** it contains no package whose path ends in `test`, `fake` or `noop`
-- **VERIFIED BY**: `gateway` `internal/app` `TestRuntimeDoesNotImportFakes`
-
-#### Scenario: The Makefile uses the shared targets
-- **WHEN** the files of `gateway` are listed and `make help` is run at the repository root
-- **THEN** `gateway` has no `Makefile`, `make/` or `.golangci.yml`, and the output lists `check`, `lint`, `test`, `check-env` and `docker`
-- **VERIFIED BY**: `gateway` `internal/app` `TestMakefileIncludesSharedTargets`
-
 ### Requirement: Settings take the SDK listener keys and keep the edge keys
 
 `internal/config` SHALL load `Settings` with `config.Load`, composed of the SDK groups `Runtime`, `GRPC`, `Kafka`, `OTel` and `MockData` and the service groups for upstream addresses, edge auth, edge hardening and event topics. `ENV` and `GRPC_PORT` SHALL be required. Settings SHALL declare no dependency enable flag: the only boolean switches SHALL be `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`. Every edge key that is not an SDK group key (`RATE_LIMIT_RPS`, `RATE_LIMIT_BURST`, `CALL_TIMEOUT_SECONDS`, `RETRY_MAX`, `AI_CALL_TIMEOUT_SECONDS`, `TRACK_RATE_LIMIT_RPS`, `TRACK_RATE_LIMIT_BURST`, `STREAM_MAX_REQUEST_BYTES`, `STREAM_REVOCATION_CHECK_SECONDS`, `DIAL_TIMEOUT_SECONDS`, `JWKS_URL`, `JWKS_CACHE_TTL`, `PUBLIC_SCOPES`, `CORS_ORIGINS`, `TRUSTED_PROXIES`, `PROMETHEUS_URL`, `JAEGER_QUERY_URL`, `JAEGER_UI_URL`, `KAFKA_ANALYTICS_TOPIC`, `IDENTITY_EVENTS_TOPIC` and the sixteen `UPSTREAM_*_ADDR`) SHALL keep its name, unit and default. The one new key SHALL be `TRACK_PUBLISH_TIMEOUT` (default `2s`). Every `UPSTREAM_*_ADDR` SHALL be required in every `ENV`: an empty value is refused and no upstream has a disabled or fallback mode. `config.Load` SHALL refuse, naming the key, a `JWKS_URL` that is empty, a `JWKS_CACHE_TTL` of 0 or less, a `RETRY_MAX` below 0, a `TRACK_PUBLISH_TIMEOUT` of 0 or less and an empty upstream address. `.env.example` SHALL list exactly the declared keys.
@@ -467,3 +448,17 @@ WHEN `ENV` is staging, stage, prod or production, `config.Load` SHALL refuse a m
 - **WHEN** the gateway service block in `docker-compose.services.yaml` is read
 - **THEN** it sets `UPSTREAM_EVAL_ADDR` to the `eval` service address on port 50067
 - **VERIFIED BY**: platform-e2e `security/eval_gateway_routes.feature` (stack starts and eval routes answer)
+
+### Requirement: gateway is a unit of the root module with the ADR-0016 layout
+
+`edge/gateway` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). `cmd/server/main.go` SHALL only load `internal/config` settings and call `internal/app.Run(ctx, settings)`. The root `Makefile` SHALL run its gate with `UNIT=edge/gateway` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The binary SHALL NOT import a test fake, a no-op publisher or an in-memory stand-in for a dependency. `infra/docker/go.Dockerfile` SHALL build the image.
+
+#### Scenario: The runtime binary does not import a fake
+- **WHEN** the dependency graph of `./cmd/server` is listed
+- **THEN** it contains no package whose path ends in `test`, `fake` or `noop`
+- **VERIFIED BY**: `gateway` `internal/app` `TestRuntimeDoesNotImportFakes`
+
+#### Scenario: The Makefile uses the shared targets
+- **WHEN** the files of `gateway` are listed and `make help` is run at the repository root
+- **THEN** `gateway` has no `Makefile`, `make/` or `.golangci.yml`, and the output lists `check`, `lint`, `test`, `check-env` and `docker`
+- **VERIFIED BY**: `gateway` `internal/app` `TestMakefileIncludesSharedTargets`

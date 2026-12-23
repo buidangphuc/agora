@@ -5,25 +5,6 @@ TBD - created by archiving change order-go-sdk-v1. Update Purpose after archive.
 
 ## Requirements
 
-### Requirement: order is built on the tagged go-sdk with the ADR-0016 layout
-
-`order` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/ordering/order` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned with a `tool` directive in `go.mod`. The binaries SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`, and `cmd/resync-commits/main.go`. The packages `internal/bootstrap`, `internal/featureflags`, `internal/interceptor`, `internal/grpcserver`, `internal/handler`, `internal/service`, `internal/repository` and `internal/consumer` SHALL NOT exist.
-
-#### Scenario: go.mod requires the tag and nothing local
-- **WHEN** the module file of `order` is parsed
-- **THEN** it has exactly one `require` of the SDK module, at a version matching `^v\d+\.\d+\.\d+$`, zero `replace` directives and a `tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint` line
-- **VERIFIED BY**: `order` `internal/app` `TestGoModRequiresTaggedSDK`
-
-#### Scenario: Shared make and lint files are referenced without a local copy
-- **WHEN** the files of `order` are listed
-- **THEN** no `Makefile`, `make/`, `go-service.mk`, `third_party` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `order` `internal/app` `TestSharedMakeAndLintAreReferenced`
-
-#### Scenario: Hand-rolled infrastructure packages are gone
-- **WHEN** the directories under `contexts/ordering/order/internal` are listed
-- **THEN** `bootstrap`, `featureflags`, `interceptor`, `grpcserver`, `handler`, `service`, `repository` and `consumer` are absent, and `app`, `config`, `rpc`, `order`, `store`, `events` and `upstream` are present
-- **VERIFIED BY**: `order` `internal/app` `TestLayoutHasNoLegacyPackages`
-
 ### Requirement: Settings have no dependency flags and refuse unsafe values
 
 `config.Load()` SHALL bind Settings with `sdkconfig.Load`. `ENV` SHALL be required with no default. The declared env keys SHALL NOT include `DATABASE_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_ENABLED`, `FEATURE_FLAGS_ENABLED`, `SHUTDOWN_GRACE_SECONDS`, `UPSTREAM_CALL_TIMEOUT_SECONDS`, `OUTBOX_CLAIM_LOCK_SECONDS`, `OUTBOX_MAX_ATTEMPTS`, `FEATURE_FLAGS_EVAL_TIMEOUT_MS` or `MOCK_DATA`. `DATABASE_URL` SHALL be required in every ENV. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused when ENV is not `local` or `test`. `UPSTREAM_AUDIT_ADDR`, `UPSTREAM_LISTING_ADDR`, `UPSTREAM_IDENTITY_ADDR` and `UPSTREAM_PROMOTION_ADDR` SHALL be required in every ENV with no default and no fallback mode: an upstream the service uses is always dialled. When ENV is a strict environment (staging, stage, prod, production) `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` SHALL also be required; in a local ENV they SHALL default to `localhost:9092` and the documented local secret. The reservation and lifecycle duration keys SHALL keep their existing validation and fallback rules. `.env.example` SHALL document every declared key.
@@ -489,30 +470,6 @@ The `server` binary SHALL accept the subcommand `migrate up`, which applies the 
 - **THEN** it exits non-zero with a usage message and touches no database
 - **VERIFIED BY**: `order` `cmd/server` `TestUnknownSubcommandRefused`
 
-### Requirement: The resync-commits command uses the SDK pool and upstream client
-
-`cmd/resync-commits` SHALL load `config.Load()`, open Postgres with `postgres.Open` and call `listing` through `upstream.NewClient` with the stock service principal. It SHALL exit 1 when Postgres is unreachable, 2 when some rows need attention and 0 when every row is reconciled, as before. It SHALL NOT read `DATABASE_ENABLED`.
-
-#### Scenario: A dry run counts rows and calls nothing
-- **WHEN** the command runs with `-dry-run` against a database holding 4 COMMITTED reservations
-- **THEN** it reports `scanned` 4 and `committed` 0, makes zero calls to `listing` and exits 0
-- **VERIFIED BY**: `order` `internal/order` `TestResyncDryRunCountsAndCallsNothing`
-
-#### Scenario: A row released in listing needs attention
-- **WHEN** `listing` answers `NotFound` for one of 3 COMMITTED reservations
-- **THEN** the report shows `not_found_in_domain` 1 and `NeedsAttention()` is true
-- **VERIFIED BY**: `order` `internal/order` `TestResyncReportsNotFoundNeedsAttention`
-
-#### Scenario: An unreachable Postgres exits 1 without calling listing
-- **WHEN** the command runs and the Postgres connection fails
-- **THEN** it exits 1 and makes zero calls to `listing`
-- **VERIFIED BY**: `order` `internal/order` `TestResyncFailsWhenPostgresUnreachable`
-
-#### Scenario: The command commits stock with the stock scope only
-- **WHEN** the command calls `CommitReservation` for one COMMITTED reservation
-- **THEN** `listing` receives principal id `service-order`, type `service` and scopes exactly `listing.write`
-- **VERIFIED BY**: `order` `internal/order` `TestResyncCommitsAsServicePrincipal`
-
 ### Requirement: Refusals a user can hit carry a stable reason
 
 A refusal that a buyer or seller can cause or hit in cart, checkout, order status, shipment or return RPCs SHALL carry exactly one `google.rpc.ErrorInfo` detail with domain `order` and a stable UPPER_SNAKE_CASE reason, next to the unchanged gRPC code and message. The reasons SHALL be: `PRICE_CHANGED`, `ADDRESS_CHANGED`, `ADDRESS_NOT_FOUND`, `ADDRESS_UNAVAILABLE`, `CART_EMPTY`, `OWN_LISTING`, `OUT_OF_STOCK`, `RESERVATION_LOST`, `VOUCHER_REJECTED`, `VOUCHER_COMBINATION_INVALID`, `PROMOTION_UNAVAILABLE`, `CHECKOUT_DISABLED`, `CHECKOUT_IN_PROGRESS`, `LISTING_NOT_FOUND`, `CART_ITEM_NOT_FOUND`, `BUNDLE_NOT_FOUND`, `BUNDLE_UNAVAILABLE`, `ORDER_STATUS_NOT_ALLOWED`, `TRACKING_CODE_TAKEN`, `RETURN_WINDOW_CLOSED`, `ORDER_NOT_RETURNABLE`, `NOTHING_TO_RETURN`, `REFUND_AMOUNT_INVALID`, `RETURN_STATUS_NOT_ALLOWED` and `ORDER_NOT_PAID_ONLINE`. The error behind a reason is logged, so it SHALL NOT contain a user id, contact data, a listing title or a voucher code typed by the buyer.
@@ -546,3 +503,22 @@ A refusal that a buyer or seller can cause or hit in cart, checkout, order statu
 - **WHEN** a checkout is refused for stock on a listing whose title holds a phone number, and another because promotion is down for a voucher code that is a phone number
 - **THEN** each refusal is logged once with its reason, and no log record contains the phone number or the buyer id
 - **VERIFIED BY**: `order` `internal/rpc` `TestRefusalLogHasTheReasonAndNoPersonalData`
+
+### Requirement: order is a unit of the root module with the ADR-0016 layout
+
+`contexts/ordering/order` SHALL be a package tree of the root module and SHALL hold no `go.mod`, `go.sum`, `buf.gen.yaml`, `Dockerfile` or `third_party` directory. The root `go.mod` SHALL contain no `replace` directive. The root `Makefile` SHALL run its gate with `UNIT=contexts/ordering/order` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned with a `tool` directive in the root `go.mod`. The only binary SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`. The packages `internal/bootstrap`, `internal/featureflags`, `internal/interceptor`, `internal/grpcserver`, `internal/handler`, `internal/service`, `internal/repository` and `internal/consumer` SHALL NOT exist.
+
+#### Scenario: The service is a package tree of the root module
+- **WHEN** the layout test reads the root `go.mod` and lists the files of the unit
+- **THEN** the module is `github.com/buidangphuc/agora` with the golangci-lint `tool` line, no `replace` line and no released copy of its own packages, and the unit holds no `go.mod`, `go.sum`, `buf.gen.yaml`, `Dockerfile` or `third_party`
+- **VERIFIED BY**: `order` `internal/app` `TestServiceBelongsToTheRootModule`
+
+#### Scenario: Shared make and lint files are referenced without a local copy
+- **WHEN** the files of `order` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk`, `third_party` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `order` `internal/app` `TestSharedMakeAndLintAreReferenced`
+
+#### Scenario: Hand-rolled infrastructure packages are gone
+- **WHEN** the directories under `contexts/ordering/order/internal` are listed
+- **THEN** `bootstrap`, `featureflags`, `interceptor`, `grpcserver`, `handler`, `service`, `repository` and `consumer` are absent, and `app`, `config`, `rpc`, `order`, `store`, `events` and `upstream` are present
+- **VERIFIED BY**: `order` `internal/app` `TestLayoutHasNoLegacyPackages`

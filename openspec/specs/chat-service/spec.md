@@ -366,25 +366,6 @@ An error that is not a gRPC status or a known domain error SHALL be logged serve
 - **THEN** the captured log output contains neither `s3cret-needle` nor `Ana Nguyen`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/app` `TestLogsNeverContainMessageContent` (Postgres)
 
-### Requirement: chat requires a tagged SDK and shares make and lint files by reference
-
-`contexts/messaging/chat/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL NOT contain a `replace` directive and SHALL pin `golangci-lint` as a `tool`. The repository SHALL NOT contain `contexts/messaging/chat/third_party`, `contexts/messaging/chat/.golangci.yml` or `contexts/messaging/chat/make/`. The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/chat` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`, or `internal/app.Migrate` for the arguments `migrate up`.
-
-#### Scenario: go.mod requires the tag without replace
-- **WHEN** `contexts/messaging/chat/go.mod` is parsed
-- **THEN** it requires the SDK exactly once, at a version matching `^v\d+\.\d+\.\d+$`, has no `replace` line, and lists `github.com/golangci/golangci-lint` under `tool`
-- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestGoModRequiresTagWithoutReplace`
-
-#### Scenario: Make and lint files are referenced, not copied
-- **WHEN** the files of `chat` are listed
-- **THEN** no `Makefile`, `make/`, `go-service.mk`, `third_party` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestSharedMakeAndLintAreReferenced`
-
-#### Scenario: main stays a thin entry point
-- **WHEN** `cmd/server/main.go` is read
-- **THEN** it imports `internal/app` and `internal/config`, calls `app.Migrate` for the arguments `migrate up` and `app.Run` otherwise, and defines no other function than `main` and `run`
-- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestMainOnlyCallsAppRun`
-
 ### Requirement: Personal data handling is unchanged
 
 Message content, `payload`, `sender_name` and the thread participant ids are personal data processed to deliver messages between a buyer and a seller; the basis is legitimate interest (settled in design Clarifications) and retention is unchanged by this change. Outbox payloads and logs SHALL carry no more personal data than today.
@@ -452,3 +433,17 @@ Message content, `payload`, `sender_name` and the thread participant ids are per
 - **WHEN** a non-participant calls `SendMessage` with 4001 runes
 - **THEN** the call returns `PermissionDenied`
 - **VERIFIED BY**: `contexts/messaging/chat/internal/rpc` `TestSendMessageOverCapNonParticipantDenied`
+
+### Requirement: chat is a unit of the root module and shares its make and lint files
+
+`contexts/messaging/chat` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/messaging/chat` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only load settings and call `internal/app.Run`, or `internal/app.Migrate` for the arguments `migrate up`.
+
+#### Scenario: Make and lint files are referenced, not copied
+- **WHEN** the files of `chat` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk`, `third_party` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestSharedMakeAndLintAreReferenced`
+
+#### Scenario: main stays a thin entry point
+- **WHEN** `cmd/server/main.go` is read
+- **THEN** it imports `internal/app` and `internal/config`, calls `app.Migrate` for the arguments `migrate up` and `app.Run` otherwise, and defines no other function than `main` and `run`
+- **VERIFIED BY**: `contexts/messaging/chat/internal/config` `TestMainOnlyCallsAppRun`

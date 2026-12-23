@@ -420,28 +420,6 @@ On context cancel `app.RunIndexer` SHALL stop the consumer and the tombstone tic
 - **THEN** the second tick runs and no error reaches `RunIndexer`
 - **VERIFIED BY**: `contexts/catalog/search/internal/tombstone` `TestPurge_FailureIsLoggedNotFatal`
 
-### Requirement: search is built from the tagged SDK and ships both binaries
-
-`contexts/catalog/search/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint with a `tool` directive. The repository SHALL contain no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/catalog/search` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The image SHALL contain `/server` and `/indexer`, with entrypoint `/server`.
-
-#### Scenario: go.mod requires the tag without a replace
-
-- **WHEN** `contexts/catalog/search/go.mod` is parsed
-- **THEN** it requires the SDK exactly once, at a version matching `^v\d+\.\d+\.\d+$`, has no `replace` directive and has a golangci-lint `tool` directive
-- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestGoModRequiresTaggedSDK`
-
-#### Scenario: A vendored SDK copy is rejected
-
-- **WHEN** the file tree of `search` is scanned
-- **THEN** no `third_party` directory, no `Makefile` and no local `.golangci.yml` exists
-- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestNoVendoredSDKOrLintCopy`
-
-#### Scenario: The image builds both binaries
-
-- **WHEN** `docker build` runs in `search`
-- **THEN** the image holds `/server` and `/indexer` and its entrypoint is `/server`
-- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestDockerfileBuildsBothBinaries` (reads the Dockerfile) and the `docker build` command of the last code task
-
 ### Requirement: A search page is bounded to the result window
 
 `SearchListings` and `ListSavedSearches` SHALL decode the page cursor and page size with `from` the decimal cursor offset and `size` the clamped page size (at most 50), and SHALL fail `InvalidArgument` with the message `page out of range` when `from + size` exceeds 10,000, before any call to OpenSearch. A cursor that is not a non-negative decimal SHALL keep meaning offset 0 as today. The `Internal` code SHALL NOT be returned for a deep page.
@@ -470,3 +448,18 @@ On context cancel `app.RunIndexer` SHALL stop the consumer and the tombstone tic
 - **WHEN** a client requests hybrid mode with an offset of `HYBRID_FUSION_WINDOW` (200) and page size 10
 - **THEN** the call succeeds and `model_version` equals `lexical@v1`
 - **VERIFIED BY**: `search` `internal/rpc` `TestHybridDeepPagingStillReportsLexical`
+
+### Requirement: search is a unit of the root module and ships both binaries
+
+`contexts/catalog/search` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/catalog/search` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The image SHALL contain `/server` and `/indexer`, with entrypoint `/server`.
+
+#### Scenario: A vendored SDK copy is rejected
+
+- **WHEN** the file tree of `search` is scanned
+- **THEN** no `third_party` directory, no `Makefile` and no local `.golangci.yml` exists
+- **VERIFIED BY**: `contexts/catalog/search/internal/config` `TestNoVendoredSDKOrLintCopy`
+
+#### Scenario: The image builds both binaries
+- **WHEN** the compose services that use the search image are read
+- **THEN** each one starts a command that exists under `cmd/` of the unit: `/server` by default and `/indexer` for `search-indexer`
+- **VERIFIED BY**: `scripts/asdlc/tests/test_root_go_module.py` `test_every_service_of_a_go_image_starts_a_command_of_its_unit`

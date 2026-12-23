@@ -160,35 +160,6 @@ A Postgres unique violation (SQLSTATE 23505) that reaches the handler SHALL map 
 - **THEN** the call returns `FailedPrecondition`, not `AlreadyExists`
 - **VERIFIED BY**: `contexts/growth/referral/internal/rpc` `TestRedeemRaceIsFailedPrecondition`
 
-### Requirement: The service follows the ADR-0016 layout and the shared build files
-
-`referral` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory, and SHALL pin golangci-lint as a `tool` directive. `cmd/server/main.go` SHALL only load settings and call `app.Run(ctx, settings)`. `internal/app.Run` SHALL build, in order, the logger (`logx`), telemetry (`otelx`), health (`healthx`), the Postgres pool with its health check, the gRPC server (`grpcx.NewServer` with the SDK interceptor chain) and the lifecycle (`lifecycle.Run`), and SHALL close what it opened in reverse order on shutdown and on an early failure. The root `Makefile` SHALL run its gate with `UNIT=contexts/growth/referral` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
-
-#### Scenario: The module requires the tag without a replace
-- **WHEN** `contexts/growth/referral/go.mod` is read
-- **THEN** it requires go-sdk exactly once, at a version matching `^v\d+\.\d+\.\d+$`, has a golangci-lint `tool` line and contains no `replace` line, and `contexts/growth/referral/third_party` does not exist
-- **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestModuleRequiresSDKTagWithoutReplace`
-
-#### Scenario: The Makefile uses the shared files
-- **WHEN** the files of `referral` are listed
-- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`
-
-#### Scenario: A failed start releases what was opened
-- **WHEN** `app.Run` fails after the pool opened (for example the gRPC port is already bound)
-- **THEN** it returns the error and the pool is closed, so a following `app.Run` on the same database starts
-- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestEarlyFailureClosesPool`
-
-#### Scenario: Context cancellation stops the server within the grace period
-- **WHEN** the context passed to `app.Run` is cancelled while a call is in flight and `SHUTDOWN_GRACE=2s`
-- **THEN** `app.Run` returns within 3 seconds and the listener no longer accepts connections
-- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestShutdownWithinGrace`
-
-#### Scenario: The service answers on its port after the migration
-- **WHEN** the stack runs with the migrated image and a buyer creates a referral code through the gateway
-- **THEN** the call succeeds; the service has no Docker healthcheck, its gRPC health is verified by `TestHealthReportsDatabaseDown` and the other health scenarios, and removed flags are refused by "Compose and gitops carry no removed flag"
-- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"
-
 ### Requirement: Referral codes are minted once per user and redeeming attributes the referee without crediting
 
 `CreateReferralCode` SHALL return the caller's code, minting `REF` followed by 8 characters of a UUID when none exists, and SHALL return the same code on every later call. `GetMyReferral` SHALL return the caller's code (minted on first read), `invited_count`, `pending_xu` (sum of the caller's `PENDING` rewards), `released_xu` (sum of the caller's `RELEASED` rewards) and `rewards_total` equal to `released_xu`. `RedeemReferral` SHALL attribute the caller as referee of the code's owner exactly as the `UserRegistered` consumer does (referral row with status `ATTRIBUTED`, outbox event `ReferralAttributed` in the same transaction) and SHALL NOT append any reward or credit anything. `RedeemReferral` SHALL return `InvalidArgument` for an empty code and `NotFound` for an unknown code, and SHALL return `FailedPrecondition` with a Vietnamese message when the code is the caller's own, when the caller already has a referral, when the code owner has reached the lifetime cap, or when the caller is not eligible: eligible means a stored registration time (from `UserRegistered`) younger than `REFERRAL_REDEEM_MAX_ACCOUNT_AGE` and no stored `OrderCompleted` for the caller. A failed redeem SHALL write no row.
@@ -509,3 +480,27 @@ Every `REFERRAL_RELEASE_SWEEP_INTERVAL` `referral` SHALL select `PENDING` reward
 - **WHEN** `bob` calls `GetMyReferral` and `ListReferralRewards` while `alice` has pending and released rewards
 - **THEN** `bob` sees `pending_xu` 0, `released_xu` 0 and an empty list
 - **VERIFIED BY**: `contexts/growth/referral/internal/rpc` `TestSummaryScopedToPrincipal`
+
+### Requirement: referral follows the ADR-0016 layout and the shared build files
+
+`contexts/growth/referral` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). `cmd/server/main.go` SHALL only load settings and call `app.Run(ctx, settings)`. `internal/app.Run` SHALL build, in order, the logger (`logx`), telemetry (`otelx`), health (`healthx`), the Postgres pool with its health check, the gRPC server (`grpcx.NewServer` with the SDK interceptor chain) and the lifecycle (`lifecycle.Run`), and SHALL close what it opened in reverse order on shutdown and on an early failure. The root `Makefile` SHALL run its gate with `UNIT=contexts/growth/referral` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
+
+#### Scenario: The Makefile uses the shared files
+- **WHEN** the files of `referral` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `contexts/growth/referral/internal/config` `TestMakefileUsesSharedFiles`
+
+#### Scenario: A failed start releases what was opened
+- **WHEN** `app.Run` fails after the pool opened (for example the gRPC port is already bound)
+- **THEN** it returns the error and the pool is closed, so a following `app.Run` on the same database starts
+- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestEarlyFailureClosesPool`
+
+#### Scenario: Context cancellation stops the server within the grace period
+- **WHEN** the context passed to `app.Run` is cancelled while a call is in flight and `SHUTDOWN_GRACE=2s`
+- **THEN** `app.Run` returns within 3 seconds and the listener no longer accepts connections
+- **VERIFIED BY**: `contexts/growth/referral/internal/app` `TestShutdownWithinGrace`
+
+#### Scenario: The service answers on its port after the migration
+- **WHEN** the stack runs with the migrated image and a buyer creates a referral code through the gateway
+- **THEN** the call succeeds; the service has no Docker healthcheck, its gRPC health is verified by `TestHealthReportsDatabaseDown` and the other health scenarios, and removed flags are refused by "Compose and gitops carry no removed flag"
+- **VERIFIED BY**: `platform-e2e/tests/e2e/features/services/new_services.feature` scenario "A buyer reaches the service through the gateway"

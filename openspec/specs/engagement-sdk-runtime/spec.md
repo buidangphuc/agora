@@ -5,35 +5,6 @@ TBD - created by archiving change engagement-go-sdk-v1. Update Purpose after arc
 
 ## Requirements
 
-### Requirement: The service follows the SDK layout and keeps no runtime fallback
-
-The module SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/community/engagement` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned as a `tool` in `go.mod`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
-
-#### Scenario: Engagement SDK: Module requires the tag and nothing else
-- **WHEN** `go.mod` is parsed and the directory tree is listed
-- **THEN** there is exactly one SDK requirement, at a version matching `^v\d+\.\d+\.\d+$`, a golangci-lint `tool` line, no `replace` line and no `third_party` directory
-- **VERIFIED BY**: `engagement` `internal/docs` `TestModuleUsesTaggedSDK`
-
-#### Scenario: Engagement SDK: Old packages are gone
-- **WHEN** the packages under `internal/` are listed
-- **THEN** none of `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository`, `consumer` is present and `app`, `config`, `rpc`, `engagement`, `store`, `events`, `upstream` are
-- **VERIFIED BY**: `engagement` `internal/docs` `TestLayoutFollowsADR0016`
-
-#### Scenario: Engagement SDK: No fallback code in the binary
-- **WHEN** every non-test `.go` file under `cmd` and `internal` is scanned
-- **THEN** none contains `InMemory`, `Noop`, `RequireDurableStorage`, `DATABASE_ENABLED`, `KAFKA_ENABLED` or `_ENABLED` other than `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`, and none outside `internal/store/storetest` imports `internal/store/storetest`
-- **VERIFIED BY**: `engagement` `internal/docs` `TestNoRuntimeFallbacks`
-
-#### Scenario: Engagement SDK: A reintroduced enable flag fails the scan
-- **WHEN** the scan runs over a fixture tree whose non-test file declares `KAFKA_ENABLED` or constructs `NewInMemoryRepository`
-- **THEN** the scan reports a violation for that file and the layout gate fails
-- **VERIFIED BY**: `engagement` `internal/docs` `TestNoRuntimeFallbacksDetectsViolation`
-
-#### Scenario: Engagement SDK: Makefile uses the shared files
-- **WHEN** the files of `engagement` are listed
-- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `engagement` `internal/docs` `TestMakefileUsesSharedFiles`
-
 ### Requirement: Migrations are applied by a subcommand and never at boot
 
 The binary SHALL implement `migrate up`: it SHALL apply every pending migration of the embedded `internal/store/migrations` files with the SDK `migrate.Up` against `DATABASE_URL` and exit 0, also when nothing is pending, and exit non-zero with the error when the database is unreachable or a migration fails. The subcommand SHALL load only the `Runtime` and `Postgres` settings groups, so a migrate job needs neither Kafka nor upstream variables. `app.Run` SHALL NOT apply any migration. The migrations SHALL be embedded in the image (`internal/store/migrations.go`), so the same image serves the service and its migrate job.
@@ -615,3 +586,27 @@ The service SHALL consume `KAFKA_LISTING_TOPIC` with group `KAFKA_CONSUMER_GROUP
 - **WHEN** the topic holds 3 published-listing events and a service with a new consumer group starts
 - **THEN** `seller_listings` holds the 3 rows
 - **VERIFIED BY**: `engagement` `internal/events` `TestNewGroupBackfillsFromEarliest`
+
+### Requirement: engagement follows the ADR-0016 layout and keeps no runtime fallback
+
+`contexts/community/engagement` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/community/engagement` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `cmd/server/main.go` SHALL only dispatch the `migrate up` subcommand to `internal/app.Migrate` or load settings and call `internal/app.Run`. The packages `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository` and `consumer` SHALL NOT exist. Non-test Go files SHALL NOT contain `InMemory`, `Noop` or `RequireDurableStorage`, no non-test file SHALL import the fake-store package `internal/store/storetest`, and the service SHALL NOT read an environment variable that switches Postgres, Kafka, the outbox, a consumer or the sweep on or off.
+
+#### Scenario: Engagement SDK: Old packages are gone
+- **WHEN** the packages under `internal/` are listed
+- **THEN** none of `bootstrap`, `grpcserver`, `observability`, `interceptor`, `handler`, `service`, `repository`, `consumer` is present and `app`, `config`, `rpc`, `engagement`, `store`, `events`, `upstream` are
+- **VERIFIED BY**: `engagement` `internal/docs` `TestLayoutFollowsADR0016`
+
+#### Scenario: Engagement SDK: No fallback code in the binary
+- **WHEN** every non-test `.go` file under `cmd` and `internal` is scanned
+- **THEN** none contains `InMemory`, `Noop`, `RequireDurableStorage`, `DATABASE_ENABLED`, `KAFKA_ENABLED` or `_ENABLED` other than `OTEL_ENABLED` and `GRPC_REFLECTION_ENABLED`, and none outside `internal/store/storetest` imports `internal/store/storetest`
+- **VERIFIED BY**: `engagement` `internal/docs` `TestNoRuntimeFallbacks`
+
+#### Scenario: Engagement SDK: A reintroduced enable flag fails the scan
+- **WHEN** the scan runs over a fixture tree whose non-test file declares `KAFKA_ENABLED` or constructs `NewInMemoryRepository`
+- **THEN** the scan reports a violation for that file and the layout gate fails
+- **VERIFIED BY**: `engagement` `internal/docs` `TestNoRuntimeFallbacksDetectsViolation`
+
+#### Scenario: Engagement SDK: Makefile uses the shared files
+- **WHEN** the files of `engagement` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `engagement` `internal/docs` `TestMakefileUsesSharedFiles`

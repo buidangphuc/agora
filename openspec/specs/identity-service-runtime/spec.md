@@ -393,14 +393,9 @@ When `SEED_ADMIN_ENABLED=true`, `app.Run` SHALL ensure the admin account on the 
 - **THEN** exactly one admin user exists and `Login` with those credentials returns an `admin` scope
 - **VERIFIED BY**: `identity` `internal/app` `TestRunSeedsAdminOnce`
 
-### Requirement: identity builds on a tagged go-sdk release with the ADR-0016 layout
+### Requirement: identity is a unit of the root module with the ADR-0016 layout
 
-`contexts/identity/identity/go.mod` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), SHALL contain no `replace` directive and SHALL pin golangci-lint with a `tool` directive. The repo SHALL contain no `third_party` directory. The code SHALL be laid out as `cmd/server/main.go`, `internal/app`, `internal/config`, `internal/rpc`, `internal/identity`, `internal/store`, `internal/events`, `internal/upstream`, `internal/token` and `internal/authz`; the packages `internal/handler`, `internal/service`, `internal/repository`, `internal/interceptor`, `internal/grpcserver`, `internal/bootstrap` and `internal/observability` SHALL NOT exist. `internal/identity` SHALL NOT import `google.golang.org/grpc`. The root `Makefile` SHALL run its gate with `UNIT=contexts/identity/identity` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
-
-#### Scenario: The module requires a tagged SDK release
-- **WHEN** the layout test reads `go.mod`
-- **THEN** it finds exactly one require line for the SDK module, at a version matching `^v\d+\.\d+\.\d+$`, the golangci-lint `tool` line, no `replace` line and no `third_party` directory
-- **VERIFIED BY**: `identity` `internal/app` `TestModuleRequiresSDKTag`
+`contexts/identity/identity` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The code SHALL be laid out as `cmd/server/main.go`, `internal/app`, `internal/config`, `internal/rpc`, `internal/identity`, `internal/store`, `internal/events`, `internal/upstream`, `internal/token` and `internal/authz`; the packages `internal/handler`, `internal/service`, `internal/repository`, `internal/interceptor`, `internal/grpcserver`, `internal/bootstrap` and `internal/observability` SHALL NOT exist. `internal/identity` SHALL NOT import `google.golang.org/grpc`. The root `Makefile` SHALL run its gate with `UNIT=contexts/identity/identity` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`.
 
 #### Scenario: A legacy package or a transport import in the domain is refused
 - **WHEN** the layout test lists `internal/` and the imports of `internal/identity`

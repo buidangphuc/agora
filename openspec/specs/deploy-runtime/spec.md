@@ -464,7 +464,7 @@ The settings of a service deployed by `charts/service` SHALL live in `platform-g
 
 #### Scenario: Every Go unit is deployed or named as left out
 
-- **WHEN** the `team-*` directories with a `go.mod` are compared with `services/`
+- **WHEN** the Go units of `units.yaml` are compared with `services/`
 - **THEN** each one has a file and is served by the ApplicationSet, except `analytics` (raw manifests) and `eval` (not in the cluster)
 - **VERIFIED BY**: `platform-gitops/tests/test_deploy_go_sdk_v1_manifests.py` `test_every_go_unit_is_deployed_or_named_as_left_out`
 

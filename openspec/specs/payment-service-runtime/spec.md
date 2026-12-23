@@ -5,30 +5,6 @@ TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archiv
 
 ## Requirements
 
-### Requirement: payment is built on the tagged go-sdk with the ADR-0016 layout
-
-`payment` SHALL require `github.com/buidangphuc/agora/platform-core/packages/go-sdk` exactly once in `go.mod`, at a tagged release version matching `^v\d+\.\d+\.\d+$` (no pseudo-version and no `-` suffix), with no `replace` directive and no `third_party` directory. The root `Makefile` SHALL run its gate with `UNIT=contexts/payment/payment` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. `golangci-lint` SHALL be pinned with a `tool` directive in `go.mod`. The binary SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`. The packages `internal/bootstrap`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist.
-
-#### Scenario: go.mod requires the tag and nothing local
-- **WHEN** the module file of `payment` is parsed
-- **THEN** it has exactly one `require` of the SDK module, at a version matching `^v\d+\.\d+\.\d+$`, zero `replace` directives and a `tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint` line
-- **VERIFIED BY**: `payment` `internal/app` `TestGoModRequiresTaggedSDK`
-
-#### Scenario: Shared make and lint files are referenced, not copied
-- **WHEN** the files of `payment` are listed
-- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
-- **VERIFIED BY**: `payment` `internal/app` `TestSharedMakeAndLintAreReferenced`
-
-#### Scenario: A replace directive or a copied shared file fails the layout checks
-- **WHEN** `go.mod` gains a `replace` directive, or a `third_party` directory or a `.golangci.yml` appears in `payment`
-- **THEN** the layout tests fail and name the offending file or directive
-- **VERIFIED BY**: `payment` `internal/app` `TestLayoutChecksRejectCopiesAndReplace`
-
-#### Scenario: Hand-rolled infrastructure packages are gone
-- **WHEN** the directories under `contexts/payment/payment/internal` are listed
-- **THEN** `bootstrap`, `interceptor` and `grpcserver` are absent, and `internal/app`, `internal/config`, `internal/rpc`, `internal/payment`, `internal/settlement` and `internal/store` are present
-- **VERIFIED BY**: `payment` `internal/app` `TestLayoutHasNoLegacyPackages`
-
 ### Requirement: Settings have no dependency flags and refuse unsafe values
 
 `config.Load()` SHALL bind Settings with `sdkconfig.Load`. `ENV` SHALL be required with no default. The declared env keys SHALL NOT include `DATABASE_ENABLED`, `KAFKA_ENABLED`, `PAYMENT_SETTLEMENT_CONSUMER_ENABLED`, `MOCK_PAYMENTS`, `SHUTDOWN_GRACE_SECONDS` or `UPSTREAM_CALL_TIMEOUT_SECONDS`. `DATABASE_URL`, `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` SHALL be required in every ENV: an upstream the service uses has no fallback mode. `GRPC_REFLECTION_ENABLED` SHALL default to false and SHALL be refused when ENV is not `local` or `test`. When ENV is a strict environment (staging, stage, prod, production) `KAFKA_BROKERS` and `LOG_KEY_FP_SECRET` SHALL be required; in a local ENV they SHALL default to `localhost:9092` and the documented local secret. `.env.example` SHALL document every declared key. The payout hold keys `PAYOUT_HOLD_DAYS` and `PAYOUT_HOLD_WINDOW` SHALL keep their validation and their error naming the key.
@@ -392,3 +368,17 @@ Handlers SHALL return errors through `grpcx.Status` with one `ErrorTable`. A sen
 - **WHEN** a user principal calls `ListLedgerEntries` with another seller's id
 - **THEN** the call fails with `permission_denied`
 - **VERIFIED BY**: `payment` `internal/rpc` `TestWalletRPCAccess`
+
+### Requirement: payment is a unit of the root module with the ADR-0016 layout
+
+`contexts/payment/payment` SHALL be a package tree of the root module and SHALL hold no `go.mod`, codegen template, `Dockerfile` or `third_party` directory of its own (`go-root-module`). The root `Makefile` SHALL run its gate with `UNIT=contexts/payment/payment` and lint with `packages/go/.golangci.yml`; the service SHALL hold no `Makefile`, `go-service.mk` or `.golangci.yml`. The binary SHALL be `cmd/server/main.go`, which loads settings and calls `internal/app.Run(ctx, settings)`. The packages `internal/bootstrap`, `internal/interceptor` and `internal/grpcserver` SHALL NOT exist.
+
+#### Scenario: Shared make and lint files are referenced, not copied
+- **WHEN** the files of `payment` are listed
+- **THEN** no `Makefile`, `make/`, `go-service.mk` or `.golangci.yml` exists there, otherwise the test fails and names the file
+- **VERIFIED BY**: `payment` `internal/app` `TestMakefileIncludesSharedGoServiceMk`
+
+#### Scenario: Hand-rolled infrastructure packages are gone
+- **WHEN** the directories under `contexts/payment/payment/internal` are listed
+- **THEN** `bootstrap`, `interceptor` and `grpcserver` are absent, and `internal/app`, `internal/config`, `internal/rpc`, `internal/payment`, `internal/settlement` and `internal/store` are present
+- **VERIFIED BY**: `payment` `internal/app` `TestLayoutHasNoLegacyPackages`
