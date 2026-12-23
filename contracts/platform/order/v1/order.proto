@@ -289,6 +289,7 @@ enum ReturnStatus {
   RETURN_STATUS_APPROVED = 2;    // Seller/System approved return
   RETURN_STATUS_REJECTED = 3;    // Seller/System rejected return
   RETURN_STATUS_REFUNDED = 4;    // Refund completed
+  RETURN_STATUS_SETTLED_OUTSIDE = 5;
 }
 
 enum ShipmentStatus {
@@ -315,6 +316,7 @@ message OrderReturn {
   // server-computed at read: true when the return is REJECTED and the order is
   // SHIPPED or still inside its return window; may be escalated again while true.
   bool can_escalate = 10;
+  google.protobuf.Timestamp auto_refund_at = 11;
 }
 
 message CreateReturnRequestRequest {
