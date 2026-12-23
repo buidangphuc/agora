@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 
+	"connectrpc.com/connect"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -99,11 +101,12 @@ type SSEHandler struct {
 	edge   *Edge
 	broker *RealtimeBroker
 	chat   chatv1.ChatServiceClient
+	logger *slog.Logger
 }
 
 // NewSSEHandler builds the SSE handler over the given broker.
-func NewSSEHandler(e *Edge, b *RealtimeBroker, chat chatv1.ChatServiceClient) *SSEHandler {
-	return &SSEHandler{edge: e, broker: b, chat: chat}
+func NewSSEHandler(e *Edge, b *RealtimeBroker, chat chatv1.ChatServiceClient, logger *slog.Logger) *SSEHandler {
+	return &SSEHandler{edge: e, broker: b, chat: chat, logger: logger}
 }
 
 // authorizeRoom returns an HTTP status (0 = allowed) and message for the room, plus
@@ -154,12 +157,17 @@ func (h *SSEHandler) authorizeThread(r *http.Request, p resolvedPrincipal, threa
 		})
 		return e
 	})
-	switch status.Code(err) {
+	switch code := status.Code(err); code {
 	case codes.OK:
 		return 0, ""
 	case codes.PermissionDenied, codes.NotFound:
 		return http.StatusForbidden, "forbidden room"
 	default:
+		h.logger.Error("edge.upstream_error",
+			"method", "/api/events/live",
+			"request_id", requestIDFrom(r.Context()),
+			"code", connect.Code(code).String(),
+		)
 		return http.StatusServiceUnavailable, msgServiceUnavailable
 	}
 }

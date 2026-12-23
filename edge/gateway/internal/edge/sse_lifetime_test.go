@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -49,7 +50,7 @@ func newSSELife(t *testing.T) *sseLife {
 	e := edge.NewEdge(token.NewVerifier(jwks.URL, time.Minute), []string{"listing.read"}, time.Second, 0, 1000, 1000).
 		WithRevocations(f.denylist).
 		WithStreamRevocationCheck(20 * time.Millisecond)
-	f.srv = httptest.NewServer(edge.NewSSEHandler(e, f.broker, nil))
+	f.srv = httptest.NewServer(edge.NewSSEHandler(e, f.broker, nil, slog.New(slog.DiscardHandler)))
 	t.Cleanup(f.srv.Close)
 	return f
 }
