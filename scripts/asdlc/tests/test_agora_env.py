@@ -657,6 +657,36 @@ def test_feature_env_exports_env_minio_redis_and_containers(monkeypatch, tmp_pat
     assert e["ORDER_CONTAINER"] == "q7-order-1"
 
 
+def test_feature_env_exports_the_images_of_the_boot_guard_and_the_forecast_job(monkeypatch, tmp_path):
+    services = {**EXPORT_SERVICES, "forecast": {"image": "agora-forecast:local"}}
+    monkeypatch.setattr(ae, "config", lambda src, overlays: services)
+    monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)
+    e = ae.e2e_exports({"env": "q7", "project": "q7", "src": str(tmp_path), "ports": {}, "owners": ["order", "forecast"]})
+    assert e["ORDER_BOOT_IMAGE"] == "agora-order:q7"
+    assert e["FORECAST_IMAGE"] == "agora-forecast:q7"
+
+
+def test_feature_env_exports_the_eval_dashboard_and_indexer_endpoints(monkeypatch, tmp_path):
+    ports = {"3003": 33003, "3030": 33030, "50067": 50167, "18067": 48067}
+    e = _exports(monkeypatch, tmp_path, "q7", ports)
+    assert e["GRAFANA_URL"] == "http://localhost:33003"
+    assert e["LANGFUSE_URL"] == "http://localhost:33030"
+    assert e["EVAL_GRPC_ADDR"] == "127.0.0.1:50167"
+    assert e["EVAL_METRICS_URL"] == "http://127.0.0.1:48067/metrics"
+    assert e["EVAL_HEALTH_URL"] == "http://127.0.0.1:48067/healthz"
+    assert e["EVAL_CONTAINER"] == "q7-eval-1"
+    assert e["SEARCH_INDEXER_CONTAINER"] == "q7-search-indexer-1"
+    assert e["GRAFANA_CONTAINER"] == "q7-grafana-1"
+
+
+def test_the_ga4_mock_listens_on_the_port_the_overlay_sends_the_relay_to():
+    e2e = ae.REPO / ae.units.load(ae.REPO).path("e2e")
+    overlay = (e2e / "compose" / "ga4-relay-e2e.override.yaml").read_text()
+    support = (e2e / "tests" / "e2e" / "support" / "ga4_relay_support.py").read_text()
+    sent = re.search(r"\$\{GA4_MOCK_PORT:-(\d+)\}", overlay)[1]
+    assert re.search(r'getenv\("GA4_MOCK_PORT", "(\d+)"\)', support)[1] == sent
+
+
 def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_path):
     monkeypatch.setattr(ae, "config", lambda src, overlays: EXPORT_SERVICES)
     monkeypatch.setattr(ae, "state_dir", lambda e: tmp_path / e)

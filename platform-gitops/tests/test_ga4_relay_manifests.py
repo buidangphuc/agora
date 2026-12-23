@@ -76,6 +76,13 @@ class Ga4RelayManifest(unittest.TestCase):
         self.assertEqual(keys, SECRET_KEYS)
         self.assertNotIn("dataFrom", spec, "no wildcard extraction; keys are explicit")
 
+    def test_every_key_the_pod_reads_from_the_secret_is_declared_by_the_externalsecret(self):
+        spec = kind(self.docs, "ExternalSecret")[0]["spec"]
+        declared = {d["secretKey"] for d in spec["data"]}
+        read = {e["valueFrom"]["secretKeyRef"]["key"] for c in containers(self.dep()) for e in c.get("env", [])
+                if e.get("valueFrom", {}).get("secretKeyRef", {}).get("name") == spec["target"]["name"]}
+        self.assertEqual(read, declared)
+
     def test_scenario_secret_unset_deployment_reads_keys_from_secret_never_inline(self):
         es_target = kind(self.docs, "ExternalSecret")[0]["spec"]["target"]["name"]
         found = {}
