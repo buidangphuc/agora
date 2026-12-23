@@ -18,7 +18,7 @@ data:
   SCHEDULE: "0 3 * * *"          # nightly 03:00 UTC (after postgres-backup at 02:00)
   # Governed training dataset (featurestore-datasets). The job refuses to start
   # (exit 2) when no dataset exists here; it never falls back to raw events.
-  DATASET_DIR: "/features/datasets/als_interactions/v1"
+  DATASET_DIR: "/features/datasets/als_interactions/v3"
   # Freshness guard (init container below): training is refused when the newest dataset
   # snapshot is older than this. 25 h accepts last night's dataset (24 h 45 min old) when the
   # featurestore refused tonight's run, so one refused night still renews the serving keys.
@@ -44,12 +44,6 @@ data:
   ENABLE_GBDT: "true"
   ENABLE_TWO_TOWER: "true"
   MLFLOW_TRACKING_URI: "http://mlflow:5050"
-  # Featurestore snapshots the GBDT / two-tower stages read, all under the read-only /features mount.
-  ITEM_FEATURES_DIR: "/features/item_popularity/v1"
-  USER_FEATURES_DIR: "/features/user_activity/v2"
-  ITEM_ATTRIBUTES_DIR: "/features/item_attributes/v1"
-  USER_PREFERENCES_DIR: "/features/user_preferences/v1"
-  RANK_DATASET_DIR: "/features/datasets/rank_training/v1"
 ---
 apiVersion: batch/v1
 kind: CronJob

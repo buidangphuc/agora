@@ -233,11 +233,11 @@ docker compose --profile jobs run --rm recsys
 
 The job service (`infra/compose/services.yaml`) builds from the monorepo root (`context: .`,
 `dockerfile: contexts/ai/recsys/Dockerfile`; `Dockerfile.dockerignore` keeps the context to `contexts/ai/recsys` and
-`packages/python/modelregistry`), mounts `featurestore_data` at `/features:ro`, and sets `DATASET_DIR`,
+`packages/python/modelregistry`), mounts `featurestore_data` at `/features:ro`, and sets
 `QDRANT_URL=http://qdrant:6333`, `REDIS_HOST=redis`, `REDIS_PORT`, `MLFLOW_TRACKING_URI=http://mlflow:5050`,
-`ENABLE_GBDT=true`, `ENABLE_TWO_TOWER=true` and the five snapshot dirs under `/features/`; it depends on `qdrant`,
-`redis` and `mlflow`. The nearline service uses the same build. The CronJob in `infra/gitops/platform/recsys` sets
-the same variables, has `activeDeadlineSeconds: 3600` and egress to `mlflow:5050`. Run
+`ENABLE_GBDT=true` and `ENABLE_TWO_TOWER=true`; it depends on `qdrant`, `redis` and `mlflow`. The dataset and snapshot paths
+are the defaults of `config.py`, not repeated in a deployment file. The nearline service uses the same build. The CronJob in `infra/gitops/platform/recsys` sets
+the same variables plus `DATASET_DIR`, which its freshness guard reads, has `activeDeadlineSeconds: 3600` and egress to `mlflow:5050`. Run
 order: the featurestore builds the dataset, then the job. When the featurestore refuses a run for its row counts it
 publishes no snapshot, so this job resolves the last accepted ones; the cluster then builds no dataset either, and the
 job trains again on the previous one while it is within `MAX_DATASET_AGE_MINUTES`. Until the job has run and been promoted,
