@@ -172,6 +172,6 @@ def test_owner_may_be_named_by_its_final_id(tree):
 
 def test_manifest_outside_the_map_is_a_violation(tree, capsys):
     (tree / "team-order").mkdir()
-    (tree / "team-order/FEATURES.yaml").write_text("repo: team-order\nfeatures: []\n")
+    (tree / "contexts/ordering/order/FEATURES.yaml").write_text("repo: team-order\nfeatures: []\n")
     assert c.main(["--slices", str(tree / "plans/x/slices.yaml"), "--root", str(tree), "--proto-dir", str(tree / "proto")]) == 1
-    assert "team-order/ has a FEATURES.yaml" in capsys.readouterr().out
+    assert "contexts/ordering/order/ has a FEATURES.yaml" in capsys.readouterr().out

@@ -350,7 +350,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** each Go service's config loads with `ENV` set to `staging`, `stage`, `prod` and `production` in turn and `GRPC_REFLECTION_ENABLED=true`
 - **THEN** each load returns an error naming `GRPC_REFLECTION_ENABLED` and the service does not start
-- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
+- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`
 
 #### Scenario: An unrecognised environment fails at load
 
@@ -392,7 +392,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** team-chat, team-notification, team-payment, team-engagement, team-domain and team-order each load with a strict `ENV` and once with an empty `KAFKA_BROKERS` and once with an empty `LOG_KEY_FP_SECRET`
 - **THEN** each of the twelve loads is refused naming the empty variable
-- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`
+- **VERIFIED BY**: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`
 
 #### Scenario: team-promotion and team-identity refuse an empty broker list in a strict environment
 
@@ -428,7 +428,7 @@ Deployed configuration SHALL never enable the refused settings: no values file, 
 
 - **WHEN** the team-order image is started with `ENV=production` and no `DATABASE_URL`
 - **THEN** the process exits non-zero and its log names `DATABASE_URL`
-- **VERIFIED BY**: `team-order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `platform-e2e` `features/ops/boot_guard_order.feature` "team-order refuses to start without a database in production"
+- **VERIFIED BY**: `contexts/ordering/order/internal/config` `TestLoadRefusesEmptyDatabaseURL`; `platform-e2e` `features/ops/boot_guard_order.feature` "team-order refuses to start without a database in production"
 
 #### Scenario: team-search refuses in-memory storage in production
 

@@ -7,7 +7,7 @@ TBD - created by archiving change recsys-cart-cross-sell. Update Purpose after a
 
 ### Requirement: The cart shows a cross-sell row
 
-The `/cart` page SHALL show a "Thường được mua cùng" row of at most 8 listings from placement `cart_cross_sell`, sending `context_listing_ids` holding the distinct listing ids of at most 50 cart lines (the last 50 in the order `GetCart` returns, which are the 50 newest because `team-order/internal/store/cart.go:65` orders lines `created_at ASC`) as `context_listing_ids`. The row SHALL hide itself when the cart is empty, the result is empty or the call errors, and the cart SHALL still render in those cases. Its beacons SHALL carry `impressionId` equal to the response `request_id` and the response `model_version`.
+The `/cart` page SHALL show a "Thường được mua cùng" row of at most 8 listings from placement `cart_cross_sell`, sending `context_listing_ids` holding the distinct listing ids of at most 50 cart lines (the last 50 in the order `GetCart` returns, which are the 50 newest because `contexts/ordering/order/internal/store/cart.go:65` orders lines `created_at ASC`) as `context_listing_ids`. The row SHALL hide itself when the cart is empty, the result is empty or the call errors, and the cart SHALL still render in those cases. Its beacons SHALL carry `impressionId` equal to the response `request_id` and the response `model_version`.
 
 #### Scenario: Row shows for a cart with items
 

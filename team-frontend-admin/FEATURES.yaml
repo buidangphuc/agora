@@ -2777,7 +2777,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestDisputeSellerFavourNoop"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.dce-admin-cannot-skip-investigation-in-the-browser

@@ -27,7 +27,7 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 #### Scenario: Advertised price: a sale that started after add is also explained
 - **WHEN** a buyer's cart holds a line at the regular price and a flash campaign then starts for it, and the buyer places the order
 - **THEN** the same message is shown, no order exists, and the refreshed total uses the sale price
-- **VERIFIED BY**: `team-order/internal/order/flashprice_test.go` `TestCheckoutSaleStartedRefusedAndRepriced`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutSaleStartedRefusedAndRepriced`
 
 #### Scenario: Advertised price: an anonymous visitor is redirected from checkout
 - **WHEN** an anonymous visitor opens `/checkout`

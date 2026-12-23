@@ -180,7 +180,7 @@ A SHIPPED order SHALL offer "Đã nhận được hàng" on the buyer detail and
 #### Scenario: Order lifecycle: the system completes a shipped order when the buyer does not
 - **WHEN** the stack runs with the short auto-complete time of the lifecycle overlay and a shipped order is left alone
 - **THEN** within the sweep interval after that time the buyer detail shows "Đã hoàn thành" with an "Đánh giá" button and no "Đã nhận được hàng"
-- **VERIFIED BY**: `team-order/internal/order/sweep_receipt_test.go` `TestSweepLifecycleCompletesAShippedOrderPastItsDeadline`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/sweep_receipt_test.go` `TestSweepLifecycleCompletesAShippedOrderPastItsDeadline`
 
 ### Requirement: Returns follow the return window
 
@@ -219,12 +219,12 @@ The buyer SHALL be offered "Yêu cầu trả hàng" for a SHIPPED order and for 
 #### Scenario: Order lifecycle: a return is accepted on a shipped order
 - **WHEN** a buyer opens the detail of a SHIPPED order and submits a return with a reason
 - **THEN** the modal closes and the returns tab shows a "Chờ duyệt" badge, and `ListOrderReturns` returns one PENDING return
-- **VERIFIED BY**: `team-order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
 
 #### Scenario: Order lifecycle: after the return window no return is offered
 - **WHEN** the stack runs with the short return window of the lifecycle overlay and a buyer opens a completed order after that window
 - **THEN** the detail shows "Đã hết thời hạn trả hàng" and no "Yêu cầu trả hàng", and a `CreateReturnRequest` for it through the gateway is refused with `FAILED_PRECONDITION`
-- **VERIFIED BY**: `team-order/internal/rpc/return_window_test.go` `TestCreateReturnRequestWindowClosedIsFailedPrecondition`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_window_test.go` `TestCreateReturnRequestWindowClosedIsFailedPrecondition`
 
 ### Requirement: Sellers see what they must ship and by when
 
@@ -272,7 +272,7 @@ The notification shown to a seller for a new order SHALL open `/seller/orders/{i
 #### Scenario: Order lifecycle: another seller cannot open the new-order link
 - **WHEN** a different seller opens `/seller/orders/{id}` of an order that is not theirs, taken from the first seller's notification
 - **THEN** the response is the not-found page (404) and shows no order data
-- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_GetOrder_Authz`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_GetOrder_Authz`
 
 #### Scenario: Order lifecycle: the payment reminder opens the pay page
 - **WHEN** the stack runs with the short reminder lead of the lifecycle overlay and a buyer's online order nears its deadline

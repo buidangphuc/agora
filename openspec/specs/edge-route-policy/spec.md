@@ -57,7 +57,7 @@ failures, and which tokens and request headers it accepts, as defence in depth i
 
 - **WHEN** a buyer calls `ForceFailSaga` through the gateway on their own `Pending` order
 - **THEN** the gateway answers HTTP 403 and the order is still `Pending` with its stock still held
-- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_ForceFailSaga_AdminOnly`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_ForceFailSaga_AdminOnly`
 
 ### Requirement: Upstream failures are reported without internal detail
 

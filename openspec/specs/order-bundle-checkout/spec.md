@@ -23,61 +23,61 @@ caller's own. The request SHALL carry only `bundle_id` and `quantity` (1..99).
 
 - **WHEN** a buyer calls `AddBundleToCart` with quantity 3 for a bundle whose discount per combo is 10000 over three listings priced 10000, 10000 and 10000
 - **THEN** the three `bundle_discount` values sum to exactly 30000 and `Cart.bundle_discount_total` equals 30000
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleAddAllocatesRemainderOnLastLine`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleAddAllocatesRemainderOnLastLine`
 
 #### Scenario: Adding the same bundle again increases every line
 
 - **WHEN** a buyer who already has bundle B in the cart at quantity 1 calls `AddBundleToCart` for B with quantity 2
 - **THEN** every line of B has quantity 3 and `Cart.bundle_discount_total` equals three times the per-combo discount
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleAddSameBundleAgainIncreasesEveryLine`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleAddSameBundleAgainIncreasesEveryLine`
 
 #### Scenario: A bundle line stays separate from a plain line of the same listing
 
 - **WHEN** a buyer who has listing X as a plain line adds a bundle that contains X
 - **THEN** the cart holds a plain line for X and a bundle-tagged line for X, and the plain line keeps its quantity and price
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleAddKeepsPlainLineSeparate`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleAddKeepsPlainLineSeparate`
 
 #### Scenario: An unknown bundle is rejected
 
 - **WHEN** a buyer calls `AddBundleToCart` with a bundle id that does not exist
 - **THEN** the call fails with NOT_FOUND and the cart is unchanged
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartUnknownBundleNotFound`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartUnknownBundleNotFound`
 
 #### Scenario: A quantity out of range is rejected
 
 - **WHEN** a buyer calls `AddBundleToCart` with quantity 0, and again with quantity 100
 - **THEN** both calls fail with INVALID_ARGUMENT and the cart is unchanged
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartQuantityOutOfRangeInvalidArgument`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartQuantityOutOfRangeInvalidArgument`
 
 #### Scenario: A bundle with an unavailable listing is refused
 
 - **WHEN** a buyer calls `AddBundleToCart` for a bundle in which one listing is unpublished, or out of stock for the requested quantity, or not owned by the bundle seller
 - **THEN** each call fails with FAILED_PRECONDITION and no line is added to the cart
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartRefusalsAreFailedPrecondition`, `team-order/internal/order/bundle_test.go` `TestBundleAddUnavailableListingRefusedAllOrNone`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartRefusalsAreFailedPrecondition`, `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleAddUnavailableListingRefusedAllOrNone`
 
 #### Scenario: A bundle with a variant listing is refused
 
 - **WHEN** a buyer calls `AddBundleToCart` for an existing bundle that contains a listing with variants
 - **THEN** the call fails with FAILED_PRECONDITION and no line is added to the cart
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartRefusalsAreFailedPrecondition`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartRefusalsAreFailedPrecondition`
 
 #### Scenario: A bundle priced at or above the sum of its listings is refused
 
 - **WHEN** a buyer calls `AddBundleToCart` for a bundle whose price is not below the sum of its current listing prices
 - **THEN** the call fails with FAILED_PRECONDITION and no line is added to the cart
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartRefusalsAreFailedPrecondition`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartRefusalsAreFailedPrecondition`
 
 #### Scenario: An unauthenticated caller is rejected
 
 - **WHEN** a caller without a session calls `AddBundleToCart` through the gateway
 - **THEN** the call fails with UNAUTHENTICATED and no cart is read or written
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartAnonymousUnauthenticated`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartAnonymousUnauthenticated`
 
 #### Scenario: The cart of another buyer is never touched
 
 - **WHEN** buyer A adds a bundle and buyer B then calls `GetCart`
 - **THEN** buyer B's cart holds no line tagged with that bundle id
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartOtherBuyerCartUntouched`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartOtherBuyerCartUntouched`
 
 ### Requirement: Changing a bundle line drops the bundle from the cart
 
@@ -89,25 +89,25 @@ caller's own. The request SHALL carry only `bundle_id` and `quantity` (1..99).
 
 - **WHEN** a buyer with bundle B in the cart calls `UpdateCartItem` on one of its lines with a different quantity
 - **THEN** no line of B keeps a `bundle_id` or `bundle_discount` and `Cart.bundle_discount_total` is 0
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleUpdateQuantityDropsTagFromAllLines`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleUpdateQuantityDropsTagFromAllLines`
 
 #### Scenario: Removing one line drops the tag from the others
 
 - **WHEN** a buyer with bundle B in the cart calls `RemoveFromCart` on one of its lines
 - **THEN** the removed line is gone, the remaining lines of B are plain lines at regular prices and `Cart.bundle_discount_total` is 0
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleRemoveLineDropsTagFromOthers`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleRemoveLineDropsTagFromOthers`
 
 #### Scenario: A dropped line merges into the plain line of the same listing
 
 - **WHEN** a buyer has a plain line of listing X at quantity 1 and a bundle line of X at quantity 2, then changes the quantity of another line of that bundle
 - **THEN** the cart holds one line for X with quantity 3 and no bundle tag
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleDroppedLineMergesIntoPlainLine`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleDroppedLineMergesIntoPlainLine`
 
 #### Scenario: Another buyer's bundle line cannot be changed
 
 - **WHEN** buyer B calls `UpdateCartItem` or `RemoveFromCart` with the id of a bundle line in buyer A's cart
 - **THEN** the call fails with NOT_FOUND and buyer A's bundle tag is unchanged
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestCartBundleLineOfAnotherBuyerNotFound`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestCartBundleLineOfAnotherBuyerNotFound`
 
 ### Requirement: Checkout prices a valid bundle at its combo price
 
@@ -141,25 +141,25 @@ its tag is dropped and the same error returned, and the check SHALL NOT index in
 
 - **WHEN** the seller changes the listing prices so the recomputed discount differs from the stored one and the buyer calls `CreateOrder`
 - **THEN** the call fails with the price-changed error and no order is created
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleChangedPriceIsUntaggedAtCheckout`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleChangedPriceIsUntaggedAtCheckout`
 
 #### Scenario: Checking out only part of a bundle drops the discount
 
 - **WHEN** a buyer selects only one line of a two-line bundle for `CreateOrder`
 - **THEN** the call fails with the price-changed error and both lines of the bundle are plain lines at regular prices
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundlePartialSelectionDropsDiscount`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundlePartialSelectionDropsDiscount`
 
 #### Scenario: A seller cannot check out their own bundle
 
 - **WHEN** the seller of a bundle adds it to their own cart and calls `CreateOrder`
 - **THEN** the call fails with the existing self-purchase error and no order is created
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleSellerCannotCheckOutOwnBundle`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleSellerCannotCheckOutOwnBundle`
 
 #### Scenario: A return refunds the allocated bundle price
 
 - **WHEN** the buyer requests a return without an amount on a paid bundle order with `total_amount` 120000
 - **THEN** the return `refund_amount` is 120000 and a request above 120000 fails with INVALID_ARGUMENT
-- **VERIFIED BY**: `team-order/internal/order/bundle_test.go` `TestBundleReturnRefundsOrderTotal`, `team-order/internal/rpc/return_window_test.go` `TestCreateReturnRequestAboveCapIsInvalidArgument`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleReturnRefundsOrderTotal`, `contexts/ordering/order/internal/rpc/return_window_test.go` `TestCreateReturnRequestAboveCapIsInvalidArgument`
 
 #### Scenario: Fulfilment: A bundle whose lines vanished at the second read is reported dropped
 - **WHEN** every cart line of a bundle is removed between the first and the second cart read of `CreateOrder`
@@ -175,10 +175,10 @@ the plain `AddToCart`, `GetCart`, `PreviewCheckout` and `CreateOrder` paths SHAL
 
 - **WHEN** a buyer with no bundle lines adds a listing with `AddToCart` and calls `PreviewCheckout`
 - **THEN** `Cart.bundle_discount_total` is 0, the subtotal equals `unit_price * quantity` and the preview totals equal those of the previous release
-- **VERIFIED BY**: `team-order/internal/rpc/bundle_cart_test.go` `TestCartBundleTagDropOverWire`, `team-order/internal/order/preview_test.go` `TestPreviewCheckoutSelectsItemIDs_MultishopCheckout`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestCartBundleTagDropOverWire`, `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutSelectsItemIDs_MultishopCheckout`
 
 #### Scenario: Rows written without bundle data are plain lines
 
 - **WHEN** a cart row and an order item row are inserted without `bundle_id` and `bundle_discount`
 - **THEN** both rows read `bundle_id` empty and `bundle_discount` 0
-- **VERIFIED BY**: `team-order/internal/store/migration_test.go` `TestBundleLinesDefaultToPlain`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/migration_test.go` `TestBundleLinesDefaultToPlain`

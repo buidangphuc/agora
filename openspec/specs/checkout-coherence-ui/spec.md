@@ -61,7 +61,7 @@ The checkout payment step SHALL offer one shop-voucher field per group and one p
 #### Scenario: Checkout coherence: another shop's voucher is refused for a group
 - **WHEN** a buyer who is not the owner of shop A's voucher scope applies shop A's voucher code to shop B's group at checkout (forbidden scope)
 - **THEN** group B shows the server's refusal reason, its discount stays "-", and the summary total equals the sum of the group totals without that voucher
-- **VERIFIED BY**: `team-order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/preview_test.go` `TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout`
 
 #### Scenario: Checkout coherence: two shop vouchers and a platform voucher place discounted orders
 - **WHEN** a buyer with items of two shops applies shop A's voucher, shop B's voucher and one platform voucher and places the order
@@ -100,7 +100,7 @@ The PDP SHALL show "Nhận hàng dự kiến dd/mm" for a signed-in buyer with a
 #### Scenario: Checkout coherence: the delivery date matches the mock rule end to end
 - **WHEN** a buyer with a default address in "Hà Nội" opens a PDP and checkout, and another buyer with city "Cần Thơ" does the same
 - **THEN** the Hà Nội pages show today + 2 days and the Cần Thơ pages today + 4 days as dd/mm in Asia/Ho_Chi_Minh, and an anonymous PDP shows no date
-- **VERIFIED BY**: `team-order/internal/order/order_test.go` `TestShippingETAOtherCityFourDays`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/order_test.go` `TestShippingETAOtherCityFourDays`
 
 ### Requirement: An order is placed only at the address the buyer saw
 

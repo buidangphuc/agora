@@ -170,8 +170,8 @@ features:
       login: admin
       data: "None: runs scripts/repo_doctor.py on a temp workspace or the real one (repo-coherence)."
     acceptance:
-      - "When `team-order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `team-order/nested`"
-      - "Then `repo_doctor` exits non-zero and names `team-order/nested` and `FEATURES.yaml`"
+      - "When `contexts/ordering/order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `contexts/ordering/order/nested`"
+      - "Then `repo_doctor` exits non-zero and names `contexts/ordering/order/nested` and `FEATURES.yaml`"
     tags: [ops]
     status: not-testable
     tests:
@@ -1056,7 +1056,7 @@ features:
       - "Reflection is refused in every strict environment (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRefusesReflectionFirst`; `team-verification/internal/config` `TestStrictEnvRefusesReflection`; `team-search/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `contexts/audit/audit/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`; `team-notification/internal/config` `TestLoadRefusesReflectionInStrictEnv`; `team-promotion/internal/config` `TestReflectionDefaultOffAndRefusedInStrictEnv`; `team-payment/internal/config` `TestReflectionRefusedInStrictEnv`; `team-engagement/internal/config` `TestStrictEnvRefusesReflection`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestReflectionRefusedInStrictEnv`; `team-identity/internal/config` `TestStrictEnvRefusesReflectionBeforeValidation`. Not producible end to end."
 
   - id: gitops.dgsv1-an-unrecognised-environment-refuses-reflection-only
     title: "An unrecognised environment fails at load"
@@ -1116,7 +1116,7 @@ features:
       - "Strict environments refuse missing brokers and log key secret (unit-verified)"
     tags: [ops, unit]
     status: not-testable
-    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `team-order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`. Not producible end to end."
+    notes: "deploy-go-sdk-v1: unit-verified: `team-chat/internal/config` `TestStrictEnvRequiresKafkaBrokers`; `team-notification/internal/config` `TestLoadRequiresKafkaBrokersAndKeyFPSecretInStrictEnv`; `team-payment/internal/config` `TestStrictEnvRequiresBrokersAuditAndKeySecret`; `team-engagement/internal/config` `TestStrictEnvRequiresBrokersAuditAndSecret`; `team-domain/internal/config` `TestStrictEnvRefusesUnsafeSettings`; `contexts/ordering/order/internal/config` `TestStrictEnvRequiresBrokersAndKeySecret`. Not producible end to end."
 
   - id: gitops.dgsv1-team-promotion-and-team-identity-refuse-an-empty-broker-list-in-a-stri
     title: "team-promotion and team-identity refuse an empty broker list in a strict environment"

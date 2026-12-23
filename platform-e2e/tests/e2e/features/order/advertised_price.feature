@@ -6,7 +6,7 @@ Feature: A buyer is charged the price advertised to them
   through the gateway; campaigns are seeded as the owning seller and a sale ends by moving its
   ends_at into the past, so no scenario flips shared feature flags.
   (openspec change order-advertised-price, initiative q5-advertised-price; scenario names echo the
-  spec titles, the unit-level scenarios are not-testable entries in team-order/FEATURES.yaml)
+  spec titles, the unit-level scenarios are not-testable entries in contexts/ordering/order/FEATURES.yaml)
 
   Scenario: Advertised price: Flash price is visible end to end after add-to-cart
     Given a seller's listing priced 500000 with stock 20

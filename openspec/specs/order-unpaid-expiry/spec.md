@@ -55,7 +55,7 @@ On each lifecycle sweep tick, `team-order` SHALL, for every order with status Pe
 #### Scenario: Order expiry: Reminder is emitted two hours before the deadline
 - **WHEN** a Pending MOCK_MOMO order reaches `payment_due_at - PAYMENT_REMINDER_BEFORE` (2h by default; 30s under the e2e overlay) and the next sweep tick runs
 - **THEN** within one `LIFECYCLE_SWEEP_INTERVAL` and before `payment_due_at`, exactly one `OrderPaymentReminder` outbox row exists for the order with the order's `payment_due_at`, and the order's `payment_reminder_sent_at` is set
-- **VERIFIED BY**: `team-order/internal/app/wiring_test.go` `TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow`, `team-order/internal/order/lifecycle_test.go` `TestReminderEmittedInsideWindow`
+- **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow`, `contexts/ordering/order/internal/order/lifecycle_test.go` `TestReminderEmittedInsideWindow`
 
 #### Scenario: Order expiry: Reminder boundary is inclusive at deadline minus offset
 - **WHEN** the sweep runs one second before `payment_due_at - PAYMENT_REMINDER_BEFORE`, and again at exactly `payment_due_at - PAYMENT_REMINDER_BEFORE`
@@ -114,7 +114,7 @@ On each lifecycle sweep tick, `team-order` SHALL, for every order with status Pe
 #### Scenario: Order expiry: A COD order is never expired
 - **WHEN** a COD order is left Pending for longer than `PAYMENT_DEADLINE` plus one `LIFECYCLE_SWEEP_INTERVAL`, and a MOCK_MOMO control order placed at the same time is expired by the sweep
 - **THEN** the COD order is still Pending and no `OrderCancelled` is published for it, while the control order is Cancelled with `cancel_reason` PAYMENT_EXPIRED
-- **VERIFIED BY**: `team-order/internal/order/lifecycle_test.go` `TestExpirySkipsCodOrder`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/lifecycle_test.go` `TestExpirySkipsCodOrder`
 
 #### Scenario: Order expiry: An order without a deadline is never expired
 - **WHEN** the sweep runs for a Pending online order whose `payment_due_at` is NULL
@@ -163,7 +163,7 @@ On each lifecycle sweep tick, `team-order` SHALL, for every order with status Pe
 #### Scenario: Order expiry: Buyer cancel stores the chosen reason
 - **WHEN** the buyer calls `CancelOrder` on their Pending order with `reason_code` CANCEL_REASON_CHANGED_MIND
 - **THEN** `GetOrder` returns status Cancelled and `cancel_reason` CHANGED_MIND, and the `OrderCancelled` event carries reason_code CHANGED_MIND
-- **VERIFIED BY**: `team-order/internal/rpc/cancel_reason_test.go` `TestCancelOrderStoresChosenReason`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderStoresChosenReason`
 
 #### Scenario: Order expiry: Cancel without a reason code still succeeds
 - **WHEN** the buyer calls `CancelOrder` on their Pending order without `reason_code`
@@ -173,7 +173,7 @@ On each lifecycle sweep tick, `team-order` SHALL, for every order with status Pe
 #### Scenario: Order expiry: Buyer cannot send a system reason code
 - **WHEN** the buyer calls `CancelOrder` with `reason_code` PAYMENT_EXPIRED, and again with ADMIN_FORCE_FAIL
 - **THEN** both calls fail with `PERMISSION_DENIED` and the order is still Pending
-- **VERIFIED BY**: `team-order/internal/rpc/cancel_reason_test.go` `TestCancelOrderSystemReasonCodeDenied`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/cancel_reason_test.go` `TestCancelOrderSystemReasonCodeDenied`
 
 #### Scenario: Order expiry: Another user cannot cancel with a reason
 - **WHEN** a user who is not the order's buyer calls `CancelOrder` with `reason_code` CHANGED_MIND

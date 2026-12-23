@@ -61,7 +61,7 @@ For every `DisputeResolved` event that would change a return, the consumer SHALL
 #### Scenario: Dispute refund: Recovery after audit comes back
 - **WHEN** team-audit is stopped, an admin resolves a BUYER_FAVOUR dispute on a REJECTED return of a Paid-online order, 20 s later the return is read as still REJECTED, then team-audit is started
 - **THEN** within 30 s of team-audit starting the return is REFUNDED, exactly one `return.dispute_refund` event exists for it with the admin's id as actor, and the `engagement.events.order.dlq` topic holds no record for the dispute
-- **VERIFIED BY**: `team-order/internal/events/dispute_loop_test.go` `TestDisputeRunRetriesTransientWithoutDLQ` (tag `@destructive`)
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_loop_test.go` `TestDisputeRunRetriesTransientWithoutDLQ` (tag `@destructive`)
 
 #### Scenario: Dispute refund: Audit outage longer than the retry window is not dead-lettered
 - **WHEN** `Run` handles a BUYER_FAVOUR record and the audit writer returns an error on the first 20 attempts, then succeeds
@@ -129,7 +129,7 @@ The consumer SHALL acknowledge without an audit call, a return change or an outb
 #### Scenario: Dispute refund: Seller-favour ruling leaves the return untouched end to end
 - **WHEN** an admin resolves a dispute linked to a REJECTED return with ruling SELLER_FAVOUR through the gateway
 - **THEN** after 10 s the return is still REJECTED and the audit log holds no `return.dispute_refund` event for it
-- **VERIFIED BY**: `team-order/internal/events/dispute_test.go` `TestDisputeSellerFavourNoop`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/dispute_test.go` `TestDisputeSellerFavourNoop`
 
 ### Requirement: The dispute refund is idempotent and race-safe
 

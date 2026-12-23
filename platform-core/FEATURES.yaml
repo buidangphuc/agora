@@ -4835,7 +4835,7 @@ features:
     acceptance:
     - When two calls on one connection are made, one with WithServicePrincipal(ctx, "team-order", "listing.read")
       and one without, while the incoming principal is a buyer
-    - Then the first sends team-order/service/listing.read, and the second forwards the buyer, not the service
+    - Then the first sends contexts/ordering/order/service/listing.read, and the second forwards the buyer, not the service
       principal
     tags:
     - go-sdk

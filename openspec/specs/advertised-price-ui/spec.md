@@ -42,7 +42,7 @@ The PDP SHALL render one "Vận chuyển" row stating the free-shipping threshol
 #### Scenario: Advertised price: displayed shipping figures match the server rule
 - **WHEN** the real `CalculateShippingFee` is called with subtotal 500000, with subtotal 499999 for "Hà Nội" and for "Cần Thơ", and with subtotal 0 for "Hà Nội" (the subtotal the PDP sends)
 - **THEN** it returns free at 500000, a fee of 20000 for "Hà Nội" at 499999 and at 0, and 35000 for "Cần Thơ" at 499999, equal to `FREE_SHIPPING_THRESHOLD` and `SHIPPING_FEE_RANGE` in the PDP copy
-- **VERIFIED BY**: `team-order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/order_test.go` `TestShippingFeeAmountsUnchanged`
 
 ### Requirement: Checkout shipping and total come from the server
 
@@ -105,7 +105,7 @@ WHEN `checkoutAction` receives `FAILED_PRECONDITION` with the reason "price chan
 #### Scenario: Advertised price: a sale that started after add is also explained
 - **WHEN** a buyer's cart holds a line at the regular price and a flash campaign then starts for it, and the buyer places the order
 - **THEN** the same message is shown, no order exists, and the refreshed total uses the sale price
-- **VERIFIED BY**: `team-order/internal/order/flashprice_test.go` `TestCheckoutSaleStartedRefusedAndRepriced`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/flashprice_test.go` `TestCheckoutSaleStartedRefusedAndRepriced`
 
 #### Scenario: Advertised price: an anonymous visitor is redirected from checkout
 - **WHEN** an anonymous visitor opens `/checkout`

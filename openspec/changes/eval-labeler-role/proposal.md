@@ -29,7 +29,7 @@ initiative: llm-eval-platform
   granted to no role.
 - **Service-only scope `eval.run`**, held only by `service-team-ai` (used by `EvalAdminService.RecordEvalRun`), granted to
   no role. Both service-only scopes go in `serviceOnlyScopes` in the coverage test.
-- **Service principals** follow the existing metadata pattern (as `servicePrincipalID` in team-order/internal/upstream):
+- **Service principals** follow the existing metadata pattern (as `servicePrincipalID` in contexts/ordering/order/internal/upstream):
   principal id and scopes arrive in internal gRPC metadata; no token issuance. The gateway overwrites client-supplied
   principal metadata, so external clients cannot claim a service principal.
 - `coverage_test.go` declares the new enforced scopes (`eval.label`, `eval.admin`) and the service-only scopes `consent.read` and `eval.run`.

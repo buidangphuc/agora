@@ -86,8 +86,7 @@ units:
       - search-retrieval
       - search-stock-read-model
   team-order:
-    path: team-order
-    target_path: contexts/ordering/order
+    path: contexts/ordering/order
     target_id: order
     name: team-order
     kind: go

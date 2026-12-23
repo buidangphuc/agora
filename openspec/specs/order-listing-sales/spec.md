@@ -26,28 +26,28 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 - **GIVEN** a PAID order O with 2 units of L, `sold_count` 5, and an APPROVED return of O
 - **WHEN** the return moves to REFUNDED
 - **THEN** `sold_count` for L is 3
-- **VERIFIED BY**: `team-order/internal/app/wiring_test.go` `TestRunRefundingAReturnPublishesTheReducedSoldCount`, `team-order/internal/store/listing_sales_test.go` `TestListingSales_RefundedReturnSubtractsOrderQuantity`
+- **VERIFIED BY**: `contexts/ordering/order/internal/app/wiring_test.go` `TestRunRefundingAReturnPublishesTheReducedSoldCount`, `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_RefundedReturnSubtractsOrderQuantity`
 
 #### Scenario: Cancel before PAID changes nothing
 
 - **GIVEN** a PENDING order O with 2 units of L, `sold_count` 5
 - **WHEN** O is cancelled from PENDING
 - **THEN** `sold_count` for L stays 5 and no `ListingSalesChanged` row is written
-- **VERIFIED BY**: `team-order/internal/store/listing_sales_test.go` `TestListingSales_CancelFromPendingChangesNothing`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_CancelFromPendingChangesNothing`
 
 #### Scenario: A repeated or redelivered transition changes nothing
 
 - **GIVEN** order O already counted and then cancelled from PAID, `sold_count` 3
 - **WHEN** the cancel or the `OrderCancelled` handling for O is applied a second time
 - **THEN** `sold_count` stays 3 and no new `ListingSalesChanged` row is written
-- **VERIFIED BY**: `team-order/internal/store/listing_sales_test.go` `TestListingSales_RepeatedTransitionsChangeNothing`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_RepeatedTransitionsChangeNothing`
 
 #### Scenario: A cancel and a refund of the same order subtract once
 
 - **GIVEN** a PAID order O with 2 units of L, `sold_count` 5
 - **WHEN** O is cancelled from PAID and a refund for O is then applied
 - **THEN** `sold_count` for L is 3
-- **VERIFIED BY**: `team-order/internal/store/listing_sales_test.go` `TestListingSales_CancelThenRefundSubtractsOnce`, `team-order/internal/order/return_window_test.go` `TestCreateReturnPendingOrCancelledRefused`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_CancelThenRefundSubtractsOnce`, `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnPendingOrCancelledRefused`
 
 #### Scenario: The count never goes below 0
 - **VERIFIED BY**: team-order `internal/store` `TestListingSales_FloorsAtZeroWithSeededCount`
@@ -67,7 +67,7 @@ The system SHALL keep, per listing, a `sold_count` equal to the total quantity o
 
 - **WHEN** any caller, including a seller or an admin, sends a request to any team-order RPC with a `sold_count` value
 - **THEN** no RPC accepts that field and `listing_sales` stays unchanged
-- **VERIFIED BY**: `team-order/internal/rpc/listing_sales_test.go` `TestListingSales_UnchangedAfterOrderRPCsWithArbitraryInput`, `team-order/internal/rpc/no_sold_count_rpc_test.go` `TestNoRPCAcceptsSoldCount`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/listing_sales_test.go` `TestListingSales_UnchangedAfterOrderRPCsWithArbitraryInput`, `contexts/ordering/order/internal/rpc/no_sold_count_rpc_test.go` `TestNoRPCAcceptsSoldCount`
 
 #### Scenario: An order with several lines of the same listing is summed
 - **VERIFIED BY**: team-order `internal/store` `TestListingSales_SeveralLinesOfOneListingAreSummed`
@@ -85,7 +85,7 @@ The system SHALL write one `ListingSalesChanged{listing_id, sold_count, changed_
 - **GIVEN** `sold_count` for L is 3
 - **WHEN** an order of 2 units of L is paid
 - **THEN** exactly one `ListingSalesChanged{listing_id=L, sold_count=5}` is produced to `order.events` within 5 s
-- **VERIFIED BY**: `team-order/internal/store/listing_sales_test.go` `TestListingSales_PaymentEmitsAbsoluteValue`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_PaymentEmitsAbsoluteValue`
 
 #### Scenario: The event commits or rolls back with the state
 - **VERIFIED BY**: team-order `internal/store` `TestListingSales_PaidRollbackLeavesNoRows`
@@ -98,13 +98,13 @@ The system SHALL write one `ListingSalesChanged{listing_id, sold_count, changed_
 - **GIVEN** an order with lines for listings L1 and L2
 - **WHEN** it moves to PAID
 - **THEN** one event per listing is produced, each carrying that listing's own `sold_count`
-- **VERIFIED BY**: `team-order/internal/store/listing_sales_test.go` `TestListingSales_MultiListingOrderEmitsOneEventPerListing`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/listing_sales_test.go` `TestListingSales_MultiListingOrderEmitsOneEventPerListing`
 
 #### Scenario: The payload carries no personal identifier
 
 - **WHEN** a `ListingSalesChanged` message is decoded
 - **THEN** it holds only `listing_id`, `sold_count` and `changed_at`
-- **VERIFIED BY**: `team-order/internal/events/listing_sales_test.go` `TestListingSalesChanged_PayloadHoldsOnlyListingCountAndTime`
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/listing_sales_test.go` `TestListingSalesChanged_PayloadHoldsOnlyListingCountAndTime`
 
 #### Scenario: A redelivered relay does not change the meaning
 - **VERIFIED BY**: team-order `internal/events` `TestListingSalesChanged_RelayedTwiceKeepsValueAndID`

@@ -8,7 +8,7 @@ import re
 import subprocess
 import unittest
 
-from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, WORKSPACE, baseline, of_kind, yq_docs, yq_json
+from test_deploy_go_sdk_v1_manifests import ROOT, SERVICES, UNIT_MAP, baseline, go_units, of_kind, unit_dir, yq_docs, yq_json
 
 AUDIT_ADDR = "team-audit:50066"
 AUDIT_READ = re.compile(r'env:"UPSTREAM_AUDIT_ADDR"|Getenv\("UPSTREAM_AUDIT_ADDR"\)|config\.Audit\b')
@@ -17,11 +17,8 @@ POD_LABEL = {("team-search", "team-ai"): "team-search-indexer"}
 
 
 def audit_callers() -> set:
-    callers = set()
-    for cfg in WORKSPACE.glob("team-*/internal/config/config.go"):
-        if AUDIT_READ.search(cfg.read_text()):
-            callers.add(cfg.parents[2].name)
-    return callers
+    configs = {name: unit_dir(name) / "internal/config/config.go" for name in go_units()}
+    return {name for name, cfg in configs.items() if AUDIT_READ.search(cfg.read_text())}
 
 
 def allow_from(values: dict) -> list:

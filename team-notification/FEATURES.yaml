@@ -332,7 +332,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
+        - "contexts/ordering/order/internal/rpc/shipment_guard_test.go::TestCreateShipmentStrangerDenied"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.order-analytics-ignores-shipped

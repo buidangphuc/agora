@@ -35,21 +35,21 @@ NOT call `team-payment` to refund.
 - **THEN** the return reads `REFUNDED`
 - **AND** `order.events` carries exactly one `ReturnRefunded` record for that return, keyed by the order id, with
   `refund_amount` 200000
-- **VERIFIED BY**: `team-order/internal/store/return_cas_test.go` `TestReturnRefundedOutbox_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRefundedOutbox_Postgres`
 
 #### Scenario: Refunding a pending return is refused and emits nothing
 
 - **WHEN** the seller moves a `PENDING` return straight to `REFUNDED`
 - **THEN** the call fails with `FAILED_PRECONDITION` and the return stays `PENDING`
 - **AND** `order.events` carries no `ReturnRefunded` record for it
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 #### Scenario: Concurrent refunds of one return emit one fact
 
 - **WHEN** the seller sends eight concurrent `UpdateReturnStatus` calls moving one `APPROVED` return to `REFUNDED`
 - **THEN** exactly one succeeds and the others fail with `FAILED_PRECONDITION`
 - **AND** `order.events` carries exactly one `ReturnRefunded` record for that return
-- **VERIFIED BY**: `team-order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
 
 #### Scenario: Refunding a return on an order never paid online is refused
 
@@ -60,14 +60,14 @@ NOT call `team-payment` to refund.
 - **AND** the return still reads `APPROVED`
 - **AND** `order.events` carries no `ReturnRefunded` record for it, and `order.events.payment-settlement.dlq` has no
   record for it
-- **VERIFIED BY**: `team-order/internal/order/return_refund_test.go` `TestUpdateReturnStatus_CODRefundRefused`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestUpdateReturnStatus_CODRefundRefused`
 
 #### Scenario: The buyer cannot refund their own return
 
 - **WHEN** the buyer of an order moves its `APPROVED` return to `REFUNDED` through the gateway
 - **THEN** the call fails with `PERMISSION_DENIED`, the return stays `APPROVED`, and no `ReturnRefunded` record is
   written
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestReturnRefund_Handler`
 
 ### Requirement: team-payment refunds a return exactly once from its fact
 
@@ -143,21 +143,21 @@ be recorded with an applied amount of 0 and no deduction. Such a fact SHALL NOT 
 - **WHEN** a paid order of 500000 has an open return of 300000 and the buyer requests a second return of 300000
 - **THEN** the call fails with `INVALID_ARGUMENT`
 - **AND** a second return of 200000 is accepted
-- **VERIFIED BY**: `team-order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
 
 #### Scenario: A rejected return frees its amount for a new return
 
 - **WHEN** a paid order of 500000 has a return of 500000 that the seller rejects, and the buyer then requests a return
   of 500000
 - **THEN** the new return is accepted as `PENDING`
-- **VERIFIED BY**: `team-order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/return_refund_test.go` `TestCreateReturnRequest_Cap`
 
 #### Scenario: Concurrent return requests cannot exceed the order total
 
 - **WHEN** the buyer of a paid order of 500000 sends eight concurrent return requests of 100000
 - **THEN** exactly five are accepted and three fail with `INVALID_ARGUMENT`
 - **AND** `ListOrderReturns` lists five returns totalling 500000
-- **VERIFIED BY**: `team-order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/store/return_cas_test.go` `TestReturnRepoContract_Postgres`
 
 #### Scenario: An RMA refund larger than what remains refunds only the remainder
 
@@ -213,4 +213,4 @@ route it without logic of its own.
 
 - **WHEN** a buyer who did not place the order calls `ListOrderReturns` for it through the gateway
 - **THEN** the call fails with `PERMISSION_DENIED`
-- **VERIFIED BY**: `team-order/internal/rpc/return_refund_test.go` `TestListOrderReturns_Handler`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/return_refund_test.go` `TestListOrderReturns_Handler`

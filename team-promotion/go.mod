@@ -7,7 +7,7 @@ require (
 	// OpenFeature Go SDK — vendor-neutral flag evaluation API + in-memory test provider.
 	github.com/open-feature/go-sdk v1.19.0
 	// Kafka producer (ADR-0002) via franz-go — the house Kafka client already used
-	// by team-order/team-domain/team-search. Pinned to the same Go-1.22 line.
+	// by contexts/ordering/order/team-domain/team-search. Pinned to the same Go-1.22 line.
 	github.com/twmb/franz-go v1.22.1
 	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.72.0 // indirect
 	google.golang.org/grpc v1.84.0

@@ -463,7 +463,7 @@ features:
     tests:
       unit:
         - "team-frontend-seller/src/features/seller/ShipOrderButton.test.tsx::a failure keeps the Modal open with an Alert and toast"
-        - "team-order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
+        - "contexts/ordering/order/internal/order/transitions_test.go::TestUpdateOrderStatus_EveryPairForTheSeller"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uisl.unknown-order-is-a-not-found-state
@@ -1264,7 +1264,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/return_refund_test.go::TestUpdateReturnStatusRejectedStaysTerminal"
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestUpdateReturnStatusRejectedStaysTerminal"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-cod-return-shows-that-its-refund-is-handled-outside-the-sy
@@ -1318,7 +1318,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/return_refund_test.go::TestReturnRefund_Handler"
+        - "contexts/ordering/order/internal/rpc/return_refund_test.go::TestReturnRefund_Handler"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.srru-a-refunded-return-shows-processing-until-the-payment-applies
@@ -1894,7 +1894,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/order_test.go::TestOrderHandler_GetOrder_Authz"
+        - "contexts/ordering/order/internal/rpc/order_test.go::TestOrderHandler_GetOrder_Authz"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-onboarding-ui.a-buyer-sees-the-onboarding-screen
@@ -4342,7 +4342,7 @@ features:
       unit:
         - "team-frontend-seller/src/app/seller/orders/(list)/orders.test.tsx::Status tab filters on the server: the tab maps to statuses and the badge equals the SHIPPED count"
       integration:
-        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersStatuses_OneStatusTab"
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersStatuses_OneStatusTab"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.badges-stay-stable-while-searching
@@ -4361,8 +4361,8 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersCounts_FollowTheQuery"
-        - "team-order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersQuery_OrderIDPrefix"
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersCounts_FollowTheQuery"
+        - "contexts/ordering/order/internal/store/seller_orders_paged_test.go::TestListSellerOrdersQuery_OrderIDPrefix"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: sspu.next-page-uses-the-returned-cursor

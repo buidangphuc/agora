@@ -39,8 +39,8 @@ image or cluster kind of a unit differs from compose, the database list or `plat
 
 #### Scenario: A manifest outside the listed units fails the doctor
 
-- **WHEN** `team-order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `team-order/nested`
-- **THEN** `repo_doctor` exits non-zero and names `team-order/nested` and `FEATURES.yaml`
+- **WHEN** `contexts/ordering/order/nested/FEATURES.yaml` exists and `units.yaml` lists no unit at `contexts/ordering/order/nested`
+- **THEN** `repo_doctor` exits non-zero and names `contexts/ordering/order/nested` and `FEATURES.yaml`
 - **VERIFIED BY**: `scripts/asdlc/tests/test_repo_doctor.py` `test_features_file_outside_the_map_fails_the_doctor`
 
 #### Scenario: A map that disagrees with the deployment fails the doctor

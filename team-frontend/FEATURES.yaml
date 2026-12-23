@@ -4522,7 +4522,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/order/cart_test.go::TestCartService_Reorder_DeletedListingFails"
+        - "contexts/ordering/order/internal/order/cart_test.go::TestCartService_Reorder_DeletedListingFails"
         - "team-frontend/src/features/order/OrderActionButtons.test.tsx::toasts the error and stays put on failure"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
@@ -4563,7 +4563,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/order/OrderActionButtons.test.tsx::keeps the Modal open and enabled when the action fails"
-        - "team-order/internal/order/transitions_test.go::TestAllowedFrom_MatchesTheTableForEveryPair"
+        - "contexts/ordering/order/internal/order/transitions_test.go::TestAllowedFrom_MatchesTheTableForEveryPair"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.order-row-shows-the-real-shop-name
@@ -4816,7 +4816,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/order/OrderTimeline.test.tsx::shows a pending saga step without a failure item or alert"
-        - "team-order/internal/rpc/saga_view_test.go::TestSagaView_PendingOrder"
+        - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaView_PendingOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.no-tracking-information-shows-empty
@@ -4887,7 +4887,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/order/ReturnRequestSection.test.tsx::keeps the Modal open and toasts the error when the action fails"
-        - "team-order/internal/order/return_refund_test.go::TestCreateReturnRequest_Cap"
+        - "contexts/ordering/order/internal/order/return_refund_test.go::TestCreateReturnRequest_Cap"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.buyer-sees-return-status-without-refund-button
@@ -5295,7 +5295,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/order/OrderTimeline.test.tsx::surfaces a failed saga as the failure checkpoint with a recovery action"
-        - "team-order/internal/rpc/saga_view_test.go::TestSagaView_CancelledAllReleased"
+        - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestSagaView_CancelledAllReleased"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: orders.rma-modal
@@ -9269,7 +9269,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/order/order_test.go::TestShippingFeeAmountsUnchanged"
+        - "contexts/ordering/order/internal/order/order_test.go::TestShippingFeeAmountsUnchanged"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-shown-checkout-total-equals-the-placed-order-total
@@ -9328,7 +9328,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/order/flashprice_test.go::TestCheckoutSaleStartedRefusedAndRepriced"
+        - "contexts/ordering/order/internal/order/flashprice_test.go::TestCheckoutSaleStartedRefusedAndRepriced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-an-anonymous-visitor-is-redirected-from-checkout
@@ -10129,7 +10129,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/order/sweep_receipt_test.go::TestSweepLifecycleCompletesAShippedOrderPastItsDeadline"
+        - "contexts/ordering/order/internal/order/sweep_receipt_test.go::TestSweepLifecycleCompletesAShippedOrderPastItsDeadline"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-return-is-offered-for-shipped-orders-and-inside-the-window
@@ -10226,7 +10226,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
+        - "contexts/ordering/order/internal/order/return_window_test.go::TestCreateReturnOnShippedOrderAcceptedAndAnnounced"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-after-the-return-window-no-return-is-offered
@@ -10245,7 +10245,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/rpc/return_window_test.go::TestCreateReturnRequestWindowClosedIsFailedPrecondition"
+        - "contexts/ordering/order/internal/rpc/return_window_test.go::TestCreateReturnRequestWindowClosedIsFailedPrecondition"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-the-new-order-notification-opens-the-seller-order
@@ -10919,7 +10919,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.cc-two-shop-vouchers-and-a-platform-voucher-place-discounted-orders
@@ -11013,7 +11013,7 @@ features:
     status: not-testable
     tests:
       unit:
-        - "team-order/internal/order/order_test.go::TestShippingETAOtherCityFourDays"
+        - "contexts/ordering/order/internal/order/order_test.go::TestShippingETAOtherCityFourDays"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.cc-the-confirmed-address-is-sent-with-the-order
@@ -11631,7 +11631,7 @@ features:
     status: not-testable
     tests:
       integration:
-        - "team-order/internal/store/bundle_lines_test.go::TestBundlePlainAddItemUnchanged"
+        - "contexts/ordering/order/internal/store/bundle_lines_test.go::TestBundlePlainAddItemUnchanged"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.cs-the-action-returns-the-matching-line-id
@@ -14069,7 +14069,7 @@ features:
     tests:
       unit:
         - "team-frontend/src/features/cart/CartQuantityControl.test.tsx::C10 removing a bundled line passes its bundle id and shows the cancellation notice"
-        - "team-order/internal/order/bundle_test.go::TestBundleRemoveLineDropsTagFromOthers"
+        - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleRemoveLineDropsTagFromOthers"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shop-bundle-purchase-ui.c12

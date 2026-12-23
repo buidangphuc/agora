@@ -29,7 +29,7 @@ none
 
 ## Impact
 
-- `team-order/internal/rpc`, `internal/order`, `go.mod`.
+- `contexts/ordering/order/internal/rpc`, `internal/order`, `go.mod`.
 - `team-frontend/src/lib/action-error.ts`, `features/order/refusals.ts` and the server actions; the same two modules in
   `team-frontend-seller`.
 - The gateway already forwards the first `ErrorInfo` of an upstream status (`toConnectErr`), so it does not change. The

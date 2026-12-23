@@ -32,7 +32,7 @@
 - **Run history**: one `RecordEvalRun` call per run, shape pinned in `interfaces.md`: `{ run_id, commit_sha, suite,
   repeated FeatureResult { feature, passed, total, tolerated_failure_rate } }`. Transport is direct internal gRPC to
   `TEAM_EVAL_ADDR` with metadata `x-principal-id=service-team-ai`, `x-principal-type=service`,
-  `x-principal-scopes=eval.run`, the pattern of `team-order/internal/upstream/domain.go`. No token, no gateway. Run id is
+  `x-principal-scopes=eval.run`, the pattern of `contexts/ordering/order/internal/upstream/domain.go`. No token, no gateway. Run id is
   sha256(`commit_sha|suite`)[:32], so a retry is idempotent. `suite` is the `--suite` value, default the cases file stem
   (`assistant_l1` for `evals/assistant_l1.jsonl`). `commit_sha` is env `COMMIT_SHA`, else `git rev-parse HEAD` in the
   team-ai checkout, else `unknown`. The request carries no case ids; failing case ids stay in local stdout. The total

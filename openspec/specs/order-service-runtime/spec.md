@@ -20,7 +20,7 @@ team-order SHALL require `github.com/buidangphuc/agora/platform-core/packages/go
 - **VERIFIED BY**: team-order `internal/app` `TestSharedMakeAndLintAreReferenced`
 
 #### Scenario: Hand-rolled infrastructure packages are gone
-- **WHEN** the directories under `team-order/internal` are listed
+- **WHEN** the directories under `contexts/ordering/order/internal` are listed
 - **THEN** `bootstrap`, `featureflags`, `interceptor`, `grpcserver`, `handler`, `service`, `repository` and `consumer` are absent, and `app`, `config`, `rpc`, `order`, `store`, `events` and `upstream` are present
 - **VERIFIED BY**: team-order `internal/app` `TestLayoutHasNoLegacyPackages`
 

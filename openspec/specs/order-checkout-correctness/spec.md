@@ -65,7 +65,7 @@ marked compensated and its idempotency key freed. The reservation sweep SHALL al
 - **WHEN** a buyer's two-seller checkout without an `Idempotency-Key` fails because seller B is out of stock, seller B
   restocks the listing, and the buyer checks out the same cart again without a key
 - **THEN** the second checkout returns one order per seller and seller A's listing stock is reduced by its quantity once
-- **VERIFIED BY**: `team-order/internal/order/reservation_id_test.go` `TestUnkeyedRetryAfterCompensationReservesAgainAndDecrementsOnce`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/reservation_id_test.go` `TestUnkeyedRetryAfterCompensationReservesAgainAndDecrementsOnce`
 
 #### Scenario: Fulfilment: The sweep releases a PENDING reservation past its expiry
 - **WHEN** a reservation is `PENDING` with `expires_at` before now and the reservation sweep runs
@@ -103,20 +103,20 @@ checkout every time.
 - **WHEN** a buyer sends two `CreateOrder` calls with the same `Idempotency-Key` at the same time
 - **THEN** each call either returns the same order ids or fails with `aborted`, at least one returns orders, and exactly
   one order exists with its stock reduced once
-- **VERIFIED BY**: `team-order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet`, `team-order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet`, `contexts/ordering/order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
 
 #### Scenario: A failed checkout frees its idempotency key
 
 - **WHEN** a buyer's checkout with key K fails because an item is out of stock, the seller restocks it, and the buyer
   checks out with key K again
 - **THEN** the second call creates the order
-- **VERIFIED BY**: `team-order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_FailedCheckoutFreesTheKey`, `team-order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_FailedCheckoutFreesTheKey`, `contexts/ordering/order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
 
 #### Scenario: Idempotency keys are scoped to the buyer
 
 - **WHEN** two different buyers each check out with the same `Idempotency-Key` value
 - **THEN** each buyer receives their own new order
-- **VERIFIED BY**: `team-order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_KeysAreScopedToTheBuyer`, `team-order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/idempotent_checkout_test.go` `TestKeyedCheckout_KeysAreScopedToTheBuyer`, `contexts/ordering/order/internal/store/saga_idempotency_pg_test.go` `TestSagaIdempotencyKey_Postgres`
 
 ### Requirement: The storefront sends one idempotency key per checkout attempt
 
@@ -148,4 +148,4 @@ buyer's behalf.
 - **WHEN** a client calls `CreateOrder` through the gateway with a validly signed SERVICE token for a cart line of a
   listing with stock 5
 - **THEN** the call fails with `permission_denied`, no order is created, and the listing's stock is still 5
-- **VERIFIED BY**: `team-order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_UserOnly`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_test.go` `TestOrderHandler_CreateOrder_UserOnly`

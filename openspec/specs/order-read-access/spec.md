@@ -22,7 +22,7 @@ neutral "order cancelled". Access stays buyer-or-admin.
 - **WHEN** the buyer reads the saga view of their `Pending` order
 - **THEN** the created and reserved steps are `SUCCESS`, the payment and confirmation steps are `PENDING`, and
   `is_compensated` is false
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_PendingOrder`
 
 #### Scenario: A paid order's saga view shows the payment time
 
@@ -33,13 +33,13 @@ neutral "order cancelled". Access stays buyer-or-admin.
 
 - **WHEN** the buyer reads the saga view of their `Pending` order after cancelling it
 - **THEN** the payment step is `SKIPPED`, the compensation step is `COMPENSATED`, and `is_compensated` is true
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledAllReleased`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledAllReleased`
 
 #### Scenario: A cancelled order awaiting a stock release shows compensation pending
 
 - **WHEN** the buyer reads the saga view of an order cancelled while `team-domain` was stopped, before it is started again
 - **THEN** the compensation step is `PENDING` and `is_compensated` is false
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledWithParkedRelease`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestSagaView_CancelledWithParkedRelease`
 
 ### Requirement: ForceFailSaga validates its step and reports what it did
 
@@ -56,7 +56,7 @@ view SHALL be the persisted one. An order that cannot be cancelled SHALL fail wi
 
 - **WHEN** the admin calls `ForceFailSaga` with `fail_step` "banana" on a buyer's `Pending` order
 - **THEN** the call fails with `invalid_argument` and the order is still `Pending` with its stock still held
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestForceFailSaga_UnknownStepRejectedBeforeAnyWrite`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_UnknownStepRejectedBeforeAnyWrite`
 
 #### Scenario: A clean force-fail reports success
 
@@ -68,20 +68,20 @@ view SHALL be the persisted one. An order that cannot be cancelled SHALL fail wi
 
 - **WHEN** the admin calls `ForceFailSaga` on a buyer's `Pending` order while `team-domain` is stopped
 - **THEN** `success` is false, the message says the stock release is pending retry, and the order is `Cancelled`
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ParkedReleaseReportsFailure`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ParkedReleaseReportsFailure`
 
 #### Scenario: Force-failing a shipped order is refused
 
 - **WHEN** the admin calls `ForceFailSaga` on a buyer's `Shipped` order
 - **THEN** the call fails with `failed_precondition` and the order is still `Shipped`
-- **VERIFIED BY**: `team-order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ShippedOrderRefused`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/saga_view_test.go` `TestForceFailSaga_ShippedOrderRefused`
 
 #### Scenario: An admin token without order.admin cannot force-fail
 
 - **WHEN** a caller whose token carries the `admin` scope but not `order.admin` calls `ForceFailSaga` on a buyer's
   `Pending` order
 - **THEN** the call fails with `permission_denied` and the order is still `Pending` with its stock still held
-- **VERIFIED BY**: `team-order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
 
 ### Requirement: Admin overrides on order RPCs require order.admin
 
@@ -94,7 +94,7 @@ holding `order.read` keeps `GetOrder`.
 
 - **WHEN** a caller whose token carries `admin` but not `order.admin` calls `GetSagaState` on a buyer's order
 - **THEN** the call fails with `permission_denied`
-- **VERIFIED BY**: `team-order/internal/rpc/order_admin_scope_test.go` `TestBareAdminDoesNotOpenOrders`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_scope_test.go` `TestBareAdminDoesNotOpenOrders`
 
 #### Scenario: The admin can still read another user's saga
 
@@ -105,7 +105,7 @@ holding `order.read` keeps `GetOrder`.
 
 - **WHEN** buyer B calls `ForceFailSaga` on buyer A's `Pending` order
 - **THEN** the gateway answers 403 and A's order is still `Pending`
-- **VERIFIED BY**: `team-order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_scope_test.go` `TestForceFailSaga_NeedsAdminAndOrderAdmin`
 
 ### Requirement: Shipment tracking is readable only by the order's parties
 

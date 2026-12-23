@@ -367,8 +367,10 @@ services:
 
   team-order:
     build:
-      context: ./team-order
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: infra/docker/go.Dockerfile
+      args:
+        UNIT: contexts/ordering/order
     image: team-order:local
     container_name: team-order-svc
     restart: on-failure:5
