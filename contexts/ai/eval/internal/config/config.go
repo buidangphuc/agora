@@ -73,4 +73,15 @@ type Events struct {
 	ErasureGroup  string `env:"KAFKA_ERASURE_GROUP" default:"team-eval-erasure"`
 }
 
+type migrateSettings struct {
+	sdkconfig.Runtime
+	Postgres   sdkconfig.Postgres
+	ROPassword string `env:"EVAL_RO_PASSWORD" default:"eval_ro_local"`
+}
+
 func Load() (Settings, error) { return sdkconfig.Load[Settings]() }
+
+func LoadMigrate() (Settings, error) {
+	m, err := sdkconfig.Load[migrateSettings]()
+	return Settings{Runtime: m.Runtime, Postgres: m.Postgres, Eval: Eval{ROPassword: m.ROPassword}}, err
+}
