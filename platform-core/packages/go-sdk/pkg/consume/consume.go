@@ -101,6 +101,7 @@ type Consumer struct {
 	scrub   keyScrubber
 	retry   retryPolicy
 	clock   clock
+	state   *brokerState
 }
 
 // NewConsumer binds client, which must have auto-commit disabled (as
@@ -138,12 +139,28 @@ func newConsumer(client groupClient, group string, h Handler, dlq DLQProducer, o
 	}
 	rp := newRetryPolicy(o.MaxAttempts, o.RetryBudget, o.BaseBackoff, o.MaxBackoff)
 	o.MaxAttempts, o.RetryBudget = rp.maxAttempts, rp.budget
-	return &Consumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}, retry: rp, clock: clock{}.orDefault()}, nil
+	return &Consumer{client: client, group: group, handler: h, dlq: dlq, opts: o, scrub: keyScrubber{fp: orRandomFingerprinter(o.KeyFP)}, retry: rp, clock: clock{}.orDefault(), state: &brokerState{}}, nil
 }
 
-// Run polls until ctx is cancelled (it then returns nil) or a record can be
-// neither handled nor dead-lettered. In that case Run returns the error without
-// committing that record, so a restart in the same group delivers it again.
+// Run polls until ctx is cancelled (it then returns nil) or an offset commit or
+// a dead-letter write fails with an error that no retry can fix, such as a
+// failed authorization. In that case Run returns the error without committing
+// that record, so a restart in the same group delivers it again.
+//
+// A broker outage does not end Run: a commit or dead-letter write that fails
+// with a transient broker error is retried with backoff (BaseBackoff doubling to
+// MaxBackoff) until it succeeds or ctx ends, and no further record is polled
+// meanwhile. The handler does not run again for a retried write. Records whose
+// commit was still open when ctx ended, or when the group replaced the member
+// during the outage, are redelivered. Check reports the outage. A write that
+// still fails after 10 attempts is logged at ERROR.
+//
+// A commit that fails because a topic of the fetch does not exist is retried for
+// 20 s, in case the broker is still loading its metadata, and is then logged at
+// ERROR and dropped, so a deleted topic does not block the consumer's other
+// topics. The fetch was handled, so nothing is lost; its records may be
+// redelivered. A missing dead-letter topic has no such limit: dropping that
+// write would lose the record.
 //
 // Each poll returns at most Options.MaxPollRecords records. Offsets are
 // committed once per fetch, after every record of it was handled or
@@ -158,6 +175,7 @@ func (c *Consumer) Run(ctx context.Context) error {
 		if ctx.Err() != nil || fetches.IsClientClosed() {
 			return nil
 		}
+		c.state.fetched(fetches, c.clock.now())
 		if err := c.fetch(ctx, fetches); err != nil {
 			if ctx.Err() != nil {
 				return nil
@@ -165,6 +183,19 @@ func (c *Consumer) Run(ctx context.Context) error {
 			return err
 		}
 	}
+}
+
+// Check returns an error while an offset commit or a dead-letter write is
+// failing, for 30 s after a fetch error, and when no broker answers a ping. It
+// has the shape of healthx.Check. Register it where Kafka is the whole job of
+// the process; in a service that also answers requests it would take the
+// service out of rotation for as long as Kafka is down.
+func (c *Consumer) Check(ctx context.Context) error {
+	return c.state.check(ctx, c.client, c.clock.now())
+}
+
+func (c *Consumer) broker() brokerRetry {
+	return brokerRetry{log: c.opts.Logger, base: c.opts.BaseBackoff, ceiling: c.opts.MaxBackoff, clock: c.clock, state: c.state}
 }
 
 // fetch handles one polled fetch, commits what was handled and then allows
@@ -203,10 +234,14 @@ func (c *Consumer) fetch(ctx context.Context, fetches kgo.Fetches) error {
 		done.add(rec)
 	}
 	// Records handled before a failure are committed; the failed record never is.
-	if err := commitFetch(ctx, c.opts.Logger, done, c.client); err != nil && failure == nil {
+	if failure != nil {
+		_ = commitFetch(ctx, c.opts.Logger, done, c.client)
+		return failure
+	}
+	if err := c.broker().commit(ctx, done, c.client); err != nil {
 		return fmt.Errorf("consume: commit offsets: %w", err)
 	}
-	return failure
+	return nil
 }
 
 // process returns nil once rec is handled or dead-lettered.
@@ -242,8 +277,13 @@ func (c *Consumer) process(ctx context.Context, rec *kgo.Record) error {
 		}
 	}
 	safe := scrubbedError(c.scrub.scrub(last.Error(), rec))
-	if err := c.dlq.PublishRecord(hctx, deadLetter(c.opts.DLQTopic, c.group, rec, safe)); err != nil {
-		derr := scrubbedWrap{c.scrub.scrub(err.Error(), rec), err}
+	derr := c.broker().do(ctx, "dead-letter record", func() error {
+		if err := c.dlq.PublishRecord(hctx, deadLetter(c.opts.DLQTopic, c.group, rec, safe)); err != nil {
+			return scrubbedWrap{c.scrub.scrub(err.Error(), rec), err}
+		}
+		return nil
+	}, "topic", rec.Topic, "offset", rec.Offset, "key_fp", kfp)
+	if derr != nil {
 		c.opts.Logger.ErrorContext(hctx, "consume: dead-letter failed", "topic", rec.Topic, "offset", rec.Offset, "key_fp", kfp, "err", derr)
 		return fmt.Errorf("consume: dead-letter %s[%d]@%d: %w", rec.Topic, rec.Partition, rec.Offset, derr)
 	}

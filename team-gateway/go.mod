@@ -39,7 +39,7 @@ require (
 
 require (
 	connectrpc.com/grpcreflect v1.3.0
-	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.1.1
+	github.com/buidangphuc/agora/platform-core/packages/go-sdk v1.2.0
 	github.com/testcontainers/testcontainers-go v0.44.0
 	github.com/testcontainers/testcontainers-go/modules/redpanda v0.44.0
 	github.com/twmb/franz-go/pkg/kmsg v1.14.0

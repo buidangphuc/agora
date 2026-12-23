@@ -48,6 +48,7 @@ type fakeClient struct {
 	polls   []int // the max records asked of each poll
 	// commitErrs are returned, in order, by the first CommitRecords calls.
 	commitErrs []error
+	pingErr    error
 	changed    chan struct{}
 }
 
@@ -91,6 +92,12 @@ func (f *fakeClient) CommitRecords(_ context.Context, rs ...*kgo.Record) error {
 	return nil
 }
 
+func (f *fakeClient) Ping(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.pingErr
+}
+
 func (f *fakeClient) AllowRebalance() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -114,6 +121,18 @@ func (f *fakeClient) maxPolls() []int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]int(nil), f.polls...)
+}
+
+func (f *fakeClient) waitForPolls(t *testing.T, n int) {
+	t.Helper()
+	timeout := time.After(10 * time.Second)
+	for len(f.maxPolls()) < n {
+		select {
+		case <-time.After(time.Millisecond):
+		case <-timeout:
+			t.Fatalf("poll x%d not seen", n)
+		}
+	}
 }
 
 func (f *fakeClient) snapshot() (events []string, commits [][]*kgo.Record) {

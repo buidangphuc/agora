@@ -13562,3 +13562,163 @@ features:
       unit:
         - "scripts/asdlc/tests/test_root_makefile.py::test_the_contract_gate_lints_compares_and_checks_dashboards"
     notes: "delete-unused-platform-parts: repository gate with no user journey; verified by the named tests."
+
+  - id: go-sdk.the-broker-stops-between-handling-and-commit
+    title: "The broker stops between handling and commit"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a consumer or a batch consumer has handled a record and the broker stops before the offset is committed, for longer than one commit attempt may take"
+    - "Then `Run` does not return, `Check` fails during the outage, and after the broker is back the offset is committed, the next record is handled and `Check` passes"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBrokerStoppedBetweenHandlingAndCommit"
+
+  - id: go-sdk.a-commit-retry-does-not-run-the-handler-again
+    title: "A commit retry does not run the handler again"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the commit of a fetch fails twice with a transient broker error and then succeeds"
+    - "Then the same offsets are sent three times with a doubling delay, the handler ran once per record, and rebalances are allowed only after the commit"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestTransientCommitErrorIsRetriedWithoutHandlingAgain"
+
+  - id: go-sdk.a-transient-dead-letter-failure-is-retried
+    title: "A transient dead-letter failure is retried"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a record fails permanently and the DLQ produce times out twice before it succeeds"
+    - "Then the record is on the DLQ once, its offset is committed and `Run` goes on"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestTransientDeadLetterErrorIsRetried"
+
+  - id: go-sdk.shutdown-ends-a-commit-retry
+    title: "Shutdown ends a commit retry"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the context ends while a commit is retried"
+    - "Then `Run` returns nil and rebalances are allowed"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestContextEndStopsTheCommitRetry"
+
+  - id: go-sdk.an-error-that-no-retry-can-fix-ends-the-consumer
+    title: "An error that no retry can fix ends the consumer"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a commit or a DLQ produce fails with an authorization error, an oversized record or a closed client"
+    - "Then `Run` returns that error at the first attempt"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestErrorsNoRetryCanFixStayFatal"
+
+  - id: go-sdk.a-broker-outage-while-idle-is-reported-and-survived
+    title: "A broker outage while idle is reported and survived"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When the broker stops while the consumer waits for records"
+    - "Then `Check` fails, `Run` goes on without a busy loop, and a record produced after the outage is handled and committed"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestBrokerStoppedWhileIdle"
+
+  - id: go-sdk.check-reports-a-failing-fetch-but-not-a-rebalance
+    title: "Check reports a failing fetch but not a rebalance"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a poll reports an authorization error, or a lost generation"
+    - "Then `Check` fails for 30 s after the authorization error and passes after the lost generation"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCheckReportsBrokerState"
+
+  - id: go-sdk.a-commit-for-a-deleted-topic-does-not-block-the-other-topics
+    title: "A commit for a deleted topic does not block the other topics"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a consumer reads two topics and one of them is deleted between handling and commit"
+    - "Then the commit for the deleted topic is given up after 20 s, `Run` does not return, and records of the other topic are handled and committed"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCommitForADeletedTopicIsDropped"
+
+  - id: go-sdk.a-commit-for-an-unknown-topic-is-retried-for-a-bounded-time
+    title: "A commit for an unknown topic is retried for a bounded time"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When every commit fails with an unknown topic error, or only the first two do"
+    - "Then in the first case the commit is dropped after 20 s of the consumer's clock with one ERROR record and `Check` passes, and in the second the third commit succeeds"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestCommitForAnUnknownTopicIsRetriedForABoundedTime"
+
+  - id: go-sdk.a-write-that-keeps-failing-is-logged-at-error
+    title: "A write that keeps failing is logged at ERROR"
+    persona: guest
+    priority: P2
+    entry_route: /
+    services:
+    - platform-core
+    acceptance:
+    - "When a commit fails 12 times with a transient broker error and then succeeds"
+    - "Then the first 10 failures are logged at WARN and the last 2 at ERROR"
+    tags:
+    - go-sdk
+    - unit
+    status: not-testable
+    notes: "Platform library behaviour with no user journey; verified by platform-core/packages/go-sdk/pkg/consume TestLastingWriteFailureIsLoggedAtError"
