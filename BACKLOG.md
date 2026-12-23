@@ -4,7 +4,7 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-08.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-11.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
@@ -41,10 +41,12 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 | P1-50 | The one-off `listing-replay` job never ends if the topic has offset gaps at its end. Stop at the end offset, or after a time without records. | Engineer | `listing_replay.go` is edited, `listing.events` gets compaction or transactions, or the job hangs. |
 | P2-AN-HARDEN | The analytics warehouse inserts events one row at a time. | Engineer | The analytics consumer falls behind its topic. |
 | N-02 | The endpoint that starts a GA4 import asks for no token. Only the internal network can reach it. | Engineer | The first shared environment is set up. |
+| N-08 | A daily GA4 import that fails is only logged. The next run imports its own day, so the failed day stays missing until somebody starts its import by hand. Retry it, or import every missing day. | Engineer | A real GA4 export is connected. |
 | P2-AN-LONG | `ListingForm.tsx`, `agora_env.py` and `llm_fake/server.py` are 700 to 1,350 lines long. | Engineer | Somebody adds a feature to one of them. Split that file first. |
 | N-03 | The web apps, the gateway and the ai service do not share one request id in their logs. | Engineer | A bug crosses these tiers and the logs cannot be matched. |
 | N-04 | The seller revenue chart cuts days at midnight UTC, which is 07:00 in Vietnam. | Engineer | A seller asks why the revenue of a day is wrong, or the revenue query is edited. |
 | N-05 | About 30 e2e files wait a fixed time (`wait_for_timeout`) instead of waiting for a condition. | Engineer | One of these step files is edited, or its scenario fails at random. |
+| N-09 | Three e2e fakes are left: the listing picture in the chat inbox scenario (upload a real one), the Google tag script with the GA4 endpoint, and the Langfuse endpoint inside `llm-fake`. The model fakes `llm-fake` and `tei-fake` stay on purpose. | Engineer | One of these step files is edited, or a fault gets past the tests because of a fake. |
 | X-41 | The first lines of the buyer app's example environment file name a source file that no longer exists. Drop the path from the comment. Agents may not open the file. | Owner | The next time the owner edits that file. |
 | S-01 | Every service trusts the caller identity in the request metadata, and the network policies that limit callers are switched off (ADR-0010). Check each `allowFrom` list, add a policy for analytics, then switch them on. | Engineer | The first environment that other people can reach is set up. This must be done before it opens. |
 | X-19 | The seller and admin apps are not deployed to the cluster, and the admin address would accept any visitor. Deploy both with secure cookies and an IP allow-list on the admin ingress. | Engineer | The apps are to run on a cluster. |
@@ -52,6 +54,7 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 | S-24 | On a cluster the gateway sees the address of the web app instead of the buyer. Setting the three Service names in `TRUSTED_PROXIES` is probably not enough: use the pod address range or a headless Service, and test it there. | Engineer | The apps run on a cluster and login history or rate limits show pod addresses. |
 | X-17 | The eval service is not on the cluster, but the gateway points at it, so the labelling screens fail there. | Engineer | Somebody needs the labelling screens on the cluster. |
 | X-18 | KYC uploads fail on the cluster: MinIO has no `kyc-documents` bucket and no encryption key. Add the bucket, the encryption setting and the key together. | Engineer | A seller has to verify on the cluster. |
+| N-10 | On the cluster the assistant only echoes the question and does not look up products: `CHAT_BACKEND` keeps its default `mock` and RAG is off. | Engineer | Somebody needs the assistant on the cluster. |
 | N-06 | `gateway-staging` stays Degraded on the local cluster, because it has no `LOG_KEY_FP_SECRET`. | Engineer | Somebody needs the staging canary. |
 | N-07 | Three scenarios of the cluster smoke test cannot pass there: one needs the seeded admin, two connect to the data stores of compose. | Engineer | The cluster smoke test has to be green, for example before a release. |
 
@@ -66,8 +69,8 @@ Ask them in one round. The behaviour described is what runs today, unless the li
 | P2-TL-LAW.1 | Which law applies, Decree 13/2023 or the 2026 data protection law, and what is the deadline to answer a user's request? The 72 hours in our notes were never checked. An account is erased after a 48-hour cancel window. | Legal | The owner plans a public launch. |
 | P2-TL-LAW.2 | Events of visitors who refused or gave no consent are still stored, without the GA client id, and counted in total reports. May we do that, or must collection stop? | DPO | The owner plans a public launch. |
 | P2-TL-LAW.3 | Withdrawing consent does not delete the events collected before. Only account deletion treats those. Is that enough? | DPO | The owner plans a public launch. |
-| P2-TL-LAW.4 | On account deletion some records are kept under a random name (warehouse events) or a fixed one (reviews, chat). Does that count as erasure, and how long may we keep the hashed mark that a user was erased? | DPO | The owner plans a public launch. |
-| P2-TL-LAW.5 | How many years must orders, the ledger, payouts and consent records be kept after an account is deleted? There is no limit today. | Legal | The owner plans a public launch. |
+| P2-TL-LAW.4 | Account deletion treats each store differently. Does each case count as erasure? (a) Warehouse events and order facts get a random name. (b) Reviews, questions, answers and disputes get the fixed id `erased`; the text of reviews, questions and answers stays. (c) Chat blanks the text and name of the user's messages, but messages and threads keep the original user id. (d) Orders, returns, payouts, the wallet ledger, voucher use, referrals and referral rewards keep the original user id; address, phone, return reason and bank account are masked. Also, how long may we keep the hashed mark that a user was erased? | DPO | The owner plans a public launch. |
+| P2-TL-LAW.5 | How many years must orders, the ledger, payouts and consent records be kept after an account is deleted? And how long may chat and referral records stay? All these rows keep the original user id, and there is no limit today. | Legal | The owner plans a public launch. |
 | P2-TL-LAW.6 | KYC documents: verified ones are kept while the account exists and deleted with it, rejected or replaced ones are deleted after 90 days. Is that right, or must verified ones be kept longer? | DPO | The owner plans a public launch. |
 | P2-TL-LAW.7 | Must we log it when a user exports their data? We do not. | DPO | The owner plans a public launch. |
 | P2-TL-LAW.8 | Old training files and model artifacts keep the original id of an erased user. May they stay, and for how long? | DPO | The owner plans a public launch. |
