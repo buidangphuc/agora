@@ -11,6 +11,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query/querytest"
 	analyticsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/analytics/v1"
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
+	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
 )
 
 // TestHealthServesOnEphemeralPort is the in-process health check: the worker's
@@ -21,7 +22,7 @@ func TestHealthServesOnEphemeralPort(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	resp, err := healthpb.NewHealthClient(conn).Check(ctx, &healthpb.HealthCheckRequest{})
+	resp, err := testkit.WaitServing(ctx, conn)
 	if err != nil {
 		t.Fatalf("health check: %v", err)
 	}

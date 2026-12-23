@@ -269,7 +269,7 @@ func newConsumer(s config.Settings, stack *lifecycle.Stack, dlq consume.DLQProdu
 	if err != nil {
 		return nil, fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(kafkax.Closer(client))
 	c, err := consume.NewConsumer(client, handler, dlq, consumerOptions(dlqTopic, logger))
 	if err != nil {
 		return nil, fmt.Errorf("kafka consumer %s: %w", group, err)

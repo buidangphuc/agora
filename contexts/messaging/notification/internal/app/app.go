@@ -48,7 +48,7 @@ func consumer(s config.Settings, logger *slog.Logger, fp *kafkax.Fingerprinter, 
 	if err != nil {
 		return nil, fmt.Errorf("kafka: %w", err)
 	}
-	stack.Push(func(context.Context) error { client.Close(); return nil })
+	stack.Push(kafkax.Closer(client))
 	c, err := events.NewConsumer(client, h, dlq, dlqTopic, fp, logger)
 	if err != nil {
 		return nil, fmt.Errorf("consumer %s: %w", group, err)

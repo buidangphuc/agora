@@ -135,6 +135,7 @@ func TestKafkaOutageDoesNotFlipReadiness(t *testing.T) {
 	s := baseSettings(t, closedBroker(t), nil)
 	p := startProc(t, app.RunConsumer, s)
 	conn := waitUp(t, p)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, healthWindow)
 	requireStatusHolds(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 2*time.Second)
 	requireStatusHolds(t, conn, "liveness", grpc_health_v1.HealthCheckResponse_SERVING, 200*time.Millisecond)
 }
@@ -182,6 +183,7 @@ func TestShutdownDrainsHealthBeforeServerStops(t *testing.T) {
 	s := baseSettings(t, closedBroker(t), map[string]string{"SHUTDOWN_DRAIN_DELAY": "2s"})
 	p := startProc(t, app.RunConsumer, s)
 	conn := waitUp(t, p)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, healthWindow)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -225,7 +227,5 @@ func TestNonDuckDBWarehouseServesHealthOnly(t *testing.T) {
 	_, err := analyticsv1.NewAnalyticsQueryServiceClient(conn).GetSellerFunnel(ctx, &analyticsv1.GetSellerFunnelRequest{})
 	require.Error(t, err)
 	assert.Equal(t, codes.Unimplemented, status.Code(err))
-	st, err := healthOf(conn, "")
-	require.NoError(t, err)
-	assert.Equal(t, grpc_health_v1.HealthCheckResponse_SERVING, st)
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, healthWindow)
 }

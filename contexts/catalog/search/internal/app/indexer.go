@@ -109,7 +109,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		if err != nil {
 			return fmt.Errorf("kafka consumer client for %s: %w", src.topic, err)
 		}
-		stack.Push(func(context.Context) error { client.Close(); return nil })
+		stack.Push(kafkax.Closer(client))
 		cons, err := newIndexerConsumer(client, src.handler, dlq, src.topic, fp, logger, indexerRetryBudget)
 		if err != nil {
 			return err
@@ -127,7 +127,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 	if err != nil {
 		return fmt.Errorf("kafka consumer client for %s: %w", s.Events.IdentityTopic, err)
 	}
-	stack.Push(func(context.Context) error { erasureClient.Close(); return nil })
+	stack.Push(kafkax.Closer(erasureClient))
 	erasure, err := newErasureConsumer(erasureClient, store.NewPostgresSavedSearchRepository(pool), dlq, s.Events.IdentityTopic, fp, logger, indexerRetryBudget)
 	if err != nil {
 		return err

@@ -158,7 +158,7 @@ func waitServing(t *testing.T, r *running) {
 	}
 	got := make(chan result, 1)
 	go func() {
-		resp, err := grpc_health_v1.NewHealthClient(r.conn).Check(ctx, &grpc_health_v1.HealthCheckRequest{}, grpc.WaitForReady(true))
+		resp, err := testkit.WaitServing(ctx, r.conn)
 		got <- result{resp, err}
 	}()
 	select {

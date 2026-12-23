@@ -57,10 +57,13 @@ func startServer(t *testing.T, cfg sdkconfig.GRPC, h *rpc.Handler) *grpc.ClientC
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
+	probing := make(chan error, 1)
 	go func() { done <- grpcx.ServeListener(srv, lis, time.Second).Run(ctx) }()
+	go func() { probing <- hl.Run(ctx) }()
 	t.Cleanup(func() {
 		cancel()
 		<-done
+		<-probing
 	})
 	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

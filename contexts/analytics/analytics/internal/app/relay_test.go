@@ -125,6 +125,7 @@ func TestRelaySecretUnsetIsDisabledAndServing(t *testing.T) {
 	p := startProc(t, app.RunGA4Relay, s)
 	conn := waitUp(t, p)
 
+	requireStatusWithin(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, healthWindow)
 	requireStatusHolds(t, conn, "", grpc_health_v1.HealthCheckResponse_SERVING, 1500*time.Millisecond)
 	requireStatusHolds(t, conn, "liveness", grpc_health_v1.HealthCheckResponse_SERVING, 100*time.Millisecond)
 	written, err := os.ReadFile(logs.Name())
