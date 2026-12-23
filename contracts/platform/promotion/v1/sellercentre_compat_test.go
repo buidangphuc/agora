@@ -60,8 +60,10 @@ func itoa(n int) string {
 	return string(b)
 }
 
-const scPageReq = ".platform.common.v1.PageRequest"
-const scPageResp = ".platform.common.v1.PageResponse"
+const (
+	scPageReq  = ".platform.common.v1.PageRequest"
+	scPageResp = ".platform.common.v1.PageResponse"
+)
 
 // Scenario: Seller centre contract: Seller promotion RPCs exist
 func TestSellerCentre_SellerPromotionRPCsExist(t *testing.T) {
@@ -183,7 +185,8 @@ func TestSellerCentre_MissingAuthzNoteIsCaught(t *testing.T) {
 // ---- wire codec with nested and repeated fields -----------------------------
 
 var scPageDesc = msgDesc{Name: "PageResponse", Field: []fieldDesc{
-	{Name: "next_cursor", Number: 1, Type: "TYPE_STRING"}, {Name: "total", Number: 2, Type: "TYPE_INT64"}}}
+	{Name: "next_cursor", Number: 1, Type: "TYPE_STRING"}, {Name: "total", Number: 2, Type: "TYPE_INT64"},
+}}
 
 func scEnc(m msgDesc, subs map[string]msgDesc, vals map[string]any) []byte {
 	var b []byte
@@ -199,13 +202,13 @@ func scEnc(m msgDesc, subs map[string]msgDesc, vals map[string]any) []byte {
 			items = []any{v}
 		}
 		for _, it := range items {
-			switch {
-			case fd.Type == "TYPE_MESSAGE":
+			switch fd.Type {
+			case "TYPE_MESSAGE":
 				raw := scEnc(subs[fd.Name], subs, it.(map[string]any))
 				b = binary.AppendUvarint(b, uint64(fd.Number)<<3|2)
 				b = binary.AppendUvarint(b, uint64(len(raw)))
 				b = append(b, raw...)
-			case fd.Type == "TYPE_STRING":
+			case "TYPE_STRING":
 				s := it.(string)
 				b = binary.AppendUvarint(b, uint64(fd.Number)<<3|2)
 				b = binary.AppendUvarint(b, uint64(len(s)))
@@ -282,8 +285,8 @@ func TestSellerCentre_CampaignAndVoucherListsRoundTrip(t *testing.T) {
 	voucher := scMust(t, f, "Voucher")
 	resp := scMust(t, f, "ListMyCampaignsResponse")
 	vresp := scMust(t, f, "ListMyShopVouchersResponse")
-	const max = int64(9223372036854775807)
-	c1 := map[string]any{"id": "c1", "listing_id": "l1", "seller_id": "s1", "stock_sold": max, "stock_cap": int64(10)}
+	const highest = int64(9223372036854775807)
+	c1 := map[string]any{"id": "c1", "listing_id": "l1", "seller_id": "s1", "stock_sold": highest, "stock_cap": int64(10)}
 	c2 := map[string]any{"id": "c2", "listing_id": "l2"}
 	in := map[string]any{"campaigns": []any{c1, c2}, "page": map[string]any{"next_cursor": "c1", "total": int64(2)}}
 	subs := map[string]msgDesc{"campaigns": camp, "page": scPageDesc}
@@ -294,8 +297,10 @@ func TestSellerCentre_CampaignAndVoucherListsRoundTrip(t *testing.T) {
 	if _, has := got["campaigns"].([]any)[1].(map[string]any)["seller_id"]; has {
 		t.Errorf("campaign without seller_id parsed with seller_id set")
 	}
-	vin := map[string]any{"vouchers": []any{map[string]any{"id": "v1", "code": "SAVE10", "seller_id": "s1", "quota": int64(5)}},
-		"page": map[string]any{"next_cursor": "c1"}}
+	vin := map[string]any{
+		"vouchers": []any{map[string]any{"id": "v1", "code": "SAVE10", "seller_id": "s1", "quota": int64(5)}},
+		"page":     map[string]any{"next_cursor": "c1"},
+	}
 	vsubs := map[string]msgDesc{"vouchers": voucher, "page": scPageDesc}
 	vgot := scDec(t, vresp, vsubs, scEnc(vresp, vsubs, vin))
 	if !reflect.DeepEqual(vgot, vin) {
@@ -310,11 +315,15 @@ func TestSellerCentre_OldReadersSkipSellerID(t *testing.T) {
 	if _, _, ok := camp.fieldIndex("seller_id"); !ok {
 		t.Fatal("FlashSaleCampaign.seller_id missing")
 	}
-	in := map[string]any{"id": "c1", "listing_id": "l1", "variant_id": "v1", "sale_price": int64(900),
-		"stock_cap": int64(10), "stock_sold": int64(3), "seller_id": "s1"}
+	in := map[string]any{
+		"id": "c1", "listing_id": "l1", "variant_id": "v1", "sale_price": int64(900),
+		"stock_cap": int64(10), "stock_sold": int64(3), "seller_id": "s1",
+	}
 	got := scDec(t, msgDesc{Field: upTo(camp.Field, 10)}, nil, scEnc(camp, nil, in))
-	want := map[string]any{"id": "c1", "listing_id": "l1", "variant_id": "v1", "sale_price": int64(900),
-		"stock_cap": int64(10), "stock_sold": int64(3)}
+	want := map[string]any{
+		"id": "c1", "listing_id": "l1", "variant_id": "v1", "sale_price": int64(900),
+		"stock_cap": int64(10), "stock_sold": int64(3),
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("old-schema decode = %v, want %v", got, want)
 	}

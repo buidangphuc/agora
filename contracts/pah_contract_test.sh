@@ -12,13 +12,12 @@
 # Usage: [REPO_ROOT=...] [BASE_REF=<commit>] [PY=python3] PATH=$HOME/go/bin:$PATH bash pah_contract_test.sh
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-ROOT="${REPO_ROOT:-$(cd "$here/../../.." && pwd)}"
+ROOT="${REPO_ROOT:-$(cd "$here/.." && pwd)}"
 PY="${PY:-python3}"
 PROTO_REL="contracts"
 SRC="$ROOT/$PROTO_REL"
 EV="platform/engagement/v1/events.proto"
 AU="platform/audit/v1/audit.proto"
-GEN_REPOS="team-engagement team-analytics"
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 fail=0
@@ -70,9 +69,10 @@ case "$git_common" in /*) ;; *) git_common="$ROOT/$git_common";; esac
 # exists, else HEAD. (main can lag the slice base, so it is not used by default.)
 if [ -z "${BASE_REF:-}" ]; then
   BASE_REF="$(git -C "$ROOT" log --format=%H --grep='^test(1): red' --diff-filter=A -1 -- "$PROTO_REL/pah_contract_test.sh" 2>/dev/null)"
-  BASE_REF="${BASE_REF:-HEAD}"
+  BASE_REF="${BASE_REF:-$(git -C "$ROOT" rev-parse HEAD)}"
 fi
-BASE_URL="$git_common#ref=$BASE_REF,subdir=$PROTO_REL"
+BASE_DIR="$(dirname "$(git -C "$ROOT" ls-tree -r --full-tree --name-only "$BASE_REF" | grep -E '(^|/)buf\.yaml$' | head -1)")"
+BASE_URL="$git_common#ref=$BASE_REF,subdir=$BASE_DIR"
 
 # --- Scenario: ReviewHidden has the agreed fields -----------------------
 got="$(msg_fields "$SRC" "$EV" ReviewHidden)"
@@ -145,23 +145,26 @@ elif echo "$out" | grep -qi mismatch; then ok "catalogue count mismatch rejected
 else bad "catalogue mismatch rejected without naming it: $out"; fi
 
 # --- Scenario: Generated ReviewHidden type exists in consumers ----------
-# Uses local plugins when present (BSR rate limits), the repo template otherwise.
-for r in $GEN_REPOS; do
-  d="$ROOT/$r"; tpl="$d/buf.gen.yaml"
-  if command -v protoc-gen-go >/dev/null 2>&1 && command -v protoc-gen-go-grpc >/dev/null 2>&1; then
-    tpl="$tmp/$r.gen.yaml"
-    sed -e 's#remote: buf.build/protocolbuffers/go#local: protoc-gen-go#' \
-        -e 's#remote: buf.build/grpc/go#local: protoc-gen-go-grpc#' "$d/buf.gen.yaml" > "$tpl"
-  fi
-  if ! (cd "$d" && buf generate --template "$tpl" >"$tmp/g.out" 2>&1); then bad "buf generate $r: $(head -3 "$tmp/g.out" | tr '\n' ' ')"; continue; fi
-  gf="$d/generated/$EV"; gf="${gf%.proto}.pb.go"
+# Uses local plugins when present (BSR rate limits), the template otherwise.
+tpl="$SRC/buf.gen.yaml"
+if command -v protoc-gen-go >/dev/null 2>&1 && command -v protoc-gen-go-grpc >/dev/null 2>&1 && command -v protoc-gen-connect-go >/dev/null 2>&1; then
+  tpl="$tmp/go.gen.yaml"
+  sed -E -e 's#remote: buf.build/protocolbuffers/go.*#local: protoc-gen-go#' \
+      -e 's#remote: buf.build/grpc/go.*#local: protoc-gen-go-grpc#' \
+      -e 's#remote: buf.build/connectrpc/go.*#local: protoc-gen-connect-go#' "$SRC/buf.gen.yaml" > "$tpl"
+fi
+if ! (cd "$SRC" && buf generate --template "$tpl" >"$tmp/g.out" 2>&1); then bad "buf generate: $(head -3 "$tmp/g.out" | tr '\n' ' ')"
+else
+  gf="$ROOT/packages/go/gen/$EV"; gf="${gf%.proto}.pb.go"
   miss=""
   for pat in 'type ReviewHidden struct' 'ReviewHidden) GetReviewId()' 'ReviewHidden) GetListingId()' 'ReviewHidden) GetHiddenAt()'; do
     grep -q "$pat" "$gf" 2>/dev/null || miss="$miss [$pat]"
   done
-  if [ -n "$miss" ]; then bad "generated $r lacks:$miss"; continue; fi
-  if (cd "$d" && go build ./... >"$tmp/b.out" 2>&1); then ok "generated ReviewHidden in $r, go build ok"
-  else bad "go build $r: $(head -3 "$tmp/b.out" | tr '\n' ' ')"; fi
-done
+  if [ -n "$miss" ]; then bad "generated Go code lacks:$miss"; fi
+  for r in contexts/community/engagement contexts/analytics/analytics; do
+    if (cd "$ROOT" && go build "./$r/..." >"$tmp/b.out" 2>&1); then ok "generated ReviewHidden, go build of $r ok"
+    else bad "go build $r: $(head -3 "$tmp/b.out" | tr '\n' ' ')"; fi
+  done
+fi
 
 exit $fail

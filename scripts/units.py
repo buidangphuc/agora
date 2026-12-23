@@ -273,7 +273,7 @@ class UnitMap:
         return self._walk(self.root, "FEATURES.yaml")
 
     def files(self, pattern: str) -> list[Path]:
-        folders = [e.path for e in (*self.units.values(), *self.shared.values())]
+        folders = {e.path for e in (*self.units.values(), *self.shared.values())}
         outer = sorted(p for p in folders if not any(_under(p, q) for q in folders if q != p))
         return [f for p in outer for f in self._walk(self.root / p, pattern)]
 

@@ -511,4 +511,4 @@ inputs:
   finetune:
     - "{modelregistry}/"
 
-other: [docs, gates, metrics, openspec, plans, scripts]
+other: [docs, gates, metrics, openspec, plans, platform-core/docs, platform-core/tools, scripts]

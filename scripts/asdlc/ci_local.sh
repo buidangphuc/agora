@@ -59,9 +59,10 @@ job_repo() {
   $PY scripts/asdlc/check_gates.py
 }
 job_proto() {
-  local dir=contracts
+  local dir=contracts base_dir
+  base_dir=$(dirname "$(git ls-tree -r --name-only "$BASE_SHA" | grep -E '(^|/)buf\.yaml$' | head -1)")
   buf lint "$dir" \
-    && git archive --format=tar "$BASE_SHA" "$dir" | buf breaking "$dir" --against "-#format=tar,subdir=$dir"
+    && git archive --format=tar "$BASE_SHA" "$base_dir" | buf breaking "$dir" --against "-#format=tar,subdir=$base_dir"
 }
 job_tests_asdlc() {
   local dirs="scripts/asdlc/tests platform-e2e/scripts/tests platform-core/tools/tests platform-core/infra/observability/tests"
@@ -157,7 +158,7 @@ each_unit() { # each_unit FUNCTION KIND... : one unit after another; every unit 
 }
 go_stubs() { # local plugins, because unauthenticated BSR plugins are rate-limited
   local template
-  [ -f go.mod ] || cd "$ROOT/$($PY "$ROOT/scripts/units.py" --path go-sdk)"
+  cd "$ROOT/$($PY "$ROOT/scripts/units.py" --path proto)"
   [ -f buf.gen.yaml ] || return 0
   template=$(mktemp -d "${TMPDIR:-/tmp}/ci-buf.XXXXXX")
   sed -E -e 's#remote: buf.build/protocolbuffers/go([: ].*)?$#local: protoc-gen-go#' \

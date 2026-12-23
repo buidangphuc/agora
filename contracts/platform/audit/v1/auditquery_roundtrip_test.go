@@ -337,15 +337,20 @@ func TestWriteAuditEvent_WireUnchanged_Scenario_WriteWireIsUnchanged(t *testing.
 		}
 	}
 	check("WriteAuditEventRequest", []fld{
-		{"actor_id", 1, protoreflect.StringKind}, {"action", 2, protoreflect.StringKind},
-		{"target_type", 3, protoreflect.StringKind}, {"target_id", 4, protoreflect.StringKind},
+		{"actor_id", 1, protoreflect.StringKind},
+		{"action", 2, protoreflect.StringKind},
+		{"target_type", 3, protoreflect.StringKind},
+		{"target_id", 4, protoreflect.StringKind},
 		{"metadata", 5, protoreflect.MessageKind},
 	})
 	check("WriteAuditEventResponse", nil)
 	check("AuditEvent", []fld{
-		{"id", 1, protoreflect.StringKind}, {"actor_id", 2, protoreflect.StringKind},
-		{"action", 3, protoreflect.StringKind}, {"target_type", 4, protoreflect.StringKind},
-		{"target_id", 5, protoreflect.StringKind}, {"metadata", 6, protoreflect.MessageKind},
+		{"id", 1, protoreflect.StringKind},
+		{"actor_id", 2, protoreflect.StringKind},
+		{"action", 3, protoreflect.StringKind},
+		{"target_type", 4, protoreflect.StringKind},
+		{"target_id", 5, protoreflect.StringKind},
+		{"metadata", 6, protoreflect.MessageKind},
 		{"created_at", 7, protoreflect.MessageKind},
 	})
 	for _, m := range []protoreflect.Name{"WriteAuditEventRequest", "AuditEvent"} {

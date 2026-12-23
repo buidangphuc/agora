@@ -152,22 +152,30 @@ func TestSellerCentreContract_OldReadersSkipBundleFields(t *testing.T) {
 	cart, _ := f.message(t, "Cart")
 	oi, _ := f.message(t, "OrderItem")
 	for _, c := range []struct {
-		m   msgDesc
-		in  map[string]any
-		max int
-		key map[string]any
+		m       msgDesc
+		in      map[string]any
+		highest int
+		key     map[string]any
 	}{
 		{ci, scCartItem(3333), 9, map[string]any{"id": "ci-1", "quantity": 2, "unit_price": 100000, "seller_id": "s-1"}},
-		{cart, map[string]any{"user_id": "u-1", "subtotal": 400000, "bundle_discount_total": 6667}, 3,
-			map[string]any{"user_id": "u-1", "subtotal": 400000}},
-		{oi, map[string]any{"id": "oi-1", "quantity": 1, "bundle_id": "b1", "bundle_discount": 5}, 8,
-			map[string]any{"id": "oi-1", "quantity": 1}},
+		{
+			cart,
+			map[string]any{"user_id": "u-1", "subtotal": 400000, "bundle_discount_total": 6667},
+			3,
+			map[string]any{"user_id": "u-1", "subtotal": 400000},
+		},
+		{
+			oi,
+			map[string]any{"id": "oi-1", "quantity": 1, "bundle_id": "b1", "bundle_discount": 5},
+			8,
+			map[string]any{"id": "oi-1", "quantity": 1},
+		},
 	} {
 		for k := range c.in {
 			c.m.field(t, k)
 		}
 		raw := s.encode(c.m, c.in)
-		old := s.decode(t, upTo(c.m.Field, c.max), raw)
+		old := s.decode(t, upTo(c.m.Field, c.highest), raw)
 		assertEqual(t, old, c.key)
 		if _, leaked := old["bundle_id"]; leaked {
 			t.Errorf("%s: old schema must not know bundle_id", c.m.Name)

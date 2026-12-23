@@ -19,12 +19,16 @@ var aiProvenance = map[string][2]int32{
 
 var aiBaseline = map[string]map[string]string{
 	"ShoppingAssistantResponse": {"reply_text": "1 string", "product_cards": "2 repeated message:platform.ai.v1.ProductCardSnippet", "suggested_followups": "3 repeated string"},
-	"MagicListingResponse": {"generated_title": "1 string", "generated_description": "2 string", "suggested_category_id": "3 string",
-		"suggested_price_min": "4 int64", "suggested_price_max": "5 int64", "highlight_tags": "6 repeated string"},
+	"MagicListingResponse": {
+		"generated_title": "1 string", "generated_description": "2 string", "suggested_category_id": "3 string",
+		"suggested_price_min": "4 int64", "suggested_price_max": "5 int64", "highlight_tags": "6 repeated string",
+	},
 	"ChatCopilotResponse":      {"quick_replies": "1 repeated string"},
 	"SummarizeReviewsResponse": {"summary": "1 string", "pros": "2 repeated string", "cons": "3 repeated string", "sentiment": "4 string"},
-	"ProductCardSnippet": {"listing_id": "1 string", "title": "2 string", "price": "3 int64", "currency": "4 string",
-		"image_url": "5 string", "discount_rate": "6 int32", "rating_text": "7 string"},
+	"ProductCardSnippet": {
+		"listing_id": "1 string", "title": "2 string", "price": "3 int64", "currency": "4 string",
+		"image_url": "5 string", "discount_rate": "6 int32", "rating_text": "7 string",
+	},
 	"ShoppingAssistantRequest": {"user_id": "1 string", "message": "2 string", "previous_context": "3 repeated string"},
 	"MagicListingRequest":      {"title_hint": "1 string", "category_hint": "2 string", "image_url": "3 string"},
 	"ChatCopilotRequest":       {"seller_id": "1 string", "buyer_message": "2 string", "listing_id": "3 string"},

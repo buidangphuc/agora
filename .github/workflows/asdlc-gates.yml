@@ -78,7 +78,8 @@ jobs:
         # so address the base as a ref: `.git#ref=origin/<base>` (buf resolves refs/remotes/origin/...).
         run: |
           git fetch origin "$BASE_REF" --depth=1000 || true
-          buf breaking --against "../../../.git#ref=origin/${BASE_REF},subdir=contracts"
+          base_dir=$(dirname "$(git ls-tree -r --full-tree --name-only "origin/$BASE_REF" | grep -E '(^|/)buf\.yaml$' | head -1)")
+          buf breaking --against "../.git#ref=origin/${BASE_REF},subdir=${base_dir}"
 
   tests-asdlc:
     runs-on: ubuntu-latest

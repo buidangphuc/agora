@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Task 2.2 - scenario "Order lifecycle contract: New contract in every generated language".
-# Run AFTER `make contract-proto`. Asserts gen/{go,python,jvm,ts} expose the
+# Run AFTER `make contract-proto`. Asserts packages/go/gen and gen/{python,jvm,ts} expose the
 # new RPC, enums, messages, fields and PAYMENT_STATUS_CANCELLED. Usage: [GEN_DIR=...] bash <this>
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-GEN="${GEN_DIR:-$here/../../gen}"
+GEN="${GEN_DIR:-$here/gen}"
+GO_GEN="${GO_GEN_DIR:-$here/../packages/go/gen}"
 fail=0
 check() { # lang, symbol, path-pattern
-  local lang="$1" sym="$2" pat="$3" files=()
-  if [ -d "$GEN/$lang" ]; then
-    while IFS= read -r f; do files+=("$f"); done < <(find "$GEN/$lang" -type f -path "$pat" 2>/dev/null)
+  local lang="$1" sym="$2" pat="$3" dir files=()
+  dir="$GEN/$lang"; [ "$lang" = go ] && dir="$GO_GEN"
+  if [ -d "$dir" ]; then
+    while IFS= read -r f; do files+=("$f"); done < <(find "$dir" -type f -path "$pat" 2>/dev/null)
   fi
   # No matching files must fail (never let grep fall back to searching cwd).
   if [ "${#files[@]}" -gt 0 ] && grep -qE -- "$sym" "${files[@]}"; then

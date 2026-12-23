@@ -267,7 +267,8 @@ func TestTrustLegal_GetUserObligationsExistsWithFixedMessages(t *testing.T) {
 		"GetShipmentTracking", "HasCompletedOrder", "GetUserObligations"))
 	tcShape(t, fd, "GetUserObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetUserObligationsResponse", map[string]string{
-		"open_buyer_orders": "1 int32", "open_seller_orders": "2 int32", "open_returns": "3 int32"})
+		"open_buyer_orders": "1 int32", "open_seller_orders": "2 int32", "open_returns": "3 int32",
+	})
 }
 
 // Scenario: Trust legal contract: GetPayoutObligations exists with fixed messages
@@ -278,7 +279,8 @@ func TestTrustLegal_GetPayoutObligationsExistsWithFixedMessages(t *testing.T) {
 		"RefundPayment", "GetWalletBalance", "ListLedgerEntries", "RequestWalletPayout", "GetPayoutObligations"))
 	tcShape(t, fd, "GetPayoutObligationsRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "GetPayoutObligationsResponse", map[string]string{
-		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32"})
+		"available_balance": "1 int64", "held_balance": "2 int64", "pending_payouts": "3 int32",
+	})
 }
 
 // Scenario: Trust legal contract: Obligation responses round-trip extreme values
@@ -326,7 +328,8 @@ func TestTrustLegal_PayoutRequestFieldsAreUnchanged(t *testing.T) {
 	fd, _ := tcFile(t, tlPayProto)
 	tcShape(t, fd, "RequestPayoutRequest", map[string]string{
 		"seller_id": "1 string", "amount": "2 int64", "bank_code": "3 string",
-		"account_number": "4 string", "account_name": "5 string"})
+		"account_number": "4 string", "account_name": "5 string",
+	})
 	tcShape(t, fd, "RequestWalletPayoutRequest", map[string]string{"seller_id": "1 string", "amount": "2 int64"})
 }
 
@@ -361,13 +364,16 @@ func TestTrustLegal_KycMessagesHaveFixedFields(t *testing.T) {
 	st := "enum:" + tlVer + "VerificationStatus"
 	tcShape(t, fd, "CreateKycUploadUrlRequest", map[string]string{"content_type": "1 string", "size_bytes": "2 int64"})
 	tcShape(t, fd, "CreateKycUploadUrlResponse", map[string]string{
-		"upload_url": "1 string", "doc_ref": "2 string", "expires_at": "3 " + idTS})
+		"upload_url": "1 string", "doc_ref": "2 string", "expires_at": "3 " + idTS,
+	})
 	tcShape(t, fd, "ListKycSubmissionsRequest", map[string]string{"status": "1 " + st, "page": "2 " + idPageReq})
 	tcShape(t, fd, "ListKycSubmissionsResponse", map[string]string{
-		"submissions": "1 repeated message:" + tlVer + "KycSubmission", "page": "2 " + idPageResp})
+		"submissions": "1 repeated message:" + tlVer + "KycSubmission", "page": "2 " + idPageResp,
+	})
 	tcShape(t, fd, "KycSubmission", map[string]string{
 		"id": "1 string", "user_id": "2 string", "doc_type": "3 string", "status": "4 " + st,
-		"document_count": "5 int32", "reason_code": "6 string", "created_at": "7 " + idTS, "reviewed_at": "8 " + idTS})
+		"document_count": "5 int32", "reason_code": "6 string", "created_at": "7 " + idTS, "reviewed_at": "8 " + idTS,
+	})
 	tcShape(t, fd, "GetKycDocumentUrlRequest", map[string]string{"submission_id": "1 string", "index": "2 int32"})
 	tcShape(t, fd, "GetKycDocumentUrlResponse", map[string]string{"url": "1 string", "expires_at": "2 " + idTS})
 	tcShape(t, fd, "GetPublicBadgesRequest", map[string]string{"user_ids": "1 repeated string"})
@@ -380,10 +386,12 @@ func TestTrustLegal_ExistingKycMessagesOnlyGainFields(t *testing.T) {
 	fd, _ := tcFile(t, tlVerProto)
 	st := "enum:" + tlVer + "VerificationStatus"
 	tcShape(t, fd, "SubmitKycRequest", map[string]string{
-		"doc_type": "1 string", "doc_ref": "2 string", "additional_doc_refs": "3 repeated string"})
+		"doc_type": "1 string", "doc_ref": "2 string", "additional_doc_refs": "3 repeated string",
+	})
 	tcShape(t, fd, "ReviewKycRequest", map[string]string{"id": "1 string", "decision": "2 string", "reason_code": "3 string"})
 	tcShape(t, fd, "GetVerificationStatusResponse", map[string]string{
-		"status": "1 " + st, "badge": "2 bool", "reject_reason_code": "3 string"})
+		"status": "1 " + st, "badge": "2 bool", "reject_reason_code": "3 string",
+	})
 	tcShape(t, fd, "SubmitKycResponse", map[string]string{"id": "1 string", "status": "2 " + st})
 	tcShape(t, fd, "GetVerificationStatusRequest", map[string]string{"user_id": "1 string"})
 	tcShape(t, fd, "ReviewKycResponse", map[string]string{"status": "1 " + st})
@@ -460,5 +468,6 @@ func TestTrustLegal_MissingAuditFirstNoteIsCaught(t *testing.T) {
 func TestTrustLegal_AuditRequestFieldsAreUnchanged(t *testing.T) {
 	fd, _ := tcFile(t, tlAuditProto)
 	tcShape(t, fd, "WriteAuditEventRequest", map[string]string{
-		"actor_id": "1 string", "action": "2 string", "target_type": "3 string", "target_id": "4 string", "metadata": "5 map"})
+		"actor_id": "1 string", "action": "2 string", "target_type": "3 string", "target_id": "4 string", "metadata": "5 map",
+	})
 }

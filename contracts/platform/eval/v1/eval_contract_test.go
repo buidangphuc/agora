@@ -16,6 +16,8 @@ import (
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
+
+	"github.com/buidangphuc/agora/contracts/internal/baseline"
 )
 
 const (
@@ -62,7 +64,11 @@ func baseInput(t *testing.T, root string) string {
 	if ref == "" {
 		t.Fatalf("no base ref found for buf breaking")
 	}
-	return strings.TrimSpace(common) + "#ref=" + ref + ",subdir=" + protoRel
+	dir, err := baseline.Dir(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(common) + "#ref=" + ref + ",subdir=" + dir
 }
 
 func evalFile(t *testing.T) protoreflect.FileDescriptor {

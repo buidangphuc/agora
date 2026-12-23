@@ -36,37 +36,51 @@ var aiBaselineForecast = map[string]string{
 
 var aiBaselineMessages = map[string]map[string]string{
 	"GetChannelFunnelRequest": {"seller_id": "1 string", "from": "2 " + aiTSKind, "to": "3 " + aiTSKind},
-	"ChannelFunnelRow": {"source": "1 string", "medium": "2 string", "campaign": "3 string", "impressions": "4 int64",
-		"views": "5 int64", "adds": "6 int64", "begin_checkouts": "7 int64", "purchases": "8 int64"},
+	"ChannelFunnelRow": {
+		"source": "1 string", "medium": "2 string", "campaign": "3 string", "impressions": "4 int64",
+		"views": "5 int64", "adds": "6 int64", "begin_checkouts": "7 int64", "purchases": "8 int64",
+	},
 	"GetChannelFunnelResponse": {"rows": "1 repeated " + aiMsgPfx + "ChannelFunnelRow"},
 	"ConsentState":             {"analytics": "1 bool", "marketing": "2 bool", "personalization": "3 bool", "version": "4 int32"},
 	"GetSellerFunnelRequest":   {"seller_id": "1 string", "from": "2 " + aiTSKind, "to": "3 " + aiTSKind},
-	"GetSellerFunnelResponse": {"impressions": "1 int64", "views": "2 int64", "adds": "3 int64", "orders": "4 int64",
-		"begin_checkouts": "5 int64", "purchases": "6 int64"},
+	"GetSellerFunnelResponse": {
+		"impressions": "1 int64", "views": "2 int64", "adds": "3 int64", "orders": "4 int64",
+		"begin_checkouts": "5 int64", "purchases": "6 int64",
+	},
 	"DayRevenue":                 {"day": "1 string", "revenue": "2 int64", "order_count": "3 int64"},
 	"TopSku":                     {"sku": "1 string", "listing_id": "2 string", "revenue": "3 int64", "units_sold": "4 int64"},
 	"GetRevenueBreakdownRequest": {"seller_id": "1 string", "from": "2 " + aiTSKind, "to": "3 " + aiTSKind},
-	"GetRevenueBreakdownResponse": {"days": "1 repeated " + aiMsgPfx + "DayRevenue",
-		"top_skus": "2 repeated " + aiMsgPfx + "TopSku"},
+	"GetRevenueBreakdownResponse": {
+		"days":     "1 repeated " + aiMsgPfx + "DayRevenue",
+		"top_skus": "2 repeated " + aiMsgPfx + "TopSku",
+	},
 	"DailyForecast": {"date": "1 string", "p10": "2 double", "p50": "3 double", "p90": "4 double"},
-	"GetDemandForecastRequest": {"seller_id": "1 string", "listing_id": "2 string", "horizon_days": "3 int32",
-		"lead_time_days": "4 int32", "service_level": "5 double"},
+	"GetDemandForecastRequest": {
+		"seller_id": "1 string", "listing_id": "2 string", "horizon_days": "3 int32",
+		"lead_time_days": "4 int32", "service_level": "5 double",
+	},
 	"GetPlatformOrderSummaryRequest":  {"window": "1 message:google.protobuf.Duration"},
 	"GetPlatformOrderSummaryResponse": {"order_count": "1 int64", "gmv": "2 int64"},
 	"ListRecentOrdersRequest":         {"limit": "1 int32"},
 	"RecentOrder":                     {"order_id": "1 string", "seller_id": "2 string", "total": "3 int64", "paid_at": "4 " + aiTSKind},
 	"ListRecentOrdersResponse":        {"orders": "1 repeated " + aiMsgPfx + "RecentOrder"},
 	"GetTrackingQualityReportRequest": {"window_hours": "1 uint32"},
-	"TrackingTypeQuality": {"event_type": "1 string", "events": "2 int64", "visitors": "3 int64",
-		"missing_listing_ratio": "4 double", "listing_scoped": "5 bool"},
-	"GetTrackingQualityReportResponse": {"types": "1 repeated " + aiMsgPfx + "TrackingTypeQuality",
+	"TrackingTypeQuality": {
+		"event_type": "1 string", "events": "2 int64", "visitors": "3 int64",
+		"missing_listing_ratio": "4 double", "listing_scoped": "5 bool",
+	},
+	"GetTrackingQualityReportResponse": {
+		"types":           "1 repeated " + aiMsgPfx + "TrackingTypeQuality",
 		"lag_p50_seconds": "2 double", "lag_p95_seconds": "3 double", "last_ingested_at": "4 " + aiTSKind,
 		"decode_failures": "5 int64", "duplicates_skipped": "6 int64", "status": "7 string",
-		"reasons": "8 repeated string", "window_hours": "9 uint32"},
+		"reasons": "8 repeated string", "window_hours": "9 uint32",
+	},
 	"GetRecommendationPerformanceRequest": dsBaselinePerfRequest,
 	"GetSearchPerformanceRequest":         {"window_hours": "1 uint32"},
-	"GetSearchPerformanceResponse": {"rows": "1 repeated " + aiMsgPfx + "RecommendationPerformanceRow",
-		"window_hours": "2 uint32", "attribution_window_hours": "3 uint32"},
+	"GetSearchPerformanceResponse": {
+		"rows":         "1 repeated " + aiMsgPfx + "RecommendationPerformanceRow",
+		"window_hours": "2 uint32", "attribution_window_hours": "3 uint32",
+	},
 	"RecommendationPerformanceRow":         dsBaselinePerfRow,
 	"PlacementFallbackShare":               {"placement_id": "1 string", "fallback_share": "2 double"},
 	"GetRecommendationPerformanceResponse": dsBaselinePerfResponse,
@@ -93,16 +107,22 @@ var aiNewRpcs = map[string][2]string{
 
 var aiNewMessages = map[string]map[string]string{
 	"GetRetentionCohortsRequest": {"from": "1 " + aiTSKind, "weeks": "2 uint32"},
-	"RetentionCohort": {"cohort_week": "1 string", "cohort_size": "2 int64", "d1": "3 double", "d7": "4 double",
-		"d30": "5 double", "weekly_active": "6 repeated double", "repeat_purchase_30d": "7 double"},
+	"RetentionCohort": {
+		"cohort_week": "1 string", "cohort_size": "2 int64", "d1": "3 double", "d7": "4 double",
+		"d30": "5 double", "weekly_active": "6 repeated double", "repeat_purchase_30d": "7 double",
+	},
 	"GetRetentionCohortsResponse": {"cohorts": "1 repeated " + aiMsgPfx + "RetentionCohort"},
 	"GetExperimentReadoutRequest": {"flag": "1 string", "from": "2 " + aiTSKind, "to": "3 " + aiTSKind},
-	"ExperimentVariantRow": {"variant": "1 string", "exposed": "2 int64", "converted": "3 int64", "rate": "4 double",
-		"ci_low": "5 double", "ci_high": "6 double"},
+	"ExperimentVariantRow": {
+		"variant": "1 string", "exposed": "2 int64", "converted": "3 int64", "rate": "4 double",
+		"ci_low": "5 double", "ci_high": "6 double",
+	},
 	"GetExperimentReadoutResponse": {"variants": "1 repeated " + aiMsgPfx + "ExperimentVariantRow", "window_days": "2 uint32"},
 	"GetAiSurfaceReportRequest":    {"from": "1 " + aiTSKind, "to": "2 " + aiTSKind},
-	"AiSurfaceRow": {"surface": "1 string", "model_version": "2 string", "shown": "3 int64", "accepted": "4 int64",
-		"edited": "5 int64", "dismissed": "6 int64"},
+	"AiSurfaceRow": {
+		"surface": "1 string", "model_version": "2 string", "shown": "3 int64", "accepted": "4 int64",
+		"edited": "5 int64", "dismissed": "6 int64",
+	},
 	"GetAiSurfaceReportResponse": {"rows": "1 repeated " + aiMsgPfx + "AiSurfaceRow"},
 }
 
@@ -235,7 +255,7 @@ func TestAiData_ForecastExistingFieldsUnchanged(t *testing.T) { // scenario: For
 	dsKeepsBaseline(t, fd, "GetDemandForecastResponse", aiBaselineForecast)
 }
 
-func aiRpc(t *testing.T, fd protoreflect.FileDescriptor, name string, io [2]string) protoreflect.MethodDescriptor {
+func aiRPC(t *testing.T, fd protoreflect.FileDescriptor, name string, io [2]string) protoreflect.MethodDescriptor {
 	t.Helper()
 	m := dsMethod(t, fd, name)
 	if string(m.Input().Name()) != io[0] || string(m.Output().Name()) != io[1] {
@@ -250,7 +270,7 @@ func aiRpc(t *testing.T, fd protoreflect.FileDescriptor, name string, io [2]stri
 func TestAiData_ReportRpcsShape(t *testing.T) { // scenario: Three RPCs present with their message types
 	fd, _ := dsFile(t, dsAnalyticsProto)
 	for name, io := range aiNewRpcs {
-		aiRpc(t, fd, name, io)
+		aiRPC(t, fd, name, io)
 	}
 }
 
@@ -264,7 +284,7 @@ func TestAiData_ReportMessagesShape(t *testing.T) { // scenario: Message fields 
 func TestAiData_ExistingQuerySurfaceUntouched(t *testing.T) { // scenario: Existing query surface is untouched
 	fd, _ := dsFile(t, dsAnalyticsProto)
 	for name, io := range aiBaselineRpcs {
-		aiRpc(t, fd, name, io)
+		aiRPC(t, fd, name, io)
 	}
 	for name, base := range aiBaselineMessages {
 		dsKeepsBaseline(t, fd, name, base)

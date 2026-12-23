@@ -1,11 +1,9 @@
 PROTO_DIR := contracts
-GO_SHARED := packages/go
 LINT_CONFIG := $(CURDIR)/packages/go/.golangci.yml
 PYTHON ?= python3
 
-BIN_team-analytics := consumer
-BIN_team-gateway := gateway
-BIN ?= $(or $(BIN_$(UNIT)),server)
+BIN_analytics := consumer
+BIN ?= $(or $(BIN_$(notdir $(UNIT))),server)
 
 .DEFAULT_GOAL := help
 
@@ -16,11 +14,11 @@ help: ## Show this help
 .PHONY: go-unit
 go-unit:
 	@test -n "$(UNIT)" || { echo "set UNIT=<directory of a Go unit>, e.g. UNIT=contexts/audit/audit" >&2; exit 2; }
-	@test -f "$(UNIT)/go.mod" || test -d "$(UNIT)/cmd" || { echo "UNIT=$(UNIT): neither a go.mod nor a cmd/ there" >&2; exit 2; }
+	@test -d "$(UNIT)/cmd" || { echo "UNIT=$(UNIT): no cmd/ there" >&2; exit 2; }
 
 .PHONY: proto
-proto: go-unit ## Generate the gRPC stubs of UNIT with buf (the shared ones for a unit of the root module)
-	cd $(or $(patsubst %/buf.gen.yaml,%,$(wildcard $(UNIT)/buf.gen.yaml)),$(GO_SHARED)) && buf generate
+proto: ## Generate the Go code of the contract into packages/go/gen, for every Go unit
+	cd $(PROTO_DIR) && buf generate
 
 .PHONY: build
 build: go-unit ## Build all packages of UNIT
@@ -56,12 +54,12 @@ migrate: go-unit ## Apply the migrations of UNIT to DATABASE_URL
 	cd $(UNIT) && go run ./cmd/$(BIN) migrate up
 
 .PHONY: tidy
-tidy: go-unit ## Run go mod tidy in the module of UNIT
-	cd $(UNIT) && go mod tidy
+tidy: ## Run go mod tidy in the root module
+	go mod tidy
 
 .PHONY: docker
-docker: go-unit ## Build the image UNIT:dev (a unit of the root module from infra/docker/go.Dockerfile)
-	docker build -t $(notdir $(UNIT)):dev $(if $(wildcard $(UNIT)/Dockerfile),--build-arg BIN=$(BIN) $(UNIT),-f infra/docker/go.Dockerfile --build-arg UNIT=$(UNIT) .)
+docker: go-unit ## Build the image agora-<unit>:dev, from the Dockerfile of UNIT or else the shared one
+	docker build -t agora-$(notdir $(UNIT)):dev -f $(or $(wildcard $(UNIT)/Dockerfile),infra/docker/go.Dockerfile --build-arg UNIT=$(UNIT)) .
 
 .PHONY: contract-lint
 contract-lint: ## Lint the proto contract
@@ -72,12 +70,12 @@ contract-breaking: ## Fail on a breaking contract change against HEAD
 	cd $(PROTO_DIR) && buf breaking --against "$$(git rev-parse --show-toplevel)/.git#ref=HEAD,subdir=$(PROTO_DIR)"
 
 .PHONY: contract-proto
-contract-proto: contract-lint contract-breaking ## Lint, compare and generate the contract into platform-core/gen
-	cd $(PROTO_DIR) && buf generate
+contract-proto: contract-lint contract-breaking proto ## Lint, compare and generate: Go into packages/go/gen, the other languages into contracts/gen
+	cd $(PROTO_DIR) && buf generate --template buf.gen.languages.yaml
 
 .PHONY: dashboards-check
 dashboards-check: ## Validate the provisioned Grafana dashboards and datasources
 	$(PYTHON) platform-core/infra/observability/check_dashboards.py
 
 .PHONY: contract-check
-contract-check: contract-lint contract-breaking dashboards-check ## Gate of platform-core: contract and dashboards
+contract-check: contract-lint contract-breaking dashboards-check ## Gate of the contract and the dashboards

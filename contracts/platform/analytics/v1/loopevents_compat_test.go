@@ -217,14 +217,14 @@ func TestLoopEvents_MaxValueRoundTripsWithEmptyProperties(t *testing.T) {
 	if !ok {
 		t.Fatalf("EVENT_TYPE_AI_INTERACTION missing from EventType")
 	}
-	max := 0
+	highest := 0
 	for _, v := range e.Value {
-		if v.Number > max {
-			max = v.Number
+		if v.Number > highest {
+			highest = v.Number
 		}
 	}
-	if num != 21 || max != 22 {
-		t.Fatalf("AI_INTERACTION = %d, highest value = %d, want 21 and 22", num, max)
+	if num != 21 || highest != 22 {
+		t.Fatalf("AI_INTERACTION = %d, highest value = %d, want 21 and 22", num, highest)
 	}
 	b := encodeEvent(f, te, num, nil)
 	got := f.decode(t, te.Field, b)

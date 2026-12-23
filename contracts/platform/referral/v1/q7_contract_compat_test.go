@@ -93,14 +93,14 @@ func loadAll(t *testing.T) map[string]fileDesc {
 		var out, errb bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &out, &errb
 		if err := cmd.Run(); err != nil {
-			loadErr = fmt.Errorf("buf build failed (harness): %v\n%s", err, errb.String())
+			loadErr = fmt.Errorf("buf build failed (harness): %w\n%s", err, errb.String())
 			return
 		}
 		var set struct {
 			File []fileDesc `json:"file"`
 		}
 		if err := json.Unmarshal(out.Bytes(), &set); err != nil {
-			loadErr = fmt.Errorf("decode descriptor json: %v", err)
+			loadErr = fmt.Errorf("decode descriptor json: %w", err)
 			return
 		}
 		loaded = map[string]fileDesc{}
@@ -379,10 +379,10 @@ func wireNumbers(t *testing.T, b []byte) []int {
 	return nums
 }
 
-func upTo(fs []fieldDesc, max int) []fieldDesc {
+func upTo(fs []fieldDesc, highest int) []fieldDesc {
 	var o []fieldDesc
 	for _, fd := range fs {
-		if fd.Number <= max {
+		if fd.Number <= highest {
 			o = append(o, fd)
 		}
 	}
@@ -469,8 +469,10 @@ func assertRPCs(t *testing.T, f fileDesc, svc string, existing []string, added .
 
 // ---- identity ---------------------------------------------------------------
 
-var authExisting = []string{"Register", "Login", "ChangePassword", "RequestPasswordReset", "ResetPassword",
-	"RefreshSession", "CreateHandoffCode", "RedeemHandoffCode", "PeekHandoffCode", "BecomeSeller"}
+var authExisting = []string{
+	"Register", "Login", "ChangePassword", "RequestPasswordReset", "ResetPassword",
+	"RefreshSession", "CreateHandoffCode", "RedeemHandoffCode", "PeekHandoffCode", "BecomeSeller",
+}
 
 const (
 	tsType      = "TYPE_MESSAGE .google.protobuf.Timestamp"
@@ -709,8 +711,10 @@ func TestQ7_OldReadersSkipTheRewardAdditions(t *testing.T) {
 			t.Fatalf("ReferralReward.%s missing", n)
 		}
 	}
-	in := map[string]any{"id": "r-1", "amount": int64(5000), "reason": "referral", "created_at": ts,
-		"status": int64(2), "release_at": ts}
+	in := map[string]any{
+		"id": "r-1", "amount": int64(5000), "reason": "referral", "created_at": ts,
+		"status": int64(2), "release_at": ts,
+	}
 	want := map[string]any{"id": "r-1", "amount": int64(5000), "reason": "referral", "created_at": ts}
 	if got := decode(t, upTo(rw.Field, 4), encode(rw, in)); !reflect.DeepEqual(got, want) {
 		t.Errorf("old ReferralReward decode = %v, want %v", got, want)
@@ -721,8 +725,10 @@ func TestQ7_OldReadersSkipTheRewardAdditions(t *testing.T) {
 			t.Fatalf("GetMyReferralResponse.%s missing", n)
 		}
 	}
-	sin := map[string]any{"code": "ABC", "invited_count": int64(3), "rewards_total": int64(10),
-		"pending_xu": int64(7), "released_xu": int64(10)}
+	sin := map[string]any{
+		"code": "ABC", "invited_count": int64(3), "rewards_total": int64(10),
+		"pending_xu": int64(7), "released_xu": int64(10),
+	}
 	swant := map[string]any{"code": "ABC", "invited_count": int64(3), "rewards_total": int64(10)}
 	if got := decode(t, upTo(sm.Field, 3), encode(sm, sin)); !reflect.DeepEqual(got, swant) {
 		t.Errorf("old GetMyReferralResponse decode = %v, want %v", got, swant)
@@ -788,8 +794,10 @@ func TestQ7_MissingXuNoteIsCaught(t *testing.T) {
 
 // ---- promotion --------------------------------------------------------------
 
-var voucherExisting = []string{"CreateVoucher", "GetVoucher", "ListVouchers", "DeactivateVoucher", "UpdateVoucher",
-	"ValidateAndReserve", "CommitReservation", "ReleaseReservation"}
+var voucherExisting = []string{
+	"CreateVoucher", "GetVoucher", "ListVouchers", "DeactivateVoucher", "UpdateVoucher",
+	"ValidateAndReserve", "CommitReservation", "ReleaseReservation",
+}
 
 const (
 	kindEnum = "TYPE_ENUM .platform.promotion.v1.VoucherKind"
@@ -884,8 +892,10 @@ func TestQ7_VoucherWithUserBoundFieldsRoundTrips(t *testing.T) {
 			t.Fatalf("Voucher.%s missing", n)
 		}
 	}
-	in := map[string]any{"id": "v-1", "code": "WELCOME", "quota": int64(1), "active": true,
-		"owner_user_id": "01JABCDEFGHJKMNPQRSTVWXYZ0", "kind": int64(2), "per_user_limit": int64(1), "new_user_only": true}
+	in := map[string]any{
+		"id": "v-1", "code": "WELCOME", "quota": int64(1), "active": true,
+		"owner_user_id": "01JABCDEFGHJKMNPQRSTVWXYZ0", "kind": int64(2), "per_user_limit": int64(1), "new_user_only": true,
+	}
 	got := decode(t, m.Field, encode(m, in))
 	for k, v := range in {
 		if got[k] != v {
@@ -907,8 +917,10 @@ func TestQ7_OldReadersSkipTheVoucherAdditionsAndTolerateAnUnknownKind(t *testing
 			t.Fatalf("Voucher.%s missing", n)
 		}
 	}
-	in := map[string]any{"id": "v-1", "code": "WELCOME", "quota": int64(1), "active": true,
-		"owner_user_id": "u-1", "kind": int64(2), "per_user_limit": int64(1), "new_user_only": true}
+	in := map[string]any{
+		"id": "v-1", "code": "WELCOME", "quota": int64(1), "active": true,
+		"owner_user_id": "u-1", "kind": int64(2), "per_user_limit": int64(1), "new_user_only": true,
+	}
 	got := decode(t, upTo(m.Field, 14), encode(m, in))
 	for _, n := range []string{"owner_user_id", "kind", "per_user_limit", "new_user_only"} {
 		if _, present := got[n]; present {
@@ -998,10 +1010,12 @@ func TestQ7_MissingServerOwnedNoteIsCaught(t *testing.T) {
 
 // ---- order ------------------------------------------------------------------
 
-var orderExisting = []string{"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
+var orderExisting = []string{
+	"CreateOrder", "GetOrder", "ListBuyerOrders", "ListSellerOrders", "UpdateOrderStatus",
 	"CancelOrder", "ConfirmReceipt", "CalculateShippingFee", "PreviewCheckout", "GetSagaState", "ForceFailSaga",
 	"CreateReturnRequest", "GetReturnRequest", "UpdateReturnStatus", "ListOrderReturns", "CreateShipment",
-	"GetShipmentTracking", "GetUserObligations"}
+	"GetShipmentTracking", "GetUserObligations",
+}
 
 // Scenario: Q7 referral welcome contract: HasCompletedOrder RPC exists
 func TestQ7_HasCompletedOrderRPCExists(t *testing.T) {

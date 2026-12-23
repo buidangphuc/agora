@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
 import units  # noqa: E402
 
-UNIT_TARGETS = ("build", "run", "test", "lint", "check-env", "check", "migrate", "docker", "tidy", "proto")
+UNIT_TARGETS = ("build", "run", "test", "lint", "check-env", "check", "migrate", "docker")
 
 
 def make(*args: str) -> subprocess.CompletedProcess[str]:
@@ -55,7 +55,7 @@ def test_the_default_binary_of_every_go_unit_exists() -> None:
 def test_no_go_unit_holds_its_own_make_or_lint_file() -> None:
     copies = [
         str(path.relative_to(ROOT))
-        for unit in [*go_units(), "platform-core"]
+        for unit in [*go_units(), "contracts"]
         for name in ("Makefile", "make", "go-service.mk", ".golangci.yml")
         if (path := ROOT / unit / name).exists()
     ]
@@ -69,9 +69,7 @@ def test_the_contract_gate_lints_compares_and_checks_dashboards() -> None:
         assert step in plan.stdout
 
 
-def test_stubs_come_from_the_unit_template_or_from_the_shared_one() -> None:
-    for unit in [*go_units(), "packages/go"]:
-        plan = make("-n", "proto", f"UNIT={unit}")
-        assert plan.returncode == 0, plan.stderr
-        own = (ROOT / unit / "buf.gen.yaml").is_file()
-        assert plan.stdout.splitlines()[-1] == f"cd {unit if own else 'packages/go'} && buf generate"
+def test_the_go_code_of_every_unit_comes_from_the_one_template() -> None:
+    plan = make("-n", "proto")
+    assert plan.returncode == 0, plan.stderr
+    assert plan.stdout.splitlines() == ["cd contracts && buf generate"]

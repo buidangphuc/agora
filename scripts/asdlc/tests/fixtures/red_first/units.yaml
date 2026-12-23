@@ -4,10 +4,8 @@ units:
     target_id: e2e
 shared:
   proto:
-    path: platform-core/packages/proto
+    path: contracts
   web-contract:
     path: fe-platform/packages/contract
-  go-sdk:
-    path: packages/go
   modelregistry:
     path: platform-core/packages/py-modelregistry

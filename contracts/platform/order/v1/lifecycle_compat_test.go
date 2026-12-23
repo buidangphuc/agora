@@ -200,6 +200,7 @@ func i64(name string, n int) wf     { return wf{name, n, "TYPE_INT64", ""} }
 func i32(name string, n int) wf     { return wf{name, n, "TYPE_INT32", ""} }
 func boolean(name string, n int) wf { return wf{name, n, "TYPE_BOOL", ""} }
 func ts(name string, n int) wf      { return wf{name, n, "TYPE_MESSAGE", ".google.protobuf.Timestamp"} }
+
 func enm(name string, n int, e string) wf {
 	return wf{name, n, "TYPE_ENUM", e}
 }
@@ -207,10 +208,10 @@ func msg(name string, n int, m string) wf { return wf{name, n, "TYPE_MESSAGE", m
 
 // diffFields reports every difference between the message's fields numbered
 // <= max (max<=0: all fields) and want, comparing name, number, type and type name.
-func diffFields(m msgDesc, want []wf, max int) []string {
+func diffFields(m msgDesc, want []wf, highest int) []string {
 	got := map[int]wf{}
 	for _, fd := range m.Field {
-		if max > 0 && fd.Number > max {
+		if highest > 0 && fd.Number > highest {
 			continue
 		}
 		got[fd.Number] = wf{fd.Name, fd.Number, fd.Type, fd.TypeName}
@@ -245,9 +246,9 @@ func diffFields(m msgDesc, want []wf, max int) []string {
 	return d
 }
 
-func requireFields(t *testing.T, m msgDesc, want []wf, max int) {
+func requireFields(t *testing.T, m msgDesc, want []wf, highest int) {
 	t.Helper()
-	for _, d := range diffFields(m, want, max) {
+	for _, d := range diffFields(m, want, highest) {
 		t.Error(d)
 	}
 }
@@ -320,7 +321,7 @@ func (s descSet) encode(m msgDesc, vals map[string]any) []byte {
 		}
 		switch {
 		case isVarint(fd.Type):
-			b = binary.AppendUvarint(b, uint64(fd.Number)<<3|0)
+			b = binary.AppendUvarint(b, uint64(fd.Number)<<3)
 			switch x := v.(type) {
 			case bool:
 				if x {
@@ -398,9 +399,10 @@ func (s descSet) decode(t *testing.T, fields []fieldDesc, b []byte) map[string]a
 			raw := b[n : n+int(l)]
 			b = b[n+int(l):]
 			if known && fd.Label != "LABEL_REPEATED" {
-				if fd.Type == "TYPE_STRING" {
+				switch fd.Type {
+				case "TYPE_STRING":
 					out[fd.Name] = string(raw)
-				} else if fd.Type == "TYPE_MESSAGE" {
+				case "TYPE_MESSAGE":
 					sub, ok := s.byFullName(fd.TypeName)
 					if !ok {
 						t.Fatalf("unknown message %s", fd.TypeName)
@@ -419,10 +421,10 @@ func (s descSet) decode(t *testing.T, fields []fieldDesc, b []byte) map[string]a
 	return out
 }
 
-func upTo(fs []fieldDesc, max int) []fieldDesc {
+func upTo(fs []fieldDesc, highest int) []fieldDesc {
 	var o []fieldDesc
 	for _, fd := range fs {
-		if fd.Number <= max {
+		if fd.Number <= highest {
 			o = append(o, fd)
 		}
 	}

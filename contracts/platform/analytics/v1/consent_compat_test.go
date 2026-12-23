@@ -145,7 +145,7 @@ func (f fileDesc) encode(m msgDesc, vals map[string]any) []byte {
 		}
 		switch {
 		case isVarint(fd.Type):
-			b = binary.AppendUvarint(b, uint64(fd.Number)<<3|0)
+			b = binary.AppendUvarint(b, uint64(fd.Number)<<3)
 			switch x := v.(type) {
 			case bool:
 				if x {
@@ -223,9 +223,10 @@ func (f fileDesc) decode(t *testing.T, fields []fieldDesc, b []byte) map[string]
 			raw := b[n : n+int(l)]
 			b = b[n+int(l):]
 			if known && fd.Label != "LABEL_REPEATED" {
-				if fd.Type == "TYPE_STRING" {
+				switch fd.Type {
+				case "TYPE_STRING":
 					out[fd.Name] = string(raw)
-				} else if fd.Type == "TYPE_MESSAGE" {
+				case "TYPE_MESSAGE":
 					sub, ok := f.byName(fd.TypeName)
 					if !ok {
 						t.Fatalf("unknown message %s", fd.TypeName)
@@ -244,10 +245,10 @@ func (f fileDesc) decode(t *testing.T, fields []fieldDesc, b []byte) map[string]
 	return out
 }
 
-func upTo(fs []fieldDesc, max int) []fieldDesc {
+func upTo(fs []fieldDesc, highest int) []fieldDesc {
 	var o []fieldDesc
 	for _, fd := range fs {
-		if fd.Number <= max {
+		if fd.Number <= highest {
 			o = append(o, fd)
 		}
 	}

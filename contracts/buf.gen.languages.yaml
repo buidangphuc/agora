@@ -1,0 +1,23 @@
+version: v2
+
+clean: true
+
+plugins:
+  - remote: buf.build/protocolbuffers/python
+    out: gen/python
+  - remote: buf.build/protocolbuffers/pyi
+    out: gen/python
+  - remote: buf.build/grpc/python
+    out: gen/python
+  - remote: buf.build/protocolbuffers/java
+    out: gen/jvm
+  - remote: buf.build/protocolbuffers/kotlin
+    out: gen/jvm
+  - remote: buf.build/grpc/java
+    out: gen/jvm
+  - remote: buf.build/grpc/kotlin
+    out: gen/jvm
+  - remote: buf.build/bufbuild/es
+    out: gen/ts
+  - remote: buf.build/connectrpc/es
+    out: gen/ts

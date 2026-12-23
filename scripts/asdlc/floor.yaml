@@ -6,10 +6,10 @@ features:
   manual: 0
   not-testable: 7061
 compose_services: 47
-codegen_files: 20
+codegen_files: 3
 routed_files:
-  auth: 514
-  payment: 122
-  pii: 192
+  auth: 508
+  payment: 118
+  pii: 186
   proto: 66
   release: 4

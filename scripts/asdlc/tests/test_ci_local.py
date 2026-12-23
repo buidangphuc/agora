@@ -62,3 +62,16 @@ def test_the_proto_job_compares_with_a_remote_tracking_base(repo: Path) -> None:
     broken = run(repo, "proto")
     assert broken.returncode == 1
     assert 'field "2" with name "b" on message "Demo" was deleted' in broken.stdout + broken.stderr
+
+
+@pytest.mark.skipif(shutil.which("buf") is None, reason="buf not installed")
+def test_the_proto_job_finds_the_contract_of_a_base_that_holds_it_elsewhere(repo: Path) -> None:
+    git(repo, "mv", PROTO, "older-place")
+    git(repo, "commit", "-q", "-m", "older base")
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    git(repo, "mv", "older-place", PROTO)
+    assert run(repo, "proto").returncode == 0
+    (repo / PROTO / "demo/v1/demo.proto").write_text(MESSAGE % "")
+    broken = run(repo, "proto")
+    assert broken.returncode == 1
+    assert 'field "2" with name "b" on message "Demo" was deleted' in broken.stdout + broken.stderr

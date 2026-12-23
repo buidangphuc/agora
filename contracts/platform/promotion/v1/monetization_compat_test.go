@@ -86,6 +86,7 @@ var monPromoBaselineMessages = map[string]map[string]string{
 	"VoucherChanged":                {"voucher": "1 message:platform.promotion.v1.Voucher"},
 	"FlashSaleChanged":              {"campaign": "1 message:platform.promotion.v1.FlashSaleCampaign"},
 }
+
 var monPromoBaselineMethods = map[string]map[string][2]string{
 	"VoucherService": {
 		"CreateVoucher":      {"CreateVoucherRequest", "CreateVoucherResponse"},
@@ -120,6 +121,7 @@ var monPromoBaselineMethods = map[string]map[string][2]string{
 		"ListSponsoredSlots": {"ListSponsoredSlotsRequest", "ListSponsoredSlotsResponse"},
 	},
 }
+
 var monPromoBaselineEnums = map[string]map[string]int{
 	"DiscountType":       {"DISCOUNT_TYPE_UNSPECIFIED": 0, "DISCOUNT_TYPE_PERCENT": 1, "DISCOUNT_TYPE_FIXED": 2},
 	"CampaignStatus":     {"CAMPAIGN_STATUS_UNSPECIFIED": 0, "CAMPAIGN_STATUS_SCHEDULED": 1, "CAMPAIGN_STATUS_ACTIVE": 2, "CAMPAIGN_STATUS_ENDED": 3, "CAMPAIGN_STATUS_CANCELLED": 4},
@@ -253,7 +255,7 @@ func monMethod(t *testing.T, fd protoreflect.FileDescriptor, svcName, name strin
 	return m
 }
 
-func monRpcComment(t *testing.T, fd protoreflect.FileDescriptor, svcName, name string) string {
+func monRPCComment(t *testing.T, fd protoreflect.FileDescriptor, svcName, name string) string {
 	t.Helper()
 	return monComment(fd, monMethod(t, fd, svcName, name))
 }
@@ -272,7 +274,7 @@ func monHas(t *testing.T, what, comment string, keys ...string) {
 	}
 }
 
-func monRpc(t *testing.T, fd protoreflect.FileDescriptor, svcName, name, in, out string) {
+func monRPC(t *testing.T, fd protoreflect.FileDescriptor, svcName, name, in, out string) {
 	t.Helper()
 	svc := fd.Services().ByName(protoreflect.Name(svcName))
 	if svc == nil {
@@ -320,8 +322,8 @@ func TestMonetization_PlanTermShape(t *testing.T) {
 
 func TestMonetization_SubscriptionRpcShape(t *testing.T) {
 	fd, _ := monFile(t)
-	monRpc(t, fd, "SubscriptionService", "GetMySubscription", "GetMySubscriptionRequest", "GetMySubscriptionResponse")
-	monRpc(t, fd, "SubscriptionService", "CancelSubscription", "CancelSubscriptionRequest", "CancelSubscriptionResponse")
+	monRPC(t, fd, "SubscriptionService", "GetMySubscription", "GetMySubscriptionRequest", "GetMySubscriptionResponse")
+	monRPC(t, fd, "SubscriptionService", "CancelSubscription", "CancelSubscriptionRequest", "CancelSubscriptionResponse")
 	sub := "1 message:" + monPromoPkg + "SellerSubscription"
 	monShape(t, fd, "GetMySubscriptionRequest", map[string]string{})
 	monShape(t, fd, "CancelSubscriptionRequest", map[string]string{})
@@ -333,7 +335,7 @@ func TestMonetization_SubscriptionSemanticsDocumented(t *testing.T) {
 	fd, _ := monFile(t)
 	monHas(t, "Plan.price", monFieldComment(t, fd, "Plan", "price"), "integer VND", "per term")
 	monHas(t, "GetMySubscriptionResponse.subscription", monFieldComment(t, fd, "GetMySubscriptionResponse", "subscription"), "FREE seller", "no subscription")
-	monHas(t, "CancelSubscription", monRpcComment(t, fd, "SubscriptionService", "CancelSubscription"), "auto-renew", "current_period_end")
+	monHas(t, "CancelSubscription", monRPCComment(t, fd, "SubscriptionService", "CancelSubscription"), "auto-renew", "current_period_end")
 }
 
 func TestMonetization_SubscriptionRequestsCarryNoSellerId(t *testing.T) {
@@ -507,7 +509,7 @@ func TestMonetization_NoBuyerIdentifiers(t *testing.T) {
 func TestMonetization_AdRpcsShape(t *testing.T) {
 	fd, _ := monFile(t)
 	for _, n := range []string{"ListMyAdCampaigns", "PauseAdCampaign", "ResumeAdCampaign", "RecordAdClick"} {
-		monRpc(t, fd, "SponsoredService", n, n+"Request", n+"Response")
+		monRPC(t, fd, "SponsoredService", n, n+"Request", n+"Response")
 	}
 	camp := "message:" + monPromoPkg + "AdCampaign"
 	monShape(t, fd, "ListMyAdCampaignsRequest", map[string]string{"page": "1 " + monPageReq})
@@ -523,15 +525,15 @@ func TestMonetization_AdRpcsShape(t *testing.T) {
 func TestMonetization_CampaignRulesDocumented(t *testing.T) {
 	fd, _ := monFile(t)
 	for _, n := range []string{"ListMyAdCampaigns", "PauseAdCampaign", "ResumeAdCampaign"} {
-		monHas(t, n, monRpcComment(t, fd, "SponsoredService", n), "own campaigns")
+		monHas(t, n, monRPCComment(t, fd, "SponsoredService", n), "own campaigns")
 	}
-	monHas(t, "PauseAdCampaign", monRpcComment(t, fd, "SponsoredService", "PauseAdCampaign"), "NOT_FOUND")
-	monHas(t, "ResumeAdCampaign", monRpcComment(t, fd, "SponsoredService", "ResumeAdCampaign"), "NOT_FOUND", "FAILED_PRECONDITION", "budget", "bid")
+	monHas(t, "PauseAdCampaign", monRPCComment(t, fd, "SponsoredService", "PauseAdCampaign"), "NOT_FOUND")
+	monHas(t, "ResumeAdCampaign", monRPCComment(t, fd, "SponsoredService", "ResumeAdCampaign"), "NOT_FOUND", "FAILED_PRECONDITION", "budget", "bid")
 }
 
 func TestMonetization_ClickRulesDocumented(t *testing.T) {
 	fd, _ := monFile(t)
-	monHas(t, "RecordAdClick", monRpcComment(t, fd, "SponsoredService", "RecordAdClick"), "anonymous", "at most once per token")
+	monHas(t, "RecordAdClick", monRPCComment(t, fd, "SponsoredService", "RecordAdClick"), "anonymous", "at most once per token")
 	monHas(t, "RecordAdClickResponse.charged", monFieldComment(t, fd, "RecordAdClickResponse", "charged"), "false", "replayed", "expired", "own seller")
 }
 
@@ -539,7 +541,7 @@ func TestMonetization_ExistingPromotionSurfaceUntouched(t *testing.T) {
 	fd, _ := monFile(t)
 	for svc, methods := range monPromoBaselineMethods {
 		for n, io := range methods {
-			monRpc(t, fd, svc, n, io[0], io[1])
+			monRPC(t, fd, svc, n, io[0], io[1])
 		}
 	}
 	for e, vals := range monPromoBaselineEnums {

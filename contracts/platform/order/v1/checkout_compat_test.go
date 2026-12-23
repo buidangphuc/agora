@@ -555,18 +555,19 @@ func TestCheckoutContract_ExistingOrderMessagesAreUntouched(t *testing.T) {
 		{"CancelOrderRequest", []wf{str("id", 1), str("reason", 2), enm("reason_code", 3, cancelReasonT)}},
 		{"CalculateShippingFeeRequest", []wf{str("city", 1), i64("items_subtotal", 2)}},
 		{"OrderPaidEvent", []wf{
-			str("order_id", 1), str("buyer_id", 2), {"items", 3, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"},
+			str("order_id", 1), str("buyer_id", 2),
+			{"items", 3, "TYPE_MESSAGE", orderPkg + "OrderLineItemFact"},
 			i64("total_amount", 4), str("currency", 5), ts("paid_at", 6), str("seller_id", 7), ts("ship_by", 8),
 		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			m, _ := f.message(t, c.name)
-			max := 0
+			highest := 0
 			if c.name == "OrderPaidEvent" {
-				max = 8
+				highest = 8
 			}
-			requireFields(t, m, c.want, max)
+			requireFields(t, m, c.want, highest)
 		})
 	}
 }

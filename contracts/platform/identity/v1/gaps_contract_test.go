@@ -14,6 +14,8 @@ import (
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+
+	"github.com/buidangphuc/agora/contracts/internal/baseline"
 )
 
 const (
@@ -151,8 +153,11 @@ func gcbBaseline(t *testing.T) string {
 	t.Helper()
 	var lastErr string
 	for _, ref := range []string{"main", "origin/main"} {
-		cmd := exec.Command("git", "archive", "--format=tar", ref, ".")
-		cmd.Dir = gcbProtoDir
+		cmd, err := baseline.ArchiveCommand(ref)
+		if err != nil {
+			lastErr = err.Error()
+			continue
+		}
 		var out, errb bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &out, &errb
 		if err := cmd.Run(); err != nil {

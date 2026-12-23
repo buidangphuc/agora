@@ -5,7 +5,7 @@ package auditv1_test
 // Verify-only gate: it holds as soon as tasks 1.1-1.5 land and gen is built, so it
 // is red-first exempt (see commit trailer). Base ref defaults to "main" (override with Q6_BASE_REF).
 //
-// The generated-symbol test reads platform-core/gen, which is produced by
+// The generated-symbol test reads packages/go/gen and contracts/gen, which are produced by
 // `make contract-proto`. It fails until generation has run.
 
 import (
@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/buidangphuc/agora/contracts/internal/baseline"
 )
 
 const protoRel = "contracts"
@@ -48,7 +50,11 @@ func baseInput(t *testing.T, root string) string {
 	if err != nil {
 		t.Fatalf("git common dir: %v\n%s", err, common)
 	}
-	return strings.TrimSpace(common) + "#ref=" + ref + ",subdir=" + protoRel
+	dir, err := baseline.Dir(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(common) + "#ref=" + ref + ",subdir=" + dir
 }
 
 // Scenario: Trust contract: Change is backward compatible
@@ -94,10 +100,12 @@ func TestQ6Gate_WireBreakingEditIsRejected(t *testing.T) {
 // Scenario: Trust contract: New symbols in every generated language
 func TestQ6Gate_NewSymbolsInEveryGeneratedLanguage(t *testing.T) {
 	root := repoRoot(t)
-	gen := filepath.Join(root, "platform-core", "gen")
-	symbols := []string{"ModerateListing", "ListModerationQueue", "ScreenListing", "AccountAdminService",
+	gen := filepath.Join(root, protoRel, "gen")
+	symbols := []string{
+		"ModerateListing", "ListModerationQueue", "ScreenListing", "AccountAdminService",
 		"UserStatusChanged", "CreateReport", "ListReports", "ResolveReport", "ListOrderDisputes",
-		"ListDisputes", "DisputeResolved"}
+		"ListDisputes", "DisputeResolved",
+	}
 	// Per language: a symbol is present when its name (or the snake_case /
 	// lowerCamel form emitted by that generator) occurs in the output tree.
 	langs := map[string]func(string) []string{
@@ -107,9 +115,13 @@ func TestQ6Gate_NewSymbolsInEveryGeneratedLanguage(t *testing.T) {
 		"python": func(s string) []string { return []string{s, snake(s)} },
 	}
 	for lang, forms := range langs {
+		dir := filepath.Join(gen, lang)
+		if lang == "go" {
+			dir = filepath.Join(root, "packages", "go", "gen")
+		}
 		var corpus strings.Builder
 		n := 0
-		_ = filepath.WalkDir(filepath.Join(gen, lang), func(p string, d os.DirEntry, err error) error {
+		_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 			if err != nil || d.IsDir() {
 				return nil
 			}
@@ -120,7 +132,7 @@ func TestQ6Gate_NewSymbolsInEveryGeneratedLanguage(t *testing.T) {
 			return nil
 		})
 		if n == 0 {
-			t.Errorf("%s: no generated files under platform-core/gen/%s (run make contract-proto)", lang, lang)
+			t.Errorf("%s: no generated files under %s (run make contract-proto)", lang, dir)
 			continue
 		}
 		all := corpus.String()

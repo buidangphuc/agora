@@ -18,11 +18,13 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
-const idProto = "platform/identity/v1/identity.proto"
-const idPageReq = "message:platform.common.v1.PageRequest"
-const idPageResp = "message:platform.common.v1.PageResponse"
-const idTS = "message:google.protobuf.Timestamp"
-const idStatus = "enum:platform.identity.v1.UserStatus"
+const (
+	idProto    = "platform/identity/v1/identity.proto"
+	idPageReq  = "message:platform.common.v1.PageRequest"
+	idPageResp = "message:platform.common.v1.PageResponse"
+	idTS       = "message:google.protobuf.Timestamp"
+	idStatus   = "enum:platform.identity.v1.UserStatus"
+)
 
 // Scenario: Trust contract: AccountAdminService exists
 func TestTrustContract_AccountAdminServiceExists(t *testing.T) {
@@ -32,8 +34,13 @@ func TestTrustContract_AccountAdminServiceExists(t *testing.T) {
 		"SetUserStatus": {"SetUserStatusRequest", "SetUserStatusResponse"},
 		"CreateLabeler": {"CreateLabelerRequest", "CreateLabelerResponse"},
 	})
-	for _, sr := range [][2]string{{"AuthService", "Login"}, {"AuthService", "RefreshSession"},
-		{"AddressService", "ListAddresses"}, {"SessionService", "RevokeSession"}, {"PublicProfileService", "GetPublicProfiles"}} {
+	for _, sr := range [][2]string{
+		{"AuthService", "Login"},
+		{"AuthService", "RefreshSession"},
+		{"AddressService", "ListAddresses"},
+		{"SessionService", "RevokeSession"},
+		{"PublicProfileService", "GetPublicProfiles"},
+	} {
 		svc, rpc := sr[0], sr[1]
 		if fd.Services().ByName(protoreflect.Name(svc)) == nil ||
 			fd.Services().ByName(protoreflect.Name(svc)).Methods().ByName(protoreflect.Name(rpc)) == nil {

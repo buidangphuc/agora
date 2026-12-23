@@ -58,8 +58,10 @@ type fileDesc struct {
 	} `json:"sourceCodeInfo"`
 }
 
-const promoFile = "platform/promotion/v1/promotion.proto"
-const pkgPrefix = ".platform.promotion.v1."
+const (
+	promoFile = "platform/promotion/v1/promotion.proto"
+	pkgPrefix = ".platform.promotion.v1."
+)
 
 func loadFile(t *testing.T) fileDesc {
 	t.Helper()
@@ -278,10 +280,10 @@ func decode(t *testing.T, fields []fieldDesc, b []byte) map[string]any {
 	return out
 }
 
-func upTo(fs []fieldDesc, max int) []fieldDesc {
+func upTo(fs []fieldDesc, highest int) []fieldDesc {
 	var o []fieldDesc
 	for _, fd := range fs {
-		if fd.Number <= max {
+		if fd.Number <= highest {
 			o = append(o, fd)
 		}
 	}
@@ -433,11 +435,11 @@ func TestFlashStock_HoldMessagesRoundTrip(t *testing.T) {
 // Scenario: Flash stock contract: Maximum quantity and price round-trip
 func TestFlashStock_MaximumQuantityAndPriceRoundTrip(t *testing.T) {
 	_, req := reserveReq(t)
-	const max = int64(9223372036854775807)
-	in := map[string]any{"reservation_id": "o:l:", "quantity": max, "expected_sale_price": max}
+	const highest = int64(9223372036854775807)
+	in := map[string]any{"reservation_id": "o:l:", "quantity": highest, "expected_sale_price": highest}
 	got := decode(t, req.Field, encode(req, in))
-	if got["quantity"] != max || got["expected_sale_price"] != max {
-		t.Errorf("max int64 round-trip = %v / %v, want %d", got["quantity"], got["expected_sale_price"], max)
+	if got["quantity"] != highest || got["expected_sale_price"] != highest {
+		t.Errorf("max int64 round-trip = %v / %v, want %d", got["quantity"], got["expected_sale_price"], highest)
 	}
 }
 
@@ -458,8 +460,10 @@ func TestFlashStock_OldReadersSkipNewRequestFields(t *testing.T) {
 // ---- comment text ----------------------------------------------------------
 
 // every hold RPC must carry the service-only and permission notes.
-var serviceOnlyKeys = []string{"SERVICE-ONLY"}
-var deniedKeys = []string{"promotion.reserve", "PERMISSION_DENIED", "UNAUTHENTICATED", "gateway"}
+var (
+	serviceOnlyKeys = []string{"SERVICE-ONLY"}
+	deniedKeys      = []string{"promotion.reserve", "PERMISSION_DENIED", "UNAUTHENTICATED", "gateway"}
+)
 
 // Scenario: Flash stock contract: Service-only is documented
 func TestFlashStock_ServiceOnlyIsDocumented(t *testing.T) {

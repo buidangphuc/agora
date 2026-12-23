@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/buidangphuc/agora/contracts/internal/baseline"
 )
 
 type gcField struct {
@@ -58,11 +60,13 @@ type gcFile struct {
 	Service     []gcService `json:"service"`
 }
 
-const gcPromoFile = "platform/promotion/v1/promotion.proto"
-const gcPkg = ".platform.promotion.v1."
-const gcTimestamp = ".google.protobuf.Timestamp"
-const gcPageReq = ".platform.common.v1.PageRequest"
-const gcPageResp = ".platform.common.v1.PageResponse"
+const (
+	gcPromoFile = "platform/promotion/v1/promotion.proto"
+	gcPkg       = ".platform.promotion.v1."
+	gcTimestamp = ".google.protobuf.Timestamp"
+	gcPageReq   = ".platform.common.v1.PageRequest"
+	gcPageResp  = ".platform.common.v1.PageResponse"
+)
 
 func gcLoad(t *testing.T) gcFile {
 	t.Helper()
@@ -315,16 +319,20 @@ func TestGapsContract_OldPayloadDecodes(t *testing.T) {
 			msg: "Voucher",
 			old: gcOldSchema("Voucher", s("id", 1), s("code", 2), e("scope", 3), s("seller_id", 4), e("discount_type", 5),
 				i("discount_value", 6), i("min_spend", 7), i("max_discount", 8), i("quota", 9), i("used", 10)),
-			vals: map[string]any{"id": "v1", "code": "SAVE10", "scope": int64(2), "seller_id": "s1", "discount_type": int64(1),
-				"discount_value": int64(10), "min_spend": int64(100), "max_discount": int64(50), "quota": int64(5), "used": int64(2)},
+			vals: map[string]any{
+				"id": "v1", "code": "SAVE10", "scope": int64(2), "seller_id": "s1", "discount_type": int64(1),
+				"discount_value": int64(10), "min_spend": int64(100), "max_discount": int64(50), "quota": int64(5), "used": int64(2),
+			},
 			wantNew: map[string]any{"active": false},
 		},
 		{
 			msg: "FlashSaleCampaign",
 			old: gcOldSchema("FlashSaleCampaign", s("id", 1), s("listing_id", 2), s("variant_id", 3), i("sale_price", 4),
 				i("stock_cap", 5), i("stock_sold", 6)),
-			vals: map[string]any{"id": "c1", "listing_id": "l1", "variant_id": "x1", "sale_price": int64(900),
-				"stock_cap": int64(10), "stock_sold": int64(3)},
+			vals: map[string]any{
+				"id": "c1", "listing_id": "l1", "variant_id": "x1", "sale_price": int64(900),
+				"stock_cap": int64(10), "stock_sold": int64(3),
+			},
 			wantNew: map[string]any{"status": int64(0)},
 		},
 		{
@@ -365,8 +373,10 @@ func TestGapsContract_OldPayloadDecodes(t *testing.T) {
 	}
 }
 
-const gbProtoDir = "../../.."
-const gbPromoRel = "platform/promotion/v1/promotion.proto"
+const (
+	gbProtoDir = "../../.."
+	gbPromoRel = "platform/promotion/v1/promotion.proto"
+)
 
 func gbRun(t *testing.T, dir string, name string, args ...string) (string, int) {
 	t.Helper()
@@ -395,8 +405,11 @@ func gbBaselineRaw(t *testing.T) string {
 	t.Helper()
 	var lastErr string
 	for _, ref := range []string{"main", "origin/main"} {
-		cmd := exec.Command("git", "archive", "--format=tar", ref, ".")
-		cmd.Dir = gbProtoDir
+		cmd, err := baseline.ArchiveCommand(ref)
+		if err != nil {
+			lastErr = err.Error()
+			continue
+		}
 		var out, errb bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &out, &errb
 		if err := cmd.Run(); err != nil {

@@ -47,7 +47,7 @@ ROOT=$(git rev-parse --show-toplevel) || exit 2
 cd "$ROOT"
 unit_path() { bash "$(dirname "${BASH_SOURCE[0]}")/../unit_path.sh" "$1" "$ROOT"; }
 E2E_DIR=$(unit_path e2e) && PROTO_DIR=$(unit_path proto) && FE_CONTRACT=$(unit_path web-contract) &&
-  MODELREGISTRY=$(unit_path modelregistry) && GO_SHARED=$(unit_path go-sdk) || exit 2
+  MODELREGISTRY=$(unit_path modelregistry) || exit 2
 if [ -z "$BASE" ]; then
   for m in main origin/main master; do
     if git rev-parse --verify -q "$m" >/dev/null; then BASE=$(git merge-base "$m" "$HEAD_REF") && break; fi
@@ -127,7 +127,7 @@ fi
 go_names() { git show "$HEADSHA:$1" | grep -oE '^func (Test[A-Za-z0-9_]*)\(' | sed -E 's/^func (.*)\(/\1/' | paste -sd'|' -; }
 gen_dir() { # gen_dir <worktree> <relfile> -> dir of the buf.gen.yaml that makes the stubs of this test
   nearest_up "$1" "$2" buf.gen.yaml && return 0
-  [[ "$2" == *.go && -f "$1/$GO_SHARED/buf.gen.yaml" ]] && echo "$GO_SHARED"
+  [[ "$2" == *.go && -f "$1/$PROTO_DIR/buf.gen.yaml" ]] && echo "$PROTO_DIR"
 }
 nearest_up() { # nearest_up <worktree> <relfile> <marker>  -> dir (relative) containing marker
   local d; d=$(dirname "$2")

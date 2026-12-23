@@ -19,10 +19,12 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
-const listingProto = "platform/listing/v1/listing.proto"
-const pageReq = "message:platform.common.v1.PageRequest"
-const pageResp = "message:platform.common.v1.PageResponse"
-const tsKind = "message:google.protobuf.Timestamp"
+const (
+	listingProto = "platform/listing/v1/listing.proto"
+	pageReq      = "message:platform.common.v1.PageRequest"
+	pageResp     = "message:platform.common.v1.PageResponse"
+	tsKind       = "message:google.protobuf.Timestamp"
+)
 
 var listingStatusEnum = map[string]int{
 	"LISTING_STATUS_UNSPECIFIED": 0, "LISTING_STATUS_DRAFT": 1, "LISTING_STATUS_PUBLISHED": 2,

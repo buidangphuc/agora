@@ -18,14 +18,16 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
-const engProto = "platform/engagement/v1/engagement.proto"
-const evProto = "platform/engagement/v1/events.proto"
-const engPageReq = "message:platform.common.v1.PageRequest"
-const engPageResp = "message:platform.common.v1.PageResponse"
-const engTS = "message:google.protobuf.Timestamp"
-const rptStatus = "enum:platform.engagement.v1.ReportStatus"
-const dspStatus = "enum:platform.engagement.v1.DisputeStatus"
-const dspRuling = "enum:platform.engagement.v1.DisputeRuling"
+const (
+	engProto    = "platform/engagement/v1/engagement.proto"
+	evProto     = "platform/engagement/v1/events.proto"
+	engPageReq  = "message:platform.common.v1.PageRequest"
+	engPageResp = "message:platform.common.v1.PageResponse"
+	engTS       = "message:google.protobuf.Timestamp"
+	rptStatus   = "enum:platform.engagement.v1.ReportStatus"
+	dspStatus   = "enum:platform.engagement.v1.DisputeStatus"
+	dspRuling   = "enum:platform.engagement.v1.DisputeRuling"
+)
 
 // methodsOf returns the service's methods; failing when the service is missing.
 func engMethods(t *testing.T, fd protoreflect.FileDescriptor) map[string][2]string {
