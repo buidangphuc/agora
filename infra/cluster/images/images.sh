@@ -5,7 +5,8 @@
 #   images.sh push      tag = sha-<12 hex of the image id> unless TAG is set; writes envs/local.yaml
 #   images.sh release   tag = short commit sha unless TAG is set; writes the RELEASE_ENV file (staging|local)
 #
-# The list of images is `images:` of infra/gitops/envs/local.yaml. An image is built by compose as
+# The list of images is `images:` of infra/gitops/envs/local.yaml, keyed by the registry repository
+# (agora-<unit>, the name the chart pulls). An image is built by compose as
 # <key>:local unless `imageSources:` of the same file names another one. The tag of an image that a
 # raw-manifest app runs is also written to platform/*/kustomization.yaml (local only).
 # A release to staging only touches the images staging deploys. DRY_RUN=1 prints the plan of either command.
@@ -16,7 +17,6 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 REG="${REG:-localhost:5001}"
 GITOPS="${ROOT}/infra/gitops"
 SOURCE="${GITOPS}/envs/local.yaml"
-SRC_PREFIXES="${SRC_PREFIXES:-agora- -}"
 DRY_RUN="${DRY_RUN:-0}"
 TAG="${TAG:-}"
 
@@ -39,17 +39,6 @@ case "${ENV_NAME}" in
   *) echo "RELEASE_ENV must be staging|local (got '${ENV_NAME}')" >&2; exit 2;;
 esac
 
-resolve_src() {
-  local compose_image="$1" best="" best_created="" p cand created
-  for p in ${SRC_PREFIXES}; do
-    [ "${p}" = "-" ] && p=""
-    cand="${p}${compose_image}"
-    created="$(docker image inspect --format '{{.Created}}' "${cand}" 2>/dev/null)" || continue
-    if [ -z "${best}" ] || [[ "${created}" > "${best_created}" ]]; then best="${cand}"; best_created="${created}"; fi
-  done
-  printf '%s' "${best}"
-}
-
 set_kustomize_tag() {
   local f
   for f in "${GITOPS}"/platform/*/kustomization.yaml; do
@@ -67,14 +56,13 @@ while read -r key compose_image; do
     echo "[dry-run] ${compose_image} -> ${REG}/${key}:${TAG:-sha-<image id>}; ${VALUES#"${ROOT}"/}: images.${key}"
     n=$((n+1)); continue
   fi
-  src="$(resolve_src "${compose_image}")"
-  if [ -z "${src}" ]; then
-    echo "skip ${key} (no local image ${compose_image}, tried prefixes: '${SRC_PREFIXES}')"
+  if ! id="$(docker image inspect --format '{{.Id}}' "${compose_image}" 2>/dev/null)"; then
+    echo "skip ${key} (no local image ${compose_image})"
     continue
   fi
-  tag="${TAG:-sha-$(docker image inspect --format '{{.Id}}' "${src}" | sed 's/^sha256://' | cut -c1-12)}"
-  docker tag "${src}" "${REG}/${key}:${tag}"
-  docker push "${REG}/${key}:${tag}" >/dev/null && echo "pushed ${REG}/${key}:${tag} (from ${src})"
+  tag="${TAG:-sha-$(printf '%s' "${id#sha256:}" | cut -c1-12)}"
+  docker tag "${compose_image}" "${REG}/${key}:${tag}"
+  docker push "${REG}/${key}:${tag}" >/dev/null && echo "pushed ${REG}/${key}:${tag} (from ${compose_image})"
   key="${key}" tag="${tag}" yq -i '.images[env(key)] = strenv(tag)' "${VALUES}"
   if [ "${ENV_NAME}" = local ]; then set_kustomize_tag "${key}" "${tag}"; fi
   n=$((n+1))

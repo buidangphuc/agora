@@ -7,7 +7,7 @@
 | Namespace | `marketplace` (local), `marketplace-staging` (staging on kind) (edge only) |
 | Port | 3000 (container port) |
 | Health | HTTP `/` |
-| Image tag | `images.buyer` in `infra/gitops/envs/local.yaml`, staging in `infra/gitops/envs/staging/values.yaml` |
+| Image tag | `images.agora-buyer` in `infra/gitops/envs/local.yaml`, staging in `infra/gitops/envs/staging/values.yaml` |
 | Logs | `kubectl -n marketplace logs deploy/buyer --tail=200` |
 
 ## Dependencies
@@ -21,9 +21,9 @@ Alert delivery in the local stack: Alertmanager -> `webhook-logger` (`kubectl -n
 1. `kubectl -n marketplace get pods -l app=buyer` then `kubectl -n marketplace describe pod -l app=buyer | tail -30` (probe failures, OOMKilled, image pull).
 2. `kubectl -n marketplace logs deploy/buyer --tail=200`: look for dependency errors from the list above.
 3. Check the dependencies first (`kubectl -n marketplace get pods`), then this service.
-4. Recent change? `kubectl -n argocd get application buyer -o wide` and compare `images.buyer` with the previous tag in git.
+4. Recent change? `kubectl -n argocd get application buyer -o wide` and compare `images.agora-buyer` with the previous tag in git.
 
 ## Rollback
 Plain Deployment (no canary). Revert the tag in git, then publish:
 `infra/cluster/rollback.sh buyer --env local --to <good-tag> && make -C infra/cluster gitops-push`
-(this edits `images.buyer`; with `--env staging` for the staging overlay). A bare `kubectl rollout undo` is reverted by ArgoCD selfHeal.
+(this edits `images.agora-buyer`; with `--env staging` for the staging overlay). A bare `kubectl rollout undo` is reverted by ArgoCD selfHeal.

@@ -7,7 +7,7 @@
 | Namespace | `marketplace` (local), `marketplace-staging` (staging on kind) (not deployed in the kind staging overlay) |
 | Port | 50061 (gRPC) |
 | Health | gRPC health (grpc.health.v1) on 50061 |
-| Image tag | `images.promotion` in `infra/gitops/envs/local.yaml` |
+| Image tag | `images.agora-promotion` in `infra/gitops/envs/local.yaml` |
 | Logs | `kubectl -n marketplace logs deploy/promotion --tail=200` |
 
 ## Dependencies
@@ -28,9 +28,9 @@ Alert delivery in the local stack: Alertmanager -> `webhook-logger` (`kubectl -n
 1. `kubectl -n marketplace get pods -l app=promotion` then `kubectl -n marketplace describe pod -l app=promotion | tail -30` (probe failures, OOMKilled, image pull).
 2. `kubectl -n marketplace logs deploy/promotion --tail=200`: look for dependency errors from the list above.
 3. Check the dependencies first (`kubectl -n marketplace get pods`), then this service.
-4. Recent change? `kubectl -n argocd get application promotion -o wide` and compare `images.promotion` with the previous tag in git.
+4. Recent change? `kubectl -n argocd get application promotion -o wide` and compare `images.agora-promotion` with the previous tag in git.
 
 ## Rollback
 Plain Deployment (no canary). Revert the tag in git, then publish:
 `infra/cluster/rollback.sh promotion --env local --to <good-tag> && make -C infra/cluster gitops-push`
-(this edits `images.promotion`). A bare `kubectl rollout undo` is reverted by ArgoCD selfHeal.
+(this edits `images.agora-promotion`). A bare `kubectl rollout undo` is reverted by ArgoCD selfHeal.

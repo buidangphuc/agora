@@ -68,7 +68,7 @@ class PreviewApplicationSets(unittest.TestCase):
 class E2EOverlayRendersWithoutVault(unittest.TestCase):
     def test_referral_renders_plain_env_without_secrets_or_network_policy(self):
         with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
-            f.write("images: {referral: sha-abc}\nenv:\n  DATABASE_URL: postgres://referral_svc:referral_pass@postgres:5432/referral_db\n")
+            f.write("images: {agora-referral: sha-abc}\nenv:\n  DATABASE_URL: postgres://referral_svc:referral_pass@postgres:5432/referral_db\n")
             f.flush()
             out = subprocess.run(["helm", "template", "referral", str(ROOT / "chart"), "--namespace", "e2e-x",
                                   "-f", str(ROOT / "services/referral.yaml"), "-f", str(ROOT / "envs/e2e.yaml"), "-f", f.name],

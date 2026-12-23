@@ -11,5 +11,5 @@ probes:
   periodSeconds: 10
   failureThreshold: 3
 images:
-  gateway: 01a53993082a
-  buyer: 01a53993082a
+  agora-gateway: 01a53993082a
+  agora-buyer: 01a53993082a

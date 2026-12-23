@@ -54,7 +54,7 @@ class OneFilePerService(unittest.TestCase):
                 with self.subTest(svc=svc, env=env):
                     shared = yq_json((ROOT / path).read_text())
                     docs = helm(svc, env)
-                    want = f"{shared['global']['registry']}/{svc}:{shared['images'][svc]}"
+                    want = f"{shared['global']['registry']}/agora-{svc}:{shared['images'][f'agora-{svc}']}"
                     for c in [container(workload(docs))] + [container(j) for j in jobs(docs)]:
                         self.assertEqual(c["image"], want)
                         env_map = {e["name"]: e["value"] for e in c["env"]}

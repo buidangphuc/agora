@@ -5,5 +5,5 @@ resources:
   - postgres-mlflow.yaml
   - mlflow.yaml
 images:
-  - name: localhost:5001/platform-mlflow
+  - name: localhost:5001/agora-mlflow
     newTag: latest  # TODO: images.sh writes the real sha tag once the image is built

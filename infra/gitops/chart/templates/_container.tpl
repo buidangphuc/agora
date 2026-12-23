@@ -10,7 +10,8 @@ Shared pod/container spec so the Deployment (default) and the canary Rollout
 The output is byte-identical to the pre-canary inline Deployment pod spec.
 */}}
 {{- define "service.image" -}}
-{{ .Values.image.repo | default (printf "%s/%s" .Values.global.registry .Values.name) }}:{{ index .Values.images .Values.name | default .Values.defaultTag }}
+{{- $image := printf "agora-%s" .Values.name -}}
+{{ .Values.image.repo | default (printf "%s/%s" .Values.global.registry $image) }}:{{ index .Values.images $image | default .Values.defaultTag }}
 {{- end -}}
 
 {{- define "service.pullPolicy" -}}

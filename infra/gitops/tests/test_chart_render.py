@@ -30,7 +30,7 @@ class ChartRender(unittest.TestCase):
         golden = (ROOT / "tests/golden/verification.with-liveness.yaml").read_text()
         raw = render_text(
             "verification",
-            ["migrate.enabled=false", "networkPolicy.enabled=true", "images.verification=local"],
+            ["migrate.enabled=false", "networkPolicy.enabled=true", "images.agora-verification=local"],
         )
         self.assertEqual(raw, golden)
         docs = yq_docs(raw)

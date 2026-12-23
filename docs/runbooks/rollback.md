@@ -6,7 +6,7 @@ Scope: the kind staging overlay (`marketplace-staging`). Only `gateway` runs as 
 ```bash
 infra/cluster/rollback.sh gateway --env staging --abort            # stop an in-flight canary (stable keeps serving, durable)
 infra/cluster/rollback.sh gateway --env staging                    # undo to previous revision (immediate, NOT durable)
-infra/cluster/rollback.sh gateway --env staging --to <good-tag>    # durable: edits images.gateway in git
+infra/cluster/rollback.sh gateway --env staging --to <good-tag>    # durable: edits images.agora-gateway in git
 make -C infra/cluster gitops-push                                        # publish the durable one; ArgoCD rolls back
 ```
 Why two paths: ArgoCD `selfHeal` re-applies git, so `undo` alone is rolled forward again within minutes. Use `undo` to stop the bleeding, then the `--to <good-tag>` path so git agrees. `abort` lives in Rollout status, which ArgoCD does not revert. Add `--dry-run` to print the commands. Needs the plugin: `brew install argoproj/tap/kubectl-argo-rollouts`.
@@ -29,7 +29,7 @@ Goal: prove a failing canary is rolled back automatically. Prereqs: kind stack u
 5. Watch: `kubectl argo rollouts get rollout gateway -n marketplace-staging -w`. Expected: step 25% -> pause 60s -> AnalysisRun `gateway-<hash>-...` runs `error-rate`, `latency-p95`, `rps-sanity` every 30s; `latency-p95` breaches `failureLimit: 1` after 2 measurements (~1-2 min) -> AnalysisRun `Failed` -> Rollout `Degraded`/aborted, canary scaled to 0, 100% of traffic on the stable ReplicaSet.
    Evidence commands: `kubectl -n marketplace-staging get analysisrun`, `kubectl -n marketplace-staging describe analysisrun <name>`.
 6. Verify service is still up: `curl -s -o /dev/null -w '%{http_code}\n' http://api.staging.localtest.me/healthz` -> 200, and `smoke-staging` still green.
-7. Clean up (important, otherwise the bad template stays in git): restore `latencyP95Ms: "500"` from step 2, set `images.gateway` back to the stable tag from step 1 (`infra/cluster/rollback.sh gateway --env staging --to <stable-tag>`), `make -C infra/cluster gitops-push`, confirm `Healthy`.
+7. Clean up (important, otherwise the bad template stays in git): restore `latencyP95Ms: "500"` from step 2, set `images.agora-gateway` back to the stable tag from step 1 (`infra/cluster/rollback.sh gateway --env staging --to <stable-tag>`), `make -C infra/cluster gitops-push`, confirm `Healthy`.
 8. Also exercise the manual path once: repeat steps 3-4, and while the canary is paused run `infra/cluster/rollback.sh gateway --env staging --abort`; expect immediate return to stable.
 9. Fill in the Drill log below.
 

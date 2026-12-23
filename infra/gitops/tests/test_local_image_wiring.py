@@ -99,14 +99,10 @@ class PushList(unittest.TestCase):
                 declared |= {s["image"] for s in doc.get("services", {}).values() if "image" in s}
         self.assertEqual([src for _, src in push if src not in declared], [])
         self.assertLessEqual(set(docs_of(ROOT / "envs/local.yaml")[0]["imageSources"]), set(local_images()))
-        script = (WORKSPACE / "infra/cluster/images/images.sh").read_text()
-        prefixes = re.search(r'SRC_PREFIXES="\$\{SRC_PREFIXES:-([^}]*)\}"', script)[1].split()
-        self.assertIn("agora-", prefixes)
-        self.assertIn("-", prefixes)
         pulled = set()
         for path in (ROOT / "platform").rglob("*.yaml"):
             pulled |= set(re.findall(rf"{REG}/([a-z0-9-]+)", path.read_text()))
-        pulled |= set(local_services())
+        pulled |= {f"agora-{svc}" for svc in local_services()}
         self.assertLessEqual(pulled - {key for key, _ in push}, KNOWN_UNPUSHED)
 
     def test_image_script_plans_exactly_the_list_of_the_values_file(self):
@@ -121,7 +117,7 @@ class PushList(unittest.TestCase):
         self.assertEqual(plan("push"), [(source, key) for key, source in push_list()])
         staging = docs_of(ROOT / "envs/staging/values.yaml")[0]["images"]
         self.assertEqual({key for _, key in plan("release")}, set(staging))
-        self.assertEqual(set(staging), set(staging_services()))
+        self.assertEqual(set(staging), {f"agora-{svc}" for svc in staging_services()})
         refused = subprocess.run(["bash", script, "release"], env={**env, "RELEASE_ENV": "prod"}, capture_output=True)
         self.assertEqual(refused.returncode, 2)
 

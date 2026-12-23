@@ -7,7 +7,7 @@
 | Namespace | `marketplace` (local), `marketplace-staging` (staging on kind) (edge only) |
 | Port | 8080 (gRPC) |
 | Health | gRPC health (grpc.health.v1) on 8080 |
-| Image tag | `images.gateway` in `infra/gitops/envs/local.yaml`, staging in `infra/gitops/envs/staging/values.yaml` |
+| Image tag | `images.agora-gateway` in `infra/gitops/envs/local.yaml`, staging in `infra/gitops/envs/staging/values.yaml` |
 | Logs | `kubectl -n marketplace logs deploy/gateway --tail=200` |
 
 ## Dependencies
@@ -40,7 +40,7 @@ Alert delivery in the local stack: Alertmanager -> `webhook-logger` (`kubectl -n
 1. `kubectl -n marketplace get pods -l app=gateway` then `kubectl -n marketplace describe pod -l app=gateway | tail -30` (probe failures, OOMKilled, image pull).
 2. `kubectl -n marketplace logs deploy/gateway --tail=200`: look for dependency errors from the list above.
 3. Check the dependencies first (`kubectl -n marketplace get pods`), then this service.
-4. Recent change? `kubectl -n argocd get application gateway -o wide` and compare `images.gateway` with the previous tag in git.
+4. Recent change? `kubectl -n argocd get application gateway -o wide` and compare `images.agora-gateway` with the previous tag in git.
 
 ## Rollback
 Canary service (Rollout + AnalysisTemplate `gateway-canary`).
