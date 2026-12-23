@@ -98,7 +98,7 @@ Settings are loaded by `internal/config` through `packages/go/pkg/config`. `.env
 | `GRPC_HOST` | `0.0.0.0` | gRPC bind host. |
 | `GRPC_PORT` | `50062` | Required. gRPC port. |
 | `GRPC_REFLECTION_ENABLED` | `true` | gRPC reflection. |
-| `SHUTDOWN_GRACE` | `10s` | Graceful shutdown grace period. |
+| `SHUTDOWN_GRACE` | `10s` | Time running calls get to finish; the workers and the closers get up to 2 s each after it. |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay before draining on shutdown. |
 | `DATABASE_URL` | `postgres://referral_svc:referral_pass@localhost:5444/referral_db?sslmode=disable` | Required. Compose uses `@postgres:5432`. |
 | `DB_MAX_CONNS` | `10` | Postgres pool size. |

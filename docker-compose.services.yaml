@@ -257,6 +257,7 @@ services:
       # Tag classification during ingestion (AIService.ClassifyTags, service principal, scope ai.classify).
       # A failed call never blocks ingestion: the listing is indexed with tags_pending.
       UPSTREAM_AI_ADDR: ai:50060
+      GRPC_PORT: "50052"
 
   engagement:
     build:

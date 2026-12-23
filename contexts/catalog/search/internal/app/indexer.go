@@ -11,6 +11,8 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/grpcx"
+	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
@@ -50,6 +52,11 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		return fmt.Errorf("otel: %w", err)
 	}
 	stack.Push(shutdownOTel)
+
+	health, err := healthx.New(healthx.DefaultInterval, logger)
+	if err != nil {
+		return err
+	}
 
 	idx, err := index.New(s.OpenSearch.URL, s.OpenSearch.Index)
 	if err != nil {
@@ -114,6 +121,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		if err != nil {
 			return err
 		}
+		health.Register("kafka:"+src.topic, cons.Check)
 		runners = append(runners, cons)
 	}
 
@@ -132,6 +140,7 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 	if err != nil {
 		return err
 	}
+	health.Register("kafka:"+s.Events.IdentityTopic, erasure.Check)
 	runners = append(runners, erasure)
 
 	purge, err := lifecycle.Every(s.Tombstone.PurgeInterval, func(ctx context.Context) error {
@@ -146,11 +155,15 @@ func RunIndexer(ctx context.Context, s config.IndexerSettings) (err error) {
 		"group", s.Events.ConsumerGroup,
 		"opensearch_index", s.OpenSearch.Index,
 	)
+	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	return lifecycle.Run(ctx, lifecycle.Options{
-		ShutdownGrace: s.ShutdownGrace,
+		ShutdownGrace: s.ShutdownGrace + 2*closeGrace,
+		CloseGrace:    closeGrace,
+		DrainDelay:    s.DrainDelay,
+		OnShutdown:    []func(){health.Drain},
 		Closers:       []func(context.Context) error{stack.Close},
 		Logger:        logger,
-	}, append(runners, purge)...)
+	}, health, lifecycle.StopAfter(grpcx.Serve(srv, s.GRPC), append(runners, purge)...))
 }
 
 func newIndexerConsumer(client *kgo.Client, h consume.Handler, dlq consume.DLQProducer, topic string, fp *kafkax.Fingerprinter, logger *slog.Logger, retryBudget time.Duration) (*consume.Consumer, error) {

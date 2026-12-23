@@ -423,6 +423,13 @@ class RawManifests(unittest.TestCase):
             self.assertEqual(env.get("GRPC_PORT"), "50059", name)
         idx = container(workload(kustomize(RAW["search-indexer"])), "indexer")
         self.assertEqual(env_of(idx).get("ENV"), "local")
+        self.assertEqual(env_of(idx).get("GRPC_PORT"), "50052")
+
+    def test_the_indexer_is_probed_over_grpc(self):
+        idx = container(workload(kustomize(RAW["search-indexer"])), "indexer")
+        self.assertEqual(idx.get("ports"), [{"name": "grpc", "containerPort": 50052}])
+        self.assertEqual(idx.get("readinessProbe", {}).get("grpc"), {"port": 50052})
+        self.assertEqual(idx.get("livenessProbe", {}).get("grpc"), {"port": 50052, "service": "liveness"})
 
     def test_analytics_consumer_has_external_secret(self):
         docs = kustomize(RAW["analytics"])

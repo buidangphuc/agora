@@ -2342,3 +2342,20 @@ features:
   tags: [referral-service, unit]
   status: not-testable
   notes: "VERIFIED BY contexts/growth/referral/internal/store TestInitialMigrationSetsDefaultsChecksAndIndexes. Not producible end to end through the gateway (database, log or metadata level)."
+
+- id: referral-runtime.a-running-call-keeps-the-whole-shutdown-grace
+  title: "A running call keeps the whole shutdown grace"
+  persona: admin
+  priority: P2
+  summary: "A running call keeps the whole shutdown grace (change consumer-process-lifecycle)"
+  entry_route: /
+  services: [referral]
+  acceptance:
+    - "When the service is stopped with `SHUTDOWN_GRACE=5s` while a call waits for a lock, and the lock is released 4.6 s later"
+    - "Then the call succeeds and `app.Run` returns nil"
+  tags: [referral-service, unit]
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/app/shutdown_test.go::TestShutdownLeavesTheWholeGraceToRunningCalls"
+  notes: "consumer-process-lifecycle: VERIFIED BY the test above; no user journey, no e2e scenario."

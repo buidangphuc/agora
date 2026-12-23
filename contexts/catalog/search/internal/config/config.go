@@ -109,16 +109,16 @@ func (s Settings) Validate() error {
 
 type IndexerSettings struct {
 	sdkconfig.Runtime
-	Postgres      sdkconfig.Postgres
-	OTel          sdkconfig.OTel
-	OpenSearch    OpenSearch
-	Retrieval     Retrieval
-	Taxonomy      Taxonomy
-	Kafka         sdkconfig.Kafka
-	Events        Events
-	LogKeyFP      sdkconfig.LogKeyFP
-	Tombstone     Tombstone
-	ShutdownGrace time.Duration `env:"SHUTDOWN_GRACE" default:"10s"`
+	sdkconfig.GRPC
+	Postgres   sdkconfig.Postgres
+	OTel       sdkconfig.OTel
+	OpenSearch OpenSearch
+	Retrieval  Retrieval
+	Taxonomy   Taxonomy
+	Kafka      sdkconfig.Kafka
+	Events     Events
+	LogKeyFP   sdkconfig.LogKeyFP
+	Tombstone  Tombstone
 }
 
 func LoadIndexer() (IndexerSettings, error) {
@@ -133,10 +133,14 @@ func LoadIndexer() (IndexerSettings, error) {
 }
 
 func (s IndexerSettings) Validate() error {
+	var errs []error
 	if s.ShutdownGrace <= 0 {
-		return fmt.Errorf("SHUTDOWN_GRACE must be a positive duration: %v", s.ShutdownGrace)
+		errs = append(errs, fmt.Errorf("SHUTDOWN_GRACE must be a positive duration: %v", s.ShutdownGrace))
 	}
-	return nil
+	if s.DrainDelay < 0 {
+		errs = append(errs, fmt.Errorf("SHUTDOWN_DRAIN_DELAY must be >= 0: %v", s.DrainDelay))
+	}
+	return errors.Join(errs...)
 }
 
 type MigrateSettings struct {

@@ -47,6 +47,7 @@ func indexerEnv(t *testing.T) {
 	t.Helper()
 	cleanEnv(t)
 	t.Setenv("ENV", "local")
+	t.Setenv("GRPC_PORT", "50052")
 	t.Setenv("UPSTREAM_AI_ADDR", "ai:50051")
 	t.Setenv("DATABASE_URL", "postgres://x/y")
 }
@@ -153,11 +154,13 @@ func TestServerLoadRequiresDatabaseURL(t *testing.T) {
 	mustErrNaming(t, err, "DATABASE_URL")
 }
 
-func TestIndexerLoadNeedsNoGRPCPort(t *testing.T) {
+func TestIndexerLoadRequiresGRPCPort(t *testing.T) {
 	indexerEnv(t)
-	if _, err := config.LoadIndexer(); err != nil {
-		t.Fatalf("LoadIndexer without GRPC_PORT: %v", err)
+	if err := os.Unsetenv("GRPC_PORT"); err != nil {
+		t.Fatal(err)
 	}
+	_, err := config.LoadIndexer()
+	mustErrNaming(t, err, "GRPC_PORT")
 }
 
 func TestIndexerLoadRequiresDatabaseURL(t *testing.T) {

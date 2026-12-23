@@ -18,11 +18,15 @@ import (
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	sdkconfig "github.com/buidangphuc/agora/packages/go/pkg/config"
 	"github.com/buidangphuc/agora/packages/go/pkg/consume"
+	"github.com/buidangphuc/agora/packages/go/pkg/healthx"
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
 	"github.com/buidangphuc/agora/packages/go/pkg/testkit"
@@ -504,16 +508,16 @@ func (s *indexStub) isEnsured() bool {
 func indexerSettings(t *testing.T, brokers, osURL string) config.IndexerSettings {
 	t.Helper()
 	return config.IndexerSettings{
-		Postgres:      sdkconfig.Postgres{URL: testkit.Schema(t, testkit.SharedPostgres(t)), MaxConns: 2},
-		Runtime:       sdkconfig.Runtime{Env: "local", LogLevel: "info", LogJSON: true},
-		OpenSearch:    config.OpenSearch{URL: osURL, Index: "listings"},
-		Retrieval:     config.Retrieval{ModelServerURL: "http://127.0.0.1:1"},
-		Taxonomy:      config.Taxonomy{AIAddr: "127.0.0.1:1"},
-		Kafka:         sdkconfig.Kafka{Brokers: brokers},
-		Events:        config.Events{ConsumerGroup: "run-indexer-group", ListingTopic: idxTopic, OrderTopic: "order.events", EngagementTopic: "engagement.events", IdentityTopic: erasureTopic, ErasureConsumerGroup: "run-erasure-group"},
-		LogKeyFP:      sdkconfig.LogKeyFP{Secret: fpSecret},
-		Tombstone:     config.Tombstone{TTL: time.Hour, PurgeInterval: time.Hour},
-		ShutdownGrace: 5 * time.Second,
+		GRPC:       sdkconfig.GRPC{Host: "127.0.0.1", Port: testkit.FreePort(t), ShutdownGrace: 5 * time.Second},
+		Postgres:   sdkconfig.Postgres{URL: testkit.Schema(t, testkit.SharedPostgres(t)), MaxConns: 2},
+		Runtime:    sdkconfig.Runtime{Env: "local", LogLevel: "info", LogJSON: true},
+		OpenSearch: config.OpenSearch{URL: osURL, Index: "listings"},
+		Retrieval:  config.Retrieval{ModelServerURL: "http://127.0.0.1:1"},
+		Taxonomy:   config.Taxonomy{AIAddr: "127.0.0.1:1"},
+		Kafka:      sdkconfig.Kafka{Brokers: brokers},
+		Events:     config.Events{ConsumerGroup: "run-indexer-group", ListingTopic: idxTopic, OrderTopic: "order.events", EngagementTopic: "engagement.events", IdentityTopic: erasureTopic, ErasureConsumerGroup: "run-erasure-group"},
+		LogKeyFP:   sdkconfig.LogKeyFP{Secret: fpSecret},
+		Tombstone:  config.Tombstone{TTL: time.Hour, PurgeInterval: time.Hour},
 	}
 }
 
@@ -550,6 +554,51 @@ func TestRunIndexerStopsOnCancel(t *testing.T) {
 		}
 	case <-time.After(s.ShutdownGrace + 5*time.Second):
 		t.Fatal("RunIndexer did not return within SHUTDOWN_GRACE")
+	}
+}
+
+func TestIndexerReadinessFollowsKafka(t *testing.T) {
+	broker := testkit.RestartableRedpanda(t)
+	stub := &indexStub{updates: map[string]string{}}
+	srv := httptest.NewServer(stub)
+	t.Cleanup(srv.Close)
+	s := indexerSettings(t, broker.Brokers, srv.URL)
+	cancel, done := startRunIndexer(t, s)
+	conn, err := grpc.NewClient(s.Addr(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	ctx, stop := context.WithTimeout(context.Background(), idxWait)
+	defer stop()
+	if resp, err := testkit.WaitServing(ctx, conn); err != nil {
+		t.Fatalf("health = %v, %v, want SERVING", resp.GetStatus(), err)
+	}
+	is := func(service string, want grpc_health_v1.HealthCheckResponse_ServingStatus) func() bool {
+		return func() bool {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			resp, err := grpc_health_v1.NewHealthClient(conn).Check(ctx, &grpc_health_v1.HealthCheckRequest{Service: service})
+			return err == nil && resp.GetStatus() == want
+		}
+	}
+
+	broker.Stop(t)
+	testkit.Eventually(t, healthx.DefaultInterval+6*time.Second, is("", grpc_health_v1.HealthCheckResponse_NOT_SERVING))
+	if !is("liveness", grpc_health_v1.HealthCheckResponse_SERVING)() {
+		t.Error("liveness is not SERVING while the broker is down")
+	}
+	select {
+	case err := <-done:
+		t.Fatalf("RunIndexer ended while the broker was down: %v", err)
+	default:
+	}
+
+	broker.Start(t)
+	testkit.Eventually(t, idxWait, is("", grpc_health_v1.HealthCheckResponse_SERVING))
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("RunIndexer after cancel = %v, want nil", err)
 	}
 }
 
