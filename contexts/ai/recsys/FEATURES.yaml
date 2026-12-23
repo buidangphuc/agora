@@ -2451,11 +2451,11 @@ features:
       login: guest
     acceptance:
       - "When the featurestore dataset job finishes and then the recsys job runs on the compose stack with the `jobs` profile against seeded weak champions"
-      - "Then MLflow on :5050 shows a new version of each of `recsys-als`, `recsys-gbdt` and `recsys-two-tower` tagged `gate.outcome=promoted`, and the job exits 0"
+      - "Then MLflow on :5050 shows a new version of each of `recsys-als`, `recsys-gbdt` and `recsys-two-tower` tagged `gate.outcome=promoted` or `gate.outcome=rejected`, and the job exits 0"
     tags: [recsys, recommendations, destructive]
     status: automated
     covered_by: "recommendations/recsys_auto_train.feature::RAT-34 The nightly chain end to end on the stack"
-    notes: "recsys-auto-train: the fixture seeds price-dependent impression/click events (impression ids prefixed rat34-) through the gateway so the GBDT genuinely beats the fixed-weight baseline."
+    notes: "recsys-auto-train: the fixture seeds price-dependent impression/click events (impression ids prefixed rat34-) through the gateway. Which decision the gate takes depends on the data and is not asserted; promotion of all three is proven by contexts/ai/recsys/tests/test_pipeline_gates.py::test_all_three_promoted_in_one_generation."
 
   - id: recsys.rat-36-a-manifest-without-the-mlflow-uri-is-rejected-by-the-manifes
     title: "RAT-36 A manifest without the MLflow URI is rejected by the manifest check"

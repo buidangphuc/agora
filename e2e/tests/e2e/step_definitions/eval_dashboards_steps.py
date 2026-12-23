@@ -478,7 +478,7 @@ def _ui_panel(grafana_ui: GrafanaPage, fragment: str):
 def _budget_red(ctx: Ctx, grafana_ui: GrafanaPage, series: str):
     panel = _ui_panel(grafana_ui, "p95")
     eventually(
-        lambda: ed.is_red(grafana_ui.legend_color(panel, series)),
+        lambda: grafana_ui.has_legend(panel, series) and ed.is_red(grafana_ui.legend_color(panel, series)),
         f"the series {series} in red after a dashboard refresh",
         ed.DASHBOARD_REFRESH_S + 30.0,
     )
