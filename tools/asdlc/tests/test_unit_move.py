@@ -28,7 +28,7 @@ SLICES = "plans/q10-order-lifecycle/slices.yaml"
 
 def git(root: Path, *args: str) -> str:
     env = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null"}
-    cmd = ["git", "-C", str(root), "-c", "user.email=t@t", "-c", "user.name=t", "-c", "gc.auto=0", *args]
+    cmd = ["git", "-C", str(root), "-c", "user.email=t@t", "-c", "user.name=t", *args]
     return subprocess.run(cmd, capture_output=True, text=True, check=True, env=env).stdout
 
 
@@ -40,6 +40,7 @@ def copy_tree(root: Path) -> None:
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(source, root / name)
     git(root, "init", "-q")
+    git(root, "config", "maintenance.auto", "false")
     git(root, "add", "-A", "-f")
 
 
@@ -106,10 +107,12 @@ def probes(root: Path, path: str, name: str) -> dict:
     git(root, "add", "-A", "-f")
     git(root, "commit", "-q", "--no-verify", "-m", "probe")
     red = subprocess.run(["bash", "tools/asdlc/red_first.sh", "--base", "HEAD~1", "--dry-run"], cwd=root, capture_output=True, text=True)
+    assert red.returncode == 0 and not red.stderr, red.stderr
     jobs = subprocess.run(
         ["bash", "tools/asdlc/ci_local.sh", "go"], cwd=root, capture_output=True, text=True,
         env={**os.environ, "PATH": f"{fake_go(root)}:{os.environ['PATH']}", "HOME": str(root), "BASE": "HEAD~1", "DOCKER_HOST": "none"},
     )
+    assert jobs.returncode == 0, f"{jobs.stdout}\n{jobs.stderr}"
     slices = run(root, "tools/asdlc/cross_change_check.py", "--slices", SLICES)
     builders = run(root, "-c", BUILDERS, f"{path}/main.go")
     assert builders.returncode == 0, builders.stderr
