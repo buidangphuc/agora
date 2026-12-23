@@ -997,6 +997,25 @@ features:
         - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::still opens the link when the action %s"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: account.a-late-mark-as-read-reply-does-not-move-a-buyer-who-left-the-page
+    title: "A late mark-as-read reply does not move a buyer who left the page"
+    persona: buyer
+    priority: P2
+    summary: "A late mark-as-read reply does not move a buyer who left the page"
+    entry_route: /notifications
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer clicks an unread row and leaves `/notifications` while the `MarkAsRead` call is running"
+      - "Then the link of that row does not open when the call ends"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/notification/NotificationRowLink.test.tsx::does not open the link when the buyer left the page before the action ended"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.a-modified-click-on-an-unread-row-stays-a-browser-click
     title: "A modified click on an unread row stays a browser click"
     persona: buyer

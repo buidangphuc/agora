@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type MouseEvent, type ReactNode, useRef } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
 
 import { markNotificationReadAction } from "./actions";
 
@@ -25,6 +25,14 @@ export function NotificationRowLink({
 }) {
   const router = useRouter();
   const opening = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   async function markRead() {
     try {
@@ -43,7 +51,7 @@ export function NotificationRowLink({
     opening.current = true;
     await markRead();
     opening.current = false;
-    if (href !== "#") router.push(href);
+    if (mounted.current && href !== "#") router.push(href);
   }
 
   function onAuxClick(e: MouseEvent<HTMLAnchorElement>) {

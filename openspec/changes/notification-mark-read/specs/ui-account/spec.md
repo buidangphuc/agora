@@ -32,7 +32,7 @@ server only; nothing about it SHALL be simulated locally. The preferences form S
 
 Opening an unread row SHALL call `MarkAsRead` with the id of that notification once and then follow the row's
 link. A row is navigation, not a mutation control: a failed call SHALL NOT stop the navigation and SHALL NOT
-show a toast. A click with a modifier key or the middle button SHALL keep the browser's own behaviour and still
+show a toast. When the buyer has left the page before the call ends, the link SHALL NOT open. A click with a modifier key or the middle button SHALL keep the browser's own behaviour and still
 mark the row as read. An unread row without a link SHALL only be marked as read. A read row SHALL make no call.
 The server action for one notification SHALL refuse an empty id without a gateway call, because an empty id
 marks every notification of the caller.
@@ -58,6 +58,12 @@ the caller's notifications as read, is pending while it runs, and ends with a su
 - **WHEN** a buyer clicks an unread row and the action is refused or throws
 - **THEN** the link opens
 - **VERIFIED BY**: `apps/buyer/src/features/notification/NotificationRowLink.test.tsx` `still opens the link when the action %s`
+
+#### Scenario: A late mark-as-read reply does not move a buyer who left the page
+
+- **WHEN** a buyer clicks an unread row and leaves `/notifications` while the `MarkAsRead` call is running
+- **THEN** the link of that row does not open when the call ends
+- **VERIFIED BY**: `apps/buyer/src/features/notification/NotificationRowLink.test.tsx` `does not open the link when the buyer left the page before the action ended`
 
 #### Scenario: A modified click on an unread row stays a browser click
 
