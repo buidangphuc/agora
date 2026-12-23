@@ -51,7 +51,7 @@ describe("token lint matcher", () => {
     ).toEqual([]);
   });
 
-  it("honours tokens-allow on the same line only", () => {
+  it("honours an allow marker on the same line only", () => {
     const src = [
       `<i className="w-[3px]" /> {/* tokens-allow: 3px divider has no token */}`,
       `<i className="w-[5px]" />`,
