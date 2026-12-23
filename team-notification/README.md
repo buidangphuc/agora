@@ -73,17 +73,17 @@ The consumers always start with the service. Brokers are shared by all four; top
 
 ## Data
 
-Database `notification_db` on the shared Postgres (user `notification_svc`). Migrations in `migrations/`
-(golang-migrate format, `*.up.sql` and `*.down.sql`). The service does not run them; the
-`team-notification-migrate` job in `docker-compose.services.yaml` applies them (`up`) before the service starts.
+Database `notification_db` on the shared Postgres (user `notification_svc`). One initial migration,
+`internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
+`team-notification-migrate` job in `docker-compose.services.yaml` applies it (`up`) before the service starts.
 
-| Migration | Table | Notes |
-|---|---|---|
-| 001 | `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`; index `(user_id, created_at DESC)`. |
-| 002 | `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
-| 003 | `notification_prefs` | One row per user: `prefs` JSONB, `digest_freq` int, `updated_at`; index on `digest_freq`. |
-| 004 | `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
-| 005 | `listing_low_stock_state` | Per listing: `seller_id`, `title`, and `low` (whether stock is currently at or below the threshold). |
+| Table | Notes |
+|---|---|
+| `notifications` | `id`, `user_id`, `title`, `body`, `type` (int), `link_url`, `is_read`, `created_at`; index `(user_id, created_at DESC)`. |
+| `alert_subscriptions` | Unique `(user_id, listing_id, type)`; index `(listing_id, type)` used by the listing consumer. |
+| `notification_prefs` | One row per user: `prefs` JSONB, `digest_freq` int, `updated_at`; index on `digest_freq`. |
+| `processed_events`, `listing_last_seen` | Durable consumer state: dedupe ledger `(consumer, event_id)`, and last `price` (BIGINT) and `stock` (INT) per listing, each nullable (null means unknown prior). |
+| `listing_low_stock_state` | Per listing: `seller_id`, `title`, and `low` (whether stock is currently at or below the threshold). |
 
 Notification ids are `noti_` and alert ids `alert_` followed by a full UUID.
 
@@ -155,7 +155,7 @@ go test -race ./...
 TEST_DATABASE_URL=postgres://... go test ./internal/consumer/...   # also runs durable_state_pg_test.go
 ```
 
-Without `TEST_DATABASE_URL` the Postgres consumer-state test is skipped; apply `migrations/*.up.sql` to that
+Without `TEST_DATABASE_URL` the Postgres consumer-state test is skipped; apply `internal/store/migrations/0001_init.up.sql` to that
 database first. This repository has no Makefile and no CI config of its own; the commands above are the
 local gate. `Dockerfile` builds `./cmd/server` into a distroless image (`golang:1.26`); it expects `generated/`
 to exist in the build context.
