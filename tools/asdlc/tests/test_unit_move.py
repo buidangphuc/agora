@@ -22,7 +22,7 @@ NEW = "ledger"
 TOOLS = ("tools/", f"{E2E}/scripts/", ".claude/")
 TEXT = {".yaml", ".yml", ".md", ".json", ".toml", ".sh", ".example", ".txt"}
 DEPLOYMENT = ("AGENTS.md", units.COMPOSE, f"{E2E}/compose/", f"{REAL.path('gitops')}/envs/", f"{REAL.path('gitops')}/services/")
-OPEN_CHANGE = "order-hold-recovery"
+OPEN_CHANGE = "scratch-open-change"
 SLICES = "plans/q10-order-lifecycle/slices.yaml"
 
 
@@ -42,6 +42,22 @@ def copy_tree(root: Path) -> None:
     git(root, "init", "-q")
     git(root, "config", "maintenance.auto", "false")
     git(root, "add", "-A", "-f")
+
+
+def add_open_change(root: Path) -> None:
+    features = yaml.safe_load((root / OLD.path / "FEATURES.yaml").read_text(encoding="utf-8"))["features"]
+    unit_verified = next(f["title"] for f in features if f["status"] == "not-testable")
+    automated = next(f["title"] for f in features if f["status"] == "automated")
+    change = root / "openspec/changes" / OPEN_CHANGE
+    (change / "specs/scratch-capability").mkdir(parents=True)
+    (change / "proposal.md").write_text("## Why\n\nAn open change about the unit that moves.\n")
+    (change / "tasks.md").write_text("- [ ] 1.1 Move the unit\n")
+    (change / "specs/scratch-capability/spec.md").write_text(
+        "## ADDED Requirements\n\n### Requirement: The unit keeps its proofs\n\nThe unit SHALL keep its proofs.\n\n"
+        f"#### Scenario: {automated}\n- **WHEN** the unit moves\n- **THEN** its e2e proof is found\n\n"
+        f"#### Scenario: {unit_verified}\n- **WHEN** the unit moves\n- **THEN** its unit proof is found\n"
+        f"- **VERIFIED BY**: `{OLD.id}` `internal`\n"
+    )
 
 
 def move_directory(root: Path) -> None:
@@ -161,14 +177,18 @@ def observed(root: Path) -> dict:
 
 
 @pytest.fixture(scope="module")
-def before() -> dict:
-    return observed(ROOT)
+def before(tmp_path_factory) -> dict:
+    root = tmp_path_factory.mktemp("before") / "tree"
+    copy_tree(root)
+    add_open_change(root)
+    return observed(root)
 
 
 @pytest.fixture
 def scratch(tmp_path: Path) -> Path:
     root = tmp_path / "tree"
     copy_tree(root)
+    add_open_change(root)
     move_directory(root)
     return root
 
