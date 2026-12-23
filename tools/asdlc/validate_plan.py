@@ -34,7 +34,8 @@ PACKET_RE = re.compile(r"wave(\d+)-task(\d+)-(.+)\.md$")
 
 
 WIDENED_HEADER_RE = re.compile(r"widened\b(\s*\([^)]*\))?\s*:?$", re.I)
-MARKER_ONLY_FILES = frozenset({f"{units.load(ROOT).path('e2e')}/pyproject.toml"})
+E2E_DIRS = [units.load(ROOT).path("e2e"), *(d for d, uid in units.FORMER_NAMES.items() if uid == "e2e")]
+MARKER_ONLY_FILES = frozenset(f"{d}/pyproject.toml" for d in E2E_DIRS)
 
 
 def parse_write_entry(line: str):
