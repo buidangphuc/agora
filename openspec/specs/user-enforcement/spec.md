@@ -7,17 +7,17 @@ team-identity stores a user enforcement status that admins set audit first, publ
 
 ### Requirement: Users carry an enforcement status
 
-team-identity SHALL store on each user a `status` (`active`, `restricted`, `suspended`, `banned`), a `status_reason` (reason code), an optional `status_until` and `status_changed_at`. A user created by `Register` or by seeding SHALL be `active`; rows that exist before the migration SHALL read as `active`.
+team-identity SHALL store on each user a `status` (`active`, `restricted`, `suspended`, `banned`), a `status_reason` (reason code), an optional `status_until` and `status_changed_at`. A user created by `Register` or by seeding SHALL be `active`; a row written without a status SHALL read as `active`.
 
 #### Scenario: User enforcement: New user is active
 - **WHEN** a buyer registers
 - **THEN** the stored user has status `active`, empty `status_reason` and no `status_until`
 - **VERIFIED BY**: team-identity `internal/repository` `TestCreateUserDefaultsToActive`
 
-#### Scenario: User enforcement: Existing rows read as active after migration
-- **WHEN** migration `0007_user_status` runs on a database holding users created before it
-- **THEN** every existing user has status `active` and the down migration drops the four columns and the index
-- **VERIFIED BY**: team-identity `migrations` `TestMigration0007UserStatusUpDown`
+#### Scenario: User enforcement: A row written without a status reads as active
+- **WHEN** a user row is inserted directly without a status
+- **THEN** it has status `active`, no reason and no end time
+- **VERIFIED BY**: team-identity `internal/store` `TestUserStatusDefaultsToActive`
 
 #### Scenario: User enforcement: Unknown status value is refused by the schema
 - **WHEN** an insert or update sets `users.status` to `frozen`

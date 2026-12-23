@@ -25,7 +25,7 @@ import (
 
 	"github.com/buidangphuc/team-payment/internal/app"
 	"github.com/buidangphuc/team-payment/internal/config"
-	"github.com/buidangphuc/team-payment/migrations"
+	"github.com/buidangphuc/team-payment/internal/store"
 )
 
 const (
@@ -58,7 +58,7 @@ func freshURL(t *testing.T) string {
 func migratedURL(t *testing.T) string {
 	t.Helper()
 	url := freshURL(t)
-	if err := migrate.Up(context.Background(), url, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return url

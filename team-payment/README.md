@@ -20,7 +20,7 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 
 | RPC | Authorization (as implemented) | Notes |
 |---|---|---|
-| `CreatePayment` | Authenticated; caller must be the order's buyer as reported by team-order (`PermissionDenied` otherwise) | Calls `team-order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; unknown order gives `NotFound`. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index (`0020`); the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). `payment_url` is `/checkout/pay/<order_id>`. |
+| `CreatePayment` | Authenticated; caller must be the order's buyer as reported by team-order (`PermissionDenied` otherwise) | Calls `team-order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; unknown order gives `NotFound`. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index; the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). `payment_url` is `/checkout/pay/<order_id>`. |
 | `GetPayment` | Authenticated; the transaction's buyer (user principal), a principal with scope `admin`, or the order's seller (user principal, resolved via `team-order.GetOrder` only for callers who are neither); else `PermissionDenied`. A failed seller lookup is `NotFound`/`Internal`, never success | By `id` or `order_id`. Carries `refunded_amount` and `refunds` (oldest first). |
 | `ProcessMockPayment` | Authenticated; the transaction's buyer or an admin (`requireBuyerOrAdmin`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; an order that is no longer pending (paid, cancelled, shipped) is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
 | `RefundPayment` | Authenticated; the order's seller (user principal, seller id resolved via `team-order.GetOrder`) or a principal with scope `admin`, else `PermissionDenied` | `refund_id` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument`) and is the idempotency key, stored as `rpc:<refund_id>`. `amount` > 0 (`InvalidArgument`) and at most the refundable remainder (`FailedPrecondition` `refund amount exceeds the refundable remainder`); a `REFUNDED` or unpaid payment is `FailedPrecondition`; the same id with another payment or amount is `AlreadyExists`; the same id and amount again succeeds and writes nothing. See Refund model. Never blocked by balance or hold (the balance may go negative). `payment_id` may also be an order id. |
@@ -93,15 +93,13 @@ call does not forward the caller's principal: `internal/upstream/order.go` sends
 A payment can be refunded several times, up to its amount. Each refund is one `payment_refunds`
 row under a deterministic key, with its source, source id, requested and applied amount and
 reason. `refunded_amount` is the sum of the applied amounts. Status: `PAID` (nothing refunded),
-`PARTIALLY_REFUNDED` (5: `0 < refunded_amount < amount`), `REFUNDED` (4: fully refunded, or a
-legacy single refund, see `0007`).
+`PARTIALLY_REFUNDED` (5: `0 < refunded_amount < amount`), `REFUNDED` (4: fully refunded).
 
 | Source | Stored key (= `PaymentRefund.id` = deduction `reference_id`) | `source_id` | Mode |
 |---|---|---|---|
 | `RefundPayment` (seller/admin) | `rpc:<refund_id>` | `refund_id` | strict |
 | `ReturnRefunded` (RMA) | `return:<return_id>` | `return_id` | clamp |
 | `OrderCancelled` from `PAID` | `cancel:<order_id>` | `order_id` | remainder |
-| migration `0007` | `legacy:<payment_id>` | `payment_id` | (backfill) |
 
 The prefixes keep a seller-chosen `refund_id` from pre-empting a return's or a cancel's refund.
 RPC keys are global: reusing one on another payment is `AlreadyExists`.
@@ -193,26 +191,18 @@ ledger sum. The refusal message names the instant (oldest credits released first
 ## Data
 
 PostgreSQL database `payment_db` (compose: shared `postgres:5432`, user `payment_svc`).
-Migrations in `migrations/` (golang-migrate `NNNN_name.up/down.sql`). Compose applies them with the
-one-shot `team-payment-migrate` job (the service image running `server migrate up`), which the service depends on. The service never migrates at
-startup.
+The schema is one initial migration, `internal/store/migrations/0001_init.up/down.sql` (golang-migrate). Compose applies it
+with the one-shot `team-payment-migrate` job (the service image running `server migrate up`), which the service depends on.
+The service never migrates at startup.
 
-| Migration | Tables | Used by |
+| Table | Holds | Used by |
 |---|---|---|
-| `0001_initial` | `payment_transactions` (status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED (since `0007`), 6 CANCELLED) | payment RPCs |
-| `0002_seller_wallet` | `payout_requests` (bank details), plus legacy `seller_wallets` and `wallet_transactions` (no longer read or written) | `RequestPayout`, `ListPayoutHistory` |
-| `0003_payment_outbox` | `payment_outbox_events` | settle + relayer |
-| `0004_wallet_ledger` | `wallet_ledger` (single-entry signed rows: `type`, `amount`, `status`) | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `RequestPayout`, `RequestWalletPayout`, settlement credit |
-| `0005_payout_ledger_link` | `payout_requests.ledger_entry_id` (nullable) | links a payout request to its ledger debit |
-| `0006_wallet_ledger_integrity` | `wallet_ledger.reference_id` + unique `(type, reference_id)`, type/sign CHECK, reference required for new settlement/refund rows (`NOT VALID`: legacy rows kept); `payment_transactions.refunded_amount` | settlement credit, refund deduction |
-| `0007_cumulative_refunds` | `payment_refunds`; `wallet_ledger.reference_id` widened to 96; LEGACY backfill and re-pointed legacy deductions; CHECKs `status <> 4 OR refunded_amount = amount` (`NOT VALID`) and `status <> 5 OR 0 < refunded_amount < amount` | refunds, refund deduction, hold-back |
-| `0008`-`0017` `outbox_v1_*` | `payment_outbox_events` gains `seq`, `topic`, `traceparent` (SDK `outbox.UpgradeSQL`, one file per step) | outbox relayer |
-| `0018_wallet_ledger_subscription_fee` | `wallet_ledger` type/sign CHECK allows `SUBSCRIPTION_FEE < 0`; reference required for new `SUBSCRIPTION_FEE` rows (`NOT VALID`) | `ChargeSellerFee` |
-| `0019_wallet_ledger_commission` | `wallet_ledger.commission_rate_bps` (nullable); type/sign CHECK allows `COMMISSION < 0` and `COMMISSION_REVERSAL > 0`; reference required for both (`NOT VALID`); `SUBSCRIPTION_FEE` arm kept | `CreditSettlement`, `ApplyRefund` |
-| `0020_payment_transactions_open_order_uidx` | unique index `payment_transactions(order_id) WHERE status <> 6` (own single-statement file, `CREATE UNIQUE INDEX CONCURRENTLY`) | `CreatePayment` |
-| `0021_payout_requests_idempotency` | `payout_requests.idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at` (nullable) | `RequestPayout`, `ResolvePayout` |
-| `0022_wallet_ledger_platform_voucher_clawback` | `wallet_ledger` type/sign CHECK allows `PLATFORM_VOUCHER_CLAWBACK < 0`; reference required for it (`NOT VALID`); earlier arms kept. The down keeps existing clawback rows and re-adds the old CHECK as `NOT VALID`, so only new clawbacks are refused | `ApplyRefund`, `CreditSettlement` |
-| `0023_payout_requests_seller_key_uidx` | unique index `payout_requests(seller_id, idempotency_key)` (own single-statement file, `CREATE UNIQUE INDEX CONCURRENTLY`) | `RequestPayout` |
+| `payment_transactions` | status 1 PENDING, 2 PAID, 3 FAILED, 4 REFUNDED, 5 PARTIALLY_REFUNDED, 6 CANCELLED; `refunded_amount`. Unique index on `order_id` where `status <> 6`; CHECKs `status <> 4 OR refunded_amount = amount` and `status <> 5 OR 0 < refunded_amount < amount` | payment RPCs, `CreatePayment` |
+| `payment_refunds` | one row per refund, keyed by its stored refund key | refunds, refund deduction, hold-back |
+| `wallet_ledger` | single-entry signed rows: `type`, `amount`, `status`, `reference_id`, `commission_rate_bps`. Unique `(type, reference_id)`; type/sign and reference-required CHECKs | `GetSellerWallet`, `GetWalletBalance`, `ListLedgerEntries`, `RequestPayout`, `RequestWalletPayout`, `ResolvePayout`, `ChargeSellerFee`, settlement credit, `ApplyRefund` |
+| `payout_requests` | bank details, status, `ledger_entry_id`, `idempotency_key`, `resolution_reason`, `resolved_by`, `resolved_at`. Unique `(seller_id, idempotency_key)` | `RequestPayout`, `ResolvePayout`, `ListPayoutHistory` |
+| `payment_outbox_events` | outbox rows in the SDK shape (`seq`, `topic`, `traceparent`) | settle + relayer |
+| `seller_wallets`, `wallet_transactions` | nothing; no longer read or written | none |
 
 The **wallet ledger is the single source of truth** for seller money:
 
@@ -225,35 +215,11 @@ The **wallet ledger is the single source of truth** for seller money:
   reason, the resolver's fingerprint and the time. The debit and the row are written in one store transaction; there is no
   compensating credit.
 - **Legacy** `seller_wallets` and `wallet_transactions` are no longer read, written or seeded.
-  The tables and their data are left in place.
+  The tables are still created.
 
 The ledger store enforces: one entry per `(type, reference_id)`; `ORDER_SETTLEMENT > 0`,
 `REFUND_DEDUCTION < 0`, `SUBSCRIPTION_FEE < 0`, `COMMISSION < 0`, `COMMISSION_REVERSAL > 0`, `PLATFORM_VOUCHER_CLAWBACK < 0`, `PAYOUT < 0` except the positive `REJECTED` entry that `ResolvePayout` appends when it rejects a payout; a reference
-on every new settlement/refund/fee row. A seller has no balance until a paid order is credited.
-Before applying `0006` to a long-lived DB, run the sign pre-check in the migration header and
-expect zero rows.
-
-**`0007_cumulative_refunds`.**
-
-- *Pre-check* (in the migration header; both must return zero rows on a long-lived DB): no
-  payment already has status 5, and no `REFUND_DEDUCTION` references something that is not a
-  payment.
-- *Up*: each `REFUNDED` payment with `refunded_amount > 0` gains one `LEGACY` refund
-  `legacy:<payment_id>` of that amount and its deduction is re-pointed to it. Status, refunded
-  amount and every ledger amount stay as they were, so balances and hold-back are unchanged. A
-  legacy partial refund therefore stays `REFUNDED` and closed: further refunds are refused, a
-  return records an applied 0 and a replayed cancel does nothing, exactly as under the old model.
-  `REFUNDED` rows with `refunded_amount = 0` (refunded before `0006`) are left untouched.
-- *Down* (rollback): `PARTIALLY_REFUNDED` becomes `REFUNDED`, which closes those payments to the
-  old code; legacy deductions reference the payment id again; `payment_refunds` and the CHECKs are
-  dropped; `reference_id` narrows to 64 only if no value is longer. Deductions written by new
-  refunds keep their `rpc:`/`return:`/`cancel:` references, which the old hold-back does not net:
-  it holds more than necessary, never less.
-- *Deploy order*: `team-payment` (pre-check, `0007`, new binary) before `team-gateway` and
-  `team-order`; `team-order` must not emit `ReturnRefunded` to an old `team-payment`, which would
-  ignore and commit it (replay by resetting the group offset; facts are idempotent). Rollback runs
-  in reverse: `team-order` first, then the down migration. The new `RefundPayment` requires
-  `refund_id`.
+on every settlement/refund/fee row. A seller has no balance until a paid order is credited.
 
 ## Configuration
 
@@ -306,12 +272,11 @@ outage must not stop seller refunds). Liveness is the service `liveness`, indepe
 
 ## Migrate and deploy order
 
-`server migrate up` applies the embedded `migrations/` (SDK `migrate`) and exits. The service never migrates at boot.
+`server migrate up` applies the embedded `internal/store/migrations/` (SDK `migrate`) and exits. The service never migrates at boot.
 Compose runs it as `team-payment-migrate`; gitops runs it as a PreSync Job.
 
-Outbox upgrade (migrations `0008`-`0017` rebuild `payment_outbox_events` for the SDK relayer, requeue rows parked as
-`failed`, and keep pending rows in order). Old and new pods must never both run a relayer, so on the first rollout:
-scale the old pods to 0, run `server migrate up`, then start the new image. Never roll the new image over running old pods.
+A database created before the single initial migration has a higher version in `schema_migrations` and cannot be
+migrated; drop and recreate it.
 
 ## Run locally
 
@@ -377,7 +342,7 @@ from `COPY . .`, so `generated/` must exist in the build context; the SDK module
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (353 features: 36 `automated`, 1 `planned`, 316 `not-testable`), including
+- Feature manifest: `FEATURES.yaml` (347 features: 36 `automated`, 1 `planned`, 310 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
   authz features. Automated entries carry a `covered_by` pointing at a scenario in `platform-e2e`.
 - Verify e2e coverage with `make -C platform-e2e features-check`, and for an OpenSpec change with

@@ -4,18 +4,14 @@ seller-refund-deduction / seller-payout-holdback scenarios.
 
 Written from the spec ahead of the code. Refunds go through the gateway as the order's seller with
 explicit refund ids (symbolic names like "R1" map to unique real ids). Concurrency scenarios release
-their calls together through `oic_order_support.race`. The migration scenarios use a scratch
-database (`prm_pay_stack`) and a throwaway team-payment: they are @destructive (serial lane).
-The generic plp steps (seller/buyer/paid orders/cancel/sentinel/ledger counts) are reused from
-`plp_steps`.
+their calls together through `oic_order_support.race`. The generic plp steps
+(seller/buyer/paid orders/cancel/sentinel/ledger counts) are reused from `plp_steps`.
 """
 
 from __future__ import annotations
 
 import re
-import uuid
 
-import pytest
 from pytest_bdd import parsers
 
 from tests.e2e.step_definitions.plp_steps import (  # noqa: F401  (plp fixture is shared)
@@ -27,7 +23,6 @@ from tests.e2e.step_definitions.plp_steps import (  # noqa: F401  (plp fixture i
     plp,
 )
 from tests.e2e.support import plp_support as p
-from tests.e2e.support import prm_pay_stack as scratch_stack
 from tests.e2e.support import prm_pay_support as r
 from tests.e2e.support.oic_order_support import OicWorld
 
@@ -139,18 +134,3 @@ def settlement_references_payment(plp):
 @any_step("the seller's balance is back to its value before the payment")
 def balance_back(plp):
     p.wait_balance(plp, _seller(plp), plp.data["balance0"])
-
-
-# ── who can read the payment ─────────────────────────────────────────────
-
-
-# ── migration scenarios: scratch database and throwaway team-payment ─────
-@pytest.fixture
-def scratch():
-    db = scratch_stack.ScratchDb()
-    yield db
-    db.drop()
-
-
-def _tag(plp) -> str:
-    return plp.data.setdefault("scratch_tag", uuid.uuid4().hex[:8])

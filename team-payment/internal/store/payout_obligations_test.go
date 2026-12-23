@@ -125,7 +125,6 @@ func TestPayoutObligationsStopCountingResolvedPayouts(t *testing.T) {
 
 	t.Run("rejected returns the money", func(t *testing.T) {
 		pool := migratedPool(t)
-		applyMigrations(t, pool, 21, 21)
 		ledgerRow(t, pool, "c-1", payoutSeller, store.LedgerTypeOrderSettlement, 300000, store.LedgerStatusCompleted, "pay-1", 30*24*time.Hour)
 		p := mustRequestPayout(t, pool, "k-1", 200000)
 		before := obligations(t, pool, payoutSeller)

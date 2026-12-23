@@ -18,7 +18,6 @@ import (
 	identityv1 "github.com/buidangphuc/team-payment/generated/platform/identity/v1"
 	"github.com/buidangphuc/team-payment/internal/events"
 	"github.com/buidangphuc/team-payment/internal/store"
-	"github.com/buidangphuc/team-payment/migrations"
 
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 )
@@ -48,7 +47,7 @@ func newRig(t *testing.T) *rig {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(t.Context(), dsn, migrations.Files); err != nil {
+	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return &rig{t: t, pool: pool, w: store.NewPostgresWalletRepository(pool)}

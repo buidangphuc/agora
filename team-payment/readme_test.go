@@ -108,19 +108,16 @@ func TestReadmeHealthSection_SmokeWholeService(t *testing.T) {
 	}
 }
 
-func TestReadmeMigrateAndOutboxUpgradeOrder_SmokeWholeService(t *testing.T) {
+func TestReadmeMigrateNotes_SmokeWholeService(t *testing.T) {
 	md := read(t, "README.md")
 	if !strings.Contains(md, "server migrate up") {
 		t.Fatal("README must document `server migrate up`")
 	}
 	low := strings.ToLower(md)
-	for _, w := range []string{"scale", "old pods", "never migrates", "payment_outbox_events"} {
+	for _, w := range []string{"never migrates", "payment_outbox_events", "0001_init"} {
 		if !strings.Contains(low, strings.ToLower(w)) {
-			t.Errorf("README outbox upgrade/migrate notes missing %q", w)
+			t.Errorf("README migrate notes missing %q", w)
 		}
-	}
-	if !regexp.MustCompile(`(?is)scale.{0,300}to 0.{0,400}server migrate up.{0,300}new image`).MatchString(md) {
-		t.Error("README must state the order: scale old pods to 0, run `server migrate up`, start the new image")
 	}
 }
 

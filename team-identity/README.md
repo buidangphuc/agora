@@ -92,24 +92,19 @@ the gateway knows how long to deny that session's token.
 
 ## Data
 
-Database `identity_db`. Migrations in `internal/store/migrations/` (golang-migrate, up/down pairs):
+Database `identity_db`. The schema is one initial migration, `internal/store/migrations/0001_init.up/down.sql` (golang-migrate):
 
-| Migration | Tables |
+| Table | Holds |
 |---|---|
-| `0001_users` | `users` (id, username unique, password_hash, roles[], created_at) |
-| `0002_addresses` | `user_addresses` |
-| `0003_password_reset_tokens` | `password_reset_tokens` (PK = SHA-256 token hash) |
-| `0004_sessions` | `sessions`, `login_history` |
-| `0005_identity_outbox_events` | `identity_outbox_events` (claimed with `FOR UPDATE SKIP LOCKED`) |
-| `0006_session_refresh` | adds `sessions.refresh_hash`, `prev_refresh_hash`, `refresh_expires_at`, `rotated_at` |
-| `0007_user_status` | adds `users.status` (`active`, `restricted`, `suspended`, `banned`), `status_reason`, `status_until`, `status_changed_at` |
-| `0008`-`0019` | session `revoked_at` and the outbox `seq` migration and requeue (see deploy order below) |
-| `0020_handoff_codes` | `handoff_codes` (PK = SHA-256 code hash, user id, source session id, target app, expiry, `redeemed_at`) |
-| `0021_seller_terms` | adds `users.seller_terms_version`, `seller_terms_accepted_at` |
-| `0022_consents` | `consents` (user id, purpose, granted, version, source, `recorded_at`), append-only |
-| `0023_account_deletion` | adds `users.deletion_requested_at`, `erase_after`; status `deleted` allowed |
-| `0024_must_change_password` | adds `users.must_change_password` (default `false`; set only by `CreateLabeler`) |
-| `0025_used_refresh_tokens` | `session_used_refresh_tokens` (PK = SHA-256 token hash, session id, `used_at`): refresh tokens two or more rotations old, deleted with their session |
+| `users` | id, username (unique), `password_hash`, `roles[]`, `created_at`; `status` (`active`, `restricted`, `suspended`, `banned`, `deleted`), `status_reason`, `status_until`, `status_changed_at`; `seller_terms_version`, `seller_terms_accepted_at`; `deletion_requested_at`, `erase_after`; `must_change_password` (default `false`; set only by `CreateLabeler`) |
+| `user_addresses` | shipping address book |
+| `password_reset_tokens` | PK = SHA-256 token hash |
+| `sessions` | device, IP, `refresh_hash`, `prev_refresh_hash`, `refresh_expires_at`, `rotated_at`, `revoked`, `revoked_at` |
+| `session_used_refresh_tokens` | PK = SHA-256 token hash, session id, `used_at`: refresh tokens two or more rotations old, deleted with their session |
+| `login_history` | IP, user agent, success |
+| `handoff_codes` | PK = SHA-256 code hash, user id, source session id, target app, expiry, `redeemed_at` |
+| `consents` | user id, purpose, granted, version, source, `recorded_at`; append-only |
+| `identity_outbox_events` | outbox rows in the SDK shape (claimed with `FOR UPDATE SKIP LOCKED`) |
 
 Retention: `sessions` and `login_history` rows are purged by a background sweeper once older than
 `SESSION_RETENTION` (default 30d) and `LOGIN_HISTORY_RETENTION` (default 180d), in batches every
@@ -120,11 +115,12 @@ Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper take
 All user-owned tables reference `users(id)` with `ON DELETE CASCADE`. Migrations are never run by the
 service at boot. Run `server migrate up` (the `team-identity-migrate` job in the root compose does
 this) before the service starts; standalone use `make migrate UNIT=team-identity`. A dirty `schema_migrations` state
-fails the subcommand and needs manual repair.
+fails the subcommand and needs manual repair. A database created before the single initial migration has a higher
+version there and cannot be migrated; drop and recreate it.
 
 Deploy order: `REFRESH_TOKEN_HMAC_SECRET` must be in `team-identity-env` first (on an existing cluster `vault-config` syncs before
-this service, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. Migration `0019` requeues outbox rows
-that earlier versions parked as `failed`. To requeue parked rows again by hand:
+this service, `platform-gitops/docs/runbooks/refresh-token-key-rollout.md`), then run `migrate up`, then roll out the service. To requeue outbox rows
+parked as `failed` by hand:
 
 ```sql
 UPDATE identity_outbox_events SET status='pending', attempts=0, available_at=now(), locked_until=NULL, error=NULL WHERE status='failed';
@@ -237,7 +233,7 @@ Postgres-backed tests start a throwaway container through the SDK `testkit` and 
 
 ## Spec and verification
 
-`FEATURES.yaml` (492 features: 69 `automated`, 423 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
+`FEATURES.yaml` (496 features: 69 `automated`, 427 `not-testable`; login, register, password reset, addresses, logout, the RS256/JWKS
 set including key rotation, session revocation/device+IP, SSO hand-off and seller onboarding) maps each feature to its platform-e2e
 scenario in `covered_by`. Verify with `make -C platform-e2e features-check`, and for an OpenSpec
 change `make -C platform-e2e spec-check CHANGE=<id>`. Changes go through OpenSpec

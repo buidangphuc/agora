@@ -43,7 +43,6 @@ func TestReadmeDescribesTheSDKRuntime(t *testing.T) {
 		"GRPC_REFLECTION_ENABLED=true",
 		"OUTBOX_PURGE_RETENTION",
 		"7 days",
-		"0019",
 		"UPDATE identity_outbox_events SET status='pending', attempts=0, available_at=now(), locked_until=NULL, error=NULL WHERE status='failed'",
 	} {
 		if !strings.Contains(readme, want) {

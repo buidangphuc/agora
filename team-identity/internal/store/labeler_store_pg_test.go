@@ -3,7 +3,6 @@ package store_test
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/buidangphuc/team-identity/internal/store"
@@ -33,20 +32,17 @@ func createLabeler(t *testing.T, e regEnv, id, name string) store.User {
 	return u
 }
 
-func TestMigration24AddsMustChangePasswordDefaultFalse(t *testing.T) { // scenario: Normal accounts never get the flag / Migration and store
-	dsn := schemaDSN(t)
-	migrateTo(t, dsn, 23)
-	pool := openPool(t, dsn)
+func TestMustChangePasswordIsNotNullAndDefaultsToFalse(t *testing.T) { // scenario: Normal accounts never get the flag / Migration and store
+	pool := latestPool(t)
 	if _, err := pool.Exec(context.Background(), `INSERT INTO users (id, username, password_hash, roles) VALUES ('old1','old1','h','{buyer}')`); err != nil {
-		t.Fatalf("seed pre-migration user: %v", err)
+		t.Fatalf("seed user: %v", err)
 	}
-	migrateTo(t, dsn, 24)
 	var flag bool
 	if err := pool.QueryRow(context.Background(), `SELECT must_change_password FROM users WHERE id='old1'`).Scan(&flag); err != nil {
-		t.Fatalf("must_change_password column missing after migration 24: %v", err)
+		t.Fatalf("must_change_password column missing: %v", err)
 	}
 	if flag {
-		t.Fatalf("existing user must read must_change_password=false")
+		t.Fatalf("a user written without the flag must read must_change_password=false")
 	}
 	var nullable string
 	if err := pool.QueryRow(context.Background(), `SELECT is_nullable FROM information_schema.columns WHERE table_name='users' AND column_name='must_change_password' AND table_schema=current_schema()`).Scan(&nullable); err != nil {
@@ -133,21 +129,4 @@ func TestInMemoryTwinRoundTripsMustChangePassword(t *testing.T) { // scenario: A
 	if err != nil || !u.MustChangePassword || u.Status != store.StatusActive {
 		t.Fatalf("twin user = %+v err=%v", u, err)
 	}
-}
-
-func TestMigration24FilesDeclareNotNullDefaultFalseFlag(t *testing.T) { // scenario: Normal accounts never get the flag / Migration and store
-	up := migrationSQL(t, "0024_must_change_password.up.sql")
-	for _, want := range []string{"must_change_password", "BOOLEAN", "NOT NULL", "DEFAULT false"} {
-		if !containsFold(up, want) {
-			t.Fatalf("0024 up migration lacks %q:\n%s", want, up)
-		}
-	}
-	down := migrationSQL(t, "0024_must_change_password.down.sql")
-	if !containsFold(down, "DROP COLUMN") || !containsFold(down, "must_change_password") {
-		t.Fatalf("0024 down migration must drop the column:\n%s", down)
-	}
-}
-
-func containsFold(s, sub string) bool {
-	return strings.Contains(strings.ToLower(s), strings.ToLower(sub))
 }

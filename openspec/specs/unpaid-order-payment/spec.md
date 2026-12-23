@@ -183,19 +183,14 @@ The payment store SHALL refuse a second payment transaction for an order while a
 #### Scenario: The store refuses a second open transaction for one order
 - **WHEN** a second transaction row with status PENDING, PAID, FAILED, PARTIALLY_REFUNDED or REFUNDED is inserted directly for an order that already has one of those
 - **THEN** the insert fails with SQLSTATE 23505
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0020_StoreRefusesSecondOpenTransactionForOneOrder`
+- **VERIFIED BY**: team-payment `internal/store` `TestStoreRefusesSecondOpenTransactionForOneOrder`
 
 #### Scenario: A cancelled transaction does not block a new one
 - **WHEN** an order's only transaction is CANCELLED and a new PENDING transaction is inserted for it
 - **THEN** the insert succeeds
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0020_CancelledTransactionDoesNotBlockANewOne`
+- **VERIFIED BY**: team-payment `internal/store` `TestStoreCancelledTransactionDoesNotBlockANewOne`
 
 #### Scenario: A user who is not the order's buyer cannot open a transaction
 - **WHEN** a user other than the order's buyer calls CreatePayment for a PENDING order
 - **THEN** the call fails with `PERMISSION_DENIED` and the store holds 0 rows for the order
 - **VERIFIED BY**: team-payment `internal/payment` `TestCreatePaymentNotOrderBuyerDeniedWritesNothing`
-
-#### Scenario: The unique index migration is its own concurrent single-statement file
-- **WHEN** migrations 0001..0020 are applied to a database holding orders with at most one non-cancelled transaction, rolled back and applied again
-- **THEN** each run succeeds and the index `payment_transactions_open_order_uidx` exists after the apply
-- **VERIFIED BY**: team-payment `internal/store` `TestMigration0020_IndexAppliesUpDownUp`

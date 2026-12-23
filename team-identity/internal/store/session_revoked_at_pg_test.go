@@ -11,7 +11,7 @@ import (
 	"github.com/buidangphuc/team-identity/internal/store"
 )
 
-// Postgres tests for migration 0008_session_revoked_at and the revoked_at writes in
+// Postgres tests for sessions.revoked_at and the revoked_at writes in
 // session.go. They run against a Postgres container from testkit.
 
 func revokedAtPG(t *testing.T) (*pgxpool.Pool, *store.PostgresSessionRepository) {
@@ -27,16 +27,6 @@ func revokedAtPG(t *testing.T) (*pgxpool.Pool, *store.PostgresSessionRepository)
 		}
 	}
 	return pool, store.NewPostgresSessionRepository(pool)
-}
-
-func revokedAtColumnCount(ctx context.Context, t *testing.T, pool *pgxpool.Pool) int {
-	t.Helper()
-	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.columns
-		WHERE table_name='sessions' AND column_name='revoked_at'`).Scan(&n); err != nil {
-		t.Fatalf("columns: %v", err)
-	}
-	return n
 }
 
 // revokedAt returns the row's revoked_at (nil when NULL) and revoked flag.
@@ -138,7 +128,7 @@ func TestRevokeSessionRolledBackLeavesNoRevokedAt_Postgres(t *testing.T) {
 	}
 }
 
-func TestMigration0008Schema_Postgres(t *testing.T) {
+func TestRevokedAtColumnAndIndex_Postgres(t *testing.T) {
 	// Scenario: Session retention: legacy rows without timestamps
 	pool, repo := revokedAtPG(t)
 	ctx := context.Background()
@@ -169,36 +159,6 @@ func TestMigration0008Schema_Postgres(t *testing.T) {
 	// Revoking an already-revoked legacy row must not error.
 	if err := repo.RevokeSession(ctx, "ra-legacy", "u-ra1", nil); err != nil {
 		t.Fatalf("revoke legacy: %v", err)
-	}
-}
-
-func TestMigration0008Down_Postgres(t *testing.T) {
-	// Scenario: Session retention: legacy rows without timestamps (reversible migration)
-	pool, _ := revokedAtPG(t)
-	ctx := context.Background()
-	if revokedAtColumnCount(t.Context(), t, pool) != 1 {
-		t.Fatalf("precondition: revoked_at column missing")
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0008_session_revoked_at.down.sql")); err != nil {
-		t.Fatalf("down: %v", err)
-	}
-	t.Cleanup(func() {
-		if revokedAtColumnCount(ctx, t, pool) == 0 {
-			_, _ = pool.Exec(ctx, migrationSQL(t, "0008_session_revoked_at.up.sql"))
-		}
-	})
-	if n := revokedAtColumnCount(t.Context(), t, pool); n != 0 {
-		t.Fatalf("revoked_at left after down: %d", n)
-	}
-	var idx int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_indexes WHERE tablename='sessions' AND indexdef LIKE '%revoked_at%'`).Scan(&idx); err != nil || idx != 0 {
-		t.Fatalf("indexes left after down: %d %v", idx, err)
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0008_session_revoked_at.up.sql")); err != nil {
-		t.Fatalf("re-up: %v", err)
-	}
-	if revokedAtColumnCount(t.Context(), t, pool) != 1 {
-		t.Fatal("column missing after re-up")
 	}
 }
 

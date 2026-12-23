@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Postgres tests for migration 0007_user_status. Run against a
-// Postgres container from testkit; migrationSQL comes from helpers_test.go.
+// Postgres tests for the user status columns. Run against a
+// Postgres container from testkit.
 
 var statusColumns = []string{"status", "status_reason", "status_until", "status_changed_at"}
 
@@ -37,30 +37,27 @@ func statusIndexCount(t *testing.T, pool *pgxpool.Pool) int {
 	return n
 }
 
-// preStatusPool returns a database migrated to version 6 (before 0007), seeded with legacy users.
-func preStatusPool(t *testing.T) *pgxpool.Pool {
+// statusPool returns a migrated database seeded with users written without a status.
+func statusPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	pool := poolAt(t, 6)
+	pool := latestPool(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `INSERT INTO users (id, username, password_hash) VALUES ('u-st1','u-st1','x'), ('u-st2','u-st2','x')`); err != nil {
-		t.Fatalf("seed legacy users: %v", err)
+		t.Fatalf("seed users: %v", err)
 	}
 	return pool
 }
 
-// Scenario: User enforcement: Existing rows read as active after migration
-func TestMigration0007UserStatusUpDown(t *testing.T) {
-	pool := preStatusPool(t)
+// Scenario: User enforcement: A row written without a status reads as active
+func TestUserStatusDefaultsToActive(t *testing.T) {
+	pool := statusPool(t)
 	ctx := context.Background()
 
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0007_user_status.up.sql")); err != nil {
-		t.Fatalf("apply 0007 up: %v", err)
-	}
 	if got := statusColumnCount(t, pool); got != len(statusColumns) {
-		t.Fatalf("columns after up = %d, want %d", got, len(statusColumns))
+		t.Fatalf("status columns = %d, want %d", got, len(statusColumns))
 	}
 	if got := statusIndexCount(t, pool); got < 1 {
-		t.Fatalf("status index missing after up")
+		t.Fatalf("status index missing")
 	}
 	rows, err := pool.Query(ctx, `SELECT id, status, status_reason, status_until FROM users WHERE id LIKE 'u-st%' ORDER BY id`)
 	if err != nil {
@@ -87,36 +84,14 @@ func TestMigration0007UserStatusUpDown(t *testing.T) {
 		seen++
 	}
 	if seen != 2 {
-		t.Fatalf("legacy users read = %d, want 2", seen)
-	}
-
-	// Up is re-runnable (IF NOT EXISTS), as 0006.
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0007_user_status.up.sql")); err != nil {
-		t.Fatalf("0007 up not idempotent: %v", err)
-	}
-
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0007_user_status.down.sql")); err != nil {
-		t.Fatalf("apply 0007 down: %v", err)
-	}
-	if got := statusColumnCount(t, pool); got != 0 {
-		t.Errorf("columns after down = %d, want 0", got)
-	}
-	if got := statusIndexCount(t, pool); got != 0 {
-		t.Errorf("status index after down = %d, want 0", got)
-	}
-	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM users WHERE id LIKE 'u-st%'`).Scan(&n); err != nil || n != 2 {
-		t.Errorf("users after down = %d (err %v), want 2", n, err)
+		t.Fatalf("users read = %d, want 2", seen)
 	}
 }
 
 // Scenario: User enforcement: Unknown status value is refused by the schema
 func TestUserStatusCheckConstraint(t *testing.T) {
-	pool := preStatusPool(t)
+	pool := statusPool(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0007_user_status.up.sql")); err != nil {
-		t.Fatalf("apply 0007 up: %v", err)
-	}
 
 	for _, ok := range []string{"active", "restricted", "suspended", "banned"} {
 		if _, err := pool.Exec(ctx, `UPDATE users SET status=$1 WHERE id='u-st1'`, ok); err != nil {

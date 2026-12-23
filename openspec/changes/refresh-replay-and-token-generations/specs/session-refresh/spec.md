@@ -120,7 +120,7 @@ WHEN the immediately previous refresh token is presented more than 60 s after ro
 
 ### Requirement: Used refresh tokens are kept per session and purged with it
 
-Migration `0025_used_refresh_tokens` SHALL add the table `session_used_refresh_tokens` (token hash as primary key, session id, `used_at`), holding only SHA-256 hashes. A rotation SHALL record the hash that leaves `prev_refresh_hash` in the same transaction. Rows SHALL be deleted with their session by the retention purge and by account erasure. A recorded hash of a revoked session SHALL behave like an unknown token, and one of a session past its refresh expiry SHALL change nothing.
+The schema SHALL have the table `session_used_refresh_tokens` (token hash as primary key, session id, `used_at`), holding only SHA-256 hashes. A rotation SHALL record the hash that leaves `prev_refresh_hash` in the same transaction. Rows SHALL be deleted with their session by the retention purge and by account erasure. A recorded hash of a revoked session SHALL behave like an unknown token, and one of a session past its refresh expiry SHALL change nothing.
 
 #### Scenario: Used token hashes are deleted with their session
 - **WHEN** two sessions have recorded used tokens and the retention purge deletes one of the sessions
@@ -136,11 +136,6 @@ Migration `0025_used_refresh_tokens` SHALL add the table `session_used_refresh_t
 - **WHEN** the session's `refresh_expires_at` is in the past and a token two rotations old is presented
 - **THEN** the token is refused as expired, the row is unchanged and no outbox row is written
 - **VERIFIED BY**: team-identity `internal/store` `TestOlderGenerationOnExpiredSessionChangesNothing_Postgres`
-
-#### Scenario: The used token migration keeps live sessions and is reversible
-- **WHEN** a session that rotated before migration 0025 rotates again after it, its first token is presented, and then the down and up migrations run
-- **THEN** the rotation succeeds, the first token revokes the session, the down migration removes the table and the up migration applies again
-- **VERIFIED BY**: team-identity `internal/store` `TestMigration0025UpDown_Postgres`
 
 ### Requirement: The refresh token key is a guarded required secret
 

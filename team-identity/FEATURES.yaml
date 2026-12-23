@@ -1180,24 +1180,6 @@ features:
         - "team-identity/internal/store/used_refresh_tokens_pg_test.go::TestOlderGenerationOnExpiredSessionChangesNothing_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: auth.refresh-used-tokens-migration
-    title: "The used token migration keeps live sessions and is reversible"
-    persona: buyer
-    priority: P1
-    summary: "The used token migration keeps live sessions and is reversible (change refresh-replay-and-token-generations)"
-    entry_route: /
-    services: [team-identity]
-    preconditions:
-      login: guest
-    acceptance:
-      - "See spec scenario: The used token migration keeps live sessions and is reversible"
-    tags: [auth, unit]
-    status: not-testable
-    tests:
-      integration:
-        - "team-identity/internal/store/used_refresh_tokens_pg_test.go::TestMigration0025UpDown_Postgres"
-    notes: "VERIFIED BY the tests above; no e2e scenario."
-
   - id: auth.refresh-key-required
     title: "The refresh token key is required in every ENV"
     persona: buyer
@@ -1349,22 +1331,7 @@ features:
       - "Legacy session without a refresh hash (unit-verified)"
     tags: [auth, unit]
     status: not-testable
-    notes: "identity-session-refresh: unit-verified, see the VERIFIED BY line in the spec. Not producible end to end: needs a pre-migration row, which requires direct database access."
-
-  - id: auth.session-refresh-unit-down-migration-restores-the-old-schema
-    title: "Down migration restores the old schema"
-    persona: buyer
-    priority: P2
-    summary: "Down migration restores the old schema"
-    entry_route: /
-    services: [team-identity]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Down migration restores the old schema (unit-verified)"
-    tags: [auth, unit]
-    status: not-testable
-    notes: "identity-session-refresh: unit-verified, see the VERIFIED BY line in the spec. Not producible end to end: needs running the down migration against the database."
+    notes: "identity-session-refresh: unit-verified, see the VERIFIED BY line in the spec. Not producible end to end: needs a session row without a hash, which requires direct database access."
 
   - id: auth.session-refresh-unit-duplicate-hash-is-refused
     title: "Duplicate hash is refused"
@@ -1728,20 +1695,20 @@ features:
     status: not-testable
     notes: "identity-user-enforcement: unit-verified, see the VERIFIED BY line in the spec: team-identity `internal/store` `TestCreateUserDefaultsToActive`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
 
-  - id: user-enforcement.user-enforcement-existing-rows-read-as-active-after-migration
-    title: "User enforcement: Existing rows read as active after migration"
+  - id: user-enforcement.user-enforcement-a-row-written-without-a-status-reads-as-active
+    title: "User enforcement: A row written without a status reads as active"
     persona: admin
     priority: P1
-    summary: "User enforcement: Existing rows read as active after migration"
+    summary: "User enforcement: A row written without a status reads as active"
     entry_route: /
     services: [team-identity]
     preconditions:
       login: admin
     acceptance:
-      - "User enforcement: Existing rows read as active after migration (unit-verified)"
+      - "User enforcement: A row written without a status reads as active (unit-verified)"
     tags: [admin, unit]
     status: not-testable
-    notes: "identity-user-enforcement: unit-verified, see the VERIFIED BY line in the spec: team-identity `migrations` `TestMigration0007UserStatusUpDown`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
+    notes: "identity-user-enforcement: unit-verified, see the VERIFIED BY line in the spec: team-identity `internal/store` `TestUserStatusDefaultsToActive`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
 
   - id: user-enforcement.user-enforcement-unknown-status-value-is-refused-by-the-schema
     title: "User enforcement: Unknown status value is refused by the schema"
@@ -2900,19 +2867,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-identity `cmd/server` `TestMigrateSubcommandDispatch`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
-  - id: auth.sdk-a-database-already-at-version-8-is-upgraded-without-data-loss
-    title: "A database already at version 8 is upgraded without data loss"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change identity-go-sdk-v1."
-    entry_route: /
-    services: [team-identity]
-    acceptance:
-      - "A database already at version 8 is upgraded without data loss"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-identity `internal/app` `TestMigrateUpgradesVersionEightDatabase`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
-
   - id: auth.sdk-a-dirty-migration-state-fails-the-subcommand
     title: "A dirty migration state fails the subcommand"
     persona: admin
@@ -2939,57 +2893,31 @@ features:
     status: not-testable
     notes: "VERIFIED BY team-identity `internal/app` `TestMigrateFailsWhenStateIsDirty`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
-  - id: auth.sdk-the-outbox-migrations-equal-the-sdk-upgrade-steps
-    title: "The outbox migrations equal the SDK upgrade steps"
+  - id: auth.sdk-the-outbox-table-has-the-sdk-shape
+    title: "The outbox table has the SDK shape"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change identity-go-sdk-v1."
     entry_route: /
     services: [team-identity]
     acceptance:
-      - "The outbox migrations equal the SDK upgrade steps"
+      - "The outbox table has the SDK shape"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-identity `internal/store` `TestOutboxMigrationsEqualUpgradeSQL`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "VERIFIED BY team-identity `internal/store` `TestOutboxTableMatchesSDKSchema`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
-  - id: auth.sdk-a-row-parked-by-the-old-relayer-is-relayed-after-the-upgrade
-    title: "A row parked by the old relayer is relayed after the upgrade"
+  - id: auth.sdk-the-initial-migration-is-reversible
+    title: "The initial migration is reversible"
     persona: admin
     priority: P2
     summary: "Unit-verified scenario of change identity-go-sdk-v1."
     entry_route: /
     services: [team-identity]
     acceptance:
-      - "A row parked by the old relayer is relayed after the upgrade"
+      - "The initial migration is reversible"
     tags: [go-sdk, unit]
     status: not-testable
-    notes: "VERIFIED BY team-identity `internal/store` `TestOutboxUpgradeRequeuesParkedRows`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
-
-  - id: auth.sdk-unpublished-rows-of-the-old-aggregate-join-the-user-aggregate
-    title: "Unpublished rows of the old aggregate join the user aggregate"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change identity-go-sdk-v1."
-    entry_route: /
-    services: [team-identity]
-    acceptance:
-      - "Unpublished rows of the old aggregate join the user aggregate"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-identity `internal/store` `TestOutboxUpgradeUnifiesAggregateType`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
-
-  - id: auth.sdk-migrations-0001-to-0008-keep-their-down-steps
-    title: "Migrations 0001 to 0008 keep their down steps"
-    persona: admin
-    priority: P2
-    summary: "Unit-verified scenario of change identity-go-sdk-v1."
-    entry_route: /
-    services: [team-identity]
-    acceptance:
-      - "Migrations 0001 to 0008 keep their down steps"
-    tags: [go-sdk, unit]
-    status: not-testable
-    notes: "VERIFIED BY team-identity `internal/store` `TestMigration0007UserStatusUpDown`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
+    notes: "VERIFIED BY team-identity `internal/store` `TestInitialMigrationIsTheOnlyOneAndAppliesUpDownUp`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: auth.sdk-a-kafka-outage-does-not-fail-readiness-or-login
     title: "A Kafka outage does not fail readiness or login"

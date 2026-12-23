@@ -19,7 +19,6 @@ import (
 	"github.com/buidangphuc/team-payment/internal/payment"
 	"github.com/buidangphuc/team-payment/internal/rpc"
 	"github.com/buidangphuc/team-payment/internal/store"
-	"github.com/buidangphuc/team-payment/migrations"
 )
 
 const (
@@ -42,7 +41,7 @@ func newObligationsRig(t *testing.T) *obligationsRig {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(pool.Close)
-	if err := migrate.Up(context.Background(), dsn, migrations.Files); err != nil {
+	if err := migrate.Up(context.Background(), dsn, store.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	ob, err := outbox.NewStore(pool, store.OutboxTable)

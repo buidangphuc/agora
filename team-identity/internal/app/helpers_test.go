@@ -8,7 +8,6 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
-	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -42,7 +41,7 @@ import (
 const (
 	closedDatabaseURL = "postgres://u:p@127.0.0.1:1/db?sslmode=disable"
 	deadBroker        = "127.0.0.1:1"
-	latestVersion     = 25
+	latestVersion     = 1
 	healthWindow      = healthx.DefaultInterval + 2*time.Second
 	testPassword      = "Sup3r-secret-pass!"
 )
@@ -88,34 +87,12 @@ func freshURL(t testing.TB) string {
 	return testkit.Schema(t, testkit.SharedPostgres(t))
 }
 
-func migrateTo(t testing.TB, url string, version int) {
-	t.Helper()
-	src := store.Migrations()
-	entries, err := fs.ReadDir(src, ".")
-	if err != nil {
-		t.Fatalf("read migrations: %v", err)
-	}
-	sub := tempFS{}
-	for _, e := range entries {
-		v, err := strconv.Atoi(strings.SplitN(e.Name(), "_", 2)[0])
-		if err != nil || v > version {
-			continue
-		}
-		b, err := fs.ReadFile(src, e.Name())
-		if err != nil {
-			t.Fatal(err)
-		}
-		sub[e.Name()] = b
-	}
-	if err := migrate.Up(context.Background(), url, sub.fs()); err != nil {
-		t.Fatalf("migrate to %d: %v", version, err)
-	}
-}
-
 func migratedURL(t testing.TB) string {
 	t.Helper()
 	url := freshURL(t)
-	migrateTo(t, url, latestVersion)
+	if err := migrate.Up(context.Background(), url, store.Migrations()); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
 	return url
 }
 

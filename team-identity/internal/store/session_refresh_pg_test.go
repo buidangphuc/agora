@@ -14,31 +14,9 @@ import (
 	"github.com/buidangphuc/team-identity/internal/store"
 )
 
-// Postgres tests for migration 0006_session_refresh and RotateRefresh. They run
+// Postgres tests for the session refresh columns and RotateRefresh. They run
 // against a Postgres container from testkit. Shares the
 // expectations documented in session_refresh_test.go.
-
-func refreshColumnCount(t *testing.T, pool *pgxpool.Pool) int {
-	t.Helper()
-	var n int
-	err := pool.QueryRow(context.Background(), `SELECT count(*) FROM information_schema.columns
-		WHERE table_name='sessions' AND column_name IN ('refresh_hash','prev_refresh_hash','refresh_expires_at','rotated_at')`).Scan(&n)
-	if err != nil {
-		t.Fatalf("columns: %v", err)
-	}
-	return n
-}
-
-func refreshIndexCount(t *testing.T, pool *pgxpool.Pool) int {
-	t.Helper()
-	var n int
-	err := pool.QueryRow(context.Background(), `SELECT count(*) FROM pg_indexes
-		WHERE tablename='sessions' AND indexdef LIKE '%refresh_hash%'`).Scan(&n)
-	if err != nil {
-		t.Fatalf("indexes: %v", err)
-	}
-	return n
-}
 
 func refreshPG(t *testing.T) (*pgxpool.Pool, *store.PostgresSessionRepository) {
 	t.Helper()
@@ -93,7 +71,7 @@ func TestRefreshHashUnique_DuplicateHashIsRefused_Postgres(t *testing.T) {
 func TestLegacySessionUnaffectedByRefreshColumns_Postgres(t *testing.T) {
 	pool, repo := refreshPG(t)
 	ctx := context.Background()
-	// Row as written before the migration: refresh columns untouched (NULL).
+	// Row without refresh columns (NULL).
 	if _, err := pool.Exec(ctx, `INSERT INTO sessions (id, user_id) VALUES ('legacy-1','u-rf1')`); err != nil {
 		t.Fatal(err)
 	}
@@ -115,29 +93,6 @@ func TestLegacySessionUnaffectedByRefreshColumns_Postgres(t *testing.T) {
 	}
 	if err := repo.RevokeSession(ctx, "legacy-1", "u-rf1", nil); err != nil {
 		t.Fatalf("revoke legacy: %v", err)
-	}
-}
-
-func TestMigration0006Down_Postgres(t *testing.T) {
-	pool, _ := refreshPG(t)
-	ctx := context.Background()
-	if refreshColumnCount(t, pool) != 4 || refreshIndexCount(t, pool) < 1 {
-		t.Fatalf("precondition: want 4 columns and the refresh_hash index")
-	}
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0006_session_refresh.down.sql")); err != nil {
-		t.Fatalf("down: %v", err)
-	}
-	t.Cleanup(func() { _, _ = pool.Exec(ctx, migrationSQL(t, "0006_session_refresh.up.sql")) })
-	if n := refreshColumnCount(t, pool); n != 0 {
-		t.Fatalf("columns left after down: %d", n)
-	}
-	var idx int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_indexes WHERE tablename='sessions' AND (indexdef LIKE '%refresh_hash%' OR indexdef LIKE '%rotated_at%' OR indexdef LIKE '%refresh_expires_at%')`).Scan(&idx); err != nil || idx != 0 {
-		t.Fatalf("indexes left after down: %d %v", idx, err)
-	}
-	// Up again must work (reversible).
-	if _, err := pool.Exec(ctx, migrationSQL(t, "0006_session_refresh.up.sql")); err != nil {
-		t.Fatalf("re-up: %v", err)
 	}
 }
 

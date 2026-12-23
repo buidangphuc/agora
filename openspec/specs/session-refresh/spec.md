@@ -234,19 +234,14 @@ WHILE a session is revoked, THE SYSTEM SHALL answer `Unauthenticated` to `Refres
 - **THEN** the response is `unauthenticated` and no new access token is issued
 - **VERIFIED BY**: e2e `identity-session-refresh/logout-then-refresh`
 
-### Requirement: Migration is additive and reversible
+### Requirement: Refresh columns are nullable and indexed
 
-Migration `0006_session_refresh` SHALL add the four columns `refresh_hash`, `prev_refresh_hash`, `refresh_expires_at`, `rotated_at` as nullable, a unique index on `refresh_hash` and an index on `prev_refresh_hash`, and SHALL NOT break sessions created before the migration.
+The `sessions` table SHALL have the four nullable columns `refresh_hash`, `prev_refresh_hash`, `refresh_expires_at`, `rotated_at`, a unique index on `refresh_hash` and an index on `prev_refresh_hash`. A session without a refresh hash SHALL stay usable.
 
 #### Scenario: Legacy session without a refresh hash
-- **WHEN** a session row created before the migration (null `refresh_hash`) is listed or revoked
+- **WHEN** a session row with a null `refresh_hash` is listed or revoked
 - **THEN** `ListSessions` and `RevokeSession` behave as before and no refresh token matches it
 - **VERIFIED BY**: team-identity `internal/repository` `TestLegacySessionUnaffectedByRefreshColumns` (Postgres)
-
-#### Scenario: Down migration restores the old schema
-- **WHEN** the down migration is applied
-- **THEN** the four columns and both indexes no longer exist
-- **VERIFIED BY**: team-identity `internal/repository` `TestMigration0006Down` (Postgres)
 
 #### Scenario: Duplicate hash is refused
 - **WHEN** two sessions are written with the same `refresh_hash`

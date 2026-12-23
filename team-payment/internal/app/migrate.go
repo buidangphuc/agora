@@ -3,13 +3,12 @@ package app
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"net/url"
 
 	sdkconfig "github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/config"
 	"github.com/buidangphuc/agora/platform-core/packages/go-sdk/pkg/migrate"
 
-	"github.com/buidangphuc/team-payment/migrations"
+	"github.com/buidangphuc/team-payment/internal/store"
 )
 
 type migrateSettings struct {
@@ -22,7 +21,7 @@ func Migrate(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := migrate.Up(ctx, s.Postgres.URL, fs.FS(migrations.Files)); err != nil {
+	if err := migrate.Up(ctx, s.Postgres.URL, store.Migrations()); err != nil {
 		host := "unknown"
 		if u, perr := url.Parse(s.Postgres.URL); perr == nil && u.Host != "" {
 			host = u.Host

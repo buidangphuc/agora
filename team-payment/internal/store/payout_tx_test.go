@@ -18,7 +18,6 @@ const payoutSeller = "S"
 func payoutPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	pool := migratedPool(t)
-	applyMigrations(t, pool, 21, 21)
 	ledgerRow(t, pool, "credit-"+payoutSeller, payoutSeller, store.LedgerTypeOrderSettlement, 1_000_000_000, store.LedgerStatusCompleted, "pay-seed", 30*24*time.Hour)
 	return pool
 }
@@ -120,7 +119,6 @@ func TestRequestPayoutTxRollsBackDebitWhenInsertFails(t *testing.T) {
 
 func TestRequestPayoutTxConcurrentRequestsCannotOverdraw(t *testing.T) {
 	pool := migratedPool(t)
-	applyMigrations(t, pool, 21, 21)
 	ledgerRow(t, pool, "credit-small", payoutSeller, store.LedgerTypeOrderSettlement, 100000, store.LedgerStatusCompleted, "pay-small", 30*24*time.Hour)
 	const workers = 8
 	errs := make([]error, workers)

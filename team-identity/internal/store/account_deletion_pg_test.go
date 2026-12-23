@@ -3,7 +3,6 @@ package store_test
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"regexp"
 	"strings"
 	"testing"
@@ -15,15 +14,6 @@ import (
 )
 
 var deletedName = regexp.MustCompile(`^deleted_[0-9a-f]{16}$`)
-
-func deletionMigration(t testing.TB, suffix string) string {
-	t.Helper()
-	names, err := fs.Glob(store.Migrations(), "0023_*."+suffix+".sql")
-	if err != nil || len(names) != 1 {
-		t.Fatalf("want exactly one 0023 %s migration, got %v (err %v)", suffix, names, err)
-	}
-	return migrationSQL(t, names[0])
-}
 
 func execAll(t testing.TB, pool *pgxpool.Pool, q string, args ...any) {
 	t.Helper()
@@ -104,30 +94,19 @@ func eraseDue(ctx context.Context, repo *store.PostgresUserRepository, now time.
 
 var base = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
 
-// Scenario: Migration: deletion columns and deleted status (tasks 1.1)
-func TestMigration0023AccountDeletionUpDown(t *testing.T) {
-	pool := poolAt(t, 22)
+// Scenario: deletion columns and deleted status
+func TestAccountDeletionColumnsAndDeletedStatus(t *testing.T) {
+	pool := latestPool(t)
 	seedUser(t, pool, "u-m1", "'{}'")
-	execAll(t, pool, deletionMigration(t, "up"))
-
 	if n := intOf(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name='users' AND column_name IN ('deletion_requested_at','erase_after')`); n != 2 {
-		t.Fatalf("columns after up = %d, want 2", n)
+		t.Fatalf("deletion columns = %d, want 2", n)
 	}
 	if n := intOf(t, pool, `SELECT count(*) FROM users WHERE deletion_requested_at IS NULL AND erase_after IS NULL`); n != 1 {
-		t.Fatalf("existing rows must read as nothing pending")
+		t.Fatalf("a new row must read as nothing pending")
 	}
 	execAll(t, pool, `UPDATE users SET status = 'deleted' WHERE id = 'u-m1'`)
 	if _, err := pool.Exec(context.Background(), `UPDATE users SET status = 'bogus' WHERE id = 'u-m1'`); err == nil {
 		t.Fatal("users_status_check must still reject unknown statuses")
-	}
-
-	execAll(t, pool, `UPDATE users SET status = 'active' WHERE id = 'u-m1'`)
-	execAll(t, pool, deletionMigration(t, "down"))
-	if n := intOf(t, pool, `SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name='users' AND column_name IN ('deletion_requested_at','erase_after')`); n != 0 {
-		t.Fatalf("columns after down = %d, want 0", n)
-	}
-	if _, err := pool.Exec(context.Background(), `UPDATE users SET status = 'deleted' WHERE id = 'u-m1'`); err == nil {
-		t.Fatal("down must restore the old users_status_check")
 	}
 }
 
