@@ -114,7 +114,7 @@ ai SHALL run an erasure addon on its aiokafka stack consuming `identity.events` 
 
 ### Requirement: Local stack wires the erasure consumers
 
-`infra/compose/services.yaml` SHALL create topics `identity.events.analytics.dlq`, `identity.events.recsys.dlq` and `identity.events.ai.dlq`, pass the consumer environment to each service, and start the recsys erasure process as a long-running non-root service. With every service up, a `UserErased` on `identity.events` SHALL leave all three DLQs empty.
+The local stack SHALL create the topics `identity.events.analytics.dlq`, `identity.events.recsys.dlq` and `identity.events.ai.dlq` from `infra/compose/topics.txt`, run each consumer with its own group and dead-letter topic, from compose or from the code default, and start the recsys erasure process as a long-running non-root service. With every service up, a `UserErased` on `identity.events` SHALL leave all three DLQs empty.
 
 #### Scenario: AUE-33 End to end across the stores
 - **WHEN** a `UserErased` for a seeded user is produced, then one Parquet export cycle and one `materialize` run complete
