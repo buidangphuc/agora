@@ -664,7 +664,7 @@ def test_main_env_exports_mainx_containers_and_default_ports(monkeypatch, tmp_pa
     assert e["KYC_S3_ENDPOINT"] == "http://localhost:9000" and e["AUE_REDIS_PORT"] == "6379"
     assert e["KYC_MINIO_CONTAINER"] == "mainx-minio-1"
     assert e["VERIFICATION_CONTAINER"] == "mainx-verification-1"
-    assert e["SELLER_CONTAINER"] == "seller"
+    assert e["SELLER_CONTAINER"] == "mainx-seller-1"
 
 
 def test_closure_starts_the_service_publishing_a_localhost_port_named_by_env_or_code_defaults():

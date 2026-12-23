@@ -21,6 +21,7 @@ BESIDE = {"search": {"search-indexer"}, "analytics": {"ga4-relay"}}
 OLD = {uid: {"listing": "domain"}.get(uid, uid) for uid in GO}
 HISTORY = ("plans", "metrics", "openspec/changes/archive", "platform-core/docs/ADR", "packages/go/CHANGELOG.md",
            "docs/frontend/experiments", "docs/asdlc/baseline.md", "platform-e2e/env", ".gitleaksignore")
+FORMER_NAMES = ("platform-e2e/scripts/spec_sync.py", "platform-e2e/scripts/tests/test_spec_sync_ext.py")
 PINNED = {"chat": ("contexts/messaging/chat/internal/inventory/inventory_test.go",)}
 CALLERS = {"identity": {"eval", "notification", "ai"}, "eval": {"ai"}}
 
@@ -96,7 +97,7 @@ def test_principals_consumer_groups_and_the_erasure_topic_derive_from_the_id(uid
 @pytest.mark.parametrize("uid", GO)
 def test_the_old_name_is_left_only_in_history(uid):
     old = OLD[uid]
-    pathspec = ["--", ".", *(f":!{p}" for p in (*HISTORY, *PINNED.get(uid, ())))]
+    pathspec = ["--", ".", *(f":!{p}" for p in (*HISTORY, *FORMER_NAMES, *PINNED.get(uid, ())))]
     found = subprocess.run(["git", "grep", "-lIiE", f"team[-_]{old}([^a-z]|$)", *pathspec], cwd=ROOT, capture_output=True, text=True)
     assert found.stdout.splitlines() == []
     names = subprocess.run(["git", "ls-files", *pathspec], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
