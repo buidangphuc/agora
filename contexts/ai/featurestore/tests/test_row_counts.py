@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from conftest import h, write_inputs
+from conftest import DENIED, h, write_inputs
 
 from featurestore import cli, job
 from featurestore.settings import ConfigError, Settings
@@ -134,3 +134,22 @@ def test_parity_on_a_refused_drop_still_fails(dirs, env, redis):
     write_inputs(dirs[0], views(2))
     assert materialize(env, redis, **SECOND) == 3
     assert cli.main(["parity"], env, redis) == 3
+
+
+def test_a_run_after_every_user_withdrew_is_accepted_and_deletes_their_keys(dirs, env, redis, capsys):
+    listings = [{"id": "L0", "category": "c", "price": 1, "at": h(2)}]
+    write_inputs(dirs[0], views(10), listings=listings)
+    assert materialize(env, redis, **FIRST) == 0
+    users = list(redis.scan_iter("fs:user_*:v*:u*"))
+    assert len(users) == 20
+    denials = [
+        {"id": f"d{i}", "type": "view", "user": f"u{i}", "listing": "L0", "at": h(0), "consent": DENIED}
+        for i in range(10)
+    ]
+    write_inputs(dirs[0], views(10) + denials, listings=listings)
+    capsys.readouterr()
+    assert materialize(env, redis, **SECOND) == 0
+    assert "row count refused" not in capsys.readouterr().out
+    assert list(redis.scan_iter("fs:user_*:v*:u*")) == []
+    assert list(redis.scan_iter("fs:item_popularity:v*:L0"))
+    assert cli.main(["parity"], env, redis) == 0

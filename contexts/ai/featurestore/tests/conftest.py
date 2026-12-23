@@ -28,8 +28,13 @@ EVENTS = pa.schema(
         ("user_key", pa.string()),
         ("position", pa.int32()),
         ("impression_id", pa.string()),
+        ("consent_personalization", pa.bool_()),
+        ("consent_version", pa.int32()),
     ]
 )
+CONSENT_COLUMNS = ["consent_personalization", "consent_version"]
+GRANTED = (True, 1)
+DENIED = (False, 1)
 FACTS = pa.schema(
     [
         ("event_id", pa.string()),
@@ -92,7 +97,9 @@ def write_listings(d: Path, listings, drop=()):
 
 
 def write_inputs(d: Path, events=(), facts=(), orders=(), listings=None):
-    """A fact dict may carry "review_id"; the column is written only when some fact has the key
+    """An event dict may carry "consent" (personalization, version), granted by default.
+
+    A fact dict may carry "review_id"; the column is written only when some fact has the key
     (so an old export without it stays reproducible)."""
     ev = [
         {
@@ -105,6 +112,8 @@ def write_inputs(d: Path, events=(), facts=(), orders=(), listings=None):
             "user_key": e["user"],
             "position": e.get("position"),
             "impression_id": e.get("impression"),
+            "consent_personalization": e.get("consent", GRANTED)[0],
+            "consent_version": e.get("consent", GRANTED)[1],
         }
         for e in events
     ]
