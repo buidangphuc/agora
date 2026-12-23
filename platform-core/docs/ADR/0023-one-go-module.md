@@ -44,16 +44,31 @@ What changes in earlier decisions:
   allow-list and the cache mounts remove the first reason, and the move rewrites the imports anyway. Other languages still
   generate per consumer.
 
+## Measured
+
+One laptop (12 CPUs), 2026-12-23, `docker build` of the pilot units before and after. "SDK change" is a tag bump in `go.mod` before and
+an edit in `packages/go` after. Seconds, every run listed.
+
+| Build | `audit` before | `audit` after | `order` before | `order` after |
+|---|---|---|---|---|
+| Cold, no cache | 80, 75 | 34, 35, 28 | 132, 123 | 38, 29 |
+| One-line edit in a store file | 11.4, 10.7, 13.2 | 2.0, 2.0, 2.0 | 14.2, 13.8, 12.2 | 3.1, 3.2, 3.2 |
+| SDK change | 77, 83 | 2.3, 2.3, 2.3 | 165, 133 | 27.9, 3.1, 3.1 |
+| Image size | 34.0 MB | 34.0 MB | 47.1 MB | 70.6 MB |
+
+The build context is 2.9 MB. The `order` image is larger because it now also holds `/resync-commits`. The 27.9 s run found its cache
+mounts gone: BuildKit deletes them when the whole build cache passes its limit (11.6 GiB there), and the next build then costs as much as a cold one.
+
 ## Alternatives considered
 
 - **`go.work` over the existing modules.** Rejected: it keeps 16 version lists.
 - **`replace` lines to the SDK directory.** Rejected: it keeps 16 modules, and each image would still need the SDK in its context.
-- **Moving all 16 services at once.** Rejected: the build time of the shared recipe was not known, and one failure would have hidden others.
+- **Moving all 16 services at once.** Rejected: the build time of the shared recipe was not known before the pilot, and one failure would have hidden others.
 
 ## Consequences
 
 - An SDK change, a dependency bump and a contract change reach every unit of the root module in one commit, and rebuild every
-  image of it. The compile cache keeps each rebuild short.
+  image of it. The compile cache keeps each rebuild to a few seconds while BuildKit keeps the cache mounts.
 - All units of the module share one version of each dependency. A unit cannot hold one back.
 - An image build needs `packages/go/gen`, so codegen runs before it.
 - Until the last unit has moved there are two layouts, and a fix in `packages/go` does not reach a unit that has not.
