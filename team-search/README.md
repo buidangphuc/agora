@@ -147,7 +147,7 @@ Handling (`internal/events/listing.go`):
   replaying the topic. `EnsureIndex` creates it at startup in both binaries; the mapping
   (including the 384-dimension `knn_vector`, lucene HNSW, cosine) is in `internal/index/mapping.go`.
 - Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
-  `created_at`; index on `(user_id, created_at DESC)`), from `migrations/0001_saved_searches.{up,down}.sql`.
+  `created_at`; index on `(user_id, created_at DESC)`), from `internal/store/migrations/0001_init.{up,down}.sql`.
 - Migrations are not applied by the service. In root compose, the `team-search-migrate`
   one-shot (golang-migrate) runs them and `team-search` depends on it. Standalone, run
   golang-migrate against `DATABASE_URL`.

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"net/url"
 	"time"
 
@@ -21,7 +20,6 @@ import (
 	"github.com/buidangphuc/team-search/internal/retrieval"
 	"github.com/buidangphuc/team-search/internal/rpc"
 	"github.com/buidangphuc/team-search/internal/store"
-	"github.com/buidangphuc/team-search/migrations"
 )
 
 const (
@@ -92,7 +90,7 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 }
 
 func Migrate(ctx context.Context, s config.MigrateSettings) error {
-	if err := migrate.Up(ctx, s.Postgres.URL, fs.FS(migrations.FS)); err != nil {
+	if err := migrate.Up(ctx, s.Postgres.URL, store.Migrations()); err != nil {
 		host := "unknown"
 		if u, perr := url.Parse(s.Postgres.URL); perr == nil && u.Host != "" {
 			host = u.Host
