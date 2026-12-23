@@ -1,5 +1,5 @@
 # Hardware targets — WHERE each role runs. Training and inference are declared separately on
-# purpose: every tuned perf result (batch size, precision, kernel config, serving config) is
+# purpose: every tuned perf result (batch size, precision, kernel config) is
 # bound to the box it was measured on (`hw_id`) and to a role. Applying it on a different GPU
 # is an error, never a silent "tuned on A, mapped onto B".
 #
@@ -19,5 +19,4 @@ targets:
     compute_capability: "7.5"
     gpu_count: 1
     min_vram_gb: 14
-    instance_type: ml.g4dn.xlarge   # SageMaker GPU endpoint (deploy, serving.device=gpu)
-    instance_type_cpu: ml.c5.xlarge # SageMaker CPU endpoint (serving.device=cpu, ~2-3x cheaper)
+    instance_type: ml.g4dn.xlarge   # informational (the box with this GPU)

@@ -9,7 +9,7 @@ features:
   title: History is kept and the local stack is dropped
   persona: guest
   priority: P2
-  summary: 'The finetune pipeline is imported with history as finetune: History is kept and the
+  summary: 'The finetune pipeline is imported with history and without its serving half: History is kept and the
     local stack is dropped'
   entry_route: /
   services:
@@ -25,63 +25,59 @@ features:
   - import
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
+  notes: 'add-platform-finetune (The finetune pipeline is imported with history and without its serving half):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_history_kept_and_local_stack_dropped
     (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
-- id: finetune.import.broken-serving-files-are-marked-and-not-deployed
-  title: Broken serving files are marked and not deployed
+- id: finetune.import.the-serving-half-is-gone
+  title: The serving half is gone
   persona: guest
   priority: P2
-  summary: 'The finetune pipeline is imported with history as finetune: Broken serving files
-    are marked and not deployed'
+  summary: 'The finetune pipeline is imported with history and without its serving half: The serving half is gone'
   entry_route: /
   services:
   - finetune
   preconditions:
     login: guest
   acceptance:
-  - When the six serving files and the compose and gitops manifests are inspected
-  - Then each file's first lines contain `NOT PORTED`, and no compose service or gitops manifest references
-    any of them
+  - When the tree of `contexts/ai/finetune` and the compose and gitops manifests are inspected
+  - Then `serve/`, `package.py`, `optimize.py`, `serve_analyzer.py`, `config/serving.yaml` and `ops/serve-cpu/`
+    do not exist, and no compose service or gitops manifest references any of them
   tags:
   - finetune
   - import
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
-    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_serving_files_marked_not_ported
-    (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
-    or the UI.'
-- id: finetune.import.the-offline-suite-does-not-import-the-not-ported-files
-  title: The offline suite does not import the not-ported files
+  notes: 'trim-finetune-serving (The finetune pipeline is imported with history and without its serving half):
+    static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_serving_half_is_gone
+    and contexts/ai/finetune/tests/test_import_hygiene.py::test_removed_modules_are_gone. Not a .feature:
+    nothing in it drives the gateway or the UI.'
+- id: finetune.import.the-serving-commands-are-gone
+  title: The serving commands are gone
   persona: guest
   priority: P2
-  summary: 'The finetune pipeline is imported with history as finetune: The offline suite does
-    not import the not-ported files'
+  summary: 'The finetune pipeline is imported with history and without its serving half: The serving commands are gone'
   entry_route: /
   services:
   - finetune
   preconditions:
     login: guest
   acceptance:
-  - When `pytest tests/` runs in `finetune` and the imported module names are inspected
-  - Then none of `datascience.serve.local`, `datascience.package`, `datascience.optimize`, `datascience.serve_analyzer`,
-    `datascience.serve.triton` and `datascience.serve.deploy_sagemaker` is in `sys.modules`
+  - When `optimize`, `package`, `serve`, `deploy` or `analyze` is passed to the finetune command line
+  - Then it is refused as an unknown command with exit code 2
   tags:
   - finetune
   - import
   - unit
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
-    VERIFIED BY contexts/ai/finetune/tests/test_import_hygiene.py::test_not_ported_files_not_imported. Not
-    producible end to end: the offline suite runs the library against a local MLflow file store with a
-    stubbed train stage; no deployed stack path reaches it.'
+  notes: 'trim-finetune-serving (The finetune pipeline is imported with history and without its serving half):
+    VERIFIED BY contexts/ai/finetune/tests/test_import_hygiene.py::test_serving_commands_are_gone. Not producible
+    end to end: a command line, no deployed stack path reaches it.'
 - id: finetune.import.artifacts-are-not-committed
   title: Artifacts are not committed
   persona: guest
   priority: P2
-  summary: 'The finetune pipeline is imported with history as finetune: Artifacts are not committed'
+  summary: 'The finetune pipeline is imported with history and without its serving half: Artifacts are not committed'
   entry_route: /
   services:
   - finetune
@@ -95,7 +91,7 @@ features:
   - import
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
+  notes: 'add-platform-finetune (The finetune pipeline is imported with history and without its serving half):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_artifacts_untracked
     (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
@@ -103,7 +99,7 @@ features:
   title: The imported history has no secrets
   persona: guest
   priority: P2
-  summary: 'The finetune pipeline is imported with history as finetune: The imported history
+  summary: 'The finetune pipeline is imported with history and without its serving half: The imported history
     has no secrets'
   entry_route: /
   services:
@@ -118,7 +114,7 @@ features:
   - import
   - static
   status: not-testable
-  notes: 'add-platform-finetune (The finetune pipeline is imported with history as finetune):
+  notes: 'add-platform-finetune (The finetune pipeline is imported with history and without its serving half):
     static e2e, no stack and no browser: e2e/tests/e2e/static/test_pft_import.py::test_detect_secrets_zero_findings
     (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
@@ -724,6 +720,27 @@ features:
     stack and no browser: e2e/tests/e2e/static/test_pft_deploy.py::test_cronjob_weekly_forbid
     (git, file, kustomize, compose, gate reads). Not a .feature: nothing in it drives the gateway
     or the UI.'
+- id: finetune.cronjob.the-schedule-is-suspended
+  title: The schedule is suspended
+  persona: guest
+  priority: P2
+  summary: 'The weekly CronJob trains unattended on the GPU pool: The schedule is suspended'
+  entry_route: /
+  services:
+  - finetune
+  preconditions:
+    login: guest
+  acceptance:
+  - When the CronJob manifest is rendered
+  - Then `suspend` is `true`, so no run and no GPU request starts on the schedule
+  tags:
+  - finetune
+  - cronjob
+  - static
+  status: not-testable
+  notes: 'trim-finetune-serving (The weekly CronJob trains unattended on the GPU pool):
+    VERIFIED BY infra/gitops/tests/test_finetune_manifests.py::FinetuneManifests::test_cronjob_is_suspended.
+    Not a .feature: a manifest render, nothing in it drives the gateway or the UI.'
 - id: finetune.cronjob.the-job-lands-on-a-gpu-node
   title: The job lands on a GPU node
   persona: guest

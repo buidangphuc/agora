@@ -31,7 +31,6 @@ class ConfigurationManager:
         if not os.path.exists(params_filepath):
             raise FileNotFoundError(f"params file not found: {params_filepath}")
         self.params = read_yaml(params_filepath)
-        self._serving = None  # serving.yaml is loaded lazily (only the serving commands need it)
         self._validate()
         paths.ensure_dirs()
 
@@ -159,12 +158,3 @@ class ConfigurationManager:
 
     def registry(self) -> RegistryConfig:
         return RegistryConfig(name=self.params.registry.name)
-
-    def serving(self):
-        """The serving.yaml ConfigBox (.optimize / .triton / .sagemaker / .local).
-        Loaded lazily so the training pipeline never touches it."""
-        if self._serving is None:
-            if not os.path.exists(paths.SERVING_FILE):
-                raise FileNotFoundError(f"serving config not found: {paths.SERVING_FILE}")
-            self._serving = read_yaml(paths.SERVING_FILE)
-        return self._serving
