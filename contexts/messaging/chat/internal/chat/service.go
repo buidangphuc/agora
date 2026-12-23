@@ -154,8 +154,7 @@ func (s *Service) SendMessage(
 
 // SendRichMessage persists a message that may carry a rich type (LISTING_CARD /
 // QUICK_REPLY) plus an optional listing_id and JSON payload. Auth-scoped: only a
-// thread participant may send. A listing card names its listing, and a payload of
-// any type is JSON of bounded size.
+// thread participant may send.
 func (s *Service) SendRichMessage(
 	ctx context.Context,
 	threadID, senderID, senderName, content string,
@@ -222,7 +221,6 @@ func checkRich(messageType int32, listingID, payload string) error {
 	return nil
 }
 
-// QuickReplies returns the built-in Vietnamese replies, the same for every seller.
 func (s *Service) QuickReplies() []string {
 	return []string{
 		"Chào bạn, sản phẩm vẫn còn hàng nhé!",

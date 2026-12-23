@@ -13,7 +13,6 @@ import (
 // against the revocation denylist (STREAM_REVOCATION_CHECK_SECONDS).
 const defaultStreamRevocationCheck = 5 * time.Second
 
-// defaultStreamIdle is how long a stream waits for the next upstream message.
 const defaultStreamIdle = 45 * time.Second
 
 var (

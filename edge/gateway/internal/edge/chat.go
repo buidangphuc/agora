@@ -26,8 +26,7 @@ func NewChatForwarder(client, aiChat chatv1.ChatServiceClient, edge *Edge) *Chat
 
 // StreamChat forwards the AI token stream from ai's ChatService to the
 // browser (via Connect server-streaming). No callRead timeout wrapper — this is
-// a long-lived stream; each upstream delta is relayed as it arrives. Only the
-// wait for the next delta is bounded, never the time the client takes to read.
+// a long-lived stream; each upstream delta is relayed as it arrives.
 func (f *ChatForwarder) StreamChat(
 	ctx context.Context,
 	req *connect.Request[chatv1.StreamChatRequest],
