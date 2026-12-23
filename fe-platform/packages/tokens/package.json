@@ -1,6 +1,7 @@
 {
   "name": "@fe-platform/tokens",
   "version": "0.1.1",
+  "private": true,
   "type": "module",
   "exports": {
     ".": {
@@ -18,9 +19,5 @@
     "build": "node scripts/build.mjs && rm -rf dist/types && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit"
   },
-  "license": "UNLICENSED",
-  "files": ["src", "dist", "!src/**/*.test.mjs"],
-  "publishConfig": {
-    "registry": "http://127.0.0.1:4873"
-  }
+  "license": "UNLICENSED"
 }

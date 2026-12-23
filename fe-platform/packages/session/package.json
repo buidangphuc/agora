@@ -1,6 +1,7 @@
 {
   "name": "@fe-platform/session",
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -14,9 +15,5 @@
   "peerDependencies": {
     "next": "^15.0.0"
   },
-  "license": "UNLICENSED",
-  "files": ["src", "!src/**/*.test.ts", "!src/__helpers__"],
-  "publishConfig": {
-    "registry": "http://127.0.0.1:4873"
-  }
+  "license": "UNLICENSED"
 }

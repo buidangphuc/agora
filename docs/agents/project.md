@@ -35,7 +35,7 @@
   - platform-forecast (py3.12): `uv pip install --system -e '.[dev]' && python -m pytest tests -q` — test
   - Path filter also covers `platform-finetune/**`, `platform-forecast/**` and `platform-core/packages/py-modelregistry/**`.
 - Frontend apps (path-filtered, one workflow each: `.github/workflows/team-frontend-ci.yml`, `team-frontend-seller-ci.yml`, `team-frontend-admin-ci.yml`): `npm ci --ignore-scripts` at the repo root, then `npm run proto && npm run check && npm run build` in the app (`check` = biome + tsc + `scripts/check-tokens.mjs` + `fe-checks boundaries` from `@fe-platform/checks` + vitest), plus `docker build -f <app>/Dockerfile .` from the repo root — lint/test/build
-- fe-platform (`.github/workflows/fe-platform-ci.yml`): `npm ci` at the repo root, then `npm run check && npm run build -w @fe-platform/app` in `fe-platform/` (`check` includes the workspace, app CSS and React patch guards in `fe-platform/scripts/*.test.mjs`), and `npm run release:status` with `BASE=<base>` on PRs — lint/test
+- fe-platform (`.github/workflows/fe-platform-ci.yml`): `npm ci` at the repo root, then `npm run check && npm run build -w @fe-platform/app` in `fe-platform/` (`check` includes the workspace, app CSS and React patch guards in `fe-platform/scripts/*.test.mjs`) — lint/test
 - platform-gitops (no CI job): `python3 -m unittest discover -s platform-gitops/tests` (needs `yq` and PyYAML) — test
 - Local-only (no CI job; run for touched repos): Go `go vet ./... && go test ./...`.
 - Cannot run in CI: full-stack e2e, live-cluster checks, anything needing secrets (`ANTHROPIC_API_KEY`).
