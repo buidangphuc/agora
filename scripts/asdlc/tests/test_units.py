@@ -119,6 +119,14 @@ def test_manifests_refuse_a_moved_unit_the_map_does_not_know(tmp_path):
     assert "contexts/ordering/moved/ has a FEATURES.yaml" in str(e.value)
 
 
+def test_a_manifest_in_a_dot_directory_is_ignored(tmp_path):
+    small_tree(tmp_path)
+    copy = tmp_path / ".claude/worktrees/x/order"
+    copy.mkdir(parents=True)
+    (copy / "FEATURES.yaml").write_text("features: []\n")
+    assert units.load(tmp_path).path_errors() == []
+
+
 def test_a_duplicate_key_fails(tmp_path):
     small_tree(tmp_path)
     path = tmp_path / "units.yaml"
@@ -156,6 +164,15 @@ def test_a_risk_tag_with_fewer_files_than_the_floor_fails():
     "{gateway}/internal/edge/interceptors.go",
     "{gateway}/internal/edge/forward.go",
     "{gateway}/internal/edge/session_principal.go",
+    "{gateway}/internal/edge/accountadmin.go",
+    "{gateway}/internal/edge/verification.go",
+    "{gateway}/internal/edge/eval.go",
+    "{gateway}/internal/revocation/denylist.go",
+    "{gateway}/internal/revocation/consumer.go",
+    "{admin}/src/app/admin/layout.tsx",
+    "{admin}/src/components/shell/nav.ts",
+    "{admin}/src/features/admin/kycActions.ts",
+    "{admin}/src/features/dispute/actions.ts",
     "{go-sdk}/pkg/upstream/upstream.go",
     "{ai}/app/core/middleware.py",
     "{gitops}/charts/service/templates/networkpolicy.yaml",

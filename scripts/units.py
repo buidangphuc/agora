@@ -263,7 +263,8 @@ class UnitMap:
         for folder, subdirs, names in os.walk(start):
             rel = Path(folder).relative_to(self.root).as_posix()
             subdirs[:] = sorted(
-                d for d in subdirs if d not in SKIP_DIRS and (d if rel == "." else f"{rel}/{d}") not in self.other
+                d for d in subdirs
+                if not d.startswith(".") and d not in SKIP_DIRS and (d if rel == "." else f"{rel}/{d}") not in self.other
             )
             found += [Path(folder) / n for n in sorted(names) if fnmatch.fnmatch(n, pattern)]
         return found
