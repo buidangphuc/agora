@@ -156,6 +156,9 @@ func buildRelayWorkers(ctx context.Context, s config.Settings, rc runConfig, sta
 		return nil, fmt.Errorf("relay erasure consumer: %w", err)
 	}
 
+	health.Register("kafka:"+s.GA4.RelayConsumerGroup, cons.Check)
+	health.Register("kafka:"+erasureSpec.Group, erasureCons.Check)
+
 	purge, err := lifecycle.Every(purgeInterval, relay.PurgeTick, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
 	if err != nil {
 		return nil, err

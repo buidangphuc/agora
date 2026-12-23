@@ -109,6 +109,11 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		hooks.DLQProducer("consumer", redacting)
 	}
 
+	registerConsumer := func(group string, check healthx.Check) {
+		if !isDuckDB {
+			health.Register("kafka:"+group, check)
+		}
+	}
 	var workers []lifecycle.Component
 
 	mainSpec := events.MainOptions(s)
@@ -120,6 +125,7 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 	if err != nil {
 		return err
 	}
+	registerConsumer(mainSpec.Group, mainCons.Check)
 	workers = append(workers, mainCons)
 
 	if lw, ok := w.(warehouse.ListingSellerWriter); ok {
@@ -132,6 +138,7 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		if cErr != nil {
 			return cErr
 		}
+		registerConsumer(spec.Group, cons.Check)
 		workers = append(workers, cons)
 	} else {
 		logger.WarnContext(ctx, "listing consumer not started: the warehouse driver cannot store listing sellers", "driver", s.Warehouse.Driver)
@@ -149,6 +156,7 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		if cErr != nil {
 			return fmt.Errorf("engagement consumer: %w", cErr)
 		}
+		registerConsumer(spec.Group, cons.Check)
 		workers = append(workers, cons)
 	} else {
 		logger.WarnContext(ctx, "engagement consumer not started: the warehouse driver cannot store engagement facts", "driver", s.Warehouse.Driver)
@@ -166,6 +174,7 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		if cErr != nil {
 			return fmt.Errorf("erasure consumer: %w", cErr)
 		}
+		registerConsumer(spec.Group, cons.Check)
 		workers = append(workers, cons)
 	} else {
 		logger.WarnContext(ctx, "erasure consumer not started: the warehouse driver cannot purge users", "driver", s.Warehouse.Driver)
