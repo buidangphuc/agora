@@ -11,6 +11,6 @@
 
 ## 3. Verification
 
-- [ ] 3.1 The finetune suite, the GitOps tests and `test_pft_import.py`
-- [ ] 3.2 The dependency scan of the lock reports no HIGH or CRITICAL finding, and the image builds
-- [ ] 3.3 `openspec validate trim-finetune-serving --strict` and `spec_sync.py trim-finetune-serving --strict`
+- [x] 3.1 The finetune suite, the GitOps tests and `test_pft_import.py`
+- [x] 3.2 The dependency scan of the lock reports no HIGH or CRITICAL finding, and the image builds
+- [x] 3.3 `openspec validate trim-finetune-serving --strict` and `spec_sync.py trim-finetune-serving --strict`
