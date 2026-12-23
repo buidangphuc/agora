@@ -132,34 +132,6 @@ badges. Service-hub tiles SHALL use neutral surfaces.
 - **THEN** every tile uses the same neutral surface and only the hub badge uses a badge colour
 - **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `renders 8 neutral hub tiles with no rainbow colours or badges`
 
-### Requirement: Flash sale renders only real campaign data
-
-`FlashSaleSection` SHALL be a server component that renders its header and `ListingCard` tiles from real
-campaign data (`listings`, a real `endsAt`, and real per-item sold/stock if provided). It SHALL only ship client
-code for a `CountdownClock` that ticks every second, mounted only when a real `endsAt` is provided; the clock
-SHALL reserve a fixed width (tabular digits). It SHALL render a sold `Progress` only for items with real
-sold/stock figures, and SHALL render nothing when there are no listings or no campaign. Until a backend
-promotion source exists, the home page SHALL NOT mount it. On 375px the tiles scroll horizontally with snap;
-on desktop they form a 6-column grid.
-
-#### Scenario: Countdown ticks without layout shift
-
-- **WHEN** a real `endsAt` is passed and the countdown advances from 00:59:59 to 01:00:00
-- **THEN** the clock's bounding box width and height are unchanged
-- **VERIFIED BY**: Vitest `team-frontend/src/features/home/FlashSaleSection.test.tsx` › CountdownClock › ticks without changing its box. Not verifiable end to end: FlashSaleSection and CountdownClock are not mounted on any route until a promotion source exists.
-
-#### Scenario: No listings hides the section
-
-- **WHEN** `FlashSaleSection` receives an empty list
-- **THEN** it renders nothing
-- **VERIFIED BY**: Vitest `team-frontend/src/features/home/FlashSaleSection.test.tsx` › FlashSaleSection › renders nothing for an empty list. Not verifiable end to end: FlashSaleSection is not mounted on any route until a promotion source exists.
-
-#### Scenario: No campaign data means no fake countdown or sold bar
-
-- **WHEN** the home page is rendered and the gateway provides no flash-sale campaign
-- **THEN** no flash-sale heading, no countdown, no "% sold" bar and no discount badge are present
-- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `FlashSaleBlock renders nothing without a real campaign source`
-
 ### Requirement: Category navigation is URL-driven
 
 `CategoryBar` SHALL render links to `/search?category=<id>` in two variants: `grid` (home) and `pills`
@@ -580,3 +552,13 @@ SHALL return an empty list on any error; and `recordAdClick` SHALL call `RecordA
 - **WHEN** the underlying RPC rejects with UNAVAILABLE
 - **THEN** the wrapper resolves to an empty list and does not throw
 - **VERIFIED BY**: `team-frontend/src/lib/gateway/promotion.test.ts` `listSponsoredSlotSet returns empty on error`
+
+### Requirement: Home page shows no flash sale without a campaign source
+
+The home page SHALL show a flash sale only from real campaign data (listings, a real end time and real sold and stock figures). While no backend source lists a campaign, `FlashSaleBlock` SHALL render nothing.
+
+#### Scenario: No campaign data means no fake countdown or sold bar
+
+- **WHEN** the home page is rendered without a flash-sale campaign from the gateway
+- **THEN** no flash-sale heading, no countdown, no "% sold" bar and no discount badge are present
+- **VERIFIED BY**: `team-frontend/src/features/home/blocks.test.tsx` `FlashSaleBlock renders nothing without a real campaign source`

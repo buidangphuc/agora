@@ -83,7 +83,7 @@ declared by `<link rel="icon">` that answers 200 with an image content type.
 
 #### Scenario: SEO-27 No public page shows a demo brand string
 
-- **WHEN** a visitor opens `/`, `/search` and the student rental page and reads the page text and `<title>`
+- **WHEN** a visitor opens `/` and `/search` and reads the page text and `<title>`
 - **THEN** none contains "Marketplace Showcase", "Polyrepo" or "BATDONGSAN SINH VIÊN"
 - **VERIFIED BY**: `team-frontend/src/app/brandStrings.test.ts` `SEO-28 no demo brand string in source`
 
