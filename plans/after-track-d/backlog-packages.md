@@ -922,9 +922,9 @@ Wave 11, size M, value low. Covers S-47.
 
 ## P1. One request id and one trace from the web apps to the AI service
 
-Wave 11, size M, value medium. Covers C-21, N-03.
+Wave 11, size L, value medium. Covers C-21, N-03, N-13.
 
-**Goal.** One id from a page's log line finds the matching gateway and AI log lines, and one trace shows the gateway span and the AI span together.
+**Goal.** One id from a page's log line finds the matching gateway and AI log lines, and one trace shows the gateway span and the AI span together. One search in Grafana returns the log lines of all services for that id; today somebody has to read the log of each container.
 
 **Corrections**
 
@@ -936,7 +936,7 @@ Wave 11, size M, value medium. Covers C-21, N-03.
 
 **Steps**
 
-1. Two OpenSpec changes that merge alone. Change A one-request-id (web, gateway log, AI outbound calls); change B one-trace (gateway and AI spans) -> verify: openspec validate --strict for each
+1. Three OpenSpec changes that merge alone. Change A one-request-id (web, gateway log, AI outbound calls); change B one-trace (gateway and AI spans); change C one-log-search (compose and Grafana) -> verify: openspec validate --strict for each
 2. A: the app middleware mints one id per request and overwrites any x-request-id the browser sent. It must exist before logAccess runs: today apps/buyer and apps/seller src/middleware.ts call logAccess(req) first and the session middleware builds the forwarded headers later (packages/web/session/src/middleware.ts:56-62). Mint in one helper, pass the id to logAccess, to the session middleware's forwarded headers and to deps.refresh -> verify: vitest: a browser-supplied id is replaced; two requests get two ids; the log line, the forwarded header and the refresh call hold the same id
 3. A: packages/web/gateway-server/src/auth.ts:41-46 gives every RPC its own random UUID today. Read the id from next/headers in the same try/catch way as ambientClientIp (client-context.ts), and fall back to a random UUID outside a request. An explicit ctx.requestId wins, which the refresh call in the middleware needs because next/headers is not available there -> verify: vitest, red today: two RPCs of one page carry the same id; a call outside a request still has an id
 4. A: add the id to logAccess in apps/buyer and apps/seller src/lib/access-log.ts. apps/admin has no access log: add the same line with only the path, never the query -> verify: vitest per app; the existing redaction tests stay green
@@ -946,12 +946,15 @@ Wave 11, size M, value medium. Covers C-21, N-03.
 8. B: contexts/ai/ai interceptors/tracing.py: when telemetry is configured, extract traceparent from the call metadata, start a server span and close it in the cleanup. FastAPI is instrumented today, gRPC is not (core/telemetry_otel.py) -> verify: pytest: the span has the caller's trace id for unary and streaming calls; without OTEL_EXPORTER_OTLP_ENDPOINT nothing is imported or exported
 9. B: infra/compose/services.yaml, ai: add the otel extra to UV_EXTRAS (services.yaml:554) and pass OTEL_EXPORTER_OTLP_ENDPOINT, empty by default. The AI service exports over HTTP, so it uses collector port 4318, not 4317 -> verify: the stack starts with and without the observability profile
 10. B: cockpit trace list (edge/cockpit_traces.go): the root operation is now the route, not the upstream call -> verify: cockpit tests updated
+11. C: a log store and a collector in the observability profile of infra/compose/infra.yaml, and a Grafana data source beside Prometheus and Jaeger. Compare Grafana Loki with the OpenSearch that already runs, by memory and setup, and write the choice into the design. Only the containers of this environment are read, the size and the age of the logs are limited, and the service name is a label while the request id is not -> verify: the stack starts with and without the profile; the data source test covers the new entry
+12. C: every service writes its request id under the one name request_id, also the web access logs and the AI service -> verify: a test reads one log line of each kind
+13. C: docs/runbooks/service.md: how to find one order or one request in the logs -> verify: follow the page in the end-to-end proof
 
-**Proof.** Red first: the vitest that expects one id for two RPCs, and the pytest that expects the gateway's trace id. End to end with the observability profile: ask the assistant one question in the buyer app, take the id from the buyer log, find it in the gateway and AI logs, and see gateway and AI spans in one Jaeger trace. A log scan finds no raw user id.
+**Proof.** Red first: the vitest that expects one id for two RPCs, and the pytest that expects the gateway's trace id. End to end with the observability profile: ask the assistant one question in the buyer app, take the id from the buyer log, find the gateway and AI lines with one Grafana search, and see gateway and AI spans in one Jaeger trace. Also place and pay one order: the search shows its gateway, order and payment lines, including those written by the event consumers. A log scan finds no raw user id.
 
 **Depends on.** T7; T8; D6
 
-**Touches.** packages/web/session, packages/web/gateway-server, apps/{buyer,seller,admin}/src/middleware.ts, apps/{buyer,seller}/src/lib/access-log.ts, edge/gateway/internal/{app,edge,upstream}, contexts/ai/ai/app/{core,transport/grpc}, contexts/ai/ai/app/modules/business/ai_assistant/adapters, infra/compose/services.yaml, openspec/specs
+**Touches.** packages/web/session, packages/web/gateway-server, apps/{buyer,seller,admin}/src/middleware.ts, apps/{buyer,seller}/src/lib/access-log.ts, edge/gateway/internal/{app,edge,upstream}, contexts/ai/ai/app/{core,transport/grpc}, contexts/ai/ai/app/modules/business/ai_assistant/adapters, infra/compose/{services,infra}.yaml, infra/observability, docs/runbooks/service.md, openspec/specs
 
 **Risks.** Several calls of one page now share a request id. Checked: search (internal/rpc/search.go:67), the AI assistant and recommendation answers mint their own response ids, so impression joins do not change. The chat servicer of the AI service uses the incoming id (servicers/chat.py:47); check its callers. Setting the AI telemetry endpoint also turns on its GenAI metrics export.
 
@@ -960,7 +963,8 @@ Wave 11, size M, value medium. Covers C-21, N-03.
 - The web server mints the id; the browser's value is not trusted.
 - No browser tracing. The web apps share the id in logs only, which is what N-03 asks for.
 - Use the existing OTEL settings. No new switch.
-- Two changes, so the id can ship without the trace work.
+- Three changes, so the id can ship without the trace work, and the log search without either.
+- The log store is local and off by default, like the rest of the profile. A real environment chooses its own, with a retention period that the DPO accepts.
 
 ## C4. On the cluster the gateway sees the buyer's address, not a pod's
 
