@@ -42,6 +42,7 @@ func (r *InMemorySessionRepository) CreateSessionForPassword(_ context.Context, 
 }
 
 func (r *InMemorySessionRepository) createSession(s store.Session, checkedHash *string) (store.Session, error) {
+	s.UserStatus = store.StatusActive
 	if r.users != nil {
 		// Lock order: users then sessions (same as SetStatus).
 		r.users.mu.RLock()
