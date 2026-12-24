@@ -40,6 +40,9 @@ replaces it.
 
 - `spec_proofs.py --unnamed` lists the lines that name no test (a command, a manual check). They do not fail; an empty line does.
 - `spec_proofs.py --specs openspec/changes/<id>/specs` checks the proof lines of a change before its archive.
+- A `describe`, `Feature` or `Rule` name may stand in front of a title, but the rest must be a real test or scenario. A title that is only
+  a variable (`it.each(...)("%s")`) proves nothing by itself: name a string of its table. A quoted text of several words after a
+  directory, or after the words test, scenario or e2e, is a proof too and must exist.
 - It proves that the name exists, not that the test is right: that stays with the reviewer.
 
 ## tdd
