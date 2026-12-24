@@ -168,6 +168,79 @@ features:
     status: automated
     covered_by: "analytics/net_order_facts.feature::Net order facts: A partial return lowers the revenue and keeps the units"
 
+  - id: analytics.net-facts-sale-under-todays-vietnam-date
+    title: "Net order facts: A sale stands under today's date in Vietnam"
+    persona: seller
+    priority: P1
+    summary: "The revenue table dates a new sale on the current day in Vietnam (change vietnam-business-day)"
+    entry_route: /seller/analytics
+    services: [order, analytics, gateway, seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a buyer pays an order and the seller opens the revenue by day of the last 7 days"
+      - "Then the table has one row, dated on the current day in Vietnam, with the revenue of the order"
+    tags: [analytics, order, seller, integration]
+    status: automated
+    covered_by: "analytics/net_order_facts.feature::Net order facts: A sale stands under today's date in Vietnam"
+
+  - id: analytics.net-facts-sale-day-changes-at-vietnam-midnight
+    title: "Net order facts: The sale day changes at midnight in Vietnam"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The sale day changes at midnight in Vietnam (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller has a sale at 2026-09-01T16:59:00Z and another at 2026-09-01T17:00:00Z"
+      - "Then `GetRevenueBreakdown` returns 2026-09-01 with the first sale and 2026-09-02 with the second"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestTheSaleDayChangesAtMidnightInVietnam"
+    notes: "vietnam-business-day (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.vietnam-day-changes-at-17-utc
+    title: "Vietnam day: The day changes at 17:00 UTC and not at midnight UTC"
+    persona: seller
+    priority: P1
+    summary: "Vietnam day: The day changes at 17:00 UTC and not at midnight UTC (change vietnam-business-day)"
+    entry_route: "/seller/analytics"
+    services: [analytics, engagement]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the day is taken of 2026-09-01T16:59:59Z, 2026-09-01T17:00:00Z and 2026-09-02T00:00:00Z"
+      - "Then the days are 2026-09-01, 2026-09-02 and 2026-09-02, also when the same instants are given in another time zone"
+    tags: [analytics, engagement, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/vntime/vntime_test.go::TestDayChangesAtMidnightInVietnam"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.vietnam-week-starts-on-monday
+    title: "Vietnam day: The week starts on Monday in Vietnam"
+    persona: admin
+    priority: P1
+    summary: "Vietnam day: The week starts on Monday in Vietnam (change vietnam-business-day)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the Monday is taken of Sunday 2026-08-09T16:59:59Z and of Sunday 2026-08-09T17:00:00Z"
+      - "Then the results are 2026-08-03 and 2026-08-10"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/vntime/vntime_test.go::TestMondayStartsTheWeekInVietnam"
+    notes: "vietnam-business-day (vietnam-business-day): VERIFIED BY the test above; no e2e scenario."
+
   - id: analytics.net-facts-repeat-purchase-ignores-a-cancelled-order
     title: "A cancelled second order is not a repeat purchase"
     persona: admin
@@ -5824,11 +5897,11 @@ features:
         - "contexts/analytics/analytics/internal/query/reports_test.go::TestRetention_AnchorIsFirstSignUpWeek"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: analytics.aer-day-n-retention-counts-the-exact-utc-day
-    title: "Day-N retention counts the exact UTC day"
+  - id: analytics.aer-day-n-retention-counts-the-exact-vietnam-day
+    title: "Day-N retention counts the exact Vietnam day"
     persona: admin
     priority: P1
-    summary: "Scenario of change analytics-experiment-reports: Day-N retention counts the exact UTC day"
+    summary: "Scenario of change analytics-experiment-reports: Day-N retention counts the exact Vietnam day"
     entry_route: /platform.analytics.v1.AnalyticsQueryService/
     services: [analytics]
     preconditions:
@@ -5839,6 +5912,44 @@ features:
     tags: [analytics, experiment-reports, unit]
     status: not-testable
     notes: "analytics-experiment-reports: VERIFIED BY contexts/analytics/analytics/internal/query/reports_test.go TestRetention_DayNIsExactDay. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
+
+  - id: analytics.aer-sunday-evening-sign-up-belongs-to-monday
+    title: "A sign-up on Sunday evening UTC belongs to the Monday in Vietnam"
+    persona: admin
+    priority: P1
+    summary: "A sign-up on Sunday evening UTC belongs to the Monday in Vietnam (change vietnam-business-day)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a user signs up on Sunday 2026-08-09 at 18:00 UTC and is active on 2026-08-10 at 17:30 UTC"
+      - "Then the user is in the cohort 2026-08-10, `d1` is 1 and week 0 counts the user"
+    tags: [analytics, experiment-reports, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/reports_test.go::TestRetention_SundayEveningSignUpBelongsToMonday"
+    notes: "vietnam-business-day (analytics-experiment-reports): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.aer-day-and-week-end-at-vietnam-midnight
+    title: "A day and a week end at midnight in Vietnam"
+    persona: admin
+    priority: P1
+    summary: "A day and a week end at midnight in Vietnam (change vietnam-business-day)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When the report is read one minute before and exactly at Monday 00:00 in Vietnam, 17:00 UTC on Sunday"
+      - "Then the week and the day that end there are not counted before that moment and are counted from it"
+    tags: [analytics, experiment-reports, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/reports_test.go::TestRetention_DayAndWeekEndAtMidnightInVietnam"
+    notes: "vietnam-business-day (analytics-experiment-reports): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.aer-weekly-activity-lists-elapsed-weeks-only
     title: "Weekly activity lists elapsed weeks only"
@@ -5934,10 +6045,10 @@ features:
       login: admin
     acceptance:
       - "When an admin calls `GetRetentionCohorts` with `weeks` 0, then with `weeks` 26"
-      - "Then the first call considers 12 consecutive cohort weeks and the second 26, each starting at the UTC Monday"
+      - "Then the first call considers 12 consecutive cohort weeks and the second 26, each starting at the Monday in Vietnam"
     tags: [analytics, experiment-reports, unit]
     status: not-testable
-    notes: "analytics-experiment-reports: VERIFIED BY contexts/analytics/analytics/internal/rpc/reports_test.go TestRetention_WeeksDefaultAndBoundary. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
+    notes: "analytics-experiment-reports: VERIFIED BY contexts/analytics/analytics/internal/rpc/reports_test.go TestRetention_WeeksDefaultAndBoundary and contexts/analytics/analytics/internal/query/reports_test.go TestRetention_WindowStartsAtTheVietnamMonday. Not verifiable end to end: it needs a stubbed store fault, a repository fixture, a frozen clock or a code-level check that no public-edge call can produce."
 
   - id: analytics.aer-weeks-above-26-is-rejected
     title: "Weeks above 26 is rejected"
