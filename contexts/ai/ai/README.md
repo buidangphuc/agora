@@ -6,7 +6,7 @@ The AI service of the agora platform. It serves the gRPC contract on `GRPC_PORT`
 
 - **gRPC** (always on once the app opens its resources): `AIService` (shopping assistant, magic listing, chat copilot, review summary, `ClassifyTags`, `ScreenListing`), `ChatService` (`StreamChat`), `RecommendationService` (`Recommend`) and `SearchService` (`SearchListings` only).
 - The chat copilot is rules-based by default (`COPILOT_BACKEND=mock`); `llm_router` (needs the `ai` extra) drafts with the LLM within `COPILOT_TIMEOUT_SECONDS` and falls back to the rules when the output is unusable, contradicts the listing facts or promises a delivery time.
-- **HTTP**: `/api/v1/ai/*` (assistant and tag routes), `/api/v1/completions` (sync and SSE), `/healthz`, `/readyz` and `/metrics` (`ai_grpc_requests_total`, which KEDA scales on, the assistant series and `chat_unverified_claim_total`).
+- **HTTP**: `/api/v1/ai/*` (assistant and tag routes), `/healthz`, `/readyz` and `/metrics` (`ai_grpc_requests_total`, which KEDA scales on, the assistant series and `chat_unverified_claim_total`).
 - **LLM calls**: every call goes through `LLMInstance.ainvoke(input, *, timeout=None, ...)`, or `LLMInstance.astream` for the chat stream. An `ainvoke` `timeout` is the caller's budget: on expiry the attempted target counts a timeout failure against its breaker, its probe lease is released and `TimeoutError` is raised; an outside cancellation releases the lease without counting. Buyer text, listing titles and tool output are wrapped as delimited data (field cap, delimiter tags stripped, a data rule appended to every system prompt, managed prompts included) in the assistant, judge and copilot prompts.
 - **Always on**: Redis, recommendations (Qdrant), the per-principal rate limit (Redis), the chat reply quota (Redis), taxonomy persistence (Redis database `TAXONOMY_REDIS_DATABASE`), gRPC reflection, graceful drain and the request timeout. Settings fail fast without `REDIS_HOST`.
 - **Listing screen**: the `ScreenListing` RPC screens a listing for trust enforcement. `SCREEN_BACKEND` selects the backend (`mock` by default, or `llm_router`). The Kafka listing indexer indexes only listings in the `PUBLISHED` state (and an empty status from legacy producers).
@@ -22,12 +22,12 @@ Deployment manifests live in `gitops`, not here.
 
 ```text
 app/
-  api/                  Versioned FastAPI routers (ai, completions, health)
+  api/                  Versioned FastAPI routers (ai, health)
   bootstrap/            App factory, platform resources, service composition, gRPC startup
   core/                 Settings, Redis, errors, logging, health, middleware, gRPC metrics
   modules/
     ai/                 llm/ (LangChain + Langfuse), rag/ (LlamaIndex), evals/
-    business/           ai_assistant/, chat/, completions/, listing_screen/, recommendation/, tag_classifier/
+    business/           ai_assistant/, chat/, listing_screen/, recommendation/, tag_classifier/
     messaging/          kafka/, listing_indexer/, erasure/
     platform/           identity/, rate_limit/, quota/, model_server/
   transport/grpc/       Servicers, interceptors, error mapping, scopes

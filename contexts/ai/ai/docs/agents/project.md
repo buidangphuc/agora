@@ -5,7 +5,7 @@ ai: the AI service of the agora platform. Redis and recommendations are mandator
 ## Feedback loops
 <!-- read by: diagnosing-bugs, tdd -->
 - Unit/integration: `uv run --all-extras pytest -q` (offline: fakeredis, memory recommendations and RAG seams, `GRPC_PORT=0`)
-- Eval gate: `uv run --env-file .env.example --all-extras python -m scripts.run_eval --min-score 0.8`
+- Eval gate: `REDIS_HOST=localhost make eval` (every assistant grounding and L1 case must pass)
 - Real-infra tests are env-gated. Fakes hid real bugs (stream trimming, `XDEL`), so adapter/lifecycle changes also run these:
   - `REAL_REDIS_URL=redis://localhost:6379/15 uv run --all-extras pytest -q -p tests.plugins.real_redis tests/unit/modules/test_rate_limit.py tests/unit/modules/test_quota.py` (the plugin turns every `FakeRedis` into a client on that database; point it at other fakeredis-based test files for the recommendation, session or taxonomy stores)
 
@@ -31,7 +31,7 @@ ai: the AI service of the agora platform. Redis and recommendations are mandator
 ## Docs
 <!-- read by: domain-modeling, research -->
 - Architecture: `docs/agents/architecture.md` (read before touching bootstrap/platform/business/transport boundaries or adding a feature)
-- AI: `docs/agents/ai-engineering.md` (LLM/prompt/RAG/eval/completions)
+- AI: `docs/agents/ai-engineering.md` (LLM/prompt/RAG/eval)
 - ADRs: `docs/adr/`
 - Usage: `docs/usage.md`
 

@@ -3,9 +3,9 @@
 - [x] 1.1 List the names that must have no hit outside `plans`, `openspec/changes` and the ADRs of ai: 517 lines in 35 files before the change
 - [x] 1.2 Red tests: the routes answer 404, the two stream settings do not exist, `make eval` grades the assistant and fails on one broken case
 - [x] 1.3 Move the tests of the app shell to a test-only route
-- [ ] 1.4 Delete the module, its routes, factories, settings, telemetry, eval cases and tests
-- [ ] 1.5 Point `make eval` at the assistant cases with a pass rate of 100%
-- [ ] 1.6 FEATURES.yaml, README, usage, agent docs, observability and evals docs
+- [x] 1.4 Delete the module, its routes, factories, settings, telemetry, eval cases and tests
+- [x] 1.5 Point `make eval` at the assistant cases with a pass rate of 100%
+- [x] 1.6 FEATURES.yaml, README, usage, agent docs, observability and evals docs
 
 ## 2. RAG (ai)
 

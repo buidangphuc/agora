@@ -16,7 +16,7 @@ Redis and recommendations are mandatory, and gRPC is always served once the app 
 | `app/modules/platform` | Reusable capabilities: quota, rate limit, identity, model_server. |
 | `app/modules/messaging` | Kafka consumer (`kafka/`), the listing indexer (`listing_indexer/`) and the user-erasure consumer (`erasure/`). |
 | `app/modules/ai` | Optional AI extras (LLM, RAG, evals) behind lazy-import guards (`app/modules/ai/_deps.py`). |
-| `app/modules/business` | Domain/product logic only: ai_assistant, chat, completions, listing_screen, recommendation, tag_classifier. |
+| `app/modules/business` | Domain/product logic only: ai_assistant, chat, listing_screen, recommendation, tag_classifier. |
 | `app/core` | Settings, infra primitives, health, errors, middleware. |
 
 Layer flow:
@@ -84,9 +84,9 @@ service consumes interface/capability
 
 ## Adding or changing a service
 
-1. Define one `<Domain>Service` class in `app/modules/business/<domain>/service.py` (e.g. `CompletionService`); add schemas/types/models/stores/integrations under the same domain.
+1. Define one `<Domain>Service` class in `app/modules/business/<domain>/service.py` (e.g. `TagClassifierService`); add schemas/types/models/stores/integrations under the same domain.
 2. Keep stores, handlers and external integrations as constructor dependencies.
-3. Decide scope: request-scoped uses an existing FastAPI dependency or session boundary; app-lifetime is built once per app in lifespan after resources open (`app/bootstrap/services.py`) and stored on a typed `ApplicationResources` field (e.g. `completion_service: CompletionService`). No module-level singletons.
+3. Decide scope: request-scoped uses an existing FastAPI dependency or session boundary; app-lifetime is built once per app in lifespan after resources open (`app/bootstrap/services.py`) and stored on a typed `ApplicationResources` field (e.g. `tag_classifier: TagClassifierService`). No module-level singletons.
 4. A feature behind a switch (`RAG_ENABLED`-style) gets a `BootstrapAddon` that sets an optional field on `ApplicationResources` only when enabled; the view or servicer narrows it with `require(...)` and answers 503 when it is off. A mandatory capability (like recommendations) is a non-optional field composed in `compose_business_services`.
 5. Endpoint functions read the service from `get_app_resources(request.app)`, parse HTTP input, call one service method, and return the existing response contract. No per-surface getter helpers.
 6. Tests: unit test for orchestration and failure modes; bootstrap test that lifespan composes the service; integration test for the API contract (tests run the app lifespan, see `tests/factories.py:api_client_for`).
@@ -113,32 +113,13 @@ existing RPC or route stays the same
   -> platform capabilities provide shared infrastructure
 ```
 
-The `/api/v1/completions` surface is a scaffold pattern for thin transport, not a replacement for those contracts.
+## Canonical Feature: ai
 
-## Canonical Feature: completions
+`app/api/v1/ai/router.py` is the reference. For a new feature `<domain>`, copy its shape; reuse the service rules above (`<Domain>Service`, one bootstrap instance, `get_app_resources`).
 
-`app/api/v1/completions/` is the reference. For a new feature `<domain>`, copy its shape; reuse the service rules above (`<Domain>Service`, one bootstrap instance, `get_app_resources`).
-
-- API package `app/api/v1/<domain>/`: an empty `__init__.py` and `router.py`, which declares `APIRouter(prefix=..., tags=..., dependencies=[Depends(require_principal)])` once. Routers declare their own tags (completions also its `/completions` prefix); `app/api/router.py` (`build_api_router`) mounts them: health at `/` and at `API_V1_PREFIX`, completions at `API_V1_PREFIX`, ai at `API_V1_PREFIX` + `/ai` (prefix added at include time). A route that needs the caller takes `principal: Principal = Depends(require_principal)` as a parameter; a scope-gated route uses `dependencies=[Depends(require_scopes(...))]` (see `app/api/v1/ai/router.py`).
-- View: `get_app_resources(request.app).<domain>_service`, one service call, `<Response>.model_validate(result, from_attributes=True)`. Response ids default in the response schema (`Field(default_factory=...)`). A view does not time, log, record telemetry, apply deadlines or mint ids.
-- Streaming: the view passes an async generator of `ServerSentEvent` to `event_stream_response(request, events)` from `app/api/sse.py`, which owns headers, heartbeat, first-event priming (errors before it stay JSON errors), `event: error` frames and shielded close. The generator closes the service stream with `contextlib.aclosing`. A feature owns no SSE engine, heartbeat or deadline code. Frames: each non-empty delta yields `ServerSentEvent({"type": "content.delta", "delta": ..., "metadata": ...})`; the stream ends with `ServerSentEvent({"type": "done", **summary.model_dump(exclude_none=True)})`.
-- Timing, deadlines, outcome labels and telemetry live in the business service, behind ports (`CompletionSink`, `StreamPolicy`) that `compose_business_services` in `app/bootstrap/services.py` builds once. The HTTP completions routes use that instance, so every completion is observed.
-
-Reference views (`app/api/v1/completions/router.py`):
-
-```python
-@router.post("", response_model=CompletionResponse)
-async def complete(payload: CompletionRequest, request: Request) -> CompletionResponse:
-    service = get_app_resources(request.app).completion_service
-    result = await service.complete(payload)
-    return CompletionResponse.model_validate(result, from_attributes=True)
-
-
-@router.post("/stream")
-async def stream(payload: CompletionRequest, request: Request) -> StreamingResponse:
-    service = get_app_resources(request.app).completion_service
-    return await event_stream_response(request, _events(service.stream(payload)))
-```
+- API package `app/api/v1/<domain>/`: an empty `__init__.py` and `router.py` with one `APIRouter`. `app/api/router.py` (`build_api_router`) mounts the routers: health at `/` and at `API_V1_PREFIX`, ai at `API_V1_PREFIX` + `/ai`. A route that needs the caller takes `principal: Principal = Depends(require_principal)` as a parameter; a scope-gated route uses `dependencies=[Depends(require_scopes(...))]`.
+- View: read the service from `get_app_resources(request.app)`, make one service call, return the response model. A view does not time, log, record telemetry, apply deadlines or mint ids.
+- Streaming: the view passes an async generator of `ServerSentEvent` to `event_stream_response(request, events)` from `app/api/sse.py`, which owns headers, heartbeat (`SSE_HEARTBEAT_SECONDS`), first-event priming (errors before it stay JSON errors), `event: error` frames and shielded close. A feature owns no SSE engine or heartbeat code. No route streams over HTTP today; `tests/unit/api/` covers the transport.
 
 ## Verification
 
