@@ -81,6 +81,9 @@ spec:
               - name: 'images.agora-{{.name}}'
                 value: '{{.tag}}'
                 forceString: true
+              - name: migrate.tag
+                value: '{{.migrateTag}}'
+                forceString: true
       syncPolicy:
         automated: { prune: true, selfHeal: true }
         syncOptions: [CreateNamespace=true]

@@ -14,6 +14,15 @@ The output is byte-identical to the pre-canary inline Deployment pod spec.
 {{ .Values.image.repo | default (printf "%s/%s" .Values.global.registry $image) }}:{{ index .Values.images $image | default .Values.defaultTag }}
 {{- end -}}
 
+{{- define "service.migrateImage" -}}
+{{- $image := include "service.image" . -}}
+{{- if .Values.migrate.tag -}}
+{{ regexReplaceAll ":[^:/]*$" $image "" }}:{{ .Values.migrate.tag }}
+{{- else -}}
+{{ $image }}
+{{- end -}}
+{{- end -}}
+
 {{- define "service.pullPolicy" -}}
 {{ .Values.image.pullPolicy | default .Values.global.imagePullPolicy | default "IfNotPresent" }}
 {{- end -}}
