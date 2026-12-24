@@ -4,12 +4,12 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 
 - One line per point. A point that is done or no longer wanted is deleted; git history keeps it.
 - A point waits until its trigger happens. Then it becomes an OpenSpec change.
-- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-13.
+- Ids are labels. `P`, `S`, `X` and `C` ids come from the review of 2026-12-23, `N` ids are newer. The next free one is N-20.
 - The first product review is at the local git tag `archive/pm-review-2026-10`.
 
 ## Points
 
-Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too.
+Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-24. The designs of the points below are there too, except for N-14 to N-19, which have no design yet.
 
 | Id | Point | Owner | Trigger |
 |---|---|---|---|
@@ -19,6 +19,12 @@ Every other point is planned in `plans/after-track-d/backlog.md` since 2026-12-2
 | P2-Q26 | Rank search results with a model learned from impressions and clicks. | Owner | Real buyers search every day and their clicks are recorded. |
 | P2-Q36 | Send reminders outside the app (flash sale, check-in, abandoned cart), by email first. | Owner | The password reset mail works and the owner has a real sender account. |
 | N-01 | Mobile app. The contract, tokens and validation can be shared; the screens cannot. | Owner | The owner decides to build one. Start with a trial of login, session refresh and one listing page. |
+| N-14 | Separate switches for the shopping assistant and for each payment method. Today only checkout and flash sale can be turned off without a deploy (`checkout-enabled`, `flash-sale-enabled`). | Owner | A real payment provider or a real language model is to be connected. |
+| N-15 | Rotate the JWT signing key without a break. ADR-0006 describes a key set that lists the old and the new key, but identity publishes only the key it signs with. | Owner | The owner plans a public launch, or the key must be replaced. |
+| N-16 | A limit on what the AI may cost per day, in money. Today the chat has a limit per user in replies, and nothing adds up the cost. | Owner | A real language model is to answer buyers (package C7). |
+| N-17 | Show which searches return nothing, and how often. The search report counts only searches that showed a result. | Owner | Real buyers search every day. |
+| N-18 | Measure how fast the pages load and respond for real visitors (LCP, INP, CLS). | Owner | The owner plans a public launch. |
+| N-19 | Delete old carts and uploaded images that no listing uses. Nothing removes them today. | Owner | The tables or the bucket grow noticeably, or a retention period is set. |
 
 ## Questions for the DPO and legal
 

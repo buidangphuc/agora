@@ -46,7 +46,7 @@ Smaller choices are under "Decisions" of each package. They follow the recommend
 | F9 | Split the three longest files | M | low | 11 | P2-AN-LONG |
 | K12 | Save vouchers, remove old platform vouchers, and a shop name from the start | M | medium | 11 | C-20, P1-47 |
 | K4 | Direct refunds are announced and correct the sales figures | M | low | 11 | S-47 |
-| P1 | One request id and one trace from the web apps to the AI service | M | medium | 11 | C-21, N-03 |
+| P1 | One request id and one trace from the web apps to the AI service, and one search over all logs | L | medium | 11 | C-21, N-03, N-13 |
 | C4 | On the cluster the gateway sees the buyer's address, not a pod's | S | medium | 12 | S-24 |
 | F2 | Warehouse looks up a batch once, not once per event | S | low | 12 | P2-AN-HARDEN |
 | K10 | A flash sale can limit units per buyer | M | medium | 12 | P1-34 |
