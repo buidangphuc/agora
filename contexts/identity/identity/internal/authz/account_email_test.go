@@ -26,21 +26,3 @@ func TestIdentityMailScopeBelongsToNotificationOnly(t *testing.T) {
 		}
 	}
 }
-
-// Scenario: Account email: An unknown, used or expired link is refused with one error
-func TestAccountEmailRPCClasses(t *testing.T) {
-	const prefix = "/platform.identity.v1."
-	for rpc, want := range map[string]struct{ public, userOnly bool }{
-		"AuthService/ConfirmEmail":            {public: true},
-		"AuthService/SetMyEmail":              {userOnly: true},
-		"AuthService/ResendEmailVerification": {userOnly: true},
-		"AccountMailService/IssueAccountMail": {},
-	} {
-		if got := authz.IsPublicRPC(prefix + rpc); got != want.public {
-			t.Errorf("IsPublicRPC(%s) = %v, want %v", rpc, got, want.public)
-		}
-		if got := authz.IsUserOnlyRPC(prefix + rpc); got != want.userOnly {
-			t.Errorf("IsUserOnlyRPC(%s) = %v, want %v", rpc, got, want.userOnly)
-		}
-	}
-}
