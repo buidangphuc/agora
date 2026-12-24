@@ -195,7 +195,7 @@ def test_the_ranker_artifact_belongs_to_its_generation(tmp_path):
 
 def test_the_default_run_does_not_read_the_ranking_settings():
     s = Settings()
-    assert s.enable_gbdt is False and s.rank_dataset_dir.endswith("rank_training/v1")
+    assert s.enable_gbdt is False and s.rank_dataset_dir.endswith("rank_training/v2")
 
 
 def test_the_training_columns_follow_the_contract(tmp_path, reg):

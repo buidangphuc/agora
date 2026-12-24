@@ -33,7 +33,7 @@ features:
       login: buyer
     acceptance:
       - When a new buyer views a listing three times and favourites it, the export cycle completes, and the materialisation job runs
-      - Then the online features of that buyer under user_activity@v2 have 3 views in the last 7 days and 1 current favourite, and the listing's item_popularity@v1 features have at least 3 views and at least 1 current favourite
+      - Then the online features of that buyer under user_activity@v3 have 3 views in the last 7 days and 1 current favourite, and the listing's item_popularity@v2 features have at least 3 views and at least 1 current favourite
     tags: [analytics, batch, integration]
     status: automated
     covered_by: "featurestore/feature_materialization.feature::A buyer's activity becomes features"
@@ -50,7 +50,7 @@ features:
       login: buyer
     acceptance:
       - When the job runs with AS_OF set to a time just before a new buyer's first event
-      - Then that buyer has no user_activity@v2 row in the offline snapshot of that run
+      - Then that buyer has no user_activity@v3 row in the offline snapshot of that run
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -89,7 +89,7 @@ features:
       login: guest
     acceptance:
       - When the materialisation job finishes
-      - Then fs:user_activity:current is \"2\" and fs:user_activity:meta carries the run's as_of and an input watermark no later than it
+      - Then fs:user_activity:current is \"3\" and fs:user_activity:meta carries the run's as_of and an input watermark no later than it
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -107,7 +107,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - When after a run, one buyer's user_activity@v2 online view count is overwritten with a different value, and python -m featurestore parity runs
+      - When after a run, one buyer's user_activity@v3 online view count is overwritten with a different value, and python -m featurestore parity runs
       - Then the command exits non-zero and its output names that buyer
     tags: [analytics, batch, integration]
     status: not-testable
@@ -203,12 +203,12 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - When a new buyer pays one order, the export cycle completes, and the materialisation job runs
-      - Then the online paid_orders_30d of that buyer under user_activity@v2 is 1, and that buyer has a row although they posted no tracking event
+      - When a new buyer who agreed to personalisation views a listing and pays one order, the export cycle completes, and the materialisation job runs
+      - Then the online paid_orders_30d of that buyer under user_activity@v3 is 1
     tags: [analytics, batch, integration]
     status: automated
     covered_by: "featurestore/order_features.feature::A paid order becomes a user feature"
-    notes: "green after rebuild: featurestore/order_features.feature::A paid order becomes a user feature"
+    notes: "recsys-consented-inputs: the buyer now needs a consented event; needs rebuild."
 
   - id: featurestore.paid-orders-window
     title: "Only orders in the 30 days before AS_OF count"
@@ -260,7 +260,7 @@ features:
       login: buyer
     acceptance:
       - When the order facts hold a paid order line with no buyer_id, and the job runs
-      - Then no user_activity@v2 row has a paid_orders_30d that includes that order
+      - Then no user_activity@v3 row has a paid_orders_30d that includes that order
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -278,7 +278,7 @@ features:
     preconditions:
       login: buyer
     acceptance:
-      - When after a run, one buyer's user_activity@v2 online paid_orders_30d is overwritten with a different value, and python -m featurestore parity runs
+      - When after a run, one buyer's user_activity@v3 online paid_orders_30d is overwritten with a different value, and python -m featurestore parity runs
       - Then the command exits non-zero and its output names that buyer and paid_orders_30d
     tags: [analytics, batch, integration]
     status: not-testable
@@ -315,7 +315,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer views a listing of category A three times and a listing of category B once, the export cycle completes, and the materialisation job runs"
-      - "Then the online preferred_categories of that buyer under user_preferences@v1 is \"A,B\""
+      - "Then the online preferred_categories of that buyer under user_preferences@v2 is \"A,B\""
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -373,7 +373,7 @@ features:
       login: guest
     acceptance:
       - "When the job runs over inputs without listing_sellers.parquet and no earlier run has rows for the attribute views"
-      - "Then it exits 0 with a warning naming the file, and the item_attributes@v1 and user_preferences@v1 snapshots have no rows"
+      - "Then it exits 0 with a warning naming the file, and the item_attributes@v1 and user_preferences@v2 snapshots have no rows"
     tags: [analytics, batch, integration]
     status: not-testable
     tests:
@@ -411,7 +411,7 @@ features:
       login: buyer
     acceptance:
       - "When a buyer is shown listings in one recommendation row and clicks one of them with the same impressionId, the export cycle completes, and the dataset job runs"
-      - "Then rank_training@v1 has a row for that buyer, impression and listing with label 1"
+      - "Then rank_training@v2 has a row for that buyer, impression and listing with label 1"
     tags: [recsys, batch, integration]
     status: automated
     covered_by: "featurestore/ranking_dataset.feature::A clicked impression becomes a positive training row"
@@ -428,7 +428,7 @@ features:
       login: buyer
     acceptance:
       - "When the buyer adds another listing of that row to the cart with the same impressionId, the export cycle completes, and the dataset job runs"
-      - "Then rank_training@v1 has a row for that listing with label 2"
+      - "Then rank_training@v2 has a row for that listing with label 2"
     tags: [recsys, batch, integration]
     status: not-testable
     tests:
@@ -447,7 +447,7 @@ features:
       login: buyer
     acceptance:
       - "When a third listing of that row is never clicked"
-      - "Then rank_training@v1 has a row for it with label 0 and the row's position"
+      - "Then rank_training@v2 has a row for it with label 0 and the row's position"
     tags: [recsys, batch, integration]
     status: not-testable
     tests:
@@ -466,7 +466,7 @@ features:
       login: guest
     acceptance:
       - "When the events hold one impression before AS_OF and one after it, and the dataset job runs with that AS_OF"
-      - "Then rank_training@v1 has a row for the first and none for the second"
+      - "Then rank_training@v2 has a row for the first and none for the second"
     tags: [recsys, batch, integration]
     status: not-testable
     tests:
@@ -587,6 +587,141 @@ features:
     status: not-testable
     notes: "recsys-consent-and-context: unit-verified: contexts/ai/featurestore/tests/test_consent_filter.py test_missing_consent_is_denied. Not producible end to end."
 
+  - id: featurestore.consent-refused-no-user-features
+    title: "A buyer who refused personalisation has no user features"
+    persona: buyer
+    priority: P0
+    summary: "A buyer who refused personalisation has no user features"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer who refused personalisation views and favourites a listing and pays one order, the export cycle completes, and the materialisation and dataset jobs run"
+      - "Then that buyer has no online user_activity@v3 or user_preferences@v2 row and no als_interactions@v3 row"
+    tags: [featurestore, batch, consent]
+    status: automated
+    covered_by: "featurestore/order_features.feature::A buyer who refused personalisation has no user features"
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_denied_buyer_has_no_user_feature_row"
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_withdrawn_buyer_has_no_user_feature_row"
+    notes: "recsys-consented-inputs: needs rebuild."
+
+  - id: featurestore.consent-agreed-again-user-features
+    title: "A buyer who agreed again has features from later activity only"
+    persona: buyer
+    priority: P0
+    summary: "A buyer who agreed again has features from later activity only"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer views, favourites, follows and orders, then refuses personalisation, then agrees again and does the same on another listing"
+      - "Then each count in the buyer's user_activity@v3 row is 1 and user_preferences@v2 names only the category of the second listing"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_buyer_who_agreed_again_keeps_only_later_user_features"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.consent-no-consented-event-user-features
+    title: "A buyer without a consented event has no user features"
+    persona: buyer
+    priority: P0
+    summary: "A buyer without a consented event has no user features"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a buyer has a favourite, a follow and a paid order, and either no tracking event or only events with a null consent or consent_version 0"
+      - "Then that buyer has no row in user_activity@v3 and user_preferences@v2"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_activity_without_a_consented_event_gives_no_user_feature_row"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.old-favourites-and-follows
+    title: "Old favourites and follows do not count"
+    persona: buyer
+    priority: P1
+    summary: "Old favourites and follows do not count"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a consented buyer has one favourite and one follow made 13 months before AS_OF, and one of each made an hour later"
+      - "Then the buyer's favorites_current and follows_current are 1"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_favourites_and_follows_older_than_13_months_do_not_count"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.replaced-definition-gone
+    title: "A replaced definition is gone"
+    persona: buyer
+    priority: P1
+    summary: "A replaced definition is gone"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the registry and its lock file are read"
+      - "Then each name has one version, except item_attributes with versions 1 and 2, and the lock file names no missing definition"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_hidden_review_exclusion.py::test_each_definition_has_one_locked_version"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.run-after-every-user-withdrew
+    title: "A run after every user withdrew is accepted"
+    persona: buyer
+    priority: P0
+    summary: "A run after every user withdrew is accepted"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When one run has per-user rows for 10 users, each of them then refuses personalisation, and the job runs again"
+      - "Then the second run exits 0, no online key of those users is left in user_activity and user_preferences, and the item keys are still there"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_run_after_every_user_withdrew_is_accepted_and_deletes_their_keys"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
+  - id: featurestore.a-user-view-that-becomes-empty-is-reported
+    title: "A user view that becomes empty is reported"
+    persona: buyer
+    priority: P1
+    summary: "A user view that becomes empty is reported"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When one run has per-user rows for 10 users, the next export has no consent columns or no user keys but the same item rows, and the job runs again"
+      - "Then the second run exits 0, deletes the online keys of those users, and prints to stderr that `user_activity@v3` and `user_preferences@v2` have no rows and had 10"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_user_view_that_becomes_empty_is_accepted_with_a_warning"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
   - id: featurestore.hidden-review-exclusion-01
     title: "Hidden review exclusion: a hidden review leaves review_count and avg_rating"
     persona: guest
@@ -663,16 +798,16 @@ features:
     notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
 
   - id: featurestore.hidden-review-exclusion-06
-    title: "Hidden review exclusion: non-review columns match v1"
+    title: "Hidden review exclusion: a hide changes no other column"
     persona: guest
     priority: P2
-    summary: "Hidden review exclusion: non-review columns match v1"
+    summary: "Hidden review exclusion: a hide changes no other column"
     entry_route: "/"
     services: [featurestore]
     preconditions:
       login: guest
     acceptance:
-      - "Hidden review exclusion: non-review columns match v1"
+      - "Hidden review exclusion: a hide changes no other column"
     tags: [featurestore, unit, privacy]
     status: not-testable
     notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
@@ -753,16 +888,16 @@ features:
     notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
 
   - id: featurestore.hidden-review-exclusion-12
-    title: "Hidden review exclusion: new versions are registered and locked"
+    title: "Hidden review exclusion: definitions that count hidden reviews are gone"
     persona: guest
     priority: P2
-    summary: "Hidden review exclusion: new versions are registered and locked"
+    summary: "Hidden review exclusion: definitions that count hidden reviews are gone"
     entry_route: "/"
     services: [featurestore]
     preconditions:
       login: guest
     acceptance:
-      - "Hidden review exclusion: new versions are registered and locked"
+      - "Hidden review exclusion: definitions that count hidden reviews are gone"
     tags: [featurestore, unit, privacy]
     status: not-testable
     notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
@@ -778,21 +913,6 @@ features:
       login: guest
     acceptance:
       - "Hidden review exclusion: editing a locked file fails with drift"
-    tags: [featurestore, unit, privacy]
-    status: not-testable
-    notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
-
-  - id: featurestore.hidden-review-exclusion-14
-    title: "Hidden review exclusion: old versions still count hidden reviews"
-    persona: guest
-    priority: P2
-    summary: "Hidden review exclusion: old versions still count hidden reviews"
-    entry_route: "/"
-    services: [featurestore]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Hidden review exclusion: old versions still count hidden reviews"
     tags: [featurestore, unit, privacy]
     status: not-testable
     notes: "featurestore-hidden-review-exclusion: unit-verified by contexts/ai/featurestore/tests/test_hidden_review_exclusion.py (not written by this slice). A full admin-hide, export and materialize cycle needs engagement-review-hidden-event and the export loop and adds no coverage beyond the SQL."
@@ -949,7 +1069,7 @@ features:
     entry_route: /
     services: [featurestore]
     acceptance:
-      - "When `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v2:<U>` and `fs:user_preferences:v1:<U>` from the previous run"
+      - "When `materialize` runs on inputs where U's rows were re-keyed to `erased:<hex>` and Redis DB 2 still holds `fs:user_activity:v3:<U>` and `fs:user_preferences:v2:<U>` from the previous run"
       - "Then both keys are gone, no key with entity `erased:<hex>` exists, other users' keys are present, and the parity gate passes"
     tags: [user-erasure, analytics]
     status: automated
@@ -979,7 +1099,7 @@ features:
     services: [featurestore]
     acceptance:
       - "When `materialize` runs and `registry/features.lock` is verified"
-      - "Then the item views' online keys are not deleted by the reconcile and the lock check passes without a hash change"
+      - "Then the item views' online keys are not deleted by the reconcile and the lock check passes"
     tags: [user-erasure, unit]
     status: not-testable
     notes: "analytics-user-erasure: VERIFIED BY contexts/ai/featurestore/tests/test_erasure_inputs.py test_item_views_and_registry_hashes_unchanged_AUE_26. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
@@ -1009,7 +1129,7 @@ features:
       login: guest
     acceptance:
       - "When the inputs exist but hold no rows, and the job runs"
-      - "Then it exits 3 naming `user_activity` and `item_popularity` with 0 rows, and does not print `parity ok`"
+      - "Then it exits 3 naming `item_popularity` with 0 rows and no view keyed by `user_key`, and does not print `parity ok`"
     tags: [batch, unit]
     status: not-testable
     tests:
@@ -1047,7 +1167,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When one run has 10 `user_activity` rows and the next has 4"
+      - "When one run has 10 `item_popularity` rows and the next has 4"
       - "Then the second run exits 3 naming the view, 4 rows and 10 previous rows, while a run with 5 rows passes"
     tags: [batch, unit]
     status: not-testable
@@ -1086,7 +1206,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When a run with 10 `user_activity` rows is accepted, the same `AS_OF` is run again on an empty export, and a later `AS_OF` has 2 rows"
+      - "When a run with 10 `item_popularity` rows is accepted, the same `AS_OF` is run again on an empty export, and a later `AS_OF` has 2 rows"
       - "Then the repeat exits 3 and leaves the accepted manifest unchanged, `parity` exits 3 until the `AS_OF` is accepted again, and the later run exits 3 naming 10 previous rows"
     tags: [batch, unit]
     status: not-testable
@@ -1185,7 +1305,7 @@ features:
     preconditions:
       login: guest
     acceptance:
-      - "When one run is accepted, the next run is refused for a sharp drop or for empty required views, and recsys resolves its feature and attribute snapshots"
+      - "When one run is accepted, the next run is refused for a sharp drop or for an empty required view, and recsys resolves its feature and attribute snapshots"
       - "Then it resolves the snapshots of the accepted run"
     tags: [batch, unit]
     status: not-testable

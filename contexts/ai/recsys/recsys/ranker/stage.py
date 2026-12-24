@@ -54,14 +54,21 @@ def resolve_inputs(settings: Settings) -> RankerInputs:
     """The ranking dataset and the snapshot series. Raises ConfigError (the job exits 2, before Spark starts
     and before anything is registered) when the dataset or every item_popularity snapshot is missing."""
     dataset = resolve_rank_dataset(settings)
-    popularity = training.SnapshotSeries(settings.item_features_dir, "item_popularity", 1, "listing_id")
+    version = contract.FEATURE_VIEWS["item_popularity"]
+    popularity = training.SnapshotSeries(settings.item_features_dir, "item_popularity", version, "listing_id")
     if not popularity:
         raise ConfigError(
-            f"no item_popularity@v1 feature snapshot under ITEM_FEATURES_DIR={settings.item_features_dir}: "
+            f"no item_popularity@v{version} feature snapshot under "
+            f"ITEM_FEATURES_DIR={settings.item_features_dir}: "
             "the GBDT stage joins impressions to the snapshots in force at their time "
             "(run `python -m featurestore materialize` regularly)"
         )
-    attributes = training.SnapshotSeries(settings.item_attributes_dir, "item_attributes", 1, "listing_id")
+    attributes = training.SnapshotSeries(
+        settings.item_attributes_dir,
+        "item_attributes",
+        contract.FEATURE_VIEWS["item_attributes"],
+        "listing_id",
+    )
     return RankerInputs(dataset, popularity, attributes or None)
 
 

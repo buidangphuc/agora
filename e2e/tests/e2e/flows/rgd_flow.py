@@ -15,6 +15,7 @@ from pathlib import Path
 from tests.e2e.flows import fsm_job_flow as fsm
 
 _DRIVER = Path(__file__).with_name("rgd_job_driver.py")
+_FEATURE_VIEWS = Path(__file__).with_name("feature_views.py")
 _TIMEOUT_S = 600
 
 
@@ -22,6 +23,7 @@ def _driver(plan: dict, mounts: list[str], work_rw: bool = False) -> dict:
     work = Path(tempfile.mkdtemp(prefix="rgd-drv-"))
     try:
         shutil.copy(_DRIVER, work / "driver.py")
+        shutil.copy(_FEATURE_VIEWS, work / "feature_views.py")
         (work / "plan.json").write_text(json.dumps(plan))
         work.chmod(0o777)
         args = ["docker", "run", "--rm", "-v", f"{work}:/work{'' if work_rw else ':ro'}", *mounts]

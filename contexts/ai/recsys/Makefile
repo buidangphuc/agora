@@ -4,7 +4,7 @@
 
 PY ?= uv run --no-sync python
 IMAGE ?= localhost:5001/agora-recsys:local
-SAMPLE ?= ./data/datasets/als_interactions/v1
+SAMPLE ?= ./data/datasets/als_interactions/v3
 
 .PHONY: help
 help:
@@ -69,7 +69,7 @@ docker-build:
 .PHONY: docker-run
 docker-run:
 	docker run --rm --network agora_default \
-		-e DATASET_DIR=/data/datasets/als_interactions/v1 \
+		-e DATASET_DIR=/data/datasets/als_interactions/v3 \
 		-e QDRANT_URL=http://qdrant:6333 \
 		-e REDIS_HOST=redis -e REDIS_PORT=6379 \
 		-v $(PWD)/data:/data \

@@ -24,6 +24,7 @@ from tests.e2e.flows import recsys_stock_flow
 _DRIVER = Path(__file__).with_name("recsys_job_driver.py")
 _REGISTRY_SUPPORT = Path(__file__).with_name("registry_support.py")
 _ATTRIBUTES_SUPPORT = Path(__file__).with_name("item_attributes_support.py")
+_FEATURE_VIEWS = Path(__file__).with_name("feature_views.py")
 _JOB_TIMEOUT_S = 600
 
 
@@ -56,7 +57,7 @@ def run_recsys_job(
     small `als_interactions` fixture (parquet + manifest) from `events`, each {"user", "listing",
     "event_type", "ts"} (ts = epoch seconds), and passes it as DATASET_PATH. With `dataset_dir`
     (an offline dir produced by the featurestore job) that directory is mounted read-only and
-    DATASET_DIR points at its datasets/als_interactions/v1. An override value of None unsets the
+    DATASET_DIR points at its als_interactions dataset. An override value of None unsets the
     variable.
 
     recsys-generation-publish: a run's dict may carry the reserved keys "@fixture" (good_a,
@@ -73,6 +74,7 @@ def run_recsys_job(
         shutil.copy(_DRIVER, work / "driver.py")
         shutil.copy(_REGISTRY_SUPPORT, work / "registry_support.py")
         shutil.copy(_ATTRIBUTES_SUPPORT, work / "item_attributes_support.py")
+        shutil.copy(_FEATURE_VIEWS, work / "feature_views.py")
         plan = {
             "namespace": f"e2e_recsys_gw{idx}",
             "redis_db": 10 + idx,

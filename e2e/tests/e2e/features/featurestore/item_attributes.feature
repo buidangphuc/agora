@@ -2,7 +2,7 @@
 Feature: Listing attributes become item and user features
   analytics keeps each listing's category and price from listing.events and exports them as
   listing_sellers.parquet; `python -m featurestore materialize` turns them into item_attributes@v1
-  (per listing) and user_preferences@v1 (per user), with the offline snapshot, versioned online keys
+  (per listing) and user_preferences@v2 (per user), with the offline snapshot, versioned online keys
   and the parity gate of every other view. Runs here as the real job image on the stack network,
   against the real analytics export and, for the point-in-time, parity and input-guard scenarios,
   against synthetic inputs built inside the image. Needs the rebuilt analytics and

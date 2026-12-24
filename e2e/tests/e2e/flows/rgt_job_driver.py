@@ -4,9 +4,9 @@ Black-box driver for recsys-gbdt-trainer: it executes the real `python -m recsys
 Qdrant in an isolated namespace (a dedicated Redis DB and Qdrant collections named after it; serving data is
 never touched). /work/plan.json holds {"namespace", "redis_db", "steps": [...]}; a step is
   {"env": {..}, "features": "rank"|"no_rank_dataset", "rows": true, "score": [[8 feature values], ..]}
-`env` null values unset a variable. Fixture ("rank"): a governed als_interactions dataset, a rank_training@v1 dataset
+`env` null values unset a variable. Fixture ("rank"): a governed als_interactions dataset, a rank_training dataset
 of 300 impression lists over 24 listings whose clicks depend on item price (cheap items are clicked), and one
-item_popularity@v1 and one item_attributes@v1 snapshot older than every impression. `rows` makes the run write
+item_popularity and one item_attributes@v1 snapshot older than every impression. `rows` makes the run write
 every training row (GBDT_ROWS_PATH) and returns it; `score` asks the image to score those vectors with the
 artifact of the serving generation (recsys.ranker.gbdt.score_vector). Every run also gets the default
 all-published item_attributes@v2 snapshot of its als_interactions dataset (item_attributes_support.py):
@@ -25,6 +25,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
+import feature_views as fv
 import item_attributes_support as attributes
 import pandas as pd
 import registry_support as registry
@@ -68,7 +69,7 @@ def _als_dataset(directory: str) -> str:
     path = f"{directory}/as_of=20261005T020000Z.parquet"
     df.to_parquet(path, index=False, coerce_timestamps="ms", allow_truncated_timestamps=True)
     sha = hashlib.sha256(open(path, "rb").read()).hexdigest()  # noqa: SIM115
-    manifest = {"name": "als_interactions", "version": 1, "as_of": "20261005T020000Z", "window_days": 30,
+    manifest = {"name": "als_interactions", "version": fv.VERSIONS["als_interactions"], "as_of": "20261005T020000Z", "window_days": 30,
                 "rows": len(df), "users": int(df["user_key"].nunique()), "items": int(df["listing_id"].nunique()),
                 "definition_sha256": "d" * 64, "input_watermark": "2026-10-05T02:00:00Z",
                 "file_sha256": sha, "file": os.path.basename(path)}  # fmt: skip
@@ -94,7 +95,7 @@ def _rank_dataset(directory: str) -> None:
     os.makedirs(directory, exist_ok=True)
     path = f"{directory}/as_of=20261005T020000Z.parquet"
     df.to_parquet(path, index=False, coerce_timestamps="ms", allow_truncated_timestamps=True)
-    manifest = {"name": "rank_training", "version": 1, "as_of": "20261005T020000Z", "window_days": 30,
+    manifest = {"name": "rank_training", "version": fv.VERSIONS["rank_training"], "as_of": "20261005T020000Z", "window_days": 30,
                 "rows": len(df), "users": int(df["user_key"].nunique()), "items": int(df["listing_id"].nunique()),
                 "definition_sha256": "r" * 64, "input_watermark": "2026-10-05T02:00:00Z",
                 "file_sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),  # noqa: SIM115
@@ -103,7 +104,8 @@ def _rank_dataset(directory: str) -> None:
 
 
 def _features(kind: str, root: str) -> dict[str, str]:
-    dirs = {"RANK_DATASET_DIR": f"{root}/rank", "ITEM_FEATURES_DIR": f"{root}/item_popularity/v1",
+    dirs = {"RANK_DATASET_DIR": f"{root}/rank",
+            "ITEM_FEATURES_DIR": f"{root}/{fv.directory('item_popularity')}",
             "ITEM_ATTRIBUTES_DIR": f"{root}/item_attributes/v1"}  # fmt: skip
     for d in dirs.values():
         os.makedirs(d, exist_ok=True)

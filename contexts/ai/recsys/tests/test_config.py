@@ -1,13 +1,21 @@
 """Config defaults, env overrides, validation, and cache-key contract."""
 
+import re
+from pathlib import Path
+
 import pytest
+import yaml
 
 from recsys import config
+from recsys.ranker import contract
+from recsys.two_tower import stage
+
+REGISTRY = Path(__file__).resolve().parents[2] / "featurestore/registry"
 
 
 def test_defaults_load_without_env():
     s = config.load_settings(environ={})
-    assert s.dataset_dir == "/features/datasets/als_interactions/v1"
+    assert s.dataset_dir == "/features/datasets/als_interactions/v3"
     assert s.dataset_path == ""
     assert s.als_rank == 64
     assert s.top_n == 50
@@ -106,3 +114,38 @@ def test_config_errors_exit_2_before_spark(tmp_path, monkeypatch, env, value):
 
     assert entry.main([]) == 2
     assert not (tmp_path / "store").exists()  # nothing was registered
+
+
+def _default_sources() -> dict[str, tuple[str, int]]:
+    """Every setting whose default is a featurestore directory: attr -> (view or dataset, version)."""
+    found = {}
+    for attr, _env, default, _cast in config._FIELDS:
+        match = re.fullmatch(r"/features/(?:datasets/)?(\w+)/v(\d+)", default)
+        if match:
+            found[attr] = (match[1], int(match[2]))
+    return found
+
+
+def test_default_paths_name_registered_sources_and_users_need_consent():
+    registry = yaml.safe_load((REGISTRY / "features.yaml").read_text())
+    entries = {(e["name"], e["version"]): e for e in [*registry["views"], *registry["datasets"]]}
+    sources = _default_sources()
+    assert len(sources) == 7
+    for attr, source in sources.items():
+        assert source in entries, f"{attr} names {source}, which the registry does not hold"
+        if entries[source].get("entity", "user_key") == "user_key":
+            sql = (REGISTRY / entries[source]["sql"]).read_text()
+            assert "consent_personalization IS TRUE" in sql, f"{attr} reads {source} without the consent rule"
+
+
+def test_the_two_places_of_each_default_agree():
+    assert config.load_settings(environ={}) == config.Settings()
+
+
+def test_the_stages_record_the_versions_they_read():
+    sources = _default_sources()
+    assert sources["item_features_dir"] == (stage.ITEM_VIEW, stage.ITEM_VERSION)
+    assert sources["user_features_dir"] == (stage.USER_VIEW, stage.USER_VERSION)
+    assert sources["item_attributes_dir"] == (stage.ATTRIBUTES_VIEW, stage.ATTRIBUTES_VERSION)
+    assert sources["user_preferences_dir"] == (stage.PREFERENCES_VIEW, stage.PREFERENCES_VERSION)
+    assert contract.FEATURE_VIEWS == dict([sources["item_features_dir"], sources["item_attributes_dir"]])

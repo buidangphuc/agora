@@ -53,6 +53,10 @@ def main(argv: list[str] | None = None, env: dict | None = None, redis_client=No
             mismatches = parity.check_manifest(r, settings.offline_dir, manifest, settings.parity_sample)
             for v in [] if refusals else manifest["views"]:
                 print(f"materialized {v['name']}@v{v['version']} rows={v['rows']} as_of={manifest['as_of']}")
+            if not refusals:
+                previous = parity.previous_manifest(settings.offline_dir, manifest["as_of"])
+                for line in parity.emptied_user_views(manifest, previous):
+                    print(f"warning: {line}", file=sys.stderr)
         else:
             manifest = parity.latest_manifest(settings.offline_dir)
             refusals = parity.row_count_refusals(settings, manifest)

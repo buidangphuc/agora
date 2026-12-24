@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, "/work")
 import driver  # noqa: E402  (the copy of recsys_job_driver.py)
+import feature_views as fv  # noqa: E402
 import item_attributes_support as attributes  # noqa: E402
 from qdrant_client import QdrantClient  # noqa: E402
 from redis import Redis  # noqa: E402
@@ -107,7 +108,7 @@ def _job_env(index: int, action: dict) -> dict:
     if dataset != "none":
         root = f"{WORK}/ds-{index}"
         driver._write_dataset(_events(dataset), root)
-        directory = f"{root}/datasets/als_interactions/v1"
+        directory = f"{root}/{fv.directory('als_interactions')}"
         if action.get("age_hours"):
             _backdate(directory, float(action["age_hours"]))
         env["DATASET_DIR"] = directory

@@ -5,9 +5,9 @@ Black-box driver for featurestore-item-attributes on the recsys side: it execute
 DB and Qdrant collections named after it; serving data is never touched). /work/plan.json holds
 {"namespace", "redis_db", "steps": [{"env": {..}, "features": "attrs"|"no_attrs"|"none"}]}.
 
-Feature fixtures (item_popularity@v1 / user_activity@v2 always, except "none"):
+Feature fixtures (item_popularity / user_activity always, except "none"):
   attrs     + item_attributes@v1 (the six interacted listings in two categories, and two listings that exist
-            only here: fir-cold-a and fir-cold-b, different categories, same price) and user_preferences@v1
+            only here: fir-cold-a and fir-cold-b, different categories, same price) and user_preferences
   no_attrs  popularity and activity snapshots only
   none      no snapshot at all
 Every run also gets the default all-published item_attributes@v2 snapshot of its dataset
@@ -26,6 +26,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 
+import feature_views as fv
 import item_attributes_support as attributes
 import pandas as pd
 import registry_support as registry
@@ -68,7 +69,7 @@ def _dataset(directory: str) -> str:
     path = f"{directory}/as_of=20261005T020000Z.parquet"
     df.to_parquet(path, index=False, coerce_timestamps="ms", allow_truncated_timestamps=True)
     sha = hashlib.sha256(open(path, "rb").read()).hexdigest()  # noqa: SIM115
-    manifest = {"name": "als_interactions", "version": 1, "as_of": "20261005T020000Z", "window_days": 30,
+    manifest = {"name": "als_interactions", "version": fv.VERSIONS["als_interactions"], "as_of": "20261005T020000Z", "window_days": 30,
                 "rows": len(df), "users": int(df["user_key"].nunique()), "items": int(df["listing_id"].nunique()),
                 "definition_sha256": "d" * 64, "input_watermark": "2026-10-05T02:00:00Z",
                 "file_sha256": sha, "file": os.path.basename(path)}  # fmt: skip
@@ -77,9 +78,10 @@ def _dataset(directory: str) -> str:
 
 
 def _features(kind: str, root: str) -> dict[str, str]:
-    dirs = {"ITEM_FEATURES_DIR": f"{root}/item_popularity/v1", "USER_FEATURES_DIR": f"{root}/user_activity/v2",
+    dirs = {"ITEM_FEATURES_DIR": f"{root}/{fv.directory('item_popularity')}",
+            "USER_FEATURES_DIR": f"{root}/{fv.directory('user_activity')}",
             "ITEM_ATTRIBUTES_DIR": f"{root}/item_attributes/v1",
-            "USER_PREFERENCES_DIR": f"{root}/user_preferences/v1"}  # fmt: skip
+            "USER_PREFERENCES_DIR": f"{root}/{fv.directory('user_preferences')}"}  # fmt: skip
     for d in dirs.values():
         os.makedirs(d, exist_ok=True)
     stamp = "as_of=20261005T000000Z.parquet"

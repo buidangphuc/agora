@@ -11,7 +11,7 @@ class GBDTRanker:
     """Gradient-boosted decision tree ranker for second-stage recommendation ranking."""
 
     def __init__(self, feature_weights: list[float] | None = None) -> None:
-        # Default learned weights: [sim_score, cat_match, pop_score, price_fit, freshness, ctr, cvr]
+        # Default learned weights: [similarity, category, popularity, price, freshness, ctr, conversion_rate]
         self.weights = feature_weights or [0.35, 0.20, 0.15, 0.05, 0.05, 0.10, 0.10]
 
     def predict_score(self, feature_vector: list[float]) -> float:

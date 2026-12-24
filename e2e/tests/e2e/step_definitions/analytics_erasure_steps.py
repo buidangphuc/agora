@@ -17,6 +17,7 @@ from urllib.parse import quote
 import pytest
 from pytest_bdd import given, parsers, then, when
 
+from tests.e2e.flows import feature_views as fv
 from tests.e2e.flows import fsm_job_flow as fsm
 from tests.e2e.support import analytics_erasure_support as aue
 from tests.e2e.support import erasure_events_support as ev
@@ -71,7 +72,7 @@ def _beacon(listing_id: str, marker: str, anon: str = "") -> dict:
 def _post_views(beacons: list[dict], token: str | None) -> None:
     for i in range(0, len(beacons), TRACK_BATCH):
         chunk = beacons[i : i + TRACK_BATCH]
-        resp = tii.post_track(chunk, token=token)
+        resp = tii.post_track(chunk, token=token, personalised=True)
         assert resp.status_code == 202, (resp.status_code, resp.text[:300])
         assert resp.json().get("accepted") == len(chunk), resp.text[:300]
 
@@ -343,7 +344,7 @@ def recsys_kept(aue_world, name):
 )
 def fs_keys(aue_world, name):
     uid = aue_world.actors[name].user_id
-    keys = [f"fs:user_activity:v2:{uid}", f"fs:user_preferences:v1:{uid}"]
+    keys = [fv.online_key(name, uid) for name in ("user_activity", "user_preferences")]
     r = _redis(aue_world, fsm.redis_db())
     for key in keys:
         r.set(key)
@@ -390,7 +391,7 @@ def fs_keys_gone(aue_world, name):
         erased = r.containing("erased:")
         others = [
             k
-            for k in r.containing("fs:user_activity:v2:")
+            for k in r.containing(fv.online_key("user_activity", ""))
             if aue_world.actors[name].user_id not in k
         ]
     finally:

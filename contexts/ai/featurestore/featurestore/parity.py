@@ -13,7 +13,8 @@ import pyarrow.parquet as pq
 from featurestore.online import read_row
 from featurestore.settings import ConfigError, Settings
 
-REQUIRED_VIEWS = ("user_activity", "item_popularity")
+REQUIRED_VIEWS = ("item_popularity",)
+USER_ENTITY = "user_key"
 MANIFEST = "manifest.json"
 REFUSED_REPEAT = "refused.json"
 
@@ -103,10 +104,12 @@ def previous_manifest(offline_dir: Path, as_of: str) -> dict | None:
 
 
 def check_row_counts(manifest: dict, previous: dict | None, max_drop_pct: int) -> list[RowCountRefusal]:
-    """A required view may not be empty, and no view may lose more than `max_drop_pct` percent of its rows."""
+    """An item view may not be empty when required, nor lose more than `max_drop_pct` percent of its rows."""
     before = {(v["name"], v["version"]): v["rows"] for v in (previous or {}).get("views", [])}
     out: list[RowCountRefusal] = []
     for v in manifest["views"]:
+        if v.get("entity") == USER_ENTITY:
+            continue
         name, version, rows = v["name"], v["version"], v["rows"]
         prev = before.get((name, version))
         if rows == 0 and name in REQUIRED_VIEWS:
@@ -116,6 +119,18 @@ def check_row_counts(manifest: dict, previous: dict | None, max_drop_pct: int) -
                 RowCountRefusal(name, version, rows, prev, f"dropped_more_than_{max_drop_pct}_percent")
             )
     return out
+
+
+def emptied_user_views(manifest: dict, previous: dict | None) -> list[str]:
+    """A warning per user view that lost all its rows: every user withdrew, or the export lost a column."""
+    before = {(v["name"], v["version"]): v["rows"] for v in (previous or {}).get("views", [])}
+    return [
+        f"{v['name']}@v{v['version']} has no rows, the previous run had {prev}"
+        for v in manifest["views"]
+        if v.get("entity") == USER_ENTITY
+        and v["rows"] == 0
+        and (prev := before.get((v["name"], v["version"])))
+    ]
 
 
 def row_count_refusals(settings: Settings, manifest: dict) -> list[RowCountRefusal]:

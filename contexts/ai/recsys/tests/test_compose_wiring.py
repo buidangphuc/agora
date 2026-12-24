@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from recsys import config
+
 ROOT = Path(__file__).resolve().parents[4]
 COMPOSE = ROOT / "infra/compose/services.yaml"
 DOCKERIGNORE = ROOT / "contexts/ai/recsys/Dockerfile.dockerignore"
@@ -58,18 +60,12 @@ def test_rat34_compose_job_waits_for_mlflow(services):
     assert "mlflow" in _depends(services["recsys"])
 
 
-def test_rat34_compose_job_points_at_snapshot_dirs(services):
-    # RAT-34: GBDT and two-tower read the featurestore snapshots from the read-only /features volume.
+def test_rat34_compose_job_reads_the_default_paths_from_the_features_volume(services):
+    # RAT-34: every featurestore source is a default of config.py under the read-only /features volume.
     svc = services["recsys"]
-    env = _env(svc)
-    for key in (
-        "ITEM_FEATURES_DIR",
-        "USER_FEATURES_DIR",
-        "ITEM_ATTRIBUTES_DIR",
-        "USER_PREFERENCES_DIR",
-        "RANK_DATASET_DIR",
-    ):
-        assert env.get(key, "").startswith("/features/"), key
+    sources = {env for _attr, env, default, _cast in config._FIELDS if default.startswith("/features/")}
+    assert len(sources) == 7
+    assert not sources & set(_env(svc))
     assert "featurestore_data:/features:ro" in svc["volumes"]
 
 

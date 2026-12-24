@@ -18,7 +18,7 @@ STAMP = AS_OF.strftime("%Y%m%dT%H%M%SZ")
 def build(dirs, env, extra=None):
     e = {**env, **(extra or {})}
     assert cli.main(["dataset"], env=e) == 0
-    base = dirs[1] / "datasets" / "als_interactions" / "v1" / f"as_of={STAMP}"
+    base = dirs[1] / "datasets" / "als_interactions" / "v3" / f"as_of={STAMP}"
     table = pq.read_table(f"{base}.parquet")
     rows = {(r["user_key"], r["listing_id"]): r for r in table.to_pylist()}
     manifest = json.loads(Path(f"{base}.manifest.json").read_text())
@@ -62,7 +62,7 @@ def test_favourite_removed_contributes_nothing(dirs, env):
         fact("f4", "favorite_removed", "u1", h(4), listing="L2"),
         fact("f5", "favorite_added", "u1", h(1), listing="L2"),  # re-added: current again
     ]
-    write_inputs(dirs[0], [], facts)
+    write_inputs(dirs[0], [ev("e1", "view", "u1", "L9", h(6))], facts)
     rows, _, _ = build(dirs, env)
     assert ("u1", "L1") not in rows
     assert rows[("u1", "L2")]["weight"] == 3.0
@@ -70,7 +70,8 @@ def test_favourite_removed_contributes_nothing(dirs, env):
 
 def test_review_adjustments_and_non_positive_dropped(dirs, env):
     events = [ev("e1", "view", "u1", "L1", h(5)), ev("e2", "view", "u2", "L1", h(5)),
-              ev("e3", "view", "u3", "L1", h(5))]  # fmt: skip
+              ev("e3", "view", "u3", "L1", h(5)), ev("e4", "view", "u4", "L9", h(5)),
+              ev("e5", "view", "u5", "L9", h(5))]  # fmt: skip
     facts = [
         fact("f1", "review_created", "u1", h(1), listing="L1", rating=5),  # 1 + 2
         fact("f2", "review_created", "u2", h(1), listing="L1", rating=1),  # 1 - 2 -> dropped
@@ -112,11 +113,11 @@ def test_manifest_sha_matches_file(dirs, env):
     write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1)), ev("e2", "view", "u2", "L1", h(1)),
                            ev("e3", "view", "u2", "L2", h(1))])  # fmt: skip
     _, m, _ = build(dirs, env)
-    f = dirs[1] / "datasets" / "als_interactions" / "v1" / m["file"]
+    f = dirs[1] / "datasets" / "als_interactions" / "v3" / m["file"]
     assert m["file_sha256"] == hashlib.sha256(f.read_bytes()).hexdigest()
     assert (m["name"], m["version"], m["as_of"], m["window_days"]) == (
         "als_interactions",
-        1,
+        3,
         "2026-10-09T12:00:00Z",
         30,
     )
@@ -130,12 +131,12 @@ def test_committed_lock_covers_dataset(settings):
     views = registry.load_registry(settings.registry_dir)
     datasets = registry.load_datasets(settings.registry_dir)
     registry.check_lock(settings.registry_dir, views, datasets)
-    assert registry.read_lock(settings.registry_dir)["als_interactions@v1"] == datasets[0].sha256
+    assert registry.read_lock(settings.registry_dir)["als_interactions@v3"] == datasets[0].sha256
 
 
 def test_dataset_definition_drift_exits_4(dirs, env, registry_copy, monkeypatch):
     write_inputs(dirs[0], [ev("e1", "view", "u1", "L1", h(1))])
-    sql = registry_copy / "sql" / "als_interactions_v1.sql"
+    sql = registry_copy / "sql" / "als_interactions_v3.sql"
     sql.write_text(sql.read_text() + "\n-- tweak")
     orig = Settings.from_env.__func__
     monkeypatch.setattr(

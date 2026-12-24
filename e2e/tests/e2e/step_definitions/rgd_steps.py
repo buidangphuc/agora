@@ -18,6 +18,7 @@ from datetime import datetime
 import pytest
 from pytest_bdd import then, when
 
+from tests.e2e.flows import feature_views as fv
 from tests.e2e.flows import fsm_job_flow as fsm
 from tests.e2e.flows import rgd_flow as flow
 from tests.e2e.support import tii_support as tii
@@ -70,11 +71,11 @@ def _shared() -> Shared:
             _beacon("impression", s, listingId=lid, position=pos)
             for pos, lid in enumerate((clicked, carted, ignored), start=1)
         ]
-        resp = tii.post_track(beacons, token)
+        resp = tii.post_track(beacons, token, personalised=True)
         assert resp.status_code == 202, resp.text[:300]
         time.sleep(1.5)  # the outcomes must not precede the impressions
         for kind, lid in (("click", clicked), ("add_to_cart", carted)):
-            resp = tii.post_track([_beacon(kind, s, listingId=lid)], token)
+            resp = tii.post_track([_beacon(kind, s, listingId=lid)], token, personalised=True)
             assert resp.status_code == 202, resp.text[:300]
         _SHARED = Shared(token, user_id, s["impression"], clicked, carted, ignored)
     return _SHARED
@@ -130,7 +131,7 @@ def clicked_row(rgd):
     _build_real(rgd)
 
 
-@then("rank_training@v1 has a row for that buyer, impression and listing with label 1")
+@then(f"{fv.label('rank_training')} has a row for that buyer, impression and listing with label 1")
 def positive_row(rgd):
     s = rgd.data["shared"]
     row = rgd.data["rows"].get(s.clicked)

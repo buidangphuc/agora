@@ -10,9 +10,9 @@ from app.modules.business.recommendation.ranking.rows import item_feature, popul
 from app.modules.business.recommendation.schemas import Candidate, RecommendedItem
 
 # ai's fixed ranker scored [similarity, category_match, popularity, price, freshness,
-# ctr, cvr] with weights [0.30, 0.25, 0.15, 0.05, 0.05, 0.10, 0.10]. A query carries no
-# category, and no view provides price, freshness or cvr, so those slots were always 0.0 and
-# only these three weights act.
+# ctr, conversion rate] with weights [0.30, 0.25, 0.15, 0.05, 0.05, 0.10, 0.10]. A query carries no
+# category, and no view provides price, freshness or conversion rate, so those slots were always
+# 0.0 and only these three weights act.
 _SIMILARITY_WEIGHT = 0.30
 _POPULARITY_WEIGHT = 0.15
 _CTR_WEIGHT = 0.10
