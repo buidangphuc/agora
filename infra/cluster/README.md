@@ -62,7 +62,7 @@ starts it and is the only program that writes to it (`write` retries when anothe
 
 ## Releases per context
 `dev` runs in the namespace `agora-dev` with its own Postgres and Redpanda. Each context has one release file, `envs/dev/releases/<context>.yaml`,
-which exists only in Gitea: the image tag of each service, and the commit of the chart and settings (`configRevision`).
+which exists only in Gitea: the commit of the code, the image tags of each service, the commit of the chart and settings (`configRevision`), and the status.
 
 ```bash
 make -C infra/cluster dev-cluster-up
@@ -70,9 +70,17 @@ e2e/.venv/bin/python tools/devenv/deploy.py dev platform audit growth identity e
 curl http://api.dev.localtest.me/healthz
 ```
 
-`deploy.py` pushes the local images (`agora-<service>:local`), publishes `infra/gitops`, writes the release files as one commit and waits until ArgoCD runs exactly that
-version. A published setting changes nothing in `dev` until its context is released. `platform` is the release of the stores.
+`deploy.py` works from a commit: it tests and builds the services of the context whose code changed since their last healthy release, publishes
+`infra/gitops`, writes the release files as one commit and waits until ArgoCD runs exactly that version. If a service does not get healthy it writes the
+last healthy release back and fails. A published setting changes nothing in `dev` until its context is released. `platform` is the release of the stores.
 
+```bash
+e2e/.venv/bin/python tools/devenv/deploy.py dev growth --rollback
+```
+
+`--rollback` returns to the healthy release before the current one, images and settings; the migration image stays the newest, because the schema never goes back.
+
+- Go services only so far. A Python service or a web app is refused.
 - To add a service: a file in `infra/gitops/envs/dev/services/`; with a database, it names the Secret `<service>-dev`, then run `infra/cluster/dev-secrets.sh`. A store: its manifest in `infra/gitops/envs/dev/stores.yaml`.
 - The gateway gets ready only when `identity` runs, because it fetches the public keys there.
 - `dev-secrets.sh` creates the Secrets when the cluster is created and generates the key of `identity`, so a new cluster makes old sessions invalid.

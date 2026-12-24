@@ -1263,6 +1263,196 @@ features:
       unit:
         - "tools/asdlc/tests/test_deploy.py::test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-changed-only
+    title: "Only changed services are tested and built"
+    persona: admin
+    priority: P1
+    summary: "Only changed services are tested and built"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When one of two services of a context changed, the other got a new README, and another context changed too"
+      - "Then only the changed service is tested and built, and the other keeps its image"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_only_changed_services_are_tested_and_built"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-dirty
+    title: "Uncommitted code is refused"
+    persona: admin
+    priority: P1
+    summary: "Uncommitted code is refused"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When the checkout has uncommitted changes"
+      - "Then the run fails and nothing is built"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_uncommitted_code_is_refused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-red-tests
+    title: "A failing test stops the release"
+    persona: admin
+    priority: P1
+    summary: "A failing test stops the release"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a test of a changed service fails"
+      - "Then nothing is built and no release file is written"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_failing_test_stops_the_release"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-gate
+    title: "The gate tests the named services"
+    persona: admin
+    priority: P1
+    summary: "The gate tests the named services"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When services are tested"
+      - "Then the gate runs its `go` job for exactly these services, and its failure is the failure of the run"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_the_gate_tests_the_named_services"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-retry
+    title: "After a failed release the same code is tested and built again"
+    persona: admin
+    priority: P1
+    summary: "After a failed release the same code is tested and built again"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a release failed and is started again without a new commit"
+      - "Then the changed service is tested and built again"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_after_a_failed_release_the_same_code_is_tested_and_built_again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-restore
+    title: "A failed release returns to the last healthy one"
+    persona: admin
+    priority: P1
+    summary: "A failed release returns to the last healthy one"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When one service of two contexts that are released together does not get healthy"
+      - "Then one commit restores both contexts, and the run fails with the reason"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_failed_release_returns_to_the_last_healthy_one"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-restore-first
+    title: "A first release that fails has nothing to restore"
+    persona: admin
+    priority: P1
+    summary: "A first release that fails has nothing to restore"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When the first release of a context fails"
+      - "Then the run says so, and the release stays `pending`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_first_release_that_fails_has_nothing_to_restore"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-restore-migrations
+    title: "A restore keeps new migrations only when they ran"
+    persona: admin
+    priority: P1
+    summary: "A restore keeps new migrations only when they ran"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a release fails after its migration ran, or because its migration failed"
+      - "Then the restored release runs the new migration image in the first case and the old one in the second"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_restore_keeps_new_migrations_only_when_they_ran"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-rollback
+    title: "A rollback keeps the newest migrations"
+    persona: admin
+    priority: P1
+    summary: "A rollback keeps the newest migrations"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When a context is rolled back"
+      - "Then it runs the images of the earlier release, its migration image stays the newest, and nothing is tested or built"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_rollback_keeps_the_newest_migrations"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-rollback-none
+    title: "A rollback without an earlier release changes nothing"
+    persona: admin
+    priority: P1
+    summary: "A rollback without an earlier release changes nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories and faked host commands."
+    acceptance:
+      - "When the context had only one release"
+      - "Then the command fails, names the context, and nothing is committed"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_rollback_without_an_earlier_release_changes_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-rwo-recreate
     title: "A single-writer volume is replaced, not surged"
     persona: admin

@@ -23,6 +23,7 @@ env: {}
 migrate:
   enabled: false
   args: [migrate, up]
+  tag: ""               # tag of the image that migrates; empty = the tag of the service
   backoffLimit: 2
   activeDeadlineSeconds: 600
 
