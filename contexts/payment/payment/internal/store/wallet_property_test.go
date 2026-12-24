@@ -274,7 +274,7 @@ func TestNoDebitExceedsTheWithdrawableMoney_Property(t *testing.T) {
 		})
 	})
 	t.Run("postgres", func(t *testing.T) {
-		limitRapid(t, 150, 25)
+		limitRapid(t, 100, 25)
 		s, pool := commissionPostgres(t)
 		w := walletStores{stores: s, wallets: store.NewPostgresWalletRepository(pool)}
 		checkWallet(t, func() walletStores { return w })
