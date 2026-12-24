@@ -122,7 +122,9 @@ def complete_in_browser(world: World, plp, amount: int) -> None:
     page = _open_row(world, plp, amount, ui.COMPLETE)
     expect(page.dialog.get_by_text(_payout(plp, amount)["number"])).to_be_visible()
     page.press(page.dialog, ui.CONFIRM_COMPLETE)
-    expect(page.page.get_by_text(ui.COMPLETED_TOAST)).to_be_visible(timeout=timeouts.NAVIGATION)
+    expect(page.page.get_by_text(ui.COMPLETED_TOAST).first).to_be_visible(
+        timeout=timeouts.NAVIGATION
+    )
 
 
 @when(
@@ -134,7 +136,9 @@ def reject_in_browser(world: World, plp, amount: int, reason: str) -> None:
     page = _open_row(world, plp, amount, ui.REJECT)
     page.dialog.get_by_label(ui.REASON_FIELD).fill(reason)
     page.press(page.dialog, ui.CONFIRM_REJECT)
-    expect(page.page.get_by_text(ui.REJECTED_TOAST)).to_be_visible(timeout=timeouts.NAVIGATION)
+    expect(page.page.get_by_text(ui.REJECTED_TOAST).first).to_be_visible(
+        timeout=timeouts.NAVIGATION
+    )
 
 
 @when(parsers.parse("an admin completes the payout of {amount:d} again"))
