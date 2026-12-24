@@ -472,6 +472,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestTextLimitsCountCodePointsForBothVerdicts"
       - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestInvalidSubmissionsRejected_EB13"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-14-boundary-text-sizes-are-accepted-in-code-points
@@ -494,6 +495,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestTextLimitsCountCodePointsForBothVerdicts"
       - "contexts/ai/eval/internal/rpc/submitlabel_test.go::TestBoundaryTextSizesAccepted_EB14"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eb-15-a-second-submit-for-the-same-task-is-rejected
@@ -793,6 +795,9 @@ features:
   - eval
   - eval-blinding
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/langfuse/client_test.go::TestEveryShapeOfATraceIsReadAsText"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/rpc/createbatch_test.go` `TestCreateBatchTraceWithoutContextCopiesEmptyContext`,
     `contexts/ai/eval/internal/langfuse/client_test.go` `TestListTracesPagesAndMapsFields_ES01`'
 - id: eval.el-08-a-trace-is-synthetic-only-when-tagged-by-ai
@@ -890,6 +895,9 @@ features:
   - eval
   - eval-controls
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/queue/controls_test.go::TestARepeatIsPlacedAsSoonAsTheGapFits"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestRepeatGap_EC03`'
 - id: eval.ec-18-a-repeat-that-cannot-be-placed-10-positions-later-is-dropped
   title: EC-18 A repeat that cannot be placed 10 positions later is dropped
@@ -908,6 +916,10 @@ features:
   - eval
   - eval-controls
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/queue/controls_test.go::TestARepeatIsPlacedAsSoonAsTheGapFits"
+      - "contexts/ai/eval/internal/queue/controls_test.go::TestOnlyAnOrdinaryTaskIsRepeatedInAShortQueue"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/queue/controls_test.go` `TestRepeatDroppedWhenNoRoom_EC18`'
 - id: eval.ec-04-a-missing-gold-pool-shrinks-controls-and-is-reported
   title: EC-04 A missing gold pool shrinks controls and is reported
@@ -1414,6 +1426,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestTextLimitsCountCodePointsForBothVerdicts"
       - "contexts/ai/eval/internal/rpc/review_test.go::TestResolveFailNeedsBoundedReason_ER24"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.er-25-review-listing-pages
@@ -1527,6 +1540,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/review/sampled_test.go::TestTheSampleIsStablePerSeedAndOnlyGrowsWithTheRate"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/review/poll_test.go` `TestSampleRate`'
 - id: eval.er-08-a-langfuse-poll-failure-is-counted-and-survived
   title: ER-08 A Langfuse poll failure is counted and survived
@@ -1546,6 +1562,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/review/sampled_test.go::TestNothingIsCopiedWhenALaterPageFails"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/review/poll_test.go` `TestPollErrorSurvived`'
 - id: eval.er-09-a-consenting-buyer-s-thumb-is-stored
   title: ER-09 A consenting buyer's thumb is stored
@@ -1605,6 +1624,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/identity/consent_test.go::TestAnIdentityErrorIsNeverReadAsConsent"
       - "contexts/ai/eval/internal/rpc/feedback_test.go::TestConsentUnavailableFailsClosed_ER11"
       - "contexts/ai/eval/internal/app/wiring_test.go::TestRunningAppServesEveryRPCAndRunsWorkers"
   notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -2064,6 +2084,9 @@ features:
   - eval
   - eval-covert
   status: not-testable
+  tests:
+    unit:
+      - "contexts/ai/eval/internal/analytics/parquet_test.go::TestABadExportFileIsNamedAndNoEventsAreReturned"
   notes: 'Unit-verified, no e2e: `contexts/ai/eval/internal/analytics/pull_test.go` `TestPullErrorSurvived`'
 - id: eval.er-21-an-impression-without-a-trace-is-skipped
   title: ER-21 An impression without a trace is skipped
@@ -2222,6 +2245,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/request_validation_test.go::TestAgreementDaysAreRealCalendarDaysInOrder"
       - "contexts/ai/eval/internal/rpc/agreement_test.go::TestGetJudgeAgreementRejectsBadRequests_EJ05"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.ej-06-a-labeler-cannot-read-agreement
@@ -2428,6 +2452,7 @@ features:
   status: not-testable
   tests:
     unit:
+      - "contexts/ai/eval/internal/rpc/validate_test.go::TestARunIsValidOnlyWithPossibleCountsAndAToleranceFromZeroToOne"
       - "contexts/ai/eval/internal/rpc/evalrun_test.go::TestImpossibleCountsRejected_EO03"
   notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: eval.eo-04-only-service-ai-records-runs
@@ -2650,6 +2675,8 @@ features:
   - eval-service-ops
   status: not-testable
   tests:
+    unit:
+      - "contexts/ai/eval/internal/store/migrations_password_test.go::TestTheReadOnlyPasswordIsOneQuotedLiteralInTheMigration"
     integration:
       - "contexts/ai/eval/internal/store/grants_test.go::TestReadOnlyRolePassword_EO23"
   notes: "VERIFIED BY the tests above; no e2e scenario."
