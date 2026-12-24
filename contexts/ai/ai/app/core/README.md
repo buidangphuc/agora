@@ -220,10 +220,10 @@ policy.redact_mapping(metadata) # redacts dict values, keeps keys
 
 Modes: `"full"` passes text through unchanged, `"redacted"` (default) strips
 email/bearer/secret patterns, `"off"` replaces content with `"[redacted]"`
-entirely. `RedactionPolicy.from_trace_content(value)` maps an unknown string to
-the safe `"redacted"` default.
+entirely.
 
-Used by `app/modules/ai/rag/service.py` before indexing documents (so vector store never contains raw PII).
+Used by `app/modules/ai/rag/service.py` before indexing documents (so vector store never contains raw PII), and by
+`app/modules/ai/llm/trace_mask.py`, the mask of every Langfuse trace.
 
 ---
 

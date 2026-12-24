@@ -141,7 +141,8 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
   must match the model.
 - `/rerank` and `/generate` return 503 until you point `TEI_RERANK_URL` / `VLLM_URL` at real servers.
 - `/healthz` is liveness only; it does not report upstream or Redis health.
-- Request latency is only recorded for successful `/embed` calls.
+- Request latency is recorded for every admitted `/rerank` and `/generate` call, with its status code, but only for
+  successful `/embed` calls. A rejected request (429) is counted, not timed.
 - The `modelserve_in_flight_requests` gauge is set to the global in-flight count under whichever
   endpoint label last changed it, so per-endpoint values are not meaningful.
 

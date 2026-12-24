@@ -17,7 +17,7 @@ Previously, `team-ai` served an unstratified mock recommendation endpoint with n
 Adopt a unified **Placement Engine** in `team-ai` structured around 4 foundational design pillars:
 
 ### 1. Three-Layer Configuration (WHAT vs. HOW)
-- **Layer 1: Global Platform Defaults**: Timeout budgets (e.g., 50ms SLA), circuit breaker thresholds, default candidate counts.
+- **Layer 1: Global Platform Defaults**: Timeout budgets, circuit breaker thresholds, default candidate counts.
 - **Layer 2: Placement Definitions (WHAT / HOW)**:
   - *WHAT*: Target items to surface, business rules, diversity constraints, category exclusions.
   - *HOW*: Candidate retrieval sources (ALS, Qdrant vectors, Nearline session, Popularity floor) and ranking pipelines.
@@ -28,7 +28,7 @@ When candidate retrieval returns fewer items than requested (due to filters, spa
 - **Tier 1 (Personalized ML)**: Personalized candidate generation (ALS / Two-Tower embeddings + Nearline real-time session vectors + GBDT ranker).
 - **Tier 2 (Contextual / Semantic)**: Item-to-item similarity in Qdrant vector index or category co-occurrence.
 - **Tier 3 (Category Popular)**: Trending items within the queried category.
-- **Tier 4 (Global Floor)**: Cached global popularity list (`recs:v1:popular`), guaranteed to return in $< 2$ms.
+- **Tier 4 (Global Floor)**: Cached global popularity list (`recs:v1:popular`).
 
 ### 3. Cold-Start 4-Outcome Framework
 1. **New User, Known Item** (e.g., Product Detail Page): Surface item-to-item vector similarities + category trending.
@@ -36,9 +36,9 @@ When candidate retrieval returns fewer items than requested (due to filters, spa
 3. **Completely Cold User** (e.g., Anonymous first-time visitor): Real-time nearline session clicks if present; otherwise, global trending floor.
 4. **Exhausted / Depleted Filter**: Relax category/price bounds down the ladder to fulfill the requested `limit`.
 
-### 4. Call Budget and Latency SLA
-- Hard budget: 50ms total SLA.
-- Timeouts per retrieval stage (e.g., 20ms for vector search/model inference). If a stage times out, the engine gracefully degrades to the next fallback tier.
+### 4. Call Budget
+- One timeout, `RECS_RETRIEVE_TIMEOUT_MS`, bounds the retrieval, with at most one datastore round trip on the hot path. If it runs out, the engine gracefully degrades to the next fallback tier.
+- No latency target is set until real traffic is measured.
 - Every response stamps diagnostic metadata: `placement_id`, `model_version`, `fallback_tier`, `attribution_id`.
 
 ## Alternatives Rejected

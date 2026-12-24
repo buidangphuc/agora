@@ -54,7 +54,7 @@ build_llm_instance(settings, instance_id=, service_name=, tags=)
 - With no model configured, the router returns `FakeListChatModel`; this is why tests and local runs work without provider keys. Lean on it for tests.
 
 > **Open seam: the scaffold completion handler does not call a model.**
-> `handlers/echo.py` never touches the `LLMInstance`, so the completions route does not exercise failover end to end (the `llm_router` chat backend, `CHAT_BACKEND=llm_router`, does stream through the chain). A real handler factory (in `bootstrap/services.py`) builds the instance with `build_llm_instance(...)` once and injects it; the handler then only calls `instance.ainvoke(...)`. Outcome reporting is not the handler's job. `application.py` still flushes Langfuse through the global `get_client()` rather than the tracker's own client (`tracker.flush()`).
+> `handlers/echo.py` never touches the `LLMInstance`, so the completions route does not exercise failover end to end (the `llm_router` chat backend, `CHAT_BACKEND=llm_router`, does stream through the chain). A real handler factory (in `bootstrap/services.py`) builds the instance with `build_llm_instance(...)` once and injects it; the handler then only calls `instance.ainvoke(...)`. Outcome reporting is not the handler's job.
 
 ## Evals: `app/modules/ai/evals/`
 
@@ -109,8 +109,8 @@ Swap the handler, or add checks through `create_app(completion_guards_factory=..
 - **Untrusted content:** clients cannot send `system` messages (the server owns the system prompt). Retrieved text is untrusted: `knowledge_search` wraps each match in `<document id=... source="retrieved">` and says so in its tool description. Do the same for any tool that returns third-party text, and delimit graded output in judge prompts.
 - **Evals:** at least one eval case covering the new behavior.
 
-> **Open seam: traces are NOT auto-redacted.**
-> The Langfuse callback captures prompt/output content as-is; only RAG redacts by construction (`rag/service.py`). `RedactionPolicy.from_trace_content` is the intended hook, but it has zero callers and there is no `TRACE_CONTENT` setting; that flag was deliberately trimmed with the other advanced settings (`tests/unit/core/test_config.py` pins its absence). A product that traces sensitive data adds its own setting and applies the policy at the call site. The policy is regex-based: a floor, not a PII guarantee.
+> **Traces are masked in one place, `app/modules/ai/llm/trace_mask.py`.**
+> `_build_langfuse_client` passes `mask_trace_content` as the SDK `mask`, which covers the input, output and metadata of an observation. The SDK does not apply it to attributes set through `propagate_attributes` or to status messages, so the tracker masks trace metadata, tags and the session id itself, and `MaskedCallbackHandler` masks the error text of a failed call. Create clients and handlers only through the tracker. Decimals, UUIDs and 32- or 64-digit hex ids are left alone; a mask error drops the content. Callers still redact what they send to the model. There is no `TRACE_CONTENT` setting. The policy is regex-based: a floor, not a PII guarantee.
 
 ## Ship checklist for an AI feature
 
