@@ -12788,6 +12788,21 @@ features:
         - "infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: eval-dashboards.an-unmeasured-figure-is-no-data
+    title: "An unmeasured figure is no data"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [grafana, postgres, eval, ai]
+    acceptance:
+      - "eval-dashboards::An unmeasured figure is no data"
+    tags: [eval_dashboards]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_dashboard_queries.py::test_an_unmeasured_figure_is_no_data_and_not_zero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: eval-dashboards.an-arm-with-0-replies
     title: "An arm with 0 replies"
     persona: admin

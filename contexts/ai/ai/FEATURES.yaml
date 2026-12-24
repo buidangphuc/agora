@@ -755,6 +755,68 @@ features:
     covered_by: "ai/llm_prompt_and_privacy.feature::Assistant logs carry redacted text"
     notes: "Scenario: ai/llm_prompt_and_privacy.feature::Assistant logs carry redacted text. Written ahead of the code (ai-path-resilience); red until the ai code track is merged and the llm-fake overlay is up; the integrator flips it to automated."
 
+  - id: ai.trace-a-model-trace-is-masked
+    title: "A model trace is masked"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "llm-inference-resilience::A model trace is masked"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py::test_model_callback_trace_is_masked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-the-error-text-of-a-provider-is-masked
+    title: "The error text of a provider is masked"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "llm-inference-resilience::The error text of a provider is masked"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py::test_provider_error_text_is_masked"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-figures-and-ids-survive-the-mask
+    title: "Figures and ids survive the mask"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "llm-inference-resilience::Figures and ids survive the mask"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py::test_exported_trace_is_masked_and_keeps_its_figures"
+        - "contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py::test_figures_and_ids_are_left_alone"
+        - "contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py::test_a_bare_phone_or_card_number_is_not_a_figure"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-a-mask-error-drops-the-content
+    title: "A mask error drops the content"
+    persona: buyer
+    priority: P1
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "llm-inference-resilience::A mask error drops the content"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/test_langfuse_mask.py::test_a_mask_error_drops_the_content"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ai.apr-a-chat-trace-carries-the-request-id
     title: "A chat trace carries the request id"
     persona: buyer
@@ -787,6 +849,37 @@ features:
     tags: [ai, langfuse, unit]
     status: not-testable
     notes: "VERIFIED BY `contexts/ai/ai/tests/unit/modules/test_llm_langfuse.py::test_enabled_without_hmac_key_fails`. Not producible end to end through the gateway (settings load at process start; unit level)."
+
+  - id: ai.trace-shutdown-sends-deferred-and-buffered-traces
+    title: "Shutdown sends deferred and buffered traces"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "llm-inference-resilience::Shutdown sends deferred and buffered traces"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_application_lifespan.py::test_shutdown_sends_deferred_and_buffered_traces"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-a-failing-or-stuck-export-does-not-block-the-shutdown
+    title: "A failing or stuck export does not block the shutdown"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [ai]
+    acceptance:
+      - "llm-inference-resilience::A failing or stuck export does not block the shutdown"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_application_lifespan.py::test_shutdown_survives_a_failing_flush"
+        - "contexts/ai/ai/tests/unit/core/test_application_lifespan.py::test_a_stuck_deferred_export_does_not_block_the_flush"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.llf-chat-tags-reach-the-langfuse-trace
     title: "Chat tags reach the Langfuse trace"
@@ -4619,6 +4712,100 @@ features:
     tests:
       unit:
         - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py::test_guard_error_is_recorded_in_tags_and_metadata"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-a-reply-carries-its-measured-latency
+    title: "A reply carries its measured latency"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "ai-assistant-guard::A reply carries its measured latency"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_latency_excludes_the_deferred_guard"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-reported-token-usage-becomes-a-cost
+    title: "Reported token usage becomes a cost"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "ai-assistant-guard::Reported token usage becomes a cost"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_reported_usage_becomes_a_cost"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-a-rejected-model-answer-still-costs
+    title: "A rejected model answer still costs"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "ai-assistant-guard::A rejected model answer still costs"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_a_rejected_model_answer_still_costs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-a-regenerated-answer-adds-its-usage
+    title: "A regenerated answer adds its usage"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "ai-assistant-guard::A regenerated answer adds its usage"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_a_regenerated_answer_adds_its_usage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-an-unknown-cost-is-not-exported
+    title: "An unknown cost is not exported"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "ai-assistant-guard::An unknown cost is not exported"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_mock_reply_carries_latency_and_no_cost"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_no_price_leaves_no_cost"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_a_provider_without_usage_leaves_no_cost"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_a_failed_model_call_makes_the_cost_unknown"
+        - "contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_trace_figures.py::test_another_model_target_has_no_known_price"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ai.trace-one-token-price-alone-stops-startup
+    title: "One token price alone stops startup"
+    persona: buyer
+    priority: P1
+    entry_route: /assistant
+    services: [ai]
+    acceptance:
+      - "ai-assistant-guard::One token price alone stops startup"
+    tags: [ai, tracing, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/core/test_assistant_settings.py::test_one_token_price_alone_or_a_zero_price_stops_startup"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ai.igd-a-passing-reply-counts-as-pass
