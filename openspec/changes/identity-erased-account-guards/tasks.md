@@ -1,7 +1,7 @@
 ## 1. Identity
 
 - [x] 1.1 Red tests: a login and a redeem that overlap the erasure, `SetUserStatus` on an erased account, `ListUsers` with an erased account
-- [x] 1.2 `CreateSession` and `SetStatus` refuse an erased account under the row lock; the service maps the refusals
+- [x] 1.2 `CreateSessionForPassword` and `SetStatus` refuse an erased account under the row lock; the service maps the refusals
 - [x] 1.3 `USER_STATUS_DELETED` in the admin mapping
 
 ## 2. Verification

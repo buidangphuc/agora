@@ -16,6 +16,8 @@ Tests written against the current specs found races and gaps around erased accou
 - `UserErased` keeps the upload grants of the user without the owner and as unused, until the abandoned-grant sweep has deleted the object and the row.
 - `SubmitKyc` calls of one user commit one after another, and the last one is both the current and the latest submission.
 
+Two race fixes ship on the same branch without a delta. `CreateSessionForPassword` compares the password hash that the login checked with the stored one under the row lock, as `auth` already requires for a login that races a password change. An address write locks the user row, so concurrent calls leave at most one default address; no requirement text changes.
+
 ## Capabilities
 
 ### New Capabilities
