@@ -389,6 +389,54 @@ features:
         - "contexts/catalog/search/internal/events/listing_test.go::TestListingEventHandler_ListingChangedCarriesStock"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: search.late-stock-event-of-one-variant-is-not-lost
+    title: "A late stock event of one variant is not lost behind another variant"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-variant-stock-order, capability search-stock-read-model."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a listing with variants V1 and V2 of stock 5 in the read-model"
+      - "When a stock event of V2 with stock 3 is applied, and then an older stock event of V1 with stock 0"
+      - "Then V1 has stock 0 and is not in stock, V2 has stock 3, and the base stock is that of the newer event"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      property:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Property_ReorderedEventsEndAtTheNewestStockOfEveryVariant"
+      integration:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Stock_LateEventNeverLosesOrRollsBackAVariantStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: search.late-listing-update-keeps-the-stock-of-a-variant
+    title: "A late listing update does not roll back the stock of a variant"
+    persona: buyer
+    priority: P1
+    kind: invariant
+    summary: "Change search-variant-stock-order, capability search-stock-read-model."
+    entry_route: /search
+    services: [search]
+    preconditions:
+      login: buyer
+    api:
+      exercised: [search.v1.SearchListings]
+    acceptance:
+      - "Given a listing whose variant V1 has stock 0 after a stock event"
+      - "When an older ListingChanged with a new title and stock 5 for V1 is applied"
+      - "Then the listing has the new title, and V1 still has stock 0 and is not in stock"
+    tags: [buyer, search]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/search/internal/index/event_order_property_integration_test.go::TestIT_Stock_LateEventNeverLosesOrRollsBackAVariantStock"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: search.srm-a-seller-s-stock-edit-is-reflected-in-search
     title: "A seller's stock edit is reflected in search"
     persona: buyer

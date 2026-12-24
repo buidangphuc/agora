@@ -10,10 +10,33 @@ import (
 )
 
 // stockScript applies a ListingStockChanged (D2): a noop on a tombstone or when
-// the stored stock_version is at or past the event's; otherwise it sets stock and
-// stock_version and leaves version (the base-field guard) alone. It runs without
-// an upsert clause, so a missing document is a 404 and nothing is created.
-const stockScript = `if ('deleted'.equals(ctx._source.status)) { ctx.op = 'noop'; } else if (ctx._source.stock_version != null && ((Number) ctx._source.stock_version).longValue() >= params.sv) { ctx.op = 'noop'; } else { ctx._source.stock = params.stock; ctx._source.stock_version = params.sv; if (params.variants != null && ctx._source.skus != null) { for (v in params.variants) { for (s in ctx._source.skus) { if (v.id.equals(s.variant_id)) { s.stock = v.stock; s.is_in_stock = ((Number) v.stock).intValue() > 0; } } } } }`
+// nothing in the event is newer than what is stored. The base stock is guarded by
+// stock_version and every nested sku by its own stock_version, because an event
+// carries only the variants that changed. version (the base-field guard) is left
+// alone. It runs without an upsert clause, so a missing document is a 404 and
+// nothing is created.
+const stockScript = `Map s = ctx._source;
+boolean changed = false;
+if (!'deleted'.equals(s.status)) {
+  if (s.stock_version == null || ((Number) s.stock_version).longValue() < params.sv) {
+    s.stock = params.stock;
+    s.stock_version = params.sv;
+    changed = true;
+  }
+  if (params.variants != null && s.skus != null) {
+    for (v in params.variants) {
+      for (k in s.skus) {
+        if (v.id.equals(k.variant_id) && (k.stock_version == null || ((Number) k.stock_version).longValue() < params.sv)) {
+          k.stock = v.stock;
+          k.is_in_stock = ((Number) v.stock).intValue() > 0;
+          k.stock_version = params.sv;
+          changed = true;
+        }
+      }
+    }
+  }
+}
+if (!changed) { ctx.op = 'noop'; }`
 
 // VariantStock is one variant's stock from a ListingStockChanged.
 type VariantStock struct {
@@ -36,7 +59,7 @@ func (o *OpenSearchIndex) UpdateStock(ctx context.Context, id string, stock int3
 }
 
 // UpdateStockWithVariants is UpdateStock plus the per-variant stock of the nested
-// skus, under the same guard (a stale event touches neither).
+// skus, each under its own stock_version.
 func (o *OpenSearchIndex) UpdateStockWithVariants(ctx context.Context, id string, stock int32, version int64, variants []VariantStock) error {
 	params := map[string]any{"stock": stock, "sv": version}
 	if len(variants) > 0 {

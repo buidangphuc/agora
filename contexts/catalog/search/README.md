@@ -131,7 +131,9 @@ Handling (`internal/events/listing.go`):
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
   or a missing `occurred_at` is malformed.
-  Variants in the event update `stock` and `is_in_stock` of the matching nested `skus`, under the same guard.
+  Variants in the event update `stock` and `is_in_stock` of the matching nested `skus`, each only when the event is newer than
+  the `stock_version` of that sku. A `ListingChanged` follows the same rule, so a late event of one variant is neither lost
+  behind an event of another variant nor able to roll it back.
 - A malformed event is `consume.Permanent` and parked on the DLQ at once without retries: a payload that cannot be
   decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
   `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
