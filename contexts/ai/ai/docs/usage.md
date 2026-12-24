@@ -66,6 +66,7 @@ Four settings switch behaviour: `CHAT_BACKEND`, `RAG_ENABLED`, `AI_USE_SCOPE_REQ
 | Quota | always on | Chat reply quota (`QUOTA_CHAT_*`) of the `llm_router` chat backend (`mock` is not metered), counted in Redis under `QUOTA_REDIS_PREFIX` so every pod shares it. |
 | Rate limiting | always on | Per-principal limit on HTTP and on the gRPC method `ChatService.StreamChat`, counted in Redis (`RATE_LIMIT_*`). There is no per-IP limit: edge limiting is the gateway's job. |
 | Tracing | keys / endpoint | Langfuse starts when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set (and then requires `LANGFUSE_USER_ID_HMAC_KEY`); OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (needs the `otel` extra, see [ops/observability](../ops/observability/README.md)). |
+| Assistant token prices | `ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS`, `ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS` | Unset by default; set both or none. They price `CHAT_MODEL`. With them the assistant trace carries `token_cost` when `CHAT_MODEL` wrote the reply and the provider reports its usage; a reply of a model from `CHAT_FALLBACK_MODELS` or of another `model_target` of the arm has no cost. `latency_ms` is always written. |
 
 ### Completions
 
@@ -184,7 +185,7 @@ def build_handler(resources: ApplicationResources, settings: Settings) -> MyComp
 app = create_app(completion_handler_factory=build_handler)
 ```
 
-The app factory registers a FastAPI lifespan that calls `langfuse.get_client().flush()` on shutdown when the Langfuse keys are set and `init_resources=True`, so any buffered traces from per-instance trackers are drained before the process exits. The app factory also owns shared runtime resources on `app.state.resources` (an `ApplicationResources` holding `.redis` and the composed services); readiness checks reuse those handles, and the lifespan stops gRPC, then closes Redis and the other resources on shutdown. Tests construct the app with `init_resources=False` to skip resources and external readiness checks; with resources on, the test suite supplies a fakeredis client and `GRPC_PORT=0`.
+The app factory registers a FastAPI lifespan that, on shutdown, when the Langfuse keys are set and `init_resources=True`, waits for the deferred trace exports of the assistant (at most `GRACEFUL_SHUTDOWN_TIMEOUT_SECONDS`) and then calls `LangfuseLLMTracker.flush()`, after the gRPC server has stopped. All trackers share one client per public key, so this sends the buffered traces of every instance. The app factory also owns shared runtime resources on `app.state.resources` (an `ApplicationResources` holding `.redis` and the composed services); readiness checks reuse those handles, and the lifespan stops gRPC, then closes Redis and the other resources on shutdown. Tests construct the app with `init_resources=False` to skip resources and external readiness checks; with resources on, the test suite supplies a fakeredis client and `GRPC_PORT=0`.
 
 ## Bearer Auth
 

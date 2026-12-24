@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
@@ -204,5 +205,45 @@ func TestDeleteScoreServerErrorIsAnError_ES07(t *testing.T) {
 	defer srv.Close()
 	if err := newClient(srv.URL, 5*time.Second).DeleteScore(context.Background(), "h1"); err == nil {
 		t.Fatal("want an error for HTTP 500")
+	}
+}
+
+func traceWithMetadata(t *testing.T, metadata string) langfuse.Trace {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"t1","timestamp":"2026-12-01T10:00:00.000Z","metadata":`+metadata+`}`)
+	}))
+	defer srv.Close()
+	tr, err := newClient(srv.URL, 5*time.Second).GetTrace(context.Background(), "t1")
+	if err != nil {
+		t.Fatalf("GetTrace: %v", err)
+	}
+	return tr
+}
+
+func TestFiguresOfTheAssistantTraceAreRead(t *testing.T) {
+	sample, err := os.ReadFile("testdata/assistant_trace_metadata.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := traceWithMetadata(t, string(sample))
+	if tr.LatencyMS == nil || *tr.LatencyMS != 1235 {
+		t.Errorf("latency = %v, want 1235", tr.LatencyMS)
+	}
+	if tr.TokenCost == nil || *tr.TokenCost != 0.123457 {
+		t.Errorf("token cost = %v, want 0.123457", tr.TokenCost)
+	}
+	if tr.RequestID != "0123456789abcdef0123456789abcdef" || tr.GuardVerdict != "none" {
+		t.Errorf("trace = %+v", tr)
+	}
+}
+
+func TestAFigureThatIsNoNumberIsUnset(t *testing.T) {
+	for _, v := range []string{`"NaN"`, `"Inf"`, `"-Infinity"`, `"1e999"`, `""`, `"fast"`, `true`, `null`, `[1]`} {
+		tr := traceWithMetadata(t, `{"latency_ms":`+v+`,"token_cost":`+v+`}`)
+		if tr.LatencyMS != nil || tr.TokenCost != nil {
+			t.Errorf("value %s: latency = %v, cost = %v, want both unset", v, tr.LatencyMS, tr.TokenCost)
+		}
 	}
 }

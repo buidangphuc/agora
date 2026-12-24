@@ -65,3 +65,21 @@ func TestDayBucketUTC(t *testing.T) {
 		t.Errorf("eval_ab_daily = %v, want one row with replies 1 for each of 2026-11-29 and 2026-11-30", got)
 	}
 }
+
+func TestArmWithoutFiguresHasNoLatencyAndNoCost(t *testing.T) {
+	pool := newDB(t)
+	seed(t, pool, trace{id: "n1", arm: "A", noStats: true})
+	seed(t, pool, trace{id: "m1", arm: "B", latency: 40, cost: 0.004})
+	seed(t, pool, trace{id: "m2", arm: "B", noStats: true})
+	for range 2 {
+		pull(t, puller(pool, &fakeConsent{all: true}, &fakeSource{}))
+	}
+	replies, _, _, _, p95, cost := armMetrics(t, pool, "A", "2026-11-30")
+	if replies != 1 || p95 != nil || cost != nil {
+		t.Errorf("arm A = %d replies, p95 %v, cost %v, want 1 reply and NULL for both", replies, p95, cost)
+	}
+	replies, _, _, _, p95, cost = armMetrics(t, pool, "B", "2026-11-30")
+	if replies != 2 || p95 == nil || *p95 != 40 || cost == nil || !near(*cost, 0.004) {
+		t.Errorf("arm B = %d replies, p95 %v, cost %v, want 2, 40 and 0.004", replies, p95, cost)
+	}
+}

@@ -19,6 +19,7 @@ from modelserve.admission import (
     CACHE_MISSES,
     REQUEST_LATENCY,
     AdmissionController,
+    observe_latency,
 )
 from modelserve.cache import EmbeddingCache
 from modelserve.config import Settings, settings
@@ -189,7 +190,7 @@ def create_app(
     @app.post("/rerank")
     async def rerank(request: RerankRequest) -> Any:
         endpoint = "rerank"
-        async with admission.track(endpoint=endpoint):
+        async with admission.track(endpoint=endpoint), observe_latency(endpoint):
             client: httpx.AsyncClient = app.state.http_client
             try:
                 payload = {
@@ -222,7 +223,7 @@ def create_app(
     @app.post("/generate")
     async def generate(req: Request) -> Any:
         endpoint = "generate"
-        async with admission.track(endpoint=endpoint):
+        async with admission.track(endpoint=endpoint), observe_latency(endpoint) as answer:
             client: httpx.AsyncClient = app.state.http_client
             body = await req.json()
             try:
@@ -238,6 +239,7 @@ def create_app(
                     detail=f"Upstream vLLM unavailable: {exc}",
                 ) from exc
 
+            answer.status_code = res.status_code
             return JSONResponse(
                 content=res.json(),
                 status_code=res.status_code,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 ChatBackend = Literal["mock", "llm_router"]
 ScreenBackend = Literal["mock", "llm_router"]
@@ -108,7 +108,29 @@ class AISettingsMixin(BaseModel):
     ASSISTANT_GUARD_MAX_PENDING: int = Field(default=32, gt=0)
     ASSISTANT_ARM_FLAG: str = Field(default="assistant-arm", min_length=1)
     ASSISTANT_ARM_TIMEOUT_MS: int = Field(default=50, gt=0)
+    ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS: float | None = Field(default=None, gt=0)
+    ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS: float | None = Field(default=None, gt=0)
     SEARCH_RANKER_VERSION: str = Field(default="v1", min_length=1)
+
+    @field_validator(
+        "ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS",
+        "ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS",
+        mode="before",
+    )
+    @classmethod
+    def _empty_price_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @model_validator(mode="after")
+    def _token_prices_come_together(self) -> AISettingsMixin:
+        if (self.ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS is None) != (
+            self.ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS is None
+        ):
+            raise ValueError(
+                "ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS and "
+                "ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS must be set together"
+            )
+        return self
 
     @model_validator(mode="after")
     def _guard_config_is_valid(self) -> AISettingsMixin:

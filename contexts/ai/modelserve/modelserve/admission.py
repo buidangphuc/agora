@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 
 from fastapi import HTTPException, status
 from prometheus_client import Counter, Gauge, Histogram
@@ -33,6 +35,31 @@ CACHE_MISSES = Counter(
     "modelserve_cache_misses_total",
     "Total number of vector cache misses",
 )
+
+
+@dataclass
+class ObservedAnswer:
+    status_code: int = status.HTTP_200_OK
+
+
+@asynccontextmanager
+async def observe_latency(endpoint: str) -> AsyncIterator[ObservedAnswer]:
+    started = time.perf_counter()
+
+    def observe(status_code: int) -> None:
+        duration = time.perf_counter() - started
+        REQUEST_LATENCY.labels(endpoint=endpoint, status_code=str(status_code)).observe(duration)
+
+    answer = ObservedAnswer()
+    try:
+        yield answer
+    except HTTPException as exc:
+        observe(exc.status_code)
+        raise
+    except Exception:
+        observe(status.HTTP_500_INTERNAL_SERVER_ERROR)
+        raise
+    observe(answer.status_code)
 
 
 class AdmissionController:
