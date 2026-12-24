@@ -91,3 +91,13 @@ func TestRefusedReserveIsFailedAndNeverReleased(t *testing.T) {
 		})
 	}
 }
+
+func TestDeclinedReserveIsFailedAndNeverReleased(t *testing.T) {
+	domain := upstreamtest.NewDomain(map[string]int32{"lst_1": 1})
+
+	res := checkoutWithFailedReserve(t, domain, nil)
+
+	if res.Status != store.ReservationStatusFailed || domain.Calls.Release != 0 {
+		t.Errorf("reservation = %d after %d release calls, want FAILED and none", res.Status, domain.Calls.Release)
+	}
+}
