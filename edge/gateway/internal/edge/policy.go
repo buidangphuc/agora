@@ -13,6 +13,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/gen/platform/identity/v1/identityv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/listing/v1/listingv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/order/v1/orderv1connect"
+	"github.com/buidangphuc/agora/packages/go/gen/platform/payment/v1/paymentv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/promotion/v1/promotionv1connect"
 	"github.com/buidangphuc/agora/packages/go/gen/platform/verification/v1/verificationv1connect"
 )
@@ -36,6 +37,8 @@ var adminProcedures = map[string]string{
 	listingv1connect.ListingServiceModerateListingProcedure:                       adminScope,
 	listingv1connect.ListingServiceListModerationQueueProcedure:                   adminScope,
 	orderv1connect.OrderServiceForceFailSagaProcedure:                             adminScope,
+	paymentv1connect.PaymentServiceListPayoutsProcedure:                           adminScope,
+	paymentv1connect.PaymentServiceResolvePayoutProcedure:                         adminScope,
 	identityv1connect.AccountAdminServiceListUsersProcedure:                       adminScope,
 	identityv1connect.AccountAdminServiceSetUserStatusProcedure:                   adminScope,
 	identityv1connect.AccountAdminServiceCreateLabelerProcedure:                   adminScope,
