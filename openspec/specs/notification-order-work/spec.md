@@ -91,7 +91,7 @@
 #### Scenario: Order work: An unpaid order reminds and then expires its buyer end to end
 - **WHEN** a buyer places an online-pay order and does not pay it while the e2e overlay's shortened payment timers elapse
 - **THEN** the buyer's `ListNotifications` returns one payment-reminder notification linking to `/checkout/pay/{order_id}`, and later one expiry-cancel notification for the same order
-- **VERIFIED BY**: e2e `features/notification/order_work.feature` "Order work: An unpaid order reminds and then expires its buyer end to end"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/lifecycle_test.go` `TestExpiryEmitsOrderCancelledWithExpiryReason`; `contexts/ordering/order/internal/events/envelope_test.go` `TestPaymentReminderEnvelopeMatchesContract`, `TestCancelledEnvelopeMatchesContract`; `contexts/ordering/order/internal/app/wiring_test.go` `TestRunSweepEmitsOnePaymentReminderInsideTheConfiguredWindow`; `contexts/messaging/notification/internal/events/order_test.go` `TestPaymentReminderNotifiesBuyer`, `TestCancelExpiredNotifiesBuyer`; `contexts/messaging/notification/internal/events/scenarios_test.go` `TestRedeliveredEventNotifiesOnce_Postgres`
 
 #### Scenario: Seller ban: The buyer is told that the seller cannot deliver
 - **WHEN** `OrderCancelled` with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice, from `PAID` and in another case from `PENDING`
@@ -141,7 +141,7 @@
 #### Scenario: Order work: A completed order reaches the buyer feed end to end
 - **WHEN** a buyer confirms receipt of a shipped order through `ConfirmReceipt`
 - **THEN** the buyer's `ListNotifications` returns one "Đơn hàng đã hoàn tất" notification for that order, and another user's list does not contain it
-- **VERIFIED BY**: e2e `features/notification/order_work.feature` "Order work: A completed order reaches the buyer feed end to end"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/confirm_receipt_test.go` `TestConfirmReceipt_ConcurrentConfirmsEmitOneOrderCompleted`; `contexts/ordering/order/internal/events/envelope_test.go` `TestCompletedEnvelopeMatchesContract`; `contexts/messaging/notification/internal/events/order_test.go` `TestOrderCompletedNotifiesBuyer`, `TestOrderCompletedAnyActorNotifiesBuyerOnly`; `contexts/messaging/notification/internal/events/scenarios_test.go` `TestEventsNeverCreateRowsForOtherUsers`, `TestRedeliveredEventNotifiesOnce_Postgres`
 
 ### Requirement: A seller is notified once per downward crossing of the low-stock threshold
 

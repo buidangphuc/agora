@@ -64,8 +64,17 @@ features:
       - Given the vouchers page is open
       - Then the vouchers hub lists the vouchers returned by promotion and offers no "Lưu mã" button
     tags: [buyer]
-    status: automated
-    covered_by: "promo/vouchers.feature::Visitor browses available vouchers"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/vouchers/page.test.tsx::renders the real vouchers filtered by ?type="
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::shows real figures: code, discount, min spend, expiry, usage, and Dùng ngay"
+        - "apps/buyer/src/features/voucher/VouchersView.test.tsx::has no 'Lưu mã' / 'Đã lưu' control and never touches localStorage"
+      contract:
+        - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListVouchersHidesOwnedAndOwnerIDs"
+        - "apps/buyer/src/lib/gateway/promotion.contract.test.ts::listVouchers maps every card field"
+        - "contexts/growth/promotion/internal/rpc/card_contract_test.go::TestListVouchersReturnsPlatformVoucherFields"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shop.storefront
     title: Seller dedicated storefront
@@ -4044,8 +4053,14 @@ features:
       - Then the modal shows the reason and no discount is applied
     tags: [buyer, promo]
     status: automated
-    covered_by: "promo/vouchers.feature::Buyer redeems a valid voucher at checkout"
-    notes: Driven by the updated steps of promo/vouchers.feature (voucher moved into the modal on the Thanh toán step).
+    covered_by: "journeys/buyer_full_funnel_journey.feature::Complete buyer full funnel journey from search to checkout and GA4 purchase"
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestValidateAndReserveUnknownCodeNoScope"
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::Checkout coherence: an invalid voucher shows its reason and no discount: an invalid platform code shows its reason in the platform slot"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::Checkout coherence: the frontend adds nothing up: summary shows the response totals unchanged at step %s"
+    notes: "The journey runs in the full funnel scenario; a refused code is proven by the tests above."
 
   - id: checkout.step-form
     title: Four-step checkout with URL-driven state

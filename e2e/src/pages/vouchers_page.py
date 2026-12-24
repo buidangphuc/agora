@@ -17,14 +17,6 @@ class VouchersPage(BasePage):
         """Real vouchers from promotion, one card each (`data-code` = voucher code)."""
         return self.page.get_by_test_id("voucher-card")
 
-    def card_by_code(self, code: str) -> Locator:
-        return self.page.locator(f'[data-testid="voucher-card"][data-code="{code}"]')
-
-    @property
-    def save_voucher_buttons(self) -> Locator:
-        """Must stay empty: there is no claim backend, so "Lưu mã" is hidden."""
-        return self.page.get_by_role("button", name="Lưu mã")
-
     @property
     def tabs(self) -> Locator:
         return self.page.get_by_role("navigation", name="Tabs")

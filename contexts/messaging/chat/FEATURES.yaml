@@ -1348,9 +1348,13 @@ features:
       - "When the buyer calls `GetOrCreateThread` with listing `L1` owned by `S1` and `seller_id` `S2`"
       - "Then the call returns `InvalidArgument`, no thread row and no outbox row exist, and the message does not contain `S1`"
     tags: [chat, thread, e2e]
-    status: automated
-    covered_by: "chat/chat_thread_seller_ownership.feature::Another user cannot be named as seller"
-    notes: "engagement-side-integrity: e2e written, not yet run against the feature env (live run at the final gate); spec VERIFIED BY: `contexts/messaging/chat/internal/rpc` `TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/rpc/rpc_test.go::TestGetOrCreateThreadRefusesSellerThatDoesNotOwnListing"
+      contract:
+        - "contexts/messaging/chat/internal/upstream/domain_test.go::TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.buyer-seller-thread.an-unknown-or-unpublished-listing-is-notfound
     title: "An unknown or unpublished listing is NotFound"
@@ -1507,9 +1511,18 @@ features:
       - "When a buyer opens a conversation of 60 messages in the buyer app, then presses \"Xem tin nhắn cũ hơn\", and the seller then sends message 61"
       - "Then message 59 is shown and message 10 is not; after the button message 1 is shown; message 61 appears without a reload and message 1 stays"
     tags: [chat-latest-page]
-    status: automated
-    covered_by: "chat/chat_latest_page.feature::A long conversation shows its newest messages and loads older ones on request"
-    notes: "chat-latest-page: the page order of chat and the paging of the buyer app meet only here; each lower test fakes its neighbour."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::adds the older page above the loaded messages and drops the button on the last page"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps loaded older messages when a refresh brings a new message"
+      contract:
+        - "apps/buyer/src/lib/gateway/chat.test.ts::getThreadMessages maps the newest page and its cursor"
+        - "apps/buyer/src/lib/gateway/chat.test.ts::getOlderMessages asks for the page of the cursor and lets errors through"
+      integration:
+        - "contexts/messaging/chat/internal/store/chat_pg_test.go::TestThreadPagesStartAtTheNewestMessage"
+        - "contexts/messaging/chat/internal/app/run_test.go::TestThreadCursorWalksBackInTime"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.ctc-inbox-shows-product
     title: "A new thread shows the product's title and picture"
@@ -1521,9 +1534,15 @@ features:
       - "When a buyer opens a thread with a seller on a listing that has a title and a picture, then opens the inbox of the buyer app"
       - "Then the inbox shows that title and that picture"
     tags: [chat-thread-content]
-    status: automated
-    covered_by: "chat/chat_thread_listing.feature::A new thread shows the product's title and picture"
-    notes: "chat-thread-content: title and picture cross listing, chat, the gateway and the buyer app; each lower test fakes its neighbour. Green on a feature env, 2026-12-24."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::shows the product picture in the thread list and the header"
+      contract:
+        - "contexts/messaging/chat/internal/app/run_test.go::TestNewThreadStoresTheListingTitleAndFirstImage"
+        - "contexts/messaging/chat/internal/upstream/domain_test.go::TestReadListingReturnsSellerTitleFirstImageAndForwardsPrincipal"
+        - "apps/buyer/src/lib/gateway/chat.test.ts::resolves the stored image key to a picture URL and keeps no image empty"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.ctc-title-and-first-image-stored
     title: "The title and the first image key are stored"

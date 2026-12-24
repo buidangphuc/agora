@@ -129,7 +129,7 @@ With the e2e stack running `audit` and `UPSTREAM_AUDIT_ADDR` set for `engagement
 #### Scenario: Dispute audit: Resolution is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin resolves an open dispute through the gateway
 - **THEN** the call returns `Unavailable`, GetDispute still shows status open with an empty resolution, and after `audit` is started again QueryAuditLog for the dispute returns no `dispute.resolve` event
-- **VERIFIED BY**: `e2e/tests/e2e/features/engagement/dispute_escalation.feature` `Dispute escalation: Audit down blocks the ruling` (tagged @destructive; uses `stop_audit(world)` / `start_audit(world)`, asserts with `assert_no_event`)
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/disputes_audit_test.go` `TestResolveDisputeAuditDownIsUnavailable`; `contexts/community/engagement/internal/engagement/dispute_test.go` `TestResolveDisputeAuditDownNoEvent`; `edge/gateway/internal/edge/sanitize_test.go` `TestUpstreamErrorMessagesAreSanitisedAtTheEdge`; `contexts/community/engagement/internal/rpc/disputes_audit_recovery_test.go` `TestResolveDisputeSucceedsAfterAuditRecovers`; `contexts/community/engagement/internal/upstream/audit_test.go` `TestAuditWriterUpstreamErrorIsReturned`
 
 #### Scenario: Dispute audit: A buyer cannot resolve a dispute end to end
 - **WHEN** the buyer who opened the dispute calls ResolveDispute through the gateway

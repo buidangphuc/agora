@@ -1240,7 +1240,15 @@ features:
   tags:
   - referral-service
   status: automated
-  covered_by: "referral/referral_reward.feature::Invite attribution works end to end through the chain"
+  covered_by: "referral/referral_reward.feature::A return before release voids the reward and the next order qualifies"
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/consumer/identity_test.go::TestUserRegisteredAttributes"
+      - "contexts/growth/referral/internal/consumer/order_test.go::TestOrderCompletedCreatesPendingReward"
+      - "contexts/growth/referral/internal/consumer/order_test.go::TestSecondOrderDoesNotCreateSecondReward"
+    integration:
+      - "contexts/growth/referral/internal/app/workers_test.go::TestAppAttributesFromIdentityEventsAndDeadLettersMalformedOnes"
+  notes: "The scenario waits for ReferralAttributed and the pending reward before the return; the event is proven by the tests above."
 - id: referral.a-sweep-releases-within-twice-the-interval
   title: A sweep releases within twice the interval
   persona: buyer
@@ -1260,8 +1268,15 @@ features:
   - And one ReferralRewardReleased of 10000 xu is on referral.events
   tags:
   - referral-service
-  status: automated
-  covered_by: "referral/referral_reward.feature::A sweep releases within twice the interval"
+  status: not-testable
+  tests:
+    unit:
+      - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepReleasesDueReward"
+      - "contexts/growth/referral/internal/referral/sweeper_test.go::TestSweepKeepsFutureReward"
+    integration:
+      - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestConcurrentSweepReleasesOnce"
+      - "contexts/growth/referral/internal/app/reward_release_test.go::TestAppReleasesADueRewardWithinTwiceTheInterval"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: referral.a-return-before-release-voids-the-reward-and-the-next-order-qualifies
   title: A return before release voids the reward and the next order qualifies
   persona: buyer

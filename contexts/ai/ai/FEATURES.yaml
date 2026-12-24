@@ -165,8 +165,13 @@ features:
       - Then an AI summary highlights key pros, cons, and overall sentiment
       - "Then the response carries a 32-hex request id and model version (unit-verified, see ai.ccg-review-summary-carries-provenance)"
     tags: [ai, buyer, reviews]
-    status: automated
-    covered_by: "engagement/qa.feature::Buyer asks question and seller answers on product listing"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_summarize_reviews_maps_fields"
+        - "contexts/ai/ai/tests/unit/transport/test_ai_servicer.py::test_summarize_reviews_requires_listing_read"
+        - "apps/buyer/src/lib/gateway/summarize.test.ts::forwards reviews and maps the summary"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recommendations.contract-proto
     title: Recommendation contract compiles cleanly

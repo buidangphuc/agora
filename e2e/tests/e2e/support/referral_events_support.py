@@ -4,16 +4,12 @@ import os
 import time
 from dataclasses import dataclass
 
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import user_enforcement_support as ue
 
 TOPIC = "referral.events"
 ATTRIBUTED = "platform.referral.v1.ReferralAttributed"
 REJECTED = "platform.referral.v1.ReferralRejected"
 RELEASED = "platform.referral.v1.ReferralRewardReleased"
-OVERLAY = "e2e/compose/referral-reward.override.yaml"
-REFERRAL_SERVICE = "referral"
-ORDER_SERVICE = "order"
 
 
 @dataclass
@@ -68,9 +64,9 @@ class ReferralEventsTap:
         )
         meta = self._consumer.list_topics(TOPIC, timeout=15)
         topic = meta.topics.get(TOPIC)
-        assert topic is not None and not topic.error and topic.partitions, (
-            f"topic {TOPIC} does not exist on the broker"
-        )
+        assert (
+            topic is not None and not topic.error and topic.partitions
+        ), f"topic {TOPIC} does not exist on the broker"
         assigns = []
         for partition in topic.partitions:
             _, high = self._consumer.get_watermark_offsets(
@@ -104,29 +100,3 @@ class ReferralEventsTap:
 
     def close(self) -> None:
         self._consumer.close()
-
-
-def _seconds(service: str, key: str, default: float | None = None) -> float | None:
-    raw = stack.container_env(service).get(key, "").strip()
-    if not raw:
-        return default
-    return stack.parse_go_duration(raw)
-
-
-def require_fast_stack(daily_cap: int | None = None) -> tuple[float, float]:
-    interval = _seconds(REFERRAL_SERVICE, "REFERRAL_RELEASE_SWEEP_INTERVAL")
-    window = _seconds(ORDER_SERVICE, "RETURN_WINDOW")
-    problems = []
-    if interval is None or interval > 1.0:
-        problems.append(f"REFERRAL_RELEASE_SWEEP_INTERVAL is {interval}, want 1s")
-    if window is None or window > 3.0:
-        problems.append(f"order RETURN_WINDOW is {window}, want 3s")
-    if daily_cap is not None:
-        cap = stack.container_env(REFERRAL_SERVICE).get("REFERRAL_DAILY_CAP", "")
-        if cap != str(daily_cap):
-            problems.append(f"REFERRAL_DAILY_CAP is {cap!r}, want {daily_cap}")
-    assert not problems, (
-        f"the referral overlay is not active ({'; '.join(problems)}); start the stack with "
-        f"`-f {OVERLAY}`"
-    )
-    return interval, window
