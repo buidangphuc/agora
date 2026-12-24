@@ -30,6 +30,7 @@ import {
 } from "@fe-platform/session/credentials";
 import { safeReturnUrl } from "@fe-platform/session/return-url";
 
+const INVALID_EMAIL = "Vui lòng nhập địa chỉ email hợp lệ.";
 const REFERRAL_COOKIE = "agora_ref";
 const REFERRAL_CODE_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
@@ -115,6 +116,7 @@ export async function registerAction(
   formData: FormData,
 ): Promise<CredentialState> {
   const username = String(formData.get("username") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "buyer");
   const jar = await cookies();
@@ -123,14 +125,19 @@ export async function registerAction(
     validReferralCode(jar.get(REFERRAL_COOKIE)?.value) ??
     "";
 
+  const registerFailure = (
+    ...args: Parameters<typeof credentialFailure>
+  ): CredentialState => ({ ...credentialFailure(...args), email });
+
   const invalid = validateRegister({
     username,
+    email,
     password,
     acceptTerms: formData.get("acceptTerms") === "on",
     acceptPrivacy: formData.get("acceptPrivacy") === "on",
   });
   if (Object.keys(invalid).length > 0) {
-    return credentialFailure(
+    return registerFailure(
       username,
       "Tên đăng nhập ≥ 3 ký tự, mật khẩu ≥ 4 ký tự.",
       invalid,
@@ -144,6 +151,7 @@ export async function registerAction(
       client: clientContextFrom(await headers()),
     }).auth.register({
       username,
+      email,
       password,
       role,
       referralCode,
@@ -155,7 +163,7 @@ export async function registerAction(
     refreshToken = res.result?.refreshToken ?? "";
   } catch (err) {
     if (err instanceof ConnectError && err.code === Code.AlreadyExists) {
-      return credentialFailure(username, "Tên đăng nhập đã tồn tại.", {
+      return registerFailure(username, "Tên đăng nhập đã tồn tại.", {
         username: "Tên đăng nhập đã tồn tại.",
       });
     }
@@ -164,15 +172,22 @@ export async function registerAction(
       err.code === Code.InvalidArgument &&
       /terms_version|privacy_version/.test(err.message)
     ) {
-      return credentialFailure(
+      return registerFailure(
         username,
         "Điều khoản đã được cập nhật. Vui lòng tải lại trang và đồng ý lại.",
       );
     }
-    return credentialFailure(username, GENERIC_ERROR_MESSAGE);
+    if (
+      err instanceof ConnectError &&
+      err.code === Code.InvalidArgument &&
+      err.rawMessage === "invalid email"
+    ) {
+      return registerFailure(username, INVALID_EMAIL, { email: INVALID_EMAIL });
+    }
+    return registerFailure(username, GENERIC_ERROR_MESSAGE);
   }
   if (!token)
-    return credentialFailure(username, "Không nhận được phiên đăng nhập.");
+    return registerFailure(username, "Không nhận được phiên đăng nhập.");
   await setSession(token, refreshToken);
   (await cookies()).set(
     AUTH_EVENT_COOKIE,
