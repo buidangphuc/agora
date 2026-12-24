@@ -15,7 +15,8 @@ features of the people who withdrew stay readable.
   event has no row.
 - Favourites and follows older than 13 months do not count, so that deleting an old refusal event cannot bring back what it
   excluded.
-- The row count gate skips views keyed by user. `item_popularity` comes from the same export and still refuses a broken one.
+- The row count gate skips views keyed by user. An export that also loses item rows is still refused. When a
+  user view loses all its rows the run is accepted and prints a warning.
 - The replaced definitions are deleted: `als_interactions` 1 and 2, `rank_training` 1, `item_popularity` 1, `user_activity` 2
   and `user_preferences` 1.
 - recsys reads `als_interactions@v3`, `rank_training@v2`, `item_popularity@v2`, `user_activity@v3` and `user_preferences@v2`.
@@ -51,6 +52,7 @@ orders in `paid_orders_30d`. What a refused run does with the online keys of a u
 
 - The two views read the export once per run and add one aggregate over the denied events; the job stays within its limits.
 - A missing consent value or column counts as refused, so an old or broken export can only remove rows of users.
+  An export that lost only the consent columns or the user keys is not refused: it empties the user views, with a warning.
 - A definition is changed only through a new version and a new lock entry.
 
 ## Data classification

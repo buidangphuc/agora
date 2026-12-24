@@ -703,6 +703,25 @@ features:
         - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_run_after_every_user_withdrew_is_accepted_and_deletes_their_keys"
     notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
 
+  - id: featurestore.a-user-view-that-becomes-empty-is-reported
+    title: "A user view that becomes empty is reported"
+    persona: buyer
+    priority: P1
+    summary: "A user view that becomes empty is reported"
+    entry_route: "/"
+    services: [featurestore, analytics]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When one run has per-user rows for 10 users, the next export has no consent columns or no user keys but the same item rows, and the job runs again"
+      - "Then the second run exits 0, deletes the online keys of those users, and prints to stderr that `user_activity@v3` and `user_preferences@v2` have no rows and had 10"
+    tags: [featurestore, batch, consent]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/featurestore/tests/test_row_counts.py::test_a_user_view_that_becomes_empty_is_accepted_with_a_warning"
+    notes: "recsys-consented-inputs: VERIFIED BY the tests above; no e2e scenario."
+
   - id: featurestore.hidden-review-exclusion-01
     title: "Hidden review exclusion: a hidden review leaves review_count and avg_rating"
     persona: guest

@@ -104,8 +104,9 @@ against that run's offline snapshot, and SHALL exit non-zero, naming the mismatc
 - a view that is not keyed by `user_key` has lost more than `FEATURESTORE_MAX_ROW_DROP_PCT` percent (default 50, an integer from 0 to 100) of the rows it had in the previous manifest. A drop of exactly that percentage passes, and 100 turns this check off.
 
 A view keyed by `user_key` SHALL NOT refuse a run, whatever its row count: it is correct for it to be empty when nobody consents, and a
-wave of withdrawals must not keep the online keys of those users. `item_popularity` is computed from the same export, so a
-broken export is still refused.
+wave of withdrawals must not keep the online keys of those users. A broken export is therefore refused only when
+it also affects the rows of an item view. When an accepted run leaves a view keyed by `user_key` with no rows and the previous
+manifest had some, `materialize` SHALL print a warning to stderr that names the view and the previous rows.
 
 The previous manifest is the one with the greatest `as_of` before the checked run whose row counts were not refused. A refused run SHALL be marked `row_counts_refused` in its manifest and SHALL record its refusals there, and `parity` SHALL repeat the recorded refusals. A retry SHALL be compared with the last accepted run, also when the refused run died before it wrote its manifest. The manifest SHALL record the threshold of its run as `max_row_drop_pct`, and `parity` SHALL use that threshold; a manifest without it is judged by the environment. A view version with no rows in the previous manifest has no drop check. A `FEATURESTORE_MAX_ROW_DROP_PCT` outside the range SHALL exit 2.
 
@@ -162,3 +163,9 @@ The previous manifest is the one with the greatest `as_of` before the checked ru
 - **WHEN** one run has per-user rows for 10 users, each of them then refuses personalisation, and the job runs again
 - **THEN** the second run exits 0, no online key of those users is left in `user_activity` and `user_preferences`, and the item keys are still there
 - **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_run_after_every_user_withdrew_is_accepted_and_deletes_their_keys`
+
+#### Scenario: A user view that becomes empty is reported
+
+- **WHEN** one run has per-user rows for 10 users, the next export has no consent columns or no user keys but the same item rows, and the job runs again
+- **THEN** the second run exits 0, deletes the online keys of those users, and prints to stderr that `user_activity@v3` and `user_preferences@v2` have no rows and had 10
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_row_counts.py` `test_a_user_view_that_becomes_empty_is_accepted_with_a_warning`

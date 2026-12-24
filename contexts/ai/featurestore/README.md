@@ -67,10 +67,11 @@ Parity also checks the manifest's row counts and refuses the run (exit 3, `row c
 reason=..`) when `item_popularity` has no rows, or when an `item_*` view lost more than
 `FEATURESTORE_MAX_ROW_DROP_PCT` percent of its rows (default 50; exactly 50 passes, 100 turns the check off) against the
 previous manifest: the greatest earlier `as_of` that was not itself refused. Views keyed by `user_key` are exempt: they may
-shrink to nothing when users withdraw consent, and a refusal would keep the online keys of those users. A broken export still
-shows in `item_popularity`, which comes from the same files. The refusal is decided before anything is
-published: a refused run writes no snapshot and touches no online key, so recsys and ai keep reading the
-last accepted run. Its manifest is marked `row_counts_refused`, so a retry does not accept the drop, and a refused
+shrink to nothing when users withdraw consent, and a refusal would keep the online keys of those users. A broken export
+is refused only when it also costs item rows. One that lost just the consent columns or the user keys is accepted and
+deletes the online keys of every user; `materialize` then prints `warning: <view> has no rows, the previous run had <n>`
+to stderr. The refusal is decided before anything is published: a refused run writes no
+snapshot and touches no online key, so recsys and ai keep reading the last accepted run. Its manifest is marked `row_counts_refused`, so a retry does not accept the drop, and a refused
 repeat of an accepted `AS_OF` leaves the accepted manifest as the baseline; a refused run that
 died before its manifest leaves nothing behind. If the drop is real, run `materialize` once with `FEATURESTORE_MAX_ROW_DROP_PCT=100`; that run
 becomes the new baseline. The manifest records the threshold as `max_row_drop_pct` and `parity` uses it, so `parity`

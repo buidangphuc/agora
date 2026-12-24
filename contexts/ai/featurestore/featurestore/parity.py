@@ -121,6 +121,16 @@ def check_row_counts(manifest: dict, previous: dict | None, max_drop_pct: int) -
     return out
 
 
+def emptied_user_views(manifest: dict, previous: dict | None) -> list[str]:
+    """A warning per user view that lost all its rows: every user withdrew, or the export lost a column."""
+    before = {(v["name"], v["version"]): v["rows"] for v in (previous or {}).get("views", [])}
+    return [
+        f"{v['name']}@v{v['version']} has no rows, the previous run had {prev}"
+        for v in manifest["views"]
+        if v.get("entity") == USER_ENTITY and v["rows"] == 0 and (prev := before.get((v["name"], v["version"])))
+    ]
+
+
 def row_count_refusals(settings: Settings, manifest: dict) -> list[RowCountRefusal]:
     """The refusals the run recorded, else judge its manifest by the threshold that run used."""
     recorded = manifest.get("row_count_refusals")

@@ -3,6 +3,7 @@
 - [x] 1.1 Red tests: no per-user row without consent, later activity only, the 13 month limit, a run after every user withdrew
 - [x] 1.2 `user_activity@v3` and `user_preferences@v2`; the replaced definitions and their lock entries are deleted
 - [x] 1.3 The row count gate skips views keyed by user
+- [x] 1.4 A warning when a user view loses all its rows
 
 ## 2. Code track (recsys, infra)
 
