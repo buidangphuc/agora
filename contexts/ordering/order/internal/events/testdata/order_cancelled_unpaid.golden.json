@@ -1,0 +1,34 @@
+{
+  "envelope": {
+    "eventId": "7bd915a7-849d-5495-b5f4-04d08aff1525",
+    "type": "platform.order.v1.OrderCancelled",
+    "occurredAt": "2026-12-01T09:30:00Z"
+  },
+  "payload": {
+    "orderId": "order-2",
+    "buyerId": "buyer-1",
+    "sellerId": "seller-1",
+    "totalAmount": "300000",
+    "currency": "VND",
+    "cancelledAt": "2026-12-01T09:30:00Z",
+    "items": [
+      {
+        "listingId": "listing-1",
+        "variantId": "variant-1",
+        "sellerId": "seller-1",
+        "quantity": 2,
+        "unitPrice": "100000",
+        "currency": "VND"
+      },
+      {
+        "listingId": "listing-2",
+        "sellerId": "seller-1",
+        "quantity": 1,
+        "unitPrice": "100000",
+        "currency": "VND"
+      }
+    ],
+    "previousStatus": "ORDER_STATUS_PENDING",
+    "reasonCode": "CANCEL_REASON_PAYMENT_EXPIRED"
+  }
+}
