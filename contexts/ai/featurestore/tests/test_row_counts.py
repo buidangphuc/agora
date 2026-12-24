@@ -1,7 +1,9 @@
 import json
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
-from conftest import DENIED, h, write_inputs
+from conftest import CONSENT_COLUMNS, DENIED, h, write_inputs
 
 from featurestore import cli, job
 from featurestore.settings import ConfigError, Settings
@@ -152,3 +154,28 @@ def test_a_run_after_every_user_withdrew_is_accepted_and_deletes_their_keys(dirs
     assert list(redis.scan_iter("fs:user_*:v*:u*")) == []
     assert list(redis.scan_iter("fs:item_popularity:v*:L0"))
     assert cli.main(["parity"], env, redis) == 0
+
+
+def without_consent_columns(table):
+    return table.drop_columns(CONSENT_COLUMNS)
+
+
+def without_user_keys(table):
+    at = table.schema.get_field_index("user_key")
+    return table.set_column(at, "user_key", pa.nulls(table.num_rows, pa.string()))
+
+
+@pytest.mark.parametrize("broken", [without_consent_columns, without_user_keys])
+def test_a_user_view_that_becomes_empty_is_accepted_with_a_warning(dirs, env, redis, capsys, broken):
+    listings = [{"id": "L0", "category": "c", "price": 1, "at": h(2)}]
+    write_inputs(dirs[0], views(10, listings=1), listings=listings)
+    assert materialize(env, redis, **FIRST) == 0
+    assert "has no rows" not in capsys.readouterr().err
+    path = dirs[0] / "tracking_events_resolved.parquet"
+    pq.write_table(broken(pq.read_table(path)), path)
+    assert materialize(env, redis, **SECOND) == 0
+    err = capsys.readouterr().err
+    assert "warning: user_activity@v3 has no rows, the previous run had 10" in err
+    assert "warning: user_preferences@v2 has no rows, the previous run had 10" in err
+    assert "item_popularity" not in err
+    assert list(redis.scan_iter("fs:user_*:v*:u*")) == []
