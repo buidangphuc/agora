@@ -554,7 +554,19 @@ func TestRunIndexerStopsOnCancel(t *testing.T) {
 	s := indexerSettings(t, brokers, srv.URL)
 
 	cancel, done := startRunIndexer(t, s)
-	testkit.Eventually(t, idxWait, stub.isEnsured)
+	conn, err := grpc.NewClient(s.Addr(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	ctx, stop := context.WithTimeout(context.Background(), idxWait)
+	defer stop()
+	if resp, err := testkit.WaitServing(ctx, conn); err != nil {
+		t.Fatalf("health = %v, %v, want SERVING", resp.GetStatus(), err)
+	}
+	if !stub.isEnsured() {
+		t.Fatal("RunIndexer serves before the index is ensured")
+	}
 	select {
 	case err := <-done:
 		t.Fatalf("RunIndexer returned before cancel: %v", err)
