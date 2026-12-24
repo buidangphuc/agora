@@ -104,14 +104,14 @@ indexer sweep SHALL remove pending documents older than `TOMBSTONE_TTL`, measure
 - **GIVEN** a listing id L with no listing document
 - **WHEN** `ListingSalesChanged{sold_count: 3}` for L is published and a buyer searches for a keyword in L's future title
 - **THEN** no hit is returned for L, `total` and every facet bucket count exclude L, and a stock event for L still creates no listing document
-- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "pending doc is invisible" and `e2e` `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerAppliesRatingEventsFromTheEngagementTopic`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR5_MergeOnUpsertKeepsPendingValuesAndClearsPendingAt`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerAppliesRatingEventsFromTheEngagementTopic`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR5_MergeOnUpsertKeepsPendingValuesAndClearsPendingAt`
 
 #### Scenario: An expired pending document is purged
 
 - **GIVEN** the e2e stack runs the indexer with a short `TOMBSTONE_TTL` and `TOMBSTONE_PURGE_INTERVAL`, and a pending document exists for L
 - **WHEN** the TTL plus one purge interval has passed without a listing event for L
 - **THEN** the index holds no pending document for L, and a listing upserted before the TTL elapsed still has its `sold_count`
-- **VERIFIED BY**: `contexts/catalog/search/internal/index` integration test "expired pending docs are purged" and `e2e` `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerPurgesExpiredDocumentsOnItsInterval`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_Purge_ExpiredPendingDocsAreRemovedFreshOnesAndLiveKept`
+- **VERIFIED BY**: `contexts/catalog/search/internal/app/indexer_test.go` `TestRunIndexerPurgesExpiredDocumentsOnItsInterval`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_Purge_ExpiredPendingDocsAreRemovedFreshOnesAndLiveKept`
 
 #### Scenario: A listing document is never purged as pending
 

@@ -135,7 +135,7 @@ When a guest is redirected to login from a path equal to `/admin` or beneath `/a
 #### Scenario: Referrer hygiene: non-admin guard still preserves the query
 - **WHEN** `buildReturnPath("/chat", { thread: "t1", tag: ["a", "b"] })` is called
 - **THEN** it returns `/chat?thread=t1&tag=a&tag=b`
-- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `non-admin query preserved` (existing behaviour, e2e `guard preserves query` in `frontend-login-return`)
+- **VERIFIED BY**: `packages/web/session/src/guest-guard.test.ts` `non-admin query preserved`
 
 #### Scenario: Referrer hygiene: look-alike admin prefix keeps its query
 - **WHEN** `buildReturnPath("/administrator", { q: "1" })` is called
