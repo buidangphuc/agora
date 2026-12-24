@@ -1,5 +1,5 @@
 @buyer
-Feature: Product detail page - layout, streaming, Q&A and the 404 status
+Feature: Product detail page - layout, streaming and Q&A
   ui-phase-product-detail, beyond product_detail.feature: what only the running app and a real
   browser show. Listings are seeded through the gateway.
 
@@ -15,11 +15,7 @@ Feature: Product detail page - layout, streaming, Q&A and the 404 status
     When the buyer types a question and submits
     Then the submit button is pending, then a success toast appears, the textarea clears and the question is listed
 
-  # ── Not-found, loading, tracking ──────────────────────────────────────
-  Scenario: An unknown listing renders Result 404
-    When the visitor requests the unknown listing "does-not-exist"
-    Then the response status is 404 and the Result offers "Về trang chủ" and "Tìm sản phẩm khác"
-
+  # ── Streaming and loading ─────────────────────────────────────────────
   Scenario: The page streams to the end whatever the description length
     Given one seller's published listings with descriptions of 1 to 40 characters
     When a visitor requests the product page of each of them

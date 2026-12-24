@@ -4,16 +4,6 @@ Feature: KYC documents are uploaded, reviewed, listed and erased through private
   SubmitKyc accepts only keys issued to the caller, admins review through an oldest-first queue and an
   audited document link, and retention and UserErased remove the stored files.
 
-  Scenario: Admin opens a document
-    Given seller "A" is registered
-    And seller "A" has a pending KYC submission
-    And an admin is logged in
-    When the admin requests document 0 of the submission of seller "A"
-    Then the call succeeds
-    And the document link expires in 5 minutes
-    And a GET of the document link returns the uploaded bytes
-    And exactly one kyc.document_view audit event exists for the submission of seller "A" by the admin
-
   Scenario: Verified seller shows a badge
     Given seller "V" has a verified KYC submission
     And seller "P" has a pending KYC submission

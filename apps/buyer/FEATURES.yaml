@@ -3186,8 +3186,12 @@ features:
       - "Then the response status is 404 and the page shows the `Result` 404 with \"Về trang chủ\" and \"Tìm sản phẩm khác\" actions"
     tags: [buyer]
     status: automated
-    covered_by: "frontend/product_detail_ui.feature::An unknown listing renders Result 404"
-    notes: "Only the running server shows the HTTP status 404 of a missing listing."
+    covered_by: "frontend/seo.feature::SEO-5 A missing listing answers 404 without Open Graph tags"
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/states.test.tsx::renders Result 404 with the product title and both recovery actions"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::calls notFound only when the listing does not exist"
+    notes: "SEO-5 reads the real 404 status of the running server; the page content is in the tests above."
 
   - id: listing.the-loading-skeleton-matches-the-final-layout
     title: "The loading skeleton matches the final layout"
@@ -5561,7 +5565,13 @@ features:
       - "Then the submit button shows a pending state, then the Modal closes, a success toast shows, and the section shows the return with a \"pending\" `OrderStatusBadge`"
     tags: [buyer]
     status: automated
-    covered_by: "frontend/ui_orders_returns.feature::Submitting a valid return"
+    covered_by: "frontend/orders_ui.feature::The return Modal validates and then submits"
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::disables the form and the submit button while pending"
+        - "apps/buyer/src/features/order/ReturnRequestSection.test.tsx::submits a return request from the Modal and then shows its status"
+        - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
+    notes: "The scenario submits a real return in the browser; the pending form, the toast and the badge tone are in the tests above."
 
   - id: uior.validation-blocks-an-invalid-form
     title: "Validation blocks an invalid form"

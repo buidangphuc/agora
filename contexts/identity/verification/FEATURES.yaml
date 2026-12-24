@@ -1623,7 +1623,13 @@ features:
       - "Then the response expires_at is 5 minutes (+-30 s) ahead, a GET of url returns the uploaded bytes, and audit holds exactly one kyc.document_view event by that admin for that submission"
     tags: [verification, kyc-documents]
     status: automated
-    covered_by: "verification/kyc_documents.feature::Admin opens a document"
+    covered_by: "admin/kyc_queue.feature::KYC queue: Viewing a document reveals a 5-minute link and writes the audit entry"
+    tests:
+      integration:
+        - "contexts/identity/verification/internal/objects/objects_test.go::TestMinioStorageBehaviour"
+      contract:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetKycDocumentUrlAdminOpensDocument"
+    notes: "The scenario shows the event in the real audit service; the served bytes are in the storage test."
 
   - id: verification.document-audit.audit-outage-blocks-the-document
     title: "Audit outage blocks the document"
