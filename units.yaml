@@ -459,6 +459,9 @@ inputs:
     - package-lock.json
   ai:
     - "{proto}/"
+    - "{recsys}/tests/golden/"
+    - "{modelserve}/tests/golden/"
+    - "{compose}/infra.yaml"
   gateway:
     - "{web}/analytics/testdata/"
   identity:
@@ -469,7 +472,15 @@ inputs:
     - "{compose}/services.yaml"
   recsys:
     - "{modelregistry}/"
+    - "{featurestore}/tests/golden/"
+    - "{compose}/infra.yaml"
   finetune:
     - "{modelregistry}/"
+    - "{compose}/services.yaml"
+    - "{gitops}/"
+  featurestore:
+    - "{analytics}/internal/export/testdata/"
+  langfuse-setup:
+    - "{compose}/infra.yaml"
 
 other: [docs, metrics, openspec, plans, tools]
