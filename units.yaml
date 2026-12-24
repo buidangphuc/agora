@@ -460,6 +460,9 @@ inputs:
     - package-lock.json
   ai:
     - "{proto}/"
+    - "{compose}/infra.yaml"
+  search:
+    - "{modelserve}/tests/golden/"
   gateway:
     - "{web}/analytics/testdata/"
   identity:
@@ -470,6 +473,10 @@ inputs:
     - "{compose}/services.yaml"
   recsys:
     - "{modelregistry}/"
+    - "{ai}/app/modules/business/recommendation/contract/"
+    - "{compose}/infra.yaml"
+  forecast:
+    - "{analytics}/internal/export/testdata/"
   finetune:
     - "{modelregistry}/"
 
