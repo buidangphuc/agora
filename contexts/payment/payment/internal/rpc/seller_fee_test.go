@@ -51,11 +51,13 @@ func newFeeEnv(ctx context.Context, t *testing.T, backend string, hold time.Dura
 	t.Helper()
 	st := newStores()
 	var ledger store.LedgerRepository = st.ledger
+	var wallets store.WalletRepository = st.wallets
 	if backend == "postgres" {
-		ledger = store.NewPostgresLedgerRepository(feePool(ctx, t))
+		pool := feePool(ctx, t)
+		ledger, wallets = store.NewPostgresLedgerRepository(pool), store.NewPostgresWalletRepository(pool)
 	}
 	orders := &mockOrderClient{orders: map[string]*orderv1.Order{}}
-	svc, err := payment.NewService(st.payRepo, st.wallets, orders, discardLogger(), st.writer, ledger, fake.NewInMemorySettlementLedger(st.payments, st.ledger),
+	svc, err := payment.NewService(st.payRepo, wallets, orders, discardLogger(), st.writer, ledger, fake.NewInMemorySettlementLedger(st.payments, st.ledger),
 		payment.WithProvider(fixtureProvider()), payment.WithPayoutHold(hold))
 	if err != nil {
 		t.Fatalf("NewService: %v", err)
@@ -208,7 +210,7 @@ func TestChargeSellerFee(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := e.h.RequestWalletPayout(feeSellerCtx(base), &paymentv1.RequestWalletPayoutRequest{Amount: 101000, IdempotencyKey: "k-223"}); err != nil {
+				if _, err := e.h.RequestPayout(feeSellerCtx(base), bankReq("", 101000)); err != nil {
 					t.Fatalf("payout: %v", err)
 				}
 				if got := e.balance(base, t); got != 0 {
@@ -337,7 +339,7 @@ func TestChargeSellerFeeConcurrentWithPayout(t *testing.T) {
 				}(i)
 				go func(i int) {
 					defer wg.Done()
-					_, err := e.h.RequestWalletPayout(feeSellerCtx(base), &paymentv1.RequestWalletPayoutRequest{Amount: 100000, IdempotencyKey: fmt.Sprintf("k-conc-%d", i)})
+					_, err := e.h.RequestPayout(feeSellerCtx(base), bankReq("", 100000))
 					record(err)
 				}(i)
 			}

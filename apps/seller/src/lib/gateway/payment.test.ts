@@ -8,11 +8,7 @@ import {
 } from "@fe-platform/contract/platform/payment/v1/payment_pb";
 
 import { makeClients } from "./client.js";
-import {
-  getOrderSettlement,
-  getPayment,
-  requestWalletPayout,
-} from "./payment.js";
+import { getOrderSettlement, getPayment, requestPayout } from "./payment.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
 vi.mock("./session.js", () => ({
@@ -24,7 +20,7 @@ function stubPayment(rpcs: Record<string, ReturnType<typeof vi.fn>>) {
   const payment = {
     getOrderSettlement: vi.fn(),
     getPayment: vi.fn(),
-    requestWalletPayout: vi.fn(),
+    requestPayout: vi.fn(),
     ...rpcs,
   };
   vi.mocked(makeClients).mockReturnValue({ payment } as never);
@@ -91,15 +87,27 @@ describe("payment gateway wrapper", () => {
   });
 });
 
-describe("requestWalletPayout", () => {
-  it("sends the idempotency key with the seller and amount", async () => {
+describe("requestPayout", () => {
+  it("sends the bank details and the idempotency key", async () => {
     const payment = stubPayment({
-      requestWalletPayout: vi.fn().mockResolvedValue({ entry: undefined }),
+      requestPayout: vi.fn().mockResolvedValue({ payout: undefined }),
     });
-    await requestWalletPayout("s1", 5000, "key-1");
-    expect(payment.requestWalletPayout).toHaveBeenCalledWith({
+    await requestPayout(
+      "s1",
+      {
+        amount: 5000,
+        bankCode: "VCB",
+        accountNumber: "0123456789",
+        accountName: "NGUYEN VAN A",
+      },
+      "key-1",
+    );
+    expect(payment.requestPayout).toHaveBeenCalledWith({
       sellerId: "s1",
       amount: 5000n,
+      bankCode: "VCB",
+      accountNumber: "0123456789",
+      accountName: "NGUYEN VAN A",
       idempotencyKey: "key-1",
     });
   });

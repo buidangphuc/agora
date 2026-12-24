@@ -264,3 +264,20 @@ func TestListPayoutHistoryShowsTheResolution(t *testing.T) {
 		}
 	}
 }
+
+func TestRequestedPayoutIsQueuedWithItsLedgerEntry(t *testing.T) {
+	f := newQueueFixture(t)
+	f.credit(t, "seller-a", 100, settledLongAgo)
+	id := f.request(t, "seller-a", 100)
+	if rows := f.list(t, paymentv1.PayoutStatus_PAYOUT_STATUS_PENDING); len(rows) != 1 || rows[0].GetPayout().GetId() != id {
+		t.Fatalf("queue = %v, want the payout %s", rows, id)
+	}
+	stored, err := f.st.wallets.GetPayoutRequest(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, _, err := f.st.ledger.ListEntries(context.Background(), "seller-a", 0, 10)
+	if err != nil || entries[0].ID != stored.LedgerEntryID || entries[0].Type != store.LedgerTypePayout || entries[0].Amount != -100 {
+		t.Fatalf("newest entry = %+v err=%v, want the PAYOUT debit %s", entries, err, stored.LedgerEntryID)
+	}
+}

@@ -42,7 +42,7 @@ vi.mock("@/lib/gateway/listings", () => ({
   listBundlesBySeller: vi.fn(),
 }));
 vi.mock("@/features/seller/actions", () => ({
-  requestWalletPayoutAction: vi.fn(),
+  requestPayoutAction: vi.fn(),
   subscribeAction: vi.fn(),
   upsertStorefrontAction: vi.fn(),
 }));

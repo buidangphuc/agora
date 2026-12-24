@@ -9,7 +9,7 @@ import {
   listMyListings,
   upsertStorefront,
 } from "@/lib/gateway/listings";
-import { requestWalletPayout } from "@/lib/gateway/payment";
+import { requestPayout } from "@/lib/gateway/payment";
 import {
   cancelMyCampaign,
   cancelSubscription,
@@ -36,7 +36,7 @@ import {
   createShopVoucherAction,
   deactivateShopVoucherAction,
   pauseAdCampaignAction,
-  requestWalletPayoutAction,
+  requestPayoutAction,
   resumeAdCampaignAction,
   searchMyListingsAction,
   subscribeAction,
@@ -49,7 +49,7 @@ vi.mock("@/lib/gateway/listings", () => ({
   upsertStorefront: vi.fn(),
   listMyListings: vi.fn(),
 }));
-vi.mock("@/lib/gateway/payment", () => ({ requestWalletPayout: vi.fn() }));
+vi.mock("@/lib/gateway/payment", () => ({ requestPayout: vi.fn() }));
 vi.mock("@/lib/gateway/promotion", () => ({
   createAdCampaign: vi.fn(),
   pauseAdCampaign: vi.fn(),
@@ -74,29 +74,79 @@ beforeEach(() => {
   });
 });
 
-describe("requestWalletPayoutAction", () => {
+const PAYOUT = {
+  amount: 5000,
+  bankCode: "VCB",
+  accountNumber: "0123456789",
+  accountName: "NGUYEN VAN A",
+};
+
+describe("requestPayoutAction", () => {
   it("returns ok and revalidates the wallet", async () => {
-    vi.mocked(requestWalletPayout).mockResolvedValue(null);
-    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
+    vi.mocked(requestPayout).mockResolvedValue(null);
+    expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
       ok: true,
     });
-    expect(requestWalletPayout).toHaveBeenCalledWith("s1", 5000, "key-1");
+    expect(requestPayout).toHaveBeenCalledWith("s1", PAYOUT, "key-1");
     expect(revalidatePath).toHaveBeenCalledWith("/seller/wallet");
   });
 
   it("rejects a non-positive amount without calling the gateway", async () => {
-    const res = await requestWalletPayoutAction("s1", 0, "key-1");
+    const res = await requestPayoutAction(
+      "s1",
+      { ...PAYOUT, amount: 0 },
+      "key-1",
+    );
     expect(res).toEqual({ ok: false, error: "Số tiền rút phải lớn hơn 0." });
-    expect(requestWalletPayout).not.toHaveBeenCalled();
+    expect(requestPayout).not.toHaveBeenCalled();
   });
 
-  it("returns the error field on failure", async () => {
-    vi.mocked(requestWalletPayout).mockRejectedValue(new Error("insufficient"));
-    expect(await requestWalletPayoutAction("s1", 5, "key-1")).toEqual({
+  it.each([
+    ["no bank", { bankCode: "" }],
+    ["unknown bank", { bankCode: "NOPE" }],
+    ["short account number", { accountNumber: "12345" }],
+    ["account number with letters", { accountNumber: "12345678a" }],
+    ["blank account name", { accountName: "  " }],
+    ["long account name", { accountName: "A".repeat(129) }],
+  ])(
+    "rejects invalid bank details without calling the gateway: %s",
+    async (_name, patch) => {
+      const res = await requestPayoutAction(
+        "s1",
+        { ...PAYOUT, ...patch },
+        "key-1",
+      );
+      expect(res).toEqual({ ok: false, error: expect.any(String) });
+      expect(requestPayout).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["a plain error", new Error("socket closed")],
+    ["a timeout", new ConnectError("late", Code.DeadlineExceeded)],
+    ["an internal error", new ConnectError("boom", Code.Internal)],
+  ])("marks %s as unanswered", async (_name, err) => {
+    vi.mocked(requestPayout).mockRejectedValue(err);
+    expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
+      ok: false,
+      error: "Chưa nhận được kết quả, vui lòng gửi lại.",
+      unanswered: true,
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    Code.PermissionDenied,
+    Code.Unauthenticated,
+    Code.InvalidArgument,
+    Code.AlreadyExists,
+    Code.ResourceExhausted,
+  ])("treats code %s as a definite refusal", async (code) => {
+    vi.mocked(requestPayout).mockRejectedValue(new ConnectError("no", code));
+    expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
       ok: false,
       error: GENERIC,
     });
-    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
 
@@ -105,7 +155,7 @@ const ErrorInfo = proto3.makeMessageType("google.rpc.ErrorInfo", [
   { no: 2, name: "domain", kind: "scalar", T: 9 },
 ]);
 
-describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
+describe("seller-kyc-ui: requestPayoutAction error mapping", () => {
   const refusal = (reason?: string) =>
     new ConnectError(
       "raw server text",
@@ -126,8 +176,8 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
   ])(
     "a payout refused with reason %s shows its own message",
     async (reason, error) => {
-      vi.mocked(requestWalletPayout).mockRejectedValue(refusal(reason));
-      expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
+      vi.mocked(requestPayout).mockRejectedValue(refusal(reason));
+      expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
         ok: false,
         error,
       });
@@ -136,18 +186,19 @@ describe("seller-kyc-ui: requestWalletPayoutAction error mapping", () => {
   );
 
   it("Verification outage during payout shows a retry message: UNAVAILABLE", async () => {
-    vi.mocked(requestWalletPayout).mockRejectedValue(
+    vi.mocked(requestPayout).mockRejectedValue(
       new ConnectError("kyc backend down", Code.Unavailable),
     );
-    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
+    expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
       ok: false,
       error: "Chưa kiểm tra được trạng thái xác minh, vui lòng thử lại sau",
+      unanswered: true,
     });
   });
 
   it("A verified seller sees no notice and can pay out: success unchanged", async () => {
-    vi.mocked(requestWalletPayout).mockResolvedValue(null);
-    expect(await requestWalletPayoutAction("s1", 5000, "key-1")).toEqual({
+    vi.mocked(requestPayout).mockResolvedValue(null);
+    expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
       ok: true,
     });
   });
