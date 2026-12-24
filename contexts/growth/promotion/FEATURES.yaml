@@ -8676,6 +8676,23 @@ features:
     status: not-testable
     notes: "VERIFIED BY promotion `internal/voucher` `TestCreateVoucherRefusesNegativeMinSpend`. Service-level only, no e2e scenario."
 
+  - id: promotion.promotion-admin-vouchers.negative-maximum-discount-is-refused
+    title: "Negative maximum discount is refused"
+    persona: seller
+    priority: P1
+    summary: "Unit-verified scenario of change voucher-negative-max-discount."
+    entry_route: /
+    services: [promotion]
+    acceptance:
+      - "When an admin calls `CreateVoucher` with `max_discount = -1`, and again with 0 and with 1"
+      - "Then the first fails `INVALID_ARGUMENT` naming `max_discount` and writes no row, no event and no audit entry; 0 (uncapped) and 1 are created"
+    tags: [promotion, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_create_validation_test.go::TestCreateVoucherRefusesNegativeMaxDiscount"
+    notes: "VERIFIED BY promotion `internal/voucher` `TestCreateVoucherRefusesNegativeMaxDiscount`. Service-level only, no e2e scenario."
+
   - id: promotion.promotion-admin-vouchers.a-buyer-gets-permissiondenied-before-validation
     title: "A buyer gets PermissionDenied before validation"
     persona: seller
