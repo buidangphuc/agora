@@ -4,7 +4,7 @@ The AI service of the agora platform. It serves the gRPC contract on `GRPC_PORT`
 
 ## Scope
 
-- **gRPC** (always on once the app opens its resources): `AIService` (shopping assistant, magic listing, chat copilot, review summary, `ClassifyTags`, `ScreenListing`), `ChatService` (`StreamChat`), `RecommendationService` (`Recommend`) and `SearchService` (`SearchListings` only).
+- **gRPC** (always on once the app opens its resources): `AIService` (shopping assistant, magic listing, chat copilot, review summary, `ClassifyTags`, `ScreenListing`), `ChatService` (`StreamChat`) and `RecommendationService` (`Recommend`).
 - The chat copilot is rules-based by default (`COPILOT_BACKEND=mock`); `llm_router` (needs the `ai` extra) drafts with the LLM within `COPILOT_TIMEOUT_SECONDS` and falls back to the rules when the output is unusable, contradicts the listing facts or promises a delivery time.
 - **HTTP**: `/api/v1/ai/*` (assistant and tag routes), `/healthz`, `/readyz` and `/metrics` (`ai_grpc_requests_total`, which KEDA scales on, the assistant series and `chat_unverified_claim_total`).
 - **LLM calls**: every call goes through `LLMInstance.ainvoke(input, *, timeout=None, ...)`, or `LLMInstance.astream` for the chat stream. An `ainvoke` `timeout` is the caller's budget: on expiry the attempted target counts a timeout failure against its breaker, its probe lease is released and `TimeoutError` is raised; an outside cancellation releases the lease without counting. Buyer text, listing titles and tool output are wrapped as delimited data (field cap, delimiter tags stripped, a data rule appended to every system prompt, managed prompts included) in the assistant, judge and copilot prompts.

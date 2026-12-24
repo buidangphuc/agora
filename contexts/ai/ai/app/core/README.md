@@ -171,7 +171,7 @@ breaker.try_acquire() / record_success() / record_failure(error)
 TimeoutPolicy(timeout_seconds: float)  # Used by callers with asyncio.wait_for
 ```
 
-Used by, under `app/modules/`: `ai/llm/router.py` (per-target circuit breakers for the ordered failover chain), `ai/rag/service.py` and `ai/rag/factory.py` (timeout), `ai/evals/runner.py` (timeout). `RetryPolicy` has no caller in `app/` yet.
+Used by, under `app/modules/`: `ai/llm/router.py` (per-target circuit breakers for the ordered failover chain), `ai/evals/runner.py` (timeout). `RetryPolicy` has no caller in `app/` yet.
 
 ---
 
