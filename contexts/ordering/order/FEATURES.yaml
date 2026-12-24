@@ -2536,19 +2536,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY order internal/order TestCheckoutFlashHoldTransportErrorUnavailable. Not producible end to end through the gateway (unit level)."
 
-  - id: order.adv-unconfigured-promotion-refuses-a-flash-priced-cart-line
-    title: "Advertised price: Unconfigured promotion refuses a flash-priced cart line"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change order-advertised-price."
-    entry_route: /
-    services: [order]
-    acceptance:
-      - "Advertised price: Unconfigured promotion refuses a flash-priced cart line"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY order internal/order TestNewOrderServiceRefusesNilDependencies. Not producible end to end through the gateway (unit level)."
-
   - id: order.adv-checkout-maps-promotion-unavailable-to-unavailable
     title: "Advertised price: Checkout maps promotion unavailable to UNAVAILABLE"
     persona: buyer
@@ -5184,18 +5171,6 @@ features:
     tags: [order, checkout, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/rpc` `TestLegacyAndPlatformVoucherTogetherInvalidArgument`. Not producible end to end through the gateway (unit level)."
-  - id: order.omc-vouchers-are-ignored-without-a-promotion-client
-    title: "Multishop checkout: Vouchers are ignored without a promotion client"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change order-multishop-checkout."
-    entry_route: /checkout
-    services: [order]
-    acceptance:
-      - "Multishop checkout: Vouchers are ignored without a promotion client"
-    tags: [order, checkout, unit]
-    status: not-testable
-    notes: "VERIFIED BY order `internal/order` `TestNewOrderServiceRefusesNilDependencies`. Not producible end to end through the gateway (unit level)."
   - id: order.omc-a-promotion-outage-blocks-a-voucher-checkout
     title: "Multishop checkout: A promotion outage blocks a voucher checkout"
     persona: buyer
@@ -5576,7 +5551,10 @@ features:
       - "Dispute refund: Missing audit client refuses the change"
     tags: [order, dispute, unit]
     status: not-testable
-    notes: "REMOVED: no audit-less or promotion-less mode; scenario removed by order-go-sdk-v1"
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/events/dispute_test.go::TestNewDisputeHandlerRefusesNilGate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.dispute-refund-recovery-after-audit-comes-back
     title: "Dispute refund: Recovery after audit comes back"
@@ -5855,7 +5833,10 @@ features:
       - "Dispute refund: Consumer does not start without an audit client"
     tags: [order, dispute, unit]
     status: not-testable
-    notes: "REMOVED: the dispute consumer always starts and UPSTREAM_AUDIT_ADDR is required in every ENV; see order-service-runtime `TestUpstreamAddressesRequiredInEveryEnv`. The scenario is REMOVED in order-dispute-refund before archive."
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/config/config_test.go::TestUpstreamAddressesRequiredInEveryEnv"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.dispute-refund-offset-is-not-committed-when-the-dlq-write-fails
     title: "Dispute refund: Offset is not committed when the DLQ write fails"

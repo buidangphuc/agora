@@ -1796,18 +1796,21 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/seller/src/app/seller/orders/[id]/page.test.tsx` `seller view has no receipt button`. Not producible end to end through the browser (unit level)."
 
-  - id: frontend.olc-the-to-ship-count-is-paid-plus-cod-pending
-    title: "Order lifecycle: the to-ship count is paid plus COD pending"
+  - id: frontend.olc-the-to-ship-count-is-pending-plus-paid
+    title: "Order lifecycle: the to-ship count is pending plus paid"
     persona: buyer
     priority: P2
     summary: "Unit-verified scenario of change frontend-order-lifecycle."
     entry_route: /
     services: [seller]
     acceptance:
-      - "Order lifecycle: the to-ship count is paid plus COD pending"
+      - "Order lifecycle: the to-ship count is pending plus paid"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/seller/domain/kpi.test.ts` `to-ship counts paid and cod pending`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/kpi.test.ts::[KPIs of a large catalogue] uses the counted totals and status_counts, not page lengths"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-overdue-shipments-are-highlighted
     title: "Order lifecycle: overdue shipments are highlighted"
@@ -1820,7 +1823,11 @@ features:
       - "Order lifecycle: overdue shipments are highlighted"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/features/seller/domain/kpi.test.ts` `overdue is strictly past ship-by`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/domain/shipBy.test.ts::an order is overdue only strictly after its ship-by time"
+        - "apps/seller/src/features/seller/domain/kpi.test.ts::[Order lifecycle: overdue shipments are highlighted] to-ship carries the overdue note only above zero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-the-to-ship-kpi-is-omitted-when-orders-fail-to-load
     title: "Order lifecycle: the to-ship KPI is omitted when orders fail to load"
@@ -1833,7 +1840,10 @@ features:
       - "Order lifecycle: the to-ship KPI is omitted when orders fail to load"
     tags: [buyer, order, unit]
     status: not-testable
-    notes: "VERIFIED BY `apps/seller/src/app/seller/(dashboard)/page.test.tsx` `to-ship KPI is omitted when orders fail`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/(dashboard)/page.test.tsx::[Orders source down degrades only its blocks] orders failure keeps the product table and listing KPIs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-seller-orders-show-the-ship-by-deadline
     title: "Order lifecycle: seller orders show the ship-by deadline"

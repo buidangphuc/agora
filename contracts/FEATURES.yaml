@@ -4647,14 +4647,14 @@ features:
     services:
     - contracts
     acceptance:
-    - When publishing a row fails MaxAttempts times
-    - Then its available_at grows between attempts and its status ends as failed, while other rows still
-      publish
+    - When publishing one row keeps failing with a transient error, and another fails with a record-level error
+    - Then the first backs off up to the maximum and stays pending, the second is parked as failed, and rows of
+      other aggregates still publish
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by TestFailingRowBacksOffThenParks.
+    notes: Platform library behaviour with no user journey; verified by TestTransientFailureBacksOffAndNeverParks and TestNonRetriableErrorParksAndRequeueResumes.
 
   - id: go-sdk.enqueue-rolls-back-with-the-business-transaction
     title: Enqueue rolls back with the business transaction
@@ -5499,13 +5499,13 @@ features:
     services:
     - contracts
     acceptance:
-    - "When BatchOptions.MaxAttempts is zero"
-    - "Then the consumer uses 5 attempts"
+    - "When BatchOptions.MaxAttempts and BatchOptions.RetryBudget are zero"
+    - "Then the default is no attempt limit and a retry window of consume.DefaultRetryBudget"
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestBatchDefaultMaxAttempts"
+    notes: "Platform library behaviour with no user journey; verified by TestBatchDefaultRetryBudget"
 
   - id: go-sdk.an-invalid-table-name-is-rejected-at-construction
     title: "An invalid table name is rejected at construction"
@@ -5601,7 +5601,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestParkedRowBlocksItsAggregate"
+    notes: "Platform library behaviour with no user journey; verified by TestNonRetriableErrorParksAndRequeueResumes"
 
   - id: go-sdk.published-records-carry-the-headers
     title: "Published records carry the headers"
@@ -5682,22 +5682,6 @@ features:
     - unit
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by TestPurgeDeletesOnlyOldPublishedRows"
-
-  - id: go-sdk.the-schema-upgrades-an-old-table
-    title: "The schema upgrades an old table"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - contracts
-    acceptance:
-    - "When SchemaSQL is applied to a table created by v0.2.1"
-    - "Then the new columns and indexes exist and old rows keep working"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestSchemaSQLUpgradesTableFromOldSchema"
 
   - id: go-sdk.trace-and-request-id-reach-the-handler
     title: "Trace and request id reach the handler"
