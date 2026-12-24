@@ -8,7 +8,6 @@ identity with compose/legal-versions.override.yaml (restored in teardown).
 
 from __future__ import annotations
 
-import os
 import subprocess
 import time
 import uuid
@@ -111,16 +110,6 @@ def _ts(value: str) -> float:
     frac = rest[:6].ljust(6, "0") if rest else "000000"
     dt = datetime.strptime(f"{base}.{frac}", "%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=timezone.utc)
     return dt.timestamp()
-
-
-def _psql(sql: str) -> str:
-    proc = subprocess.run(
-        ["docker", "exec", "-i", os.getenv("POSTGRES_CONTAINER", "agora-postgres-1"),
-         "psql", "-U", "postgres", "-d", "identity_db", "-v", "ON_ERROR_STOP=1", "-At"],
-        input=sql, capture_output=True, text=True, timeout=60,
-    )  # fmt: skip
-    assert proc.returncode == 0, f"identity_db statement failed: {proc.stderr.strip()[:300]}"
-    return proc.stdout.strip()
 
 
 def _assert_invalid(resp, what: str) -> None:

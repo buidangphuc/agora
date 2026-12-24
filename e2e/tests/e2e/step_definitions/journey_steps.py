@@ -228,6 +228,9 @@ def buyer_adds_listing_and_raises_quantity(world: World) -> None:
     expect(world.page.get_by_text("Đã thêm 1 sản phẩm vào giỏ hàng")).to_be_visible(
         timeout=timeouts.DEFAULT
     )
+    expect(world.page.locator('header a[href="/cart"]').first).to_contain_text(
+        "1", timeout=timeouts.DEFAULT
+    )
     cart: CartPage = world.navigate_to(PageName.CART)  # type: ignore[assignment]
     quantity = world.page.get_by_role("spinbutton", name=f"Số lượng: {world.state.listing.title}")
     expect(quantity).to_have_attribute("aria-valuenow", "1", timeout=timeouts.NAVIGATION)

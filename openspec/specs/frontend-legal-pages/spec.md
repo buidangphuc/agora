@@ -20,7 +20,7 @@ statically rendered, SHALL make no gateway call, and SHALL be listed in the site
 #### Scenario: All seven slugs resolve
 - **WHEN** an anonymous visitor requests each of the seven slugs
 - **THEN** each response is 200 and the sitemap contains exactly those 7 legal URLs
-- **VERIFIED BY**: e2e/tests/e2e/features/frontend/legal_pages.feature::All seven slugs resolve
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/legal_pages.feature` `All seven slugs resolve`; `apps/buyer/src/features/legal/routes.test.tsx` `[All seven slugs resolve] sitemap contains exactly the 7 legal URLs`; `apps/buyer/src/features/legal/routes.test.tsx` `[All seven slugs resolve] generateStaticParams lists the seven slugs and dynamicParams is false`; `apps/buyer/src/features/legal/content.test.ts` `[All seven slugs resolve] exposes exactly the seven slugs`
 
 #### Scenario: An unknown legal slug is not found
 - **WHEN** a visitor opens `/chinh-sach-khong-ton-tai`
@@ -99,7 +99,7 @@ source `account`. An anonymous visitor SHALL never see the dialog and SHALL caus
 #### Scenario: A legacy user is prompted and accepts
 - **WHEN** a signed-in user with no TERMS or PRIVACY_POLICY row loads `/`, then clicks "Đồng ý"
 - **THEN** the dialog appeared before the click, `RecordConsent` was called once with 2 records, the dialog closes within 1 second, and a reload shows no dialog
-- **VERIFIED BY**: e2e/tests/e2e/features/frontend/legal_reacceptance.feature::A legacy user is prompted and accepts
+- **VERIFIED BY**: `apps/buyer/src/features/legal/actions.test.ts` `[A legacy user is prompted and accepts] no TERMS or PRIVACY_POLICY row needs acceptance`; `apps/buyer/src/features/legal/LegalReacceptance.test.tsx` `[A legacy user is prompted and accepts] shows the blocking dialog, Đồng ý records once and closes it`; `apps/buyer/src/features/legal/actions.test.ts` `[A legacy user is prompted and accepts] records TERMS and PRIVACY_POLICY at the current versions once`; `apps/buyer/src/features/legal/actions.test.ts` `[Up-to-date users are not prompted] latest TERMS and PRIVACY_POLICY equal the current versions`; `apps/buyer/src/components/shell/ConsumerShell.test.tsx` `[A legacy user is prompted and accepts] the shell imports and mounts LegalReacceptance`; `contexts/identity/identity/internal/rpc/privacy_test.go` `TestPrivacyRecordConsentAcceptsCurrentLegalAndListedSellerTerms`
 
 #### Scenario: A newer Terms version triggers the prompt
 - **WHEN** a signed-in user whose latest TERMS version is older than the current version loads any non-legal page
@@ -141,7 +141,7 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 #### Scenario: Signed-in save records only changed purposes
 - **WHEN** a signed-in user whose cookie is `a=1&m=0&p=0` turns on "Cá nhân hóa" and clicks "Lưu lựa chọn"
 - **THEN** the cookie becomes `a=1&m=0&p=1`, `RecordConsent` is called once with exactly 1 record (PERSONALIZATION, granted, source `banner`) and `ListMyConsents` shows it as the newest row
-- **VERIFIED BY**: e2e/tests/e2e/features/frontend/consent_banner_ledger.feature::Signed-in save records only changed purposes
+- **VERIFIED BY**: `apps/buyer/src/features/consent/ConsentBanner.test.tsx` `[Signed-in save records only changed purposes] passes the cookie read before the write and the new groups`; `apps/buyer/src/features/consent/actions.test.ts` `[Signed-in save records only changed purposes] one record for the single changed purpose`; `apps/buyer/src/lib/gateway/privacy.test.ts` `[Signed-in save records only changed purposes] sends exactly the given records in one call, mapped to proto purposes`; `contexts/identity/identity/internal/rpc/privacy_test.go` `TestPrivacyRecordConsentBannerStoresOneRowPerPurpose`
 
 #### Scenario: First choice records all three purposes
 - **WHEN** a signed-in user with no consent cookie clicks "Từ chối tất cả"

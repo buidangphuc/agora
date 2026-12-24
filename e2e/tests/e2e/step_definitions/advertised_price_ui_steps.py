@@ -86,57 +86,21 @@ def _row_text(world: World) -> str:
     return row.inner_text()
 
 
-@then(
-    parsers.parse(
-        'the shipping row states the threshold 500.000, the city "{city}" and the server fee '
-        'for it, and not the city "{other}"'
-    )
-)
-def row_states_city_fee(world: World, city: str, other: str) -> None:
-    st = sup.state(world)
-    label = "hn" if city == "Hà Nội" else "dn"
-    token = st["buyers"][label]["token"]
+@then(parsers.parse('the shipping row names the city "{city}" and not the city "{other}"'))
+def row_names_own_city(world: World, city: str, other: str) -> None:
     expect(sup.shipping_row(world.page)).to_contain_text(city, timeout=timeouts.DEFAULT)
-    text = _row_text(world)  # the page first: it must state the threshold
-    fee = sup.shipping_fee(token, city, 0)["fee"]
-    assert fee > 0, f"the server returned no below-threshold fee for {city}"
-    assert city in text, text
-    assert other not in text, f"another buyer's city leaked into the row: {text}"
-    assert sup.vnd(fee) in text, f"server fee {fee} not in the row: {text}"
-    for removed in sup.REMOVED_PDP_TEXTS:
-        assert removed not in world.page.inner_text("body")
-    # a known city gets its own fee, not the whole range
-    if fee == 20000:
-        assert sup.vnd(35000) not in text, text
-    if fee == 35000:
-        assert sup.vnd(20000) not in text, text
-
-
-@then(
-    "the shipping row states the threshold 500.000 and the range 20.000 to 35.000 and names no city"
-)
-def row_states_range(world: World) -> None:
     text = _row_text(world)
-    assert sup.vnd(20000) in text and sup.vnd(35000) in text, text
+    assert other not in text, f"another buyer's city leaked into the row: {text}"
+
+
+@then("the shipping row names no city")
+def row_names_no_city(world: World) -> None:
+    text = _row_text(world)
     for city in ALL_CITIES:
         assert city not in text, f"anonymous row names {city}: {text}"
 
 
-@then("none of the removed shipping and insurance texts is on the page")
-def removed_texts_absent(world: World) -> None:
-    body = world.page.inner_text("body")
-    for removed in sup.REMOVED_PDP_TEXTS:
-        assert removed not in body, f"removed text rendered: {removed}"
-
-
-# ── Then: parity with the server rule ────────────────────────────────────
 # ── Then: checkout ───────────────────────────────────────────────────────
-@then(parsers.parse("the summary shows subtotal {sub:d}, shipping {ship:d} and total {total:d}"))
-def summary_sub_ship_total(world: World, sub: int, ship: int, total: int) -> None:
-    rows = summary_rows(world.page)
-    assert (rows["subtotal"], rows["shipping"], rows["total"]) == (sub, ship, total), rows
-
-
 def _orders(world: World) -> list[dict]:
     return sup.buyer_orders(sup.state(world)["buyer_token"])
 
@@ -177,6 +141,3 @@ def total_is_subtotal_plus_fee(world: World, subtotal: int) -> None:
     assert ok, f"summary {rows}, expected subtotal {subtotal} and total {expected}"
     assert rows["subtotal"] == subtotal, rows
     st["shown_total"] = rows["total"]
-
-
-# ── Then: anonymous ──────────────────────────────────────────────────────

@@ -12,7 +12,7 @@ Defines how the buyer app shows only the grounded assistant answer, drops invent
 #### Scenario: One call per question and no stream
 - **WHEN** a buyer asks "tai nghe dưới 500k" on `/assistant` and the mock backend answers with 2 cards
 - **THEN** the browser makes exactly 1 request to the assistant Server Action, 0 requests to `/api/assistant/stream`, and the bubble text equals the `replyText` of that response
-- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `asks once and never streams`; `e2e/tests/e2e/features/frontend/buyer_ai_surfaces.feature` `One call per question and no stream`
+- **VERIFIED BY**: `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `asks once and never streams`; `apps/buyer/src/app/sellerRoutes.test.ts` `/api/assistant/stream`; `apps/buyer/src/lib/gateway/ai.test.ts` `shoppingAssistant maps request + response (bigint price → number)`
 
 #### Scenario: The stream route is gone
 - **WHEN** a client POSTs `/api/assistant/stream`

@@ -23,6 +23,7 @@ and brand colour used only for `Mua ngay`, `PriceTag`, real discount badges and 
 - **WHEN** a buyer opens a published listing at a 1280px-wide viewport
 - **THEN** the breadcrumb, the gallery and the info column side by side, the shop header card, the anchor nav
   with the specs, reviews and Q&A sections, and the similar-items row appear in that vertical order, and exactly one `<h1>` contains the listing title
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `has exactly one h1 with the title, in the order breadcrumb, header, shop card, anchor nav, sections`; `apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx` `gallery and info are columns of one grid`; `apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx` `the similar-items row follows the Q&A`
 
 #### Scenario: Specs render in a Descriptions block
 
@@ -69,6 +70,7 @@ rendered. A block with no real data SHALL be hidden.
 - **WHEN** the buyer opens a listing with an active flash-sale campaign
 - **THEN** the strike-through shows the listing's regular price, the `PriceTag` shows the campaign sale price,
   and the discount badge percentage is computed from those two values
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `shows the real flash-sale discount: regular price struck through, sale price, computed percent`; `apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx` `an active campaign renders the stock meter with its price, cap and remaining`; `contexts/growth/promotion/internal/flashsale/flashsale_test.go` `TestGetActiveFlashSaleWindow`; `apps/buyer/src/lib/gateway/promotion.contract.test.ts` `getActiveFlashSale maps a generated campaign`; `contexts/growth/promotion/internal/rpc/card_contract_test.go` `TestGetActiveFlashSaleAnswersCampaignFields`
 
 ### Requirement: ImageGallery has a fixed aspect and no layout shift
 
@@ -83,6 +85,7 @@ image, the gallery SHALL show it.
 
 - **WHEN** the buyer clicks the third thumbnail of a listing with 4 images
 - **THEN** the stage shows the third image and the stage's bounding box is identical before and after
+- **VERIFIED BY**: `apps/buyer/src/features/listing/ImageGallery.test.tsx` `swaps the stage image on a thumbnail click without changing the stage box`
 
 #### Scenario: A missing image uses the fallback
 
@@ -148,6 +151,7 @@ use the selected variant id, not the first variant.
 - **WHEN** the buyer clicks `Thêm vào giỏ` with quantity 2 on an in-stock variant
 - **THEN** both buttons are disabled with `aria-busy="true"` on the clicked one while the action runs, then a
   success toast "Đã thêm 2 sản phẩm vào giỏ hàng" appears, the buttons re-enable and the cart counter increases
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `is pending (both buttons disabled, clicked one busy) then shows a success toast and fires add_to_cart once`; `apps/buyer/src/components/shell/ConsumerShell.counter.test.tsx` `the cart link shows the cart's item count`; `e2e/tests/e2e/features/journeys/buyer_full_funnel_journey.feature` `Complete buyer full funnel journey from search to checkout and GA4 purchase`
 
 #### Scenario: Add to cart failure is reported and recoverable
 
@@ -188,6 +192,7 @@ the bar height so no content is covered. At 1024px and above the `BuyBar` SHALL 
 - **WHEN** a buyer opens a listing at a 375px-wide viewport and scrolls to the reviews section
 - **THEN** the bottom bar remains visible with the selected variant's price, and clicking `Thêm vào giỏ` in the
   bar adds the item with the same pending and toast behaviour as the desktop button
+- **VERIFIED BY**: `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `reads the selected variant's price and the flash-sale price when there is one`; `apps/buyer/src/features/cart/PurchasePanel.test.tsx` `shares the pending state with the inline panel and adds the same way`; `e2e/tests/e2e/features/frontend/product_detail.feature` `Only one set of purchase buttons is visible per breakpoint`
 
 #### Scenario: Only one set of purchase buttons is visible per breakpoint
 
@@ -264,6 +269,7 @@ toast and the new review after `revalidatePath`, or an inline `Alert` on error.
 - **WHEN** the buyer picks 5 stars in the `Rate` input, types a comment and submits the review modal
 - **THEN** the submit button shows `isLoading` and the modal controls are disabled, then a success toast shows,
   the modal closes and the new review appears in the list
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewModal.test.tsx` `goes pending -> success: loading submit, disabled controls, then toast, onSuccess and close`; `apps/buyer/src/features/review/ReviewList.test.tsx` `badges verified and unverified reviews`; `contexts/community/engagement/internal/rpc/engagement_test.go` `TestCreateReviewVerifiedStored`; `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Review from a completed order still works`
 
 ### Requirement: Q&A uses core components with action feedback
 
@@ -342,6 +348,7 @@ tenure value SHALL be rendered in either place.
 
 - **WHEN** the seller's shop display name is "Cửa hàng Hoa Mai"
 - **THEN** the PDP shop card and the storefront header show "Cửa hàng Hoa Mai" and not "Shop #"
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `renders the shop name from the shop-display-name contract in the shop card`; `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `renders the shop name as the h1, the banner and tagline, and real stats`; `apps/buyer/src/app/(shop)/shop/[id]/shopName.test.tsx` `renders the saved name`; `contexts/catalog/listing/internal/rpc/storefront_test.go` `TestBatchGetStorefronts`
 
 #### Scenario: An empty shop name falls back
 
@@ -353,6 +360,7 @@ tenure value SHALL be rendered in either place.
 
 - **WHEN** a buyer clicks `Xem Shop` in the PDP shop card
 - **THEN** the browser navigates to `/shop/<sellerId>` whose header is the same component in hero variant
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `renders the shop name from the shop-display-name contract in the shop card`; `apps/buyer/src/features/shop/ShopHeaderCard.test.tsx` `renders the shop name as the h1, the banner and tagline, and real stats`
 
 #### Scenario: Storefront sort is in the URL
 

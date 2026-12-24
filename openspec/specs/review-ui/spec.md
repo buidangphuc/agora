@@ -106,7 +106,7 @@ UI e2e features under `e2e/tests/e2e/features/frontend/` SHALL create reviews on
 #### Scenario: Submit-review scenario runs from the orders page
 - **WHEN** a buyer with a completed order opens `/account/orders` with the form submission slowed, clicks "Đánh giá", picks 5 stars, types a comment and submits
 - **THEN** the submit button is pending (`aria-busy="true"`) and the modal controls are disabled, then a success toast shows, the modal closes and the PDP lists the review
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/product_detail_ui.feature` `Submitting a review shows pending then success`
+- **VERIFIED BY**: `apps/buyer/src/features/review/ReviewModal.test.tsx` `goes pending -> success: loading submit, disabled controls, then toast, onSuccess and close`; `apps/buyer/src/features/review/ReviewList.test.tsx` `badges verified and unverified reviews`; `contexts/community/engagement/internal/rpc/engagement_test.go` `TestCreateReviewVerifiedStored`; `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Review from a completed order still works`
 
 #### Scenario: A foreign or ineligible order is shown as a clear error
 - **WHEN** the gateway answers `FailedPrecondition` to a review submitted from the modal (the UI only offers the buyer's own completed orders; foreign orders are covered at API level by engagement-review-integrity)
