@@ -7605,6 +7605,9 @@ features:
     tags: [order, discovery-seo]
     status: automated
     covered_by: order/listing_sales.feature::Cancel from PAID subtracts the order quantity
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/listing_sales_test.go::TestListingSales_ReturningToTheValueOfTheSameOrderIsPublishedAgain"
 
   - id: order.ols-refunded-return-subtracts-the-order-quantity
     title: "Refunded return subtracts the order quantity"
