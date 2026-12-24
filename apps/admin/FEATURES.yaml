@@ -5306,3 +5306,100 @@ features:
     tags: [frontend-action-errors, unit]
     status: not-testable
     notes: "vietnam-time-and-frontend-guards (frontend-action-errors): VERIFIED BY `packages/web/ui/src/adapters/ToastProvider.test.tsx` `shows a generic error toast when an action throws`. Unit level; no e2e scenario."
+
+  - id: admin-payout-queue.an-admin-completes-one-payout-and-rejects-the-other
+    title: "Payout queue: An admin completes one payout and rejects the other"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: An admin completes one payout and rejects the other (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "Given a verified seller requested payouts of 100000 and 150000 in the browser"
+      - "When an admin completes the first and rejects the second with a reason"
+      - "Then the ledger, the payout history and the audit log show both outcomes and a second completion changes nothing"
+    tags: [payout-queue, destructive]
+    status: planned
+    notes: "Task 5.1 of admin-payout-queue: admin/payout_queue.feature is written, the screen is not built yet. @destructive: needs e2e/compose/standing.yaml."
+
+  - id: admin-payout-queue.complete-is-disabled-when-the-money-is-gone
+    title: "Payout queue: Complete is disabled when the money is gone"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: Complete is disabled when the money is gone (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a PENDING row has can_complete false"
+      - "Then complete is disabled with an explanation and reject is enabled"
+    tags: [payout-queue]
+    status: planned
+    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+
+  - id: admin-payout-queue.the-reject-dialog-needs-a-reason
+    title: "Payout queue: The reject dialog needs a reason"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: The reject dialog needs a reason (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When an admin confirms a rejection without a reason"
+      - "Then the dialog shows an error and no request is sent"
+    tags: [payout-queue]
+    status: planned
+    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+
+  - id: admin-payout-queue.a-payout-resolved-elsewhere-is-reported-as-handled
+    title: "Payout queue: A payout resolved elsewhere is reported as handled"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A payout resolved elsewhere is reported as handled (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a resolve is refused with PAYOUT_NOT_PENDING"
+      - "Then the list is read again and the page says that the payout was handled"
+    tags: [payout-queue]
+    status: planned
+    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+
+  - id: admin-payout-queue.an-unavailable-audit-log-blocks-the-resolve
+    title: "Payout queue: An unavailable audit log blocks the resolve"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: An unavailable audit log blocks the resolve (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a resolve fails with UNAVAILABLE"
+      - "Then the dialog stays open with an error and the row stays"
+    tags: [payout-queue]
+    status: planned
+    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."
+
+  - id: admin-payout-queue.a-caller-without-the-admin-scope-sees-no-payout
+    title: "Payout queue: A caller without the admin scope sees no payout"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A caller without the admin scope sees no payout (change admin-payout-queue)"
+    entry_route: /admin/payouts
+    services: [admin, gateway, payment]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a signed-in user without the scope admin opens /admin/payouts"
+      - "Then the page shows the forbidden result and ListPayouts is not called"
+    tags: [payout-queue]
+    status: planned
+    notes: "Task 5.1 of admin-payout-queue: the screen is not built yet."

@@ -23,6 +23,7 @@ gateway and no screen lists payouts. The money of a seller who asks for a payout
 
 ### Modified Capabilities
 - `seller-payout-holdback`: one payout RPC, the balance rule of a completed payout, the list for admins.
+- `payment-service-runtime`: the index migration.
 - `payout-kyc-gate`, `payment-access-control`, `trust-legal-contract`: `RequestWalletPayout` is gone.
 - `audit-query-contract`: catalogue of 28 actions.
 - `edge-route-policy`: the two routes and their scope.

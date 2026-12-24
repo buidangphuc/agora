@@ -11073,6 +11073,40 @@ features:
     status: not-testable
     notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY TestTrustLegal_PayoutRequestFieldsAreUnchanged"
 
+  - id: payout-queue-contract.the-catalogue-lists-payment-resolve-payout
+    title: "Payout queue: The catalogue lists payment.resolve_payout"
+    persona: guest
+    priority: P1
+    summary: "Payout queue: The catalogue lists payment.resolve_payout (change admin-payout-queue)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the WriteAuditEventRequest comment is read"
+      - "Then it says 28 actions and lists payment.resolve_payout"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
+    title: "Payout queue: A catalogue without the payout resolve is rejected"
+    persona: guest
+    priority: P1
+    summary: "Payout queue: A catalogue without the payout resolve is rejected (change admin-payout-queue)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the catalogue helper reads a comment without payment.resolve_payout"
+      - "Then it reports the missing action"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: trust-legal-contract.missing-internal-note-is-caught
     title: "Trust legal contract: Missing internal note is caught"
     persona: guest

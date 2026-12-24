@@ -31,7 +31,7 @@ The seed and the e2e payout flows SHALL make a seller `VERIFIED` only through `C
 #### Scenario: Seeded demo seller can pay out
 - **WHEN** the marketplace seed has run and a seeded shop seller with a settled balance calls `RequestPayout`
 - **THEN** the call succeeds and `GetVerificationStatus` for that seller returns `VERIFIED`
-- **VERIFIED BY**: contexts/payment/payment/readme_test.go :: TestSeedScriptsVerifyPayoutSellers_SeededDemoSellerCanPayOut
+- **VERIFIED BY**: tools/seed/tests/test_seed_marketplace.py :: test_marketplace_seed_leaves_the_demo_shops_verified
 
 #### Scenario: Freshly registered seller is blocked at rollout
 - **WHEN** a seller registered after the seed and without a submission calls `RequestPayout`

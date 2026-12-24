@@ -1,21 +1,21 @@
 ## 1. Contract
 
-- [ ] 1.1 Red descriptor and comment tests, then `ListPayouts`, `resolution_reason`, `resolved_at` and the catalogue of 28 actions
+- [x] 1.1 Red descriptor and comment tests, then `ListPayouts`, `resolution_reason`, `resolved_at` and the catalogue of 28 actions
 
 ## 2. Payment
 
-- [ ] 2.1 Red Postgres tests, then the balance rule of COMPLETED under the seller lock, with its reason codes
-- [ ] 2.2 REJECTED needs a reason; the payout history shows the outcome
-- [ ] 2.3 `ListPayouts`: keyset paging, one money query per page, admin only, masked account numbers, index migration
+- [x] 2.1 Red Postgres tests, then the balance rule of COMPLETED under the seller lock, with its reason codes
+- [x] 2.2 REJECTED needs a reason; the payout history shows the outcome
+- [x] 2.3 `ListPayouts`: keyset paging, one money query per page, admin only, masked account numbers, index migration
 
 ## 3. Gateway
 
-- [ ] 3.1 Forward `ListPayouts` as a read and `ResolvePayout` as a write, both in `adminProcedures`
+- [x] 3.1 Forward `ListPayouts` as a read and `ResolvePayout` as a write, both in `adminProcedures`
 
 ## 4. One payout path
 
-- [ ] 4.1 Seller dialog with bank details, one key per submission, locked while an attempt has no answer
-- [ ] 4.2 Remove `RequestWalletPayout` from the contract, payment, the gateway, the seller app and e2e
+- [x] 4.1 Seller dialog with bank details, one key per submission, locked while an attempt has no answer
+- [x] 4.2 Remove `RequestWalletPayout` from the contract, payment, the gateway, the seller app and e2e
 
 ## 5. Screens
 
@@ -25,12 +25,12 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 READMEs and FEATURES.yaml of payment, gateway and contracts
+- [x] 6.1 READMEs and FEATURES.yaml of payment, gateway and contracts
 
 ## 7. e2e
 
-- [ ] 7.1 [e2e] capability: admin-payout-queue-ui scenario: "Payout queue: An admin completes one payout and rejects the other"
-- [ ] 7.2 [e2e] capability: payout-kyc-gate scenario: "Verified seller requests a bank payout"
+- [x] 7.1 [e2e] capability: admin-payout-queue-ui scenario: "Payout queue: An admin completes one payout and rejects the other"
+- [x] 7.2 [e2e] capability: payout-kyc-gate scenario: "Verified seller requests a bank payout"
 
 ## 8. Verification
 
