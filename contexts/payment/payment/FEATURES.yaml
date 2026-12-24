@@ -5378,6 +5378,24 @@ features:
         - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestListPayoutsNeedsAdmin"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: payment.payout-queue.a-repeated-resolve-says-that-the-payout-was-already-resolved
+    title: "Payout queue: A repeated resolve says that the payout was already resolved"
+    persona: admin
+    priority: P1
+    summary: "Payout queue: A repeated resolve says that the payout was already resolved (change admin-payout-queue)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When a second admin resolves a payout with the outcome it already has"
+      - "Then the answer has already_resolved true, and the first answer had it false"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/payout_queue_test.go::TestResolvePayoutRepeatSaysAlreadyResolved"
+        - "contexts/payment/payment/internal/store/payout_tx_test.go::TestResolvePayoutSameOutcomeTwiceIsNoop"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.payout-queue.the-account-number-is-masked-once-a-payout-is-resolved
     title: "Payout queue: The account number is masked once a payout is resolved"
     persona: admin

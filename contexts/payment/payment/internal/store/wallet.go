@@ -53,6 +53,11 @@ type PayoutRequest struct {
 	ResolvedAt       time.Time
 }
 
+type PayoutResolution struct {
+	PayoutRequest
+	AlreadyResolved bool
+}
+
 type PayoutCursor struct {
 	CreatedAt time.Time
 	ID        string
@@ -65,7 +70,7 @@ type WalletRepository interface {
 	ListPayoutRequestsBySellerID(ctx context.Context, sellerID string) ([]PayoutRequest, error)
 	RequestPayoutTx(ctx context.Context, hold Holdback, p PayoutRequest) (PayoutRequest, error)
 	ListPayoutsByStatus(ctx context.Context, status PayoutStatus, after PayoutCursor, limit int) ([]PayoutRequest, int64, error)
-	ResolvePayoutTx(ctx context.Context, hold Holdback, id string, outcome PayoutStatus, reason string, resolver string) (PayoutRequest, error)
+	ResolvePayoutTx(ctx context.Context, hold Holdback, id string, outcome PayoutStatus, reason string, resolver string) (PayoutResolution, error)
 }
 
 // ── Postgres Implementation ──────────────────────────────────────────

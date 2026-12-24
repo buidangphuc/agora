@@ -60,7 +60,7 @@ func (r *InMemoryWalletRepository) RequestPayoutTx(_ context.Context, hold store
 	return p, nil
 }
 
-func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store.Holdback, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutRequest, error) {
+func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store.Holdback, id string, outcome store.PayoutStatus, reason string, resolver string) (store.PayoutResolution, error) {
 	l := r.ledger
 	entryStatus := ""
 	switch outcome {
@@ -69,7 +69,7 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store
 	case store.PayoutStatusRejected:
 		entryStatus = store.LedgerStatusRejected
 	default:
-		return store.PayoutRequest{}, store.ErrInvalidPayoutOutcome
+		return store.PayoutResolution{}, store.ErrInvalidPayoutOutcome
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -78,16 +78,16 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store
 
 	cur, ok := r.payouts[id]
 	if !ok {
-		return store.PayoutRequest{}, store.ErrPayoutNotFound
+		return store.PayoutResolution{}, store.ErrPayoutNotFound
 	}
 	if cur.Status == outcome {
-		return cur, nil
+		return store.PayoutResolution{PayoutRequest: cur, AlreadyResolved: true}, nil
 	}
 	if cur.Status != store.PayoutStatusPending {
-		return store.PayoutRequest{}, store.ErrPayoutNotResolvable
+		return store.PayoutResolution{}, store.ErrPayoutNotResolvable
 	}
 	if outcome == store.PayoutStatusCompleted && l.fundsLocked(cur.SellerID, hold).Short() {
-		return store.PayoutRequest{}, store.ErrSellerBalanceShort
+		return store.PayoutResolution{}, store.ErrSellerBalanceShort
 	}
 	moved := 0
 	for i := range l.entries {
@@ -97,7 +97,7 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store
 		}
 	}
 	if outcome == store.PayoutStatusRejected && moved != 1 {
-		return store.PayoutRequest{}, store.ErrPayoutEntryMissing
+		return store.PayoutResolution{}, store.ErrPayoutEntryMissing
 	}
 	if outcome == store.PayoutStatusRejected {
 		l.appendLocked(store.LedgerEntry{
@@ -113,5 +113,5 @@ func (r *InMemoryWalletRepository) ResolvePayoutTx(_ context.Context, hold store
 	cur.ResolvedBy = resolver
 	cur.ResolvedAt = time.Now()
 	r.payouts[id] = cur
-	return cur, nil
+	return store.PayoutResolution{PayoutRequest: cur}, nil
 }
