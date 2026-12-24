@@ -76,6 +76,17 @@ func (t Tombstone) Validate() error {
 	return errors.Join(errs...)
 }
 
+type VectorSweep struct {
+	Interval time.Duration `env:"VECTOR_SWEEP_INTERVAL" default:"1m"`
+}
+
+func (v VectorSweep) Validate() error {
+	if v.Interval <= 0 {
+		return fmt.Errorf("VECTOR_SWEEP_INTERVAL must be a positive duration: %s", v.Interval)
+	}
+	return nil
+}
+
 type Settings struct {
 	sdkconfig.Runtime
 	sdkconfig.GRPC
@@ -119,6 +130,8 @@ type IndexerSettings struct {
 	Events     Events
 	LogKeyFP   sdkconfig.LogKeyFP
 	Tombstone  Tombstone
+
+	VectorSweep VectorSweep
 }
 
 func LoadIndexer() (IndexerSettings, error) {

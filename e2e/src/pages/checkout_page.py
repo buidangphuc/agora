@@ -86,6 +86,9 @@ class CheckoutPage(BasePage):
     def platform_voucher(self) -> Locator:
         return self.page.get_by_test_id("platform-voucher")
 
+    def shop_voucher(self, seller_id: str) -> Locator:
+        return self.page.get_by_test_id(f"shop-voucher-{seller_id}")
+
     @property
     def voucher_input(self) -> Locator:
         return self.platform_voucher.locator('input[name="voucher_code"]')

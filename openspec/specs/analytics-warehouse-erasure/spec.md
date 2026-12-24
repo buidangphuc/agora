@@ -158,6 +158,7 @@ WHEN the GA4 relay is enabled, the `ga4-relay` process SHALL consume `identity.e
 - **THEN** the row of U in `ga4_relay_client_map` is gone, the GA4 mock receives 0 requests, and the rows of other buyers are unchanged
 - **VERIFIED BY**: `analytics` `internal/events` `TestRelayErasureDeletesClientMapRow`
 - **VERIFIED BY**: `analytics` `internal/app` `TestRelayErasedBuyerPurchaseSendsNothing`
+- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/ga4_relay_claim.feature::AUE-41 UserErased deletes the relay mapping`
 
 #### Scenario: AUE-42 A replayed UserErased changes nothing
 - **WHEN** the same `UserErased` for U is consumed twice by the relay

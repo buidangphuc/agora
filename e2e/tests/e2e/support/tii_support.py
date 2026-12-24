@@ -71,15 +71,21 @@ def view(marker_session: str, **extra: Any) -> dict[str, Any]:
 
 
 def post_track(
-    body: Any, token: str | None = None, *, personalised: bool | None = None
+    body: Any,
+    token: str | None = None,
+    cookies: dict[str, str] | None = None,
+    *,
+    personalised: bool | None = None,
 ) -> httpx.Response:
     """Post beacons as a browser whose visitor agreed to or refused personalisation (None: no choice yet)."""
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"bearer {token}"
+    jar = dict(cookies or {})
     if personalised is not None:
-        choice = f"v=1&a=1&m=0&p={int(personalised)}&ts={int(time.time())}"
-        headers["Cookie"] = f"agora_consent={choice}"
+        jar["agora_consent"] = f"v=1&a=1&m=0&p={int(personalised)}&ts={int(time.time())}"
+    if jar:
+        headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in jar.items())
     return httpx.post(f"{gateway_url()}{ep.TRACK}", json=body, headers=headers, timeout=15)
 
 
@@ -165,12 +171,12 @@ def warehouse_path() -> str:
     return os.getenv("WAREHOUSE_DB_PATH", "/data/analytics.duckdb")
 
 
-def _copy_warehouse(dest: Path) -> Path:
+def _copy_warehouse(dest: Path, container: str = "", path: str = "") -> Path:
     """docker cp the DuckDB file and its WAL into `dest`; returns the copied db path."""
-    src = warehouse_path()
+    src = path or warehouse_path()
     for suffix in ("", ".wal"):
         res = subprocess.run(
-            ["docker", "cp", f"{analytics_container()}:{src}{suffix}", str(dest)],
+            ["docker", "cp", f"{container or analytics_container()}:{src}{suffix}", str(dest)],
             capture_output=True,
             text=True,
             timeout=60,
@@ -181,13 +187,15 @@ def _copy_warehouse(dest: Path) -> Path:
     return dest / Path(src).name
 
 
-def warehouse_query(sql: str, params: list[Any] | None = None) -> list[tuple]:
-    """One read-only query against a fresh copy of the live warehouse."""
+def warehouse_query(
+    sql: str, params: list[Any] | None = None, container: str = "", path: str = ""
+) -> list[tuple]:
+    """One read-only query against a fresh copy of a live DuckDB file (default: the warehouse)."""
     import duckdb  # imported lazily: only the warehouse scenarios need it
 
     tmp = Path(tempfile.mkdtemp(prefix="tii-wh-"))
     try:
-        db = _copy_warehouse(tmp)
+        db = _copy_warehouse(tmp, container, path)
         con = duckdb.connect(str(db), read_only=True)
         try:
             return con.execute(sql, params or []).fetchall()

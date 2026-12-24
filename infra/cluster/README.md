@@ -22,7 +22,7 @@ make -C infra/cluster images         # retag local images (agora-<name>:local) -
 make -C infra/cluster gitops-push    # publish infra/gitops to LOCAL Gitea via scratch clone (never commits/pushes the agora repo); ArgoCD auto-syncs
 make -C infra/cluster status         # argocd apps + pods
 make -C infra/cluster argocd-ui      # ArgoCD UI (admin / printed password)
-make -C infra/cluster smoke          # e2e against the cluster ingress
+make -C infra/cluster smoke          # e2e smoke against the cluster ingress (see Smoke)
 make -C infra/cluster release-tag    # retag with the commit sha + bump the tags of envs/staging/values.yaml or envs/local.yaml (TAG=<sha> RELEASE_ENV=staging|local DRY_RUN=1)
 make -C infra/cluster status-staging # staging overlay on kind (ns marketplace-staging)
 make -C infra/cluster smoke-staging  # wait for the staging overlay to be Healthy, then e2e smoke
@@ -35,6 +35,7 @@ kind/          kind cluster + registry + ingress + argocd bootstrap
 gitea/         Gitea git host + repo/token/app-of-apps bootstrap
 argocd/        root app-of-apps Application
 images/        images.sh: retag, push and tag bump; reads the image list from ../gitops/envs/local.yaml
+smoke.sh       the e2e smoke run of `smoke` and `smoke-staging`
 rollback.sh    one-line rollback of a service (docs/runbooks/rollback.md)
 ../gitops/     desired state (chart/, services/, apps/, envs/, platform/, preview/)
 ```
@@ -42,6 +43,23 @@ rollback.sh    one-line rollback of a service (docs/runbooks/rollback.md)
 Vault is configured declaratively by the `vault-config` ArgoCD app
 (`infra/gitops/platform/vault-config`, a PostSync Job); there is no manual
 bootstrap script. To add a service, see `infra/gitops/README.md`.
+
+## Smoke
+`smoke` and `smoke-staging` run the `@smoke` scenarios of `e2e` through `smoke.sh`. They need:
+
+- the kube context `kind-marketplace` with its API server on this machine; any other cluster is refused;
+- the applications Healthy (`status`);
+- for `smoke-staging`, also `gateway` and `buyer` Healthy in `marketplace-staging`, with images from `release-tag`; it uses the stores and backends of `marketplace`. The staging gateway does not start without `LOG_KEY_FP_SECRET`, which no manifest sets yet, so `smoke-staging` stops at its wait until an operator provides it;
+- `localhost:8080` free: stop the compose gateway first. The script forwards the gateway there, because the buyer image sends its tracking to that address;
+- `e2e/.venv` with Chromium (`make -C e2e install`).
+
+The browser opens the buyer app over `https`, with the default certificate of ingress-nginx: over plain `http` the checkout
+has no `crypto.randomUUID` and the browser drops the `Secure` cookies of staging. It pauses 500 ms
+between actions, because the cluster keeps the default rate limit of the gateway (20 calls/s per user, burst 40), which compose raises.
+
+The script also forwards `qdrant` (is a recommendation model served) and `valkey` (the seller journey stores a forecast, because
+the cluster has no payment provider and so no paid order the nightly job could read) to free loopback ports, and closes every
+forward at the end. No admin account is needed: the first admin of a cluster is still created out of band.
 
 ## GitOps flow
 `make -C infra/cluster images` (push to the local registry) → `release-tag` (bump the tag in

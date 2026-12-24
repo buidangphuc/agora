@@ -65,7 +65,7 @@ installs the npm workspace. `@needs_git` names a mode the run does not give: the
 
 | Overlay | Used by | Effect |
 |---|---|---|
-| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s`; the `@deletion_default` scenarios (48 h) need the stack without it |
+| `account-deletion.override.yaml` | `identity/account_deletion_erasure.feature`, `analytics/ga4_relay_claim.feature` (`@overlay_account_deletion`) | `identity` `ACCOUNT_DELETION_CANCEL_WINDOW=20s`, `ACCOUNT_ERASURE_SWEEP_INTERVAL=2s`; the `@deletion_default` scenarios (48 h) need the stack without it |
 | `legal-versions.override.yaml` | `identity/legal_consent.feature` stack-level scenarios | `identity` `LEGAL_TERMS_VERSIONS` from `E2E_LEGAL_TERMS_VERSIONS` (default `2026-12,2026-11`, set by the scenario step); applied by the scenario itself (restart of `identity`), restored in teardown (`tests/e2e/step_definitions/legal_consent_steps.py:29`) |
 | `llm-fake-langfuse.override.yaml` | `ai/llm_tracing.feature` only | turns Langfuse on in ai, pointed at the fake's ingestion endpoint, with the pseudonym key `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac` |
 | `langfuse-local.override.yaml` | `ai/llm_judge.feature` (`@langfuse @destructive`), manual trials | ai `LANGFUSE_*` pointed at the real local Langfuse `http://langfuse-web:3000` with the dev keys `pk-lf-agora-local` / `sk-lf-agora-local` and `LANGFUSE_USER_ID_HMAC_KEY=agora-local-langfuse-hmac`; needs the `langfuse` profile |
@@ -74,7 +74,7 @@ installs the npm workspace. `@needs_git` names a mode the run does not give: the
 | `eval-dashboards.override.yaml` | `ops/eval_dashboards.feature` | Prometheus scrapes a fixture target on the host (`EVAL_FIXTURE_PORT`, default 18123); needs the `observability` services |
 | `ga4-fixture.override.yaml` | `test_ga4_export_import.py` | `analytics` `MOCK_DATA=ga4export` with the fixture dataset |
 | `ga4-user-id.override.yaml` | `tracking/ga4_destination.feature` (`@overlay_ga4_user_id`) | `buyer` `GA4_USER_ID_HMAC_KEY` from `E2E_GA4_USER_ID_HMAC_KEY`, a throwaway value that `--with-overlays` generates per run and also gives to the test |
-| `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
+| `ga4-relay-e2e.override.yaml` | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | gives `ga4-relay` a secret and an endpoint on the host mock (`GA4_MOCK_PORT`, default 18120) and publishes 50059 |
 | `handoff-ttl.override.yaml` | the hand-off TTL scenario | `identity` `ENV=test`, `HANDOFF_TTL_OVERRIDE=5s`; the other hand-off scenarios need the 60 s default |
 | `referral-reward.override.yaml` | `referral/referral_reward.feature` | `referral` 1 s sweep and a daily cap of 2, `order` `RETURN_WINDOW=3s` (replaces the standing 20 s) |
 
@@ -164,7 +164,7 @@ where `<e2e env>` names the project's containers (`POSTGRES_CONTAINER`, `REDIS_C
 
 | Group | Test files | Services | Overlays | Env vars | Seed step | Run |
 |---|---|---|---|---|---|---|
-| GA4 purchase relay | `test_ga4_purchase_relay.py` | redpanda, `ga4-relay` (+ order, payment, promotion, referral, engagement for the browser scenarios) | `ga4-relay-e2e.override.yaml` on `ga4-relay` | `GA4_MOCK_PORT=18120` | topic `analytics.ga4-relay.dlq` exists (redpanda-init); consumer group lag 0 | the file (~6.5 min) |
+| GA4 purchase relay | `test_ga4_purchase_relay.py`, `test_ga4_relay_claim.py` | redpanda, redis, gateway, identity, listing, ai, order, payment, promotion, `ga4-relay` | `ga4-relay-e2e.override.yaml` on `ga4-relay`; `account-deletion.override.yaml` on `identity` for the claim file | `GA4_MOCK_PORT=18120` | - | both files (~1 min) |
 | LLM routing | `test_apr_prompt.py`, `test_apr_quota.py`, `test_apr_routing.py`, `test_apr_tracing.py`, `test_ar2_stream_lifetime.py` | `llm-fake`, ai | - | `LLM_FAKE_URL` (default `http://localhost:18099`) | - | each file |
 | UI failure paths (uif) | `test_uif_foundation.py`, `test_uif_pdp.py` | base stack, seller app | - | `UIF_COMPOSE_PROJECT=<project>`, `UIF_<SERVICE>_CONTAINER` | - | each file (stops and restores real containers) |
 | Payment ledger | `test_d2_seller_orders_money.py`, `test_plp_payout_holdback.py`, `test_plp_refund_deduction.py` | base stack | - | `PLP_*_CONTAINER` | - | each file |

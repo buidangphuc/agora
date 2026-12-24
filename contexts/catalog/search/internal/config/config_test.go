@@ -21,7 +21,7 @@ var managedKeys = []string{
 	"OTEL_SERVICE_NAME", "OPENSEARCH_URL", "OPENSEARCH_INDEX", "MODEL_SERVER_URL", "EMBEDDING_DIM",
 	"ENABLE_HYBRID_SEARCH", "ENABLE_RERANKER", "HYBRID_FUSION_WINDOW", "HYBRID_RRF_K",
 	"HYBRID_LEXICAL_WEIGHT", "HYBRID_SEMANTIC_WEIGHT", "HYBRID_SEMANTIC_MIN_SCORE",
-	"TOMBSTONE_TTL", "TOMBSTONE_PURGE_INTERVAL", "SEARCH_RANKER_VERSION",
+	"TOMBSTONE_TTL", "TOMBSTONE_PURGE_INTERVAL", "VECTOR_SWEEP_INTERVAL", "SEARCH_RANKER_VERSION",
 	"IDENTITY_EVENTS_TOPIC", "KAFKA_ERASURE_CONSUMER_GROUP",
 }
 
@@ -234,6 +234,25 @@ func TestTombstoneDefaults(t *testing.T) {
 	}
 	if s.Tombstone.PurgeInterval != time.Hour {
 		t.Errorf("PurgeInterval = %s, want 1h", s.Tombstone.PurgeInterval)
+	}
+}
+
+func TestVectorSweepIntervalDefaultsAndRefusesInvalid(t *testing.T) {
+	indexerEnv(t)
+	s, err := config.LoadIndexer()
+	if err != nil {
+		t.Fatalf("LoadIndexer: %v", err)
+	}
+	if s.VectorSweep.Interval != time.Minute {
+		t.Errorf("Interval = %s, want 1m", s.VectorSweep.Interval)
+	}
+	for _, bad := range []string{"soon", "0s", "-1m"} {
+		t.Run(bad, func(t *testing.T) {
+			indexerEnv(t)
+			t.Setenv("VECTOR_SWEEP_INTERVAL", bad)
+			_, err := config.LoadIndexer()
+			mustErrNaming(t, err, "VECTOR_SWEEP_INTERVAL")
+		})
 	}
 }
 

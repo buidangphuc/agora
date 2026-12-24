@@ -33,7 +33,7 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 | S-47 | `RefundPayment` sends no event with the refunded amount. Buyers are notified from order events. Amend ADR-0009 when this is built. | Engineer | A screen starts to call `RefundPayment`, or a finance report needs refunded amounts. |
 | P2-TL-CREATEAFTER | A seller whose account was erased can still create a listing until the access token ends. Keep a hashed mark of erased sellers in the listing service. | Engineer | The owner decides to launch to the public. |
 | P1-41 | The referral and new-user voucher work was merged without a recorded privacy review. Run the privacy reviewer on referral and promotion. | Engineer | The DPO round below starts, or the first real user signs up. |
-| C-14 | A listing indexed while the model or the ai service is down stays without its vector or tags until its next event. Keyword search still finds it. | Engineer | Search by meaning runs on a real model, or listings stay marked `vector_pending` or `tags_pending` after an outage. |
+| C-14 | A listing indexed while the ai service is down stays without its tags until its next event. Missing vectors are repaired by a sweep; nothing sweeps `tags_pending`. | Engineer | Listings stay marked `tags_pending` after an outage. |
 | C-19 | Ranker training also evaluates session features (channel, campaign), but the serving ranker cannot take them, so the result is never used. | Engineer | Visitors arrive from real campaigns and the serving ranker is about to accept more features. |
 | C-21 | A slow request cannot be followed from the gateway into the ai service, because the trace context is not passed on. | Engineer | The first incident where the slow step between the gateway and the ai service cannot be found. |
 | S-09 | An outbox row that can never be sent is parked, and there is no command to requeue it and no alert. The Go SDK has the call (`packages/go/README.md`). | Engineer | A log or the `outbox.rows` metric shows a parked row, or the first shared environment is set up. |
@@ -56,7 +56,6 @@ Open points that no active plan covers. Planned work is in `plans/<id>/` and `op
 | X-18 | KYC uploads fail on the cluster: MinIO has no `kyc-documents` bucket and no encryption key. Add the bucket, the encryption setting and the key together. | Engineer | A seller has to verify on the cluster. |
 | N-10 | On the cluster the assistant only echoes the question and does not look up products: `CHAT_BACKEND` keeps its default `mock` and RAG is off. | Engineer | Somebody needs the assistant on the cluster. |
 | N-06 | `gateway-staging` stays Degraded on the local cluster, because it has no `LOG_KEY_FP_SECRET`. | Engineer | Somebody needs the staging canary. |
-| N-07 | Three scenarios of the cluster smoke test cannot pass there: one needs the seeded admin, two connect to the data stores of compose. | Engineer | The cluster smoke test has to be green, for example before a release. |
 
 ## Questions for the DPO and legal
 
