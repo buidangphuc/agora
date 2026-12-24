@@ -51,7 +51,6 @@ var definedButNeverProduced = []string{
 var consumedOverKafka = map[string][]string{
 	"contexts/ai/ai": {
 		"platform.identity.v1.UserErased",
-		"platform.listing.v1.ListingChanged",
 	},
 	"contexts/ai/eval": {
 		"platform.identity.v1.UserErased",
@@ -221,7 +220,7 @@ func addEventTypesInPython(t *testing.T, named nameSet) {
 			return err
 		}
 		if d.IsDir() {
-			if slices.Contains([]string{"node_modules", ".venv", "tests", "gen", "build"}, d.Name()) {
+			if slices.Contains([]string{"node_modules", ".venv", "tests", "gen", "_pb", "build"}, d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
