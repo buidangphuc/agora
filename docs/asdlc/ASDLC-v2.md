@@ -3,7 +3,27 @@
 Agentic SDLC for this repository. "Repo" below means the directory of a unit in `units.yaml`, and "plan section N" or a `W` number points to the original ASDLC v2 plan, which is not in the repository. Where a file differs from this doc, the file wins and the difference is listed in "Known differences". One-page quick start: [ONBOARDING.md](../ONBOARDING.md). `$PY` =
 `e2e/.venv/bin/python` (system python lacks PyYAML). Everything runs locally; there is no hosted CI (see [ci.md](ci.md)).
 
-## 1. Lifecycle (10 phases)
+## 1. Two routes
+
+| Route | Use it for | How |
+|---|---|---|
+| **Wave** (default, from wave 4 of `plans/after-track-d`) | every approved plan with packages | skill [`wave-build`](../../.claude/skills/wave-build/SKILL.md), section 5 |
+| Initiative | only when the owner asks for signed, digest-locked specs before any code | skills `initiative-plan` -> `initiative-build` -> `feature-run`, section 5a |
+
+Both follow the phases below, use the same gate and stop at the same human approval points. They differ in phases 1 to 6:
+
+| # | Phase | Wave route | Exit gate |
+|---|---|---|---|
+| 1-3 | Initiative, Specify, Plan | `plans/<id>/plan.md` and `packages.md`: per package goal, steps, proof, dependencies, touched files, decisions. The OpenSpec change of a package is written first in its lane | the owner approves the plan |
+| 4 | Build | one agent per package, or per backend and web stage, writes the red test and then the code | red-first proof (job `tdd`) |
+| 5 | Verify | the jobs that the package selects in its lane; all jobs and the full e2e on the integrated tree | `ci_local.sh` and e2e green |
+| 6 | Review | another agent reviews each branch with a lens per package, at most 3 rounds | no open blocker or major finding |
+| 7 | Integrate | one integration branch, one draft PR per wave; changes archived on it before the PR | the owner merges |
+| 10 | Learn | `plans/<id>/run/wave-<N>.md` | every lesson has an outcome before the next wave starts |
+
+## 1a. Lifecycle (10 phases)
+
+The commands of phases 1 to 7 and 10 in this table are those of the initiative route.
 
 ```
 1 Initiative -> 2 Specify -> [Spec gate + HUMAN LOCK] -> 3 Plan -> 4 Build -> 5 Verify -> 6 Review [Feature gate]
@@ -28,6 +48,9 @@ Agentic SDLC for this repository. "Repo" below means the directory of a unit in 
 ## 2. Roles
 
 The orchestrator is always the MAIN session (a skill) because subagents cannot spawn subagents.
+
+Wave route: the main session is the integrator. Lane agents (build, review, fix) are default Workflow agents that follow
+[`RULES.md`](../../.claude/skills/wave-build/RULES.md); the reviewer applies the checklists of the three specialist reviewers below. Initiative route:
 
 | Role | Kind | Sees | Cannot |
 |---|---|---|---|
@@ -83,7 +106,17 @@ Precedence (highest first): `ENGINE_DOWN` > `BLOCK` > `ESCALATE_LLM` > `FAIL` > 
 
 Advisory: both profiles run `kev_mode: advisory`. The experiment that was to give precision/recall numbers (`tools/asdlc/kev_eval/`) will not be run, so the thresholds (0.85 / 0.6) stay placeholders and no question moves to enforce. Kev and `decide.py` are to be removed (`plans/after-track-d`, package T8). Max `escalation.max_rounds` = 3 LLM rounds, then human.
 
-## 5. Initiative workflow (plan section 13)
+## 5. Wave workflow
+
+The skill holds the steps; this is the reason behind them.
+
+- **Lanes do not share files.** Packages of one wave have disjoint "Touches" lists, apart from additive files that the integrator merges.
+- **The tested tree is the merged tree.** Lanes conflict in manifests, so the gate and the full e2e count only on the integration branch.
+- **One agent writes tests and code.** This saves a hand-off, and it gives up the protection of `guard-tests.sh`, which acts only on the
+  `implementer` role. In its place: `red_first.sh`, a separate reviewer that reads the changed assertions, and the list of them in the report.
+- **Rules change only between waves**, from the lessons in the wave record. A lesson becomes a check when it can, else a rule.
+
+## 5a. Initiative workflow (plan section 13)
 
 OpenSpec has no parent/child change, so the initiative layer lives in `plans/<id>/` and each change records `initiative: <id>` in its proposal.
 
@@ -119,6 +152,37 @@ W0-S3 result: inside a subagent, the `PreToolUse` hook stdin JSON carries `agent
 
 The minimum is checked only by the opt-in `make -C e2e test-levels` (`e2e/scripts/features.py --test-levels`), for `automated` entries; the gate job `features` (`make -C e2e features-check`) checks manifests and `covered_by`. Tags use `<capability>/<requirement>`, not change ids (they break on archive).
 
+## 7a. Tests per phase
+
+Section 7 says which tests a scenario needs. This table says in which phase each test type is chosen, written or run. It holds for both routes.
+
+| # | Phase | Test types | Result needed to leave the phase |
+|---|---|---|---|
+| 1 | Initiative | none; name the invariants (money, stock, quota) and the flows where users compete for the same item | they are in the plan |
+| 2 | Specify | none run; every scenario gets its lowest test level and its `kind` in `FEATURES.yaml` | `specs` and `features` jobs green |
+| 3 | Plan | none run; every package or task names the tests that prove it | no package without a proof |
+| 4 | Build | unit, component, integration on a real store or broker, contract, permission probe, **property** for invariants, **accessibility** for a new or changed screen; the e2e files are written first | each new test red, then green |
+| 5 | Verify | all suites of the changed units, `buf breaking`, manifest and dashboard tests, AI and ML evals, security scan, **race detector** on Go units | `ci_local.sh` green |
+| 6 | Review | no new suite; the reviewer looks for tests that pass without the change. Mutation on request, first for money, stock and access code | no open blocker or major finding |
+| 7 | Integrate | full e2e on the integrated tree (a wave runs it before its PR); then, alone on the machine, **load test** of the flows where users compete, when the change touches one | e2e green; data correct after the load |
+| 8 | Release | **smoke** on the deployed environment, canary analysis, rollback drill | smoke green, rollback tried once |
+| 9 | Operate | alert route check; smoke again after a repair | the alert arrives |
+| 10 | Learn | a regression test for every defect that got past a check, at the lowest level that can catch it | the test or check exists, or the lesson is dropped with a reason |
+
+**Not in place yet** (bold above). A missing type does not block a phase: use the stand-in and name the gap in the report. Whoever adds the
+type deletes its row here.
+
+| Type | Today | Stand-in |
+|---|---|---|
+| Property | no library and no test | unit tests of the boundary values, and concurrency tests on a real store |
+| Race detector | `make test UNIT=<unit>` has `-race`, the `go` job does not | run `make test` for a unit with changed concurrent code |
+| Accessibility | axe only in two test files of `packages/web` | component tests that query by role and label |
+| Load test | nothing | concurrency tests on a real store, inside one service |
+| Smoke | few `@smoke` scenarios; one shared set comes with the deploy platform | the existing `@smoke` scenarios |
+
+The load test proves correct data under load, not capacity: wait until the outbox and the consumers are drained before the check, and only log
+latency. It is never part of the gate of a PR.
+
 ## 8. Where things live
 
 | What | Where |
@@ -130,7 +194,8 @@ The minimum is checked only by the opt-in `make -C e2e test-levels` (`e2e/script
 | Gate | `tools/asdlc/ci_local.sh`; [ci.md](ci.md) |
 | Agents / skills / hook | `.claude/agents/`, `.claude/skills/`, `.claude/hooks/guard-tests.sh` |
 | Spec template (NFR, Data classification, Threat model) | `openspec/schemas/spec-driven/templates/proposal.md`, `openspec/config.yaml` |
-| Initiatives and run state | `plans/<id>/` (`00-spec.md`, `slices.yaml`, `LOCK.md`, `run/`) |
+| Plans and run state | `plans/<id>/`: `plan.md`, `packages.md`, `run/wave-<N>.md` (waves); `00-spec.md`, `slices.yaml`, `LOCK.md`, `run/` (initiatives) |
+| Wave scripts (worktree setup, gate, e2e, build lock) | `tools/asdlc/wave/` |
 | Open points without a plan | `BACKLOG.md` (rule: `docs/agents/project.md`, Tracker) |
 | Metrics and baseline | `metrics/`, `metrics/baseline.json` |
 | Release, rollback, runbooks | `docs/asdlc/release.md`, `infra/cluster/rollback.sh`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
@@ -141,9 +206,10 @@ The minimum is checked only by the opt-in `make -C e2e test-levels` (`e2e/script
 
 | Point | Who/what stops |
 |---|---|
-| Lock the spec (`LOCK.md`) | `initiative-plan` stops; build refuses without it |
+| Approve the plan (waves), or lock the spec (`LOCK.md`, initiatives) | `wave-build` refuses a plan that is not approved; `initiative-build` refuses without the lock |
 | Answers to `spec-clarify` questions; round-3 failures; `NEEDS_HUMAN` changes (auth, payment, PII, release) | orchestrator escalates |
-| Merge, `openspec archive`, push | `initiative-build` / `feature-run` stop |
+| Merge | every route stops at the draft PR. In a wave, building it covers the push of its branch and the archive of its finished changes |
+| `openspec archive`, push (initiatives) | `initiative-build` / `feature-run` stop |
 | Prod release (prod image tag) | `release` skill stops after staging smoke + canary |
 | DGX operations (Kev server start/stop/supervisor) | human approves any DGX action |
 | Commits | only when the user asks; never push unasked; the gate runs first |
