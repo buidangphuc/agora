@@ -23,6 +23,6 @@
 
 ## 4. Verification
 
-- [ ] 4.1 `proto`, `go`, `web` and `tdd` jobs of the gate green
-- [ ] 4.2 `openspec validate listing-batch-read --strict` and `spec_sync.py listing-batch-read --strict`
+- [x] 4.1 `proto`, `go`, `web` and `tdd` jobs of the gate green
+- [x] 4.2 `openspec validate listing-batch-read --strict` and `spec_sync.py listing-batch-read --strict`
 - [ ] 4.3 e2e scenario green against a stack
