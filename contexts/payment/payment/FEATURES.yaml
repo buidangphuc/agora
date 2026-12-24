@@ -398,6 +398,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/settlement/settlement_test.go::TestConsumer_IgnoresOrderShipped"
+        - "contexts/payment/payment/internal/settlement/handler_decision_test.go::TestOtherOrderEventsAndCancelOriginsAreIgnored"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.plp-settlement-the-ledger-store-refuses-a-second-settlement-cre
@@ -1059,6 +1060,9 @@ features:
     tags: [fintech]
     status: automated
     covered_by: "payment/cumulative_refunds.feature::Two partial refunds leave the payment partially refunded and then refunded"
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/error_table_test.go::TestAPaymentThatCannotBePaidSaysWhy"
     notes: "Found by the payment code track (ProcessMockPayment re-settled refunded payments); added to the spec during integration."
 
   - id: payment.prm-cum-a-refund-above-the-remainder-is-refused-and-writ
@@ -1079,6 +1083,8 @@ features:
     tags: [fintech]
     status: not-testable
     tests:
+      unit:
+        - "contexts/payment/payment/internal/store/refund_plan_test.go::TestPlanDecidesWhatEachModeWritesForEachPaymentStatus"
       integration:
         - "contexts/payment/payment/internal/store/refund_test.go::TestApplyRefund_AboveRemainderWritesNothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -1169,6 +1175,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/rpc/refund_rpc_test.go::TestRefundPayment_ErrorCodes"
+        - "contexts/payment/payment/internal/store/refund_plan_test.go::TestAStoredRefundIsAReplayOnlyForTheSamePaymentAndRequestedAmount"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.prm-cum-a-refund-without-a-refund-id-is-refused
@@ -1678,6 +1685,9 @@ features:
       - "Shipped-order cancel changes no transaction"
     tags: [payment, unpaid-cancel]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/handler_decision_test.go::TestOtherOrderEventsAndCancelOriginsAreIgnored"
     notes: "payment-unpaid-cancel: verified by a unit test named on the spec scenario's VERIFIED BY line."
 
   - id: payment.puc-paid-order-cancel-still-refunds-without-voiding
@@ -1704,6 +1714,9 @@ features:
       - "Malformed cancel is parked"
     tags: [payment, unpaid-cancel]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/handler_decision_test.go::TestAnEventWithoutItsIdentityOrOneSellerIsPermanentAndMovesNoMoney"
     notes: "payment-unpaid-cancel: verified by a unit test named on the spec scenario's VERIFIED BY line."
 
   - id: payment.puc-paying-a-cancelled-transaction-is-refused
@@ -1785,6 +1798,9 @@ features:
       - "Settle is not attempted when order is unreachable"
     tags: [payment, unpaid-cancel]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/order_lookup_test.go::TestOnlyAnAnswerFromTheOrderServiceMeansTheOrderIsMissing"
     notes: "payment-unpaid-cancel: verified by a unit test named on the spec scenario's VERIFIED BY line."
 
   - id: payment.puc-retry-payment-still-works-before-the-cancel
@@ -2395,6 +2411,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/config/config_boundary_test.go::TestABlankUpstreamAddressRefusesToStart"
     notes: "VERIFIED BY payment `internal/config` `TestUpstreamAddrsRequiredInEveryEnv`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.an-invalid-payout-hold-window-still-refuses-to-start-and-names-its-key
@@ -2412,6 +2431,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/config/config_boundary_test.go::TestTheHoldWindowBoundaryAndBlanks"
     notes: "VERIFIED BY payment `internal/config` `TestPayoutHoldWindow`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.env-example-documents-every-key
@@ -2769,6 +2791,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/settled_event_fields_test.go::TestASettledEventNamesItsOwnPaymentOrderAndBuyer"
     notes: "VERIFIED BY payment `internal/store` `TestSettleEventIsRelayedOnce`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.published-rows-older-than-7-days-are-purged
@@ -2973,6 +2998,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/settlement/handler_decision_test.go::TestAnEventWithoutItsIdentityOrOneSellerIsPermanentAndMovesNoMoney"
     notes: "VERIFIED BY payment `internal/settlement` `TestConsumer_PoisonRecordsGoToDLQAfterOneAttempt`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.a-transient-database-error-is-retried-and-then-parked
@@ -3248,6 +3276,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/read_failure_test.go::TestAnUnreadableStoreIsAnErrorAndNeverAnEmptyAnswer"
     notes: "VERIFIED BY payment `internal/rpc` `TestInternalErrorsAreNotEchoed`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: payment-service-runtime.a-refund-exceeding-the-remainder-keeps-its-refusal
@@ -5376,6 +5407,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/payment/payout_balance_test.go::TestResolvePayoutHeldSaleDoesNotCoverTheDebt"
+        - "contexts/payment/payment/internal/payment/payout_resolve_hold_test.go::TestCompletingAPayoutCountsOnlyTheMoneyReleasedAtTheServiceClock"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-queue.rejecting-one-payout-makes-the-other-one-payable
@@ -5410,6 +5442,7 @@ features:
     tests:
       unit:
         - "contexts/payment/payment/internal/payment/payout_balance_test.go::TestResolvePayoutRepeatOfCompletedIsNotChecked"
+        - "contexts/payment/payment/internal/payment/payout_resolve_hold_test.go::TestARepeatedCompletionIsNotCheckedAgainstTheBalance"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout-queue.pages-stay-stable-while-payouts-are-resolved
@@ -5763,6 +5796,9 @@ features:
       - "Then the second call fails with `ALREADY_EXISTS`, exactly one payout and one `PAYOUT` entry of -200000 exist"
     tags: [fintech, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/error_table_test.go::TestAPayoutKeyReusedWithAnotherAmountIsAConflict"
     notes: "VERIFIED BY payment `internal/payment` `TestRequestPayoutSameKeyOtherAmountIsRefused`. Service-level only, no e2e scenario."
 
   - id: payment.seller-payout-holdback.different-keys-make-different-payouts
@@ -5948,6 +5984,9 @@ features:
       - "Then the call fails with `FAILED_PRECONDITION`, no reversal entry exists and the payout still reads PENDING"
     tags: [fintech, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/error_table_test.go::TestRejectingAPayoutWithoutItsLedgerEntrySaysSo"
     notes: "VERIFIED BY payment `internal/store` `TestResolvePayoutRejectedWithoutPendingEntryIsRefused`. Service-level only, no e2e scenario."
 
   - id: payment.seller-payout-holdback.a-resolve-is-audited-and-records-its-resolver
@@ -6172,6 +6211,9 @@ features:
       - "Then the call returns `FAILED_PRECONDITION` `order is not awaiting payment`, \"P-7\" still reads `PAYMENT_STATUS_PENDING` and no `PaymentSettled` outbox row is written"
     tags: [fintech, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/rpc/error_table_test.go::TestAPaymentThatCannotBePaidSaysWhy"
     notes: "VERIFIED BY payment `internal/payment` `TestProcessMockPaymentRefusesNonPendingOrder`. Service-level only, no e2e scenario."
 
   - id: payment.unpaid-order-payment.settle-on-an-already-paid-order-s-stray-transaction-is-refused
@@ -6228,6 +6270,9 @@ features:
       - "Then both calls return the same payment id and URL `/checkout/pay/<order_id>` and the store holds 1 transaction"
     tags: [fintech, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/payment/payment/internal/payment/create_payment_fields_test.go::TestASecondCreateKeepsTheFirstMethod"
     notes: "VERIFIED BY payment `internal/payment` `TestService_CreatePayment`. Service-level only, no e2e scenario."
 
   - id: payment.unpaid-order-payment.a-lookup-failure-is-returned-and-nothing-is-inserted
