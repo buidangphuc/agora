@@ -165,6 +165,8 @@ features:
     tests:
       unit:
         - "contexts/ai/modelserve/tests/test_router.py::test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish"
+        - "contexts/ai/modelserve/tests/test_admission_release.py::test_failed_requests_do_not_block_the_router"
+        - "contexts/ai/modelserve/tests/test_admission_release.py::test_a_refused_request_takes_no_slot_and_is_counted_for_its_endpoint"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.rerank-and-generate-latency-is-observed
