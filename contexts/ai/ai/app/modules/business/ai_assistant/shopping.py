@@ -102,9 +102,10 @@ ASSISTANT_SYSTEM_PROMPT: Final = (
 )
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
 _PRICE_MENTION = re.compile(
-    r"(\d+(?:[.,]\d+)*)\s*(?:(k|nghin|ngan|trieu|tr)|đ|₫|đong|vnđ|vnd)(?!\w)"
+    r"(\d+(?:[.,]\d+)*)\s*"
+    r"(?:(k|nghin|ngan|trieu|tr)|đ|₫|đong|vnđ|vnd|(?<=[.,]\d{3})\s*dong)(?!\w)"
 )
-_RESOLUTION = re.compile(r"(?<![\w.,])[2458]k(?!\w)")
+_RESOLUTION = re.compile(r"(\b(?:gia|chi|con)[\s:]*)?(?<![\w.,])[2458]k(?!\w)")
 
 
 def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
@@ -113,7 +114,9 @@ def _reply_matches_cards(text: str, cards: list[ProductCard]) -> bool:
     bold = [b.strip().casefold() for b in _BOLD.findall(text)]
     if not bold or any(b not in titles for b in bold):
         return False
-    rest = _RESOLUTION.sub(" ", strip_accents(_BOLD.sub(" ", text)))
+    rest = _RESOLUTION.sub(
+        lambda m: m[0] if m[1] else " ", strip_accents(_BOLD.sub(" ", text))
+    )
     return all(
         amount_in_dong(digits, unit) in prices
         for digits, unit in _PRICE_MENTION.findall(rest)
