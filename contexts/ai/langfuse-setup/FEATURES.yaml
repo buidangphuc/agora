@@ -518,6 +518,10 @@ features:
       - "Pass rate counts verdicts"
     tags: [ai, langfuse, eval-binary-judges, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/langfuse-setup/tests/test_experiment.py::test_pass_rate_counts_pass_verdicts"
+        - "contexts/ai/langfuse-setup/tests/test_collect_scores.py::test_scores_of_other_traces_stay_out_of_the_pass_rate"
     notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `contexts/ai/langfuse-setup/tests/test_experiment.py::test_pass_rate_counts_pass_verdicts`"
 
   - id: llm-judge.unit-a-boolean-score-is-a-verdict

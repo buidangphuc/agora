@@ -225,7 +225,7 @@ func addEventTypesInPython(t *testing.T, named nameSet) {
 			}
 			return nil
 		}
-		if !strings.HasSuffix(path, ".py") {
+		if !strings.HasSuffix(path, ".py") || strings.HasSuffix(path, "_pb2.py") || strings.HasSuffix(path, "_pb2_grpc.py") {
 			return nil
 		}
 		src, err := os.ReadFile(path)

@@ -271,7 +271,7 @@ exits 2 as written.
 | `make compile` | byte-compile `recsys sample_data tests` |
 | `make lint` | `ruff check` + `black --check` (line length 110) |
 | `make check-env` | `.env.example` drift gate |
-| `make test-host` | the test files of the gate: the PySpark-free ones (config, dataset, weights, recommend, env drift, evals, registry, nearline, ranker, point id, structural gate, generations, erasure compose wiring), plus the registry privacy and dataset contract tests, which fail without Java, and the erasure tests on real Redis, Qdrant and Redpanda containers, which fail without Docker. The Lua pointer tests need `fakeredis` + `lupa` (in the `dev` extra) and skip without them |
+| `make test-host` | the test files of the gate: the PySpark-free ones (config, dataset, weights, recommend, env drift, evals, registry, nearline, ranker, point id, structural gate, generations, erasure compose wiring), plus the registry privacy and dataset contract tests, which fail without Java, the two consumers on a Redpanda container and the erasure tests on real Redis, Qdrant and Redpanda containers, which fail without Docker. The Lua pointer tests need `fakeredis` + `lupa` (in the `dev` extra) and skip without them |
 | `make test` | full pytest; Spark-gated tests skip without PySpark and run in the image |
 | `make eval` | `python -m recsys.evals` offline evaluation CLI on built-in sample interactions |
 
