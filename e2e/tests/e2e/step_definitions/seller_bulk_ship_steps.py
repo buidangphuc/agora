@@ -77,24 +77,6 @@ def seller_with_orders(world: World, count: int) -> None:
     _seed(world, count)
 
 
-@given(
-    parsers.parse(
-        "a bulk-ship seller has {count:d} shippable orders and another seller is signed in"
-    )
-)
-def foreign_orders(world: World, count: int) -> None:
-    _seed(world, count)
-    d2.seed_seller_session(world, listings=0)
-
-
-@when("the buyer of the second bulk-ship order cancels it")
-def buyer_cancels_second(world: World) -> None:
-    st = _st(world)
-    order_id = st["orders"][1]
-    OrderService(token=st["buyer_tokens"][order_id]).cancel_order(order_id, "e2e cancel")
-    st["cancelled"] = order_id
-
-
 @when("the seller opens the order list")
 def open_list(world: World) -> None:
     _open_list(world)
@@ -120,34 +102,12 @@ def ship_with_tracking(world: World, prefix: str) -> None:
     page.confirm_button.click()
 
 
-@when("the seller confirms the bulk ship")
-def confirm_ship(world: World) -> None:
-    page = _page(world)
-    page.ship_button.click()
-    expect(page.modal).to_be_visible(timeout=timeouts.DEFAULT)
-    page.confirm_button.click()
-
-
-@when("the other seller opens the batch print for the first bulk-ship order")
-def foreign_print(world: World) -> None:
-    order_id = _st(world)["orders"][0]
-    world.page.set_viewport_size(DESKTOP)
-    world.page.goto(app_url(world.settings, f"/seller/orders/print?ids={order_id}"))
-
-
 @then("the bulk-ship result list shows no failure reason")
 def no_failure(world: World) -> None:
     results = _page(world).results
     expect(results).to_be_visible(timeout=timeouts.NAVIGATION)
     expect(results.get_by_role("listitem")).to_have_count(len(_st(world)["orders"]))
     expect(results).not_to_contain_text(CANCELLED_REASON)
-
-
-@then("the bulk-ship result list shows the cancelled-order reason once")
-def cancelled_reason(world: World) -> None:
-    results = _page(world).results
-    expect(results).to_contain_text(CANCELLED_REASON, timeout=timeouts.NAVIGATION)
-    assert results.inner_text().count(CANCELLED_REASON) == 1
 
 
 def _statuses(world: World) -> dict[str, str]:
@@ -169,24 +129,3 @@ def tracking_on_detail(world: World) -> None:
     st = _st(world)
     world.page.goto(app_url(world.settings, f"/seller/orders/{st['orders'][0]}"))
     expect(world.page.locator("body")).to_contain_text(st["tracking"], timeout=timeouts.NAVIGATION)
-
-
-@then('the cancelled bulk-ship order is not shipped and the others show "Đang giao"')
-def cancelled_not_shipped(world: World) -> None:
-    st = _st(world)
-    _open_list(world)
-    page = _page(world)
-    for order_id in st["orders"]:
-        shipped = (
-            "Đang giao" in page.row(order_id).inner_text() if page.row(order_id).count() else False
-        )
-        assert shipped == (order_id != st["cancelled"]), order_id
-
-
-@then('the print page shows no packing slip and names the order in the "Không in được" notice')
-def foreign_notice(world: World) -> None:
-    page = _page(world)
-    order_id = _st(world)["orders"][0]
-    expect(page.print_notice.first).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(page.slips).to_have_count(0)
-    expect(world.page.locator("body")).to_contain_text(order_id)

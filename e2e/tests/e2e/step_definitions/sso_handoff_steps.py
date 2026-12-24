@@ -118,16 +118,6 @@ def seller_on_buyer_app(world: World) -> None:
     X(world)["buyer_session_cookie"] = owner["token"]
 
 
-@given("a signed-in seller on the seller app")
-@when("a signed-in seller on the seller app")
-@then("a signed-in seller on the seller app")
-def seller_on_seller_app(world: World) -> None:
-    owner = _new_session_owner(world, "seller")
-    world.context.add_cookies(
-        [{"name": "seller_session", "value": owner["token"], "url": SETTINGS.seller_base_url}]
-    )
-
-
 @given("a signed-in seller named bob who holds seller cookies")
 @when("a signed-in seller named bob who holds seller cookies")
 @then("a signed-in seller named bob who holds seller cookies")
@@ -456,13 +446,6 @@ def seller_confirmation(world: World) -> None:
     assert "/auth/handoff" in world.page.url
 
 
-@given("the browser reaches the buyer app confirmation page")
-@when("the browser reaches the buyer app confirmation page")
-@then("the browser reaches the buyer app confirmation page")
-def buyer_confirmation(world: World) -> None:
-    expect(world.page.get_by_text(re.compile(CONFIRM_TEXT))).to_be_visible(timeout=15_000)
-
-
 @given("the buyer clicks the confirmation button")
 @when("the buyer clicks the confirmation button")
 @then("the buyer clicks the confirmation button")
@@ -489,39 +472,4 @@ def ends_on_seller(world: World) -> None:
 @then("the seller_session cookie is set and the URL holds no code")
 def seller_cookie_set(world: World) -> None:
     assert _seller_cookies(world).get("seller_session")
-    assert "code=" not in world.page.url
-
-
-@given("the seller clicks the link to the buyer storefront")
-@when("the seller clicks the link to the buyer storefront")
-@then("the seller clicks the link to the buyer storefront")
-def click_buyer_storefront(world: World) -> None:
-    page = world.page
-    page.goto(f"{SETTINGS.seller_base_url}/seller")
-    _settle(page)
-    target = page.get_by_role(
-        "link", name=re.compile("mua sắm|người mua|storefront|cửa hàng|trang chủ", re.I)
-    ).first
-    expect(target).to_be_visible(timeout=15_000)
-    target.click()
-    page.wait_for_url(re.compile(re.escape(SETTINGS.base_url)), timeout=20_000)
-
-
-@given("the browser ends on the buyer app signed in")
-@when("the browser ends on the buyer app signed in")
-@then("the browser ends on the buyer app signed in")
-def ends_on_buyer(world: World) -> None:
-    page = world.page
-    page.wait_for_url(
-        lambda url: url.startswith(SETTINGS.base_url) and "/auth/handoff" not in url, timeout=20_000
-    )
-    expect(page.get_by_role("button", name="Đăng xuất")).to_be_visible(timeout=15_000)
-
-
-@given("the session cookie is set and the URL holds no code")
-@when("the session cookie is set and the URL holds no code")
-@then("the session cookie is set and the URL holds no code")
-def buyer_cookie_set(world: World) -> None:
-    names = {c["name"] for c in world.context.cookies(SETTINGS.base_url)}
-    assert "session" in names
     assert "code=" not in world.page.url

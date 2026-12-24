@@ -17,7 +17,6 @@ from typing import Any
 import httpx
 
 from tests.e2e.support import pear_edge_support as pe
-from tests.e2e.support import tii_support as tii
 
 SERVICE = "/platform.analytics.v1.AnalyticsQueryService/"
 RETENTION = SERVICE + "GetRetentionCohorts"
@@ -42,16 +41,6 @@ def now() -> datetime:
 def monday(moment: datetime) -> datetime:
     day = moment.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     return day - timedelta(days=day.weekday())
-
-
-def post_beacons(beacons: list[dict[str, Any]], token: str | None = None) -> None:
-    headers = {"Content-Type": "application/json"}
-    if token:
-        headers["Authorization"] = f"bearer {token}"
-        headers["Cookie"] = f"session={token}"
-    resp = httpx.post(f"{tii.gateway_url()}/api/track", json=beacons, headers=headers, timeout=15)
-    assert resp.status_code == 202, (resp.status_code, resp.text[:300])
-    assert resp.json().get("accepted") == len(beacons), resp.text[:300]
 
 
 def beacon(event_type: str, **extra: Any) -> dict[str, Any]:

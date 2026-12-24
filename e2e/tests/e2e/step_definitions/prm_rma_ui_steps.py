@@ -7,9 +7,6 @@ waits for hydration first (`BasePage.wait_until_interactive`), never a sleep.
 
 from __future__ import annotations
 
-import re
-import time
-
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
@@ -24,7 +21,6 @@ from tests.e2e.step_definitions.prm_rma_steps import (  # noqa: F401
     any_step,
     prm,
 )
-from tests.e2e.support import plp_support as p
 from tests.e2e.support.world import World
 
 _ACTIONS = {
@@ -33,12 +29,6 @@ _ACTIONS = {
     "Hoàn tiền": "refund",
     "Đã hoàn tiền ngoài hệ thống": "settle",
 }
-_SETTLE_S = p.SETTLE_WAIT_S
-
-
-def _norm(text: str) -> str:
-    """Whitespace-free text, so `200.000 ₫` (nbsp) and `200.000₫` compare equal."""
-    return re.sub(r"\s+", "", text or "")
 
 
 def _sign_in(world: World, actor) -> None:
@@ -107,48 +97,6 @@ def reads_and_offers(world: World, prm, name, label, actions) -> None:  # noqa: 
             expect(button).to_be_visible(timeout=timeouts.DEFAULT)
         else:
             expect(button).to_have_count(0, timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the return "{name}" shows the refund state "{text}"'))
-def shows_refund_state(world: World, prm, name, text) -> None:  # noqa: F811
-    state = _returns_page(world).refund_state(_rid(prm, name))
-    expect(state).to_be_visible(timeout=timeouts.NAVIGATION)
-    assert _norm(text) in _norm(state.inner_text()), state.inner_text()
-
-
-@when(
-    parsers.parse('the page is reloaded until the return "{name}" shows the refund state "{text}"')
-)
-def reload_until_state(world: World, prm, name, text) -> None:  # noqa: F811
-    """Reload within the settle window until the per-return refund state reads `text`."""
-    page = _returns_page(world)
-    rid = _rid(prm, name)
-    deadline = time.monotonic() + _SETTLE_S
-    seen = ""
-    while time.monotonic() < deadline:
-        world.page.reload(wait_until="domcontentloaded")
-        state = page.refund_state(rid)
-        try:
-            state.wait_for(state="visible", timeout=timeouts.SHORT)
-            seen = state.inner_text()
-        except Exception:  # noqa: BLE001 - not rendered yet: reload again
-            seen = ""
-        if _norm(text) in _norm(seen):
-            return
-    raise AssertionError(f"return {name} refund state is {seen!r}, want {text!r}")
-
-
-@then("the payment summary says the payment could not be loaded")
-def summary_unavailable(world: World) -> None:
-    expect(_returns_page(world).payment_unavailable).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@then(parsers.parse('the payment summary reads "{refunded}" refunded of "{amount}"'))
-def summary_reads(world: World, refunded, amount) -> None:
-    summary = _returns_page(world).payment_summary
-    expect(summary).to_be_visible(timeout=timeouts.DEFAULT)
-    text = _norm(summary.inner_text())
-    assert _norm(refunded) in text and _norm(amount) in text, summary.inner_text()
 
 
 @then(parsers.parse('the return "{name}" reads "{label}" on the buyer\'s page'))

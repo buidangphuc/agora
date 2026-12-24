@@ -30,10 +30,6 @@ class SellerOrdersPage(BasePage):
         return self.page.locator("table").first
 
     @property
-    def order_rows(self) -> Locator:
-        return self.page.locator("tbody tr")
-
-    @property
     def search_box(self) -> Locator:
         return self.page.get_by_role("searchbox", name="Tìm đơn hàng")
 

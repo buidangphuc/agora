@@ -12,7 +12,6 @@ from __future__ import annotations
 import time
 from urllib.parse import quote, urlsplit
 
-from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
 
 from config.settings import get_settings
@@ -146,11 +145,6 @@ def on_login_with_return(world: World, login_url: str) -> None:
 @then("the guest is on the login page for the listing with the selected variant")
 def on_pdp_login(world: World) -> None:
     _wait_url(world, _expected_pdp_login(world), "purchase button redirect")
-
-
-@then(parsers.parse('the page shows "{text}"'))
-def page_shows(world: World, text: str) -> None:
-    expect(world.page.get_by_text(text)).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 @then("no add-to-cart call was issued after login")

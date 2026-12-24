@@ -220,11 +220,6 @@ def unpublish_second(bco: OicWorld) -> None:
 
 
 # ── Then ─────────────────────────────────────────────────────────────────
-@then(parsers.parse("the bundle call fails with {code}"))
-def call_fails(bco: OicWorld, code: str) -> None:
-    resp = bco.responses["bundle"]
-    assert resp.status_code != 200, f"expected {code}, call succeeded: {resp.text[:300]}"
-    assert code_of(resp).lower() == code, f"expected {code}, got {code_of(resp)}: {resp.text[:300]}"
 
 
 @then(parsers.parse("the buyer's cart holds {n:d} lines tagged with the bundle"))

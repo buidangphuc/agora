@@ -18,19 +18,12 @@ VOUCHER_TAB = "Voucher của shop"
 FLASH_TAB = "Flash sale"
 FORBIDDEN_TITLE = "Không có quyền"
 VOUCHER_STATES = ("Đang chạy", "Sắp diễn ra", "Đã kết thúc", "Đã tắt")
-CAMPAIGN_STATES = {
-    "SCHEDULED": "Sắp diễn ra",
-    "ACTIVE": "Đang diễn ra",
-    "ENDED": "Đã kết thúc",
-    "CANCELLED": "Đã huỷ",
-}
 DUPLICATE_CODE = "Mã voucher đã tồn tại"
 STARTED_MEANWHILE = "Flash sale đã bắt đầu, không thể huỷ"
 PAGE_SIZE = 20
 
 _NEXT = re.compile(r"Trang sau|next|sau", re.I)
 _SUBMIT_VOUCHER = re.compile(r"^(tạo voucher|lưu|tạo)", re.I)
-_SUBMIT_CAMPAIGN = re.compile(r"^(tạo flash sale|lưu|tạo)", re.I)
 _CONFIRM = re.compile(r"^(xác nhận|đồng ý|tắt voucher|huỷ flash sale|huỷ)$", re.I)
 
 
@@ -71,10 +64,6 @@ class SellerMarketingPage(BasePage):
 
     def rows_with(self, prefix: str) -> Locator:
         return self.data_rows.filter(has_text=re.compile(re.escape(prefix)))
-
-    @property
-    def picker_options(self) -> Locator:
-        return self.page.get_by_test_id("listing-picker-option")
 
     @property
     def alerts(self) -> Locator:
@@ -121,6 +110,3 @@ class SellerMarketingPage(BasePage):
 
     def submit_voucher(self) -> None:
         self.press(self.page, _SUBMIT_VOUCHER)
-
-    def submit_campaign(self) -> None:
-        self.press(self.page, _SUBMIT_CAMPAIGN)

@@ -15,13 +15,6 @@ from tests.e2e.flows import (
 from tests.e2e.support.world import World
 
 
-@given("a seller owns a listing")
-def seller_owns_listing(world: World) -> None:
-    seller = world.state.seeded_seller or get_test_data_manager().get_user_by_role("seller")
-    login_via_api(world, seller)
-    assert world.state.listing and world.state.listing.listing_id, "Listing must exist"
-
-
 @given("a buyer is viewing a seller's product")
 def buyer_viewing_seller_product(world: World) -> None:
     buyer = world.state.extra.get("seeded_buyer") or get_test_data_manager().get_user_by_role(

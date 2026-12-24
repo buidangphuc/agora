@@ -15,13 +15,13 @@ authenticated principal. A listing owned by another seller and a listing id that
 
 - **WHEN** a seller calls `CreateBundle` with two of their own published listings and a valid bundle price
 - **THEN** the response carries a bundle with `seller_id` equal to the caller and `listing_ids` in the request order, and `GetBundle` returns it
-- **VERIFIED BY**: `e2e/tests/e2e/features/seller/bundle_integrity.feature` `A seller bundles their own listings`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestCreateThenGetBundle`; `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B1_OwnListingsStoredInRequestOrder`
 
 #### Scenario: B2 Another seller's listing is refused
 
 - **WHEN** a seller calls `CreateBundle` with one of their own listings and one listing owned by another seller
 - **THEN** the call fails with `PERMISSION_DENIED` and `ListBundlesBySeller` for the caller returns no new bundle
-- **VERIFIED BY**: `e2e/tests/e2e/features/seller/bundle_integrity.feature` `Another seller's listing is refused`
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB2_ForeignListingPermissionDenied`
 
 #### Scenario: B3 An unknown listing id gives the same answer as a foreign one
 

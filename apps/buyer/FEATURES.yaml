@@ -91,9 +91,8 @@ features:
     status: automated
     covered_by: "shop/shop_storefront.feature::The storefront shows the shared header card, a URL price sort and the follow toggle"
     notes: >
-      The two display-name acceptance lines are covered by shop/shop_display_name.feature
-      ("The name is returned for a storefront", "A name change is reflected"), green against
-      the agora stack.
+      The scenario shows a saved name in the shop header. The product detail header is proven by
+      shop.pdp-shop-name and the rename by TestDisplayNameValidation of the listing service.
 
   - id: shop.display-name-fallback
     title: Shop label falls back to the seller id prefix
@@ -172,12 +171,14 @@ features:
       - Then exactly one BatchGetStorefronts call is made with both seller ids
       - And each cart item carries its own shop name (sellerDisplayName)
     tags: [buyer, cart, shop]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::A cart with two sellers returns both names in one batch"
-    notes: >
-      Scenario "A cart with two sellers returns both names in one batch" asserts the batch
-      lookup through the gateway and the two cart shop-group headers in the browser. "Exactly
-      one call" is server-side in the Next.js process and is covered by Vitest (cart.test.ts).
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/cart.test.ts::two sellers -> exactly one batch call and each item gets its name"
+        - "apps/buyer/src/features/cart/CartGroups.test.tsx::puts only the shop name in each shop header"
+      contract:
+        - "apps/buyer/src/lib/gateway/shops.contract.test.ts::shop names read a generated BatchGetStorefrontsResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: following.shop-names
     title: Following list shows shop names
@@ -218,8 +219,12 @@ features:
       - When a buyer opens the listing
       - Then the shop header shows "Tiem Hoa Nho" and links to /shop/<sellerId>
     tags: [buyer, shop]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::A cart with two sellers returns both names in one batch"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/shop/ShopHeaderCard.test.tsx::shows the real shop name, the rating summary and a link to the storefront"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::renders the shop name from the shop-display-name contract in the shop card"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shop.lookup-failure-fallback
     title: Lookup failure does not break the page
@@ -235,11 +240,13 @@ features:
       - Given a cart with items from two sellers
       - When BatchGetStorefronts fails
       - Then the cart still renders every item and every group header uses the "Shop #<6 chars>" fallback
-    tags: [buyer, shop, destructive]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::Lookup failure does not break the page"
-    notes: >-
-      @destructive: stops the listing container (LISTING_CONTAINER) and restores it in teardown; written but not run by the parallel lane. Flip to automated after the serial lane passes.
+    tags: [buyer, shop]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/cart.test.ts::batch failure -> items still returned with empty names"
+        - "apps/buyer/src/features/cart/CartGroups.test.tsx::falls back to Shop #<6 chars> only for an empty name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.floating-bubble
     title: Floating chat messenger bubble
@@ -10389,6 +10396,8 @@ features:
         - "apps/buyer/src/features/auth/forms.test.tsx::shows wrong credentials in an alert and keeps the form on the page"
         - "contexts/identity/identity/internal/identity/enforcement_test.go::TestLoginSuspendedPermissionDenied"
         - "contexts/identity/identity/internal/rpc/sdk_test.go::TestLoginBannedKeepsLockedMessage"
+      contract:
+        - "contexts/identity/identity/internal/rpc/auth_enforcement_test.go::TestLoginRefusalLeaksNothing"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-reinstated-user-can-log-in-again
@@ -11345,6 +11354,7 @@ features:
       unit:
         - "apps/buyer/next.config.test.ts::headers() sets Referrer-Policy and keeps CSP"
         - "apps/admin/next.config.test.ts::keeps the strict referrer policy and forbids framing"
+        - "apps/seller/next.config.test.ts::headers() sets Referrer-Policy and keeps CSP"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.a-weaker-referrer-policy-value-is-not-configured

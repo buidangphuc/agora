@@ -19,7 +19,6 @@ from src.pages.login_page import LoginPage
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
 
-REFUSAL = "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ bộ phận hỗ trợ."
 VN = timezone(timedelta(hours=7))
 
 
@@ -53,7 +52,6 @@ def fresh_buyer(world: World) -> None:
 
 
 # ── Whens ────────────────────────────────────────────────────────────────
-@when("the visitor opens the users page")
 @when("the admin opens the users page")
 def open_users(world: World) -> None:
     world.page.goto(f"{world.settings.admin_base_url}/admin/users", wait_until="domcontentloaded")

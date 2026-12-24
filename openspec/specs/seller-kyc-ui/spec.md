@@ -130,7 +130,7 @@ the verification page.
 #### Scenario: A refused payout shows the verification message
 - **WHEN** a seller confirms a payout and the gateway returns `FAILED_PRECONDITION` "seller verification required"
 - **THEN** the modal shows "Cần xác minh danh tính để rút tiền" with a link to `/seller/verification`, the balance is unchanged and the raw server text is not shown
-- **VERIFIED BY**: e2e/tests/e2e/features/seller/kyc_payout_notice.feature::A refused payout shows the verification message
+- **VERIFIED BY**: `apps/seller/src/features/seller/PayoutButton.test.tsx` `A refused payout shows the verification message with a link`; `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateRefusalCarriesItsReason`; `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_SellerWhoLosesVerificationIsRefusedOnTheNextCall`; `apps/seller/src/features/seller/payout.contract.test.ts` `requestPayout refusal`
 
 #### Scenario: Verification outage during payout shows a retry message
 - **WHEN** the payout call fails with `UNAVAILABLE`
@@ -140,7 +140,7 @@ the verification page.
 #### Scenario: A verified seller sees no notice and can pay out
 - **WHEN** a `VERIFIED` seller with a balance above 0 opens `/seller/wallet` and confirms a payout
 - **THEN** no verification notice is rendered and the payout succeeds with the toast "Đã tạo lệnh rút tiền"
-- **VERIFIED BY**: e2e/tests/e2e/features/seller/kyc_payout_notice.feature::A verified seller sees no notice and can pay out
+- **VERIFIED BY**: `apps/seller/src/app/seller/accounts.test.tsx` `A verified seller sees no notice and can pay out`; `apps/seller/src/features/seller/PayoutButton.test.tsx` `A verified seller sees no notice and can pay out`; `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_VerifiedSellerRequestsABankPayout`
 
 ### Requirement: KYC exists only in the seller app
 

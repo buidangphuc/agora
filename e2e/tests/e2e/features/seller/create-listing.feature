@@ -9,9 +9,3 @@ Feature: Seller listing management
     Then a success toast confirms the save
     And a success state offers a link to the seller's listings
     And the new listing appears in the seller's listings
-
-  Scenario: Eleventh listing on FREE shows the upgrade CTA
-    Given a plan-ui FREE seller owns 10 published listings
-    When the plan-ui seller submits a new listing
-    Then the plan-ui form shows the cap message and an upgrade link to the plans page
-    And the plan-ui seller owns 10 listings

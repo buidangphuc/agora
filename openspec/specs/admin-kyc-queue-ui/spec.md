@@ -48,7 +48,7 @@ text and reason code. A "Trang sau" link carrying the next cursor SHALL appear o
 #### Scenario: KYC queue: Pending submissions are listed oldest first
 - **WHEN** an admin opens `/admin/cases?tab=kyc` while 3 submissions are `PENDING`, created at t1 < t2 < t3
 - **THEN** the table shows 3 rows in the order t1, t2, t3, each with its user id, document count and time in UTC+07:00
-- **VERIFIED BY**: e2e/tests/e2e/features/admin/kyc_queue.feature: KYC queue: Pending submissions are listed oldest first
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestListKycSubmissionsPendingQueuePagedOldestFirst`; `contexts/identity/verification/internal/store/kyc_list_paging_test.go` `TestPendingQueueIsPagedOldestFirstWithoutGaps`; `apps/admin/src/features/admin/KycQueueView.test.tsx` `renders rows in the given order with user id, count and UTC+07:00 time (KYC queue: Pending submissions are listed oldest first)`; `apps/admin/src/lib/gateway/kyc.contract.test.ts` `listKycSubmissions reads a generated response`
 
 #### Scenario: KYC queue: Page boundary at 20 rows
 - **WHEN** 21 submissions are `PENDING` and the admin opens the tab

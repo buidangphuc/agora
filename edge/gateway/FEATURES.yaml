@@ -2031,10 +2031,16 @@ features:
       - "When a buyer holds an open notification SSE stream and an admin bans them"
       - "Then the stream ends within 60 s"
     tags: [admin, audit, auth]
-    status: automated
-    covered_by: "admin/user_enforcement.feature::User enforcement edge: Banned user's open stream ends"
-    notes: "identity-user-enforcement: e2e written red-first; spec VERIFIED BY: e2e `features/admin/user_enforcement.feature` \"Banned user's open stream ends\""
+    status: not-testable
   # ---- order-receipt-completion (initiative q10-order-lifecycle; written from the spec, planned until the code lands).
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/sse_lifetime_test.go::TestSSEEndsWithUnauthenticatedWhenSessionRevoked"
+        - "edge/gateway/internal/edge/stream_lifetime_test.go::TestStreamEndsUnauthenticatedWhenSessionRevoked"
+        - "edge/gateway/internal/edge/stream_lifetime_test.go::TestStreamOfAnotherSessionIsNotCutByRevocation"
+      integration:
+        - "edge/gateway/internal/revocation/consumer_test.go::TestConsumerFeedsDenylistFromTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.receipt-anonymous-caller-cannot-confirm-receipt
     title: "Order receipt: Anonymous caller cannot confirm receipt"
     persona: buyer

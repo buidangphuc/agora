@@ -103,11 +103,6 @@ class ListingService(BaseService):
         data = self.post(ep.LISTING_GET_STOREFRONT, {"sellerId": seller_id})
         return data.get("storefront") or {}
 
-    def batch_get_storefronts(self, seller_ids: list[str]) -> dict[str, str]:
-        """BatchGetStorefronts -> {sellerId: displayName} (unknown sellers omitted)."""
-        data = self.post(ep.LISTING_BATCH_GET_STOREFRONTS, {"sellerIds": seller_ids})
-        return {s.get("sellerId", ""): s.get("displayName", "") for s in data.get("shops", [])}
-
     def upsert_full_storefront(self, storefront: dict[str, Any]) -> dict[str, Any]:
         """UpsertStorefront with a complete proto-JSON storefront body (seller token)."""
         data = self.post(ep.LISTING_UPSERT_STOREFRONT, {"storefront": storefront})

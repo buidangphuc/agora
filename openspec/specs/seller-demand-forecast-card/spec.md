@@ -11,7 +11,7 @@ The `/seller/analytics` page SHALL render a card titled "Dự báo nhu cầu 14 
 #### Scenario: Seller with history sees the forecast
 - **WHEN** a logged-in seller with at least 14 days of paid order lines on listing L and a forecast run after them opens `/seller/analytics`
 - **THEN** the card lists L with 14 rows of date, p10, p50 and p90, a line "Điểm đặt hàng lại: N đơn vị" equal to the RPC `suggested_reorder_point` rounded up, the RPC `model_version` string and the `generated_at` date as `dd/mm/yyyy`
-- **VERIFIED BY**: `e2e/tests/e2e/features/seller/seller_forecast_card.feature` `Seller with history sees the forecast`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastServedAsWritten`; `contexts/analytics/analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastReorderPoint`; `apps/seller/src/features/seller/ForecastCard.test.tsx` `Seller with history sees the forecast: 14 rows, reorder point rounded up, model, run date in UTC+7`; `apps/seller/src/features/seller/ForecastCard.test.tsx` `Values are rendered exactly as served: renders served quantiles unchanged`; `contexts/analytics/analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastDeniedWithoutRedisRead`; `apps/seller/src/lib/gateway/analytics.contract.test.ts` `getDemandForecast reads a generated GetDemandForecastResponse`
 
 #### Scenario: Values are rendered exactly as served
 - **WHEN** the gateway returns a forecast whose p10, p50 and p90 are 1.0, 2.5 and 4.0 for a date
