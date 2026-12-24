@@ -1257,6 +1257,8 @@ features:
         - "contexts/messaging/notification/internal/rpc/rpc_test.go::TestMarkAsReadOtherUsersNotificationIsNotFound"
         - "contexts/messaging/notification/internal/app/inbox_store_test.go::TestInboxStoreMapsOnlyAMissingNotificationToNotFound"
         - "contexts/messaging/notification/internal/app/inbox_store_test.go::TestMarkingAnUnknownNotificationThroughTheProductionStoreIsNotFound"
+      integration:
+        - "contexts/messaging/notification/internal/store/store_pg_test.go::TestMarkAsReadIsScopedToTheOwner"
     notes: "VERIFIED BY `contexts/messaging/notification/internal/rpc` `TestMarkAsReadOtherUsersNotificationIsNotFound`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: notification-runtime.an-empty-id-marks-all-of-the-caller-s-notifications-read
     title: "An empty id marks all of the caller's notifications read"
