@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The row form posts to the server action; keep the server-only gateway out.
@@ -222,7 +229,7 @@ describe("UsersView", () => {
     expect(form.querySelector('input[name="userId"]')).toHaveValue("u-3");
   });
 
-  it("warns that a ban cancels orders (Seller ban: The ban form warns about unshipped orders)", () => {
+  it("warns that a ban cancels orders (Seller ban: The ban form warns about unshipped orders)", async () => {
     const warning =
       "Cấm sẽ hủy mọi đơn chưa giao của người bán này và hoàn tiền các đơn đã thanh toán. Bỏ cấm không khôi phục đơn đã hủy.";
     render(<Users {...base} users={[user()]} />);
@@ -236,6 +243,11 @@ describe("UsersView", () => {
     fireEvent.change(select, { target: { value: "suspended" } });
     expect(screen.queryByText(warning)).toBeNull();
     expect(select).not.toHaveAccessibleDescription();
+
+    fireEvent.change(select, { target: { value: "banned" } });
+    fireEvent.submit(screen.getByTestId("users-status-form"));
+    await waitFor(() => expect(screen.queryByText(warning)).toBeNull());
+    expect(select).toHaveValue("active");
   });
 
   it("shows the h1 and the clear-filter control (Users UI: Rows show the user columns)", () => {
