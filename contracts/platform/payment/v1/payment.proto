@@ -124,6 +124,10 @@ message PayoutRequest {
   string account_name = 6;
   PayoutStatus status = 7;
   google.protobuf.Timestamp created_at = 8;
+  // Why the payout was resolved this way. The seller reads it. Empty while the payout is not resolved.
+  string resolution_reason = 9;
+  // Unset while the payout is not resolved.
+  google.protobuf.Timestamp resolved_at = 10;
 }
 
 message WalletTransaction {
@@ -189,12 +193,20 @@ service PaymentService {
   // debits the seller once.
   rpc RequestPayout(RequestPayoutRequest) returns (RequestPayoutResponse);
   // ResolvePayout moves a PENDING payout to COMPLETED or REJECTED. Admin principal, or a service
-  // principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. NOT
-  // routed at the gateway. REJECTED returns the amount to the seller balance in the same
-  // transaction. Only a PENDING payout can be resolved: a second resolve with the same outcome
-  // returns the payout unchanged, with the other outcome it fails with FAILED_PRECONDITION. An
-  // unknown payout is NOT_FOUND and an unspecified outcome is INVALID_ARGUMENT.
+  // principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. REJECTED
+  // returns the amount to the seller balance in the same transaction and needs a reason, which the
+  // seller reads. COMPLETED fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT,
+  // while the seller balance minus the money on hold is below 0. Only a PENDING payout can be
+  // resolved: a second resolve with the same outcome returns the payout unchanged, with the other
+  // outcome it fails with FAILED_PRECONDITION, ErrorInfo reason PAYOUT_NOT_PENDING. An unknown
+  // payout is NOT_FOUND; an unspecified outcome and REJECTED without a reason are INVALID_ARGUMENT.
+  // The account number in the response is masked.
   rpc ResolvePayout(ResolvePayoutRequest) returns (ResolvePayoutResponse);
+  // ListPayouts returns the payouts of one status for an admin, oldest first. Requires scope
+  // `admin`; any other principal gets PERMISSION_DENIED. The account number is complete only for a
+  // PENDING payout; it is masked for every other status. A missing status and a malformed cursor
+  // are INVALID_ARGUMENT.
+  rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
   rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
 
@@ -342,6 +354,24 @@ message ResolvePayoutRequest {
 
 message ResolvePayoutResponse {
   PayoutRequest payout = 1;
+}
+
+message ListPayoutsRequest {
+  PayoutStatus status = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message ListPayoutsResponse {
+  repeated PayoutQueueRow rows = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message PayoutQueueRow {
+  PayoutRequest payout = 1;
+  // Ledger balance of the seller, money on hold included. It may be negative.
+  int64 seller_balance = 2;
+  // True when the payout is PENDING and ResolvePayout would accept COMPLETED now.
+  bool can_complete = 3;
 }
 
 message ListPayoutHistoryRequest {
