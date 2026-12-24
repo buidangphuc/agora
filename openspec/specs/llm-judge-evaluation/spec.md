@@ -18,7 +18,7 @@ these containers.
 #### Scenario: Langfuse is healthy on the pinned version
 - **WHEN** the infra stack is started with `--profile langfuse` and `GET http://localhost:3030/api/public/health` is called
 - **THEN** the system SHALL answer 200 with a body whose `version` equals the pinned Langfuse version
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_infra_config.py` `test_langfuse_images_are_the_recorded_version`
 
 #### Scenario: The profile is off by default
 - **WHEN** `docker compose config --services` is rendered for the infra stack without any profile
@@ -161,7 +161,7 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
   calls `AIService.ShoppingAssistant`
 - **THEN** the buyer SHALL receive a complete reply, and once the control trace has its verdicts, the second trace SHALL
   have no judge score after 120 s
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+- **VERIFIED BY**: `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_first_run_creates_everything`; `contexts/ai/ai/tests/unit/transport/test_ai_synthetic_principal.py` `test_rpc_tracing_failure_answers_ok_with_unchanged_reply`; e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
 
 #### Scenario: Traces are not readable without a project key
 - **WHEN** `GET http://localhost:3030/api/public/v2/observations` is called without credentials, or with the made-up pair
@@ -177,7 +177,7 @@ call fails, THEN THE SYSTEM SHALL record no verdict for that evaluator, and the 
 #### Scenario: The judge score follows the mock directive
 - **WHEN** a buyer streams a chat message containing `[[fake judge_verdict=fail]]`
 - **THEN** every judge score on that chat's trace SHALL have value `fail`
-- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "A failing judge leaves chat untouched"
+- **VERIFIED BY**: e2e `ai/llm_judge.feature` scenario "An assistant trace gets four verdicts"; `contexts/ai/langfuse-setup/tests/test_bootstrap.py` `test_first_run_creates_everything`
 
 #### Scenario: A failing judge leaves chat untouched
 - **WHEN** a control chat is judged normally, then the `llm-fake` mode for model `judge` is set to `500` and a buyer

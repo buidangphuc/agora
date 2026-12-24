@@ -23,6 +23,7 @@ called directly from the browser.
 - **WHEN** a logged-in buyer opens `/assistant` and asks for a product recommendation
 - **THEN** the assistant returns a reply referencing catalog products, with product cards and
   follow-up suggestions, sourced from ai via the gateway (not a client-side mock)
+- **VERIFIED BY**: `e2e/tests/e2e/features/ai/assistant_grounding.feature` `A published in-stock listing becomes a card`; `apps/buyer/src/features/assistant/AssistantChat.test.tsx` `renders a text-only reply`
 
 ### Requirement: Magic Listing fills the seller form through the gateway
 
@@ -46,6 +47,7 @@ suggestions from `ai` (`platform.ai.v1.AIService/ChatCopilot`), routed through t
 
 - **WHEN** a logged-in seller opens a buyer conversation
 - **THEN** up to three quick-reply suggestions from ai are shown, retrieved via the gateway
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/transport/test_ai_servicer.py` `test_chat_copilot_maps_quick_replies`; `apps/buyer/src/lib/gateway/ai.test.ts` `chatCopilot returns quick replies with the response provenance`; `e2e/tests/e2e/features/ai/chat_copilot.feature` `Copilot does not claim stock for an out-of-stock listing`
 
 ### Requirement: Real-time listing content indexing for AI RAG
 

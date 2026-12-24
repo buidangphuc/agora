@@ -26,11 +26,6 @@ def llm_buyer(world: World) -> None:
     _x(world)["apr_token"] = pe.register(world, "buyer")
 
 
-@given("a second freshly registered buyer for the LLM checks")
-def llm_other_buyer(world: World) -> None:
-    _x(world)["apr_other_token"] = pe.register(world, "buyer")
-
-
 @given("the primary target is serving")
 def primary_is_serving(world: World) -> None:
     """Other scenarios share ai's breakers; wait out a cooldown another one left open."""
@@ -68,21 +63,3 @@ def complete_reply_from(world: World, model: str) -> None:
 def only_from(world: World, model: str) -> None:
     models = apr.fake_models(_x(world)["apr_tag"])
     assert models and set(models) == {model}, f"fake provider was called for: {models}"
-
-
-@then(parsers.parse('the fake provider did not call "{model}" for that message'))
-def did_not_call(world: World, model: str) -> None:
-    models = apr.fake_models(_x(world)["apr_tag"])
-    assert model not in models, f"fake provider was called for: {models}"
-
-
-@then("the fake provider received no request for that message")
-def no_request_for_message(world: World) -> None:
-    rows = apr.fake_requests(_x(world)["apr_tag"])
-    assert not rows, f"fake provider received {[r['model'] for r in rows]}"
-
-
-@then(parsers.parse('the call fails with "{code}"'))
-def call_fails_with(world: World, code: str) -> None:
-    reply: apr.Reply = _x(world)["apr_reply"]
-    assert reply.code == code, reply.describe()

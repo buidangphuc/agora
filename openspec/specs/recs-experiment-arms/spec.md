@@ -16,7 +16,7 @@ every call. When the caller has neither id, or the flag is disabled or does not 
 
 - **WHEN** an enabled 50/50 variant flag `recs-home-feed-ranker` exists and one anonymous visitor requests homepage recommendations 5 times through the gateway
 - **THEN** all 5 responses carry the same arm segment of `model_version`, and it is `recs-home-feed-ranker:control` or `recs-home-feed-ranker:similarity`
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/experiment_arms.feature` `The similarity arm changes the ranker segment`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_experiment_arms.py` `test_entity_hash_is_stable_visitor_always_lands_in_same_arm`
 
 #### Scenario: Both variants receive traffic
 

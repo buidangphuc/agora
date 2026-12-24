@@ -1159,8 +1159,18 @@ features:
       - "When a signed-in buyer with no granted events calls Recommend for the home feed through the gateway"
       - "Then the gateway answers with recommendations, or reports unavailable while no model is trained"
     tags: [recsys, recommendations, consent]
-    status: automated
-    covered_by: "recommendations/recsys_consent_context.feature::Buyer without personalisation consent gets a home feed answer"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_response_maps_items_rank_model_version_and_request_id"
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_service_unavailable_maps_to_unavailable"
+      integration:
+        - "contexts/ai/featurestore/tests/test_consent_filter.py::test_denied_buyer_has_no_interaction_rows"
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_service.py::test_retrieval_that_finds_nothing_falls_to_the_popular_list"
+        - "contexts/ai/recsys/tests/test_nearline_consent.py::test_denied_event_changes_no_per_user_key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.nearline-denied-no-key
     title: "Denied event changes no per-user key"
@@ -1215,8 +1225,16 @@ features:
       - "When a visitor who refused personalisation views listings and an export runs"
       - "Then the Parquet contains consent_personalization, consent_version, item_list_id, position, session_source, session_medium and session_campaign, and the visitor's rows say personalisation was refused"
     tags: [recsys, analytics, batch, consent]
-    status: automated
-    covered_by: "recommendations/recsys_consent_context.feature::Exported file has consent and context columns"
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentStamp_RejectedBuyerIsFlaggedPersonalizationDenied"
+        - "contexts/analytics/analytics/internal/events/tracking_test.go::TestConsentAndClientIdArePersisted"
+      integration:
+        - "contexts/analytics/analytics/internal/export/export_test.go::TestExport_ExportedFileHasConsentAndContextColumns"
+        - "contexts/analytics/analytics/internal/export/consent_contract_test.go::TestExport_RefusedPersonalisationIsExportedAsDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rcc-granted-event-is-applied
     title: "Granted event is applied"
@@ -1600,7 +1618,7 @@ features:
       - "Then the metrics are not compared, the version is judged on the policy floors only and its `gate.reason` is `eval_protocol changed: leave-last-new-item-v0 -> leave-last-new-item-v1`"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_protocol_change_floors_only. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/trained_recs_local.feature::Metrics from another evaluation protocol are not compared."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_gate_als.py::test_protocol_change_floors_only. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-07-three-models-become-promotable-and-ride-one-generation
     title: "RAT-07 Three models become promotable and ride one generation"
@@ -2076,9 +2094,14 @@ features:
       - "When a full run completes on a dataset whose user keys are `u-0001` ... `u-0050`"
       - "Then a scan of every param, metric, tag (system tags and run name included) and the contents of every artifact file of the run's MLflow runs finds none of those keys, and no artifact named like user factors exists"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id. Scenario id RAT-25; green against the implementation."
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ai/recsys/tests/test_registry_privacy.py::test_full_run_leaves_no_user_key_in_registry_or_log"
+      unit:
+        - "contexts/ai/recsys/tests/test_registry_client.py::test_user_keyed_payload_refused"
+        - "contexts/ai/recsys/tests/test_registry_client.py::test_als_artifact_is_item_factors_only"
+    notes: "VERIFIED BY the tests above; no e2e scenario. The full run needs Java and is in make test-host."
 
   - id: recsys.rat-49-the-pii-scan-detects-a-planted-key
     title: "RAT-49 The PII scan detects a planted key"
@@ -2093,9 +2116,11 @@ features:
       - "When the scan runs against a run in which the key `u-0001` was deliberately logged as a param and as artifact text"
       - "Then the scan reports both hits (negative control: the scan can fail)"
     tags: [recsys, recommendations, destructive]
-    status: automated
-    covered_by: "recommendations/recsys_auto_train.feature::RAT-25 A full run leaks no user id"
-    notes: "recsys-auto-train: e2e recommendations/recsys_auto_train.feature::RAT-49 The PII scan detects a planted key. Scenario id RAT-49; green against the implementation."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_registry_privacy.py::test_the_scan_finds_a_planted_user_key"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rat-26-the-adapter-rejects-a-payload-keyed-by-user-id
     title: "RAT-26 The adapter rejects a payload keyed by user id"
@@ -2239,7 +2264,7 @@ features:
       - "Then the champion has no `lineage.eval_protocol`, the candidate is judged on the floors only, and the `gate.reason` starts `eval_protocol changed:`"
     tags: [recsys, unit]
     status: not-testable
-    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_migrate_registry.py::test_seed_without_protocol_floors_first_run. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach. Also exercised by recommendations/trained_recs_local.feature::Metrics from another evaluation protocol are not compared."
+    notes: "recsys-auto-train: VERIFIED BY contexts/ai/recsys/tests/test_migrate_registry.py::test_seed_without_protocol_floors_first_run. Not verifiable end to end: it exercises job or library internals (gate arithmetic, registry call order, configuration validation) that no public-edge call can reach."
 
   - id: recsys.rat-53-seeding-a-model-that-already-has-versions-is-refused-and-ski
     title: "RAT-53 Seeding a model that already has versions is refused and skipped"
@@ -2767,9 +2792,18 @@ features:
       - "When a generation is published with a published listing `P` and a banned listing `B`, both similar to the cart context listing, and `Recommend` for `cart_cross_sell` is called through the gateway"
       - "Then the response contains `P` and does not contain `B`"
     tags: [recsys, recommendations, integration]
-    status: automated
-    covered_by: recommendations/candidate_attributes.feature::Contract is visible end to end
-    notes: "recsys-candidate-attributes: recommendations/candidate_attributes.feature. BLOCKED: gateway-entry assertions need recsys-cart-cross-sell merged (placement cart_cross_sell and context_listing_ids)."
+    kind: contract
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/ai/recsys/tests/test_published_generation_golden.py::test_the_published_generation_equals_the_golden_that_ai_reads"
+        - "contexts/ai/ai/tests/unit/modules/recommendation/test_published_generation.py::test_published_payload_fixture_is_read_as_written"
+        - "contexts/ai/recsys/tests/test_candidate_attributes.py::test_point_payload_carries_attributes"
+        - "contexts/ai/recsys/tests/test_candidate_attributes.py::test_non_published_status_is_not_visible"
+        - "contexts/ai/ai/tests/unit/test_candidate_attributes.py::test_adapters_read_the_attribute_keys_from_qdrant"
+      unit:
+        - "contexts/ai/ai/tests/unit/test_filter.py::test_hidden_listings_never_appear_on_any_shipped_placement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.cattr-payload-without-visible-is-not-eligible
     title: "Payload without visible is not eligible"

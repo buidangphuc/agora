@@ -18,7 +18,6 @@ from src.api.services.recommendation_service import CONTEXT_HOMEPAGE
 from src.constants import gateway_endpoints as ep
 from tests.e2e.flows import flipt_flow as ff
 from tests.e2e.flows import recsys_stock_flow as rsf
-from tests.e2e.support import rss_support as rss
 from tests.e2e.support import srm_support as srm
 from tests.e2e.support.world import World
 
@@ -80,64 +79,29 @@ def era_flag_enabled(world: World) -> None:
 
 
 # ── Assignment ───────────────────────────────────────────────────────────
-@when("one anonymous visitor requests homepage recommendations 5 times through the gateway")
-def era_five_calls(world: World) -> None:
-    anon = f"e2e-era-{uuid.uuid4().hex}"
-    first = _await_assigned(anon)
-    _x(world)["responses"] = [first] + [anonymous_recommend(anon) for _ in range(4)]
-
-
-def _await_assigned(anon: str) -> dict[str, Any]:
+@when("anonymous visitors request homepage recommendations until both variants are assigned")
+def era_until_both_arms(world: World) -> None:
+    by_arm: dict[str, dict[str, Any]] = {}
     deadline = time.monotonic() + ROLLOUT_SETTLE_S
-    last: dict[str, Any] = {}
-    while time.monotonic() < deadline:
-        last = anonymous_recommend(anon)
-        if segments(last)[3] in (ARM_CONTROL, ARM_SIMILARITY):
-            return last
-        time.sleep(rss.POLL_S)
-    raise AssertionError(f"visitor never got an arm of {FLAG}; last {last.get('modelVersion')!r}")
-
-
-@then("all 5 responses carry the same arm segment, control or similarity of recs-home-feed-ranker")
-def era_same_arm(world: World) -> None:
-    arms = {segments(r)[3] for r in _x(world)["responses"]}
-    assert len(arms) == 1 and arms <= {ARM_CONTROL, ARM_SIMILARITY}, arms
-
-
-@when("40 distinct anonymous visitors request homepage recommendations")
-def era_forty_visitors(world: World) -> None:
-    _await_assigned(f"e2e-era-{uuid.uuid4().hex}")
-    _x(world)["responses"] = [anonymous_recommend(f"e2e-era-{uuid.uuid4().hex}") for _ in range(40)]
+    while time.monotonic() < deadline and not {ARM_CONTROL, ARM_SIMILARITY} <= by_arm.keys():
+        response = anonymous_recommend(f"e2e-era-{uuid.uuid4().hex}")
+        by_arm[segments(response)[3]] = response
+    _x(world)["by_arm"] = by_arm
 
 
 @then(parsers.parse('the responses contain both arm "{control}" and arm "{similarity}"'))
 def era_both_arms(world: World, control: str, similarity: str) -> None:
-    arms = {segments(r)[3] for r in _x(world)["responses"]}
+    arms = _x(world)["by_arm"].keys()
     assert {control, similarity} <= arms, arms
 
 
-@when("visitors are requested until one is assigned the similarity variant")
-def era_until_similarity(world: World) -> None:
-    deadline = time.monotonic() + ROLLOUT_SETTLE_S
-    while time.monotonic() < deadline:
-        response = anonymous_recommend(f"e2e-era-{uuid.uuid4().hex}")
-        if segments(response)[3] == ARM_SIMILARITY:
-            _x(world)["response"] = response
-            return
-    raise AssertionError("no visitor was assigned the similarity variant")
-
-
-@then(parsers.parse('the ranker segment of that response is "{ranker}"'))
+@then(parsers.parse('the ranker segment of the similarity response is "{ranker}"'))
 def era_ranker_is(world: World, ranker: str) -> None:
-    assert segments(_x(world)["response"])[2] == ranker, _x(world)["response"]
+    response = _x(world)["by_arm"][ARM_SIMILARITY]
+    assert segments(response)[2] == ranker, response
 
 
-@then("the tier segment of that response is one the default ladder produces")
+@then("the tier segment of the similarity response is one the default ladder produces")
 def era_tier_in_ladder(world: World) -> None:
-    assert segments(_x(world)["response"])[1] in LADDER_TIERS, _x(world)["response"]
-
-
-# ── Flipt down ───────────────────────────────────────────────────────────
-# ── Seeding ──────────────────────────────────────────────────────────────
-# ── model_version shape ──────────────────────────────────────────────────
-# ── Served log line ──────────────────────────────────────────────────────
+    response = _x(world)["by_arm"][ARM_SIMILARITY]
+    assert segments(response)[1] in LADDER_TIERS, response

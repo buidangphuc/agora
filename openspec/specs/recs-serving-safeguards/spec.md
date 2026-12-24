@@ -18,7 +18,7 @@ outage). Recommendations have no on/off flag: they are always served.
 
 - **WHEN** the Redis used by ai is stopped and a buyer requests homepage recommendations through the gateway
 - **THEN** the call succeeds with a `model_version` that starts with `serving-fallback/serving-fallback/`
-- **VERIFIED BY**: `e2e/tests/e2e/features/recommendations/serving_safeguards.feature` `Recommendations survive a Redis outage`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_recommend_servicer.py` `test_redis_down_answers_ok_with_the_serving_fallback_version`; `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_an_outage_after_a_known_generation_reports_the_serving_fallback`; `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_an_unreachable_redis_is_an_empty_ok_result`
 
 #### Scenario: An outage after a known generation still reports the fallback
 

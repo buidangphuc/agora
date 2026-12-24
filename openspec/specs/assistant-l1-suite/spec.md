@@ -114,7 +114,7 @@ rejected, THE SYSTEM SHALL log a warning naming the cause and SHALL leave the ex
 - **WHEN** the suite runs against a reachable `eval` as `service-ai`
 - **THEN** `RecordEvalRun` SHALL be called once
 - **AND** the stored run SHALL carry the per-feature pass rates printed by the run
-- **VERIFIED BY**: `e2e/tests/e2e/features/ai/eval_l1.feature` `L1-POST-1 a run is recorded in eval`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/test_run_history.py` `test_payload_has_only_pinned_fields_L1_POST_4`; `contexts/ai/ai/tests/unit/test_run_history.py` `test_principal_metadata_is_service_ai_with_eval_run_L1_POST_4`; `contexts/ai/ai/tests/unit/test_run_history_shipped_cases.py` `test_shipped_cases_post_every_feature_with_the_printed_counters`; `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestRecordEvalRunStoresSummary_EO01`; `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestRecordEvalRunStoresEveryFeature_EO01`; `contexts/ai/eval/internal/rpc/evalrun_test.go` `TestOnlyServiceAIRecordsRuns_EO04`
 
 #### Scenario: L1-POST-2 an unreachable eval does not fail the gate
 - **WHEN** `UPSTREAM_EVAL_ADDR` points at a closed port and every threshold holds

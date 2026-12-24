@@ -103,6 +103,7 @@ reported `model_version` (`<generation>/<tier>/<ranker>/<arm>`) SHALL be the ser
 
 - **WHEN** two models have been promoted and a buyer opens similar items for a listing
 - **THEN** the returned listings are the nearest neighbours in the second model's collection
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/recommendation/test_contract.py` `test_collection_naming`; `contexts/ai/ai/tests/unit/modules/recommendation/test_service.py` `test_the_request_uses_one_generation_for_lists_and_collection`; `contexts/ai/ai/tests/unit/modules/recommendation/test_qdrant_adapter.py` `test_similar_leaves_out_the_neighbours_of_another_generation`; `contexts/ai/recsys/tests/test_generations.py` `test_second_promotion_keeps_the_first_as_previous`
 
 #### Scenario: An alias ahead of the pointer does not change what is served
 

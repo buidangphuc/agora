@@ -139,6 +139,7 @@ Every tag route of ai (`POST /api/v1/ai/tags/classify`, `/classify-sku-hierarchy
 
 - **WHEN** an admin principal explores a batch and promotes the discovered candidate
 - **THEN** both answer 200 and the tag is promoted and canonical
+- **VERIFIED BY**: `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_explore_then_promote_then_list`; `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_admin_key_gets_all_routes`; `contexts/ai/ai/tests/integration/test_tag_routes.py` `test_service_key_gets_only_the_read_routes`
 
 #### Scenario: Admin access needs an admin key, and placeholder keys are refused in production
 

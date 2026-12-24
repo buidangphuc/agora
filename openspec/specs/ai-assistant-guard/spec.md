@@ -176,14 +176,17 @@ SYSTEM SHALL return the reply as a pass and tag the trace `guard_error`.
 #### Scenario: A passing hold reply is returned unchanged
 - **WHEN** a buyer asks a price question and the judge answers `{"verdict":"pass","critique":""}`
 - **THEN** `reply_text` SHALL equal the replier's text
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_passing_hold_reply_is_returned_unchanged_with_one_judge_call`; `contexts/ai/ai/tests/unit/bootstrap/test_assistant_wiring.py` `test_llm_backend_wires_guard_arms_and_tracker_into_the_assistant`
 
 #### Scenario: A passing hold reply costs one judge call
 - **WHEN** a buyer asks a price question and the judge answers `{"verdict":"pass","critique":""}`
 - **THEN** the judge SHALL have received exactly 1 request
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_passing_hold_reply_is_returned_unchanged_with_one_judge_call`
 
 #### Scenario: A passing hold reply is recorded as pass
 - **WHEN** a buyer asks a price question and the judge answers pass
 - **THEN** the trace metadata `guard_verdict` SHALL be `pass`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_pass_metadata_traced_call`
 
 #### Scenario: A failing reply is regenerated once with the critique
 - **WHEN** the judge answers fail with critique "price not in grounding" for the first reply and pass for the second
@@ -203,14 +206,17 @@ SYSTEM SHALL return the reply as a pass and tag the trace `guard_error`.
 #### Scenario: Two failures return the fixed safe answer
 - **WHEN** the judge answers fail for both the first reply and the regenerated reply on a `cod` feature
 - **THEN** `reply_text` SHALL equal the configured `cod` safe answer
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_two_failures_return_safe_answer_and_tag_guard_fail`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_two_failures_return_configured_safe_answer`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_default_safe_answers_are_the_pinned_texts`
 
 #### Scenario: Two failures stop at one regeneration
 - **WHEN** the judge answers fail for both the first reply and the regenerated reply on a `cod` feature
 - **THEN** the replier SHALL have been called exactly twice
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_two_failures_return_safe_answer_and_tag_guard_fail`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_service_two_failures_return_configured_safe_answer`
 
 #### Scenario: Two failures tag the trace
 - **WHEN** the judge answers fail for both the first reply and the regenerated reply on a `cod` feature
 - **THEN** the trace SHALL carry tag `guard_fail`
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_assistant_tracing.py` `test_guard_failure_is_recorded_in_tags_and_metadata`; `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_hold.py` `test_two_failures_return_safe_answer_and_tag_guard_fail`
 
 #### Scenario: A judge timeout passes the reply
 - **WHEN** the judge takes longer than `ASSISTANT_GUARD_TIMEOUT_MS`
@@ -439,6 +445,7 @@ SHALL increment `eval_assistant_replies_total{arm}` once per reply. No metric SH
 #### Scenario: A passing reply counts as pass
 - **WHEN** a price reply is judged pass
 - **THEN** `eval_guard_decisions_total{feature="price",mode="hold",outcome="pass"}` SHALL increase by 1
+- **VERIFIED BY**: `contexts/ai/ai/tests/unit/modules/ai_assistant/test_answer_guard_flag_metrics.py` `test_service_hold_flow_records_decision`
 
 #### Scenario: A regenerated pass is counted
 - **WHEN** a price reply fails and its regeneration passes

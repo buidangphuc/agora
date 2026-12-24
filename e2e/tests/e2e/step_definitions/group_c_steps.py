@@ -50,25 +50,3 @@ def message_appears_in_thread_history(world: World) -> None:
     expect(message.first).to_be_visible(timeout=timeouts.DEFAULT)
     world.page.reload()
     expect(message.first).to_be_visible(timeout=timeouts.DEFAULT)
-
-
-@given("a seller is in a buyer conversation")
-def seller_in_buyer_conversation(world: World) -> None:
-    seller = world.state.seeded_seller or get_test_data_manager().get_user_by_role("seller")
-    login_via_api(world, seller)
-    world.navigate_to(PageName.CHAT)
-
-
-@when("the seller invokes the copilot")
-def seller_invokes_copilot(world: World) -> None:
-    res = world.service_factory.ai.chat_copilot(
-        "San pham nay co san giao ngay khong?", product_context="Dien thoai"
-    )
-    world.state.extra["copilot_res"] = res
-
-
-@then("a suggested reply is drafted")
-def suggested_reply_is_drafted(world: World) -> None:
-    res = world.state.extra.get("copilot_res", {})
-    replies = res.get("quick_replies", []) or res.get("suggested_replies", [])
-    assert len(replies) > 0 or res.get("reply") is not None
