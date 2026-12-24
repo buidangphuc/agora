@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -100,7 +101,8 @@ func RunListingReplay(ctx context.Context, s config.Settings) (err error) {
 			}
 		})
 		if len(batch) > 0 {
-			if hErr := handle(ctx, batch); hErr != nil {
+			var undecodable consume.PartialError
+			if hErr := handle(ctx, batch); hErr != nil && !errors.As(hErr, &undecodable) {
 				client.AllowRebalance()
 				return hErr
 			}
