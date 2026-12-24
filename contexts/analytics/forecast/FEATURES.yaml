@@ -237,7 +237,7 @@ features:
   tests:
     unit:
       - "contexts/analytics/forecast/tests/test_extract_paid_lines.py::test_only_paid_complete_days"
-      - "contexts/analytics/forecast/tests/test_daily_units.py::test_units_are_the_sum_of_paid_lines_per_seller_listing_and_day"
+      - "contexts/analytics/forecast/tests/test_daily_units.py::test_units_are_summed_per_seller_listing_and_day"
   notes: 'forecast-nightly-job: unit-verified: contexts/analytics/forecast/tests/test_extract_paid_lines.py::test_only_paid_complete_days. Not producible end to end.'
 - id: forecast.unit-series-starts-at-first-sale
   title: FNJ-2 A listing's series starts at its own first sale

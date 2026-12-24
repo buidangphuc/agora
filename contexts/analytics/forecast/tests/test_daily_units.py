@@ -30,9 +30,9 @@ def _series(df) -> dict[tuple[str, str], list[tuple[int, int]]]:
             id="paid lines of one day are added",
         ),
         pytest.param(
-            [("S", "L", 3, _days_ago(1), "PAID", "b1"), ("S", "L", 5, _days_ago(1), "CANCELLED", "b2")],
+            [("S", "L", 3, _days_ago(1), "PAID", "b1"), ("S", "L", 5, _days_ago(1), "PENDING", "b2")],
             {("S", "L"): [(1, 3)]},
-            id="a cancelled line is not added",
+            id="a pending line is not added",
         ),
         pytest.param(
             [("S1", "L", 3, _days_ago(1), "PAID", "b1"), ("S2", "L", 4, _days_ago(1), "PAID", "b2")],
@@ -46,7 +46,7 @@ def _series(df) -> dict[tuple[str, str], list[tuple[int, int]]]:
         ),
     ],
 )
-def test_units_are_the_sum_of_paid_lines_per_seller_listing_and_day(
+def test_units_are_summed_per_seller_listing_and_day(
     tmp_path, write_order_facts, lines, expected
 ):
     write_order_facts(tmp_path, lines)
