@@ -205,3 +205,37 @@ def test_env_example_lists_guard_keys():
     keys = parse_env_keys(ENV_EXAMPLE_PATH.read_text(encoding="utf-8"))
 
     assert set(GUARD_KEYS) <= keys
+
+
+PRICE_KEYS = (
+    "ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS",
+    "ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS",
+)
+
+
+def test_token_prices_are_unset_by_default_and_when_empty():
+    for settings in (
+        build_test_settings(),
+        build_test_settings(**dict.fromkeys(PRICE_KEYS, "")),
+    ):
+        assert [getattr(settings, key) for key in PRICE_KEYS] == [None, None]
+
+
+def test_token_prices_are_read_as_numbers():
+    settings = build_test_settings(
+        **dict(zip(PRICE_KEYS, ("0.15", "0.6"), strict=True))
+    )
+    assert [getattr(settings, key) for key in PRICE_KEYS] == [0.15, 0.6]
+
+
+@pytest.mark.parametrize("key", PRICE_KEYS)
+def test_one_token_price_alone_or_a_zero_price_stops_startup(key):
+    with pytest.raises(ValidationError, match="must be set together"):
+        build_test_settings(**{key: 1})
+    with pytest.raises(ValidationError, match=key):
+        build_test_settings(**{**dict.fromkeys(PRICE_KEYS, 1), key: 0})
+
+
+def test_env_example_lists_token_price_keys():
+    keys = parse_env_keys(ENV_EXAMPLE_PATH.read_text(encoding="utf-8"))
+    assert set(PRICE_KEYS) <= keys
