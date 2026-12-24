@@ -954,6 +954,44 @@ features:
         - "contexts/ai/recsys/tests/test_ranker_stage.py::test_the_trainer_learns_the_price_signal_and_beats_the_fixed_weight_baseline"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: recsys.rgt-fits-twice
+    title: "A promotable run fits the model twice"
+    persona: guest
+    priority: P2
+    summary: "A promotable run fits the model twice"
+    entry_route: "/"
+    services: [recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the GBDT stage runs over a dataset whose candidate is promotable"
+      - "Then it fits exactly two models, the first on the training rows and the second on all rows"
+    tags: [recsys, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_ranker_stage.py::test_a_promotable_run_fits_the_model_twice"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: recsys.rgt-session-columns-ignored
+    title: "Session columns in the ranking dataset change nothing"
+    persona: guest
+    priority: P2
+    summary: "Session columns in the ranking dataset change nothing"
+    entry_route: "/"
+    services: [recsys]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the GBDT stage runs over the same ranking dataset once without and once with session_source, session_medium and session_campaign"
+      - "Then the run reports are equal and have no context fields, and the two artifacts are equal except for their training time"
+    tags: [recsys, batch, integration]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/recsys/tests/test_ranker_stage.py::test_session_columns_in_the_dataset_change_neither_the_report_nor_the_model"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: recsys.rgt-feature-contract
     title: "The model's feature list is the serving contract"
     persona: guest
@@ -1344,51 +1382,6 @@ features:
     tags: [recsys, unit, consent]
     status: not-testable
     notes: "recsys-consent-and-context: unit-verified: contexts/ai/recsys/tests/test_ranker_debias.py test_non_positive_position_is_clamped. Not producible end to end."
-
-  - id: recsys.rcc-context-kept-when-it-does-not-regress
-    title: "Context kept when it does not regress"
-    persona: guest
-    priority: P2
-    summary: "Context kept when it does not regress"
-    entry_route: "/"
-    services: [recsys]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Context kept when it does not regress: the run report states context_features=enabled with both metric sets and the published artifact's features equal RANKING_FEATURES (unit-verified)"
-    tags: [recsys, unit, consent]
-    status: not-testable
-    notes: "recsys-consent-and-context: unit-verified: contexts/ai/recsys/tests/test_ranker_context.py test_context_kept_without_regression. Not producible end to end."
-
-  - id: recsys.rcc-context-dropped-on-regression
-    title: "Context dropped on regression"
-    persona: guest
-    priority: P2
-    summary: "Context dropped on regression"
-    entry_route: "/"
-    services: [recsys]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Context dropped on regression (unit-verified)"
-    tags: [recsys, unit, consent]
-    status: not-testable
-    notes: "recsys-consent-and-context: unit-verified: contexts/ai/recsys/tests/test_ranker_context.py test_context_dropped_on_regression. Not producible end to end."
-
-  - id: recsys.rcc-legacy-input-without-context-columns
-    title: "Legacy input without context columns"
-    persona: guest
-    priority: P2
-    summary: "Legacy input without context columns"
-    entry_route: "/"
-    services: [recsys]
-    preconditions:
-      login: guest
-    acceptance:
-      - "Legacy input without context columns (unit-verified)"
-    tags: [recsys, unit, consent]
-    status: not-testable
-    notes: "recsys-consent-and-context: unit-verified: contexts/ai/recsys/tests/test_ranker_context.py test_legacy_input_without_context_columns. Not producible end to end."
 
   - id: recsys.rcc-unmatched-event-has-empty-session-context
     title: "Unmatched event has empty session context"
