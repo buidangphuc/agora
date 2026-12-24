@@ -21,21 +21,23 @@ import (
 const (
 	TriggerPath = "/internal/ga4import"
 
-	dateLayout  = "2006-01-02"
-	catchUpDays = 7
+	dateLayout      = "2006-01-02"
+	catchUpDays     = 7
+	catchUpDayLimit = 8 * time.Minute
 )
 
 type Importer struct {
-	cfg   config.GA4
-	mocks *mockdata.Set
-	w     *duckdb.Writer
-	now   func() time.Time
-	open  func(ctx context.Context) (Source, func() error, error)
-	mu    sync.Mutex
+	cfg      config.GA4
+	mocks    *mockdata.Set
+	w        *duckdb.Writer
+	now      func() time.Time
+	open     func(ctx context.Context) (Source, func() error, error)
+	dayLimit time.Duration
+	mu       sync.Mutex
 }
 
 func NewImporter(cfg config.GA4, mocks *mockdata.Set, w *duckdb.Writer) *Importer {
-	g := &Importer{cfg: cfg, mocks: mocks, w: w, now: time.Now}
+	g := &Importer{cfg: cfg, mocks: mocks, w: w, now: time.Now, dayLimit: catchUpDayLimit}
 	g.open = g.openSource
 	return g
 }
@@ -151,6 +153,12 @@ func (g *Importer) MissingDays(ctx context.Context, now time.Time) ([]time.Time,
 	return missing, nil
 }
 
+func (g *Importer) importDayWithLimit(ctx context.Context, day time.Time) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, g.dayLimit)
+	defer cancel()
+	return g.ImportDay(ctx, day)
+}
+
 func (g *Importer) CatchUp(ctx context.Context, logger *slog.Logger) error {
 	if !g.configured() {
 		return nil
@@ -162,7 +170,7 @@ func (g *Importer) CatchUp(ctx context.Context, logger *slog.Logger) error {
 	var missing []string
 	var failures []error
 	for _, day := range days {
-		rows, err := g.ImportDay(ctx, day)
+		rows, err := g.importDayWithLimit(ctx, day)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
