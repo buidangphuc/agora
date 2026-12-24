@@ -4,7 +4,7 @@ import { Link } from "@fe-platform/ui/adapters/Link";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { ShopProfileForm } from "@/features/seller/ShopProfileForm";
 import { buyerAppUrl } from "@/lib/apps";
-import { getListing, getStorefront } from "@/lib/gateway/listings";
+import { getListings, getStorefront } from "@/lib/gateway/listings";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 
 export const dynamic = "force-dynamic";
@@ -20,14 +20,9 @@ export default async function SellerShopPage() {
   const storefront = await getStorefront(me.id);
 
   const featuredIds = storefront?.featuredListingIds ?? [];
-  const listings = await Promise.all(
-    featuredIds.map((id) => getListing(id).catch(() => null)),
-  );
+  const listings = await getListings(featuredIds).catch(() => null);
   const titles: Record<string, string> = {};
-  featuredIds.forEach((id, i) => {
-    const l = listings[i];
-    if (l) titles[id] = l.title;
-  });
+  for (const [id, l] of listings ?? []) titles[id] = l.title;
 
   return (
     <>

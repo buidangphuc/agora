@@ -42,7 +42,7 @@ func sev(id, typ, user, listing, imp, placement, model string, at time.Time) *wa
 func spaid(id, buyer, listing string, at time.Time) *warehouse.OrderFactRecord {
 	return &warehouse.OrderFactRecord{
 		EventID: id, OrderID: "o-" + id, ListingID: listing, SellerID: "s", Quantity: 1,
-		UnitPrice: 1, Currency: "VND", OccurredAt: at, Status: "PAID", BuyerID: buyer,
+		UnitPrice: 1, Currency: "VND", OccurredAt: at, Status: "PAID", BuyerID: buyer, LineAmount: 1,
 	}
 }
 

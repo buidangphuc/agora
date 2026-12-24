@@ -214,7 +214,7 @@ func TestChannelFunnel_RevenueIsNeverReadFromGA4Data(t *testing.T) {
 	}
 	if err := w.WriteOrderFacts(ctx, []*warehouse.OrderFactRecord{{
 		EventID: "e1", OrderID: "o-1", ListingID: "lst-a", VariantID: "sku-a", SellerID: "seller-1",
-		Quantity: 1, UnitPrice: orderTotal, Currency: "VND", OccurredAt: cfDay.Add(10 * time.Hour), Status: "PAID",
+		Quantity: 1, UnitPrice: orderTotal, Currency: "VND", OccurredAt: cfDay.Add(10 * time.Hour), Status: "PAID", LineAmount: orderTotal,
 	}}); err != nil {
 		t.Fatal(err)
 	}

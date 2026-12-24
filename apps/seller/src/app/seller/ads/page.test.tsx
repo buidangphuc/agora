@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getListing } from "@/lib/gateway/listings";
+import { getListing, getListings } from "@/lib/gateway/listings";
 import {
   type ViewAdCampaign,
   listMyAdCampaigns,
@@ -29,6 +29,7 @@ vi.mock("@/features/seller/actions", () => ({
 }));
 vi.mock("@/lib/gateway/listings", () => ({
   getListing: vi.fn(),
+  getListings: vi.fn(),
 }));
 vi.mock("@/lib/gateway/promotion", async (orig) => ({
   ...(await orig<typeof import("@/lib/gateway/promotion")>()),
@@ -74,10 +75,9 @@ beforeEach(() => {
     scopes: ["listing.write"],
   } as never);
   vi.mocked(hasScope).mockReturnValue(true);
-  vi.mocked(getListing).mockResolvedValue({
-    id: "l1",
-    title: "Áo thun",
-  } as never);
+  vi.mocked(getListings).mockResolvedValue(
+    new Map([["l1", { id: "l1", title: "Áo thun" }]]) as never,
+  );
 });
 
 describe("/seller/ads page", () => {
@@ -98,6 +98,29 @@ describe("/seller/ads page", () => {
     });
     await renderPage({ page: "2" });
     expect(dataRows()).toBe(1);
+  });
+
+  it("reads the titles of a page of campaigns with one batch call", async () => {
+    vi.mocked(listMyAdCampaigns).mockResolvedValue({
+      ok: true,
+      campaigns: campaigns(2).map((c, i) => ({ ...c, listingId: `l${i + 1}` })),
+    });
+    await renderPage();
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(["l1", "l2"]);
+    expect(getListing).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Áo thun").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("l2").length).toBeGreaterThan(0);
+  });
+
+  it("a failed title read shows the listing id", async () => {
+    vi.mocked(getListings).mockRejectedValue(new Error("listing down"));
+    vi.mocked(listMyAdCampaigns).mockResolvedValue({
+      ok: true,
+      campaigns: campaigns(1),
+    });
+    await renderPage();
+    expect(screen.getAllByText("l1").length).toBeGreaterThan(0);
   });
 
   it("list error degrades only the list", async () => {

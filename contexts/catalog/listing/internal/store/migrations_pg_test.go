@@ -45,8 +45,8 @@ func TestMigrateUpBuildsV1Outbox(t *testing.T) {
 	}
 	ctx := t.Context()
 
-	if v := readVersion(t, pool); v.version != 1 || v.dirty {
-		t.Errorf("schema_migrations = %+v, want version 1 and clean", v)
+	if v := readVersion(t, pool); v.version != 2 || v.dirty {
+		t.Errorf("schema_migrations = %+v, want version 2 and clean", v)
 	}
 
 	type column struct {
@@ -120,8 +120,8 @@ func TestMigrateUpIsIdempotent(t *testing.T) {
 	if err := migrate.Up(t.Context(), dsn, fsys); err != nil {
 		t.Fatalf("second migrate up: %v", err)
 	}
-	if after := readVersion(t, pool); after != before || after.version != 1 {
-		t.Errorf("schema_migrations %+v -> %+v, want unchanged at 1", before, after)
+	if after := readVersion(t, pool); after != before || after.version != 2 {
+		t.Errorf("schema_migrations %+v -> %+v, want unchanged at 2", before, after)
 	}
 	var n int
 	var seqAfter int64
@@ -133,11 +133,11 @@ func TestMigrateUpIsIdempotent(t *testing.T) {
 	}
 }
 
-func listingIndexDef(t *testing.T, pool *pgxpool.Pool) (string, bool) {
+func listingIndexDef(t *testing.T, pool *pgxpool.Pool, name string) (string, bool) {
 	t.Helper()
 	var def string
 	err := pool.QueryRow(t.Context(), `SELECT indexdef FROM pg_indexes
-		WHERE schemaname = current_schema() AND tablename = 'listings' AND indexname = 'listings_owner_status_idx'`).Scan(&def)
+		WHERE schemaname = current_schema() AND tablename = 'listings' AND indexname = $1`, name).Scan(&def)
 	if err != nil {
 		return "", false
 	}
@@ -149,7 +149,7 @@ func TestOwnerStatusIndexExists(t *testing.T) {
 	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
 		t.Fatalf("migrate up: %v", err)
 	}
-	def, ok := listingIndexDef(t, pool)
+	def, ok := listingIndexDef(t, pool, "listings_owner_status_idx")
 	if !ok {
 		t.Fatalf("index listings_owner_status_idx missing after migrate up")
 	}
@@ -158,7 +158,21 @@ func TestOwnerStatusIndexExists(t *testing.T) {
 	}
 }
 
-func TestInitialMigrationFilesAndDown(t *testing.T) {
+func TestNewestFirstIndexExists(t *testing.T) {
+	dsn, pool := newDatabase(t)
+	if err := migrate.Up(t.Context(), dsn, store.Migrations()); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
+	def, ok := listingIndexDef(t, pool, "listings_status_newest_idx")
+	if !ok {
+		t.Fatalf("index listings_status_newest_idx missing after migrate up")
+	}
+	if !strings.Contains(def, "(status, created_at DESC, id DESC)") {
+		t.Errorf("index definition = %q, want columns (status, created_at DESC, id DESC)", def)
+	}
+}
+
+func TestMigrationFilesAndDown(t *testing.T) {
 	entries, err := fs.ReadDir(store.Migrations(), ".")
 	if err != nil {
 		t.Fatalf("read migrations: %v", err)
@@ -167,18 +181,29 @@ func TestInitialMigrationFilesAndDown(t *testing.T) {
 	for _, e := range entries {
 		names = append(names, e.Name())
 	}
-	if want := []string{"0001_init.down.sql", "0001_init.up.sql"}; !slices.Equal(names, want) {
+	if want := []string{
+		"0001_init.down.sql", "0001_init.up.sql",
+		"0002_newest_first_index.down.sql", "0002_newest_first_index.up.sql",
+	}; !slices.Equal(names, want) {
 		t.Fatalf("migrations = %v, want %v", names, want)
 	}
 
 	pool := newPool(t.Context(), t)
-	down, err := fs.ReadFile(store.Migrations(), "0001_init.down.sql")
-	if err != nil {
-		t.Fatalf("read down: %v", err)
+	runDown := func(name string) {
+		t.Helper()
+		down, err := fs.ReadFile(store.Migrations(), name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if _, err := pool.Exec(t.Context(), string(down)); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
 	}
-	if _, err := pool.Exec(t.Context(), string(down)); err != nil {
-		t.Fatalf("down: %v", err)
+	runDown("0002_newest_first_index.down.sql")
+	if _, ok := listingIndexDef(t, pool, "listings_status_newest_idx"); ok {
+		t.Errorf("index listings_status_newest_idx remains after its down migration")
 	}
+	runDown("0001_init.down.sql")
 	var left int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 		WHERE n.nspname = current_schema() AND c.relname NOT LIKE 'schema_migrations%'`).Scan(&left); err != nil {

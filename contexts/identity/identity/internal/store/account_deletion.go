@@ -139,7 +139,7 @@ func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now ti
 		return false, err
 	}
 
-	for _, tbl := range []string{"user_addresses", "sessions", "login_history", "handoff_codes", "password_reset_tokens"} {
+	for _, tbl := range []string{"user_addresses", "sessions", "login_history", "handoff_codes", "password_reset_tokens", "account_mails"} {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE user_id = $1`, id); err != nil {
 			return false, fmt.Errorf("erase %s: %w", tbl, err)
 		}
@@ -148,7 +148,8 @@ func (r *PostgresUserRepository) EraseOne(ctx context.Context, id string, now ti
 			username = 'deleted_' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 16),
 			password_hash = '', status = 'deleted', roles = '{}',
 			status_reason = NULL, status_until = NULL,
-			deletion_requested_at = NULL, erase_after = NULL
+			deletion_requested_at = NULL, erase_after = NULL,
+			email = NULL, email_verified_at = NULL, pending_email = NULL
 		WHERE id = $1`, id); err != nil {
 		return false, fmt.Errorf("anonymise user: %w", err)
 	}

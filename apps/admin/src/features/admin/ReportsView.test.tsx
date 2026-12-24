@@ -144,6 +144,14 @@ describe("ReportsView", () => {
     expect(screen.getByRole("button", { name: "Đóng báo cáo" })).toBeEnabled();
   });
 
+  it("links the reviews of the reported listing", () => {
+    render(<ReportsView {...base} reports={[report({ listingId: "l&1" })]} />);
+    expect(screen.getByRole("link", { name: "Xem đánh giá" })).toHaveAttribute(
+      "href",
+      "/admin/reviews?listing=l%261",
+    );
+  });
+
   it("Đóng báo cáo opens the close dialog (Moderation UI: Close needs a note)", () => {
     render(<ReportsView {...base} />);
     fireEvent.click(screen.getByRole("button", { name: "Đóng báo cáo" }));

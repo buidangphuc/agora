@@ -143,8 +143,10 @@ func ColumnNames() []string {
 	return names
 }
 
-// OrderFactRecord is one row in the order_facts warehouse table, representing
-// an authoritative purchased line item emitted by the order service on PAID transition (ADR-0013).
+// OrderFactRecord is one row in the order_facts warehouse table: an authoritative
+// line item emitted by the order service on the PAID transition, or the row that
+// corrects it after a cancel or a refund (ADR-0013). OccurredAt is always the time
+// of the sale; RecordedAt is the time of the event the row came from.
 type OrderFactRecord struct {
 	EventID    string
 	OrderID    string
@@ -156,13 +158,19 @@ type OrderFactRecord struct {
 	Currency   string
 	OccurredAt time.Time
 	Status     string
-	// BuyerID is the buyer's user id from OrderPaidEvent.buyer_id; empty is stored
+	// BuyerID is the buyer's user id from the event; empty is stored
 	// as NULL (unattributed), as are rows ingested before the column existed.
-	BuyerID string
+	BuyerID    string
+	LineAmount int64
+	RecordedAt time.Time
 }
 
 // OrderFactsTableName is the canonical table for authoritative line-item purchase facts.
 const OrderFactsTableName = "order_facts"
+
+// OrderFactsNetViewName is the view of the net sales per order, listing and variant;
+// every report reads order lines from it.
+const OrderFactsNetViewName = "order_facts_net"
 
 // OrderFactsSchema is the canonical schema for order_facts.
 var OrderFactsSchema = []Column{
@@ -177,6 +185,8 @@ var OrderFactsSchema = []Column{
 	{"occurred_at", "TIMESTAMP"},
 	{"status", "VARCHAR"},
 	{"buyer_id", "VARCHAR"},
+	{"line_amount", "BIGINT"},
+	{"recorded_at", "TIMESTAMP"},
 }
 
 // OrderFactsColumnNames returns the ordered column names of order_facts.

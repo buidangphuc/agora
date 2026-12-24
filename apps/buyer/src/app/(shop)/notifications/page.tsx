@@ -4,7 +4,7 @@ import { parsePage } from "@/features/account/domain/pagination";
 import type { AlertSubscriptionRow } from "@/features/notification/AlertSubscriptions";
 import { NotificationsView } from "@/features/notification/NotificationsView";
 import { parseTab } from "@/features/notification/domain/categories";
-import { getListing } from "@/lib/gateway/listings";
+import { getListings } from "@/lib/gateway/listings";
 import {
   getNotificationPrefs,
   listAlertSubscriptions,
@@ -38,17 +38,13 @@ export default async function NotificationsPage(props: {
   ]);
 
   // Resolve listing titles for the subscription rows (gateway-only).
-  const subscriptions: AlertSubscriptionRow[] = await Promise.all(
-    subs.map(async (s) => {
-      const listing = await getListing(s.listingId);
-      return {
-        id: s.id,
-        listingId: s.listingId,
-        type: s.type,
-        title: listing?.title ?? `Sản phẩm ${s.listingId}`,
-      };
-    }),
-  );
+  const listings = await getListings(subs.map((s) => s.listingId));
+  const subscriptions: AlertSubscriptionRow[] = subs.map((s) => ({
+    id: s.id,
+    listingId: s.listingId,
+    type: s.type,
+    title: listings.get(s.listingId)?.title ?? `Sản phẩm ${s.listingId}`,
+  }));
 
   return (
     <section className="mx-auto max-w-5xl space-y-4 py-2">

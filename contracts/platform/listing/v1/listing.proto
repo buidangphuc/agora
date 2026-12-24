@@ -9,10 +9,18 @@ import "google/protobuf/timestamp.proto";
 import "platform/common/v1/common.proto";
 
 // Owned by listing. DB-per-service: only this service touches listing_db.
-// Reads (GetListing/ListListings) + writes (CreateListing/UpdateListing); every
+// Reads (GetListing/BatchGetListings/ListListings) + writes (CreateListing/UpdateListing); every
 // write emits a ListingChanged event on Kafka (ADR-0002).
 service ListingService {
   rpc GetListing(GetListingRequest) returns (GetListingResponse);
+  // BatchGetListings reads up to 100 listings in one call, with the scope and the
+  // visibility rules of GetListing. The answer keeps the order of the request,
+  // holds a repeated id once, and leaves out unknown ids and listings the caller
+  // may not see. Listing.description is always empty here, because it has no
+  // length limit: use GetListing for it.
+  rpc BatchGetListings(BatchGetListingsRequest) returns (BatchGetListingsResponse);
+  // ListListings returns the newest listing first (creation time, then id, both
+  // descending). The cursor is opaque; a malformed one is INVALID_ARGUMENT.
   rpc ListListings(ListListingsRequest) returns (ListListingsResponse);
   // ListMyListings returns the listings owned by the calling Principal (the
   // seller center). Requires the listing.write scope.
@@ -374,6 +382,15 @@ message GetListingRequest {
 
 message GetListingResponse {
   Listing listing = 1;
+}
+
+message BatchGetListingsRequest {
+  // At most 100 ids, repeats included; more fails with INVALID_ARGUMENT.
+  repeated string ids = 1;
+}
+
+message BatchGetListingsResponse {
+  repeated Listing listings = 1;
 }
 
 message ListListingsRequest {

@@ -923,34 +923,6 @@ row SHALL use the position-only weight instead (Clarifications R2 Q5).
 - **THEN** it is weighted as position 1 and training does not fail
 - **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_debias.py` "test_non_positive_position_is_clamped" (Clarifications R1 Q1)
 
-### Requirement: Session acquisition context is an evaluated ranker training feature
-
-The ranker MAY use `session_source`, `session_medium` and `session_campaign` as TRAINING features only. There SHALL be no
-request-time campaign boost and `RecommendRequest` SHALL NOT change. The training run SHALL evaluate the model with and without
-them on the same time-based split and SHALL enable them only when the with-context `ndcg@k` and `recall@k` are both not lower than
-the baseline. The decision and both metric sets SHALL be recorded in the run report. Columns absent from the input SHALL disable
-the feature without failing the run. Until the serving ranker (ai) accepts a feature list other than
-`RANKING_FEATURES`, the published artifact SHALL keep exactly `RANKING_FEATURES`; `context_features=enabled` records that
-the context variant qualified, not that it was published (Clarifications R3 Q6).
-
-#### Scenario: Context kept when it does not regress
-
-- **WHEN** the with-context metrics are equal to or above the baseline on both `ndcg@k` and `recall@k`
-- **THEN** the run report states `context_features=enabled` with both metric sets and the published artifact's features equal `RANKING_FEATURES`
-- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_context.py` "test_context_kept_without_regression" (Clarifications R1 Q1)
-
-#### Scenario: Context dropped on regression
-
-- **WHEN** the with-context `ndcg@k` or `recall@k` is lower than the baseline
-- **THEN** the run report states `context_features=disabled` and the published model uses no context features
-- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_context.py` "test_context_dropped_on_regression" (Clarifications R1 Q1)
-
-#### Scenario: Legacy input without context columns
-
-- **WHEN** the input Parquet has no `session_source`, `session_medium` or `session_campaign` column
-- **THEN** the run completes with `context_features=disabled` and reason `columns_absent`
-- **VERIFIED BY**: `contexts/ai/recsys/tests/test_ranker_context.py` "test_legacy_input_without_context_columns" (Clarifications R1 Q1)
-
 ### Requirement: Exported tracking Parquet carries consent and context columns
 
 The tracking Parquet export (`analytics` `internal/export/export.go`) SHALL add `consent_personalization`, `consent_version`,

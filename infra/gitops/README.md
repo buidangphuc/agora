@@ -146,7 +146,7 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 - `agora-finetune` is not built for the cluster: its weekly CronJob is suspended, and a manual run cannot pull the image.
 - `modelserve` runs the tei-fake stand-in for TEI (no real embeddings), so semantic quality on the cluster is fake by design.
 - `eval` is not deployed, so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
-- `payment` has no payment provider in the cluster: `MOCK_DATA` stays out of manifests.
+- `payment` has no payment provider and `notification` no mail sender in the cluster: `MOCK_DATA` stays out of manifests, and a requested account mail ends on `identity.events.notification-mail.dlq`.
 - MinIO in the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
 - Two service lists are still kept by hand: `SERVICES` in `vault-config.yaml` and in `postgres.yaml`. The tests compare both with `services/` and the code.
 - `seller` (3001) and `admin` (3002) have a file in `services/`, but `apps/services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (FE-0006 open risk).

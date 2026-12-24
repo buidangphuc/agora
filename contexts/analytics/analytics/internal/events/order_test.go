@@ -1,6 +1,7 @@
 package events_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/events"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
 	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
 	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
@@ -132,4 +134,32 @@ func TestOrderFactsWithoutBuyerKeepEmptyBuyer(t *testing.T) {
 	require.True(t, ok)
 	require.Len(t, records, 1)
 	assert.Equal(t, "", records[0].BuyerID)
+}
+
+func TestPaidRowsStoreTheLineAmountAndTheEventTime(t *testing.T) {
+	ctx := context.Background()
+	at := time.Date(2026, 9, 20, 14, 0, 0, 0, time.UTC)
+	payload, err := proto.Marshal(&orderv1.OrderPaidEvent{
+		OrderId: "o-1",
+		Items:   []*orderv1.OrderLineItemFact{{ListingId: "l-1", Quantity: 3, UnitPrice: 200000}},
+	})
+	require.NoError(t, err)
+	value, err := proto.Marshal(&eventsv1.EventEnvelope{
+		EventId: "e-1", Type: events.OrderPaidEventType, OccurredAt: timestamppb.New(at), Payload: payload,
+	})
+	require.NoError(t, err)
+	records, ok, err := events.OrderFactsFromEnvelope(value)
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	w, err := duckdb.Open(ctx, "")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = w.Close() })
+	require.NoError(t, w.WriteOrderFacts(ctx, records))
+
+	var amount int64
+	var recordedAt time.Time
+	require.NoError(t, w.DB().QueryRowContext(ctx, "SELECT line_amount, recorded_at FROM order_facts").Scan(&amount, &recordedAt))
+	assert.Equal(t, int64(600000), amount)
+	assert.True(t, at.Equal(recordedAt), "recorded_at %v", recordedAt)
 }

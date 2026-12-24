@@ -26,24 +26,11 @@ func BuildOrderPaidEnvelope(
 	occurredAt time.Time,
 	requestID string,
 ) ([]byte, error) {
-	items := make([]*orderv1.OrderLineItemFact, len(order.Items))
-	for i, it := range order.Items {
-		sellerID := order.SellerID
-		items[i] = &orderv1.OrderLineItemFact{
-			ListingId: it.ListingID,
-			VariantId: it.VariantID,
-			SellerId:  sellerID,
-			Quantity:  it.Quantity,
-			UnitPrice: it.UnitPrice,
-			Currency:  order.Currency,
-		}
-	}
-
 	paid := &orderv1.OrderPaidEvent{
 		OrderId:     order.ID,
 		BuyerId:     order.BuyerID,
 		SellerId:    order.SellerID,
-		Items:       items,
+		Items:       lineItemFacts(order.Items, order.SellerID, order.Currency),
 		TotalAmount: order.TotalAmount,
 		Currency:    order.Currency,
 		PaidAt:      timestamppb.New(occurredAt),
@@ -69,6 +56,21 @@ func BuildOrderPaidEnvelope(
 		return nil, fmt.Errorf("marshal EventEnvelope: %w", err)
 	}
 	return value, nil
+}
+
+func lineItemFacts(items []store.OrderItem, sellerID, currency string) []*orderv1.OrderLineItemFact {
+	facts := make([]*orderv1.OrderLineItemFact, len(items))
+	for i, it := range items {
+		facts[i] = &orderv1.OrderLineItemFact{
+			ListingId: it.ListingID,
+			VariantId: it.VariantID,
+			SellerId:  sellerID,
+			Quantity:  it.Quantity,
+			UnitPrice: it.UnitPrice,
+			Currency:  currency,
+		}
+	}
+	return facts
 }
 
 func applyPaidBreakdown(paid *orderv1.OrderPaidEvent, order store.Order) {

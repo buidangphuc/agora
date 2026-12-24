@@ -222,6 +222,75 @@ features:
         - "contexts/ordering/order/internal/store/return_cas_test.go::TestReturnRefundedOutbox_Postgres"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: order.net-facts-a-cancelled-paid-order-names-its-sale
+    title: "Net order facts: A cancelled paid order names its lines and its sale time"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A cancelled paid order names its lines and its sale time (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [order]
+    acceptance:
+      - "When a paid order with two lines is cancelled"
+      - "Then its `OrderCancelled` row carries both lines with seller, listing, variant, quantity and unit price, and `paid_at` equals the paid time and not the cancel time"
+    tags: [order, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/net_facts_test.go::TestCancelledPaidOrderNamesItsLinesAndSaleTime"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.net-facts-an-unpaid-cancel-has-no-sale-time
+    title: "Net order facts: An order cancelled without a payment has no sale time"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: An order cancelled without a payment has no sale time (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [order]
+    acceptance:
+      - "When an unpaid order is cancelled"
+      - "Then its `OrderCancelled` row has `previous_status` PENDING and `paid_at` is not set"
+    tags: [order, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/net_facts_test.go::TestCancelledUnpaidOrderHasNoSaleTime"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.net-facts-two-returns-carry-the-running-refund
+    title: "Net order facts: Two returns of one order carry the running refund"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: Two returns of one order carry the running refund (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [order]
+    acceptance:
+      - "Given a paid order of 535000 with 35000 shipping and two approved returns of 200000 and 300000"
+      - "When both are refunded, one after the other"
+      - "Then the events carry `goods_amount` 500000, `cumulative_refunded_amount` 200000 and then 500000, the lines and the paid time of the order"
+    tags: [order, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/net_facts_test.go::TestRefundedReturnsCarryTheRunningRefund"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: order.net-facts-concurrent-refunds-never-carry-the-same-sum
+    title: "Net order facts: Concurrent refunds never carry the same sum"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: Concurrent refunds never carry the same sum (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [order]
+    acceptance:
+      - "When two approved returns of 200000 and 300000 of one order are refunded at the same time"
+      - "Then one event carries its own amount and the other carries 500000"
+    tags: [order, integration]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/net_facts_test.go::TestConcurrentRefundsCarryDifferentSums"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
   - id: order.rrs-refunding-a-pending-return-is-refused-and-emits-nothing
     title: Refunding a pending return is refused and emits nothing
     persona: seller

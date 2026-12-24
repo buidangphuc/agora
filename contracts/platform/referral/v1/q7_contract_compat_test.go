@@ -487,7 +487,7 @@ func TestQ7_RegisterRequestCarriesAnOptionalReferralCode(t *testing.T) {
 	assertMessageFields(t, f, map[string]map[string]string{
 		"RegisterRequest": {
 			"username": "1 " + str, "password": "2 " + str, "role": "3 " + str, registerKey: "4 " + str,
-			"terms_version": "5 " + str, "privacy_version": "6 " + str,
+			"terms_version": "5 " + str, "privacy_version": "6 " + str, "email": "7 " + str,
 		},
 	})
 }
@@ -565,10 +565,13 @@ func TestQ7_MissingNeverFailsNoteIsCaught(t *testing.T) {
 // Scenario: Q7 referral welcome contract: GetMyAccount exists on AuthService
 func TestQ7_GetMyAccountExistsOnAuthService(t *testing.T) {
 	f := loadFile(t, identityFile)
-	assertRPCs(t, f, "AuthService", authExisting, "GetMyAccount")
+	assertRPCs(t, f, "AuthService", authExisting, "GetMyAccount", "SetMyEmail", "ResendEmailVerification", "ConfirmEmail")
 	assertMessageFields(t, f, map[string]map[string]string{
-		"GetMyAccountRequest":  {},
-		"GetMyAccountResponse": {"user_id": "1 " + str, "created_at": "2 " + tsType},
+		"GetMyAccountRequest": {},
+		"GetMyAccountResponse": {
+			"user_id": "1 " + str, "created_at": "2 " + tsType,
+			"email": "3 " + str, "email_verified": "4 TYPE_BOOL", "pending_email": "5 " + str,
+		},
 	})
 }
 
@@ -586,7 +589,7 @@ func TestQ7_GetMyAccountResponseRoundTrips(t *testing.T) {
 	f := loadFile(t, identityFile)
 	m, _ := f.mustMessage(t, "GetMyAccountResponse")
 	ts := timestampBytes(time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC).Unix())
-	in := map[string]any{"user_id": "u-1", "created_at": ts}
+	in := map[string]any{"user_id": "u-1", "created_at": ts, "email": "a@b.vn", "email_verified": true, "pending_email": "c@d.vn"}
 	if got := decode(t, m.Field, encode(m, in)); !reflect.DeepEqual(got, in) {
 		t.Errorf("round-trip = %v, want %v", got, in)
 	}
