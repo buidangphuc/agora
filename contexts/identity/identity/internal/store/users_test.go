@@ -53,7 +53,7 @@ func TestInMemoryUserRepository(t *testing.T) {
 	}
 
 	// 5. UpdatePassword
-	err = repo.UpdatePassword(ctx, "u123", "newhash", "", nil)
+	err = repo.UpdatePassword(ctx, "u123", "oldhash", "newhash", "", nil)
 	if err != nil {
 		t.Fatalf("unexpected error updating password: %v", err)
 	}

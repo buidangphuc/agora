@@ -46,6 +46,9 @@ func (r *PostgresUserRepository) AppendConsents(ctx context.Context, userID stri
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := shareUser(ctx, tx, userID); err != nil {
+		return err
+	}
 	if err := insertConsents(ctx, tx, userID, in); err != nil {
 		return err
 	}

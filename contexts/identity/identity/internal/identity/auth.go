@@ -329,10 +329,6 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (Aut
 }
 
 func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, error) {
-	scopes := authz.ScopesForUser(u.Roles, u.Status)
-	if u.MustChangePassword {
-		scopes = nil
-	}
 	c, _ := ctx.Value(clientCtxKey{}).(ClientInfo)
 	refreshToken, err := newRefreshToken()
 	if err != nil {
@@ -347,7 +343,11 @@ func (s *AuthService) issue(ctx context.Context, u store.User) (AuthResult, erro
 	if err != nil {
 		return AuthResult{}, err
 	}
-	signed, err := s.signer.SignWithSession(u.ID, u.Username, "user", scopes, sess.ID, u.Status, s.ttl)
+	scopes := authz.ScopesForUser(u.Roles, sess.UserStatus)
+	if u.MustChangePassword {
+		scopes = nil
+	}
+	signed, err := s.signer.SignWithSession(u.ID, u.Username, "user", scopes, sess.ID, sess.UserStatus, s.ttl)
 	if err != nil {
 		return AuthResult{}, err
 	}
@@ -377,7 +377,11 @@ func (s *AuthService) ChangePassword(ctx context.Context, userID, keepSessionID,
 	if err != nil {
 		return err
 	}
-	return s.repo.UpdatePassword(ctx, userID, string(newHash), keepSessionID, s.revokedEvent(ctx, s.clock()))
+	err = s.repo.UpdatePassword(ctx, userID, u.PasswordHash, string(newHash), keepSessionID, s.revokedEvent(ctx, s.clock()))
+	if errors.Is(err, store.ErrPasswordChanged) {
+		return ErrInvalidCredentials
+	}
+	return err
 }
 
 const resetTokenTTL = 15 * time.Minute
@@ -425,6 +429,9 @@ func (s *AuthService) IssuePasswordReset(ctx context.Context, username string) (
 		Used:      false,
 		CreatedAt: now,
 	})
+	if errors.Is(err, store.ErrNotFound) {
+		return ResetIssue{ExpiresAt: expiresAt}, nil
+	}
 	if err != nil {
 		return ResetIssue{}, err
 	}
