@@ -25,7 +25,13 @@ FILES = {
     "apps/buyer/src/cart.test.ts": 'it("keeps the lines", () => {});\n'
     'it.each(["a", "b"])("refuses the code %s at checkout", (c) => {});\n',
     "apps/buyer/tests/test_tool.py": "class TestTool:\n    def test_runs(self):\n        pass\n",
+    "apps/buyer/src/orders.test.tsx": 'describe("listOrders", () => {\n  it("maps a refusal to forbidden", () => {});\n});\n'
+    'describe.each(["open", "closed"])("orders that are %s", () => {\n  it("shows the total", () => {});\n});\n',
+    "apps/buyer/src/states.test.ts": 'it.each(["open orders", ["closed orders", 2]])("%s", (s) => {});\n'
+    'for (const name of ["late"]) it(`${name}`, () => {});\n',
     "e2e/tests/e2e/features/order/cancel.feature": "Feature: Cancel\n\n  Scenario: A buyer cancels an order\n",
+    "e2e/tests/e2e/features/order/refund.feature": "Feature: Order refund\n\n  Rule: Audit\n\n"
+    "  Scenario: Order refund: a paid order is refunded\n",
 }
 GOOD = "`order` `internal/rpc` `TestCancel`"
 
@@ -69,6 +75,16 @@ def kinds(root: Path) -> list[str]:
         "`apps/buyer/tests/test_tool.py::TestTool::test_runs`",
         "apps/buyer/tests/test_tool.py",
         'e2e `features/order/cancel.feature` "A buyer cancels an order"',
+        "`apps/buyer/src/orders.test.tsx` `maps a refusal to forbidden`",
+        "`apps/buyer/src/orders.test.tsx` `listOrders › maps a refusal to forbidden`",
+        "`apps/buyer/src/orders.test.tsx` `listOrders maps a refusal to forbidden`",
+        "`apps/buyer/src/orders.test.tsx` `orders that are open › shows the total`",
+        "`apps/buyer/src/orders.test.tsx` `listOrders`",
+        "`apps/buyer/src/states.test.ts` `closed orders`",
+        "e2e `features/order/refund.feature` `Order refund: a paid order is refunded`",
+        "e2e `features/order/refund.feature` `Audit: Order refund: a paid order is refunded`",
+        f'{GOOD}; e2e scenario "A buyer cancels an order"',
+        f'{GOOD} (the "order is gone" answer is a manual check)',
     ],
 )
 def test_a_proof_that_exists_passes(tree: Path, proof: str) -> None:
@@ -87,6 +103,16 @@ def test_a_proof_that_exists_passes(tree: Path, proof: str) -> None:
         ('e2e `features/order/cancel.feature` "A seller cancels an order"', "missing"),
         ("`apps/buyer/src/cart.test.ts` `drops the lines`", "missing"),
         ("`apps/buyer/src/cart.test.ts` `accepts the code X9 at checkout`", "missing"),
+        ("e2e `features/order/refund.feature` `Order refund: audit unavailable is refused`", "missing"),
+        ("e2e `features/order/refund.feature` `Audit: the refund is recorded`", "missing"),
+        ("`apps/buyer/src/orders.test.tsx` `listOrders maps a timeout to unavailable`", "missing"),
+        ("`apps/buyer/src/orders.test.tsx` `orders that are open › shows the date`", "missing"),
+        ("`apps/buyer/src/states.test.ts` `this title was renamed`", "missing"),
+        ("`apps/buyer/src/states.test.ts` `listOrders › this title was renamed`", "missing"),
+        (f'{GOOD}; `order` `internal/rpc` "a pending order is invisible"', "missing"),
+        (f'{GOOD}; integration test "a pending order is invisible"', "missing"),
+        (f'{GOOD}; e2e "a pending order is invisible"', "missing"),
+        (f'{GOOD}; e2e scenario "a pending order is invisible"', "missing"),
         ("", "empty"),
     ],
 )
