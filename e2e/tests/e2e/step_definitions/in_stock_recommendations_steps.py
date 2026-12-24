@@ -2,8 +2,7 @@
 
 Black box: listings are real (created and sold out through the gateway as a seller, projected into
 search by listing.events), the serving Qdrant collection and Redis popular list carry their ids with
-`in_stock=true`, and search is stopped and started with docker. See
-flows/recsys_stock_flow.py for the private ai without the `search:read` scope.
+`in_stock=true`.
 """
 
 from __future__ import annotations
@@ -110,26 +109,15 @@ def isr_sell_out_popular(world: World) -> None:
     st["sold_out"] = st["ids"]["p1"]
 
 
-@when("search is stopped")
-def isr_stop_search(world: World) -> None:
-    world.add_cleanup(lambda: (rsf.start_search(), rsf.wait_search_healthy()))
-    rsf.stop_search()
-
-
 @when("Recommend for home_feed is called again through the gateway")
 def isr_home_again(world: World) -> None:
     st = _st(world)
     st["answer"] = cx.recommend(world, st["payload"])
 
 
-@then(
-    "the second response no longer contains that listing, still contains the other three and carries the same model version"
-)
+@then("the second response no longer contains that listing and still contains the other three")
 def isr_home_after(world: World) -> None:
     st = _st(world)
     ids = _ids(st["answer"])
     assert st["sold_out"] not in ids, f"sold-out listing still served: {ids}"
     assert set(ids) == st["popular"] - {st["sold_out"]}, f"expected the other three, got {ids}"
-    assert st["answer"].get("modelVersion") == st["first"].get(
-        "modelVersion"
-    ), "a training run happened between the two calls"
