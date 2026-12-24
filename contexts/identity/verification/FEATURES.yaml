@@ -1541,6 +1541,8 @@ features:
     tags: [verification, kyc-documents]
     status: not-testable
     tests:
+      unit:
+        - "contexts/identity/verification/internal/verification/list_cursor_test.go::TestQueuePageThatEndsAtTheLastRowHasNoNextCursor"
       integration:
         - "contexts/identity/verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -1562,6 +1564,7 @@ features:
         - "contexts/identity/verification/internal/store/kyc_list_paging_test.go::TestPendingQueueIsPagedOldestFirstWithoutGaps"
       unit:
         - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestListKycSubmissionsPageSizeClampedAndBadCursorRejected"
+        - "contexts/identity/verification/internal/verification/list_cursor_test.go::TestQueueCursorIsAcceptedOnlyInTheIssuedForm"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.admin-queue.filtering-by-not-submitted-is-rejected
@@ -1720,6 +1723,7 @@ features:
     tests:
       unit:
         - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetPublicBadgesEmptyOrOversizedListRejected"
+        - "contexts/identity/verification/internal/verification/badges_test.go::TestBadgeLimitCountsTheIdsAsSentAndBadgesKeepTheRequestOrder"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: verification.public-badge.boundary-of-50-ids-is-accepted
