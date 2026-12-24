@@ -1,25 +1,34 @@
 {
-  "recorded": false,
-  "source": "written from https://langfuse.com/docs/api-and-data-platform/features/public-api (Scores API v3), not recorded from a live server",
+  "recorded": true,
+  "source": "categorical: recorded on 2026-12-24 from a local Langfuse 4.88 with the llm-fake judge; boolean: written from https://langfuse.com/docs/api-and-data-platform/features/public-api (Scores API v3), not recorded",
   "request": "GET /api/public/v3/scores?fields=details,subject",
   "categorical": {
-    "id": "score-1",
-    "projectId": "project-1",
+    "id": "d49746f4-593b-5959-8163-010dd1a8685a",
+    "projectId": "agora",
     "name": "relevance",
     "value": "pass",
     "dataType": "CATEGORICAL",
     "source": "EVAL",
-    "timestamp": "2026-12-24T03:00:00.000Z",
-    "environment": "default",
-    "createdAt": "2026-12-24T03:00:00.000Z",
-    "updatedAt": "2026-12-24T03:00:00.000Z",
-    "comment": "names the listed price",
+    "timestamp": "2026-12-24T09:39:20.535Z",
+    "environment": "local",
+    "createdAt": "2026-12-24T09:39:21.088Z",
+    "updatedAt": "2026-12-24T09:39:21.102Z",
+    "comment": "llm-fake fixed judgement",
     "configId": null,
-    "metadata": {},
+    "metadata": {
+      "job_execution_id": "2112e459ce6d12be7b5bdfde2455f5f2",
+      "job_configuration_id": "cmy1aojmd000sqd06qrxgbj7p",
+      "evaluation_rule_id": "cmy1aojmd000sqd06qrxgbj7p",
+      "evaluation_rule_assignment_id": "cmy1aojme000uqd060nk0e22u",
+      "evaluator_version_id": "cmy1aojel000eqd06bkr9flcf",
+      "evaluator_id": "cmy1aojel000cqd06hcl0fwgl",
+      "target_trace_id": "7bd1bd04f4ced77405e926c68ff21c7e",
+      "target_observation_id": "32161f5678577c7f"
+    },
     "subject": {
       "kind": "observation",
-      "id": "observation-1",
-      "traceId": "trace-1"
+      "id": "32161f5678577c7f",
+      "traceId": "7bd1bd04f4ced77405e926c68ff21c7e"
     }
   },
   "boolean": {

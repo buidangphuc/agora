@@ -88,8 +88,8 @@ data type (CATEGORICAL for verdicts, NUMERIC for old scores).
 ## Known gaps
 
 - The experiment reads a verdict from `stringValue`, then from `value`, and maps booleans (`_verdict` in
-  `langfuse_setup/experiment.py`). The score rows in `tests/fixtures/score_rows_v3.json` are written from the public API
-  documentation (`"recorded": false`); no live v3 row was recorded.
+  `langfuse_setup/experiment.py`). The categorical row in
+  `tests/fixtures/score_rows_v3.json` was recorded from a live server; the boolean row is written from the public API documentation.
 
 ## Environment
 
