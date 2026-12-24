@@ -119,3 +119,42 @@ func TestRestrictionDuringARedeemRevokesTheNewSession_Postgres(t *testing.T) {
 		t.Errorf("SessionRevoked rows = %d, want one for the source and one for the new session", n)
 	}
 }
+
+func TestRedeemThatWaitsForTheErasureAnswersLikeAnUnknownCode_Postgres(t *testing.T) {
+	ctx := context.Background()
+	pool := identityPool(t)
+	users, sessions := store.NewPostgresUserRepository(pool), store.NewPostgresSessionRepository(pool)
+	if _, err := users.Create(ctx, store.User{ID: hoUser, Username: "minter", PasswordHash: "hash", Roles: []string{"buyer"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sessions.CreateSession(ctx, store.Session{ID: hoSID, UserID: hoUser}); err != nil {
+		t.Fatal(err)
+	}
+	svc := newSvc(t, users, sessions).WithClock(func() time.Time { return hoNow }).WithHandoff(store.NewPostgresHandoffRepository(pool))
+	minted, err := svc.Mint(userCtx(), hoSID, identityv1.HandoffApp_HANDOFF_APP_SELLER)
+	if err != nil {
+		t.Fatalf("mint: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE users SET deletion_requested_at = $2, erase_after = $2 WHERE id = $1`, hoUser, hoNow.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan struct{})
+	var redeemErr error
+	erased, err := users.EraseOne(ctx, hoUser, hoNow, revokedRow, func(e store.Erasure) (store.OutboxRow, error) {
+		go func() {
+			defer close(done)
+			_, redeemErr = svc.Redeem(ctx, minted.Code, identityv1.HandoffApp_HANDOFF_APP_SELLER)
+		}()
+		finishedOrWaiting(t, pool, done)
+		return store.OutboxRow{EventID: "erased", AggregateType: "User", AggregateID: e.UserID, EventType: "UserErased", Payload: []byte("x")}, nil
+	})
+	if err != nil || !erased {
+		t.Fatalf("erase = %t, %v", erased, err)
+	}
+	<-done
+	wantUnknownHandoffCode(t, redeemErr)
+	if n := countRows(t, pool, `SELECT count(*) FROM sessions WHERE user_id = $1`); n != 0 {
+		t.Errorf("sessions of the erased user = %d, want 0", n)
+	}
+}
