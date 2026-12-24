@@ -8,9 +8,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 )
 
-var ErrReportNotFound = errors.New("report not found")
+var (
+	ErrReportNotFound   = errors.New("report not found")
+	ErrReportCapReached = errors.New("too many open reports")
+)
+
+const MaxOpenReports = 20
 
 type ReportStatus string
 
@@ -82,12 +89,28 @@ func (p *PostgresReportRepository) CreateReport(ctx context.Context, r Report) (
 	if r.ID == "" {
 		r.ID = uuid.NewString()
 	}
+	var got Report
+	err := postgres.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('reports:' || $1, 0))`, r.ReporterID); err != nil {
+			return err
+		}
+		var err error
+		got, err = createReport(ctx, tx, r)
+		return err
+	})
+	if err != nil {
+		return Report{}, err
+	}
+	return got, nil
+}
+
+func createReport(ctx context.Context, tx pgx.Tx, r Report) (Report, error) {
 	for attempt := 0; attempt < 5; attempt++ {
 		var created *time.Time
 		if !r.CreatedAt.IsZero() {
 			created = &r.CreatedAt
 		}
-		row := p.pool.QueryRow(ctx, `INSERT INTO reports
+		row := tx.QueryRow(ctx, `INSERT INTO reports
 			(id, target_type, target_id, reason_code, note, reporter_id, status, created_at)
 			VALUES ($1,$2,$3,$4,$5,$6,'OPEN', COALESCE($7, now()))
 			ON CONFLICT (reporter_id, target_type, target_id) WHERE status = 'OPEN' DO NOTHING
@@ -95,13 +118,20 @@ func (p *PostgresReportRepository) CreateReport(ctx context.Context, r Report) (
 			r.ID, r.TargetType, r.TargetID, r.ReasonCode, r.Note, r.ReporterID, created)
 		got, err := scanReport(row)
 		if err == nil {
+			var open int
+			if err := tx.QueryRow(ctx, `SELECT count(*) FROM reports WHERE reporter_id=$1 AND status='OPEN'`, r.ReporterID).Scan(&open); err != nil {
+				return Report{}, err
+			}
+			if open > MaxOpenReports {
+				return Report{}, ErrReportCapReached
+			}
 			return got, nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return Report{}, err
 		}
 		// Conflict: return the existing OPEN report (retry if it closed meanwhile).
-		got, err = scanReport(p.pool.QueryRow(ctx, `SELECT `+reportCols+` FROM reports
+		got, err = scanReport(tx.QueryRow(ctx, `SELECT `+reportCols+` FROM reports
 			WHERE reporter_id=$1 AND target_type=$2 AND target_id=$3 AND status='OPEN'`,
 			r.ReporterID, r.TargetType, r.TargetID))
 		if err == nil {
