@@ -240,7 +240,8 @@ before presigning, and return a presigned GET valid 5 minutes only when the audi
 `verification` SHALL delete the stored documents of a REJECTED submission 90 days after its rejection and of a superseded
 submission 90 days after its supersession, keep VERIFIED unsuperseded documents while the account exists, and on
 `identity.events/UserErased` SHALL delete all objects and rows of that user idempotently, with own consumer group and DLQ
-`identity.events.verification.dlq`.
+`identity.events.verification.dlq`. The upload grants of that user SHALL lose their owner and count as unused instead of being
+deleted at once, so that the sweep of abandoned grants also deletes an object uploaded later through a URL that was still valid.
 
 #### Scenario: Rejected documents are deleted after 90 days
 - **WHEN** the sweeper runs on a submission rejected 91 days ago
@@ -281,6 +282,11 @@ submission 90 days after its supersession, keep VERIFIED unsuperseded documents 
 - **WHEN** MinIO is unavailable while `UserErased` is consumed and stays unavailable past the retry limit
 - **THEN** the event lands on `identity.events.verification.dlq` and no database row of that user was deleted before the object delete succeeded
 - **VERIFIED BY**: `verification` `internal/events` `TestUserErasedStorageOutageRetriesThenDLQ`
+
+#### Scenario: An upload after the erasure is swept
+- **WHEN** `UserErased` was consumed twice, a document is then uploaded through a URL issued before the erasure, for a grant that was submitted and for one that was not, and the sweeper runs 2 hours after the grant expired
+- **THEN** the document is no longer in storage, no row is left, and a submission with that grant was refused
+- **VERIFIED BY**: `contexts/identity/verification/internal/events/user_erased_late_upload_pg_test.go` `TestDocumentUploadedAfterErasureWithAStillValidURLIsSwept`
 
 ### Requirement: Gateway exposes the new RPCs with the right policy
 
@@ -335,3 +341,22 @@ The `verification` retention sweeper SHALL, on every tick, delete every upload g
 - **WHEN** a submission marks the grant used between the sweeper's selection and its row delete
 - **THEN** the grant row is not deleted
 - **VERIFIED BY**: `verification` `internal/store` `TestDeleteAbandonedGrantSkipsUsed`
+
+### Requirement: One current submission per user
+
+`SubmitKyc` calls of one user SHALL take effect one after another, whatever documents they use. The last one SHALL be the only submission without `superseded_at` and the latest submission of the user.
+
+#### Scenario: Concurrent submissions leave one current submission
+- **WHEN** three `SubmitKyc` calls of one user with different documents overlap
+- **THEN** all succeed, exactly one submission has no `superseded_at`, and 91 days later only its document is still in storage
+- **VERIFIED BY**: `contexts/identity/verification/internal/store/submit_supersede_race_pg_test.go` `TestConcurrentSubmitsOfOneUserLeaveOneCurrentSubmission`
+
+#### Scenario: The submission that finishes last is the latest
+- **WHEN** a submission that started first commits after a second submission of the same user
+- **THEN** it is the current submission and the one that `GetVerificationStatus` reads
+- **VERIFIED BY**: `contexts/identity/verification/internal/store/submit_supersede_race_pg_test.go` `TestTheSubmissionThatFinishesLastIsTheLatestAndTheCurrentOne`
+
+#### Scenario: A failed submission supersedes nothing
+- **WHEN** a user has one submission and a second `SubmitKyc` fails at any step of its transaction
+- **THEN** no submission or document is stored, the grants stay unused and the first submission stays the current one
+- **VERIFIED BY**: `contexts/identity/verification/internal/store/submit_test.go` `TestSubmitWithDocumentsFailureAtEachStepStoresNothing`

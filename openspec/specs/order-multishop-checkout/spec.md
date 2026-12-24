@@ -91,7 +91,7 @@ Multi-shop checkout quote and order: per-shop groups, prorated platform discount
 
 ### Requirement: Platform discount is prorated by group subtotal
 
-The quote function SHALL split a platform voucher discount `D` computed once on the selection subtotal across the groups: each group's `platform_discount_amount` SHALL be `D * group.items_subtotal / selection_subtotal` by int64 integer division, and the remainder `D - sum(shares)` SHALL go to the group with the largest `items_subtotal`, ties to the lowest `seller_id`. A group `total_amount` SHALL be `items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount`, clamped at 0. The shares SHALL sum to `D` and the response `total_amount` SHALL equal the sum of the group totals.
+The quote function SHALL split a platform voucher discount `D` computed once on the selection subtotal across the groups: each group's `platform_discount_amount` SHALL be `D * group.items_subtotal / selection_subtotal` by integer division without overflow, and the remainder `D - sum(shares)` SHALL go to the group with the largest `items_subtotal`, ties to the lowest `seller_id`. A share SHALL be neither negative nor, while `D` is at most the selection subtotal, above the `items_subtotal` of its group; a remainder that does not fit SHALL move to the next largest group in the same order. A group `total_amount` SHALL be `items_subtotal + shipping_fee - shop_discount_amount - platform_discount_amount`, clamped at 0. The shares SHALL sum to `D` and the response `total_amount` SHALL equal the sum of the group totals.
 
 #### Scenario: Multishop checkout: Platform discount splits across groups and sums back
 - **WHEN** a platform voucher discount of 10001 is split over groups of items_subtotal 200000, 100000 and 100000
@@ -117,6 +117,16 @@ The quote function SHALL split a platform voucher discount `D` computed once on 
 - **WHEN** the quote function runs over a table of selections with 1 to 5 groups, free and paid shipping, and shop and platform discounts
 - **THEN** for every row the sum of group totals equals the response total_amount and the platform shares equal D
 - **VERIFIED BY**: `order` `internal/order` `TestQuoteCheckoutTableTotalsInvariant`
+
+#### Scenario: Discount shares: A platform share never exceeds the items of its group
+- **WHEN** a platform discount of 1799999 is split over three groups of items_subtotal 600000
+- **THEN** the shares are 600000, 600000 and 599999 by ascending seller id and the response total_amount is 1
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/discount_split_test.go` `TestPlatformDiscountRestMovesToTheNextShopWithRoom`, `contexts/ordering/order/internal/order/checkoutquote_property_test.go` `TestPlatformDiscountNearTheCartTotalStaysWithinEveryShop`
+
+#### Scenario: Discount shares: A platform discount on a large cart follows the subtotals
+- **WHEN** a platform discount of 5000000000 is split over groups of items_subtotal 4000000000 and 6000000000
+- **THEN** the shares are 2000000000 and 3000000000
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/discount_split_test.go` `TestPlatformDiscountOfBillionDongShopsIsSplitBySubtotal`, `contexts/ordering/order/internal/order/checkoutquote_property_test.go` `TestPlatformDiscountFollowsTheSubtotalsForEveryCart`
 
 ### Requirement: A shop voucher discounts only its own group
 
