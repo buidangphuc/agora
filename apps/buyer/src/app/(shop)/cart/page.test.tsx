@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { violations } from "@fe-platform/ui/testing/axe";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isCheckoutEnabled } from "@/lib/flags";
@@ -297,5 +298,51 @@ describe("/cart page combos", () => {
     await renderPage();
     expect(screen.queryByText("Combo")).not.toBeInTheDocument();
     expect(screen.queryByText("Giảm giá combo")).not.toBeInTheDocument();
+  });
+});
+
+describe("/cart accessibility", () => {
+  it.each([
+    ["with every line ticked", 0],
+    ["with some lines ticked", 1],
+  ])(
+    "a cart of two shops %s has no axe violations",
+    async (_name, unticked) => {
+      vi.mocked(getCartWithShopNames).mockResolvedValue(
+        cartOf([
+          item("a", "s1", "Cửa hàng Hoa Mai"),
+          item("b", "s1", "Cửa hàng Hoa Mai"),
+          item("c", "s2", ""),
+        ]),
+      );
+      await renderPage();
+      const lines = screen.getAllByRole("checkbox", { name: /Sản phẩm/ });
+      for (const line of lines.slice(0, unticked)) fireEvent.click(line);
+      expect(
+        screen
+          .getAllByRole("checkbox", { name: /Sản phẩm/ })
+          .filter(
+            (line) =>
+              !(line as HTMLInputElement).checked &&
+              line.getAttribute("aria-checked") !== "true",
+          ),
+      ).toHaveLength(unticked);
+      expect(await violations(document.body)).toEqual([]);
+    },
+  );
+
+  it("an empty cart has no axe violations", async () => {
+    vi.mocked(getCartWithShopNames).mockResolvedValue(cartOf([]));
+    await renderPage();
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it("a cart that cannot be bought has no axe violations", async () => {
+    vi.mocked(isCheckoutEnabled).mockResolvedValue(false);
+    vi.mocked(getCartWithShopNames).mockResolvedValue(
+      cartOf([item("a", "s1", "Shop")]),
+    );
+    await renderPage();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

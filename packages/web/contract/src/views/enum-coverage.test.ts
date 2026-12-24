@@ -1,0 +1,124 @@
+import { type EnumType, proto3 } from "@bufbuild/protobuf";
+import { describe, expect, it } from "vitest";
+
+import {
+  Dispute,
+  DisputeStatus,
+} from "../generated/platform/engagement/v1/engagement_pb";
+import {
+  Listing,
+  ListingStatus,
+} from "../generated/platform/listing/v1/listing_pb";
+import {
+  Order,
+  OrderReturn,
+  OrderStatus,
+  ReturnStatus,
+  Shipment,
+  ShipmentStatus,
+} from "../generated/platform/order/v1/order_pb";
+import {
+  PaymentStatus,
+  PaymentTransaction,
+} from "../generated/platform/payment/v1/payment_pb";
+import { mapDispute } from "./disputes";
+import { mapListing } from "./listings";
+import { mapOrder, mapReturn, mapShipment } from "./orders";
+import { mapTransaction } from "./payment";
+
+interface Screen {
+  type: EnumType;
+  show: (status: number) => string;
+  texts: Record<string, string>;
+}
+
+const screens: Record<string, Screen> = {
+  order: {
+    type: proto3.getEnumType(OrderStatus),
+    show: (status) => mapOrder(new Order({ status })).statusText,
+    texts: {
+      PENDING: "Chờ xử lý",
+      PAID: "Đã thanh toán",
+      SHIPPED: "Đang giao hàng",
+      COMPLETED: "Đã hoàn thành",
+      CANCELLED: "Đã hủy",
+    },
+  },
+  shipment: {
+    type: proto3.getEnumType(ShipmentStatus),
+    show: (status) => mapShipment(new Shipment({ status })).statusText,
+    texts: {
+      PENDING: "Chờ lấy hàng",
+      PICKED_UP: "Đã lấy hàng",
+      IN_TRANSIT: "Đang vận chuyển",
+      DELIVERED: "Đã giao hàng",
+      FAILED: "Giao hàng thất bại",
+    },
+  },
+  return: {
+    type: proto3.getEnumType(ReturnStatus),
+    show: (status) => mapReturn(new OrderReturn({ status })).statusText,
+    texts: {
+      PENDING: "Chờ duyệt",
+      APPROVED: "Đã duyệt",
+      REJECTED: "Đã từ chối",
+      REFUNDED: "Đã hoàn tiền",
+      SETTLED_OUTSIDE: "Đã hoàn tiền ngoài hệ thống",
+    },
+  },
+  payment: {
+    type: proto3.getEnumType(PaymentStatus),
+    show: (status) =>
+      mapTransaction(new PaymentTransaction({ status })).statusText,
+    texts: {
+      PENDING: "Chờ thanh toán",
+      PAID: "Đã thanh toán",
+      FAILED: "Thanh toán thất bại",
+      PARTIALLY_REFUNDED: "Đã hoàn một phần",
+      REFUNDED: "Đã hoàn tiền",
+      CANCELLED: "Đã hủy",
+    },
+  },
+  dispute: {
+    type: proto3.getEnumType(DisputeStatus),
+    show: (status) => mapDispute(new Dispute({ status })).statusText,
+    texts: {
+      OPEN: "Đang chờ xử lý",
+      INVESTIGATING: "Đang điều tra",
+      RESOLVED: "Đã giải quyết",
+      REJECTED: "Đã từ chối",
+    },
+  },
+  listing: {
+    type: proto3.getEnumType(ListingStatus),
+    show: (status) => mapListing(new Listing({ status }), (key) => key).status,
+    texts: {
+      DRAFT: "draft",
+      PUBLISHED: "published",
+      REJECTED: "rejected",
+      PENDING_REVIEW: "pending_review",
+      BANNED: "banned",
+      HELD: "held",
+      DELETED: "unspecified",
+    },
+  },
+};
+
+describe.each(Object.entries(screens))("%s status", (_name, screen) => {
+  it("has its own text for every value of the contract", () => {
+    const shown = screen.type.values
+      .filter((v) => v.no !== 0)
+      .map((v) => [v.localName, screen.show(v.no)]);
+    expect(Object.fromEntries(shown)).toEqual(screen.texts);
+    expect(new Set(shown.map(([, text]) => text)).size).toBe(shown.length);
+  });
+});
+
+it.each(["order", "shipment", "return", "payment"])(
+  "%s: a status that this build does not know is not shown as a normal one",
+  (name) => {
+    const { show, texts } = screens[name];
+    expect(Object.values(texts)).not.toContain(show(99));
+    expect(show(99)).toBe(show(0));
+  },
+);

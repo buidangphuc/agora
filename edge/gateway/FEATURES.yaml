@@ -876,6 +876,10 @@ features:
       - "GA4 alias accepted (unit-verified)"
     tags: [tracking, unit]
     status: not-testable
+    tests:
+      contract:
+        - "edge/gateway/internal/edge/collector_contract_test.go::TestTrackAcceptsEveryBrowserBeaconWithEveryField"
+        - "packages/web/analytics/src/wire.contract.test.ts::every event of the browser has the wire shape that the gateway test posts"
     notes: "add-ga4-gtm-datalayer: unit-verified: edge/gateway/internal/edge/collector_test.go. Not producible end to end."
 
   - id: tracking.unit-batch-of-101-rejected

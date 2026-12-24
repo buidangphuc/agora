@@ -68,6 +68,7 @@ function DisputeCard({
   const withRuling = needsRuling(dispute);
   const noteId = `note-${dispute.id}${detail ? "-detail" : ""}`;
   const rulingId = `ruling-${dispute.id}${detail ? "-detail" : ""}`;
+  const confirmId = `confirm-${dispute.id}${detail ? "-detail" : ""}`;
 
   async function send(action: DisputeAction) {
     const result = await run(() => {
@@ -175,8 +176,12 @@ function DisputeCard({
             </div>
           ) : null}
           {confirming ? (
-            <div role="alertdialog" className="space-y-2">
-              <p>{CONFIRM}</p>
+            <div
+              role="alertdialog"
+              aria-labelledby={confirmId}
+              className="space-y-2"
+            >
+              <p id={confirmId}>{CONFIRM}</p>
               <div className="flex gap-2">
                 <Button
                   size="xs"

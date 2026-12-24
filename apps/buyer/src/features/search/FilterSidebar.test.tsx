@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   fireEvent,
   render,
@@ -385,5 +386,15 @@ describe("FilterSidebar dynamic facets", () => {
         '[data-testid^="facet-tag-"],[data-testid^="facet-sku-"]',
       ),
     ).toBeNull();
+  });
+});
+
+describe("FilterSidebar accessibility", () => {
+  it("the filters and the open drawer have no axe violations", async () => {
+    setup();
+    expect(await violations(document.body)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /Bộ lọc/ }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

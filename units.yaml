@@ -466,6 +466,8 @@ inputs:
     - "{compose}/infra.yaml"
   gateway:
     - "{web}/analytics/testdata/"
+  admin:
+    - "{gateway}/internal/edge/testdata/"
   identity:
     - "{compose}/services.yaml"
   promotion:

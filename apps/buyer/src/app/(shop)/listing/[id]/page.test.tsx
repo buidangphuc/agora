@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -528,5 +529,17 @@ describe("ProductDetailPage: shop rating summary", () => {
     expect(screen.getByTestId("shop-rating-summary")).toHaveTextContent(
       "Chưa có đánh giá",
     );
+  });
+});
+
+describe("ProductDetailPage: accessibility", () => {
+  it.each([
+    ["without variants", noVariantListing, rated],
+    ["with variants", variantListing, unrated],
+    ["sold out", makeListing({ stock: 0 }), unrated],
+  ])("a listing %s has no axe violations", async (_name, listing, rating) => {
+    setup({ listing, rating });
+    await renderPage();
+    expect(await violations(document.body)).toEqual([]);
   });
 });

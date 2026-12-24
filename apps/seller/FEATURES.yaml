@@ -616,6 +616,66 @@ features:
         - "apps/seller/src/features/seller/SellerForms.test.tsx::shows the field error and an error toast, and sends nothing when fewer than 2 are picked"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: uisl.a-fraction-is-refused-before-any-call
+    title: "A fraction is refused before any call"
+    persona: seller
+    priority: P1
+    summary: "A fraction is refused before any call (change web-exact-amounts-and-stock)"
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller submits 500.4, 500.5, 29990.9 or 9007199254740993 as a listing, variant or combo price, an ad budget or a bid"
+      - "Then the action returns a message and the service gets no request"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/amounts.property.test.ts::%s is refused with a message and nothing is sent"
+        - "apps/seller/src/features/seller/amounts.property.test.ts::any typed amount is sent exactly or refused"
+    notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: uisl.a-whole-amount-is-sent-unchanged
+    title: "A whole amount is sent unchanged"
+    persona: seller
+    priority: P1
+    summary: "A whole amount is sent unchanged (change web-exact-amounts-and-stock)"
+    entry_route: /seller/new
+    services: [seller, gateway, listing, promotion]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller submits a whole amount up to 9007199254740991"
+      - "Then the request holds exactly that amount"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/amounts.property.test.ts::%s is sent unchanged"
+    notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
+  - id: uisl.the-form-names-the-field-with-the-fraction
+    title: "The form names the field with the fraction"
+    persona: seller
+    priority: P1
+    summary: "The form names the field with the fraction (change web-exact-amounts-and-stock)"
+    entry_route: /seller/new
+    services: [seller]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a seller submits a variant price, a combo price, an ad budget or a bid with a fraction"
+      - "Then the message is linked to that field and no request is sent"
+    tags: [ui-seller, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::names a fraction at the variant that has it and sends no request"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the combo price and sends nothing"
+        - "apps/seller/src/features/seller/SellerForms.test.tsx::names a fraction in the ad budget and in the bid and sends nothing"
+    notes: "web-exact-amounts-and-stock (ui-seller): VERIFIED BY the tests above. Unit level; no e2e scenario."
+
   - id: uisl.bundle-creation-succeeds
     title: "Bundle creation succeeds"
     persona: seller

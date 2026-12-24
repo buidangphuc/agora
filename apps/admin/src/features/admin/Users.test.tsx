@@ -1,3 +1,4 @@
+import { violations } from "@fe-platform/ui/testing/axe";
 import {
   cleanup,
   fireEvent,
@@ -269,5 +270,15 @@ describe("UsersView", () => {
       .filter((o) => o.getAttribute("value"))
       .map((o) => o.textContent);
     expect(labels).toEqual(["Hoạt động", "Hạn chế", "Tạm khóa", "Cấm"]);
+  });
+});
+
+describe("Users accessibility", () => {
+  it("the search and the status forms of two users have no axe violations", async () => {
+    render(
+      <Users {...base} users={[user(), user({ id: "u-2" })]} nextCursor="c3" />,
+    );
+    expect(screen.getAllByTestId("users-status-form")).toHaveLength(2);
+    expect(await violations(document.body)).toEqual([]);
   });
 });

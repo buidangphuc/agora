@@ -6,6 +6,32 @@ function gatewayUrl(): string {
 }
 
 const RETRY_DELAY_MS = 1000;
+const MAX_REQUEST_EVENTS = 100;
+const MAX_REQUEST_BYTES = 64 * 1024;
+
+function splitRequests(batch: WireTrackBeacon[]): string[] {
+  const encoder = new TextEncoder();
+  const bodies: string[] = [];
+  let events: string[] = [];
+  let size = 2;
+  for (const beacon of batch) {
+    const event = JSON.stringify(beacon);
+    const bytes = encoder.encode(event).byteLength;
+    if (
+      events.length > 0 &&
+      (events.length === MAX_REQUEST_EVENTS ||
+        size + 1 + bytes > MAX_REQUEST_BYTES)
+    ) {
+      bodies.push(`[${events.join(",")}]`);
+      events = [];
+      size = 2;
+    }
+    size += bytes + (events.length > 0 ? 1 : 0);
+    events.push(event);
+  }
+  if (events.length > 0) bodies.push(`[${events.join(",")}]`);
+  return bodies;
+}
 
 class BeaconQueue {
   private buffer: WireTrackBeacon[] = [];
@@ -60,12 +86,11 @@ class BeaconQueue {
     if (this.buffer.length === 0) return;
 
     const batch = this.buffer.splice(0, this.buffer.length);
-    this.sendBatch(batch);
+    for (const body of splitRequests(batch)) this.send(body);
   }
 
-  private sendBatch(batch: WireTrackBeacon[]): void {
+  private send(body: string): void {
     const url = `${gatewayUrl().replace(/\/$/, "")}/api/track`;
-    const body = JSON.stringify(batch);
 
     try {
       if (typeof navigator !== "undefined" && navigator.sendBeacon) {
