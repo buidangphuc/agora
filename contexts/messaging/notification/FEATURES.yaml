@@ -122,8 +122,15 @@ features:
       - When the seller replies
       - Then within 30 s the buyer has one CHAT notification linking to that thread, and the seller has none for their own reply
     tags: [buyer, seller]
-    status: automated
-    covered_by: "journeys/post_purchase_chat_rma_journey.feature::Seller reply notifies the buyer"
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/messaging/chat/internal/chat/outbox_test.go::TestSendMessagePassesRecipientAndSellerToOutbox"
+      integration:
+        - "contexts/messaging/notification/internal/events/chat_test.go::TestChat_NotifiesRecipientOnly"
+        - "contexts/messaging/notification/internal/app/run_test.go::TestChatEventBecomesNotificationWithin30s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.chat-preferences
     title: Chat notifications respect preferences
@@ -167,8 +174,18 @@ features:
       - When the seller creates a shipment with a tracking code
       - Then within 30 s the buyer has one ORDER notification linking to the order and containing the tracking code
     tags: [buyer, seller]
-    status: automated
-    covered_by: "journeys/post_purchase_chat_rma_journey.feature::Shipping the order notifies the buyer"
+    status: not-testable
+    kind: async_event
+    tests:
+      unit:
+        - "contexts/ordering/order/internal/order/shipment_guard_test.go::TestCreateShipment_PaidOrderShips"
+        - "contexts/ordering/order/internal/events/envelope_test.go::TestBuildShippedOutboxRow"
+      integration:
+        - "contexts/ordering/order/internal/events/relayer_test.go::TestRelayerKeepsPerOrderSequence"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_NotifiesBuyer"
+        - "contexts/messaging/notification/internal/events/order_test.go::TestOrderShipped_OnlyBuyerOfTheShippedOrderIsNotified"
+        - "contexts/messaging/notification/internal/events/scenarios_test.go::TestRedeliveredEventNotifiesOnce_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   # ---- notification-delivery-hardening (planned until the stack run flips them) ----
   - id: notification.chat-sender-name

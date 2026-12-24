@@ -4013,9 +4013,13 @@ features:
       - When the buyer double-clicks Đặt hàng
       - Then exactly one order exists for the buyer
     tags: [buyer, checkout, order]
-    status: automated
-    covered_by: "buyer/cart_checkout.feature::Rapid double click creates one order"
-    notes: The same-tick guarantee and the single purchase event are covered by Vitest (PlaceOrderForm.test.tsx).
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::a same-tick double click calls checkoutAction exactly once and tracks one purchase"
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::two submits of one attempt send the same key"
+        - "contexts/ordering/order/internal/order/idempotent_checkout_test.go::TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.saga-failure-alert
     title: Order failure shown as a recoverable alert
@@ -4038,6 +4042,11 @@ features:
     tags: [buyer, checkout, order]
     status: automated
     covered_by: "buyer/cart_checkout.feature::Out-of-stock failure shows a recoverable error"
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::is re-enabled after a failure and shows the saga Alert with recovery actions"
+        - "contexts/ordering/order/internal/order/multiseller_test.go::TestCheckout_SecondSellerOutOfStock_PlacesNothing"
+    notes: "The e2e measures that the order button does not move when the alert appears, which jsdom cannot. The alert actions, the enabled button and the unchanged cart are proven by the tests above."
 
   - id: payment.result-outcomes
     title: Payment outcome shown as a Result
@@ -4061,9 +4070,14 @@ features:
       - When the buyer presses "Thanh toán thất bại" on another order
       - Then an error Result offers Thử lại and Đổi phương thức
     tags: [buyer, payment]
-    status: automated
-    covered_by: "buyer/cart_checkout.feature::Successful mock payment shows a success result"
-    notes: The cancelled-by-saga Alert and the 404 Result are covered by Vitest (page.test.tsx).
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::shows a success Result with links to the orders and home"
+        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::shows an error Result with Thử lại and Đổi phương thức and an error toast on failure"
+        - "apps/buyer/src/features/order/actions.test.ts::processMockPaymentAction maps a failed simulation to an error"
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::shows the error Result with recovery actions for a FAILED transaction"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: checkout.tracking-events
     title: Purchase path keeps its analytics events
@@ -4081,7 +4095,11 @@ features:
     tags: [buyer, checkout, tracking]
     status: automated
     covered_by: "journeys/buyer_full_funnel_journey.feature::Complete buyer full funnel journey from search to checkout and GA4 purchase"
-    notes: Event names and payloads are also covered by Vitest (BeginCheckoutBeacon, VoucherModal, PlaceOrderForm tests).
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/BeginCheckoutBeacon.test.tsx::fires begin_checkout once with the cart items and value, not on re-render"
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::apply_promotion still fires for valid and invalid codes: a shop preview pushes once with its own quote"
+    notes: "The e2e proves that the browser pushes no purchase and that the server side counts exactly one. begin_checkout and apply_promotion are proven by the tests above."
 
   - id: cart.mobile-layout
     title: Cart fits a 375px viewport
@@ -6706,8 +6724,14 @@ features:
       - "Then the recommendations row shows cards, or the page has no row when there is nothing to show"
       - "And a viewable impression event is emitted to the data layer when the row is shown"
     tags: [buyer, recommendations, journey]
-    status: automated
-    covered_by: "journeys/buyer_full_funnel_journey.feature::Home page recommendations send a viewable impression when shown"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/listIds.test.tsx::RecommendationsRow home_feed beacons carry the response request id (served placement %j)"
+        - "apps/buyer/src/features/tracking/listImpressions.test.tsx::[dataLayer receives ecommerce items] a grid of 12 pushes ONE view_item_list entry with 12 items"
+        - "apps/buyer/src/features/home/blocks.test.tsx::RecommendationsRow hides when the recommendation call fails"
+        - "apps/buyer/src/lib/gateway/recommendations.test.ts::returns an empty list when the service is UNAVAILABLE (row hidden)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.reviews-pagination-105-reviews-11-pages
     title: "A listing with 105 reviews shows 11 pages"
@@ -15676,8 +15700,13 @@ features:
       - "When anyone, including an anonymous visitor, opens the shop page of a `VERIFIED` seller"
       - "Then the page contains exactly 1 \"Đã xác minh\" badge"
     tags: [seller-kyc-ui]
-    status: automated
-    covered_by: "buyer/shop_verified_badge.feature::Verified seller's shop shows the badge"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/verification/internal/rpc/kyc_documents_test.go::TestGetPublicBadgesVerifiedSellerShowsBadge"
+        - "apps/buyer/src/lib/gateway/verification.test.ts::[Verified seller's shop shows the badge] maps verified=true to true"
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[Verified seller's shop shows the badge] renders exactly 1 Đã xác minh badge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: seller-kyc-ui.non-verified-shops-show-no-badge-and-no-status
     title: "Non-verified shops show no badge and no status"

@@ -1,4 +1,4 @@
-"""Seller KYC UI (change seller-kyc-ui): /seller/verification, wallet payout notice, shop badge.
+"""Seller KYC UI (change seller-kyc-ui): /seller/verification, wallet payout notice.
 
 KYC state is reached only through the real RPCs (`flows.kyc_flow`: SubmitKyc and an admin ReviewKyc);
 submissions are read back through ListKycSubmissions and GetVerificationStatus. Faults are real
@@ -268,18 +268,3 @@ def toast_shown(world: World, text: str) -> None:
 @then(parsers.parse("the response status is {code:d}"))
 def response_status(world: World, code: int) -> None:
     assert _x(world)["status"] == code, _x(world)["status"]
-
-
-@when("an anonymous visitor opens the shop page of the seller")
-def anon_opens_shop(world: World) -> None:
-    resp = world.page.goto(
-        f"{world.settings.base_url.rstrip('/')}/shop/{_seller_id(world)}",
-        wait_until="domcontentloaded",
-    )
-    _x(world)["status"] = resp.status if resp else 0
-    expect(world.page.locator("h1").first).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@then(parsers.parse('the shop page contains exactly 1 "{label}" badge'))
-def one_badge(world: World, label: str) -> None:
-    expect(world.page.get_by_text(label, exact=True)).to_have_count(1, timeout=timeouts.NAVIGATION)

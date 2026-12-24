@@ -164,7 +164,7 @@ other verification state.
 #### Scenario: Verified seller's shop shows the badge
 - **WHEN** anyone, including an anonymous visitor, opens the shop page of a `VERIFIED` seller
 - **THEN** the page contains exactly 1 "Đã xác minh" badge
-- **VERIFIED BY**: e2e/tests/e2e/features/buyer/shop_verified_badge.feature::Verified seller's shop shows the badge
+- **VERIFIED BY**: `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetPublicBadgesVerifiedSellerShowsBadge`; `apps/buyer/src/lib/gateway/verification.test.ts` `[Verified seller's shop shows the badge] maps verified=true to true`; `apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx` `[Verified seller's shop shows the badge] renders exactly 1 Đã xác minh badge`
 
 #### Scenario: Non-verified shops show no badge and no status
 - **WHEN** anyone opens the shop page of a seller who is `PENDING`, `REJECTED` or `NOT_SUBMITTED`

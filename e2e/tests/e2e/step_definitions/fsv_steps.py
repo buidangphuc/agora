@@ -141,14 +141,6 @@ def seed_forecast_key(seller_id: str, listing_id: str) -> str:
     return key
 
 
-def drop_key(key: str) -> None:
-    r = job.Redis()
-    try:
-        r.delete(key)
-    finally:
-        r.close()
-
-
 @given(
     parsers.parse(
         'a seller whose listing has a forecast key of 14 days with model_version "{model}" generated at {at}'

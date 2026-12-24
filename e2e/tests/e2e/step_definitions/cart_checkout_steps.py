@@ -2,15 +2,12 @@
 
 Reuse-first: login, "opens the cart", "proceeds to checkout", the promo seeding step
 ("a promotion buyer has a qualifying cart and a saved address") and the shop-name
-seeding steps come from their own modules; only the new cart/checkout/payment UI
+seeding steps come from their own modules; only the new cart/checkout UI
 behaviour is defined here. Preconditions are seeded through the gateway API by the
 same principal the browser is logged in as.
 """
 
 from __future__ import annotations
-
-import re
-import time
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -18,9 +15,7 @@ from pytest_bdd import given, parsers, then, when
 from config.settings import get_settings
 from src.constants import PageName, timeouts
 from src.pages import CartPage, CheckoutPage
-from src.pages.payment_result_page import PaymentResultPage
 from src.utils import data as fake
-from tests.e2e.flows import create_order_via_api, login_via_api, scenario_buyer
 from tests.e2e.flows.auth_flow import session_cookies
 from tests.e2e.support.world import World
 
@@ -34,10 +29,6 @@ def _cart(world: World) -> CartPage:
 
 def _checkout(world: World) -> CheckoutPage:
     return world.get_page(PageName.CHECKOUT)  # type: ignore[return-value]
-
-
-def _payment(world: World) -> PaymentResultPage:
-    return world.get_page(PageName.PAYMENT_RESULT)  # type: ignore[return-value]
 
 
 # ── Cart: shop groups ────────────────────────────────────────────────────
@@ -71,28 +62,7 @@ def buyer_goes_to_step(world: World, step: str) -> None:
     _checkout(world).continue_to(step)
 
 
-# ── Placing an order: double submit and saga failure ─────────────────────
-@when("the buyer double-clicks the place order button")
-def buyer_double_clicks_place_order(world: World) -> None:
-    checkout = _checkout(world)
-    expect(checkout.place_order_button).to_be_enabled(timeout=timeouts.DEFAULT)
-    checkout.place_order_button.dblclick()
-
-
-@then("exactly one order exists for the buyer")
-def exactly_one_order(world: World) -> None:
-    world.page.wait_for_url(
-        re.compile(r".*/(account/orders|checkout/pay).*"), timeout=timeouts.NAVIGATION
-    )
-    # the order saga is asynchronous: poll the list briefly before asserting
-    deadline = time.monotonic() + 10
-    orders: list = []
-    while time.monotonic() < deadline:
-        orders = world.service_factory.order.list_buyer_orders().get("orders", [])
-        if orders:
-            break
-        time.sleep(0.5)
-    assert len(orders) == 1, f"expected exactly one order, got {len(orders)}"
+# ── Placing an order: saga failure ───────────────────────────────────────
 
 
 @given("another buyer exhausts the listing stock")
@@ -131,76 +101,16 @@ def buyer_places_order_in_browser(world: World) -> None:
     checkout.place_order_button.click()
 
 
-@then("an error alert with retry and back-to-cart actions is shown")
+@then("an error alert is shown")
 def saga_alert_shown(world: World) -> None:
-    checkout = _checkout(world)
-    expect(checkout.saga_alert).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(checkout.alert_retry_button).to_be_visible()
-    expect(checkout.alert_back_to_cart_link).to_have_attribute("href", "/cart")
+    expect(_checkout(world).saga_alert).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
-@then("the place order button is enabled again and did not move")
+@then("the place order button did not move")
 def cta_unmoved(world: World) -> None:
-    checkout = _checkout(world)
-    expect(checkout.place_order_button).to_be_enabled(timeout=timeouts.DEFAULT)
     before = world.state.extra["cta_top"]
-    after = _document_top(checkout.place_order_button)
+    after = _document_top(_checkout(world).place_order_button)
     assert abs(before - after) < 1, f"place order button moved from {before} to {after}"
-
-
-@then("the cart still holds the same item")
-def cart_unchanged(world: World) -> None:
-    items = (world.service_factory.cart.get_cart().get("cart") or {}).get("items", [])
-    assert len(items) == 1, items
-
-
-# ── Payment page outcomes ────────────────────────────────────────────────
-@given("a buyer has an order awaiting mock payment")
-def buyer_order_awaiting_payment(world: World) -> None:
-    buyer = scenario_buyer(world)
-    login_via_api(world, buyer)
-    listing_id = world.state.listing.listing_id if world.state.listing else "listing_001"
-    # The pay page offers the simulator only to an online-pay order; a COD order shows
-    # its COD result (frontend-order-lifecycle, "Payment deadline and retry").
-    create_order_via_api(world, buyer, listing_id, payment_method="PAYMENT_METHOD_MOCK_MOMO")
-    res = world.service_factory.payment.create_payment(world.state.order_id)
-    assert (res.get("transaction") or {}).get("id"), res
-
-
-@when("the buyer opens the payment page for the order")
-def buyer_opens_payment_page(world: World) -> None:
-    world.navigate_to(PageName.PAYMENT_RESULT, order_id=world.state.order_id)
-    expect(_payment(world).simulate_success_button).to_be_visible(timeout=timeouts.NAVIGATION)
-
-
-@when(parsers.parse('the buyer presses "{label}" on the payment page'))
-def buyer_presses_payment_button(world: World, label: str) -> None:
-    payment = _payment(world)
-    button = (
-        payment.simulate_success_button
-        if label == "Thanh toán thành công"
-        else payment.simulate_failure_button
-    )
-    # The buttons are server-rendered and visible before React hydrates them; a
-    # click before hydration is dropped, so wait for the handler first.
-    payment.wait_until_interactive(button)
-    button.click()
-
-
-@then("a success result links to the order list and to continue shopping")
-def payment_success_result(world: World) -> None:
-    payment = _payment(world)
-    expect(payment.success_result).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(payment.view_orders_link).to_have_attribute("href", "/account/orders")
-    expect(payment.continue_shopping_link).to_have_attribute("href", "/")
-
-
-@then("an error result offers retry and change of payment method")
-def payment_error_result(world: World) -> None:
-    payment = _payment(world)
-    expect(payment.error_result).to_be_visible(timeout=timeouts.NAVIGATION)
-    expect(payment.retry_button).to_be_visible()
-    expect(payment.change_method_link).to_be_visible()
 
 
 # ── Mobile layout ────────────────────────────────────────────────────────
@@ -217,22 +127,3 @@ def cart_mobile_ok(world: World) -> None:
     assert cart.horizontal_overflow() <= 0, "cart overflows horizontally at 375px"
     expect(cart.increase_quantity_button).to_be_visible()
     expect(cart.buy_button).to_be_visible()
-
-
-# ── Analytics hooks (GA4 dataLayer, unchanged payloads) ───────────────────
-def _datalayer_count(world: World, event: str) -> int:
-    return world.page.evaluate(
-        "(name) => (window.dataLayer || []).filter((e) => e.event === name).length", event
-    )
-
-
-@then(parsers.parse('the page analytics dataLayer holds exactly {count:d} "{event}" event'))
-def datalayer_exactly(world: World, count: int, event: str) -> None:
-    got = _datalayer_count(world, event)
-    assert got == count, f"expected {count} {event} event(s), got {got}"
-
-
-@then(parsers.parse('the page analytics dataLayer holds at least {count:d} "{event}" event'))
-def datalayer_at_least(world: World, count: int, event: str) -> None:
-    got = _datalayer_count(world, event)
-    assert got >= count, f"expected >= {count} {event} event(s), got {got}"
