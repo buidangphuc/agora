@@ -19,4 +19,5 @@
 - [x] 3.1 The names of 1.1 and of the RAG code have no hit outside `plans`, `openspec`, `metrics` and the ADRs, except in tests that assert they are gone and in the label "RAG" of the buyer page and of a comment in `ai.proto`, and in one docstring of `e2e/tests/e2e/support/ms_support.py`
 - [x] 3.2 `openspec validate remove-ai-scaffolding --strict` and `spec_sync.py remove-ai-scaffolding --strict`
 - [ ] 3.3 The assistant and recommendation e2e groups in an env without the RAG collection
-- [ ] 3.4 At the archive: delete `openspec/specs/ai-listing-index`, and drop RAG from the purpose of `flag-trim` and ai from the purpose of `model-serving`
+- [ ] 3.4 In an e2e commit before the archive: rename the scenario `Router serves embeddings conforming to ai parser` in the spec delta, `modelserve/FEATURES.yaml` and `model_serving.feature` together, and drop the deleted file from the docstring of `ms_support.py`
+- [ ] 3.5 At the archive: delete `openspec/specs/ai-listing-index`, and drop RAG from the purpose of `flag-trim` and ai from the purpose of `model-serving`
