@@ -66,7 +66,7 @@ def run_forecast_job(
     generated_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     base = {
         "generated_at": generated_at,
-        "as_of": as_of.isoformat(),
+        "as_of": as_of.astimezone(datetime.timezone.utc).isoformat(),
         "horizon_days": settings.horizon_days,
     }
     if series.empty:
