@@ -167,7 +167,16 @@ func (s *OrderService) reserveStock(ctx context.Context, res store.Reservation) 
 		ReservationId: res.ID,
 	})
 	if rerr == nil && resp.GetSuccess() {
-		if uerr := s.sagaRepo.UpdateReservationStatus(ctx, res.ID, store.ReservationStatusReserved); uerr != nil {
+		uerr := s.sagaRepo.UpdateReservationStatus(ctx, res.ID, store.ReservationStatusReserved)
+		if errors.Is(uerr, store.ErrReservationNotFound) {
+			s.logger.WarnContext(ctx, "reservation swept while its stock was being held; releasing the stock",
+				"reservation_id", res.ID, "listing_id", res.ListingID)
+			bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.releaseCfg.timeout)
+			defer cancel()
+			_, _ = s.releaseOrPark(bg, res)
+			return fmt.Errorf("%w: listing %s", ErrReservationLost, res.ListingID)
+		}
+		if uerr != nil {
 			// Not fatal: placement requires RESERVED, so a lost write fails the
 			// checkout definitively and compensation releases by id.
 			s.logger.WarnContext(ctx, "failed to mark reservation reserved",
