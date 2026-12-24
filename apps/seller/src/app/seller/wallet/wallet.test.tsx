@@ -24,6 +24,7 @@ vi.mock("@/lib/gateway/session", () => ({
 vi.mock("@/lib/gateway/payment", () => ({
   getWalletBalance: vi.fn(),
   listLedgerEntries: vi.fn(),
+  listPayoutHistory: vi.fn(async () => []),
 }));
 vi.mock("@/features/seller/actions", () => ({
   requestPayoutAction: vi.fn(),
