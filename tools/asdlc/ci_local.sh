@@ -191,7 +191,8 @@ check_contract_scans() {
   go test .
 }
 scanned_code_changed() {
-  [ "${UNITS:-changed}" = changed ] && grep -qE '^(contexts|edge)/.*\.(go|py)$' <<< "$(changed_units)"
+  [ "${UNITS:-changed}" = changed ] &&
+    grep -qE '^(contexts|edge)/.*\.(go|py)$' <<< "$(changed_units | { grep -vE '_test\.go$|/tests/.*\.py$' || true; })"
 }
 check_contracts() {
   ( cd "$2"; buf generate --template buf.gen.languages.yaml )
