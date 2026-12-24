@@ -814,6 +814,10 @@ features:
   - referral-service
   - unit
   status: not-testable
+  tests:
+    unit:
+    - "contexts/growth/referral/internal/consumer/identity_test.go::TestMalformedUserRegisteredIsDeadLettered"
+    - "contexts/growth/referral/internal/consumer/required_fields_test.go::TestEventWithoutRequiredFieldIsPermanentAndWritesNothing"
   notes: VERIFIED BY `contexts/growth/referral/internal/consumer` `TestMalformedUserRegisteredIsDeadLettered`. Not producible end to end through the gateway (unit, database, log or boot level).
 - id: referral-runtime.referral-rows-are-committed-atomically-with-the-event
   title: Referral rows are committed atomically with the event
