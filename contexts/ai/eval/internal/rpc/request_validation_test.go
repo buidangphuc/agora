@@ -2,6 +2,7 @@ package rpc_test
 
 import (
 	"encoding/base64"
+	"strings"
 	"testing"
 
 	"google.golang.org/grpc/codes"
@@ -55,5 +56,73 @@ func TestABadPageRequestIsRefusedBeforeTheDatabaseIsRead(t *testing.T) {
 				t.Errorf("err = %v, want InvalidArgument %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestAgreementDaysAreRealCalendarDaysInOrder(t *testing.T) {
+	admin := rpc.NewAdminService(rpc.AdminDeps{Pool: unreachablePool(t)})
+	const badFrom, badTo = "from_day must be YYYY-MM-DD", "to_day must be YYYY-MM-DD"
+	for name, tc := range map[string]struct{ from, to, judge, want string }{
+		"no from_day":                {"", "2026-12-05", "", badFrom},
+		"a day that does not exist":  {"2026-02-30", "2026-12-05", "", badFrom},
+		"a day of one digit":         {"2026-12-1", "2026-12-05", "", badFrom},
+		"no to_day":                  {"2026-12-01", "", "", badTo},
+		"a to_day with a time":       {"2026-12-01", "2026-12-05T00:00:00Z", "", badTo},
+		"to_day one day before":      {"2026-12-05", "2026-12-04", "", "to_day before from_day"},
+		"a judge in another case":    {"2026-12-01", "2026-12-05", "Relevance", "unknown judge"},
+		"one day is a valid range":   {"2026-12-05", "2026-12-05", "relevance", ""},
+		"a leap day is a real day":   {"2028-02-29", "2028-03-01", "", ""},
+		"no leap day in other years": {"2026-02-29", "2026-03-01", "", badFrom},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := admin.GetJudgeAgreement(asAdmin(), &evalv1.GetJudgeAgreementRequest{FromDay: tc.from, ToDay: tc.to, Judge: tc.judge})
+			if tc.want == "" {
+				if !statusIs(err, codes.Internal, "read agreement") {
+					t.Errorf("err = %v, want the storage failure", err)
+				}
+				return
+			}
+			if !statusIs(err, codes.InvalidArgument, tc.want) {
+				t.Errorf("err = %v, want InvalidArgument %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestTextLimitsCountCodePointsForBothVerdicts(t *testing.T) {
+	const pass, fail, unknown = evalv1.Verdict_VERDICT_PASS, evalv1.Verdict_VERDICT_FAIL, evalv1.Verdict(99)
+	pool := unreachablePool(t)
+	labeling := rpc.NewLabelingService(rpc.LabelingDeps{Pool: pool})
+	admin := rpc.NewAdminService(rpc.AdminDeps{Pool: pool})
+	submit := func(v evalv1.Verdict, critique, edited string) error {
+		_, err := labeling.SubmitLabel(asLabeler(), &evalv1.SubmitLabelRequest{TaskId: "x", Verdict: v, Critique: critique, EditedAnswer: edited})
+		return err
+	}
+	resolve := func(v evalv1.Verdict, reason string) error {
+		_, err := admin.ResolveReviewItem(asAdmin(), &evalv1.ResolveReviewItemRequest{ItemId: "x", Verdict: v, Reason: reason})
+		return err
+	}
+	text := func(n int) string { return strings.Repeat("đ", n) }
+	for name, tc := range map[string]struct {
+		err  error
+		code codes.Code
+		want string
+	}{
+		"label PASS, long critique":      {submit(pass, text(2001), ""), codes.InvalidArgument, "critique too long"},
+		"label FAIL, long critique":      {submit(fail, text(2001), ""), codes.InvalidArgument, "critique too long"},
+		"label PASS, long edited answer": {submit(pass, "", text(8001)), codes.InvalidArgument, "edited_answer too long"},
+		"label FAIL, long edited answer": {submit(fail, "x", text(8001)), codes.InvalidArgument, "edited_answer too long"},
+		"label PASS, longest texts":      {submit(pass, text(2000), text(8000)), codes.NotFound, "task not found"},
+		"label FAIL, longest texts":      {submit(fail, text(2000), text(8000)), codes.NotFound, "task not found"},
+		"label, unknown verdict":         {submit(unknown, "x", ""), codes.InvalidArgument, "verdict is required"},
+		"review PASS, long reason":       {resolve(pass, text(2001)), codes.InvalidArgument, "reason too long"},
+		"review FAIL, long reason":       {resolve(fail, text(2001)), codes.InvalidArgument, "reason too long"},
+		"review PASS, longest reason":    {resolve(pass, text(2000)), codes.NotFound, "review item not found"},
+		"review PASS, no reason":         {resolve(pass, ""), codes.NotFound, "review item not found"},
+		"review, unknown verdict":        {resolve(unknown, "x"), codes.InvalidArgument, "verdict is required"},
+	} {
+		if !statusIs(tc.err, tc.code, tc.want) {
+			t.Errorf("%s: err = %v, want %v %q", name, tc.err, tc.code, tc.want)
+		}
 	}
 }

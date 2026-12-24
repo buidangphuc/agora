@@ -67,3 +67,30 @@ func TestBatchParametersAreAcceptedExactlyInsideTheirLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestARunIsValidOnlyWithPossibleCountsAndAToleranceFromZeroToOne(t *testing.T) {
+	type result = evalv1.FeatureResult
+	one := func(passed, total int32, tolerated float64) []*result {
+		return []*result{{Feature: "price", Passed: passed, Total: total, ToleratedFailureRate: tolerated}}
+	}
+	for name, tc := range map[string]struct {
+		results []*result
+		want    bool
+	}{
+		"tolerates nothing":             {one(18, 20, 0), true},
+		"tolerates everything":          {one(18, 20, 1), true},
+		"tolerance just above 1":        {one(18, 20, math.Nextafter(1, 2)), false},
+		"tolerance just below 0":        {one(18, 20, -math.SmallestNonzeroFloat64), false},
+		"tolerance is no number":        {one(18, 20, math.NaN()), false},
+		"tolerance is infinite":         {one(18, 20, math.Inf(1)), false},
+		"every case passed":             {one(20, 20, 0.1), true},
+		"one more passed than ran":      {one(21, 20, 0.1), false},
+		"no case ran":                   {one(0, 0, 0.1), true},
+		"no results":                    {nil, true},
+		"a bad result after a good one": {append(one(18, 20, 0.1), one(2, 1, 0.1)...), false},
+	} {
+		if got := validRun(&evalv1.RecordEvalRunRequest{RunId: "r1", CommitSha: "abc", Results: tc.results}); got != tc.want {
+			t.Errorf("%s: valid = %v, want %v", name, got, tc.want)
+		}
+	}
+}
