@@ -15,6 +15,7 @@ import (
 	"github.com/buidangphuc/agora/packages/go/pkg/kafkax"
 	"github.com/buidangphuc/agora/packages/go/pkg/lifecycle"
 	"github.com/buidangphuc/agora/packages/go/pkg/logx"
+	"github.com/buidangphuc/agora/packages/go/pkg/mockdata"
 	"github.com/buidangphuc/agora/packages/go/pkg/otelx"
 	"github.com/buidangphuc/agora/packages/go/pkg/postgres"
 
@@ -22,6 +23,7 @@ import (
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/config"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/events"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/inbox"
+	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/mail"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/names"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/prefs"
 	"github.com/buidangphuc/agora/contexts/messaging/notification/internal/rpc"
@@ -31,6 +33,9 @@ import (
 const (
 	serviceName = "notification"
 	closeGrace  = 2 * time.Second
+
+	mockMailRetention = 24 * time.Hour
+	mockMailPurge     = time.Hour
 )
 
 type inboxStore struct{ *store.Notifications }
@@ -66,6 +71,12 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		}
 	}()
 
+	mocks, err := mockdata.New(s.MockData, mail.MockAdapter)
+	if err != nil {
+		return err
+	}
+	mocks.LogActive(logger)
+
 	shutdownOTel, err := otelx.Init(ctx, s.OTel, serviceName)
 	if err != nil {
 		return fmt.Errorf("otel: %w", err)
@@ -90,6 +101,11 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		return fmt.Errorf("names: %w", err)
 	}
 	stack.Push(func(context.Context) error { resolver.Close(); return nil })
+	issuer, err := mail.NewIssuer(n.IdentityAddr)
+	if err != nil {
+		return fmt.Errorf("account mail: %w", err)
+	}
+	stack.Push(func(context.Context) error { return issuer.Close() })
 
 	h, err := rpc.NewHandler(inboxStore{store.NewNotifications(pool)},
 		alerts.NewService(store.NewAlerts(pool)), prefs.NewService(store.NewPrefs(pool)), logger)
@@ -118,6 +134,14 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 	if erasureGroup == "" {
 		erasureGroup = "notification.erasure"
 	}
+	mockMails := store.NewMockMails(pool)
+	purge, err := lifecycle.Every(mockMailPurge, func(ctx context.Context) error {
+		_, err := mockMails.Purge(ctx, time.Now().Add(-mockMailRetention))
+		return err
+	}, lifecycle.RunAtStart(), lifecycle.WithLogger(logger))
+	if err != nil {
+		return err
+	}
 	specs := []struct {
 		topic, dlq, group string
 		handler           consume.Handler
@@ -126,8 +150,9 @@ func Run(ctx context.Context, s config.Settings) (err error) {
 		{n.ChatTopic, n.ChatDLQTopic, n.ChatConsumerGroup, events.NewChatHandler(pool, resolver, logger)},
 		{n.OrderTopic, n.OrderDLQTopic, n.OrderConsumerGroup, events.NewOrderHandler(pool, logger)},
 		{identityTopic, identityTopic + ".notification.dlq", erasureGroup, events.IdentityEventHandler(store.NewEraser(pool), fp, logger)},
+		{identityTopic, identityTopic + ".notification-mail.dlq", n.MailConsumerGroup, events.NewAccountMailHandler(issuer, mail.SelectSender(mocks, mockMails), n.BuyerAppURL, logger)},
 	}
-	components := []lifecycle.Component{health, grpcx.Serve(srv, s.GRPC)}
+	components := []lifecycle.Component{health, grpcx.Serve(srv, s.GRPC), purge}
 	for _, sp := range specs {
 		c, err := consumer(s, logger, fp, dlq, &stack, sp.topic, sp.dlq, sp.group, sp.handler)
 		if err != nil {
