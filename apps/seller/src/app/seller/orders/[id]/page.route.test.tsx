@@ -75,8 +75,8 @@ function order(id: string, recipientName: string) {
 }
 
 const ORDERS = [
-  order("aaaa1111-0001", "Người Nhận Một"),
-  order("bbbb2222-0002", "Người Nhận Hai"),
+  order("first111-0001", "Người Nhận Một"),
+  order("second22-0002", "Người Nhận Hai"),
 ];
 
 async function open(id: string) {
@@ -97,9 +97,9 @@ beforeEach(() => {
 });
 
 it("renders the order named by the route id", async () => {
-  await open("bbbb2222-0002");
+  await open("second22-0002");
   expect(
-    screen.getByRole("heading", { level: 1, name: "Đơn hàng #bbbb2222" }),
+    screen.getByRole("heading", { level: 1, name: "Đơn hàng #second22" }),
   ).toBeInTheDocument();
   expect(document.body).toHaveTextContent("Người Nhận Hai");
   expect(document.body).not.toHaveTextContent("Người Nhận Một");
@@ -107,7 +107,7 @@ it("renders the order named by the route id", async () => {
 });
 
 it("answers not found for an id the seller has no order for", async () => {
-  await open("cccc3333-0003");
+  await open("third333-0003");
   expect(notFound).toHaveBeenCalled();
   expect(document.body).not.toHaveTextContent("Người Nhận");
 });
