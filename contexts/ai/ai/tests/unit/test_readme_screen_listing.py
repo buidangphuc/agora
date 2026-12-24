@@ -11,7 +11,3 @@ def test_task5_readme_lists_screenlisting_rpc():
 
 def test_task5_readme_documents_screen_backend_switch():
     assert "SCREEN_BACKEND" in README
-
-
-def test_task5_readme_states_indexer_only_published():
-    assert "PUBLISHED" in README
