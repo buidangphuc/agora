@@ -158,7 +158,7 @@ func (r *PostgresCartRepository) UpdateItemPrice(ctx context.Context, userID, it
 	return nil
 }
 
-func (r *PostgresCartRepository) AddBundleLines(ctx context.Context, userID string, lines []CartItem) ([]CartItem, error) {
+func (r *PostgresCartRepository) AddBundleLines(ctx context.Context, userID string, lines []CartItem, discounts func(quantity int32) ([]int64, error)) ([]CartItem, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("add bundle lines: %w", err)
@@ -168,14 +168,25 @@ func (r *PostgresCartRepository) AddBundleLines(ctx context.Context, userID stri
 	const q = `INSERT INTO cart_items (id, user_id, listing_id, variant_id, quantity, unit_price, title, variant_name, image_url, seller_id, bundle_id, bundle_discount)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		ON CONFLICT (user_id, listing_id, variant_id, bundle_id)
-		DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity, unit_price = EXCLUDED.unit_price, title = EXCLUDED.title, variant_name = EXCLUDED.variant_name, image_url = EXCLUDED.image_url, seller_id = EXCLUDED.seller_id, bundle_discount = EXCLUDED.bundle_discount, updated_at = now()`
-	for _, l := range lines {
+		DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity, unit_price = EXCLUDED.unit_price, title = EXCLUDED.title, variant_name = EXCLUDED.variant_name, image_url = EXCLUDED.image_url, seller_id = EXCLUDED.seller_id, updated_at = now()
+		RETURNING id, quantity`
+	ids := make([]string, len(lines))
+	quantities := make([]int32, len(lines))
+	for i, l := range lines {
 		if l.Quantity <= 0 {
 			l.Quantity = 1
 		}
-		if _, err := tx.Exec(ctx, q, uuid.NewString(), userID, l.ListingID, l.VariantID, l.Quantity, l.UnitPrice, l.Title, l.VariantName, l.ImageURL, l.SellerID, l.BundleID, l.BundleDiscount); err != nil {
+		if err := tx.QueryRow(ctx, q, uuid.NewString(), userID, l.ListingID, l.VariantID, l.Quantity, l.UnitPrice, l.Title, l.VariantName, l.ImageURL, l.SellerID, l.BundleID, 0).Scan(&ids[i], &quantities[i]); err != nil {
 			return nil, fmt.Errorf("add bundle line: %w", err)
 		}
+	}
+	shares, err := discounts(quantities[0])
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE cart_items c SET bundle_discount = v.discount
+		FROM unnest($1::text[], $2::bigint[]) AS v(id, discount) WHERE c.id = v.id`, ids, shares); err != nil {
+		return nil, fmt.Errorf("discount bundle lines: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("add bundle lines commit: %w", err)
