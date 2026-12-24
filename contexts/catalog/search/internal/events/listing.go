@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"google.golang.org/protobuf/proto"
 
@@ -202,7 +201,7 @@ func errNoListingID() error {
 }
 
 func (p *listingProjector) embedText(ctx context.Context, title, description string) (vec []float32, tried bool) {
-	text := strings.TrimSpace(title + " " + description)
+	text := index.EmbedText(title, description)
 	if p.embedder == nil || text == "" {
 		return nil, false
 	}

@@ -124,6 +124,11 @@ Handling (`internal/events/listing.go`):
   `Listing.stock` replaces the stored stock only if the event is newer than `stock_version`. A
   CREATED event records `created_at` (its `occurred_at`; the earliest one wins, also when it
   arrives after a newer update).
+- Pending vectors: every `VECTOR_SWEEP_INTERVAL` the indexer embeds the pending live documents again (`internal/vectorsweep`):
+  it writes only `embedding` and `vector_pending=false`, and only if the document has not changed since it was
+  read (`_seq_no` / `_primary_term`), so an event or a delete always wins. After 5 failures in a row a sweep
+  stops, and the next one continues behind them. Each sweep that did something logs one line with counts; when
+  OpenSearch refused a write, `last_write_error` gives the reason (listing id and status).
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
   or a missing `occurred_at` is malformed.
@@ -193,6 +198,7 @@ if `.env.example` and the config structs drift in either direction.
 | `UPSTREAM_AI_ADDR` | `""` | required by the indexer; ai gRPC address for tag classification (`ai:50060` in compose) |
 | `TOMBSTONE_TTL` | `336h` | indexer only; tombstone retention from when the indexer applied the delete; must be a positive duration; invalid values fail startup |
 | `TOMBSTONE_PURGE_INTERVAL` | `1h` | indexer only; how often expired tombstones are purged; must be a positive duration; invalid values fail startup |
+| `VECTOR_SWEEP_INTERVAL` | `1m` | indexer only; how often documents with `vector_pending=true` are embedded again; must be a positive duration; invalid values fail startup |
 | `DATABASE_URL` | `""` | required by the server; `.env.example` supplies a local value |
 | `LOG_KEY_FP_SECRET` | `""` | secret for log key fingerprints; `.env.example` supplies a local value |
 | `OTEL_ENABLED` | `false` | |
@@ -205,7 +211,8 @@ Whole stack (root of the repo): `docker compose up -d --build`. This starts `sea
 `search` and `search-indexer` OpenSearch and Redpanda.
 The root compose runs a `modelserve` (port 8100), but `MODEL_SERVER_URL` is not set
 for `search` there, so embeds fail and hybrid search degrades to lexical (new documents are
-indexed with `vector_pending=true`). To get semantic results, point
+indexed with `vector_pending=true`, and the indexer logs one `vector sweep` warning per
+`VECTOR_SWEEP_INTERVAL`). To get semantic results, point
 `MODEL_SERVER_URL` at it (`e2e/compose/standing.yaml` does).
 No `--profile jobs` is needed for this service.
 
