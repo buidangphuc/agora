@@ -714,6 +714,9 @@ features:
     - go-sdk
     - unit
     status: not-testable
+    tests:
+      integration:
+        - "contexts/audit/audit/internal/store/metadata_pg_test.go::TestAnAuditEventIsReadBackAsItWasWritten"
     notes: "VERIFIED BY `contexts/audit/audit/internal/app` `TestRunWriteIsCommittedToPostgres`. Not producible end to end through the gateway (unit, database, log or boot level)."
   - id: audit-runtime.an-empty-database-is-migrated-by-migrate-up
     title: "An empty database is migrated by migrate up"

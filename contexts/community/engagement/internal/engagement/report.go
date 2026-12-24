@@ -20,7 +20,7 @@ var (
 	ErrInvalidReportReason    = errors.New("invalid reason_code")
 	ErrReportNoteTooLong      = errors.New("note must be at most 500 characters")
 	ErrOwnListing             = errors.New("cannot report your own listing")
-	ErrReportCapReached       = errors.New("too many open reports")
+	ErrReportCapReached       = store.ErrReportCapReached
 	ErrEmptyReportID          = errors.New("report_id is required")
 	ErrInvalidReportStatus    = errors.New("status must be ACTIONED or DISMISSED")
 	ErrResolutionNoteRequired = errors.New("resolution_note is required")
@@ -30,7 +30,6 @@ var (
 
 const (
 	maxReportNoteRunes = 500
-	maxOpenReports     = 20
 )
 
 var validReportReasons = map[string]bool{
@@ -73,7 +72,7 @@ func (s *ReportService) CreateReport(ctx context.Context, reporterID, targetID, 
 	if err != nil {
 		return store.Report{}, fmt.Errorf("count open reports: %w", err)
 	}
-	if n >= maxOpenReports {
+	if n >= store.MaxOpenReports {
 		// A re-report of an already open pair is exempt from the cap.
 		open, _, err := s.repo.ListReports(ctx, store.ReportStatusOpen, targetID, 0, 1000)
 		if err != nil {

@@ -220,7 +220,11 @@ func (h *Handler) RecordView(
 	if req.GetListingId() == "" {
 		return nil, status.Error(codes.InvalidArgument, "listing_id is required")
 	}
-	count, err := h.repo.RecordView(ctx, userID(ctx), req.GetListingId())
+	viewer := ""
+	if p, ok := auth.FromContext(ctx); ok && !p.Anonymous() {
+		viewer = p.ID
+	}
+	count, err := h.repo.RecordView(ctx, viewer, req.GetListingId())
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}

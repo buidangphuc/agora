@@ -81,6 +81,8 @@ features:
       contract:
         - "contexts/community/engagement/internal/rpc/engagement_test.go::Product Q&A"
         - "apps/buyer/src/lib/gateway/engagement.contract.test.ts::maps a question with a shop reply"
+      integration:
+        - "contexts/community/engagement/internal/store/qa_answers_test.go::TestAnAnswerIsReadBackWithItsQuestionOnly"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.disputes
@@ -194,6 +196,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGMarkHelpfulCountsEachVoterOnce"
+        - "contexts/community/engagement/internal/store/helpful_atomic_pg_test.go::TestPGAHelpfulVoteIsNotKeptWhenItsCountFails"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.shop-rating-summary
@@ -1733,6 +1736,11 @@ features:
       - "Listing reports: Open report cap per reporter"
     tags: [listing-reports, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/engagement/report_test.go::TestCreateReportOpenCapPerReporter"
+      integration:
+        - "contexts/community/engagement/internal/engagement/report_cap_pg_test.go::TestParallelReportsNeverPassTheOpenReportCap"
     notes: "engagement-listing-reports: unit-verified, not producible end to end (service/edge internals). Verified by: engagement `internal/engagement` `TestCreateReportOpenCapPerReporter`"
 
   - id: engagement-listing-reports.listing-reports-report-of-an-unknown-listing-is-accepted
@@ -2643,6 +2651,7 @@ features:
 
   - id: engagement.dispute-escalation.resolved-fact
     title: DisputeResolved reaches engagement.events once
+    kind: async_event
     persona: admin
     priority: P2
     summary: DisputeResolved reaches engagement.events once.
@@ -2659,6 +2668,7 @@ features:
     tests:
       integration:
         - "contexts/community/engagement/internal/store/facts_pg_test.go::TestResolveWithEventEnqueuesOneDisputeResolved"
+        - "contexts/community/engagement/internal/app/broker_test.go::TestTheRunningServicePublishesEachFactOnceToItsTopic"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: engagement.dispute-escalation.list-order-parties
@@ -4087,6 +4097,11 @@ features:
       - "Engagement SDK: Unknown question is not found"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/errors_test.go::TestAnswerQuestionNotFoundKeepsMessage"
+      integration:
+        - "contexts/community/engagement/internal/store/qa_answers_test.go::TestAnsweringAnUnknownQuestionIsQuestionNotFound"
     notes: "VERIFIED BY engagement `internal/rpc` `TestAnswerQuestionNotFoundKeepsMessage`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-context-errors-keep-their-codes
@@ -4204,6 +4219,10 @@ features:
       - "Engagement SDK: Public RPCs serve anonymous callers"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/community/engagement/internal/rpc/gates_test.go::TestPublicRpcsServeAnonymousCallers"
+        - "contexts/community/engagement/internal/rpc/anonymous_view_test.go::TestAnAnonymousViewIsCountedButNotRemembered"
     notes: "VERIFIED BY engagement `internal/rpc` `TestPublicRpcsServeAnonymousCallers`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-every-rpc-has-a-classified-gate
@@ -4403,6 +4422,7 @@ features:
 
   - id: engagement-go-sdk.engagement-sdk-follow-fact-is-keyed-by-seller
     title: "Engagement SDK: Follow fact is keyed by seller"
+    kind: async_event
     persona: buyer
     priority: P2
     summary: Unit-verified scenario of change engagement-go-sdk-v1.
@@ -4412,6 +4432,9 @@ features:
       - "Engagement SDK: Follow fact is keyed by seller"
     tags: [engagement, go-sdk, unit]
     status: not-testable
+    tests:
+      integration:
+        - "contexts/community/engagement/internal/app/broker_test.go::TestTheRunningServicePublishesEachFactOnceToItsTopic"
     notes: "VERIFIED BY engagement `internal/store` `TestFollowEnqueuesSellerKeyedFact`. Not producible end to end through the gateway (unit, database, log or boot level)."
 
   - id: engagement-go-sdk.engagement-sdk-a-rolled-back-write-leaves-no-fact
