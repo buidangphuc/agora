@@ -242,8 +242,11 @@ func (h *OrderHandler) CancelOrder(ctx context.Context, req *orderv1.CancelOrder
 		return nil, status.Error(codes.PermissionDenied, "only buyer can cancel pending order")
 	}
 
-	// PAYMENT_EXPIRED and ADMIN_FORCE_FAIL belong to the system and admins.
-	if rc := req.GetReasonCode(); rc == orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED || rc == orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL {
+	// These reasons belong to the system and admins.
+	switch req.GetReasonCode() {
+	case orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED,
+		orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL,
+		orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE:
 		return nil, status.Error(codes.PermissionDenied, "reason code is reserved for system use")
 	}
 

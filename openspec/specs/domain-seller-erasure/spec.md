@@ -1,7 +1,7 @@
 # domain-seller-erasure Specification
 
 ## Purpose
-TBD - created by archiving change domain-seller-erasure. Update Purpose after archive.
+Deletes the listings and shop data of an erased seller from `listing`.
 
 ## Requirements
 

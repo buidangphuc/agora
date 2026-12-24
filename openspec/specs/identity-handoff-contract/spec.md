@@ -1,7 +1,7 @@
 # identity-handoff-contract Specification
 
 ## Purpose
-TBD - created by archiving change p10-gaps-contract. Update Purpose after archive.
+Defines the additive proto contract for the sign-in hand-off between apps and for becoming a seller.
 
 ## Requirements
 

@@ -152,6 +152,18 @@ func hSettings(t *testing.T, env map[string]string) config.Settings {
 	return s
 }
 
+func requireOnlyBad(t *testing.T, err error, want ...int) {
+	t.Helper()
+	var partial consume.PartialError
+	require.ErrorAs(t, err, &partial)
+	got := make([]int, 0, len(partial))
+	for _, f := range partial {
+		require.Error(t, f.Err)
+		got = append(got, f.Index)
+	}
+	require.Equal(t, want, got)
+}
+
 func hRuntime() sdkconfig.Runtime {
 	return sdkconfig.Runtime{Env: "test", LogLevel: "debug", LogJSON: true}
 }
@@ -218,10 +230,52 @@ func TestUndecodableRecordIsCountedAndTheRestIsWritten(t *testing.T) {
 	h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
 
 	batch := []consume.Record{hTracking(t, "t1", "k1"), hCorruptTracking(t, "kb"), hTracking(t, "t2", "k2")}
-	require.NoError(t, h(context.Background(), batch))
+	requireOnlyBad(t, h(context.Background(), batch), 1)
 
 	assert.Len(t, w.Rows(), 2, "scenario: An undecodable tracking payload is counted and the rest of the batch is written")
 	assert.EqualValues(t, 1, w.failures)
+}
+
+func TestOneBadRecordAmong100IsNamedAndTheRestIsWrittenOnce(t *testing.T) {
+	ctx := context.Background()
+	w, err := duckdb.Open(ctx, filepath.Join(t.TempDir(), "analytics.duckdb"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = w.Close() })
+	buf, fp := hLogging(t)
+	h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
+
+	batch := make([]consume.Record, 0, 100)
+	for i := range 100 {
+		id := fmt.Sprintf("evt-%d", i)
+		if i == 42 {
+			batch = append(batch, consume.Record{Topic: "analytics.events", Key: []byte("k" + id), Value: []byte{0xff, 0xff, 0xff}})
+			continue
+		}
+		batch = append(batch, hTracking(t, id, "k"+id))
+	}
+
+	for range 2 {
+		requireOnlyBad(t, h(ctx, batch), 42)
+
+		var n int
+		require.NoError(t, w.DB().QueryRow("SELECT COUNT(*) FROM "+warehouse.TableName).Scan(&n))
+		assert.Equal(t, 99, n)
+	}
+}
+
+func TestWriteFailureComesBeforeDecodeFailures(t *testing.T) {
+	buf, fp := hLogging(t)
+	boom := errors.New("warehouse down")
+	w := &hCounterWriter{Writer: fake.New()}
+	w.FailWith = boom
+	h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
+
+	err := h(context.Background(), []consume.Record{hTracking(t, "t1", "k1"), hCorruptTracking(t, "kb")})
+
+	require.ErrorIs(t, err, boom)
+	var partial consume.PartialError
+	assert.False(t, errors.As(err, &partial), "a failed write names no record")
+	assert.Zero(t, w.failures)
 }
 
 func TestDecodeCounterFailureDoesNotFailTheBatch(t *testing.T) {
@@ -230,9 +284,9 @@ func TestDecodeCounterFailureDoesNotFailTheBatch(t *testing.T) {
 	h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
 
 	batch := []consume.Record{hTracking(t, "t1", "k1"), hCorruptTracking(t, "key-bad"), hTracking(t, "t2", "k2")}
-	require.NoError(t, h(context.Background(), batch), "scenario: A failing decode counter does not block the batch")
+	requireOnlyBad(t, h(context.Background(), batch), 1)
 
-	assert.Len(t, w.Rows(), 2)
+	assert.Len(t, w.Rows(), 2, "scenario: A failing decode counter does not block the batch")
 	assert.Contains(t, buf.String(), "counter table locked")
 	assert.Contains(t, buf.String(), fp.Of([]byte("key-bad")))
 	assert.NotContains(t, buf.String(), "key-bad")
@@ -245,9 +299,9 @@ func TestEmptyKeyRecordIsHandled(t *testing.T) {
 
 	rec := hCorruptTracking(t, "")
 	rec.Key = nil
-	require.NoError(t, h(context.Background(), []consume.Record{rec}), "scenario: A record with an empty key does not fail the batch")
+	requireOnlyBad(t, h(context.Background(), []consume.Record{rec}), 0)
 
-	assert.Contains(t, buf.String(), fp.Of(nil))
+	assert.Contains(t, buf.String(), fp.Of(nil), "scenario: A record with an empty key does not fail the batch")
 	assert.Contains(t, buf.String(), "key_fp")
 }
 
@@ -258,7 +312,9 @@ func TestNoConsumerLogContainsRawKey(t *testing.T) {
 		buf, fp := hLogging(t)
 		w := &hCounterWriter{Writer: fake.New()}
 		h := events.NewBatchHandler(w, fp, logx.NewTo(buf, hRuntime(), "test"))
-		require.NoError(t, h(context.Background(), []consume.Record{hCorruptTracking(t, key)}))
+		err := h(context.Background(), []consume.Record{hCorruptTracking(t, key)})
+		requireOnlyBad(t, err, 0)
+		assert.NotContains(t, err.Error(), key)
 		assert.Contains(t, buf.String(), `"key_fp":"`+fp.Of([]byte(key))+`"`, "scenario: A decode failure logs the fingerprint and not the key")
 		assert.NotContains(t, buf.String(), key)
 	})
@@ -267,7 +323,9 @@ func TestNoConsumerLogContainsRawKey(t *testing.T) {
 		buf, fp := hLogging(t)
 		h := events.NewListingHandler(&hListingWriter{}, fp, logx.NewTo(buf, hRuntime(), "test"))
 		rec := consume.Record{Topic: "listing.events", Key: []byte(key), Value: []byte{0xff, 0xff, 0xff}}
-		require.NoError(t, h(context.Background(), []consume.Record{rec}))
+		err := h(context.Background(), []consume.Record{rec})
+		requireOnlyBad(t, err, 0)
+		assert.NotContains(t, err.Error(), key)
 		assert.Contains(t, buf.String(), `"key_fp":"`+fp.Of([]byte(key))+`"`)
 		assert.NotContains(t, buf.String(), key)
 	})
@@ -329,9 +387,9 @@ func TestListingBatchSkipsUndecodableRecord(t *testing.T) {
 
 	corrupt := consume.Record{Topic: "listing.events", Key: []byte("bad"), Value: []byte{0xff, 0xff, 0xff, 0xff}}
 	batch := []consume.Record{hListing(t, "lst-1"), corrupt, hListing(t, "lst-2")}
-	require.NoError(t, h(context.Background(), batch), "scenario: An undecodable listing record is skipped and the batch is upserted")
+	requireOnlyBad(t, h(context.Background(), batch), 1)
 
-	require.Len(t, w.rows, 2)
+	require.Len(t, w.rows, 2, "scenario: An undecodable listing record is skipped and the batch is upserted")
 	assert.Equal(t, "lst-1", w.rows[0].ListingID)
 	assert.Equal(t, "lst-2", w.rows[1].ListingID)
 }

@@ -1,7 +1,9 @@
 package fake
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"sync"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/store"
@@ -47,4 +49,28 @@ func (r *InMemoryWalletRepository) ListPayoutRequestsBySellerID(_ context.Contex
 		}
 	}
 	return result, nil
+}
+
+func (r *InMemoryWalletRepository) ListPayoutsByStatus(_ context.Context, status store.PayoutStatus, after store.PayoutCursor, limit int) ([]store.PayoutRequest, int64, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	order := func(p store.PayoutRequest, c store.PayoutCursor) int {
+		return cmp.Or(p.CreatedAt.Compare(c.CreatedAt), cmp.Compare(p.ID, c.ID))
+	}
+	var total int64
+	var result []store.PayoutRequest
+	for _, p := range r.payouts {
+		if p.Status != status {
+			continue
+		}
+		total++
+		if order(p, after) > 0 {
+			result = append(result, p)
+		}
+	}
+	slices.SortFunc(result, func(a, b store.PayoutRequest) int {
+		return order(a, store.PayoutCursor{CreatedAt: b.CreatedAt, ID: b.ID})
+	})
+	return result[:min(limit, len(result))], total, nil
 }

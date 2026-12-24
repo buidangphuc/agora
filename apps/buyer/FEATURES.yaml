@@ -6804,6 +6804,45 @@ features:
     status: not-testable
     notes: "add-consent-mode: unit-verified: packages/web/analytics/src/consent.test.ts \"Oversized cookie is treated as denied\". Not producible end to end."
 
+  - id: consent.unit-a-repeated-key-is-denied
+    title: "A repeated key or a part without a value is treated as denied"
+    persona: guest
+    priority: P2
+    summary: "A repeated key or a part without a value is treated as denied"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the consent cookie repeats a key or has a part without an equals sign"
+      - "Then all three groups are denied with version 0"
+    tags: [tracking, consent, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/consent.test.ts::A repeated key or a part without a value is treated as denied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.unit-frontend-and-gateway-agree
+    title: "The frontend and the gateway read a cookie the same way"
+    persona: guest
+    priority: P2
+    summary: "The frontend and the gateway read a cookie the same way"
+    entry_route: /
+    services: [buyer, gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When both parsers read every value of the shared table"
+      - "Then both give the groups and the version of the table"
+    tags: [tracking, consent, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/consent.test.ts::The frontend and the gateway read a cookie the same way"
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentCookie_SharedTable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: consent.unit-boundary-at-the-180-day-lifetime
     title: "Boundary at the 180-day lifetime"
     persona: guest
@@ -7187,6 +7226,63 @@ features:
       unit:
         - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id"
         - "apps/buyer/src/app/api/analytics/identity/route.test.ts::same session: a=1 -> 200, then a=0 -> 204"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.withdrawal-clears-the-id
+    title: "A withdrawal after a push clears the id once"
+    persona: buyer
+    priority: P2
+    summary: "A withdrawal after a push clears the id once"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn after user_id was pushed"
+      - "Then one more ga4_identity entry with user_id null follows the denied consent update"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.consent-again-pushes-the-id-again
+    title: "Consent granted again pushes the id again"
+    persona: buyer
+    priority: P2
+    summary: "Consent granted again pushes the id again"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn after user_id was pushed and is then granted again"
+      - "Then the ga4_identity entries carry the id, null and the id"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] consent granted again after a withdrawal pushes the id again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.withdrawal-without-a-pushed-id
+    title: "A withdrawal without a pushed id clears nothing"
+    persona: buyer
+    priority: P2
+    summary: "A withdrawal without a pushed id clears nothing"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn before any user_id was pushed"
+      - "Then the dataLayer receives no ga4_identity entry"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] withdrawal while the identity fetch is in flight: late response is not pushed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-destination.configured-environment-allowlists-the-google-hosts
@@ -9595,58 +9691,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx `shows no invented numbers for a listing with no reviews and no sale`. Not producible end to end through the browser (unit level)."
 
-  - id: frontend.adv-checkout-shipping-uses-the-server-subtotal
-    title: "Advertised price: checkout shipping uses the server subtotal"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: checkout shipping uses the server subtotal"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `shipping comes from CalculateShippingFee on the cart subtotal`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-free-shipping-at-the-threshold
-    title: "Advertised price: free shipping at the threshold"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: free shipping at the threshold"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `free shipping at the threshold`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-voucher-preview-uses-the-server-cart-subtotal
-    title: "Advertised price: voucher preview uses the server cart subtotal"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: voucher preview uses the server cart subtotal"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `voucher preview receives the server subtotal`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-a-failed-shipping-call-does-not-show-a-made-up-total
-    title: "Advertised price: a failed shipping call does not show a made-up total"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: a failed shipping call does not show a made-up total"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `shipping failure raises instead of inventing a fee`. Not producible end to end through the browser (unit level)."
-
   - id: frontend.adv-a-failed-shipping-call-returns-no-fee
     title: "Advertised price: a failed shipping call returns no fee"
     persona: buyer
@@ -9684,7 +9728,11 @@ features:
       - "Advertised price: another failed precondition keeps the generic error"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/order/actions.test.ts `other failed preconditions are not price changes`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a checkout refused with %s shows its own text"
+        - "apps/buyer/src/features/order/actions.test.ts::an old order service that sends only the text %s gets the generic message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-the-form-refreshes-and-unlocks-after-a-price-change
     title: "Advertised price: the form refreshes and unlocks after a price change"
@@ -9710,7 +9758,10 @@ features:
       - "Advertised price: other errors from CreateOrder do not touch the cart"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/order/actions.test.ts `unavailable keeps the generic error and leaves the cart`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::Checkout coherence: an identity outage asks the buyer to retry - maps unavailable to a retry message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-gw-forwards-the-shipping-fee-quote
     title: "Advertised price: the gateway forwards the shipping fee quote"
@@ -10132,6 +10183,24 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/OrderDetailView.test.tsx` `expired cancel names the expiry`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.ban-the-order-detail-names-a-neutral-reason
+    title: "Seller ban: The order detail names a neutral reason"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The order detail names a neutral reason (change banned-seller-orders)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens an order `CANCELLED` with `CANCEL_REASON_SELLER_UNAVAILABLE`, one that was paid and one that was not"
+      - "Then both show \"Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.\""
+      - "And only the paid order adds \"Số tiền đã thanh toán sẽ được hoàn lại.\""
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::Seller ban: the order detail names a neutral reason - seller unavailable cancel"
+    notes: "banned-seller-orders (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-failed-payment-can-be-retried-from-the-order-list
     title: "Order lifecycle: a failed payment can be retried from the order list"
@@ -16422,6 +16491,119 @@ features:
         - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
         - "apps/seller/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
     notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-older-page-above
+    title: "The older page is added above the loaded messages"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the reader presses the button on a thread with one more page, and the older page repeats a message that is already loaded"
+      - "Then the older messages stand above the loaded ones, the repeated message is shown once, and the button is gone"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::adds the older page above the loaded messages and drops the button on the last page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-known-page-skipped
+    title: "A page that holds only loaded messages is skipped"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When so many messages arrived that the next page repeats only loaded messages"
+      - "Then the same press loads the page after it"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::goes on to the next page when a page holds only loaded messages"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-refresh-keeps-older
+    title: "A refresh keeps the loaded older messages"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When older messages are loaded and a refresh, or a new render of the page, brings a newest page with a new message"
+      - "Then the new message appears at the end and the older messages stay"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps loaded older messages when a refresh brings a new message"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps loaded older messages when the page renders again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-no-shared-message
+    title: "A newest page without a shared message replaces the list"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When a refresh brings a newest page that shares no message with the loaded ones"
+      - "Then only the newest page is shown, with the button for the messages before it"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::replaces the list when the newest page shares no message with it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-failed-load
+    title: "A failed load keeps the button"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the call for the older page fails"
+      - "Then the loaded messages stay, an error is shown, and a second press tries the same page again"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps the button and says so when the older page does not load"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-thread-switch
+    title: "An older page of another thread is dropped"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the reader presses the button and opens another thread before the older page arrives"
+      - "Then no message of the first thread is shown in the second"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::drops an older page that arrives after a thread switch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-reading-position
+    title: "Loading older messages keeps the reading position"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When an older page is added above the loaded messages"
+      - "Then the distance from the reading position to the end of the conversation stays the same, and only a new last message scrolls to the end"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps the reading position when older messages are added"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.ctc-picture-in-list-and-header
     title: "The inbox shows the picture of the product"

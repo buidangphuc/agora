@@ -1,7 +1,7 @@
 # frontend-local-time Specification
 
 ## Purpose
-TBD - created by archiving change vietnam-time-and-frontend-guards. Update Purpose after archive.
+Shows and reads every date and time of the web apps in Vietnam time, whatever the time zone of the server or the browser.
 
 ## Requirements
 

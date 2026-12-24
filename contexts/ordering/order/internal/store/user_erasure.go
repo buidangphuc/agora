@@ -53,6 +53,9 @@ func (r *PostgresOrderRepository) EraseUser(ctx context.Context, userID string) 
 	if _, err := tx.Exec(ctx, `DELETE FROM cart_items WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("erase user: delete cart: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM seller_enforcement WHERE seller_id = $1`, userID); err != nil {
+		return fmt.Errorf("erase user: delete enforcement status: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("erase user: commit: %w", err)
 	}

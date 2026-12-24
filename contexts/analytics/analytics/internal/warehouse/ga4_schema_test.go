@@ -25,12 +25,12 @@ func TestSchemaParityHolds_GA4SessionsSchemaColumns(t *testing.T) {
 			t.Errorf("GA4SessionsSchema missing %q", n)
 		}
 	}
-	if c := m["export_date"]; c.DuckDBType != "DATE" || c.BigQueryType != "DATE" {
-		t.Errorf("export_date types = %q/%q, want DATE/DATE", c.DuckDBType, c.BigQueryType)
+	if c := m["export_date"]; c.DuckDBType != "DATE" {
+		t.Errorf("export_date type = %q, want DATE", c.DuckDBType)
 	}
 	for _, n := range []string{"ts", "ended_at"} {
-		if c := m[n]; c.DuckDBType != "TIMESTAMP" || c.BigQueryType != "TIMESTAMP" {
-			t.Errorf("%s types = %q/%q, want TIMESTAMP", n, c.DuckDBType, c.BigQueryType)
+		if c := m[n]; c.DuckDBType != "TIMESTAMP" {
+			t.Errorf("%s type = %q, want TIMESTAMP", n, c.DuckDBType)
 		}
 	}
 }
@@ -46,11 +46,11 @@ func TestSchemaParityHolds_GA4EventsDailySchemaColumns(t *testing.T) {
 	if len(m) != 3 {
 		t.Errorf("GA4EventsDailySchema has %d columns, want 3", len(m))
 	}
-	if c := m["day"]; c.DuckDBType != "DATE" || c.BigQueryType != "DATE" {
-		t.Errorf("day types = %q/%q, want DATE", c.DuckDBType, c.BigQueryType)
+	if c := m["day"]; c.DuckDBType != "DATE" {
+		t.Errorf("day type = %q, want DATE", c.DuckDBType)
 	}
-	if c := m["events"]; c.DuckDBType != "BIGINT" || c.BigQueryType != "INT64" {
-		t.Errorf("events types = %q/%q, want BIGINT/INT64", c.DuckDBType, c.BigQueryType)
+	if c := m["events"]; c.DuckDBType != "BIGINT" {
+		t.Errorf("events type = %q, want BIGINT", c.DuckDBType)
 	}
 }
 
@@ -76,8 +76,8 @@ func TestConsentAndClientIdArePersisted_SchemaColumns(t *testing.T) {
 		}
 	}
 	for _, n := range []string{"consent_analytics", "consent_marketing", "consent_personalization"} {
-		if c := m[n]; c.DuckDBType != "BOOLEAN" || c.BigQueryType != "BOOL" {
-			t.Errorf("%s types = %q/%q, want BOOLEAN/BOOL", n, c.DuckDBType, c.BigQueryType)
+		if c := m[n]; c.DuckDBType != "BOOLEAN" {
+			t.Errorf("%s type = %q, want BOOLEAN", n, c.DuckDBType)
 		}
 	}
 }

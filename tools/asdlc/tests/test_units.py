@@ -151,6 +151,11 @@ def test_every_shared_web_package_is_an_input_of_the_web_images():
         assert {u.id for u in REAL.affected([f"{web}/{package}/src/index.ts"], "web")} == apps, package
 
 
+def test_the_shared_consent_cookie_table_is_an_input_of_the_gateway():
+    table = REAL.expand("{web}/analytics/testdata/consent-cookies.json")
+    assert "gateway" in {u.id for u in REAL.affected([table], "go")}
+
+
 def test_a_glob_that_matches_no_tracked_file_fails():
     cfg = asdlc_config.load()
     cfg["routing"] = {**cfg["routing"], "pii": [*cfg["routing"]["pii"], "team-ghost/**"]}

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from loguru import logger
 
 from app.core.config import Settings
+from app.modules.ai.llm.trace_mask import mask_trace_content
 
 if TYPE_CHECKING:
     from langfuse import Langfuse
@@ -64,12 +65,13 @@ class LangfuseLLMTracker:
             metadata = self._metadata(context)
             name = context.run_name or "shopping_assistant"
             user_id = metadata.get("langfuse_user_id")
+            session_id = metadata.get("langfuse_session_id")
             with self.client.start_as_current_observation(
                 name=name, as_type="span", input=context.input, output=context.output
             ):
                 with propagate_attributes(
                     user_id=str(user_id) if user_id else None,
-                    session_id=context.session_id,
+                    session_id=str(session_id) if session_id else None,
                     tags=tags,
                     metadata={
                         key: value if isinstance(value, str) else json.dumps(value)
@@ -148,7 +150,7 @@ class LangfuseLLMTracker:
             metadata["langfuse_session_id"] = context.session_id
         if context.user_id and self.user_id_hmac_key:
             metadata["langfuse_user_id"] = self._pseudonym(context.user_id)
-        return metadata
+        return {key: mask_trace_content(data=item) for key, item in metadata.items()}
 
     def _pseudonym(self, user_id: str) -> str:
         return hmac.new(
@@ -160,7 +162,7 @@ class LangfuseLLMTracker:
             f"llm_instance:{self.instance_id}",
             f"service:{self.service_name}",
             *self.default_tags,
-            *context.tags,
+            *(str(mask_trace_content(data=tag)) for tag in context.tags),
         ]
 
     def _new_callback_handler(self) -> Any:
@@ -168,12 +170,12 @@ class LangfuseLLMTracker:
             return self.callback_handler_factory()
 
         try:
-            from langfuse.langchain import CallbackHandler
+            from app.modules.ai.llm.callback import MaskedCallbackHandler
         except ImportError as exc:
             raise RuntimeError(
                 "langfuse is required when the Langfuse keys are set"
             ) from exc
-        return CallbackHandler()
+        return MaskedCallbackHandler()
 
     def _require_client(self) -> Langfuse:
         if self.client is None:
@@ -220,4 +222,5 @@ def _build_langfuse_client(settings: Settings) -> Langfuse:
         base_url=settings.LANGFUSE_BASE_URL,
         environment=settings.ENVIRONMENT,
         release=settings.VERSION,
+        mask=mask_trace_content,
     )

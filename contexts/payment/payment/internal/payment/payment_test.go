@@ -451,7 +451,7 @@ func TestService_GetSellerWallet(t *testing.T) {
 		credit(ctx, t, ledger, "seller-existing", 1500000)
 		credit(ctx, t, ledger, "seller-existing", 250000)
 		credit(ctx, t, ledger, "other-seller", 999)
-		if _, err := svc.RequestWalletPayoutOnce(ctx, "seller-existing", "k-exist", 100000); err != nil {
+		if _, err := svc.RequestPayout(ctx, "seller-existing", 100000, "VCB", "1", "A", "k-exist"); err != nil {
 			t.Fatalf("payout: %v", err)
 		}
 
@@ -533,7 +533,7 @@ func TestService_RequestPayout(t *testing.T) {
 		}
 	})
 
-	t.Run("concurrent RequestPayout and RequestWalletPayout cannot overdraw", func(t *testing.T) {
+	t.Run("concurrent RequestPayout calls cannot overdraw", func(t *testing.T) {
 		svc, _, ledger := setupWalletService()
 		credit(ctx, t, ledger, "seller-race", 1000)
 
@@ -544,12 +544,7 @@ func TestService_RequestPayout(t *testing.T) {
 			wg.Add(1)
 			go func(i int) {
 				defer wg.Done()
-				var err error
-				if i%2 == 0 {
-					_, err = svc.RequestPayout(ctx, "seller-race", 100, "VCB", "123", "ACC", fmt.Sprintf("k-race-%d", i))
-				} else {
-					_, err = svc.RequestWalletPayoutOnce(ctx, "seller-race", fmt.Sprintf("k-race-w-%d", i), 100)
-				}
+				_, err := svc.RequestPayout(ctx, "seller-race", 100, "VCB", "123", "ACC", fmt.Sprintf("k-race-%d", i))
 				if err == nil {
 					atomic.AddInt32(&ok, 1)
 				} else if !errors.Is(err, store.ErrInsufficientBalance) {

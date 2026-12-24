@@ -1,7 +1,7 @@
 # promotion-admin-vouchers Specification
 
 ## Purpose
-TBD - created by archiving change promotion-admin-vouchers. Update Purpose after archive.
+Lets an admin stop a platform voucher, move its end date or raise its quota, with an audit entry before each change.
 
 ## Requirements
 

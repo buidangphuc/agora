@@ -1,7 +1,7 @@
 # frontend-referral-invite Specification
 
 ## Purpose
-TBD - created by archiving change frontend-referral-invite. Update Purpose after archive.
+Lets a buyer share an invite link, carries the referral code through to registration, and shows the rewards in xu.
 
 ## Requirements
 

@@ -20,7 +20,7 @@ interceptor chain of `grpcx.NewServer` parses; no scopes are checked.
 |---|---|
 | `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner `listing` reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable `listing` is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. A new thread stores the title and the first image key of the same `GetListing` response; a later change of the listing does not change it. |
 | `ListThreads` | Any authenticated user; returns only threads where the caller is buyer or seller. |
-| `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). |
+| `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). Page 1 holds the newest messages, the next page the messages before them; inside a page the order is oldest first. Ordered by `created_at`, then `id`. |
 | `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); the type must be one of the three in the contract, a `LISTING_CARD` needs `listing_id`, and a non-empty `payload` must be valid JSON of at most 4096 bytes (`InvalidArgument` otherwise). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
 | `MarkThreadRead` | Same participant check. Resets only the caller's unread counter. |
 | `SearchMessages` | Any authenticated user; `ILIKE` search limited to threads the caller participates in. A blank query returns an empty result. |
@@ -28,7 +28,9 @@ interceptor chain of `grpcx.NewServer` parses; no scopes are checked.
 | `StreamChat` | Not implemented here (`Unimplemented` from the embedded server). The gateway serves it by forwarding to `ai`. |
 
 Paging: `page_size` is 1..100; anything outside falls back to the default (20 for `ListThreads`, 50 for messages
-and search); `next_cursor` is the next page number as a string.
+and search); `next_cursor` is the next page number as a string. A message that arrives between two
+`GetThreadMessages` calls moves older ones to later pages, so a page can repeat messages the caller
+has: merge by message id, as the buyer app does.
 
 Consumes: `platform.listing.v1.ListingService/GetListing` from `listing` (`UPSTREAM_LISTING_ADDR`),
 only in `GetOrCreateThread`, forwarding the caller's principal with the SDK's fixed 2 s timeout.

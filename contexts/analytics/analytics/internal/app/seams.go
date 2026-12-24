@@ -11,10 +11,20 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/config"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/ga4relay"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
+	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
 )
 
+type sink interface {
+	warehouse.WarehouseWriter
+	warehouse.IngestCounterWriter
+	warehouse.ListingSellerWriter
+	warehouse.EngagementFactWriter
+	warehouse.UserEraser
+}
+
 type testHooks struct {
-	OpenWarehouse  func(ctx context.Context, s config.Settings) (warehouse.WarehouseWriter, error)
+	OpenWarehouse  func(ctx context.Context, s config.Settings) (*duckdb.Writer, error)
+	WrapSink       func(s sink) sink
 	PingDuckDB     func(ctx context.Context, db *sql.DB) error
 	HealthInterval time.Duration
 	DLQProducer    func(role string, p consume.DLQProducer)

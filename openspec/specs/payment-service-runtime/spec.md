@@ -1,7 +1,7 @@
 # payment-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change payment-go-sdk-v1. Update Purpose after archive.
+Defines how `payment` starts, loads its settings, uses its dependencies, limits mock payments and reports health.
 
 ## Requirements
 
@@ -153,7 +153,7 @@ The gRPC health service SHALL report the overall status `""` from the registered
 
 ### Requirement: Migrations run only through the migrate subcommand
 
-The `server` binary SHALL accept the subcommand `migrate up`, which applies the embedded migrations of `contexts/payment/payment/internal/store/migrations` (one initial migration, `0001_init`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success, non-zero on failure. `app.Run` SHALL NOT apply, create or alter any schema. The compose stack SHALL run a `payment-migrate` service from the service image with `migrate up`, and the gitops chart SHALL run the same command in an Argo PreSync Job (deploy track).
+The `server` binary SHALL accept the subcommand `migrate up`, which applies the embedded migrations of `contexts/payment/payment/internal/store/migrations` (`0001_init` and `0002_payout_queue`) with the SDK `migrate.Up` against `DATABASE_URL` and exits 0 on success, non-zero on failure. `app.Run` SHALL NOT apply, create or alter any schema. The compose stack SHALL run a `payment-migrate` service from the service image with `migrate up`, and the gitops chart SHALL run the same command in an Argo PreSync Job (deploy track).
 
 #### Scenario: The migrate subcommand applies every embedded migration
 - **WHEN** `server migrate up` runs against an empty Postgres
@@ -169,6 +169,11 @@ The `server` binary SHALL accept the subcommand `migrate up`, which applies the 
 - **WHEN** `app.Run` starts against an empty Postgres with no migration applied
 - **THEN** no table is created and the overall health status is NOT_SERVING
 - **VERIFIED BY**: `payment` `internal/app` `TestRunDoesNotMigrate`
+
+#### Scenario: Payout queue: The queue index is applied and reverted
+- **WHEN** the migrations are applied up, the down file of `0002_payout_queue` runs, then the down file of `0001_init`, then both up files
+- **THEN** `payout_requests` has the index on `(status, created_at, id)` after each up and not after the down, and no table is left after the down of `0001_init`
+- **VERIFIED BY**: `payment` `internal/store` `TestMigrationsApplyUpDownUp`
 
 ### Requirement: Docker-backed tests run and never skip
 

@@ -15,6 +15,7 @@ Feature: Listing attributes become item and user features
     When a seller creates a listing with a category and a price and the next export cycle completes
     Then listing_sellers.parquet on the analytics volume has a row for that listing with that category_id and price
 
+  @destructive
   Scenario: After replay every listing with a status event has its status in the export
     When the listing replay command runs over listing.events and the next export cycle completes
     Then listing_sellers.parquet has exactly one row per listing and each status equals the enum name of that listing's newest event

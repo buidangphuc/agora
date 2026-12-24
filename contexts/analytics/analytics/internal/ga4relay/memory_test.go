@@ -118,13 +118,14 @@ type memEntry struct {
 }
 
 type memoryMappingStore struct {
-	mu  sync.Mutex
-	now func() time.Time
-	m   map[string]memEntry
+	mu     sync.Mutex
+	now    func() time.Time
+	m      map[string]memEntry
+	erased map[string]bool
 }
 
 func NewMemoryMappingStore(now func() time.Time) MappingStore {
-	return &memoryMappingStore{now: now, m: map[string]memEntry{}}
+	return &memoryMappingStore{now: now, m: map[string]memEntry{}, erased: map[string]bool{}}
 }
 
 func (s *memoryMappingStore) Get(_ context.Context, buyerID string) (string, bool, error) {
@@ -144,6 +145,9 @@ func (s *memoryMappingStore) Get(_ context.Context, buyerID string) (string, boo
 func (s *memoryMappingStore) Put(_ context.Context, buyerID, clientID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.erased[buyerID] {
+		return nil
+	}
 	s.m[buyerID] = memEntry{clientID: clientID, expires: s.now().Add(mappingTTL)}
 	return nil
 }
@@ -151,6 +155,14 @@ func (s *memoryMappingStore) Put(_ context.Context, buyerID, clientID string) er
 func (s *memoryMappingStore) Delete(_ context.Context, buyerID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	delete(s.m, buyerID)
+	return nil
+}
+
+func (s *memoryMappingStore) Erase(_ context.Context, buyerID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.erased[buyerID] = true
 	delete(s.m, buyerID)
 	return nil
 }

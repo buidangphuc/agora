@@ -9,14 +9,9 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/fake"
 )
 
-// allowedDuckDB / allowedBigQuery are the intersection types the two engines
-// agree on (design.md). A column typed outside these sets is drift.
-var (
-	allowedDuckDB   = map[string]bool{"VARCHAR": true, "INTEGER": true, "BIGINT": true, "TIMESTAMP": true, "JSON": true, "BOOLEAN": true}
-	allowedBigQuery = map[string]bool{"STRING": true, "INT64": true, "TIMESTAMP": true, "JSON": true, "BOOL": true}
-)
+var allowedDuckDB = map[string]bool{"VARCHAR": true, "INTEGER": true, "BIGINT": true, "TIMESTAMP": true, "JSON": true, "BOOLEAN": true}
 
-// TestSchemaParity is the DuckDB↔BigQuery parity guard for tracking_events.
+// TestSchemaParity guards the column names and types of tracking_events.
 func TestSchemaParity(t *testing.T) {
 	if len(warehouse.Schema) == 0 {
 		t.Fatal("warehouse.Schema is empty")
@@ -31,10 +26,7 @@ func TestSchemaParity(t *testing.T) {
 		}
 		seen[c.Name] = true
 		if !allowedDuckDB[c.DuckDBType] {
-			t.Errorf("column %q: DuckDB type %q outside the shared intersection", c.Name, c.DuckDBType)
-		}
-		if !allowedBigQuery[c.BigQueryType] {
-			t.Errorf("column %q: BigQuery type %q outside the shared intersection", c.Name, c.BigQueryType)
+			t.Errorf("column %q: unexpected DuckDB type %q", c.Name, c.DuckDBType)
 		}
 	}
 	for _, required := range []string{
@@ -47,7 +39,7 @@ func TestSchemaParity(t *testing.T) {
 	}
 }
 
-// TestOrderFactsSchemaParity is the DuckDB↔BigQuery parity guard for order_facts (ADR-0013).
+// TestOrderFactsSchemaParity guards the column names and types of order_facts (ADR-0013).
 func TestOrderFactsSchemaParity(t *testing.T) {
 	if len(warehouse.OrderFactsSchema) == 0 {
 		t.Fatal("warehouse.OrderFactsSchema is empty")
@@ -62,10 +54,7 @@ func TestOrderFactsSchemaParity(t *testing.T) {
 		}
 		seen[c.Name] = true
 		if !allowedDuckDB[c.DuckDBType] {
-			t.Errorf("order_facts column %q: DuckDB type %q outside the shared intersection", c.Name, c.DuckDBType)
-		}
-		if !allowedBigQuery[c.BigQueryType] {
-			t.Errorf("order_facts column %q: BigQuery type %q outside the shared intersection", c.Name, c.BigQueryType)
+			t.Errorf("order_facts column %q: unexpected DuckDB type %q", c.Name, c.DuckDBType)
 		}
 	}
 	for _, required := range []string{
@@ -125,8 +114,7 @@ func TestFakeRoundTrip(t *testing.T) {
 	}
 }
 
-// TestWriterInterface asserts the fake (and, by the compile-time asserts in each
-// adapter file, the real adapters) satisfy the seam.
+// TestWriterInterface asserts the fake satisfies the seam.
 func TestWriterInterface(_ *testing.T) {
 	var _ warehouse.WarehouseWriter = fake.New()
 }

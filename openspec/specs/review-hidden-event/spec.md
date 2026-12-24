@@ -66,12 +66,12 @@ With the e2e stack running, an admin hide through the gateway SHALL produce one 
 #### Scenario: Review hidden event: repeated hide publishes nothing new
 - **WHEN** an admin hides the same review twice through the gateway
 - **THEN** exactly one `ReviewHidden` envelope for that review appears on `engagement.events`
-- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "A repeated hide publishes nothing new"
+- **VERIFIED BY**: `contexts/community/engagement/internal/store/review_hide_fact_test.go` `TestHideReviewTwiceEnqueuesOnce`
 
 #### Scenario: Review hidden event: a buyer cannot hide a review
 - **WHEN** a buyer calls HideReview through the gateway
 - **THEN** the gateway returns 403 permission_denied (not an admin, missing scope) and no `ReviewHidden` envelope for that review appears on `engagement.events` within 10 s
-- **VERIFIED BY**: e2e `engagement/review_hidden_event.feature` "A buyer cannot hide a review"
+- **VERIFIED BY**: `contexts/community/engagement/internal/rpc/reviews_hide_test.go` `TestHideReviewNonAdminPermissionDenied`
 
 #### Scenario: Review hidden event: analytics records review_hidden
 - **WHEN** an admin hides a review through the gateway

@@ -93,17 +93,16 @@ func newDB(t *testing.T) *pgxpool.Pool {
 }
 
 type trace struct {
-	id       string
-	request  string
-	user     string
-	tags     []string
-	arm      string
-	latency  float64
-	cost     float64
-	qhash    string
-	ts       time.Time
-	hasArm   bool
-	hasStats bool
+	id      string
+	request string
+	user    string
+	tags    []string
+	arm     string
+	latency float64
+	cost    float64
+	qhash   string
+	ts      time.Time
+	noStats bool
 }
 
 var baseTS = time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
@@ -126,10 +125,14 @@ func seed(t *testing.T, pool *pgxpool.Pool, tr trace) {
 	if tr.arm != "" {
 		arm = &tr.arm
 	}
+	latency, cost := &tr.latency, &tr.cost
+	if tr.noStats {
+		latency, cost = nil, nil
+	}
 	if _, err := pool.Exec(context.Background(), `
 INSERT INTO eval_trace_snapshots (trace_id, request_id, user_hmac, tags, feature, arm, guard_verdict, latency_ms, token_cost, question_hash, trace_ts)
 VALUES ($1,$2,$3,$4,'price',$5,'none',$6,$7,$8,$9)`,
-		tr.id, tr.request, tr.user, tr.tags, arm, tr.latency, tr.cost, tr.qhash, tr.ts.UTC()); err != nil {
+		tr.id, tr.request, tr.user, tr.tags, arm, latency, cost, tr.qhash, tr.ts.UTC()); err != nil {
 		t.Fatalf("seed snapshot %s: %v", tr.id, err)
 	}
 }

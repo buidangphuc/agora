@@ -1,4 +1,3 @@
-import asyncio
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
@@ -123,8 +122,10 @@ def _build_lifespan(
                     await _drain_in_flight(
                         app, settings.GRACEFUL_SHUTDOWN_TIMEOUT_SECONDS
                     )
-                    if init_resources and settings.langfuse_enabled:
-                        await asyncio.to_thread(_flush_langfuse_client)
+            if init_resources and settings.langfuse_enabled:
+                await resources.ai_assistant.shopping.flush_traces(
+                    timeout_seconds=settings.GRACEFUL_SHUTDOWN_TIMEOUT_SECONDS
+                )
         app.state.resources = ApplicationResources()
         app.state.health_service = HealthService(check_external_dependencies=False)
 
@@ -135,14 +136,6 @@ async def _drain_in_flight(app: FastAPI, timeout_seconds: int) -> None:
     if timeout_seconds <= 0:
         return
     await get_in_flight_tracker(app).wait_idle(timeout=timeout_seconds)
-
-
-def _flush_langfuse_client() -> None:
-    try:
-        from langfuse import get_client
-    except ImportError:
-        return
-    get_client().flush()
 
 
 def _instrument_fastapi(app: FastAPI) -> None:

@@ -1,7 +1,7 @@
 # engagement-sdk-runtime Specification
 
 ## Purpose
-TBD - created by archiving change engagement-go-sdk-v1. Update Purpose after archive.
+Defines how `engagement` runs on the Go SDK: migrations, required database, health, error mapping and the access gate of each RPC.
 
 ## Requirements
 

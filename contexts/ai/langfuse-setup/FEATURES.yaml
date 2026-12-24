@@ -515,6 +515,21 @@ features:
     status: not-testable
     notes: "eval-binary-judges: unit-verified, not producible end to end (bootstrap, prompt and fake-judge internals with no user-visible surface). VERIFIED BY `contexts/ai/langfuse-setup/tests/test_experiment.py::test_pass_rate_counts_pass_verdicts`"
 
+  - id: llm-judge.unit-a-boolean-score-is-a-verdict
+    title: "A boolean score is a verdict"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [langfuse-setup]
+    acceptance:
+      - "llm-judge-evaluation::A boolean score is a verdict"
+    tags: [ai, langfuse, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/langfuse-setup/tests/test_experiment.py::test_a_verdict_is_read_without_waiting"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: llm-judge.unit-the-language-judge-follows-the-shoppers-language
     title: "The language judge follows the shopper's language"
     persona: admin

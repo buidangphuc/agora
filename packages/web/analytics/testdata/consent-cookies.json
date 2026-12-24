@@ -1,0 +1,252 @@
+[
+  {
+    "name": "all granted",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000",
+    "want": {
+      "analytics": true,
+      "marketing": true,
+      "personalization": true,
+      "version": 1
+    }
+  },
+  {
+    "name": "all refused",
+    "cookie": "v=1&a=0&m=0&p=0&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 1
+    }
+  },
+  {
+    "name": "personalization only",
+    "cookie": "v=1&a=0&m=0&p=1&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": true,
+      "version": 1
+    }
+  },
+  {
+    "name": "any order of the keys",
+    "cookie": "ts=1760000000&p=0&m=1&a=1&v=1",
+    "want": {
+      "analytics": true,
+      "marketing": true,
+      "personalization": false,
+      "version": 1
+    }
+  },
+  {
+    "name": "an unknown key",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&x=1",
+    "want": {
+      "analytics": true,
+      "marketing": true,
+      "personalization": true,
+      "version": 1
+    }
+  },
+  {
+    "name": "a value with an equals sign",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&x=1=2",
+    "want": {
+      "analytics": true,
+      "marketing": true,
+      "personalization": true,
+      "version": 1
+    }
+  },
+  {
+    "name": "a part with an empty key",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&=1",
+    "want": {
+      "analytics": true,
+      "marketing": true,
+      "personalization": true,
+      "version": 1
+    }
+  },
+  {
+    "name": "a repeated flag that grants",
+    "cookie": "v=1&a=0&m=0&p=0&ts=1760000000&a=1",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a repeated flag that refuses",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&a=0",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a repeated key with the same value",
+    "cookie": "v=1&a=1&a=1&m=1&p=1&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a repeated unknown key",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&x=1&x=1",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a repeated empty key",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&=1&=2",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a part without an equals sign",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&x",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a trailing separator",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a leading separator",
+    "cookie": "&v=1&a=1&m=1&p=1&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "an unknown version",
+    "cookie": "v=2&a=1&m=1&p=1&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "no version",
+    "cookie": "a=1&m=1&p=1&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a missing flag",
+    "cookie": "v=1&a=1&m=1&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a flag that is not 0 or 1",
+    "cookie": "v=1&a=2&m=0&p=0&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "an empty flag",
+    "cookie": "v=1&a=1&m=1&p=&ts=1760000000",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a time that is not a number",
+    "cookie": "v=1&a=1&m=1&p=1&ts=x",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "a negative time",
+    "cookie": "v=1&a=1&m=1&p=1&ts=-1",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "no time",
+    "cookie": "v=1&a=1&m=1&p=1",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  },
+  {
+    "name": "256 bytes",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&x=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "want": {
+      "analytics": true,
+      "marketing": true,
+      "personalization": true,
+      "version": 1
+    }
+  },
+  {
+    "name": "257 bytes",
+    "cookie": "v=1&a=1&m=1&p=1&ts=1760000000&x=yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "want": {
+      "analytics": false,
+      "marketing": false,
+      "personalization": false,
+      "version": 0
+    }
+  }
+]

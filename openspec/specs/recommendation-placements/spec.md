@@ -1,7 +1,7 @@
 # recommendation-placements Specification
 
 ## Purpose
-TBD - created by archiving change recsys-cart-cross-sell. Update Purpose after archive.
+Defines the recommendation placements that use context, such as cart cross-sell and popular listings of a category, and the filters applied to their results.
 
 ## Requirements
 

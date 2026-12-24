@@ -1,7 +1,7 @@
 # identity-account-deletion Specification
 
 ## Purpose
-TBD - created by archiving change identity-account-deletion. Update Purpose after archive.
+Lets a user request and cancel the deletion of their account, blocks it while obligations are open, and erases the account when the waiting time ends.
 
 ## Requirements
 

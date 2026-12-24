@@ -1,7 +1,7 @@
 # proto-single-source Specification
 
 ## Purpose
-TBD - created by archiving change one-proto-source. Update Purpose after archive.
+Keeps the proto contract in one place, from which every consumer generates its own code, and checks its compatibility.
 
 ## Requirements
 

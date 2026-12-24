@@ -1,7 +1,7 @@
 # notification-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change notification-go-sdk-v1. Update Purpose after archive.
+Defines how `notification` starts, loads its settings, uses its dependencies, reports health and serves only the data of the caller.
 
 ## Requirements
 

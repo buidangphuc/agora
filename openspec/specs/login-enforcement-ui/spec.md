@@ -47,7 +47,7 @@ The frontend tells suspended or banned users why login failed and shows restrict
 #### Scenario: Users UI: Wrong password for a suspended buyer shows the credentials message
 - **WHEN** a suspended buyer submits a wrong password on `/login`
 - **THEN** the page shows "Tên đăng nhập hoặc mật khẩu không chính xác." and not the refusal text
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Wrong password does not reveal the suspension`
+- **VERIFIED BY**: `contexts/identity/identity/internal/identity/enforcement_test.go` `TestLoginWrongPasswordNoStatusOracle`; `apps/buyer/src/features/auth/actions.test.ts` `maps Unauthenticated to an invalid-credentials error`
 
 ### Requirement: A restricted seller sees a notice on seller pages, not a login loop
 

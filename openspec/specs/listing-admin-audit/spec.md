@@ -173,7 +173,7 @@ Through the gateway, an admin update and an admin delete of another seller's lis
 #### Scenario: Listing audit: Admin edit is refused while audit is down end to end
 - **WHEN** `audit` is stopped and an admin updates or deletes another seller's listing through the gateway
 - **THEN** each call returns `unavailable` and GetListing still returns the original title, and after `audit` restarts `assert_no_event` finds none for that listing
-- **VERIFIED BY**: e2e `features/seller/listing_admin_audit.feature` "Admin edit is refused while audit is down"
+- **VERIFIED BY**: `contexts/catalog/listing/internal/rpc/listing_audit_test.go` `TestUpdateListingAdminAuditDownUnavailableNoChange`; `contexts/catalog/listing/internal/listing/listing_test.go` `TestDeleteWithEventAdminOwnerAuditDownUnavailable`
 
 #### Scenario: Listing audit: Seller cannot edit another seller's listing end to end
 - **WHEN** a seller without the `admin` scope updates another seller's listing through the gateway

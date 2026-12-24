@@ -7,8 +7,7 @@ The tracking capability defines the platform's analytics event contract: behavio
 `contracts` and carried on a dedicated Kafka stream, separate from the
 transactional per-service databases. Tracking events reuse `platform.events.v1.EventEnvelope`
 (the domain payload wrapped and switched on its fully-qualified `type`) and ride the
-`analytics.events` topic. This stream is the source for the data warehouse (DuckDB local /
-BigQuery prod) and the downstream recommendation engine. Producers and consumers are defined by
+`analytics.events` topic. This stream is the source for the data warehouse (DuckDB) and the downstream recommendation engine. Producers and consumers are defined by
 later changes; this capability is the contract they depend on.
 
 ## Requirements
@@ -127,18 +126,6 @@ SHALL own its warehouse storage exclusively (DB-per-service, Rule 3).
 
 - **WHEN** an envelope whose `type` is not `platform.analytics.v1.TrackingEvent` appears on the topic
 - **THEN** the worker skips it without writing a row and without failing the consumer
-
-### Requirement: The warehouse target is swappable behind a WarehouseWriter seam
-
-The worker SHALL write through a single `WarehouseWriter` interface with interchangeable adapters
-selected by `WAREHOUSE_DRIVER`: `duckdb` (local/test, columnar Parquet) and `bigquery` (prod).
-Switching drivers SHALL require no change to the consume/unmarshal path — only the env value.
-
-#### Scenario: Local runs use the DuckDB adapter
-
-- **WHEN** the worker starts with `WAREHOUSE_DRIVER=duckdb`
-- **THEN** it writes tracking rows to the local DuckDB/Parquet warehouse, and the same rows would be
-  written to BigQuery under `WAREHOUSE_DRIVER=bigquery` with no change to event handling
 
 ### Requirement: Events are written in batches for throughput
 
@@ -279,39 +266,6 @@ The `/api/track` handler SHALL process a 100-event batch with p99 latency below 
 - **WHEN** a request body larger than 64 KiB is posted
 - **THEN** the handler responds with a 4xx status and publishes 0 messages
 - **VERIFIED BY**: `edge/gateway/internal/edge/collector_boundary_test.go` TestBoundaryOversizedBodyRejectedWithoutPublishing
-
-### Requirement: Idempotent warehouse evolution and GA4 view
-The warehouse adapters (DuckDB and BigQuery) SHALL add the new tracking columns with `ADD COLUMN IF NOT EXISTS` on startup and SHALL expose a `ga4_events` view with identical column names in both engines.
-
-#### Scenario: DuckDB migrates a legacy database
-- **WHEN** the worker opens a database whose `tracking_events` lacks the new columns, twice in a row
-- **THEN** both opens succeed, every new column exists once, and prior rows are preserved with NULL in the new columns
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` TestOpenMigratesLegacyTrackingColumns_DuckDBMigratesALegacyDatabase
-
-#### Scenario: BigQuery migration is idempotent
-- **WHEN** the BigQuery adapter runs its startup migration on a table that already has the new columns
-- **THEN** the migration issues `ADD COLUMN IF NOT EXISTS` statements, returns no error, and changes no schema
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go` TestBigQueryMigrationIsIdempotent_IssuesAddColumnIfNotExists
-
-#### Scenario: BigQuery migration failure is surfaced
-- **WHEN** the BigQuery `ALTER TABLE` call returns an error
-- **THEN** startup fails with an error naming the table and no ingest begins
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go` TestBigQueryMigrationFailureIsSurfaced_NamesTable
-
-#### Scenario: Schema parity
-- **WHEN** `warehouse.Schema` is compared with the DuckDB and BigQuery column lists
-- **THEN** the three lists have the same names in the same order, and the `ga4_events` view exposes the same projected column names in both engines
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/bigquery/migrate_test.go` TestSchemaParity_BigQueryColumnsMatchWarehouseSchema and TestSchemaParity_GA4EventsViewColumnsMatchDuckDB; `contexts/analytics/analytics/internal/warehouse/warehouse_test.go` TestSchemaParity
-
-#### Scenario: Funnel purchases count distinct transaction ids
-- **WHEN** `GetSellerFunnel` runs for a seller with 3 `purchase` events sharing `transaction_id=o-1` and 1 `purchase` with `transaction_id=o-2`
-- **THEN** the response has `purchases=2`
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel purchases count distinct transaction ids")
-
-#### Scenario: Funnel projects checkout and purchase
-- **WHEN** `GetSellerFunnel` runs for a seller with 2 `begin_checkout` and 1 `purchase` events
-- **THEN** the response has `begin_checkouts=2` and `purchases=1`
-- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel projects checkout and purchase")
 
 ### Requirement: Ecommerce columns in Parquet export
 The export job SHALL write `item_list_id`, `position`, `event_group_id`, `transaction_id`, `currency`, and `value` to the tracking Parquet file.
@@ -460,3 +414,80 @@ The edge SHALL copy the beacon's `gaClientId` into `TrackingEvent.ga_client_id` 
 - **WHEN** a beacon with a 65-character `gaClientId` arrives with `a=1` in the cookie (a 64-character value is copied unchanged)
 - **THEN** the published event has `ga_client_id=""`, is still published and the response is 202
 - **VERIFIED BY**: `edge/gateway/internal/edge/consent_cookie_test.go`
+
+### Requirement: Tracking events are deleted after 13 months
+
+The `analytics` consumer process SHALL delete every `tracking_events` row whose `occurred_at` is older than `TRACKING_RETENTION_MONTHS` calendar months (default 13, by the UTC clock; when the target month has no such day, the cutoff is its last day), once at start and then every 24 hours. It SHALL refuse to start when the setting is not above 0. The deletion SHALL run in the process that holds the DuckDB file, in one transaction with the deletion of old GA4 sessions (capability `ga4-export-import`), and SHALL NOT change `order_facts`, `engagement_facts`, `listing_sellers` or `erased_users`. A failed deletion SHALL be logged and tried again at the next run, without stopping the consumers. Each run SHALL log how many rows it deleted, without an id. The Parquet export rewrites whole files, so the next successful export after a deletion SHALL NOT hold the deleted rows.
+
+#### Scenario: An event past the retention period leaves the table and the next export
+- **WHEN** the warehouse holds a tracking event that is 13 months and 1 day old and one that is 12 months old, the retention job runs and the next export is written
+- **THEN** the table and `tracking_events.parquet` hold only the event of 12 months
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go` `TestPurgeTrackingDeletesOldEventsFromTableAndExport`
+
+#### Scenario: The cutoff at a month end stays in the target month
+- **WHEN** the retention job runs on 31 March 2027, and on 31 March 2025, with a period of 13 months
+- **THEN** the cutoff is 28 February 2026, and 29 February 2024, at the same time of day
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/retention_test.go` `TestRetentionCutoffStaysInTheTargetMonth`
+
+#### Scenario: Business facts are not touched by the retention job
+- **WHEN** the retention job runs on a warehouse with an order fact and an engagement fact that are 14 months old
+- **THEN** both rows are unchanged
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go` `TestPurgeTrackingKeepsBusinessFacts`
+
+#### Scenario: The consumer deletes old events when it starts
+- **WHEN** the consumer starts on a DuckDB file that holds a tracking event and a GA4 session that are 14 months old, and Kafka is unreachable
+- **THEN** both rows are deleted and a later export does not hold the event
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/retention_test.go` `TestConsumerDeletesOldTrackingDataAtStart`
+
+#### Scenario: A failed deletion changes nothing
+- **WHEN** the deletion of the GA4 sessions fails after the tracking events were deleted in the same run
+- **THEN** the run returns an error and every tracking event is still in the table
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/retention_test.go` `TestPurgeTrackingRollsBackAsAWhole`
+
+#### Scenario: The retention period must be above 0
+- **WHEN** the settings are loaded without `TRACKING_RETENTION_MONTHS`, then with `0`, then with `-1`
+- **THEN** the first load gives 13 and the other two fail with an error naming the key
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/config/retention_test.go` `TestTrackingRetentionMonths`
+
+### Requirement: The warehouse is one DuckDB file
+
+The `analytics` consumer SHALL store tracking events and facts in the DuckDB file at `DUCKDB_PATH` and in no other warehouse. No setting SHALL select another warehouse. The process that writes the file SHALL always answer the query RPCs of `AnalyticsQueryService` and SHALL always run the listing, engagement and erasure consumers.
+
+#### Scenario: The removed driver settings have no effect
+- **WHEN** `config.Load` runs with `WAREHOUSE_DRIVER` set to `bigquery` or to an unknown name, and with `BIGQUERY_DATASET` and `BIGQUERY_TABLE` set
+- **THEN** it succeeds and returns the same settings as without them
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/config/config_test.go` `TestRemovedWarehouseDriverSettingsAreIgnored`
+
+#### Scenario: The query service is served whatever the removed driver setting says
+- **WHEN** the consumer starts with a leftover `WAREHOUSE_DRIVER=bigquery` and an anonymous caller asks for `GetSellerFunnel`
+- **THEN** the call returns `Unauthenticated`, not `Unimplemented`, and the overall health status is SERVING
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/run_test.go` `TestQueryServiceIsServedWhateverTheRemovedDriverSays`
+
+### Requirement: Idempotent DuckDB evolution and GA4 view
+The DuckDB writer SHALL add the new tracking columns with `ADD COLUMN IF NOT EXISTS` on startup, SHALL take its columns from `warehouse.Schema`, and SHALL expose a `ga4_events` view with the GA4 names of the events and columns.
+
+#### Scenario: DuckDB migrates a legacy database
+- **WHEN** the worker opens a database whose `tracking_events` lacks the new columns, twice in a row
+- **THEN** both opens succeed, every new column exists once, and prior rows are preserved with NULL in the new columns
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` TestOpenMigratesLegacyTrackingColumns_DuckDBMigratesALegacyDatabase
+
+#### Scenario: A failed schema statement stops the start
+- **WHEN** DuckDB refuses a `CREATE` or `ALTER` statement at start
+- **THEN** opening the warehouse fails with an error that names the statement and no later statement runs
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/schema_test.go` `TestEnsureSchema_StopsAtTheFailingStatementAndNamesIt`
+
+#### Scenario: Schema parity
+- **WHEN** the start statements of the DuckDB writer are compared with `warehouse.Schema`, and the columns of `ga4_events` are read
+- **THEN** there is one column statement per schema column in the same order, and the view names `position` as `index` and `event_type` as `event_name`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/schema_test.go` `TestEnsureSchema_RunsTablesThenMigrationsThenViews`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/warehouse/duckdb/ga4_test.go` `TestGA4EventsViewUsesGA4ColumnNames`
+
+#### Scenario: Funnel purchases count distinct transaction ids
+- **WHEN** `GetSellerFunnel` runs for a seller with 3 `purchase` events sharing `transaction_id=o-1` and 1 `purchase` with `transaction_id=o-2`
+- **THEN** the response has `purchases=2`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel purchases count distinct transaction ids")
+
+#### Scenario: Funnel projects checkout and purchase
+- **WHEN** `GetSellerFunnel` runs for a seller with 2 `begin_checkout` and 1 `purchase` events
+- **THEN** the response has `begin_checkouts=2` and `purchases=1`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/service_test.go` TestGetSellerFunnel_CheckoutPurchase (case "Funnel projects checkout and purchase")

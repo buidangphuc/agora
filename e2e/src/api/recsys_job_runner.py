@@ -94,7 +94,6 @@ def _backdate(directory: str, age_hours: float) -> None:
 def _job_env(index: int, action: dict) -> dict:
     env = {
         **os.environ,
-        "WAREHOUSE_DRIVER": "duckdb",
         "REDIS_DATABASE": "0",
         "QDRANT_ITEM_COLLECTION": "item_als_vectors",
         "QDRANT_USER_COLLECTION": "user_als_vectors",
