@@ -1,6 +1,5 @@
-"""Steps for the four frontend moderation features (change frontend-listing-moderation,
-initiative q6-trust-enforcement): listing_report_ui,
-admin_listing_moderation_ui, admin_cases_ui.
+"""Steps for the frontend moderation features (change frontend-listing-moderation,
+initiative q6-trust-enforcement): listing_report_ui, admin_listing_moderation_ui, admin_cases_ui.
 
 Listings, reports and moderation decisions that are only set-up go through the gateway (Connect
 JSON); everything the change promises is asserted on the rendered page, plus the stored state read

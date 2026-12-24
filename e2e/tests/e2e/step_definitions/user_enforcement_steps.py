@@ -8,6 +8,7 @@ on the rendered page, plus the stored status read back through the gateway.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, then, when
@@ -17,6 +18,9 @@ from src.pages.admin_users_page import AdminUsersPage
 from src.pages.login_page import LoginPage
 from tests.e2e.support import user_enforcement_support as ue
 from tests.e2e.support.world import World
+
+SUCCESS = re.compile(r"Đã cập nhật trạng thái; đã đăng xuất \d+ phiên\.")
+VN = timezone(timedelta(hours=7))
 
 
 def _x(world: World) -> dict:
@@ -60,6 +64,19 @@ def search_buyer(world: World) -> None:
     world.page.wait_for_url(re.compile(r"query="), timeout=timeouts.NAVIGATION)
 
 
+@when(
+    parsers.parse(
+        'the admin submits "{status}" with reason "{reason}" and an end time one hour ahead'
+    )
+)
+def submit_with_until(world: World, status: str, reason: str) -> None:
+    until = (datetime.now(VN) + timedelta(hours=1)).replace(second=0, microsecond=0)
+    _x(world)["until_text"] = until.strftime("%Y-%m-%d %H:%M")
+    _users(world).submit_status(
+        _x(world)["buyer"]["username"], status, reason, until.strftime("%Y-%m-%dT%H:%M")
+    )
+
+
 @when(parsers.parse('the admin submits "{status}" with reason "{reason}" and no end time'))
 def submit_no_until(world: World, status: str, reason: str) -> None:
     _users(world).submit_status(_x(world)["buyer"]["username"], status, reason)
@@ -82,6 +99,26 @@ def login_correct(world: World) -> None:
 
 
 # ── Thens ────────────────────────────────────────────────────────────────
+
+
+@then(parsers.parse('the table shows that buyer with status "{label}"'))
+def buyer_listed(world: World, label: str) -> None:
+    row = _users(world).row_of(_x(world)["buyer"]["username"])
+    expect(row).to_have_count(1, timeout=timeouts.NAVIGATION)
+    expect(_status_cell(row)).to_have_text(label, timeout=timeouts.NAVIGATION)
+    expect(row).to_contain_text(_x(world)["buyer"]["id"])
+
+
+@then("the users page shows the success message")
+def success_message(world: World) -> None:
+    expect(_users(world).flash).to_contain_text(SUCCESS, timeout=timeouts.NAVIGATION)
+
+
+@then(parsers.parse('the buyer\'s row reads "{label}" with that end time'))
+def row_reads_with_until(world: World, label: str) -> None:
+    row = _users(world).row_of(_x(world)["buyer"]["username"])
+    expect(_status_cell(row)).to_have_text(label, timeout=timeouts.NAVIGATION)
+    expect(row).to_contain_text(_x(world)["until_text"], timeout=timeouts.NAVIGATION)
 
 
 @then(parsers.parse('the buyer\'s row reads "{label}"'))

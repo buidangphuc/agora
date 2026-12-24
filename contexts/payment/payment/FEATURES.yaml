@@ -50,8 +50,11 @@ features:
       - When the seller opens analytics
       - Then the wallet balance is shown
     tags: [seller]
-    status: automated
-    covered_by: "seller/kyc_payout_notice.feature::A verified seller sees no notice and can pay out"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/accounts.test.tsx::shows the balance and enables payout when positive"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: payment.payout
     title: Request a bank payout

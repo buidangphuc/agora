@@ -1362,9 +1362,14 @@ features:
       - "When a banned user logs in with the correct password"
       - "Then the call returns `PermissionDenied` with message `tài khoản bị khóa`, no session row is created and login history holds one failed attempt"
     tags: [admin, audit, auth]
-    status: automated
-    covered_by: "admin/user_enforcement.feature::Login enforcement: Banned user is refused after a correct password"
-    notes: "identity-user-enforcement: e2e written red-first; spec VERIFIED BY: identity `internal/identity` `TestLoginBannedPermissionDenied`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/enforcement_test.go::TestLoginBannedPermissionDenied"
+        - "contexts/identity/identity/internal/identity/enforcement_test.go::TestLoginRestrictedAndActiveSucceed"
+      contract:
+        - "contexts/identity/identity/internal/rpc/auth_enforcement_test.go::TestLoginRefusalLeaksNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: user-enforcement.login-enforcement-suspended-user-is-refused-until-the-end-time
     title: "Login enforcement: Suspended user is refused until the end time"
@@ -1739,8 +1744,15 @@ features:
       - "Then the RPC succeeds with `sessions_revoked` = 3, the user has status `banned` and `status_reason` `scam`, and audit holds exactly 1 event with the admin id as `actor_id`, `action` `user.set_status`, `target_type` `user`, the user id as `target_id` and metadata `status` = `banned`"
     tags: [admin, audit, auth]
     status: automated
-    covered_by: "admin/user_enforcement.feature::User enforcement: Ban writes one audit event and revokes sessions"
-    notes: "identity-user-enforcement: e2e written red-first; spec VERIFIED BY: identity `internal/identity` `TestSetUserStatusBanAuditsAndRevokes`"
+    covered_by: "admin/user_enforcement.feature::User enforcement edge: Banned user's token is rejected within a minute"
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/enforcement_test.go::TestSetUserStatusBanAuditsAndRevokes"
+      contract:
+        - "contexts/identity/identity/internal/upstream/audit_test.go::TestAuditUsesServicePrincipal"
+      integration:
+        - "contexts/identity/identity/internal/store/set_status_pg_test.go::TestSetStatusFailureAtEachStepPG"
+    notes: "The kept ban scenario reads the one event in the real audit service, which the lower tests replace with a fake; the revoked sessions, the stored status and the reason are proven below."
 
   - id: user-enforcement.user-enforcement-audit-is-written-before-the-change
     title: "User enforcement: Audit is written before the change"
@@ -2088,9 +2100,14 @@ features:
       - "When a user is banned and the previously issued refresh token of one of their sessions is presented to RefreshSession"
       - "Then the call returns `Unauthenticated` (unknown token) and no session row changes"
     tags: [admin, audit, auth]
-    status: automated
-    covered_by: "admin/user_enforcement.feature::User enforcement: Refresh tokens of revoked sessions are dead"
-    notes: "identity-user-enforcement: e2e written red-first; spec VERIFIED BY: identity `internal/identity` `TestBannedUserRefreshTokenDead`"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/refresh_enforcement_test.go::TestBannedUserRefreshTokenDead"
+        - "contexts/identity/identity/internal/identity/auth_refresh_test.go::TestRefreshRotatesAndKeepsSid"
+      integration:
+        - "contexts/identity/identity/internal/store/set_status_refresh_pg_test.go::TestSetStatusBannedKillsRefreshTokensPG"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: user-enforcement.user-enforcement-find-by-username-prefix
     title: "User enforcement: Find by username prefix"
@@ -4067,8 +4084,11 @@ features:
     acceptance:
       - "POST redeems and redirects without the code"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "frontend/sso_handoff_ui.feature::POST redeems and redirects without the code"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/handoff.test.ts::POST redeems and redirects without the code"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.forged-cross-site-post-is-refused
     title: "Forged cross-site POST is refused"
     persona: buyer
@@ -4530,8 +4550,14 @@ features:
     acceptance:
       - "Seller to buyer signed in"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "frontend/sso_handoff_ui.feature::Seller to buyer signed in"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/handoff/BuyerStorefrontLink.test.tsx::[Seller to buyer signed in] seller buyer link calls startHandoff on click only and navigates to the minted URL"
+        - "apps/seller/src/features/handoff/actions.test.ts::[Seller to buyer signed in] starts a seller-session hand-off towards the buyer target with the next path"
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemWrongTarget"
+        - "apps/buyer/src/app/auth/handoff/route.contract.test.ts::a same-origin POST redeems the code for the buyer app and sets the buyer cookies"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.reused-link-shows-the-login-form
     title: "Reused link shows the login form"
     persona: buyer
@@ -4544,8 +4570,14 @@ features:
     acceptance:
       - "Reused link shows the login form"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "frontend/sso_handoff_ui.feature::Reused link shows the login form"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/handoff.test.ts::invalid code on GET falls back to login"
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemReuseRefused"
+      integration:
+        - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffRedeemIsAtomic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.expired-link-shows-the-login-form
     title: "Expired link shows the login form"
     persona: buyer

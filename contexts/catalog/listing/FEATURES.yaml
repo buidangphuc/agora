@@ -49,8 +49,15 @@ features:
       - When the seller updates its price and saves
       - Then the listing reflects the new price
     tags: [seller]
-    status: automated
-    covered_by: "seller/edit-listing.feature::Seller renames a listing"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/ListingForm.test.tsx::edit mode stays on the form with a success Alert"
+        - "apps/seller/src/features/listing/actions.test.ts::updates a listing when an id is present"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestUpdateListing_EnqueuesEventAndNotFound"
+        - "contexts/catalog/listing/internal/rpc/rename_and_reserve_contract_test.go::TestUpdateListingRenameIsListed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.delete
     title: Delete a listing
@@ -69,8 +76,14 @@ features:
       - When the seller deletes it
       - Then it no longer appears in the seller's listings
     tags: [seller]
-    status: automated
-    covered_by: "seller/listing_delete.feature::Confirming the delete removes the row with a toast"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/listing/DeleteListingModal.test.tsx::shows pending then closes with a success toast"
+        - "apps/seller/src/features/listing/actions.test.ts::deletes, revalidates and returns ok"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestDeleteListing_OwnerAndNotOwner"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.stock-reservation
     title: Atomic stock reservation
@@ -151,11 +164,13 @@ features:
       - An unknown or deleted seller gives an empty name (omitted from the batch response)
       - Duplicates are collapsed and more than 100 ids fails with InvalidArgument
     tags: [seller, shop, contract]
-    status: automated
-    covered_by: "shop/shop_display_name.feature::A cart with two sellers returns both names in one batch"
-    notes: >
-      Backend scenarios are covered by listing handler tests; the UI-visible
-      scenarios live in buyer FEATURES (shop.storefront, cart.shop-names, ...).
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestDisplayNameValidation"
+        - "edge/gateway/internal/edge/listing_test.go::TestBatchGetStorefrontsForwardsUnchanged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.shop-display-name-change
     title: A name change is reflected
@@ -1995,8 +2010,15 @@ features:
     acceptance:
       - "Auto-screen: Publish end to end, clean and flagged"
     tags: [admin, moderation]
-    status: automated
-    covered_by: "seller/listing_moderation.feature::Auto-screen: Publish end to end, clean and flagged"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventCleanPublishes"
+        - "contexts/catalog/listing/internal/listing/listing_test.go::TestCreateWithEventKeywordHitPendingReview"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingPendingReviewHiddenFromStranger"
+        - "contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go::TestGetListingOwnerSeesServerOnlyStatuses"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.seller-hold-suspension-holds-published-and-pending-listings
     title: "Seller hold: Suspension holds published and pending listings"
@@ -3700,8 +3722,8 @@ features:
     tags: [seller]
     status: planned
     notes: >-
-      Scenarios in e2e/tests/e2e/features/seller/bundle_integrity.feature (domain-bundle-integrity).
-      B12 seeds the legacy bundle by SQL into listing_db.bundles.
+      Each of B1 to B13 has its own entry below with the test that proves it (domain-bundle-integrity);
+      order/bundle_checkout.feature uses a real bundle on the stack.
 
   - id: bundle-integrity.b1
     title: "B1 A seller bundles their own listings"
@@ -3713,9 +3735,13 @@ features:
     acceptance:
       - "B1: Own listings stored in request order"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::A seller bundles their own listings"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/listing/bundle_test.go` `TestBundleCreate_B1_OwnListingsStoredInRequestOrder`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/bundle_test.go::TestBundleCreate_B1_OwnListingsStoredInRequestOrder"
+      contract:
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestCreateThenGetBundle"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b2
     title: "B2 Another seller's listing is refused"
@@ -3727,9 +3753,11 @@ features:
     acceptance:
       - "B2: Foreign listing refused"
     tags: [bundle, unit]
-    status: automated
-    covered_by: "seller/bundle_integrity.feature::Another seller's listing is refused"
-    notes: "VERIFIED BY `contexts/catalog/listing/internal/rpc/bundle_test.go` `TestB2_ForeignListingPermissionDenied`. Also exercised by the e2e scenario in bundle_integrity.feature."
+    status: not-testable
+    tests:
+      contract:
+        - "contexts/catalog/listing/internal/rpc/bundle_test.go::TestB2_ForeignListingPermissionDenied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: bundle-integrity.b3
     title: "B3 An unknown listing id gives the same answer as a foreign one"

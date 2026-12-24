@@ -186,4 +186,4 @@ Listing status is owned by the server and every content write is auto-screened b
 #### Scenario: Auto-screen: Publish end to end, clean and flagged
 - **WHEN** a seller creates one listing with clean text and one whose title holds the seeded keyword, both with `status=PUBLISHED`, through the gateway
 - **THEN** an anonymous GetListing returns the first with status `published` and `NotFound` for the second, while the owner sees the second as `pending_review`
-- **VERIFIED BY**: e2e `tests/e2e/features/seller/listing_moderation.feature` "Auto-screen: Publish end to end, clean and flagged"
+- **VERIFIED BY**: `contexts/catalog/listing/internal/listing/listing_test.go` `TestCreateWithEventCleanPublishes`; `contexts/catalog/listing/internal/listing/listing_test.go` `TestCreateWithEventKeywordHitPendingReview`; `contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go` `TestGetListingPendingReviewHiddenFromStranger`; `contexts/catalog/listing/internal/rpc/listing_moderation_view_test.go` `TestGetListingOwnerSeesServerOnlyStatuses`

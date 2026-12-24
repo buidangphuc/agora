@@ -771,8 +771,13 @@ features:
       - When the seller navigates to the seller orders page
       - Then the seller orders dashboard displays the order status tabs
     tags: [seller, order]
-    status: automated
-    covered_by: "seller/seller_server_paging.feature::First page of a large shop"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/app/seller/orders/(list)/orders.test.tsx::First page of a large shop: one listSellerOrdersPage call, no full-list call, ALL badge from status_counts"
+      contract:
+        - "contexts/ordering/order/internal/rpc/seller_orders_list_test.go::TestSellerOrdersHandler_PagesCoverTheSellersOrdersExactlyOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.flag-client-boot
     title: The service starts with a working flag client

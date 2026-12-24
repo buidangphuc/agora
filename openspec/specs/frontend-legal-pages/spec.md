@@ -171,7 +171,7 @@ source `banner`. For an anonymous visitor it SHALL make no `PrivacyService` call
 #### Scenario: Accepting seller terms records a ledger row
 - **WHEN** a buyer clicks "Đồng ý và trở thành Người Bán" and `BecomeSeller` succeeds
 - **THEN** `ListMyConsents` returns a SELLER_TERMS row with the seller terms version and source `seller_onboarding`
-- **VERIFIED BY**: e2e/tests/e2e/features/seller/seller_terms_consent.feature::Accepting seller terms records a ledger row
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seller_onboarding_ui.feature` `Seller onboarding UI: a buyer becomes a seller in the browser`; `apps/seller/src/features/seller/onboarding.test.ts` `[Accepting seller terms records a ledger row] RecordConsent carries one SELLER_TERMS record after BecomeSeller`; `apps/seller/src/features/seller/onboarding.test.ts` `[Accepting seller terms records a ledger row] the displayed version is the recorded version`; `contexts/identity/identity/internal/rpc/privacy_test.go` `TestPrivacyRecordConsentAcceptsCurrentLegalAndListedSellerTerms`
 
 #### Scenario: Denied BecomeSeller writes no consent row
 - **WHEN** `BecomeSeller` fails with `PERMISSION_DENIED`

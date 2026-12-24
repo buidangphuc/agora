@@ -4058,9 +4058,16 @@ features:
       - "And audit is stopped for the voucher admin checks"
       - "When the admin submits the form"
       - "Then the admin app shows \"audit is down, nothing created\""
-    tags: [promotion, admin, destructive]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V26 admin UI audit-down message"
+    tags: [promotion, admin]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/features/vouchers/CreateVoucherForm.test.tsx::keeps the dialog open with the audit-down message"
+        - "apps/admin/src/lib/gateway/vouchers.test.ts::V23 maps Unavailable with reason AUDIT_UNAVAILABLE to audit_unavailable on create"
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestCreateVoucherAuditDownUnavailable"
+      contract:
+        - "edge/gateway/internal/edge/promotion_unavailable_test.go::TestV23_AuditUnavailableReasonKept_V23a_RawMessageDropped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v26a-admin-ui-audit-down-message-on-stop-and-edit
     title: "V26a admin UI audit-down message on stop and edit"
@@ -4238,8 +4245,13 @@ features:
       - "When the buyer applies the stopped code at checkout"
       - "Then the checkout voucher alert reads \"Mã giảm giá đã ngừng áp dụng.\" and no raw reason"
     tags: [promotion, buyer]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V28a buyer sees a stopped voucher as not applicable"
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/growth/promotion/internal/voucher/voucher_inactive_test.go::TestValidateAndReserve_V1a_inactiveRefusedWithReason"
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutRefusedVoucherGivesNoDiscount_MultishopCheckout"
+        - "apps/buyer/src/features/order/VoucherModal.test.tsx::V28a: a platform quote refused with reason inactive shows the Vietnamese text and no raw reason"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v28b-other-reasons-keep-their-text
     title: "V28b other reasons keep their text"
@@ -4413,8 +4425,14 @@ features:
       - "When a signed-in seller opens the vouchers page"
       - "Then the page shows the forbidden screen with no Stop or Edit control"
     tags: [promotion, admin]
-    status: automated
-    covered_by: "frontend/admin_vouchers_ui.feature::V32 non-admin sees no controls"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/vouchers/page.test.tsx::V32 a non-admin sees the forbidden screen with no Stop or Edit control"
+      contract:
+        - "edge/gateway/internal/edge/promotion_admin_test.go::TestV6_V7b_V17_NonAdminDeniedAtEdge_NoUpstreamCall"
+        - "contexts/growth/promotion/internal/rpc/voucher_admin_test.go::TestDeactivateVoucherNonAdminDeniedLeavesNoTrace_V6_V6a"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: promotion.admin-vouchers-v33-create-dialog-no-longer-claims-immutability
     title: "V33 create dialog no longer claims immutability"
