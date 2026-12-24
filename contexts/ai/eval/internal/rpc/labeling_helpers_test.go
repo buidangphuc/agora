@@ -102,6 +102,15 @@ SELECT $1::uuid, 'bulk-' || g, 'ordinary', true, 'q ' || g, 'a ' || g, '[]'::jso
 	return id
 }
 
+func checkP95(t *testing.T, ds []time.Duration, limit time.Duration) {
+	t.Helper()
+	got := p95(ds)
+	t.Logf("p95 = %v, limit %v, race detector %t", got, limit, raceEnabled)
+	if got > limit && !raceEnabled {
+		t.Fatal("p95 is over the limit")
+	}
+}
+
 func p95(ds []time.Duration) time.Duration {
 	sort.Slice(ds, func(i, j int) bool { return ds[i] < ds[j] })
 	return ds[(len(ds)*95+99)/100-1]
