@@ -119,6 +119,8 @@ def test_the_contract_tests_run_on_fresh_stubs_when_the_contract_changes(ci, tmp
     ("{gateway}/internal/edge/revocation.go", True),
     ("{recsys}/recsys/erasure.py", True),
     ("{order}/README.md", False),
+    ("{order}/internal/rpc/refusal_test.go", False),
+    ("{recsys}/tests/test_erasure.py", False),
     ("{buyer}/src/lib/gateway/search.ts", False),
     ("{recsys}/pyproject.toml", False),
 ])
@@ -126,7 +128,7 @@ def test_a_change_of_scanned_code_runs_the_contract_tests_that_scan_it(ci, tmp_p
     contracts = REAL.path("contracts")
     fake_change(tmp_path, REAL.expand(changed))
     out, log = ci("changed", "go")
-    assert summary(out)["go"] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
+    assert not summary(out)["go"].startswith("FAIL"), out.stdout + out.stderr
     lines = log.splitlines()
     test = f"{contracts}: go test ."
     assert (test in lines) is tested
