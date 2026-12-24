@@ -30,7 +30,7 @@
 
 ## 6. Verification
 
-- [ ] 6.1 `gofmt`, `go vet` and `go test` green in `contracts`, `order`, `payment` and `notification`
-- [ ] 6.2 `npm run check` and `npm run build` green in `buyer` and `admin`
-- [ ] 6.3 `openspec validate banned-seller-orders --strict` and `spec_sync.py banned-seller-orders --strict`
+- [x] 6.1 `gofmt`, `go vet` and `go test` green in `contracts`, `order`, `payment` and `notification`
+- [x] 6.2 `npm run check` and `npm run build` green in `buyer` and `admin`
+- [x] 6.3 `openspec validate banned-seller-orders --strict` and `spec_sync.py banned-seller-orders --strict`
 - [ ] 6.4 e2e green for `order/banned_seller_orders.feature` and the order, cancel and enforcement features

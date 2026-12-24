@@ -22,6 +22,7 @@ import (
 
 const (
 	bannedSeller = "s-banned"
+	raceStep     = 100 * time.Microsecond
 	unavailable  = int32(orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE)
 )
 
@@ -355,7 +356,11 @@ func TestShippingRacesTheBanWithOneWinner(t *testing.T) {
 		var wg sync.WaitGroup
 		var shipErr, banErr error
 		var cancelled int
-		wg.Go(func() { <-start; _, shipErr = r.svc.CreateShipment(context.Background(), id, "SPX", "") })
+		wg.Go(func() {
+			<-start
+			time.Sleep(time.Duration(round%2) * raceStep)
+			_, shipErr = r.svc.CreateShipment(context.Background(), id, "SPX", "")
+		})
 		wg.Go(func() { <-start; cancelled, banErr = r.svc.CancelBannedSellerOrders(context.Background()) })
 		close(start)
 		wg.Wait()
@@ -397,6 +402,7 @@ func TestPaymentRacesTheBanAndTheFactNamesTheStatusItWasCancelledFrom(t *testing
 		var payErr, banErr error
 		wg.Go(func() {
 			<-start
+			time.Sleep(time.Duration(round%2) * raceStep)
 			_, payErr = r.orders.UpdateOrderStatusFrom(context.Background(), id, store.OrderStatusPaid, []store.OrderStatus{store.OrderStatusPending}, "")
 		})
 		wg.Go(func() { <-start; _, banErr = r.svc.CancelBannedSellerOrders(context.Background()) })
