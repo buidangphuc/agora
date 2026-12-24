@@ -15,9 +15,9 @@ const PseudonymPrefix = "erased:"
 
 // ErasedUsersSchema is erased_users(user_hmac PRIMARY KEY, pseudonym, erased_at).
 var ErasedUsersSchema = []Column{
-	{Name: "user_hmac", DuckDBType: "VARCHAR", BigQueryType: "STRING"},
-	{Name: "pseudonym", DuckDBType: "VARCHAR", BigQueryType: "STRING"},
-	{Name: "erased_at", DuckDBType: "TIMESTAMP", BigQueryType: "TIMESTAMP"},
+	{Name: "user_hmac", DuckDBType: "VARCHAR"},
+	{Name: "pseudonym", DuckDBType: "VARCHAR"},
+	{Name: "erased_at", DuckDBType: "TIMESTAMP"},
 }
 
 // EraseCounts maps a table name (tracking_events, order_facts, engagement_facts,

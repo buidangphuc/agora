@@ -1,8 +1,7 @@
-// Package duckdb is the local/test WarehouseWriter adapter. It appends
+// Package duckdb is the analytics warehouse. It appends
 // TrackingRecords into an embedded DuckDB database (columnar storage, analyst-
 // queryable, no external service) and can export the table to columnar Parquet.
-// It owns its own DDL, derived from warehouse.Schema so it can never drift from
-// the BigQuery adapter.
+// It owns its own DDL, derived from warehouse.Schema.
 package duckdb
 
 import (

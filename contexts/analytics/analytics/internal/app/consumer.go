@@ -26,8 +26,6 @@ import (
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/observability"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/query"
 	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/rpc"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse"
-	"github.com/buidangphuc/agora/contexts/analytics/analytics/internal/warehouse/duckdb"
 )
 
 const metricsReadHeaderTimeout = 5 * time.Second
@@ -61,9 +59,13 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 	}
 	stack.Push(shutdownOTel)
 
-	w, err := openWarehouse(ctx, s)
+	dw, err := openWarehouse(ctx, s)
 	if err != nil {
 		return fmt.Errorf("open warehouse: %w", err)
+	}
+	var w sink = dw
+	if hooks.WrapSink != nil {
+		w = hooks.WrapSink(w)
 	}
 	stack.Push(func(context.Context) error { return w.Close() })
 
@@ -71,33 +73,28 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 	if err != nil {
 		return err
 	}
-	dw, isDuckDB := w.(*duckdb.Writer)
-	if isDuckDB {
-		health.Register("duckdb", func(ctx context.Context) error { return pingDuckDB(ctx, dw.DB()) })
-	}
+	health.Register("duckdb", func(ctx context.Context) error { return pingDuckDB(ctx, dw.DB()) })
 
 	srv := grpcx.NewServer(grpcx.ServerOptions{Config: s.GRPC, Logger: logger, Health: health})
 	gauge := observability.NewReconcileGauge()
-	if isDuckDB {
-		fstore, fErr := forecaststore.New(s.Forecast.RedisURL, time.Duration(s.Forecast.ReadTimeoutMS)*time.Millisecond)
-		if fErr != nil {
-			return fErr
-		}
-		h, hErr := rpc.NewHandler(query.NewDuckDBRepository(dw.DB()), logger,
-			rpc.WithTrackingThresholds(rpc.TrackingThresholds{
-				StaleAfter:             time.Duration(s.Tracking.StaleAfterSeconds) * time.Second,
-				LagP95Max:              time.Duration(s.Tracking.LagP95MaxSeconds) * time.Second,
-				MissingListingMaxRatio: s.Tracking.MissingListingMaxRatio,
-			}),
-			rpc.WithAttributionWindowHours(s.Recs.AttributionWindowHours),
-			rpc.WithGA4Reconcile(s.GA4.ReconcileMaxDiffRatio, gauge),
-			rpc.WithForecastStore(fstore),
-		)
-		if hErr != nil {
-			return hErr
-		}
-		rpc.Register(srv, h)
+	fstore, err := forecaststore.New(s.Forecast.RedisURL, time.Duration(s.Forecast.ReadTimeoutMS)*time.Millisecond)
+	if err != nil {
+		return err
 	}
+	h, err := rpc.NewHandler(query.NewDuckDBRepository(dw.DB()), logger,
+		rpc.WithTrackingThresholds(rpc.TrackingThresholds{
+			StaleAfter:             time.Duration(s.Tracking.StaleAfterSeconds) * time.Second,
+			LagP95Max:              time.Duration(s.Tracking.LagP95MaxSeconds) * time.Second,
+			MissingListingMaxRatio: s.Tracking.MissingListingMaxRatio,
+		}),
+		rpc.WithAttributionWindowHours(s.Recs.AttributionWindowHours),
+		rpc.WithGA4Reconcile(s.GA4.ReconcileMaxDiffRatio, gauge),
+		rpc.WithForecastStore(fstore),
+	)
+	if err != nil {
+		return err
+	}
+	rpc.Register(srv, h)
 
 	producer, err := kafkax.NewProducer(s.Kafka.Kafka)
 	if err != nil {
@@ -109,11 +106,6 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		hooks.DLQProducer("consumer", redacting)
 	}
 
-	registerConsumer := func(group string, check healthx.Check) {
-		if !isDuckDB {
-			health.Register("kafka:"+group, check)
-		}
-	}
 	var workers []lifecycle.Component
 
 	mainSpec := events.MainOptions(s)
@@ -125,80 +117,59 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 	if err != nil {
 		return err
 	}
-	registerConsumer(mainSpec.Group, mainCons.Check)
 	workers = append(workers, mainCons)
 
-	if lw, ok := w.(warehouse.ListingSellerWriter); ok {
-		spec := events.ListingSpec(s)
-		client, cErr := newGroupClient(s, &stack, spec.Group, spec.Topics, kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
-		if cErr != nil {
-			return cErr
-		}
-		cons, cErr := newBatchConsumer(client, events.NewListingHandler(lw, fp, logger), redacting, rc.batch(spec.Options), fp, logger)
-		if cErr != nil {
-			return cErr
-		}
-		registerConsumer(spec.Group, cons.Check)
-		workers = append(workers, cons)
-	} else {
-		logger.WarnContext(ctx, "listing consumer not started: the warehouse driver cannot store listing sellers", "driver", s.Warehouse.Driver)
+	listingSpec := events.ListingSpec(s)
+	listingClient, err := newGroupClient(s, &stack, listingSpec.Group, listingSpec.Topics, kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if err != nil {
+		return err
 	}
+	listingCons, err := newBatchConsumer(listingClient, events.NewListingHandler(w, fp, logger), redacting, rc.batch(listingSpec.Options), fp, logger)
+	if err != nil {
+		return err
+	}
+	workers = append(workers, listingCons)
 
-	if ew, ok := w.(warehouse.EngagementFactWriter); ok {
-		spec := events.EngagementOptions(s)
-		client, cErr := newGroupClient(s, &stack, spec.Group, spec.Topics)
-		if cErr != nil {
-			return cErr
-		}
-		opts := rc.record(spec.Options)
-		opts.KeyFP, opts.Logger = fp, logger
-		cons, cErr := consume.NewConsumer(client, events.NewEngagementHandler(ew, fp, logger), producer, opts)
-		if cErr != nil {
-			return fmt.Errorf("engagement consumer: %w", cErr)
-		}
-		registerConsumer(spec.Group, cons.Check)
-		workers = append(workers, cons)
-	} else {
-		logger.WarnContext(ctx, "engagement consumer not started: the warehouse driver cannot store engagement facts", "driver", s.Warehouse.Driver)
+	engagementSpec := events.EngagementOptions(s)
+	engagementClient, err := newGroupClient(s, &stack, engagementSpec.Group, engagementSpec.Topics)
+	if err != nil {
+		return err
 	}
+	engagementOpts := rc.record(engagementSpec.Options)
+	engagementOpts.KeyFP, engagementOpts.Logger = fp, logger
+	engagementCons, err := consume.NewConsumer(engagementClient, events.NewEngagementHandler(w, fp, logger), producer, engagementOpts)
+	if err != nil {
+		return fmt.Errorf("engagement consumer: %w", err)
+	}
+	workers = append(workers, engagementCons)
 
-	if ue, ok := w.(warehouse.UserEraser); ok {
-		spec := events.ErasureOptions(s)
-		client, cErr := newGroupClient(s, &stack, spec.Group, spec.Topics, kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
-		if cErr != nil {
-			return cErr
-		}
-		opts := rc.record(spec.Options)
-		opts.KeyFP, opts.Logger = fp, logger
-		cons, cErr := consume.NewConsumer(client, events.NewErasureHandler(ue, fp, logger), producer, opts)
-		if cErr != nil {
-			return fmt.Errorf("erasure consumer: %w", cErr)
-		}
-		registerConsumer(spec.Group, cons.Check)
-		workers = append(workers, cons)
-	} else {
-		logger.WarnContext(ctx, "erasure consumer not started: the warehouse driver cannot purge users", "driver", s.Warehouse.Driver)
+	erasureSpec := events.ErasureOptions(s)
+	erasureClient, err := newGroupClient(s, &stack, erasureSpec.Group, erasureSpec.Topics, kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()))
+	if err != nil {
+		return err
 	}
+	erasureOpts := rc.record(erasureSpec.Options)
+	erasureOpts.KeyFP, erasureOpts.Logger = fp, logger
+	erasureCons, err := consume.NewConsumer(erasureClient, events.NewErasureHandler(w, fp, logger), producer, erasureOpts)
+	if err != nil {
+		return fmt.Errorf("erasure consumer: %w", err)
+	}
+	workers = append(workers, erasureCons)
 
-	if isDuckDB {
-		retention, rErr := trackingRetention(dw, s.Tracking.RetentionMonths, logger)
-		if rErr != nil {
-			return rErr
-		}
-		workers = append(workers, retention)
+	retention, err := trackingRetention(dw, s.Tracking.RetentionMonths, logger)
+	if err != nil {
+		return err
 	}
+	workers = append(workers, retention)
 
 	mux := http.NewServeMux()
 	mux.Handle("/", observability.MetricsHandler(gauge))
-	if isDuckDB {
-		imp := ga4import.NewImporter(s.GA4, mocks, dw)
-		imp.SetBigQueryProject(s.Warehouse.BigQueryProject)
-		mux.Handle("/internal/ga4import", ga4import.TriggerHandler(imp))
-		workers = append(workers, untilDone("ga4 import scheduler", logger, func(ctx context.Context) error {
-			imp.RunScheduler(ctx, logger)
-			return nil
-		}))
-	}
+	imp := ga4import.NewImporter(s.GA4, mocks, dw)
+	mux.Handle("/internal/ga4import", ga4import.TriggerHandler(imp))
+	workers = append(workers, untilDone("ga4 import scheduler", logger, func(ctx context.Context) error {
+		imp.RunScheduler(ctx, logger)
+		return nil
+	}))
 	if s.Metrics.Addr != "" {
 		workers = append(workers, lifecycle.HTTP(&http.Server{
 			Addr:              s.Metrics.Addr,
@@ -206,7 +177,7 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 			ReadHeaderTimeout: metricsReadHeaderTimeout,
 		}, s.ShutdownGrace))
 	}
-	if isDuckDB && export.Enabled(s.Warehouse.ParquetExportPath, s.Warehouse.ParquetExportIntervalSeconds) {
+	if export.Enabled(s.Warehouse.ParquetExportPath, s.Warehouse.ParquetExportIntervalSeconds) {
 		interval := time.Duration(s.Warehouse.ParquetExportIntervalSeconds) * time.Second
 		workers = append(workers, untilDone("parquet export", logger, func(ctx context.Context) error {
 			export.Run(ctx, dw, s.Warehouse.ParquetExportPath, interval, logger)
@@ -218,7 +189,6 @@ func RunConsumer(ctx context.Context, s config.Settings, runOpts ...RunOption) (
 		"analytics_topic", s.Kafka.AnalyticsTopic,
 		"order_topic", s.Kafka.OrderTopic,
 		"group", s.Kafka.ConsumerGroup,
-		"driver", s.Warehouse.Driver,
 		"batch_max_size", s.Batch.MaxSize,
 		"flush_interval_seconds", s.Batch.FlushIntervalSeconds,
 	)
