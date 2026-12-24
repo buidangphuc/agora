@@ -2932,6 +2932,11 @@ features:
       - "Then the offset is not committed and the event is retried by the supervised consumer until it succeeds"
     tags: [user-erasure, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py::test_aue_30_redis_failure_retries_without_commit"
+      integration:
+        - "contexts/ai/ai/tests/integration/test_erasure_real_broker.py::test_a_restarted_erasure_consumer_replays_only_the_unhandled_records"
     notes: "analytics-user-erasure: VERIFIED BY contexts/ai/ai/tests/unit/modules/erasure/test_erasure_consumer.py test_aue_30_redis_failure_retries_without_commit. Not producible end to end: needs fault injection, debug logs or internals that no public-edge call can reach."
 
   - id: ai.aue-31-poison-record-goes-to-the-dlq
