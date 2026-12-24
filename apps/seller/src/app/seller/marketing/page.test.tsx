@@ -2,7 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { campaignRow, voucherRow } from "@/features/seller/marketing/testRows";
-import { getListing, listMyListings } from "@/lib/gateway/listings";
+import {
+  getListing,
+  getListings,
+  listMyListings,
+} from "@/lib/gateway/listings";
 import { listMyCampaigns, listMyShopVouchers } from "@/lib/gateway/promotion";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { CampaignStatus } from "@fe-platform/contract/platform/promotion/v1/promotion_pb";
@@ -36,6 +40,7 @@ vi.mock("@/lib/gateway/promotion", async (orig) => ({
 vi.mock("@/lib/gateway/listings", async (orig) => ({
   ...(await orig<typeof import("@/lib/gateway/listings")>()),
   getListing: vi.fn(),
+  getListings: vi.fn(),
   listMyListings: vi.fn(),
 }));
 vi.mock("@/features/seller/actions", () => ({
@@ -83,7 +88,7 @@ beforeEach(() => {
     items: [],
     nextCursor: "",
   });
-  vi.mocked(getListing).mockRejectedValue(new Error("listing unavailable"));
+  vi.mocked(getListings).mockRejectedValue(new Error("listing unavailable"));
   vi.mocked(listMyListings).mockRejectedValue(new Error("listing unavailable"));
 });
 
@@ -246,6 +251,27 @@ describe("/seller/marketing page", () => {
     expect(vi.mocked(listMyCampaigns).mock.calls[0][0].statuses ?? []).toEqual(
       [],
     );
+  });
+
+  it("reads the titles of all campaigns with one batch call", async () => {
+    vi.mocked(listMyCampaigns).mockResolvedValue({
+      ok: true,
+      items: [
+        campaignRow({ id: "c1", listingId: "lst-1" }),
+        campaignRow({ id: "c2", listingId: "lst-2" }),
+      ],
+      nextCursor: "",
+    });
+    vi.mocked(getListings).mockResolvedValue(
+      new Map([["lst-1", { id: "lst-1", title: "Áo thun" }]]) as never,
+    );
+    await renderPage({ tab: "flashsale" });
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(["lst-1", "lst-2"]);
+    expect(getListing).not.toHaveBeenCalled();
+    const rows = screen.getAllByTestId("campaign-row");
+    expect(within(rows[0]).getByText(/Áo thun/)).toBeInTheDocument();
+    expect(within(rows[1]).getByText(/lst-2/)).toBeInTheDocument();
   });
 
   it("Listing title lookup failure does not hide the row: the listing id stands in for the title", async () => {

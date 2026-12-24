@@ -39,6 +39,7 @@ vi.mock("@/lib/gateway/promotion", () => ({
   getMySubscription: vi.fn(),
 }));
 vi.mock("@/lib/gateway/listings", () => ({
+  getListings: vi.fn(async () => new Map()),
   getStorefront: vi.fn(),
   listBundlesBySeller: vi.fn(),
 }));

@@ -1932,6 +1932,158 @@ features:
     status: automated
     covered_by: "frontend/discovery_ui.feature::Attribution survives the Suspense rework"
 
+  - id: discovery.a-page-of-search-results-reads-its-cards-once
+    title: "A page of search results reads its cards once"
+    persona: guest
+    priority: P1
+    summary: "A page of search results reads its cards once."
+    entry_route: /search
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When a search returns a page of 24 hits, one of which no longer exists"
+      - "Then one `BatchGetListings` call is made with the 24 ids and no `GetListing` call, and the 23 cards keep the order of the hits"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/search.test.ts::reads the cards of a page of 24 hits with one batch call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.ids-are-cleaned-and-split
+    title: "Ids are cleaned and split"
+    persona: guest
+    priority: P1
+    summary: "Ids are cleaned and split."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When a screen asks for no id, for a repeated id, or for 101 ids"
+      - "Then no call, one call with the id once, and two calls of 100 and 1 ids are made, and the results are merged"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/listings.test.ts::getListings makes no call without ids"
+        - "apps/buyer/src/lib/gateway/listings.test.ts::getListings sends each id once and splits 101 ids into two calls"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.the-buyers-other-screens-read-their-cards-once
+    title: "The buyer's other screens read their cards once"
+    persona: guest
+    priority: P1
+    summary: "The buyer's other screens read their cards once."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When recommendations, favourites, a shop's featured listings, alert subscriptions, sponsored slots and recently viewed listings are shown"
+      - "Then each makes one batch call for all its ids"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/recommendations.test.ts::hydrates all ids with one batch call"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::reads the favourites of a page with one batch call"
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::reads the titles of all alert subscriptions with one batch call"
+        - "apps/buyer/src/features/ads/data.test.ts::reads the listings of all slots with one batch call"
+        - "apps/buyer/src/features/home/blocks.test.tsx::RecentlyViewedRow reads its listings with one batch call and keeps their order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.a-failed-read-hides-only-its-own-block
+    title: "A failed read hides only its own block"
+    persona: guest
+    priority: P1
+    summary: "A failed read hides only its own block."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When the batch read fails while the home page or a shop page loads"
+      - "Then recently viewed and the sponsored slots are not rendered, the shop page shows its other listings, and nothing else changes"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/blocks.test.tsx::RecentlyViewedRow survives a listing-service outage (hides, never throws)"
+        - "apps/buyer/src/features/ads/data.test.ts::a failed listing read returns no slots"
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[A storefront outage does not break the page] renders when a featured fetch rejects"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.the-personal-row-follows-the-flash-sale
+    title: "The personal row follows the flash sale"
+    persona: guest
+    priority: P1
+    summary: "The personal row follows the flash sale."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When the home page renders with every block present"
+      - "Then the recommendations come directly after the flash sale and before the feed, and recently viewed comes after the feed"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/(home)/page.test.tsx::puts the personal row directly after the flash sale and before the feed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.a-new-product-is-in-the-home-feed
+    title: "A new product is in the home feed"
+    persona: guest
+    priority: P1
+    summary: "A new product is in the home feed."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When a seller publishes a product and a guest opens `/`"
+      - "Then the section \"Sản phẩm mới\" holds a card of that product"
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/discovery_ui.feature::A new product is in the home feed"
+
+  - id: discovery.the-feed-is-named-after-what-it-shows
+    title: "The feed is named after what it shows"
+    persona: guest
+    priority: P1
+    summary: "The feed is named after what it shows."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When the feed renders listings"
+      - "Then its heading is \"Sản phẩm mới\" and its link \"Xem thêm sản phẩm\" opens `/search`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/blocks.test.tsx::names the feed after what it shows and links to all products"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: discovery.block-failure-degrades-locally
     title: "Block failure degrades locally"
     persona: buyer
@@ -13708,7 +13860,7 @@ features:
     services: [buyer, gateway, promotion]
     acceptance:
       - "When a guest opens `/` while an ACTIVE campaign exists whose slot is served for placement `home`"
-      - "Then the feed section \"Gợi ý hôm nay\" contains a `sponsored-slot` with the text \"Tài trợ\" before its first organic card"
+      - "Then the feed section \"Sản phẩm mới\" contains a `sponsored-slot` with the text \"Tài trợ\" before its first organic card"
     tags: [buyer, ads]
     status: not-testable
     tests:

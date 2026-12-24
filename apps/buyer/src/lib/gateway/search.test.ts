@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SortBy } from "@fe-platform/contract/platform/search/v1/search_pb";
 
 import { makeClients } from "./client.js";
-import { getListing } from "./listings.js";
+import { getListing, getListings } from "./listings.js";
 import { SEARCH_MAX_PAGE, searchListings } from "./search.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
@@ -11,7 +11,10 @@ vi.mock("./session.js", () => ({
   getToken: vi.fn(() => "t"),
   SESSION_COOKIE: "session",
 }));
-vi.mock("./listings.js", () => ({ getListing: vi.fn() }));
+vi.mock("./listings.js", () => ({
+  getListing: vi.fn(),
+  getListings: vi.fn(),
+}));
 
 const rpc = vi.fn();
 
@@ -28,9 +31,48 @@ beforeEach(() => {
   vi.mocked(makeClients).mockReturnValue({
     search: { searchListings: rpc },
   } as never);
-  vi.mocked(getListing).mockImplementation(
-    async (id: string) => ({ id, title: id, status: "published" }) as never,
+  vi.mocked(getListings).mockImplementation(
+    async (ids) =>
+      new Map(
+        [...ids].map((id) => [id, { id, title: id, status: "published" }]),
+      ) as never,
   );
+});
+
+describe("searchListings cards", () => {
+  const hitIds = Array.from({ length: 24 }, (_, i) => `h${23 - i}`);
+  const hits = hitIds.map((listingId) => ({ listingId }));
+
+  it("reads the cards of a page of 24 hits with one batch call", async () => {
+    rpc.mockResolvedValueOnce({ ...pageOf(1, ""), hits });
+    vi.mocked(getListings).mockResolvedValue(
+      new Map(
+        [...hitIds]
+          .sort()
+          .filter((id) => id !== "h7")
+          .map((id) => [id, { id, status: "published" }]),
+      ) as never,
+    );
+    const res = await searchListings("ao");
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(hitIds);
+    expect(getListing).not.toHaveBeenCalled();
+    expect(res.items.map((l) => l.id)).toEqual(
+      hitIds.filter((id) => id !== "h7"),
+    );
+  });
+
+  it("drops a hit that is no longer published", async () => {
+    rpc.mockResolvedValueOnce(pageOf(1, ""));
+    vi.mocked(getListings).mockResolvedValue(
+      new Map([
+        ["p1-a", { id: "p1-a", status: "draft" }],
+        ["p1-b", { id: "p1-b", status: "published" }],
+      ]) as never,
+    );
+    const res = await searchListings("ao");
+    expect(res.items.map((l) => l.id)).toEqual(["p1-b"]);
+  });
 });
 
 describe("searchListings paging", () => {

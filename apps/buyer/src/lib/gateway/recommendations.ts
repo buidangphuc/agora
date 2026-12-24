@@ -6,8 +6,8 @@
  * (Rule 1).
  *
  * The Recommend RPC returns listing ids + scores only (never hydrated cards):
- * recommendation never owns listing content (Rule 3). So we hydrate each id
- * into a full listing card via the existing listing client — the same path
+ * recommendation never owns listing content (Rule 3). So we hydrate the ids
+ * into listing cards with one call of the existing listing client — the same path
  * `searchListings` uses to resolve search hits — and render with the shared
  * product-card presentation.
  */
@@ -18,7 +18,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { RecommendationContext } from "@fe-platform/contract/platform/recommendation/v1/recommendation_pb";
 
 import { makeClients } from "./client.js";
-import { type ViewListing, getListing } from "./listings.js";
+import { type ViewListing, getListings } from "./listings.js";
 import { getPrincipal, getToken } from "./session.js";
 
 export { RecommendationContext };
@@ -90,11 +90,11 @@ export async function getRecommendations(
     // out-of-stock listings (business filter applied here because hydration
     // already fetched stock for free), then trim to the requested `limit`.
     const ranked = [...res.items].sort((a, b) => a.rank - b.rank);
-    const resolved = await Promise.all(
-      ranked.map((item) => getListing(item.listingId)),
-    );
-    const items = resolved
-      .filter((l): l is ViewListing => l !== null && l.stock > 0)
+    const ids = ranked.map((item) => item.listingId);
+    const found = await getListings(ids);
+    const items = ids
+      .flatMap((id) => found.get(id) ?? [])
+      .filter((l) => l.stock > 0)
       .slice(0, limit);
     return {
       items,

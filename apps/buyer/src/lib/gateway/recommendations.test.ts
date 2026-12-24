@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RecommendationContext } from "@fe-platform/contract/platform/recommendation/v1/recommendation_pb";
 
 import { makeClients } from "./client.js";
-import { getListing } from "./listings.js";
+import { getListing, getListings } from "./listings.js";
 import { getRecommendations } from "./recommendations.js";
 import { getPrincipal } from "./session.js";
 
 vi.mock("./client.js", () => ({ makeClients: vi.fn() }));
-vi.mock("./listings.js", () => ({ getListing: vi.fn() }));
+vi.mock("./listings.js", () => ({
+  getListing: vi.fn(),
+  getListings: vi.fn(),
+}));
 vi.mock("./session.js", () => ({
   getToken: vi.fn(() => "test-token"),
   getPrincipal: vi.fn(() => ({ id: "u1", name: "Buyer", scopes: [] })),
@@ -33,6 +36,17 @@ function card(id: string, stock = 10) {
   };
 }
 
+function cards(of: (id: string) => ReturnType<typeof card> | null) {
+  vi.mocked(getListings).mockImplementation(async (ids) => {
+    const found = new Map();
+    for (const id of ids) {
+      const listing = of(id);
+      if (listing) found.set(id, listing);
+    }
+    return found;
+  });
+}
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("getRecommendations", () => {
@@ -48,9 +62,7 @@ describe("getRecommendations", () => {
         requestId: "req-abc",
       }),
     );
-    vi.mocked(getListing).mockImplementation(
-      async (id: string) => card(id) as never,
-    );
+    cards((id) => card(id));
 
     const { items, requestId, placementId, modelVersion } =
       await getRecommendations({
@@ -77,6 +89,23 @@ describe("getRecommendations", () => {
     });
   });
 
+  it("hydrates all ids with one batch call", async () => {
+    stubRecommend(
+      vi.fn().mockResolvedValue({
+        items: [
+          { listingId: "b", score: 0.4, rank: 2 },
+          { listingId: "a", score: 0.9, rank: 1 },
+        ],
+        modelVersion: "v1",
+      }),
+    );
+    cards((id) => card(id));
+    await getRecommendations();
+    expect(getListings).toHaveBeenCalledTimes(1);
+    expect(getListings).toHaveBeenCalledWith(["a", "b"]);
+    expect(getListing).not.toHaveBeenCalled();
+  });
+
   it("drops ids that no longer resolve to a listing", async () => {
     stubRecommend(
       vi.fn().mockResolvedValue({
@@ -87,9 +116,7 @@ describe("getRecommendations", () => {
         modelVersion: "v1",
       }),
     );
-    vi.mocked(getListing).mockImplementation(async (id: string) =>
-      id === "gone" ? null : (card(id) as never),
-    );
+    cards((id) => (id === "gone" ? null : card(id)));
 
     const { items } = await getRecommendations();
     expect(items.map((l) => l.id)).toEqual(["a"]);
@@ -105,7 +132,7 @@ describe("getRecommendations", () => {
       placementId: "",
       modelVersion: "",
     });
-    expect(getListing).not.toHaveBeenCalled();
+    expect(getListings).not.toHaveBeenCalled();
   });
 
   it("uses an empty user id for an anonymous caller and defaults limit to 10", async () => {
@@ -144,9 +171,7 @@ describe("getRecommendations", () => {
       }),
     );
     // "sold" hydrates but has zero stock → dropped; order otherwise preserved.
-    vi.mocked(getListing).mockImplementation(async (id: string) =>
-      id === "sold" ? (card(id, 0) as never) : (card(id) as never),
-    );
+    cards((id) => (id === "sold" ? card(id, 0) : card(id)));
 
     const { items } = await getRecommendations({ limit: 5 });
     expect(items.map((l) => l.id)).toEqual(["a", "c"]);
@@ -167,9 +192,7 @@ describe("getRecommendations", () => {
         modelVersion: "v1",
       }),
     );
-    vi.mocked(getListing).mockImplementation(async (id: string) =>
-      id === "sold" ? (card(id, 0) as never) : (card(id) as never),
-    );
+    cards((id) => (id === "sold" ? card(id, 0) : card(id)));
 
     const { items } = await getRecommendations({ limit: 2 });
     expect(recommend).toHaveBeenCalledWith(
@@ -190,9 +213,7 @@ describe("getRecommendations", () => {
         modelVersion: "v1",
       }),
     );
-    vi.mocked(getListing).mockImplementation(async (id: string) =>
-      id.startsWith("sold") ? (card(id, 0) as never) : (card(id) as never),
-    );
+    cards((id) => (id.startsWith("sold") ? card(id, 0) : card(id)));
 
     const { items } = await getRecommendations({ limit: 5 });
     expect(items.map((l) => l.id)).toEqual(["a"]);
