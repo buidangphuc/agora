@@ -61,7 +61,7 @@ vi.mock("@/features/welcome/WelcomePanel", () => ({
   },
 }));
 vi.mock("@/features/home/FlashSaleBlock", () => ({
-  FlashSaleBlock: () => null,
+  FlashSaleBlock: () => <p>FLASH_SALE</p>,
 }));
 vi.mock("@/features/home/LoyaltyBlock", () => ({
   LoyaltyBlock: () => null,
@@ -70,10 +70,10 @@ vi.mock("@/features/home/AssistantBlock", () => ({
   AssistantBlock: () => null,
 }));
 vi.mock("@/features/home/RecentlyViewedRow", () => ({
-  RecentlyViewedRow: () => null,
+  RecentlyViewedRow: () => <p>RECENTLY_VIEWED</p>,
 }));
 vi.mock("@/features/recommendations/RecommendationsRow", () => ({
-  RecommendationsRow: () => null,
+  RecommendationsRow: () => <p>PERSONAL_ROW</p>,
 }));
 
 import HomePage, { generateMetadata } from "./page";
@@ -161,6 +161,31 @@ describe("HomePage streaming", () => {
     expect(shell).toContain("Mua ngay");
     expect(shell).not.toContain("WELCOME_PANEL");
     expect(text()).toContain("WELCOME_PANEL");
+  });
+});
+
+describe("HomePage order", () => {
+  it("puts the personal row directly after the flash sale and before the feed", async () => {
+    gate.release();
+    const { sink, text } = collect();
+    await new Promise<void>((resolve) => {
+      const stream = renderToPipeableStream(<HomePage />, {
+        onAllReady() {
+          stream.pipe(sink);
+          resolve();
+        },
+      });
+    });
+    const blocks = text().match(
+      /CATEGORY_CONTENT|FLASH_SALE|PERSONAL_ROW|FEED_CONTENT|RECENTLY_VIEWED/g,
+    );
+    expect(blocks).toEqual([
+      "CATEGORY_CONTENT",
+      "FLASH_SALE",
+      "PERSONAL_ROW",
+      "FEED_CONTENT",
+      "RECENTLY_VIEWED",
+    ]);
   });
 });
 
