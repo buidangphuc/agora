@@ -39,6 +39,8 @@ succeeded. Days older than 7 days, which stay a manual import. GA4 days in Vietn
 
 - With nothing missing a pass is one query on `ga4_import_runs`.
 - A missing day is imported at most one hour after its export exists and `GA4_IMPORT_AT` has passed.
+- A day gets 8 minutes in a pass, because the BigQuery client retries a 5xx until its context ends. 7 failing days then take
+  56 minutes, less than the hour between two passes. A manual import has no such limit, so a larger day can still be imported.
 - Imports run one at a time, as before, and one day is one transaction.
 
 ## Data classification

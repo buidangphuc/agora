@@ -4,6 +4,7 @@
 - [x] 1.2 `GA4_IMPORT_TRIGGER_ADDR`, its own listener, the CLI
 - [x] 1.3 Red tests: missing days, a failed day, a restart after a downtime, today and later dates
 - [x] 1.4 `Importer.MissingDays`, `Importer.CatchUp` and the hourly pass
+- [x] 1.5 A time limit for each day of a pass, with a red test of a source that hangs
 
 ## 2. Manifests
 

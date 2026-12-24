@@ -2,6 +2,7 @@
 
 - [x] 1.1 Red tests: a committed transaction at the end of the topic, silence before and after the assignment, a failing lookup
 - [x] 1.2 `replayProgress` and the poll with a limit
+- [x] 1.3 A lost group session is an error, with a red test that cuts the network after the assignment
 
 ## 2. Specs and docs
 

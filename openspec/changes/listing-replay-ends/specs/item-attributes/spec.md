@@ -10,7 +10,7 @@ the offsets of the live group. It SHALL be safe to run more than once.
 It SHALL always end. WHEN no record of an unfinished partition came for 20 s while the group has all unfinished partitions
 assigned, it SHALL ask the broker for the end offsets again: an error SHALL fail the command, and an answer SHALL end it with
 exit 0 and one WARN per unfinished partition with the last offset seen and the end offset. WHEN an unfinished partition is not
-assigned for 2 minutes, the command SHALL fail.
+assigned for 2 minutes, or the group session is lost, the command SHALL fail.
 
 #### Scenario: After replay every listing with a status event has its status in the export
 
@@ -83,3 +83,9 @@ assigned for 2 minutes, the command SHALL fail.
 - **WHEN** no record comes for 20 s and the broker does not answer the offset request
 - **THEN** the command exits non-zero with that error
 - **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_progress_test.go` `TestReplayProgress_AFailingLookupIsAnError`
+
+#### Scenario: A lost group session fails the replay
+
+- **WHEN** the broker becomes unreachable after the assignment and the group session ends in a dial timeout
+- **THEN** the command exits non-zero with that error, and the lost partitions do not count as assigned
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/app/listing_replay_poll_test.go` `TestReplayPoll_ALostGroupSessionIsAnError`

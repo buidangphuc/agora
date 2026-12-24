@@ -10,7 +10,7 @@ lock, so the live consumer cannot start again.
   exit 0 and one WARN per unfinished partition, with the last offset seen and the end offset.
 - The 20 s count only while the group has assigned all unfinished partitions. After a crashed run the broker can keep the old
   member for its session timeout, and a clock from the start would report success with nothing read. A partition that is not
-  assigned for 2 minutes fails the job.
+  assigned for 2 minutes fails the job, and so does a lost group session.
 - A record behind the captured end offset also finishes its partition.
 
 ## Capabilities

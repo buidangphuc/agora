@@ -2116,6 +2116,25 @@ features:
         - "contexts/analytics/analytics/internal/ga4import/catchup_test.go::TestAFailedDayIsImportedByALaterPass"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: ga4-export-import.a-day-that-hangs-does-not-stop-the-other-days
+    title: "A day that hangs does not stop the other days"
+    persona: guest
+    priority: P2
+    summary: "A day that hangs does not stop the other days"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the source of the oldest missing day answers nothing until the time limit of the day, and the later days have an export"
+      - "Then the pass imports the later days and logs one WARN that lists only the hanging day"
+    tags: [tracking, analytics, ga4, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/ga4import/catchup_test.go::TestADayThatHangsDoesNotStopTheOtherDays"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: ga4-export-import.a-restart-imports-the-days-of-the-downtime
     title: "A restart imports the days of the downtime"
     persona: guest
@@ -5327,6 +5346,25 @@ features:
     tests:
       unit:
         - "contexts/analytics/analytics/internal/app/listing_replay_progress_test.go::TestReplayProgress_AFailingLookupIsAnError"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: analytics.listing-replay-a-lost-group-session-fails-the-replay
+    title: "A lost group session fails the replay"
+    persona: guest
+    priority: P2
+    summary: "A lost group session fails the replay"
+    entry_route: /
+    services: [analytics]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the broker becomes unreachable after the assignment and the group session ends in a dial timeout"
+      - "Then the command exits non-zero with that error, and the lost partitions do not count as assigned"
+    tags: [analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/app/listing_replay_poll_test.go::TestReplayPoll_ALostGroupSessionIsAnError"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.listing-status-deleted
