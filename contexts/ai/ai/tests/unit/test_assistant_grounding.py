@@ -371,6 +371,30 @@ async def test_a_title_or_a_resolution_is_not_read_as_a_price(title: str, text: 
     assert result.reply_text == text
 
 
+@pytest.mark.parametrize(
+    "price_text",
+    [
+        "giá 350.000đ, chỉ 5k",
+        "giá 350k, giờ còn 4K",
+        "giá: 2k",
+        "giá 99.000 dong",
+        "giá 1,200,000 dong",
+    ],
+)
+async def test_an_invented_price_after_a_price_word_or_without_accents_is_rejected(
+    price_text: str,
+):
+    result = await _llm_answer(350_000, f"**Tai nghe Model 0** {price_text}")
+    assert result.model_version.startswith("mock:")
+
+
+@pytest.mark.parametrize("price_text", ["giá 350.000 dong", "3 dòng, giá 350k"])
+async def test_a_card_price_without_accents_is_kept(price_text: str):
+    text = f"**Tai nghe Model 0** {price_text}"
+    result = await _llm_answer(350_000, text)
+    assert result.reply_text == text
+
+
 async def test_llm_timeout_falls_back_to_template():
     """Scenario: LLM failure falls back to the template."""
     search, listing = _world(1)
