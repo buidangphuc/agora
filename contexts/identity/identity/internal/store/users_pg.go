@@ -213,6 +213,17 @@ func lockUserWithPassword(ctx context.Context, tx pgx.Tx, userID, checkedHash st
 	return nil
 }
 
+func shareUser(ctx context.Context, tx pgx.Tx, userID string) error {
+	var id string
+	if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE id = $1 AND status <> 'deleted' FOR KEY SHARE`, userID).Scan(&id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("share user: %w", err)
+	}
+	return nil
+}
+
 func (r *PostgresUserRepository) applyPassword(ctx context.Context, tx pgx.Tx, userID, newPasswordHash, keepSessionID string, revoke EnqueueFn) error {
 	if _, err := tx.Exec(ctx, `UPDATE users SET password_hash = $2, must_change_password = false, pending_email = NULL WHERE id = $1`, userID, newPasswordHash); err != nil {
 		return fmt.Errorf("update password: %w", err)
