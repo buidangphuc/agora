@@ -126,7 +126,7 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 
 ## 7. Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (971 features: 177 `automated`, 788 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
+- Feature manifest: `FEATURES.yaml` (970 features: 176 `automated`, 788 `not-testable`, 6 `planned`). The frontend owns only presentational and cross-cutting journeys; capability journeys live in the owning repo's manifest. Seller and admin entries live in `apps/seller/FEATURES.yaml` and `apps/admin/FEATURES.yaml`.
 - E2E: `e2e` (pytest-bdd + Playwright) drives `buyer:3000` through the gateway `:8080`. Gates: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Changes are specified through OpenSpec (`openspec/changes/<id>`), then `FEATURES.yaml`, then e2e, then `npm run check`, per the root README's ASDLC.
 
@@ -146,7 +146,6 @@ Three tiers, documented in `docs/architecture/UI_SYSTEM_DESIGN.md`: primitives i
 - `.env.example` omits `NEXT_PUBLIC_MEDIA_BASE_URL`, whose default points at a local MinIO URL that is wrong outside local dev.
 - `FEATURES.yaml` has 6 `planned` features with no automated coverage yet.
 - `/seller*` and `/sell` moved to `apps/seller` (`:3001`) and are a 404 here (`src/app/sellerRoutes.test.ts`).
-- `/listing/[id]` still shows the admin review-moderation controls when the buyer session carries scope `admin`.
 - SSO covers the buyer and seller apps only (one-time hand-off code); the admin app is excluded by design, and logout still clears only this app's cookies.
 - `NEXT_PUBLIC_SITE_URL` is a Dockerfile build arg that only `tools/devenv/agora_env.py` passes; a plain `docker compose build` leaves it empty, so that image bakes `http://localhost:3000` into `/robots.txt` and every canonical and sitemap URL (`siteUrl` in `src/lib/seo.ts`), and the runtime `environment` entry (service `buyer` in `infra/compose/services.yaml`) has no effect on them.
 - `NEXT_PUBLIC_BUYER_APP_URL` is not in `.env.example` and not a Dockerfile build arg. It is read at runtime and defaults to `http://localhost:3000`: any other host must set it in the container environment, or every hand-off `POST` is refused (`src/features/handoff/config.ts`; `tools/devenv/agora_env.py` sets it for feature environments).

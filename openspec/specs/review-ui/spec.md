@@ -1,7 +1,7 @@
 # review-ui Specification
 
 ## Purpose
-The frontend routes review writing through completed orders, labels verified and legacy reviews honestly, and gives admins a hide control.
+The frontend routes review writing through completed orders, and labels verified and legacy reviews honestly.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # admin-moderation-ui Specification
 
 ## Purpose
-Admin-only frontend pages for the listing moderation queue and the reports cases inbox, where admins decide queued listings and act on reports.
+Admin-only frontend pages for the listing moderation queue, the reports cases inbox and the reviews of a listing, where admins decide queued listings, act on reports and hide reviews.
 
 ## Requirements
 
