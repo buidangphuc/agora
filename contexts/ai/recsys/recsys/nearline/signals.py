@@ -211,20 +211,21 @@ class NearlineSignalAggregator:
 
     # ── internals ────────────────────────────────────────────────────────────
     def _apply_in_redis(self, event: RawInteraction) -> bool:
-        with self.store.redis.pipeline() as pipe:
-            if event.event_id:
-                seen_key = f"{SEEN_PREFIX}{event.event_id}"
-                pipe.watch(seen_key)
-                if pipe.exists(seen_key):
-                    return False
-                pipe.multi()
-                pipe.set(seen_key, 1, ex=min(SEEN_TTL_SECONDS, self.ttl))
-            self._update(event, pipe)
-            try:
-                pipe.execute()
-            except WatchError:
-                return False
-        return True
+        while True:
+            with self.store.redis.pipeline() as pipe:
+                if event.event_id:
+                    seen_key = f"{SEEN_PREFIX}{event.event_id}"
+                    pipe.watch(seen_key)
+                    if pipe.exists(seen_key):
+                        return False
+                    pipe.multi()
+                    pipe.set(seen_key, 1, ex=min(SEEN_TTL_SECONDS, self.ttl))
+                self._update(event, pipe)
+                try:
+                    pipe.execute()
+                except WatchError:
+                    continue
+            return True
 
     def _update(self, event: RawInteraction, pipe: Any | None = None) -> None:
         self._update_ctr(event, pipe)
