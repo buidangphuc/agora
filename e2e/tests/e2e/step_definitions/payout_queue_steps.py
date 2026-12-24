@@ -147,6 +147,12 @@ def complete_again(world: World, plp, amount: int) -> None:
     plp.responses["last"] = post(plp, _admin(world, plp), p.PAYMENT, "ResolvePayout", body)
 
 
+@then("the answer says that the payout was already resolved")
+def answer_already_resolved(plp) -> None:
+    body = plp.responses["last"].json()
+    assert body.get("alreadyResolved") is True, body
+
+
 @then("the seller has no pending payout")
 def no_pending_payout(world: World, plp) -> None:
     pending = [x for x in _history(plp) if x["status"] == PENDING]

@@ -24,5 +24,6 @@ Feature: Admin payout queue in the browser (admin-payout-queue)
     And the wallet page of the seller shows the rejected payout with the reason "Sai số tài khoản"
     When an admin completes the payout of 100000 again
     Then the call succeeds
+    And the answer says that the payout was already resolved
     And the seller has exactly 1 PAYOUT entry of -100000 with status COMPLETED
     And the seller's balance is 375000
