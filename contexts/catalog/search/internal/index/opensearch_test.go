@@ -304,8 +304,8 @@ func TestSortNewest_BothLegsUseCreatedAtThenID(t *testing.T) {
 
 func TestSortPrice_BothLegsOrderByPrice(t *testing.T) {
 	for sortBy, want := range map[searchv1.SortBy]string{
-		searchv1.SortBy_SORT_BY_PRICE_ASC:  `"sort":[{"price":{"order":"asc"}}]`,
-		searchv1.SortBy_SORT_BY_PRICE_DESC: `"sort":[{"price":{"order":"desc"}}]`,
+		searchv1.SortBy_SORT_BY_PRICE_ASC:  `"sort":[{"price":{"order":"asc"}},{"id":{"order":"asc"}}]`,
+		searchv1.SortBy_SORT_BY_PRICE_DESC: `"sort":[{"price":{"order":"desc"}},{"id":{"order":"asc"}}]`,
 	} {
 		for _, leg := range []string{"lexical", "vector"} {
 			var captured capturedRequest
