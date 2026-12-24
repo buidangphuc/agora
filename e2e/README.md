@@ -43,7 +43,7 @@ fails collection). Select with `pytest -m <marker>`.
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
 (`checkout-enabled`) or need an idle stack; they restore state in teardown and must never run in parallel. List the files that hold them with
-`grep -rl "@destructive" tests/e2e/features` (59 today).
+`grep -rl "@destructive" tests/e2e/features` (18 today).
 Headed mode: `HEADLESS=false make smoke`.
 
 Run files in parallel with `pytest -n`, not as separate pytest processes: the recsys and featurestore jobs isolate
@@ -73,7 +73,7 @@ in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | Tracking assertions |
 | `KAFKA_ORDER_TOPIC` | `order.events` | Order-fact assertions |
 | `FLIPT_URL` | `http://localhost:8083` | Flag toggling |
-| `SEARCH_CONTAINER` | `agora-search-1` | Stopped by the search backend-failure scenario |
+| `SEARCH_CONTAINER` | `agora-search-1` | Stopped by the assistant grounding scenario |
 | `GATEWAY_CONTAINER` | `agora-gateway-1` | Restarted by session revocation |
 | `NOTIFICATION_CONTAINER` | `agora-notification-1` | Restarted by notification hardening |
 | `RECSYS_IMAGE` | `agora-recsys:local` | Image run by the recsys job scenarios |
@@ -251,7 +251,7 @@ env/        .env.staging (committed), .env.local (gitignored)
 ## Known gaps
 
 - `AGENTS.md` rule 2 forbids `wait_for_timeout`, but it is used in
-  `BasePage.wait_until_interactive` (100 ms poll), in 27 step files and in
+  `BasePage.wait_until_interactive` (100 ms poll), in 25 step files and in
   `support/ai_events_support.py` (`grep -rl wait_for_timeout tests`).
 - No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.

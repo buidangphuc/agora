@@ -136,8 +136,8 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` in this directory declares 97 features: 6 `automated`, covered by the feature files in
-  `e2e/tests/e2e/features/chat/`, and 91 `not-testable`, covered by the tests their entries list.
+- `FEATURES.yaml` in this directory declares 97 features: 3 `automated`, covered by the feature files in
+  `e2e/tests/e2e/features/chat/`, and 94 `not-testable`, covered by the tests their entries list.
 - Gates: `make -C e2e features-check` (manifest and coverage) and
   `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change has a
   green e2e).

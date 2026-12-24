@@ -12,8 +12,8 @@ State on 2026-12-24:
 | System | **29** units in [`units.yaml`](../../units.yaml), 21 of them in **10** bounded contexts |
 | Commits | **5,975**, of which **4,807** are co-authored by an agent |
 | Requirement changes run through the lifecycle | **373** archived OpenSpec changes, **282** capability specs |
-| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **7,988**: 771 `automated` end to end, 7,205 `not-testable` end to end (proven by unit or integration tests), 12 `planned` |
-| End-to-end suite | **307** `.feature` files, run in a parallel and a serial part |
+| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **8,232**: 309 `automated` end to end, 7,912 `not-testable` end to end (proven by unit or integration tests), 11 `planned` |
+| End-to-end suite | **170** `.feature` files, run in a parallel and a serial part |
 | Gates | **4** question sets (`spec`, `task`, `feature`, `release`) with 32 questions, each traced to a standard; **10** default gate jobs and two on request |
 
 Process source of truth: [`ASDLC-v2.md`](ASDLC-v2.md); where this page differs, that file wins. One-page start:
