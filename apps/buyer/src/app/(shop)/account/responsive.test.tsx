@@ -68,7 +68,7 @@ vi.mock("@/lib/gateway/engagement", () => ({
   })),
 }));
 vi.mock("@/lib/gateway/listings", () => ({
-  getListing: vi.fn(async () => null),
+  getListings: vi.fn(async () => new Map()),
 }));
 vi.mock("@/lib/gateway/search", () => ({ searchListings: vi.fn() }));
 vi.mock("@/lib/gateway/notification", () => ({
