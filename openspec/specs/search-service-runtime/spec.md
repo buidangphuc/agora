@@ -1,7 +1,7 @@
 # search-service-runtime Specification
 
 ## Purpose
-TBD - created by archiving change search-go-sdk-v1. Update Purpose after archive.
+Defines how `search` starts, applies migrations, depends on Postgres and OpenSearch, and reports health.
 
 ## Requirements
 

@@ -90,7 +90,7 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 #### Scenario: Advertised price: another failed precondition keeps the generic error
 - **WHEN** `createOrder` rejects with `FailedPrecondition` and another reason, or with no reason and the text "price changed"
 - **THEN** `checkoutAction` returns `{ ok: false }` without `priceChanged` and without any server text
-- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `other failed preconditions are not price changes`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `a checkout refused with SOMETHING_NEW shows its own text`; `apps/buyer/src/features/order/actions.test.ts` `an old order service that sends only the text price changed gets the generic message`
 
 #### Scenario: Advertised price: the form refreshes and unlocks after a price change
 - **WHEN** `checkoutAction` returns `priceChanged: true` in `PlaceOrderForm`
@@ -115,7 +115,7 @@ WHEN `checkoutAction` receives a refusal with `ErrorInfo.reason` `PRICE_CHANGED`
 #### Scenario: Advertised price: other errors from CreateOrder do not touch the cart
 - **WHEN** `createOrder` rejects with `Unavailable`
 - **THEN** `checkoutAction` returns `{ ok: false }` without `priceChanged` and `revalidatePath` is not called for `/cart`
-- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `unavailable keeps the generic error and leaves the cart`
+- **VERIFIED BY**: `apps/buyer/src/features/order/actions.test.ts` `Checkout coherence: an identity outage asks the buyer to retry - maps unavailable to a retry message`
 
 ### Requirement: The gateway routes the shipping fee quote
 

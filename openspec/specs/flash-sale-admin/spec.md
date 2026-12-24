@@ -1,7 +1,7 @@
 # flash-sale-admin Specification
 
 ## Purpose
-TBD - created by archiving change promotion-admin-campaigns. Update Purpose after archive.
+Lets an admin list, create, edit and cancel flash-sale campaigns, with validation on the server, an audit entry for each change, and creation that is safe to retry.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: List filters by status
 - **WHEN** an admin calls ListCampaigns with statuses [SCHEDULED] while one scheduled, one active, one ended and one cancelled campaign exist
 - **THEN** the response contains exactly the scheduled campaign with `status=CAMPAIGN_STATUS_SCHEDULED`
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Admin filters campaigns by status"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flashsale_campaign_test.go` `TestListCampaignsFiltersByStatus_ListFiltersByStatus`; `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestListCampaignsAdminFilterAndPaging_NonAdminCannotListAllCampaigns`
 
 #### Scenario: List with no filter, newest first
 - **WHEN** an admin calls ListCampaigns with empty statuses and campaigns start at T1 < T2 < T3
@@ -32,12 +32,12 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Kill-switch off is reported
 - **WHEN** the flash-sale kill-switch is OFF and an admin calls ListCampaigns, and anyone calls ListActiveCampaigns
 - **THEN** ListCampaigns returns the campaigns with `flash_sale_disabled=true` and ListActiveCampaigns returns zero campaigns with `flash_sale_disabled=true`
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestListCampaignsReportsTheKillSwitch` by both list calls"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestListCampaignsReportsTheKillSwitch`
 
 #### Scenario: Non-admin cannot list all campaigns
 - **WHEN** a seller or an anonymous caller calls ListCampaigns through the gateway
 - **THEN** the call is refused PERMISSION_DENIED for the seller and UNAUTHENTICATED for the anonymous caller, and no campaign is returned
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Only an admin lists campaigns"
+- **VERIFIED BY**: `edge/gateway/internal/edge/promotion_campaigns_test.go` `TestNonAdminCannotListAllCampaigns_BuyerSellerPermissionDenied`; `edge/gateway/internal/edge/promotion_campaigns_test.go` `TestNonAdminCannotListAllCampaigns_AnonymousUnauthenticated`
 
 #### Scenario: Page size clamp
 - **WHEN** an admin calls ListCampaigns with page_size 500 over 250 campaigns
@@ -61,7 +61,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Cancel while audit is down
 - **WHEN** `audit` is stopped and an admin cancels an active campaign
 - **THEN** the call returns UNAVAILABLE and ListCampaigns shows the campaign still ACTIVE
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Cancel is refused while audit is down"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_cancel_test.go` `TestCancelCampaignAuditDownLeavesCampaignUnchanged`; `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCampaignWritesAuditDownErrorInfo`
 
 #### Scenario: Cancel twice is a no-op
 - **WHEN** an admin cancels the same campaign twice
@@ -81,7 +81,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Anonymous cannot cancel
 - **WHEN** an anonymous caller calls CancelCampaign through the gateway
 - **THEN** the call is refused UNAUTHENTICATED and the campaign is unchanged
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Anonymous callers cannot cancel or edit"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCancelCampaignRequiresAdmin`
 
 #### Scenario: Cancel audit outage identification
 - **WHEN** `audit` is down and an admin cancels a campaign
@@ -100,12 +100,12 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Edit a scheduled campaign
 - **WHEN** an admin updates a scheduled campaign to sale_price 90000, stock_cap 50 and a later window
 - **THEN** the response and a following ListCampaigns show those values, status SCHEDULED, and one `campaign.update` audit event exists
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Admin edits a scheduled campaign"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_update_test.go` `TestUpdateCampaignEditScheduled`
 
 #### Scenario: Edit a started campaign is refused
 - **WHEN** an admin updates an active, an ended and a cancelled campaign
 - **THEN** each call returns FAILED_PRECONDITION and the stored values are unchanged
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Editing a started campaign is refused"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flashsale_campaign_test.go` `TestUpdateIfScheduledRefusals_EditStartedCampaignIsRefused`; `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestUpdateCampaignStartedIsFailedPrecondition_SellerCannotEdit`
 
 #### Scenario: Edit validates like create
 - **WHEN** an admin updates a scheduled campaign with sale_price at or above the listing price
@@ -140,7 +140,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Anonymous cannot edit
 - **WHEN** an anonymous caller calls UpdateCampaign through the gateway
 - **THEN** the call is refused UNAUTHENTICATED and the campaign is unchanged
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Anonymous callers cannot cancel or edit"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestUpdateCampaignRequiresAdmin`
 
 ### Requirement: Campaign creation is validated server-side
 
@@ -149,7 +149,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Price not below listing price
 - **WHEN** an admin creates a campaign with sale_price equal to the listing price
 - **THEN** the call returns INVALID_ARGUMENT naming `sale_price` and no campaign or audit entry exists
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Sale price at or above listing price is refused"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing`
 
 #### Scenario: Seller path is validated too
 - **WHEN** a seller creates a campaign for their own listing with sale_price above the listing price
@@ -169,12 +169,12 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Unknown listing
 - **WHEN** an admin creates a campaign for a listing id that does not exist
 - **THEN** the call returns INVALID_ARGUMENT naming `listing_id`
-- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing` is refused"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignInvalidListingOrPriceNamesTheFieldAndCreatesNothing`
 
 #### Scenario: Listing service down
 - **WHEN** listing is stopped and an admin creates a campaign
 - **THEN** the call returns UNAVAILABLE with ErrorInfo reason `LISTING_UNAVAILABLE` within 2.5 s and ListCampaigns shows no new campaign
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Listing outage blocks campaign creation"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignListingServiceDownIsListingUnavailable`; `contexts/growth/promotion/internal/upstream/domain_test.go` `TestListingLookupTimeoutIsUnavailable`
 
 #### Scenario: Seller of another listing is denied
 - **WHEN** a seller creates a campaign for a listing owned by someone else
@@ -189,7 +189,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Create with audit down
 - **WHEN** `audit` is stopped and an admin creates a valid campaign
 - **THEN** the call returns UNAVAILABLE with ErrorInfo domain `promotion.platform` and reason `AUDIT_UNAVAILABLE`, no campaign exists, and no idempotency record is stored so a retry with the same key can succeed
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Create is refused while audit is down"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/flashsale/flashsale_create_test.go` `TestCreateCampaignAuditDownLeavesNoIdempotencyRecord`; `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCampaignWritesAuditDownErrorInfo`
 
 ### Requirement: Campaign creation is idempotent per admin
 
@@ -198,12 +198,12 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Retry after timeout returns same campaign
 - **WHEN** an admin sends CreateCampaign with key "retry-key-0001" twice with the same payload
 - **THEN** both calls return the same campaign id and ListCampaigns shows exactly one such campaign
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Retrying create with the same key returns one campaign"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/store/flashsale_campaign_test.go` `TestCampaignIdempotencyReplayAndMismatch_RetryAfterTimeoutReturnsSameCampaign`
 
 #### Scenario: Same key different payload
 - **WHEN** an admin reuses key "retry-key-0001" with a different sale_price
 - **THEN** the call returns ALREADY_EXISTS and the original campaign is unchanged
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Same key with a different payload is refused"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignReusedKeyWithAnotherPayloadIsAlreadyExists`
 
 #### Scenario: Missing or malformed key
 - **WHEN** an admin creates a campaign with an empty key, a 7-character key, and a key containing a space
@@ -233,7 +233,7 @@ TBD - created by archiving change promotion-admin-campaigns. Update Purpose afte
 #### Scenario: Replay after cancel returns current state
 - **WHEN** an admin cancels a campaign and then replays its original create request with the same key and payload
 - **THEN** the call returns the same campaign id with status CANCELLED and creates nothing
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "Replaying create after cancel returns the cancelled campaign"
+- **VERIFIED BY**: `contexts/growth/promotion/internal/rpc/campaign_admin_test.go` `TestCreateCampaignReplayAfterCancelReportsCancelled`
 
 #### Scenario: Seller sending a key
 - **WHEN** a seller creates a campaign with an idempotency_key for a listing owned by someone else, and then for their own listing
@@ -257,7 +257,7 @@ The admin app `/admin/campaigns` SHALL list every campaign with a status filter 
 #### Scenario: Create retry reuses the key
 - **WHEN** the create request times out and the admin presses submit again on the same form
 - **THEN** the second request carries the same idempotency_key and the list shows one new campaign
-- **VERIFIED BY**: e2e `features/promo/promotion_admin_campaigns.feature` "A create retry after a timeout makes one campaign"
+- **VERIFIED BY**: `apps/admin/src/features/campaigns/CreateCampaignForm.test.tsx` `create retry reuses the key after a timeout`; `contexts/growth/promotion/internal/store/flashsale_campaign_test.go` `TestCampaignIdempotencyReplayAndMismatch_RetryAfterTimeoutReturnsSameCampaign`
 
 #### Scenario: Server errors map to distinct messages
 - **WHEN** create returns ALREADY_EXISTS, INVALID_ARGUMENT for `sale_price`, and UNAVAILABLE with each of `LISTING_UNAVAILABLE`, `AUDIT_UNAVAILABLE` and `PROMOTION_UNAVAILABLE`

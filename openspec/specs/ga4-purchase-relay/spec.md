@@ -1,7 +1,7 @@
 # ga4-purchase-relay Specification
 
 ## Purpose
-TBD - created by archiving change add-ga4-purchase-relay. Update Purpose after archive.
+Sends one GA4 purchase event per paid order to Google, only for buyers who gave analytics consent.
 
 ## Requirements
 

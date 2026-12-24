@@ -1,7 +1,7 @@
 # order-completion-lookup Specification
 
 ## Purpose
-TBD - created by archiving change order-has-completed-order. Update Purpose after archive.
+Tells other services whether a buyer has a completed order.
 
 ## Requirements
 

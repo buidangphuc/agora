@@ -1,7 +1,7 @@
 # order-user-obligations Specification
 
 ## Purpose
-TBD - created by archiving change commerce-user-erasure. Update Purpose after archive.
+Reports the open orders and returns of a user, so that an account with obligations is not deleted.
 
 ## Requirements
 

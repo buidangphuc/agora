@@ -1,7 +1,7 @@
 # notification-user-erasure Specification
 
 ## Purpose
-TBD - created by archiving change content-user-erasure. Update Purpose after archive.
+Deletes the notifications, alerts and preferences of an erased user.
 
 ## Requirements
 

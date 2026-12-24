@@ -183,7 +183,7 @@ WHILE a session is revoked, THE SYSTEM SHALL answer `Unauthenticated` to `Refres
 #### Scenario: Logout then refresh, end to end
 - **WHEN** a signed-in user logs out via `SessionService.RevokeSession` and then calls `RefreshSession` through the gateway with the old refresh token
 - **THEN** the response is `unauthenticated` and no new access token is issued
-- **VERIFIED BY**: e2e `identity-session-refresh/logout-then-refresh`
+- **VERIFIED BY**: `e2e/tests/e2e/features/auth/logout_flow.feature` `Authenticated user logs out via header`
 
 ### Requirement: Refresh columns are nullable and indexed
 

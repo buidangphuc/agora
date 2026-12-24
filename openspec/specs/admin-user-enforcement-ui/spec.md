@@ -17,7 +17,7 @@ Admin-only frontend page to find users and change their enforcement status (acti
 #### Scenario: Users UI: Anonymous browser visit
 - **WHEN** a visitor with no session opens `/admin/users` in the browser
 - **THEN** the browser lands on `/login` with a `returnUrl` for `/admin/users`
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `An anonymous visitor is sent to login`
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `redirects an anonymous visitor to login`
 
 #### Scenario: Users UI: Non-admin sees the 403 result
 - **WHEN** a signed-in buyer without the `admin` scope opens `/admin/users`
@@ -27,7 +27,7 @@ Admin-only frontend page to find users and change their enforcement status (acti
 #### Scenario: Users UI: A buyer opening the page in the browser is refused
 - **WHEN** a signed-in buyer opens `/admin/users` in the browser
 - **THEN** the page shows "Cần tài khoản Quản trị" and no user table
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `A buyer cannot open the users page`
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `non-admin sees 403`
 
 #### Scenario: Users UI: Gateway refusal is shown as the same 403
 - **WHEN** the principal carries the `admin` scope but the gateway answers `PermissionDenied`
@@ -185,12 +185,12 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 #### Scenario: Users UI: Admin has no controls on their own row
 - **WHEN** the admin searches for their own username
 - **THEN** the row has no status form
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Admin cannot change their own status`
+- **VERIFIED BY**: `apps/admin/src/features/admin/Users.test.tsx` `hides actions for self and admins`
 
 #### Scenario: Users UI: Audit down in the browser leaves the user active
 - **WHEN** `audit` is stopped and an admin suspends a fresh buyer
 - **THEN** the page shows "Hệ thống chưa ghi nhận được thao tác; trạng thái không thay đổi. Vui lòng thử lại sau." and the buyer can still log in
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Audit outage leaves the user unchanged`
+- **VERIFIED BY**: `apps/admin/src/features/admin/userActions.test.ts` `reports an unrecorded change when the server is unavailable`; `contexts/identity/identity/internal/identity/enforcement_test.go` `TestSetUserStatusAuditDownUnavailableNoChange`
 
 ### Requirement: Cockpit links to the users page for admins
 

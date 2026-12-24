@@ -1,7 +1,7 @@
 # ga4-destination Specification
 
 ## Purpose
-TBD - created by archiving change add-ga4-destination. Update Purpose after archive.
+Sends consented web analytics to one GA4 property per environment, with a pseudonymous user id and a matching Content-Security-Policy.
 
 ## Requirements
 

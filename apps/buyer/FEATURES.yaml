@@ -9595,58 +9595,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx `shows no invented numbers for a listing with no reviews and no sale`. Not producible end to end through the browser (unit level)."
 
-  - id: frontend.adv-checkout-shipping-uses-the-server-subtotal
-    title: "Advertised price: checkout shipping uses the server subtotal"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: checkout shipping uses the server subtotal"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `shipping comes from CalculateShippingFee on the cart subtotal`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-free-shipping-at-the-threshold
-    title: "Advertised price: free shipping at the threshold"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: free shipping at the threshold"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `free shipping at the threshold`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-voucher-preview-uses-the-server-cart-subtotal
-    title: "Advertised price: voucher preview uses the server cart subtotal"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: voucher preview uses the server cart subtotal"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `voucher preview receives the server subtotal`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-a-failed-shipping-call-does-not-show-a-made-up-total
-    title: "Advertised price: a failed shipping call does not show a made-up total"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: a failed shipping call does not show a made-up total"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `shipping failure raises instead of inventing a fee`. Not producible end to end through the browser (unit level)."
-
   - id: frontend.adv-a-failed-shipping-call-returns-no-fee
     title: "Advertised price: a failed shipping call returns no fee"
     persona: buyer
@@ -9684,7 +9632,11 @@ features:
       - "Advertised price: another failed precondition keeps the generic error"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/order/actions.test.ts `other failed preconditions are not price changes`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a checkout refused with %s shows its own text"
+        - "apps/buyer/src/features/order/actions.test.ts::an old order service that sends only the text %s gets the generic message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-the-form-refreshes-and-unlocks-after-a-price-change
     title: "Advertised price: the form refreshes and unlocks after a price change"
@@ -9710,7 +9662,10 @@ features:
       - "Advertised price: other errors from CreateOrder do not touch the cart"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/order/actions.test.ts `unavailable keeps the generic error and leaves the cart`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::Checkout coherence: an identity outage asks the buyer to retry - maps unavailable to a retry message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-gw-forwards-the-shipping-fee-quote
     title: "Advertised price: the gateway forwards the shipping fee quote"

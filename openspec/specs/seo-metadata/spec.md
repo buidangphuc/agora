@@ -1,7 +1,7 @@
 # seo-metadata Specification
 
 ## Purpose
-TBD - created by archiving change frontend-seo. Update Purpose after archive.
+Gives the public pages of the buyer app titles, descriptions and preview data for search engines and link previews.
 
 ## Requirements
 

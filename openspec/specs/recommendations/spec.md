@@ -447,7 +447,7 @@ rates inflated by favourable display positions.
 - **WHEN** two candidates have accumulated identical raw click-through rates, but one item's
   impressions occurred at consistently worse positions
 - **THEN** the item shown at worse positions receives the higher `historical_ctr` feature value
-- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`). The accumulation of positions happens in the recsys consumer, outside ai.
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire. The accumulation of positions happens in the recsys consumer, outside ai.
 
 #### Scenario: Debiased value changes the ranking score
 
@@ -464,14 +464,14 @@ serving-time feature provenance can be compared.
 
 - **WHEN** the nearline store holds a debiased CTR for the candidate
 - **THEN** the feature vector reports `ctr_source` as `"nearline"`
-- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire.
 
 #### Scenario: Nearline data absent
 
 - **WHEN** the nearline store holds no usable data for the candidate
 - **THEN** `historical_ctr` retains its prior value
 - **AND** the feature vector reports `ctr_source` as `"fallback"`
-- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_ranking.py; contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py. Not verifiable end to end: the feature vector and `explain` are not on the gateway wire.
 
 ### Requirement: Serving path supplies the nearline source
 
@@ -484,7 +484,7 @@ training.
 - **WHEN** a recommendation request runs for a placement whose ranking model is `gbdt`
 - **THEN** candidate features were built with the nearline source
 - **AND** the response `explain` payload reports the nearline enrichment (`nearline_enabled`, `nearline_hit_count`, and `ctr_sources`, the count of returned items per CTR source)
-- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py (service built by `build_recommendation_service`). Not verifiable end to end: the feature vector and `explain` are not on the gateway wire (the ordering effect is the e2e scenario `Debiased value changes the ranking score`).
+- **VERIFIED BY**: contexts/ai/ai/tests/unit/modules/recommendation/test_factory.py (service built by `build_recommendation_service`). Not verifiable end to end: the feature vector and `explain` are not on the gateway wire.
 
 ### Requirement: Declared ranking model governs the serving path
 

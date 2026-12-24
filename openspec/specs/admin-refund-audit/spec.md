@@ -99,7 +99,7 @@ A refund by the order's seller (no `admin` scope) SHALL make no audit call and S
 #### Scenario: Seller refund writes no audit event
 - **WHEN** the order's seller refunds 200000 of a PAID payment
 - **THEN** the call returns success, the payment reads PARTIALLY_REFUNDED, and zero audit events exist for the payment
-- **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundWritesNoAudit`; e2e `features/payment/admin_refund_audit.feature` `Seller refund is not audited`
+- **VERIFIED BY**: `payment` `internal/rpc` `TestSellerRefundWritesNoAudit`
 
 #### Scenario: Seller refund succeeds while audit is down
 - **WHEN** `audit` errors and the order's seller refunds 200000 of a PAID payment
@@ -114,4 +114,4 @@ A refund by the order's seller (no `admin` scope) SHALL make no audit call and S
 #### Scenario: Non-admin buyer cannot trigger an admin audit
 - **WHEN** the buyer of the payment calls RefundPayment
 - **THEN** the call fails with connect code `permission_denied`, the payment is unchanged and `assert_no_event` for the payment passes
-- **VERIFIED BY**: e2e `features/payment/admin_refund_audit.feature` `Buyer cannot refund and leaves no audit event`
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/refund_audit_test.go` `TestRefundPaymentNonSellerDeniedNoAudit`

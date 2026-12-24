@@ -1,7 +1,7 @@
 # gateway-log-privacy Specification
 
 ## Purpose
-TBD - created by archiving change gateway-principal-log-fingerprint. Update Purpose after archive.
+Keeps raw user ids out of the gateway logs by writing a keyed fingerprint instead.
 
 ## Requirements
 

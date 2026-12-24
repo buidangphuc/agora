@@ -1,7 +1,7 @@
 # voucher-per-user-limits Specification
 
 ## Purpose
-TBD - created by archiving change promotion-new-user-vouchers. Update Purpose after archive.
+Limits who can use a voucher and how often: the owner, a number of uses per user, and new customers only.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # payout-kyc-gate Specification
 
 ## Purpose
-TBD - created by archiving change payment-payout-kyc-gate. Update Purpose after archive.
+Allows payouts only for sellers whose identity is verified, and refuses them when the status cannot be read.
 
 ## Requirements
 

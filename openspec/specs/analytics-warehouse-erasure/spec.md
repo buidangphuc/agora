@@ -1,7 +1,7 @@
 # analytics-warehouse-erasure Specification
 
 ## Purpose
-TBD - created by archiving change analytics-user-erasure. Update Purpose after archive.
+Removes the identity of an erased user from the analytics warehouse, for stored rows and for events that arrive late.
 
 ## Requirements
 

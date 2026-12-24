@@ -1,7 +1,7 @@
 # finetune Specification
 
 ## Purpose
-TBD - created by archiving change add-platform-finetune. Update Purpose after archive.
+Trains the fine-tuned classifier, and publishes a candidate as champion only through the shared model gate.
 
 ## Requirements
 

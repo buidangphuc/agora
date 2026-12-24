@@ -1,7 +1,7 @@
 # identity-seller-onboarding Specification
 
 ## Purpose
-TBD - created by archiving change identity-seller-onboarding. Update Purpose after archive.
+Lets a signed-in buyer accept the seller terms and become a seller at once, with an audit entry and one event.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ TBD - created by archiving change identity-seller-onboarding. Update Purpose aft
 #### Scenario: Seller onboarding: acceptance is recorded
 - **WHEN** an ACTIVE buyer calls `BecomeSeller` with version `V` at time `T`
 - **THEN** the user row holds `seller_terms_version = V` and `seller_terms_accepted_at = T` (within 1 s)
-- **VERIFIED BY**: `contexts/identity/identity/internal/store` `TestGrantSellerStoresTermsAcceptance`
+- **VERIFIED BY**: `contexts/identity/identity/internal/store/users_grantseller_pg_test.go` `TestGrantSellerFirstGrantEmitsOneEvent`; `e2e/tests/e2e/features/identity/seller_onboarding.feature` `Seller onboarding: a signed-in buyer becomes a seller through the gateway`
 
 #### Scenario: Seller onboarding: the refresh token is unchanged
 - **WHEN** an ACTIVE buyer calls `BecomeSeller` and then `RefreshSession` with the refresh token issued at login

@@ -1,7 +1,7 @@
 # identity-user-registered Specification
 
 ## Purpose
-TBD - created by archiving change identity-user-registered. Update Purpose after archive.
+Accepts an optional referral code at registration and announces each new user with one event.
 
 ## Requirements
 

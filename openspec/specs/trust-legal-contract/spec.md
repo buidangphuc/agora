@@ -1,7 +1,7 @@
 # trust-legal-contract Specification
 
 ## Purpose
-TBD - created by archiving change trust-legal-contract. Update Purpose after archive.
+Defines the additive proto contract for legal versions, privacy requests, account erasure, open obligations and KYC documents.
 
 ## Requirements
 

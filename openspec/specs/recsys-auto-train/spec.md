@@ -1,7 +1,7 @@
 # recsys-auto-train Specification
 
 ## Purpose
-TBD - created by archiving change recsys-auto-train. Update Purpose after archive.
+Trains the recommendation models every night and publishes a new generation only when the shared gate accepts it.
 
 ## Requirements
 
