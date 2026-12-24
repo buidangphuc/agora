@@ -3170,6 +3170,9 @@ features:
       - "Then the parsed ceilings are 500000, 1000000, 300000 and none"
     tags: [ai, grounding]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_max_price_property.py::test_a_budget_in_millions_is_exact"
     notes: "VERIFIED BY test_max_price_parsing in contexts/ai/ai/tests/unit/test_assistant_grounding.py. Needs injected search, listing and LLM fakes, logs or boot config that the gateway cannot reach."
 
   - id: ai.asg-boundary-price
@@ -3206,6 +3209,9 @@ features:
       - "Then the response reply is the template over the cards and model_version starts with mock:"
     tags: [ai, grounding]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/ai/tests/unit/test_assistant_grounding.py::test_a_price_on_no_card_is_rejected_however_it_is_written"
     notes: "VERIFIED BY test_llm_reply_with_invented_price_falls_back in contexts/ai/ai/tests/unit/test_assistant_grounding.py. Needs injected search, listing and LLM fakes, logs or boot config that the gateway cannot reach."
 
   - id: ai.asg-llm-fail

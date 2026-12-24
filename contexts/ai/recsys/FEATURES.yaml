@@ -1016,6 +1016,7 @@ features:
     tests:
       unit:
         - "contexts/ai/recsys/tests/test_ranker_contract.py::test_the_list_is_the_item_popularity_features_in_registry_order_then_price"
+        - "contexts/ai/recsys/tests/test_ranker_contract.py::test_the_list_matches_ais"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recsys.rgt-ctr-source

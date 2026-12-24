@@ -111,6 +111,7 @@ features:
       integration:
         - "contexts/analytics/analytics/internal/events/order_test.go::TestOrderFactsFromEnvelope"
         - "contexts/analytics/analytics/internal/events/handlers_test.go::TestBatchHandlerWritesTrackingAndOrderFactsThenAcknowledges"
+        - "contexts/analytics/analytics/internal/app/order_facts_kafka_test.go::TestPaidOrdersAreStoredOnceWhenTheWorkerDiesBeforeTheOffsetCommit"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: analytics.revenue-breakdown-facts
@@ -5724,6 +5725,9 @@ features:
       - "Then safety_stock is 3.3 and suggested_reorder_point is 15.3"
     tags: [analytics, forecast, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/rpc/forecast_property_test.go::TestReorderPointCoversTheLeadTimeWhateverTheHorizon"
     notes: "analytics-forecast-serving: VERIFIED BY contexts/analytics/analytics/internal/rpc/forecast_test.go TestGetDemandForecastReorderPoint. Not verifiable end to end: it needs a stubbed store fault, an unconfigured store or a code-level absence that no public-edge call can produce."
 
   - id: analytics.demand-forecast-invalid-ids

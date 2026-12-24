@@ -415,6 +415,9 @@ features:
   - analytics
   - unit
   status: not-testable
+  tests:
+    unit:
+      - "contexts/analytics/forecast/tests/test_backtest_leakage.py::test_the_held_out_days_never_reach_a_model_of_the_backtest"
   notes: 'forecast-nightly-job: unit-verified: contexts/analytics/forecast/tests/test_model_selection.py::test_lgbm_wins_on_trend. Not producible end to end.'
 - id: forecast.unit-baseline-labelled
   title: FNJ-12 The baseline is labelled when LightGBM does not win

@@ -120,6 +120,7 @@ features:
         - "contexts/ai/modelserve/tests/test_router.py::test_rerank_is_proxied_unchanged_in_both_directions"
         - "contexts/ai/modelserve/tests/test_upstream_routing.py::test_each_route_calls_its_own_upstream"
         - "contexts/ai/modelserve/tests/test_upstream_routing.py::test_top_k_is_passed_on_only_when_the_client_gives_it"
+        - "contexts/ai/modelserve/tests/test_search_client_contract.py::test_the_router_gives_the_recorded_answer_to_the_request_of_search"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: modelserve.router-proxies-chat-completions-to-vllm
