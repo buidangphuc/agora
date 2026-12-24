@@ -3,6 +3,8 @@
 - [x] 1.1 Red tests: a login and a redeem that overlap the erasure, `SetUserStatus` on an erased account, `ListUsers` with an erased account
 - [x] 1.2 `CreateSessionForPassword` and `SetStatus` refuse an erased account under the row lock; the service maps the refusals
 - [x] 1.3 `USER_STATUS_DELETED` in the admin mapping
+- [x] 1.4 Red tests: a restriction during a login, a password replaced or an account erased during `ChangePassword`, an erasure and a restriction during a redeem, every other write that waits for the erasure
+- [x] 1.5 Token status from the locked row, hash compared under the lock, user row locked first by every write
 
 ## 2. Verification
 
