@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"sync"
 	"testing"
@@ -194,29 +195,37 @@ func TestReturnsNeverExceedTheOrderTotalAndRefundOnceEach(t *testing.T) {
 	fixture := returnFixture{orders: orders, returns: returns}
 
 	sweep := func(t *rapid.T, orderID string, m returnModel) {
-		due, err := returns.ListAutoApprovable(ctx, time.Now().Add(2*time.Hour), 1000)
+		due, err := returns.ListAutoApprovable(ctx, time.Now().Add(2*time.Hour), math.MaxInt32)
 		if err != nil {
 			t.Fatal(err)
 		}
-		refundable, err := returns.ListAutoRefundable(ctx, time.Now().Add(2*time.Hour), 1000)
+		refundable, err := returns.ListAutoRefundable(ctx, time.Now().Add(2*time.Hour), math.MaxInt32)
 		if err != nil {
 			t.Fatal(err)
 		}
 		next := map[store.ReturnStatus]store.ReturnStatus{
 			store.ReturnStatusPending: store.ReturnStatusApproved, store.ReturnStatusApproved: store.ReturnStatusRefunded,
 		}
-		seen := 0
+		want := map[string]store.ReturnStatus{}
+		for id, r := range m.returns {
+			if _, moves := next[r.status]; moves {
+				want[id] = r.status
+			}
+		}
+		found := map[string]store.ReturnStatus{}
 		for _, r := range append(due, refundable...) {
 			if r.OrderID != orderID {
 				continue
 			}
-			seen++
+			found[r.ID] = r.Status
 			s := returnStep{name: "sweep", id: r.ID, from: r.Status, to: next[r.Status]}
 			if err := s.onStore(ctx, returns, store.Order{}); !sameOutcome(err, s.onModel(m)) {
 				t.Fatalf("sweep of a due return: %v", err)
 			}
 		}
-		t.Logf("sweep moved %d returns", seen)
+		if !maps.Equal(found, want) {
+			t.Fatalf("the sweep found the due returns %v, want %v", found, want)
+		}
 	}
 
 	rapid.Check(t, func(rt *rapid.T) {
