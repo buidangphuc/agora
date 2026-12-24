@@ -10,11 +10,13 @@ SEED = Path(__file__).resolve().parents[1] / "seed-marketplace.sh"
 
 
 class Platform(ThreadingHTTPServer):
-    def __init__(self):
+    def __init__(self, limit=10):
         super().__init__(("127.0.0.1", 0), Handler)
         self.uploads = {}
         self.submissions = {}
         self.verified = set()
+        self.listings = {}
+        self.limit = limit
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -62,24 +64,58 @@ class Handler(BaseHTTPRequestHandler):
             if user != "admin" or request.get("decision") != "approve":
                 return self.reply({"code": "permission_denied"}, 403)
             self.server.verified.add(self.server.submissions[request["id"]])
+        if method == "CreateListing":
+            if sum(item["seller"] == user for item in self.server.listings.values()) >= self.server.limit:
+                return self.reply({"code": "resource_exhausted", "message": "listing limit of the current plan reached"}, 429)
+            listing = {"id": str(uuid.uuid4()), "status": request["listing"]["status"], "stock": request["listing"].get("stock", 0)}
+            if listing["status"] == "LISTING_STATUS_PUBLISHED":
+                listing["status"] = "LISTING_STATUS_PENDING_REVIEW"
+            self.server.listings[listing["id"]] = listing | {"seller": user}
+            return self.reply({"listing": listing})
+        if method == "ModerateListing":
+            if user != "admin" or request.get("decision") != "MODERATION_DECISION_APPROVE":
+                return self.reply({"code": "permission_denied"}, 403)
+            self.server.listings[request["listingId"]]["status"] = "LISTING_STATUS_PUBLISHED"
         return self.reply({})
 
 
-def test_marketplace_seed_leaves_the_demo_shops_verified():
-    platform = Platform()
+def seed(platform, per_shop):
     threading.Thread(target=platform.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{platform.server_address[1]}"
     env = {
         "PATH": os.environ["PATH"],
         "GATEWAY_URL": url,
         "KYC_S3_ENDPOINT": url,
-        "PER_SHOP": "1",
+        "PER_SHOP": str(per_shop),
         "ADMIN_USERNAME": "admin",
     }
     try:
-        result = subprocess.run(["bash", str(SEED)], env=env, capture_output=True, text=True, timeout=120, check=False)
+        return subprocess.run(["bash", str(SEED)], env=env, capture_output=True, text=True, timeout=120, check=False)
     finally:
         platform.shutdown()
         platform.server_close()
+
+
+def test_marketplace_seed_leaves_the_demo_shops_verified():
+    platform = Platform()
+    result = seed(platform, 1)
     assert result.returncode == 0, result.stdout + result.stderr
     assert platform.verified == {"shop_thanhly", "shop_dienmay", "shop_thoitrang"}, result.stdout
+
+
+def test_marketplace_seed_leaves_no_listing_waiting_for_review():
+    platform = Platform()
+    result = seed(platform, 4)
+    assert result.returncode == 0, result.stdout + result.stderr
+    states = [item["status"] for item in platform.listings.values()]
+    assert len(states) == 12
+    assert "LISTING_STATUS_PENDING_REVIEW" not in states, result.stdout
+    assert all(item["stock"] > 0 for item in platform.listings.values())
+
+
+def test_marketplace_seed_counts_only_the_listings_that_exist():
+    platform = Platform(limit=2)
+    result = seed(platform, 4)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "done: 6 listings created" in result.stdout
+    assert "listing limit of the current plan reached" in result.stdout
