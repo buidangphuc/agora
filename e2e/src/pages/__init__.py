@@ -13,7 +13,6 @@ from .login_page import LoginPage
 from .notifications_page import NotificationsPage
 from .order_detail_page import OrderDetailPage
 from .orders_list_page import OrdersListPage
-from .payment_result_page import PaymentResultPage
 from .register_page import RegisterPage
 from .search_page import SearchPage
 from .seller_analytics_page import SellerAnalyticsPage
@@ -47,7 +46,6 @@ __all__ = [
     "ShopProfilePage",
     "CartPage",
     "CheckoutPage",
-    "PaymentResultPage",
     "OrderDetailPage",
     "OrdersListPage",
     "VouchersPage",

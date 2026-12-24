@@ -118,16 +118,6 @@ class CheckoutPage(BasePage):
     def saga_alert(self) -> Locator:
         return self.page.get_by_test_id("saga-alert-slot").get_by_role("alert")
 
-    @property
-    def alert_retry_button(self) -> Locator:
-        return self.page.get_by_test_id("saga-alert-slot").get_by_role("button", name="Thử lại")
-
-    @property
-    def alert_back_to_cart_link(self) -> Locator:
-        return self.page.get_by_test_id("saga-alert-slot").get_by_role(
-            "link", name="Quay lại giỏ hàng"
-        )
-
     # ── Helpers ───────────────────────────────────────────────────────────
     def current_step(self) -> str:
         m = re.search(r"[?&]step=([a-z]+)", self.page.url)

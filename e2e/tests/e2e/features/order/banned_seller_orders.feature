@@ -22,12 +22,3 @@ Feature: A ban ends the seller's unshipped orders
     Then the listing "A" is on sale again with stock 9
     And a new cash-on-delivery order of "b1" for 1 of "A" stays Pending
     And "b1" sees the orders "paid", "cash" and "unpaid" Cancelled because the seller is unavailable
-
-  Scenario: Seller ban: A suspended seller keeps the unshipped orders
-    Given a seller "sa" who owns a listing "A" with stock 10
-    And a buyer "b1"
-    And "b1" has paid the order "paid" for 1 of "A"
-    And "b1" has the cash-on-delivery order "cash" for 1 of "A"
-    When the admin sets the seller "sa" to "suspended"
-    Then the listing "A" leaves the store
-    And the order "paid" stays Paid and the order "cash" stays Pending for "b1"

@@ -188,7 +188,7 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 #### Scenario: Order audit: Admin action is refused while audit is down end to end
 - **WHEN** the scenario (tagged `@destructive`) calls `stop_audit`, then the seeded admin calls UpdateOrderStatus to Shipped on a seller's Paid order
 - **THEN** the call fails with `unavailable`; after `start_audit` the order read by the buyer is Paid and `assert_no_event` holds for the order
-- **VERIFIED BY**: e2e `features/order/admin_audit.feature` "Order audit: Admin action is refused while audit is down end to end"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestUpdateOrderStatusAuditDownUnavailableNoChange`; `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestForceFailSagaAuditDownUnavailableNoChange`; `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestUpdateReturnStatusAuditDownUnavailableNoChange`; `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestCreateShipmentAuditDownUnavailableNoChange`; `contexts/ordering/order/internal/upstream/audit_test.go` `TestAuditWriterTimeoutNoRetry`
 
 #### Scenario: Order audit: Buyer cannot use the admin path end to end
 - **WHEN** a buyer calls UpdateOrderStatus to Shipped on their own Paid order

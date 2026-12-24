@@ -34,7 +34,7 @@ and a commit refused because the reservation was already released SHALL fail wit
 - **WHEN** a buyer checks out a cart with in-stock items from two sellers
 - **THEN** exactly two `Pending` orders are returned, one per seller, each listing's stock is reduced by its quantity, and
   the checked-out items are removed from the cart
-- **VERIFIED BY**: e2e `features/order/oic_checkout_correctness.feature` "A two-seller checkout places one order per seller"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/multiseller_test.go` `TestCheckout_TwoSellers_OneOrderEach`; `contexts/catalog/listing/internal/store/pg_reservation_test.go` `TestPG_CommitReservation_Outcomes`
 
 #### Scenario: Fulfilment: A reservation left PENDING is released by compensation
 - **WHEN** `ReserveStock` succeeds for a seller group but the local write of its status `RESERVED` fails, and the checkout then fails

@@ -69,8 +69,3 @@ def voucher_refused(oic, buyer, qty, listing):
     assert s.code_of(resp) == "failed_precondition", f"HTTP {resp.status_code}: {resp.text[:300]}"
     assert "voucher" in resp.text.lower(), resp.text
     assert s.buyer_orders(oic, oic.actors[buyer]) == []
-
-
-@then(parsers.parse('"{buyer}" can check out {qty:d} of "{listing}" with the voucher'))
-def voucher_accepted(oic, buyer, qty, listing):
-    s.ok(_try_voucher(oic, buyer, qty, listing))

@@ -2,8 +2,8 @@
 """Binds payment/admin_refund_audit.feature (payment-admin-refund-audit).
 
 Refund, payment-read and call-result steps are reused from plp_steps / prm_pay_steps. Audit
-assertions and the audit stop/start use support/audit_support.py (import only); that helper
-takes the browser World, so a minimal stand-in carries the three things it touches.
+assertions use support/audit_support.py (import only); that helper takes the browser World, so a
+minimal stand-in carries the two things it touches.
 """
 
 from __future__ import annotations
@@ -36,47 +36,21 @@ class _Auth:
 
 
 class _AuditWorld:
-    """Duck-typed stand-in for support.world.World: service_factory.auth, state.extra, add_cleanup."""
+    """Duck-typed stand-in for support.world.World: service_factory.auth, state.extra."""
 
     def __init__(self, w):
         self.service_factory = SimpleNamespace(auth=_Auth(w))
         self.state = SimpleNamespace(extra={})
-        self._cleanups = []
-
-    def add_cleanup(self, fn):
-        self._cleanups.append(fn)
-
-    def run_cleanups(self):
-        while self._cleanups:
-            self._cleanups.pop()()
 
 
 @pytest.fixture
 def aw(plp):
-    world = _AuditWorld(plp)
-    yield world
-    world.run_cleanups()  # starts the audit service again if a step left it stopped
+    return _AuditWorld(plp)
 
 
 @given("a logged-in admin")
 def logged_in_admin(plp):
     login_admin(plp)
-
-
-@when(parsers.parse("the admin refunds {amount:d} of the payment with a fresh refund id"))
-@given(parsers.parse("the admin refunds {amount:d} of the payment with a fresh refund id"))
-def admin_refunds(plp, amount):
-    plp.responses["last"] = p.refund(plp, plp.actors["admin"], _paid(plp)["tx"], amount)
-
-
-@given("audit is stopped")
-def audit_stopped(aw):
-    audit.stop_audit(aw)
-
-
-@when("audit is started again")
-def audit_started(aw):
-    audit.start_audit(aw)
 
 
 @then(
@@ -95,11 +69,6 @@ def one_audit_event(plp, aw, amount):
         actor_id=plp.actors["admin"].user_id,
         metadata={"order_id": paid["order"], "amount": amount},
     )
-
-
-@then("no audit event exists for the payment")
-def no_audit_event(plp, aw):
-    audit.assert_no_event(aw, target_type=TARGET_TYPE, target_id=_paid(plp)["tx"])
 
 
 # ── payment-refund-audit-id ──────────────────────────────────────────────

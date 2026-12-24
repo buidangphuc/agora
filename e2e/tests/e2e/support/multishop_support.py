@@ -7,9 +7,6 @@ from typing import Any
 
 from tests.e2e.support import oic_order_support as s
 
-PREVIEW = "PreviewCheckout"
-SHIP_FEE_DA_NANG = 35_000
-
 
 def fresh_code(prefix: str) -> str:
     return f"{prefix}{uuid.uuid4().hex[:8].upper()}"
@@ -62,11 +59,6 @@ def seed_voucher(
     return code
 
 
-def voucher_used(w: s.OicWorld, admin: s.Actor, code: str) -> int:
-    resp = s.post(w, admin, s.PROMO, "GetVoucher", {"code": code})
-    return int((s.ok(resp).get("voucher") or {}).get("used", 0) or 0)
-
-
 def request_body(req: dict[str, Any]) -> dict[str, Any]:
     body: dict[str, Any] = {}
     if req.get("shop_vouchers"):
@@ -80,18 +72,10 @@ def request_body(req: dict[str, Any]) -> dict[str, Any]:
     return body
 
 
-def preview(w: s.OicWorld, buyer: s.Actor | None, req: dict[str, Any]):
-    return s.post(w, buyer, s.ORDER, PREVIEW, request_body(req))
-
-
 def place(w: s.OicWorld, buyer: s.Actor, req: dict[str, Any]):
     body = {"paymentMethod": "PAYMENT_METHOD_COD", **request_body(req)}
     body.pop("itemIds", None)
     return s.post(w, buyer, s.ORDER, "CreateOrder", body)
-
-
-def groups_by_seller(resp: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    return {g["sellerId"]: g for g in resp.get("groups", [])}
 
 
 def n(value: Any) -> int:

@@ -18,7 +18,7 @@ SERVICE principal with scope `order.internal.read` and SHALL NOT be routed at th
 - **GIVEN** user U is buyer of 2 PENDING orders and 1 SHIPPED order, seller of 1 PAID order, and buyer of 1 PENDING return
 - **WHEN** a SERVICE principal with scope `order.internal.read` calls `GetUserObligations` for U
 - **THEN** the response is `open_buyer_orders` 3, `open_seller_orders` 1, `open_returns` 1
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/user_obligations.feature` `OBL-1 Open orders and returns are counted`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/user_obligations_test.go` `TestGetUserObligationsCounts`; `contexts/identity/identity/internal/upstream/obligations_test.go` `TestObligationsClientMapsCountersAndUserID`; `contexts/ordering/order/internal/store/user_erasure_test.go` `TestUserObligationsCounts`
 
 #### Scenario: OBL-2 Closed orders and returns are not counted
 - **GIVEN** U has only COMPLETED and CANCELLED orders and returns in REJECTED, REFUNDED and SETTLED_OUTSIDE status

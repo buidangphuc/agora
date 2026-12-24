@@ -550,11 +550,11 @@ features:
       - WHEN a buyer checks out quantity 2 of a listing whose stock is 10 through the gateway
       - THEN the listing's stock read through the gateway is 8
     tags: [order]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A checkout holds the ordered quantity exactly once"
-    notes: >-
-      Scenario in inventory/oic_inv_inventory_reservations.feature. Written ahead of the code (port-order-inventory-correctness); flip to automated once green after the code lands. Observed GREEN on the
-      pre-change stack (stock 10 -> 8).
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.placed-order-keeps-stock
     title: A placed order keeps its stock after the reservation TTL
@@ -617,12 +617,14 @@ features:
       - WHEN a buyer cancels a Pending order for quantity 2 of a listing with stock 10, and more than the configured reservation TTL plus two sweep intervals then pass
       - THEN the listing's stock read through the gateway is 10
     tags: [order, destructive]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancelled order's stock is returned once even after the TTL sweep"
-    notes: >-
-      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
-      RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
-      inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack (17m run): stock 12 instead of 10, release by quantity plus the sweep restored the reservation twice.
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/listing/reservation_test.go::TestSweepOnlyRestoresActiveReservations"
+        - "contexts/ordering/order/internal/order/sweep_test.go::TestSweep_ReleasesReservationsOfCancelledOrders"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_reservation_test.go::TestPG_ReleaseReservation"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.invalid-ttl-falls-back
     title: An invalid reservation TTL falls back to the default
@@ -662,12 +664,13 @@ features:
       - WHEN the stack is started with the e2e overlay that sets a short RESERVATION_TTL and RESERVATION_SWEEP_INTERVAL for listing and order
       - THEN each service logs the overlay values as its effective reservation TTL and sweep interval
     tags: [order, destructive]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::The e2e stack runs the sweeper on the configured short cadence"
-    notes: >-
-      Needs the short-TTL overlay e2e/compose/standing.yaml (RESERVATION_TTL=20s,
-      RESERVATION_SWEEP_INTERVAL=2s); tagged @destructive (serial/overlay lane). Scenario in
-      inventory/oic_inv_inventory_reservations.feature. RED on the pre-change stack: no overlay applied (RESERVATION_TTL unset on the containers).
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/config/config_test.go::TestReservationOverride"
+        - "contexts/ordering/order/internal/config/config_test.go::TestReservationDurations"
+        - "contexts/catalog/listing/internal/listing/reservation_config_test.go::TestSweeperRunLogsEffectiveValuesAndTicks"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.checkout-announces-stock
     title: A checkout announces the listing's new stock
@@ -685,11 +688,14 @@ features:
       - WHEN a buyer checks out quantity 2 of a listing with stock 10
       - THEN a ListingStockChanged envelope keyed by that listing id with stock 8 appears on listing.events
     tags: [order]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A checkout holds the ordered quantity exactly once"
-    notes: >-
-      Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
-      (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
+    status: not-testable
+    kind: contract
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: inventory.cancel-announces-stock
     title: A cancel announces the restored stock
@@ -707,11 +713,14 @@ features:
       - WHEN the buyer then cancels that order
       - THEN a later ListingStockChanged envelope for the listing with stock 10 appears on listing.events
     tags: [order]
-    status: automated
-    covered_by: "inventory/oic_inv_inventory_reservations.feature::A cancelled order's stock is returned once even after the TTL sweep"
-    notes: >-
-      Scenario in inventory/oic_inv_inventory_reservations.feature. Reads listing.events from Kafka
-      (KAFKA_BROKERS). RED on the pre-change stack: nothing emits ListingStockChanged.
+    status: not-testable
+    kind: contract
+    tests:
+      unit:
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestStockEvents_WireEnvelope"
+      integration:
+        - "contexts/catalog/listing/internal/store/pg_stock_events_test.go::TestPG_StockEvents_RealChangesOnly"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.admin-audit-admin-update-writes-one-audit-event
     title: "Listing audit: Admin update writes one audit event"

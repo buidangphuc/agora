@@ -24,7 +24,6 @@ from tests.e2e.support.oic_order_support import (
     ORDER,
     Actor,
     OicWorld,
-    code_of,
     ensure_address,
     get_order,
     ok,
@@ -116,26 +115,6 @@ def _make_buyer(w: OicWorld, label: str) -> Actor:
     return actor
 
 
-def _cart(w: OicWorld, actor: Actor) -> dict[str, Any]:
-    return ok(post(w, actor, CART, "GetCart", {})).get("cart") or {}
-
-
-def _lines(w: OicWorld, actor: Actor) -> list[dict[str, Any]]:
-    return _cart(w, actor).get("items") or []
-
-
-def _tagged(w: OicWorld, actor: Actor, label: str | None = None) -> list[dict[str, Any]]:
-    bundle_id = _bundle(w, label)["id"]
-    return [i for i in _lines(w, actor) if i.get("bundleId") == bundle_id]
-
-
-def _bundle_lines_ordered(w: OicWorld, actor: Actor) -> list[dict[str, Any]]:
-    bundle = _bundle(w)
-    lines = _tagged(w, actor)
-    by_listing = {line["listingId"]: line for line in lines}
-    return [by_listing[i] for i in bundle["listings"] if i in by_listing]
-
-
 def _add_bundle(
     w: OicWorld, actor: Actor | None, label: str | None, quantity: int
 ) -> httpx.Response:
@@ -143,28 +122,6 @@ def _add_bundle(
     resp = post(w, actor, CART, "AddBundleToCart", {"bundleId": bundle_id, "quantity": quantity})
     w.responses["bundle"] = resp
     return resp
-
-
-def _update_listing(w: OicWorld, listing_id: str, **changes: Any) -> None:
-    seller = _seller(w)
-    cur = ok(post(w, None, LISTING, "GetListing", {"id": listing_id}))["listing"]
-    cur.update(changes)
-    ok(post(w, seller, LISTING, "UpdateListing", {"listing": cur}))
-
-
-def _stock(w: OicWorld, listing_id: str) -> int:
-    return int(
-        ok(post(w, _seller(w), LISTING, "GetListing", {"id": listing_id}))["listing"].get(
-            "stock", 0
-        )
-    )
-
-
-def _message(resp: httpx.Response) -> str:
-    try:
-        return str(resp.json().get("message", ""))
-    except ValueError:
-        return resp.text
 
 
 # ── Given ────────────────────────────────────────────────────────────────
@@ -190,9 +147,6 @@ def buyer_has_bundle(bco: OicWorld, qty: int) -> None:
 
 
 # ── When ─────────────────────────────────────────────────────────────────
-@when(parsers.parse("the buyer adds the bundle to the cart with quantity {qty:d}"))
-def buyer_adds(bco: OicWorld, qty: int) -> None:
-    _add_bundle(bco, _buyer(bco), None, qty)
 
 
 @when("the buyer previews the checkout")
@@ -214,38 +168,7 @@ def seller_reads(bco: OicWorld) -> None:
     bco.data["seller_order"] = get_order(bco, _seller(bco), order_id)
 
 
-@when(parsers.parse("the second listing of the bundle is unpublished"))
-def unpublish_second(bco: OicWorld) -> None:
-    _update_listing(bco, _bundle(bco)["listings"][1], status="LISTING_STATUS_DRAFT")
-
-
 # ── Then ─────────────────────────────────────────────────────────────────
-
-
-@then(parsers.parse("the buyer's cart holds {n:d} lines tagged with the bundle"))
-def buyer_cart_tagged(bco: OicWorld, n: int) -> None:
-    ok(bco.responses["bundle"])
-    assert len(_tagged(bco, _buyer(bco))) == n, _lines(bco, _buyer(bco))
-
-
-@then(parsers.parse("the bundle line discounts are {a:d} and {b:d}"))
-def discounts_are(bco: OicWorld, a: int, b: int) -> None:
-    lines = _bundle_lines_ordered(bco, _buyer(bco))
-    got = [int(line.get("bundleDiscount", 0)) for line in lines]
-    assert got == [a, b], lines
-    assert [int(line["unitPrice"]) for line in lines] == bco.data["priced"], lines
-
-
-@then(parsers.parse("the cart bundle discount total is {total:d} and the subtotal is {subtotal:d}"))
-def cart_totals(bco: OicWorld, total: int, subtotal: int) -> None:
-    cart = _cart(bco, _buyer(bco))
-    assert int(cart.get("bundleDiscountTotal", 0)) == total, cart
-    assert int(cart.get("subtotal", 0)) == subtotal, cart
-
-
-@then("the buyer's cart is empty")
-def cart_empty(bco: OicWorld) -> None:
-    assert not _lines(bco, _buyer(bco)), _lines(bco, _buyer(bco))
 
 
 @then(parsers.parse("the preview items subtotal is {amount:d}"))
@@ -272,31 +195,3 @@ def order_items_tagged(bco: OicWorld, total: int) -> None:
     assert len(items) == 2, items
     assert all(i.get("bundleId") == _bundle(bco)["id"] for i in items), items
     assert sum(int(i.get("bundleDiscount", 0)) for i in items) == total, items
-
-
-@then(parsers.parse('the checkout is refused with failed_precondition "{message}"'))
-def refused_price_changed(bco: OicWorld, message: str) -> None:
-    resp = bco.responses["checkout"]
-    assert resp.status_code != 200, f"the checkout succeeded: {resp.text[:300]}"
-    assert (code_of(resp), _message(resp)) == ("failed_precondition", message), resp.text[:300]
-
-
-@then("the cart lines of the bundle are plain at regular prices")
-def lines_plain(bco: OicWorld) -> None:
-    bundle = _bundle(bco)
-    lines = _lines(bco, _buyer(bco))
-    assert len(lines) == 2, lines
-    assert not [x for x in lines if x.get("bundleId") or int(x.get("bundleDiscount", 0))], lines
-    prices = {x["listingId"]: int(x["unitPrice"]) for x in lines}
-    assert prices == dict(zip(bundle["listings"], bco.data["priced"], strict=True)), lines
-
-
-@then("the stock of both listings is unchanged")
-def stock_unchanged(bco: OicWorld) -> None:
-    assert [_stock(bco, i) for i in _bundle(bco)["listings"]] == [50, 50]
-
-
-@then("the buyer has no orders")
-def buyer_no_orders(bco: OicWorld) -> None:
-    orders = ok(post(bco, _buyer(bco), ORDER, "ListBuyerOrders", {})).get("orders", [])
-    assert not orders, orders

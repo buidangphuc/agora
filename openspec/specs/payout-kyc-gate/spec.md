@@ -12,7 +12,7 @@ Allows payouts only for sellers whose identity is verified, and refuses them whe
 #### Scenario: Verification service unreachable
 - **WHEN** `verification` is stopped and a `VERIFIED` seller calls `RequestPayout`
 - **THEN** the call fails `UNAVAILABLE` within 3 seconds and `ListPayoutHistory` returns 0 new payouts
-- **VERIFIED BY**: e2e/tests/e2e/features/payment/payout_kyc_gate.feature :: Verification service unreachable
+- **VERIFIED BY**: `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateTransportErrorIsUnavailable`; `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_GateRecoversAfterTheOutage`
 
 #### Scenario: Verification call exceeds the deadline
 - **WHEN** `verification` answers `GetVerificationStatus` after 5 seconds
@@ -27,7 +27,7 @@ Allows payouts only for sellers whose identity is verified, and refuses them whe
 #### Scenario: Gate recovers after the outage
 - **WHEN** `verification` is started again and the `VERIFIED` seller repeats the payout
 - **THEN** the call succeeds with no restart of `payment`
-- **VERIFIED BY**: e2e/tests/e2e/features/payment/payout_kyc_gate.feature :: Gate recovers after the outage
+- **VERIFIED BY**: `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateRecoversAfterAnOutage`; `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_GateRecoversAfterTheOutage`
 
 ### Requirement: Existing payout authorization stays in front of the gate
 
@@ -60,7 +60,7 @@ The gate SHALL run only after the principal, `listing.write` scope, ownership an
 #### Scenario: Boot fails without the verification address
 - **WHEN** `payment` starts with `UPSTREAM_VERIFICATION_ADDR` unset or blank
 - **THEN** config loading fails with an error naming `UPSTREAM_VERIFICATION_ADDR` and the process exits non-zero
-- **VERIFIED BY**: e2e/tests/e2e/features/payment/payout_kyc_gate.feature :: Boot fails without the verification address
+- **VERIFIED BY**: `contexts/payment/payment/internal/config/config_test.go` `TestVerificationAddrRequiredInEveryEnv`; `contexts/payment/payment/internal/app/boot_exit_test.go` `TestServerBinaryExitsNonZeroNamingTheBadSetting`
 
 ### Requirement: Demo and e2e sellers are verified through real RPCs
 
@@ -74,7 +74,7 @@ The seed and the e2e payout flows SHALL make a seller `VERIFIED` only through `C
 #### Scenario: Freshly registered seller is blocked at rollout
 - **WHEN** a seller registered after the seed and without a submission calls `RequestPayout`
 - **THEN** the call fails `FAILED_PRECONDITION` and `GetVerificationStatus` returns `NOT_SUBMITTED`
-- **VERIFIED BY**: e2e/tests/e2e/features/payment/payout_kyc_gate.feature :: Seller who never submitted is refused
+- **VERIFIED BY**: `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateNonVerifiedStatusesRefused`; `contexts/identity/verification/internal/rpc/kyc_documents_test.go` `TestGetVerificationStatusNotSubmitted`
 
 ### Requirement: A payout requires a VERIFIED seller
 
@@ -83,12 +83,12 @@ The seed and the e2e payout flows SHALL make a seller `VERIFIED` only through `C
 #### Scenario: Verified seller requests a bank payout
 - **WHEN** a seller whose status is `VERIFIED` and whose available balance covers the amount calls `RequestPayout`
 - **THEN** the call succeeds and `ListPayoutHistory` returns the new payout with the requested amount
-- **VERIFIED BY**: e2e/tests/e2e/features/payment/payout_kyc_gate.feature :: Verified seller requests a bank payout
+- **VERIFIED BY**: `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_VerifiedSellerRequestsABankPayout`; `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateVerifiedPasses`; `contexts/payment/payment/internal/store/holdback_test.go` `TestHold_ProceedsPastWindowCanBePaidOut`
 
 #### Scenario: Seller who never submitted is refused
 - **WHEN** a seller with status `NOT_SUBMITTED` and a positive balance calls `RequestPayout`
 - **THEN** the call fails `FAILED_PRECONDITION` with message "seller verification required", `ListPayoutHistory` returns 0 payouts and the wallet balance is unchanged
-- **VERIFIED BY**: e2e/tests/e2e/features/payment/payout_kyc_gate.feature :: Seller who never submitted is refused
+- **VERIFIED BY**: `contexts/payment/payment/internal/upstream/verification_test.go` `TestPayoutGateNonVerifiedStatusesRefused`; `contexts/payment/payment/internal/rpc/payout_kyc_gate_test.go` `TestPayoutKycGate_SellerWhoLosesVerificationIsRefusedOnTheNextCall`
 
 #### Scenario: Seller with a pending submission is refused
 - **WHEN** a seller whose latest submission is `PENDING` calls `RequestPayout`

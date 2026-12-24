@@ -17,7 +17,7 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
   cross-user access checks).
 - **Kafka** (`confluent-kafka`): consumers of `analytics.events` (tracking envelopes
   produced by the gateway) and `order.events` (`order` outbox facts); flows:
-  `tests/e2e/flows/tracking_flow.py`, `order_events_flow.py`. Some scenarios also read
+  `tests/e2e/flows/tracking_flow.py`. Some scenarios also read
   `identity.events`, `listing.events`, `engagement.events` and `referral.events`, and several
   produce records themselves (for example `UserErased` in `tests/e2e/support/erasure_events_support.py`).
 - **Flipt** (`FLIPT_URL`): toggles flags per scenario (`flipt_flow.py`), notably

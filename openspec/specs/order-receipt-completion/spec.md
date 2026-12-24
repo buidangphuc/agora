@@ -12,7 +12,7 @@
 #### Scenario: Order receipt: Buyer confirms a shipped order
 - **WHEN** the buyer calls `ConfirmReceipt` on their SHIPPED order
 - **THEN** the order reads COMPLETED through the gateway with `completed_at` set, `return_window_ends_at` equal to `completed_at` plus the configured window, and no `auto_complete_at`
-- **VERIFIED BY**: e2e `features/order/order_receipt_completion.feature` "Order receipt: Buyer confirms a shipped order"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/confirm_receipt_test.go` `TestConfirmReceiptBuyerConfirmsShippedOrder`; `contexts/ordering/order/internal/order/confirm_receipt_test.go` `TestConfirmReceipt_BuyerConfirmsShippedOrder`
 
 #### Scenario: Order receipt: Another user cannot confirm receipt
 - **WHEN** the seller, then a different buyer, calls `ConfirmReceipt` on a SHIPPED order
@@ -61,7 +61,7 @@ When an order moves to SHIPPED, `order` SHALL set `shipped_at` to that time and 
 #### Scenario: Order receipt: Unconfirmed shipped order completes after the window
 - **WHEN** a SHIPPED order passes its `auto_complete_at` with no confirm and the sweep runs
 - **THEN** the order reads COMPLETED with `completed_at` set and no `auto_complete_at`, and `order.events` carries exactly one `OrderCompleted` for it with `completed_by` SYSTEM
-- **VERIFIED BY**: e2e `features/order/order_receipt_completion.feature` "Order receipt: Unconfirmed shipped order completes after the window"
+- **VERIFIED BY**: `contexts/ordering/order/internal/order/sweep_receipt_test.go` `TestSweepCompletesUnconfirmedShippedOrder`; `contexts/ordering/order/internal/order/sweep_receipt_test.go` `TestSweepAutoCompleteIdempotent`; `contexts/ordering/order/internal/app/auto_complete_window_test.go` `TestRunSweepCompletesAShippedOrderLeftPastTheConfiguredWindow`
 
 #### Scenario: Order receipt: A shipped order inside its window is not completed
 - **WHEN** the sweep runs while a SHIPPED order's `auto_complete_at` is still in the future
@@ -115,7 +115,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Buyer confirm emits OrderCompleted with completed_by BUYER
 - **WHEN** the buyer confirms receipt of a SHIPPED order that was paid online
 - **THEN** `order.events` carries exactly one `OrderCompleted` for the order with `completed_by` BUYER, `paid_online` true, and the order's `total_amount`, `completed_at` and `return_window_ends_at`
-- **VERIFIED BY**: `e2e/tests/e2e/features/order/order_receipt_completion.feature` `Order receipt: Buyer confirms a shipped order`
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/confirm_receipt_test.go` `TestConfirmReceiptBuyerConfirmsShippedOrder`; `contexts/ordering/order/internal/order/confirm_receipt_test.go` `TestConfirmReceipt_BuyerConfirmsShippedOrder`; `contexts/ordering/order/internal/events/envelope_test.go` `TestCompletedEnvelopeMatchesContract`
 
 #### Scenario: Order receipt: Seller completion still works and emits OrderCompleted
 - **WHEN** the seller moves their SHIPPED order to COMPLETED through `UpdateOrderStatus`
@@ -149,7 +149,7 @@ Every move of an order to COMPLETED, by the buyer, the seller (`UpdateOrderStatu
 #### Scenario: Order receipt: Return on a shipped order is accepted and announced
 - **WHEN** the buyer creates a return of 200000 on their SHIPPED order
 - **THEN** the return reads PENDING and `order.events` carries exactly one `ReturnRequested` for it with the buyer, the seller and `refund_amount` 200000
-- **VERIFIED BY**: e2e `features/order/order_receipt_completion.feature` "Order receipt: Return on a shipped order is accepted and announced"
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/envelope_test.go` `TestBuildReturnRequestedOutboxRow`; `contexts/ordering/order/internal/order/return_window_test.go` `TestCreateReturnOnShippedOrderAcceptedAndAnnounced`
 
 #### Scenario: Order receipt: Return inside the window after completion is accepted
 - **WHEN** the buyer creates a return on a COMPLETED order before its `return_window_ends_at`
