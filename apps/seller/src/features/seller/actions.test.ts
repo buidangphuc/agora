@@ -125,6 +125,7 @@ describe("requestPayoutAction", () => {
     ["a plain error", new Error("socket closed")],
     ["a timeout", new ConnectError("late", Code.DeadlineExceeded)],
     ["an internal error", new ConnectError("boom", Code.Internal)],
+    ["a rate limit", new ConnectError("slow down", Code.ResourceExhausted)],
   ])("marks %s as unanswered", async (_name, err) => {
     vi.mocked(requestPayout).mockRejectedValue(err);
     expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({
@@ -140,7 +141,6 @@ describe("requestPayoutAction", () => {
     Code.Unauthenticated,
     Code.InvalidArgument,
     Code.AlreadyExists,
-    Code.ResourceExhausted,
   ])("treats code %s as a definite refusal", async (code) => {
     vi.mocked(requestPayout).mockRejectedValue(new ConnectError("no", code));
     expect(await requestPayoutAction("s1", PAYOUT, "key-1")).toEqual({

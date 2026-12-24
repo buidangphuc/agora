@@ -74,7 +74,6 @@ const DEFINITE_REFUSALS = new Set([
   Code.AlreadyExists,
   Code.PermissionDenied,
   Code.Unauthenticated,
-  Code.ResourceExhausted,
 ]);
 
 function payoutFailure(err: unknown): PayoutResult {
