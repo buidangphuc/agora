@@ -4,7 +4,11 @@ import { parseSort } from "@/features/listing/domain/pdp";
 import { BundleCard } from "@/features/shop/BundleCard";
 import { ShopStorefrontView } from "@/features/shop/ShopStorefrontView";
 import { isFollowing } from "@/lib/gateway/engagement";
-import { getListing, listBundlesBySeller } from "@/lib/gateway/listings";
+import {
+  type ViewListing,
+  getListings,
+  listBundlesBySeller,
+} from "@/lib/gateway/listings";
 import { getShopRatingSummary } from "@/lib/gateway/reviews";
 import { searchListings } from "@/lib/gateway/search";
 import { getPrincipal } from "@/lib/gateway/session";
@@ -54,9 +58,11 @@ export default async function ShopPage(props: {
   const missing = [...new Set(storefront?.featuredListingIds ?? [])].filter(
     (id) => !listed.has(id),
   );
-  const fetchedFeatured = (
-    await Promise.all(missing.map((id) => getListing(id).catch(() => null)))
-  ).filter((l) => l !== null);
+  const found =
+    missing.length > 0
+      ? await getListings(missing).catch(() => new Map<string, ViewListing>())
+      : new Map<string, ViewListing>();
+  const fetchedFeatured = missing.flatMap((id) => found.get(id) ?? []);
 
   return (
     <section className="py-2">

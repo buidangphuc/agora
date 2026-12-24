@@ -1,6 +1,6 @@
 import "server-only";
 
-import { type ViewListing, getListing } from "@/lib/gateway/listings";
+import { type ViewListing, getListings } from "@/lib/gateway/listings";
 import { listSponsoredSlotSet } from "@/lib/gateway/promotion";
 
 import { MAX_SPONSORED_SLOTS, SPONSORED_TIMEOUT_MS } from "./domain/constants";
@@ -19,16 +19,14 @@ async function load(
     categoryId,
     limit: MAX_SPONSORED_SLOTS,
   });
-  const items = await Promise.all(
-    slots.map(async (s) => {
-      const listing = await getListing(s.listingId);
-      return listing && listing.status === "published"
-        ? { listing, impressionToken: s.impressionToken }
-        : null;
-    }),
-  );
-  return items
-    .filter((i): i is SponsoredItem => i !== null)
+  const listings = await getListings(slots.map((s) => s.listingId));
+  return slots
+    .flatMap((s) => {
+      const listing = listings.get(s.listingId);
+      return listing?.status === "published"
+        ? [{ listing, impressionToken: s.impressionToken }]
+        : [];
+    })
     .slice(0, MAX_SPONSORED_SLOTS);
 }
 
