@@ -46,7 +46,7 @@ confirm `Modal` that states the charge or the period end. Plans SHALL mark the c
 
 ### Requirement: One payout submission never becomes two payouts
 
-The payout dialog SHALL send one idempotency key per submission and SHALL reuse it when the same submission is sent again. An answer that is a definite refusal SHALL leave the fields editable. While an attempt has no definite answer (`UNAVAILABLE`, a timeout, an internal error or a lost connection), the dialog SHALL lock the amount and the bank details, also after it is closed and opened again, and SHALL offer only to send the same submission again, because a replay returns the first payout with its first bank details. The next submission after a success SHALL use a new key.
+The payout dialog SHALL send one idempotency key per submission and SHALL reuse it when the same submission is sent again. An answer that is a definite refusal SHALL leave the fields editable. While an attempt has no definite answer (`UNAVAILABLE`, a timeout, a rate limit, an internal error or a lost connection), the dialog SHALL lock the amount and the bank details, also after it is closed and opened again, and SHALL offer only to send the same submission again, because a replay returns the first payout with its first bank details. The next submission after a success SHALL use a new key.
 
 #### Scenario: Seller payout: The dialog sends the bank details to RequestPayout
 - **WHEN** a seller enters 500000, the bank "VCB", an account number and an account name, and confirms
