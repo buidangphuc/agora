@@ -42,7 +42,9 @@ def open_conversation(oic, world: World, name: str) -> None:
 
 @when("the reader asks for older messages")
 def load_older(world: World) -> None:
-    world.page.get_by_role("button", name="Xem tin nhắn cũ hơn").click()
+    button = world.page.get_by_role("button", name="Xem tin nhắn cũ hơn")
+    world.current_page.wait_until_interactive(button)
+    button.click()
 
 
 @then(parsers.parse("the conversation shows message {number:d}"))
