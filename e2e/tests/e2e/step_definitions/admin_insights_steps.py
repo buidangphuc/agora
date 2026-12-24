@@ -10,7 +10,6 @@ from playwright.sync_api import Locator, expect
 from pytest_bdd import given, then, when
 
 from src.constants import timeouts
-from tests.e2e.step_definitions.experiment_reports_steps import *  # noqa: F401,F403
 from tests.e2e.support import experiment_reports_support as x
 from tests.e2e.support import roe_support as roe
 from tests.e2e.support import tii_support as tii

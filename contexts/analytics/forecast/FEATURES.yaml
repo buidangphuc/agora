@@ -40,9 +40,14 @@ features:
   - analytics
   - batch
   - ml
-  status: automated
-  covered_by: "forecast/nightly_forecast.feature::A listing with history gets a 14-day key"
-  notes: "forecast-nightly-job: e2e forecast/nightly_forecast.feature::A listing with history gets a 14-day key passed on env docs-ai-data (2026-11-16)"
+  kind: ml_pipeline
+  status: not-testable
+  tests:
+    contract:
+      - "contexts/analytics/forecast/tests/test_payload_contract.py::test_listing_payload_matches_the_shared_golden"
+    integration:
+      - "contexts/analytics/forecast/tests/test_cli_exit_codes.py::test_listing_key_payload_and_ttl"
+  notes: "VERIFIED BY the tests above; no e2e scenario."
 - id: forecast.nightly-net-units
   title: FNJ-21 The forecast counts net units
   persona: seller

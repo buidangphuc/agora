@@ -65,6 +65,7 @@ Parquet export `order_facts.parquet` SHALL contain the `buyer_id` column.
 - **WHEN** a buyer pays an order with two lines of different listings and the next export cycle completes
 - **THEN** `order_facts.parquet` on the analytics volume has two rows for that order, each with `buyer_id` equal to
   that buyer's user id
+- **VERIFIED BY**: `contexts/ordering/order/internal/events/envelope_test.go` `TestPaidEnvelopeMatchesContract`; `contexts/analytics/analytics/internal/events/order_test.go` `TestOrderFactsFromEnvelope`; `contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go` `TestOrderFactsParquetExportHasBuyerColumn`
 
 ### Requirement: Cancel and refund events name the sale they correct
 

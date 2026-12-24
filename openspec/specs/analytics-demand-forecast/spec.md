@@ -15,7 +15,7 @@ Defines how `analytics` serves `GetDemandForecast` from the nightly forecast in 
 
 - **WHEN** a seller calls `GetDemandForecast` for a listing whose key holds 14 days of p10/p50/p90, model_version `seasonal_naive_v1` and generated_at 2026-11-13T02:45Z
 - **THEN** the response has 14 `daily_forecasts` equal to the stored points, `model_version = seasonal_naive_v1`, `generated_at = 2026-11-13T02:45Z` and `is_cold_start = false`
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/forecast_serving.feature` `A forecast key is served as written`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/rpc/forecast_test.go` `TestGetDemandForecastServedAsWritten`; `contexts/analytics/analytics/internal/forecaststore/forecaststore_test.go` `TestGetDecodesStoredPayload_AForecastKeyIsServedAsWritten`; `contexts/analytics/forecast/tests/test_payload_contract.py` `test_listing_payload_matches_the_shared_golden`; `contexts/analytics/analytics/internal/forecaststore/contract_test.go` `TestGetDecodesTheForecastJobGolden`
 
 #### Scenario: The horizon truncates and never pads
 
@@ -93,7 +93,7 @@ SHALL return gRPC `UNAVAILABLE` with no forecast fields.
 
 - **WHEN** 200 sequential `GetDemandForecast` calls hit a stored key on the local stack
 - **THEN** the p95 call latency is at most 30 ms
-- **VERIFIED BY**: `e2e/tests/e2e/features/analytics/forecast_serving.feature` `A read stays within the latency budget`
+- **VERIFIED BY**: `contexts/analytics/analytics/internal/forecaststore/forecaststore_test.go` `TestGetHonoursReadTimeout_AReadStaysWithinTheLatencyBudget`; `contexts/analytics/analytics/internal/rpc/forecast_latency_test.go` `TestGetDemandForecastP95Within30ms`
 
 ### Requirement: The cluster reads the forecast store the job writes
 

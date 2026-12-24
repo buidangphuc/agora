@@ -71,6 +71,7 @@ when no dataset exists. It SHALL never read raw tracking events. Every model it 
 - **WHEN** the dataset is built and the recsys ALS job runs on it
 - **THEN** the model the job registered records `als_interactions`, version 3, the dataset's `as_of` and the file SHA-256
   from its manifest
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_dataset.py` `test_manifest_sha_matches_file`; `contexts/ai/recsys/tests/test_dataset.py` `test_lineage_is_copied_from_the_manifest`; `contexts/ai/recsys/tests/test_pipeline_eval_registry.py` `test_pipeline_evaluates_and_promotes_initial_model`; `contexts/ai/recsys/tests/test_featurestore_dataset_contract.py` `test_resolves_the_featurestore_golden`
 
 #### Scenario: Recsys refuses to train without a dataset
 
@@ -90,6 +91,7 @@ Only consented events (capability `recommendations`) up to `AS_OF` count, and th
 
 - **WHEN** a buyer is shown listings in one recommendation row and clicks one of them with the same impressionId, the export cycle completes, and the dataset job runs
 - **THEN** rank_training@v2 has a row for that buyer, impression and listing with label 1
+- **VERIFIED BY**: `contexts/ai/featurestore/tests/test_rank_dataset.py` `test_columns_types_and_the_three_labels`; `contexts/ai/featurestore/tests/test_rank_dataset.py` `test_outcomes_need_the_same_impression_id_and_listing_and_must_not_precede_it`
 
 #### Scenario: An add-to-cart is a stronger positive than a click
 

@@ -52,6 +52,7 @@ the identity endpoint answer 204 (Clarifications R1 Q1).
 
 - **WHEN** an authenticated buyer with `agora_consent` `a=1` calls `GET /api/analytics/identity` twice
 - **THEN** both responses are 200 with the same 64-char hex `userId` equal to HMAC-SHA256(user id, key), and the body contains no raw user id, email or name
+- **VERIFIED BY**: `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Logged-in buyer with analytics consent gets a stable HMAC] 200 twice with same hex`; `apps/buyer/src/lib/analytics/ga4/userId.test.ts` `equals the reference lowercase-hex HMAC-SHA256 of the id with the explicit key`; `apps/buyer/src/app/api/analytics/identity/route.test.ts` `[Logged-in buyer ...] body has no raw user id, email or name`; `edge/gateway/internal/edge/session_principal_test.go` `TestSessionPrincipal_OnlyVerifiedTokens`
 
 #### Scenario: No analytics consent yields no user_id
 

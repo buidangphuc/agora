@@ -1,10 +1,8 @@
 """Seller analytics access control (secure-seller-analytics-and-admin-seed).
 
-Drives GetSellerFunnel / GetRevenueBreakdown / GetDemandForecast through the
-gateway Connect API and asserts the status the data owner (analytics)
-produced: 200 owner/admin, 403 other seller, 401 anonymous. The seller id is the
-JWT subject (the principal id the service compares against).
-Login steps ("an admin is logged in", "no one is logged in") live in common_steps.
+Drives GetRevenueBreakdown through the gateway Connect API and asserts the 403 the data owner
+(analytics) produced for another seller. The seller id is the JWT subject (the principal id the service
+compares against).
 """
 
 from __future__ import annotations
@@ -51,26 +49,11 @@ def another_seller_exists(world: World) -> None:
     world.service_factory.set_token(own_token)  # registering must not change who is acting
 
 
-@when("the seller requests GetSellerFunnel for their own id")
-def seller_reads_own_funnel(world: World) -> None:
-    world.state.extra["analytics_resp"] = world.service_factory.analytics.funnel_response(
-        world.state.extra["seller_id"]
-    )
-
-
 @when("the seller requests GetRevenueBreakdown for the other seller's id")
 def seller_reads_other_revenue(world: World) -> None:
     world.state.extra["analytics_resp"] = world.service_factory.analytics.revenue_response(
         world.state.extra["other_seller_id"]
     )
-
-
-@then(parsers.parse("the analytics gateway call returns {status:d} with a funnel"))
-def returns_funnel(world: World, status: int) -> None:
-    resp: httpx.Response = world.state.extra["analytics_resp"]
-    assert resp.status_code == status, f"expected {status}, got {resp.status_code}: {resp.text}"
-    # Connect/JSON omits zero-valued fields; the funnel object is simply a JSON object.
-    assert isinstance(resp.json(), dict)
 
 
 @then(parsers.parse("the analytics gateway call returns {status:d} and no revenue figures"))

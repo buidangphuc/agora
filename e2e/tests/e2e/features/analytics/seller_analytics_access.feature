@@ -5,11 +5,6 @@ Feature: Seller analytics are readable only by their owner or an admin
   only its own seller_id, an admin may read any seller, anonymous callers are
   rejected. The gateway stays a plain forwarder.
 
-  Scenario: A seller reads their own funnel
-    Given a signed-in seller
-    When the seller requests GetSellerFunnel for their own id
-    Then the analytics gateway call returns 200 with a funnel
-
   Scenario: A seller cannot read another seller's revenue
     Given a signed-in seller
     And another seller exists

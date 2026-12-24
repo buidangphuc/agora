@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from playwright.sync_api import expect
-from pytest_bdd import given, parsers, then, when
+from pytest_bdd import given, parsers, when
 
 from src.constants import PageName, timeouts
-from src.pages import CartPage, SearchPage
+from src.pages import CartPage
 from tests.e2e.flows import login_via_api, scenario_buyer
 from tests.e2e.support.world import World
 
@@ -40,9 +40,3 @@ def buyer_proceeds_to_checkout(world: World) -> None:
     cart: CartPage = world.get_page(PageName.CART)  # type: ignore[assignment]
     expect(cart.checkout_link).to_be_visible(timeout=timeouts.DEFAULT)
     cart.proceed_to_checkout()
-
-
-@then("the search results page displays matching products")
-def search_results_displayed(world: World) -> None:
-    search: SearchPage = world.get_page(PageName.SEARCH)  # type: ignore[assignment]
-    expect(search.results.cards.first).to_be_visible(timeout=timeouts.DEFAULT)

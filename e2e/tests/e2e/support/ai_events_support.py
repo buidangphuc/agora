@@ -1,4 +1,4 @@
-"""Helpers for tracking/ai_interaction_events.feature (frontend-ai-interaction-events).
+"""Helpers of the `ai_interaction` beacons (frontend-ai-interaction-events).
 
 Black box: `ai_interaction` beacons are observed in the browser through the same
 `navigator.sendBeacon` tap the loop-event features use (`loop_events_support._TAP`, imported, not

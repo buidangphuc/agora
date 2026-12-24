@@ -6,13 +6,10 @@ Facts are asserted on engagement.events and in the DuckDB warehouse, never throu
 
 from __future__ import annotations
 
-import uuid
-
 import pytest
 from pytest_bdd import given, parsers, then, when
 
 from tests.e2e.support import efe_support as e
-from tests.e2e.support import plp_stack as stack
 from tests.e2e.support import tii_support as tii
 from tests.e2e.support.oic_order_support import Actor, OicWorld, register
 
@@ -28,10 +25,6 @@ def efe():
 
 def _buyer(w: OicWorld, name: str) -> Actor:
     return w.actors[name]
-
-
-def _seller(w: OicWorld) -> Actor:
-    return w.actors["seller"]
 
 
 # ── Given ────────────────────────────────────────────────────────────────
@@ -64,24 +57,6 @@ def add_two_remove_first(efe, name):
     e.favorite(efe, b, "L1")
     e.favorite(efe, b, "L2")
     e.unfavorite(efe, b, "L1")
-
-
-@when(parsers.parse('"{name}" follows the seller'))
-def follow_seller(efe, name):
-    e.follow(efe, _buyer(efe, name), _seller(efe))
-
-
-@when(parsers.parse('"{name}" reviews "{listing}" with rating {rating:d} and the text "{text}"'))
-def create_review(efe, name, listing, rating, text):
-    efe.data["review_text"] = text
-    e.review(efe, _buyer(efe, name), listing, rating, text, efe.orders[name])
-
-
-@when("a malformed record is produced to engagement.events")
-def malformed(efe):
-    marker = f"efe-malformed-{uuid.uuid4().hex}"
-    efe.data["malformed"] = marker
-    stack.produce(e.TOPIC, marker.encode(), b"\x00not-an-event-envelope:" + marker.encode())
 
 
 # ── Then: Kafka ──────────────────────────────────────────────────────────
@@ -127,14 +102,3 @@ def warehouse_favorites(efe, name, name2):
         until=lambda r: r == [(l2,)],
     )
     assert current == [(l2,)], current
-
-
-@then(parsers.parse('follows_current lists "{name}" and the seller'))
-def warehouse_follow(efe, name):
-    uid, sid = _buyer(efe, name).user_id, _seller(efe).user_id
-    rows = tii.warehouse_rows(
-        "SELECT user_id, seller_id FROM follows_current WHERE user_id = ?",
-        [uid],
-        until=lambda r: (uid, sid) in r,
-    )
-    assert rows == [(uid, sid)], rows
