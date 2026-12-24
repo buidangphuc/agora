@@ -13,7 +13,7 @@
 - **WHEN** an admin queries with target_type "order" and target_id "o-1" while the log holds events for orders "o-1" and "o-2"
 - **THEN** only the events of "o-1" are returned and `page.total` equals their count
 - **VERIFIED BY**: `audit` `internal/rpc` `TestQueryAuditLogFilterByTarget`
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "An admin filters the audit log by target"
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/audit_viewer_ui.feature` `Seeded events paginate end to end - Admin pages through 25 events`
 
 #### Scenario: Action filter is an exact match
 - **WHEN** an admin queries with action "kyc.review" while the log also holds "kyc.reviewed" and "review.hide"
@@ -135,19 +135,19 @@ The `audit_events` table SHALL have the index `idx_audit_events_action_created` 
 #### Scenario: Helper finds seeded events through the gateway
 - **WHEN** the helper seeds two events for a fresh target and queries them as admin
 - **THEN** it returns exactly those two events, newest first
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "An admin filters the audit log by target"
+- **VERIFIED BY**: `e2e/scripts/tests/test_audit_support.py` `test_seeded_events_are_read_back_newest_first_over_every_page`; `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogFilterByTarget`
 
 #### Scenario: Helper restarts audit after a stop
 - **WHEN** a scenario stops `audit` through the helper and finishes, passing or failing
 - **THEN** a later admin QueryAuditLog through the gateway returns HTTP 200
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "The audit helper restarts `audit` after a stop"
+- **VERIFIED BY**: `e2e/scripts/tests/test_audit_support.py` `test_stop_registers_restart_and_is_idempotent`, `test_start_audit_starts_once_and_leaves_the_cleanup_harmless`
 
 #### Scenario: Query fails clearly while audit is down
 - **WHEN** the helper queries while `audit` is stopped
 - **THEN** it raises `AuditUnavailable` (HTTP 5xx from the gateway) instead of returning an empty list
-- **VERIFIED BY**: e2e `features/security/audit_query_filters.feature` "The audit helper restarts `audit` after a stop"
+- **VERIFIED BY**: `e2e/scripts/tests/test_audit_support.py` `test_unavailable_audit_raises`
 
 #### Scenario: Helper query with a non-admin token is refused
 - **WHEN** the helper queries with a seller token
 - **THEN** the gateway answers HTTP 403 and the helper returns that response without events
-- **VERIFIED BY**: `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnly`
+- **VERIFIED BY**: `contexts/audit/audit/internal/rpc/audit_test.go` `TestQueryAuditLogAdminOnly`; `e2e/scripts/tests/test_audit_support.py` `test_non_admin_answer_is_returned_without_events`
