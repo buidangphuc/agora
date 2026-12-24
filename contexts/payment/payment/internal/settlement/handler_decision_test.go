@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/buidangphuc/agora/contexts/payment/payment/internal/settlement"
+	eventsv1 "github.com/buidangphuc/agora/packages/go/gen/platform/events/v1"
+	orderv1 "github.com/buidangphuc/agora/packages/go/gen/platform/order/v1"
 )
 
 func TestTheBreakdownCreditNeedsAllFourConsistentFields(t *testing.T) {
@@ -51,6 +53,61 @@ func TestTheBreakdownCreditNeedsAllFourConsistentFields(t *testing.T) {
 				t.Fatal(err)
 			}
 			wantCalls(t, a, tc.call)
+		})
+	}
+}
+
+func TestAnEventWithoutItsIdentityOrOneSellerIsPermanentAndMovesNoMoney(t *testing.T) {
+	paid := &orderv1.OrderPaidEvent{OrderId: "o1", TotalAmount: 1000, Items: []*orderv1.OrderLineItemFact{{SellerId: "s1"}}}
+	cancelled := &orderv1.OrderCancelled{OrderId: "o1", PreviousStatus: stPaid}
+	returned := &orderv1.ReturnRefunded{OrderId: "o1", ReturnId: "r1", RefundAmount: 400}
+	cases := map[string]rec{
+		"a line without a seller after a valid one":  paidRecord(t, "o1", 1000, "s1", ""),
+		"a line without a seller before a valid one": paidRecord(t, "o1", 1000, "", "s1"),
+		"two sellers":                paidRecord(t, "o1", 1000, "s1", "s2"),
+		"no line items":              paidRecord(t, "o1", 1000),
+		"paid without an order":      paidRecord(t, "", 1000, "s1"),
+		"paid without an event id":   {Value: envelope(t, settlement.OrderPaidEventType, "", paid)},
+		"cancel without an event id": {Value: envelope(t, settlement.OrderCancelledEventType, "", cancelled)},
+		"return without an event id": {Value: envelope(t, settlement.ReturnRefundedEventType, "", returned)},
+		"undecodable cancel": {Value: mustMarshal(t, &eventsv1.EventEnvelope{
+			EventId: "e1", Type: settlement.OrderCancelledEventType, Payload: []byte{0xff},
+		})},
+	}
+	for name, record := range cases {
+		t.Run(name, func(t *testing.T) {
+			a := &scriptedApplier{}
+			err := settlement.NewHandler(a, quiet).Handle(context.Background(), toRecord(record))
+			wantCalls(t, a)
+			if !isPermanent(err) {
+				t.Fatalf("error %v, want a permanent one", err)
+			}
+		})
+	}
+}
+
+func TestSeveralLinesOfOneSellerAreOneCredit(t *testing.T) {
+	a := &scriptedApplier{}
+	if err := settlement.NewHandler(a, quiet).Handle(context.Background(), toRecord(paidRecord(t, "o1", 1000, "s1", "s1"))); err != nil {
+		t.Fatal(err)
+	}
+	wantCalls(t, a, "credit o1 s1 1000")
+}
+
+func TestOtherOrderEventsAndCancelOriginsAreIgnored(t *testing.T) {
+	cases := map[string]rec{
+		"cancel of a shipped order":         cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_SHIPPED, 1000),
+		"cancel of a completed order":       cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_COMPLETED, 1000),
+		"cancel without a previous status":  cancelledRecord(t, "o1", orderv1.OrderStatus_ORDER_STATUS_UNSPECIFIED, 1000),
+		"order shipped without an event id": {Value: envelope(t, "platform.order.v1.OrderShipped", "", &orderv1.OrderShipped{OrderId: "o1"})},
+	}
+	for name, record := range cases {
+		t.Run(name, func(t *testing.T) {
+			a := &scriptedApplier{}
+			if err := settlement.NewHandler(a, quiet).Handle(context.Background(), toRecord(record)); err != nil {
+				t.Fatal(err)
+			}
+			wantCalls(t, a)
 		})
 	}
 }
