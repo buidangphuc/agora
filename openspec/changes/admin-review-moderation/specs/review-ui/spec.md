@@ -6,7 +6,7 @@ The buyer app SHALL NOT render a control that hides a review and SHALL NOT call 
 
 #### Scenario: Review moderation: The product page has no hide control for an admin session
 - **WHEN** a session with the scope `admin` opens the product page of a listing with 3 reviews
-- **THEN** the 3 reviews are listed and none has a button "Ẩn" or an element with `data-testid="hide-review"`
+- **THEN** the 3 reviews are listed without a hide control: no button "Ẩn" and no element with `data-testid="hide-review"`
 - **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `lists the reviews without a hide control for an admin session`
 
 ## REMOVED Requirements

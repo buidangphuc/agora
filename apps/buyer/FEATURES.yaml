@@ -8632,7 +8632,7 @@ features:
       login: admin
     acceptance:
       - "When a session with the scope `admin` opens the product page of a listing with 3 reviews"
-      - "Then the 3 reviews are listed and none has a button \"Ẩn\" or an element with `data-testid=\"hide-review\"`"
+      - "Then the 3 reviews are listed without a hide control: no button \"Ẩn\" and no element with `data-testid=\"hide-review\"`"
     tags: [review-moderation]
     status: not-testable
     tests:
