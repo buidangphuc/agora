@@ -12,6 +12,7 @@ Interfaces these tests pin (implementer creates them):
 
 import asyncio
 import re
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 
@@ -313,6 +314,61 @@ async def test_llm_reply_naming_only_card_facts_is_kept():
     result = await service.answer(ShoppingAssistantRequest(message="tai nghe"))
     assert result.reply_text == text
     assert result.model_version == "llm_router:assistant-v1|hybrid@v1"
+
+
+async def _llm_answer(price: int, reply: str, title: str = "Tai nghe Model 0"):
+    search = FakeSearch([_hit(0)])
+    listing = FakeListing({"l-0": replace(_fact(0, price=price), title=title)})
+    replier = LLMAssistantReplier(FakeLLM(reply), timeout_seconds=1.0)  # type: ignore[arg-type]
+    return await _service(search, listing, replier).answer(
+        ShoppingAssistantRequest(message="tai nghe")
+    )
+
+
+_PRICE_FORMS = [
+    (99_000, "99k"),
+    (99_000, "99K"),
+    (99_000, "99 nghìn"),
+    (99_000, "99 ngàn"),
+    (99_000, "99.000 đồng"),
+    (99_000, "99000 VND"),
+    (99_000, "99,000₫"),
+    (1_200_000, "1,2 triệu"),
+    (4_100_000, "4.1 triệu"),
+    (1_200_000, "1,2tr"),
+]
+
+
+@pytest.mark.parametrize(("amount", "written"), _PRICE_FORMS)
+async def test_a_price_on_no_card_is_rejected_however_it_is_written(
+    amount: int, written: str
+):
+    result = await _llm_answer(
+        amount + 1000, f"Mình gợi ý **Tai nghe Model 0** giá chỉ {written} thôi!"
+    )
+    assert result.model_version.startswith("mock:")
+    assert written not in result.reply_text
+
+
+@pytest.mark.parametrize(("amount", "written"), _PRICE_FORMS)
+async def test_the_price_of_a_card_is_kept_however_it_is_written(
+    amount: int, written: str
+):
+    text = f"Mình gợi ý **Tai nghe Model 0** giá chỉ {written} thôi!"
+    result = await _llm_answer(amount, text)
+    assert result.reply_text == text
+
+
+@pytest.mark.parametrize(
+    ("title", "text"),
+    [
+        ("Loa 100k giờ", "**Loa 100k giờ** giá 350k"),
+        ("Tivi 55 inch", "**Tivi 55 inch** hình ảnh 4K, âm thanh 3D, 3 dòng, giá 350k"),
+    ],
+)
+async def test_a_title_or_a_resolution_is_not_read_as_a_price(title: str, text: str):
+    result = await _llm_answer(350_000, text, title)
+    assert result.reply_text == text
 
 
 async def test_llm_timeout_falls_back_to_template():
