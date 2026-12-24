@@ -23,6 +23,11 @@ func replacePassword(ctx context.Context, users *storetest.InMemoryUserRepositor
 
 func loginInterruptedBy(t *testing.T, change accountChange) (sessions int, history []store.LoginEvent, err error) {
 	t.Helper()
+	return loginOfUserInterruptedBy(t, store.User{}, change)
+}
+
+func loginOfUserInterruptedBy(t *testing.T, u store.User, change accountChange) (sessions int, history []store.LoginEvent, err error) {
+	t.Helper()
 	ctx := context.Background()
 	users, sess := storetest.NewInMemoryUserRepository(), storetest.NewInMemorySessionRepository()
 	users.AttachSessions(sess)
@@ -30,7 +35,8 @@ func loginInterruptedBy(t *testing.T, change accountChange) (sessions int, histo
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := users.Create(ctx, store.User{ID: "u-1", Username: "alice", PasswordHash: string(hash), Roles: []string{"buyer"}}); err != nil {
+	u.ID, u.Username, u.PasswordHash, u.Roles = "u-1", "alice", string(hash), []string{"buyer"}
+	if _, err := users.Create(ctx, u); err != nil {
 		t.Fatal(err)
 	}
 	svc := newSvc(t, users, sess).WithPasswordComparer(func(hash, password []byte) error {
@@ -99,8 +105,8 @@ func wantUnknownHandoffCode(t *testing.T, err error) {
 	}
 }
 
-func TestLoginWithAPasswordReplacedMeanwhileIsAWrongPassword(t *testing.T) {
-	sessions, history, err := loginInterruptedBy(t, replacePassword)
+func wantWrongPassword(t *testing.T, sessions int, history []store.LoginEvent, err error) {
+	t.Helper()
 	if !errors.Is(err, identity.ErrInvalidCredentials) {
 		t.Errorf("err = %v, want ErrInvalidCredentials", err)
 	}
@@ -110,6 +116,17 @@ func TestLoginWithAPasswordReplacedMeanwhileIsAWrongPassword(t *testing.T) {
 	if len(history) != 1 || history[0].Success {
 		t.Errorf("login history = %+v, want one failure", history)
 	}
+}
+
+func TestLoginWithAPasswordReplacedMeanwhileIsAWrongPassword(t *testing.T) {
+	sessions, history, err := loginInterruptedBy(t, replacePassword)
+	wantWrongPassword(t, sessions, history, err)
+}
+
+func TestLoginThatLiftsAnExpiredSuspensionStillRefusesAPasswordReplacedMeanwhile(t *testing.T) {
+	suspended := store.User{Status: store.StatusSuspended, StatusUntil: time.Now().Add(-time.Hour)}
+	sessions, history, err := loginOfUserInterruptedBy(t, suspended, replacePassword)
+	wantWrongPassword(t, sessions, history, err)
 }
 
 func TestRedeemWithAPasswordReplacedMeanwhileIsRefused(t *testing.T) {
