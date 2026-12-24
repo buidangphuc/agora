@@ -7,7 +7,7 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 
 ### Requirement: OrderService exposes ConfirmReceipt and the lifecycle enums
 
-`OrderService` in `platform/order/v1/order.proto` SHALL gain `ConfirmReceipt(ConfirmReceiptRequest) returns (ConfirmReceiptResponse)` with `ConfirmReceiptRequest {id=1}` and `ConfirmReceiptResponse {order=1}`. The file SHALL define `enum CancelReason {UNSPECIFIED=0, CHANGED_MIND=1, WRONG_ITEM=2, DAMAGED=3, DELIVERY_DELAY=4, OTHER=5, PAYMENT_EXPIRED=6, ADMIN_FORCE_FAIL=7}` (each value prefixed `CANCEL_REASON_`) and `enum CompletedBy {UNSPECIFIED=0, BUYER=1, SELLER=2, SYSTEM=3}` (prefixed `COMPLETED_BY_`). `CancelOrderRequest` SHALL gain `CancelReason reason_code = 3`. The comments SHALL state: `ConfirmReceipt` is buyer-of-the-order only, SHIPPED to COMPLETED, allowed while the buyer's return is PENDING or APPROVED, `PERMISSION_DENIED` for any other caller and `FAILED_PRECONDITION` for a non-SHIPPED order; `PAYMENT_EXPIRED` is system only and `ADMIN_FORCE_FAIL` is ForceFailSaga only, so a buyer sending either gets `PERMISSION_DENIED`. Existing RPCs, enum values and fields SHALL NOT change.
+`OrderService` in `platform/order/v1/order.proto` SHALL gain `ConfirmReceipt(ConfirmReceiptRequest) returns (ConfirmReceiptResponse)` with `ConfirmReceiptRequest {id=1}` and `ConfirmReceiptResponse {order=1}`. The file SHALL define `enum CancelReason {UNSPECIFIED=0, CHANGED_MIND=1, WRONG_ITEM=2, DAMAGED=3, DELIVERY_DELAY=4, OTHER=5, PAYMENT_EXPIRED=6, ADMIN_FORCE_FAIL=7, SELLER_UNAVAILABLE=8}` (each value prefixed `CANCEL_REASON_`) and `enum CompletedBy {UNSPECIFIED=0, BUYER=1, SELLER=2, SYSTEM=3}` (prefixed `COMPLETED_BY_`). `CancelOrderRequest` SHALL gain `CancelReason reason_code = 3`. The comments SHALL state: `ConfirmReceipt` is buyer-of-the-order only, SHIPPED to COMPLETED, allowed while the buyer's return is PENDING or APPROVED, `PERMISSION_DENIED` for any other caller and `FAILED_PRECONDITION` for a non-SHIPPED order; `PAYMENT_EXPIRED` and `SELLER_UNAVAILABLE` are system only and `ADMIN_FORCE_FAIL` is ForceFailSaga only, so a buyer sending one of them gets `PERMISSION_DENIED`. Existing RPCs, enum values and fields SHALL NOT change.
 
 #### Scenario: Order lifecycle contract: ConfirmReceipt RPC exists
 - **WHEN** the compiled `OrderService` descriptor is inspected
@@ -16,8 +16,8 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 
 #### Scenario: Order lifecycle contract: Enums have fixed names and numbers
 - **WHEN** the descriptor test reads `CancelReason` and `CompletedBy`
-- **THEN** the values are exactly `CANCEL_REASON_UNSPECIFIED=0` through `CANCEL_REASON_ADMIN_FORCE_FAIL=7` and `COMPLETED_BY_UNSPECIFIED=0` through `COMPLETED_BY_SYSTEM=3` as listed, with no other value
-- **VERIFIED BY**: Go descriptor test `lifecycle_compat_test.go` (tasks 2.1)
+- **THEN** the values are exactly `CANCEL_REASON_UNSPECIFIED=0` through `CANCEL_REASON_SELLER_UNAVAILABLE=8` and `COMPLETED_BY_UNSPECIFIED=0` through `COMPLETED_BY_SYSTEM=3` as listed, with no other value
+- **VERIFIED BY**: `contracts/platform/order/v1/lifecycle_compat_test.go` `TestLifecycleContract_EnumsHaveFixedNamesAndNumbers`
 
 #### Scenario: Order lifecycle contract: CancelOrderRequest carries a reason code
 - **WHEN** the descriptor test reads `CancelOrderRequest`
@@ -30,9 +30,9 @@ Order and payment proto contract for the order lifecycle: ConfirmReceipt, lifecy
 - **VERIFIED BY**: comment-text assertion in `lifecycle_compat_test.go` (tasks 2.1)
 
 #### Scenario: Order lifecycle contract: System-only cancel reasons are documented as refused for buyers
-- **WHEN** a reader opens the comments of `CancelOrderRequest.reason_code`, `CANCEL_REASON_PAYMENT_EXPIRED` and `CANCEL_REASON_ADMIN_FORCE_FAIL`
-- **THEN** they state that a buyer sending `PAYMENT_EXPIRED` or `ADMIN_FORCE_FAIL` gets `PERMISSION_DENIED`, that `PAYMENT_EXPIRED` is system only and `ADMIN_FORCE_FAIL` is ForceFailSaga only
-- **VERIFIED BY**: comment-text assertion in `lifecycle_compat_test.go` (tasks 2.1)
+- **WHEN** a reader opens the comments of `CancelOrderRequest.reason_code`, `CANCEL_REASON_PAYMENT_EXPIRED`, `CANCEL_REASON_ADMIN_FORCE_FAIL` and `CANCEL_REASON_SELLER_UNAVAILABLE`
+- **THEN** they state that a buyer sending one of the three gets `PERMISSION_DENIED`, that `PAYMENT_EXPIRED` and `SELLER_UNAVAILABLE` are system only and `ADMIN_FORCE_FAIL` is ForceFailSaga only
+- **VERIFIED BY**: `contracts/platform/order/v1/lifecycle_compat_test.go` `TestLifecycleContract_SystemOnlyCancelReasonsAreDocumentedAsRefusedForBuyers`
 
 #### Scenario: Order lifecycle contract: Missing authz note is caught
 - **WHEN** the test's comment helper runs against a fixture `ConfirmReceipt` comment lacking `PERMISSION_DENIED`
@@ -140,3 +140,29 @@ The change SHALL pass `buf lint` and `buf breaking` against the committed base, 
 - **WHEN** `buf generate` runs on the proto
 - **THEN** the Go, Python, JVM and TS outputs each expose `ConfirmReceipt`, `CancelReason`, `CompletedBy`, `OrderCompleted` and `PAYMENT_STATUS_CANCELLED`
 - **VERIFIED BY**: `make contract-proto` followed by a grep of each generated tree (tasks 2.2)
+
+### Requirement: Cancel and refund events carry the lines and the time of the sale
+
+`order.proto` SHALL define, with exactly these numbers and without a change to an earlier field:
+- `OrderCancelled`: `repeated OrderLineItemFact items = 9` and `Timestamp paid_at = 10`;
+- `ReturnRefunded`: `repeated OrderLineItemFact items = 8`, `Timestamp paid_at = 9`, `int64 goods_amount = 10` and
+  `int64 cumulative_refunded_amount = 11`.
+
+The comments SHALL state that `OrderCancelled.paid_at` is unset when the order was never paid, that `goods_amount` is what the
+buyer paid for the goods, without shipping, and that `cumulative_refunded_amount` is the sum of the refunded returns of the
+order, this one included.
+
+#### Scenario: Net order facts: The correction fields have fixed numbers
+- **WHEN** the descriptor test reads `OrderCancelled` and `ReturnRefunded`
+- **THEN** each message has exactly its earlier fields and the new fields with the names, numbers and types above
+- **VERIFIED BY**: `contracts/platform/order/v1/net_facts_compat_test.go` `TestNetFacts_CorrectionFieldsAreFixed`, `contracts/platform/order/v1/lifecycle_compat_test.go` `TestLifecycleContract_ReturnAndEventAdditionsAreFixed`
+
+#### Scenario: Net order facts: The meaning of the correction fields is documented
+- **WHEN** a reader opens the comments of `OrderCancelled.paid_at`, `ReturnRefunded.goods_amount` and `ReturnRefunded.cumulative_refunded_amount`
+- **THEN** they contain the three statements of the requirement
+- **VERIFIED BY**: `contracts/platform/order/v1/net_facts_compat_test.go` `TestNetFacts_CorrectionFieldsAreDocumented`
+
+#### Scenario: Net order facts: An event without the correction fields still parses
+- **WHEN** an `OrderCancelled` and a `ReturnRefunded` written without the new fields are parsed with the new schema
+- **THEN** both parse, `items` is empty, `paid_at` is unset and the two amounts are 0
+- **VERIFIED BY**: `contracts/platform/order/v1/net_facts_compat_test.go` `TestNetFacts_EventsWithoutTheCorrectionFieldsParse`

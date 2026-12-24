@@ -1,7 +1,7 @@
 # order-listing-sales Specification
 
 ## Purpose
-TBD - created by archiving change order-listing-sales. Update Purpose after archive.
+Keeps the number of units sold per listing and publishes each change as an absolute value.
 
 ## Requirements
 

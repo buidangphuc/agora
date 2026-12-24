@@ -2336,6 +2336,58 @@ features:
     status: not-testable
     notes: "Pure proto contract with no user journey; not producible end to end. Verified by: `contracts/platform/identity/v1/authresult_roundtrip_test.go` `TestRefreshSession_DocComment_Scenarios_ErrorContractAndGrace`; behaviour is verified in session-refresh"
 
+  - id: identity-auth-contract.account-email-fields-and-calls-have-fixed-names-and-numbers
+    title: "Account email contract: Fields and calls have fixed names and numbers"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change account-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads the identity contract"
+      - "Then every field, call and enum value above has the listed name, type and number, and `buf breaking` reports nothing"
+    tags: [account-email, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_FieldsAndCallsAreFixed"
+        - "contracts/platform/identity/v1/identity_contract_test.go::TestIdentityAdditionsAreAdditive"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity-auth-contract.account-email-the-mail-event-has-no-address-and-no-token
+    title: "Account email contract: The mail event has no address and no token"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change account-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the descriptor test reads `AccountMailRequested`"
+      - "Then its fields are exactly `mail_id` and `purpose`, and a field named like an address, a token or a link is not present"
+    tags: [account-email, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_EventHasNoAddressOrToken"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity-auth-contract.account-email-caller-rules-and-secrets-are-documented
+    title: "Account email contract: Caller rules and secrets are documented"
+    persona: buyer
+    priority: P2
+    summary: "Scenario of change account-email (identity-auth-contract)."
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When a reader opens the comments of the four calls"
+      - "Then they name the principal, the error codes, the 24-hour life, the mail cap, \"never logged\", and \"not exposed at the gateway\" for `IssueAccountMail`"
+    tags: [account-email, identity-auth-contract]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/identity/v1/account_email_contract_test.go::TestAccountEmail_CallerRulesAreDocumented"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: engagement-review-contract.service-and-messages-exist-in-every-generated-language
     title: "Service and messages exist in every generated language"
     persona: guest
@@ -4647,14 +4699,14 @@ features:
     services:
     - contracts
     acceptance:
-    - When publishing a row fails MaxAttempts times
-    - Then its available_at grows between attempts and its status ends as failed, while other rows still
-      publish
+    - When publishing one row keeps failing with a transient error, and another fails with a record-level error
+    - Then the first backs off up to the maximum and stays pending, the second is parked as failed, and rows of
+      other aggregates still publish
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: Platform library behaviour with no user journey; verified by TestFailingRowBacksOffThenParks.
+    notes: Platform library behaviour with no user journey; verified by TestTransientFailureBacksOffAndNeverParks and TestNonRetriableErrorParksAndRequeueResumes.
 
   - id: go-sdk.enqueue-rolls-back-with-the-business-transaction
     title: Enqueue rolls back with the business transaction
@@ -5475,6 +5527,63 @@ features:
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by TestCloseKeepsOtherClientWorking"
 
+  - id: go-sdk.only-the-named-records-of-a-batch-go-to-the-dlq
+    title: "Only the named records of a batch go to the DLQ"
+    persona: guest
+    priority: P2
+    summary: "Only the named records of a batch go to the DLQ"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a batch handler returns a PartialError that names one of two records"
+      - "Then only that record is on the DLQ and the batch is committed once"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorDeadLettersOnlyTheNamedRecords"
+    notes: "Platform library behaviour with no user journey."
+
+  - id: go-sdk.a-failed-dead-letter-write-of-a-named-record-commits-nothing
+    title: "A failed dead-letter write of a named record commits nothing"
+    persona: guest
+    priority: P2
+    summary: "A failed dead-letter write of a named record commits nothing"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the dead-letter write of a named record fails with an error that no retry can fix"
+      - "Then Run returns the error and nothing is committed"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorDeadLetterFailureCommitsNothing"
+    notes: "Platform library behaviour with no user journey."
+
+  - id: go-sdk.an-index-outside-the-batch-dead-letters-the-whole-batch
+    title: "An index outside the batch dead-letters the whole batch"
+    persona: guest
+    priority: P2
+    summary: "An index outside the batch dead-letters the whole batch"
+    entry_route: /
+    services: [contracts]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a PartialError names a record outside the batch"
+      - "Then every record of the batch is on the DLQ"
+    tags: [go-sdk, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/go/pkg/consume/partial_test.go::TestPartialErrorOutsideTheBatchDeadLettersAll"
+    notes: "Platform library behaviour with no user journey."
+
   - id: go-sdk.a-poison-batch-is-dead-lettered-after-the-attempt-limit
     title: "A poison batch is dead-lettered after the attempt limit"
     persona: guest
@@ -5499,13 +5608,13 @@ features:
     services:
     - contracts
     acceptance:
-    - "When BatchOptions.MaxAttempts is zero"
-    - "Then the consumer uses 5 attempts"
+    - "When BatchOptions.MaxAttempts and BatchOptions.RetryBudget are zero"
+    - "Then the default is no attempt limit and a retry window of consume.DefaultRetryBudget"
     tags:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestBatchDefaultMaxAttempts"
+    notes: "Platform library behaviour with no user journey; verified by TestBatchDefaultRetryBudget"
 
   - id: go-sdk.an-invalid-table-name-is-rejected-at-construction
     title: "An invalid table name is rejected at construction"
@@ -5601,7 +5710,7 @@ features:
     - go-sdk
     - unit
     status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestParkedRowBlocksItsAggregate"
+    notes: "Platform library behaviour with no user journey; verified by TestNonRetriableErrorParksAndRequeueResumes"
 
   - id: go-sdk.published-records-carry-the-headers
     title: "Published records carry the headers"
@@ -5682,22 +5791,6 @@ features:
     - unit
     status: not-testable
     notes: "Platform library behaviour with no user journey; verified by TestPurgeDeletesOnlyOldPublishedRows"
-
-  - id: go-sdk.the-schema-upgrades-an-old-table
-    title: "The schema upgrades an old table"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services:
-    - contracts
-    acceptance:
-    - "When SchemaSQL is applied to a table created by v0.2.1"
-    - "Then the new columns and indexes exist and old rows keep working"
-    tags:
-    - go-sdk
-    - unit
-    status: not-testable
-    notes: "Platform library behaviour with no user journey; verified by TestSchemaSQLUpgradesTableFromOldSchema"
 
   - id: go-sdk.trace-and-request-id-reach-the-handler
     title: "Trace and request id reach the handler"
@@ -11073,6 +11166,40 @@ features:
     status: not-testable
     notes: "trust-legal-contract: pure contract, not producible end to end. VERIFIED BY TestTrustLegal_PayoutRequestFieldsAreUnchanged"
 
+  - id: payout-queue-contract.the-catalogue-lists-payment-resolve-payout
+    title: "Payout queue: The catalogue lists payment.resolve_payout"
+    persona: guest
+    priority: P1
+    summary: "Payout queue: The catalogue lists payment.resolve_payout (change admin-payout-queue)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the WriteAuditEventRequest comment is read"
+      - "Then it says 28 actions and lists payment.resolve_payout"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payout-queue-contract.a-catalogue-without-the-payout-resolve-is-rejected
+    title: "Payout queue: A catalogue without the payout resolve is rejected"
+    persona: guest
+    priority: P1
+    summary: "Payout queue: A catalogue without the payout resolve is rejected (change admin-payout-queue)"
+    entry_route: /
+    services: [contracts]
+    acceptance:
+      - "When the catalogue helper reads a comment without payment.resolve_payout"
+      - "Then it reports the missing action"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/gaps_contract_docs_test.go::TestAuditCatalogueListsThePayoutResolve"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: trust-legal-contract.missing-internal-note-is-caught
     title: "Trust legal contract: Missing internal note is caught"
     persona: guest
@@ -12788,6 +12915,21 @@ features:
         - "infra/observability/tests/test_dashboard_queries.py::test_p95_panel_flags_an_arm_more_than_a_fifth_slower_than_control"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: eval-dashboards.an-unmeasured-figure-is-no-data
+    title: "An unmeasured figure is no data"
+    persona: admin
+    priority: P1
+    entry_route: /
+    services: [grafana, postgres, eval, ai]
+    acceptance:
+      - "eval-dashboards::An unmeasured figure is no data"
+    tags: [eval_dashboards]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/observability/tests/test_dashboard_queries.py::test_an_unmeasured_figure_is_no_data_and_not_zero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: eval-dashboards.an-arm-with-0-replies
     title: "An arm with 0 replies"
     persona: admin
@@ -14242,3 +14384,55 @@ features:
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_EnumsHaveFixedNamesAndNumbers"
         - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
     notes: "return-endings (return-refund-settlement): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-the-correction-fields-have-fixed-numbers
+    title: "Net order facts: The correction fields have fixed numbers"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The correction fields have fixed numbers (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the descriptor test reads `OrderCancelled` and `ReturnRefunded`"
+      - "Then each message has exactly its earlier fields and the new fields `items`, `paid_at`, `goods_amount` and `cumulative_refunded_amount` with fixed numbers and types"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_CorrectionFieldsAreFixed"
+        - "contracts/platform/order/v1/lifecycle_compat_test.go::TestLifecycleContract_ReturnAndEventAdditionsAreFixed"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-the-meaning-of-the-correction-fields-is-documented
+    title: "Net order facts: The meaning of the correction fields is documented"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: The meaning of the correction fields is documented (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a reader opens the comments of the sale time, the goods value and the refunded sum"
+      - "Then they say when each is unset and what it counts"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_CorrectionFieldsAreDocumented"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: contracts.net-facts-an-event-without-the-correction-fields-still-parses
+    title: "Net order facts: An event without the correction fields still parses"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: An event without the correction fields still parses (change order-facts-corrections)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an `OrderCancelled` and a `ReturnRefunded` written without the new fields are parsed with the new schema"
+      - "Then both parse, `items` is empty, `paid_at` is unset and the two amounts are 0"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contracts/platform/order/v1/net_facts_compat_test.go::TestNetFacts_EventsWithoutTheCorrectionFieldsParse"
+    notes: "order-facts-corrections (order-lifecycle-contract): VERIFIED BY the tests above; no e2e scenario."

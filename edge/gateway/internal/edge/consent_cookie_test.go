@@ -2,9 +2,11 @@ package edge
 
 import (
 	"bytes"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -191,4 +193,34 @@ func TestConsentStamp_OverLongClientIdIsBlanked(t *testing.T) {
 	assertGaClientID(t, rec, pub, ok64)
 	rec, pub = trackWith(t, gaBeacon(ok64+"1"), ck)
 	assertGaClientID(t, rec, pub, "")
+}
+
+func TestConsentCookie_SharedTable(t *testing.T) {
+	b, err := os.ReadFile("../../../../packages/web/analytics/testdata/consent-cookies.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var table []struct {
+		Name   string
+		Cookie string
+		Want   struct {
+			Analytics, Marketing, Personalization bool
+			Version                               int32
+		}
+	}
+	if err := json.Unmarshal(b, &table); err != nil {
+		t.Fatal(err)
+	}
+	if len(table) == 0 {
+		t.Fatal("the shared table is empty")
+	}
+	for _, c := range table {
+		t.Run(c.Name, func(t *testing.T) {
+			rec, pub := trackWith(t, consentBeacon, cookieHdr(c.Cookie))
+			if rec.Code != http.StatusAccepted || len(pub.events) != 1 {
+				t.Fatalf("code=%d events=%d", rec.Code, len(pub.events))
+			}
+			assertConsent(t, pub.events[0], c.Want.Analytics, c.Want.Marketing, c.Want.Personalization, c.Want.Version)
+		})
+	}
 }

@@ -62,7 +62,7 @@ func TestPurge_MappingStore_DuckDB_DeletesExpiredRowsKeepsFresh(t *testing.T) {
 	ctx := context.Background()
 	clk := &fakeClock{t: time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)}
 	db := openDB(t)
-	s, err := NewSQLMappingStore(ctx, db, clk.Now)
+	s, err := NewSQLMappingStore(ctx, db, clk.Now, "test-secret")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestPurge_MappingStore_DuckDB_ExpiryBoundaryInclusive(t *testing.T) {
 	ctx := context.Background()
 	clk := &fakeClock{t: time.Date(2026, 10, 12, 0, 0, 0, 0, time.UTC)}
 	db := openDB(t)
-	s, _ := NewSQLMappingStore(ctx, db, clk.Now)
+	s, _ := NewSQLMappingStore(ctx, db, clk.Now, "test-secret")
 	_ = s.Put(ctx, "b", "1.1")
 	clk.Advance(30 * 24 * time.Hour)
 	purgeCheck(t, asPurger(t, s), 1)

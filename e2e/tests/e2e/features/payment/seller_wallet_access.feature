@@ -1,8 +1,7 @@
 @seller
 Feature: A seller's wallet is reachable only by its owner (and read-only by an admin)
   Every wallet RPC (GetSellerWallet, RequestPayout, ListPayoutHistory,
-  GetWalletBalance, ListLedgerEntries, RequestWalletPayout) is enforced in
-  payment from the gateway-forwarded principal, never from the request
+  GetWalletBalance, ListLedgerEntries) is enforced in payment from the gateway-forwarded principal, never from the request
   seller_id: the owner may read and pay out, an admin may read but never pay
   out, any other caller is rejected.
 

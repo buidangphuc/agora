@@ -41,7 +41,7 @@ The consumer SHALL persist the `properties` map, `listing_id`, session and anony
 
 #### Scenario: Loop storage: an event with no properties is stored with empty properties
 - **WHEN** a `referral_redeem` event with no properties is consumed
-- **THEN** its row exists with the `properties` column holding the JSON text `{}` (not NULL), as both the DuckDB and BigQuery writers store an empty map, and no error is raised
+- **THEN** its row exists with the `properties` column holding the JSON text `{}` (not NULL), as the DuckDB writer stores an empty map, and no error is raised
 - **VERIFIED BY**: `analytics` `internal/events` `TestReferralRedeemWithoutPropertiesIsStored`
 
 #### Scenario: Loop storage: the client id is blanked without analytics consent

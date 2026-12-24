@@ -27,6 +27,7 @@ var (
 	ErrFeeReferenceConflict    = store.ErrFeeReferenceConflict
 	ErrPayoutKeyConflict       = store.ErrPayoutKeyConflict
 	ErrPayoutEntryMissing      = store.ErrPayoutEntryMissing
+	ErrSellerBalanceShort      = store.ErrSellerBalanceShort
 	ErrInvalidRefund           = errors.New("cannot refund unpaid or already refunded transaction")
 	// ErrPaymentRefunded: a (partially) refunded payment can never be paid again;
 	// re-settling it would reopen it to further refunds of money already returned.

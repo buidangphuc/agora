@@ -38,6 +38,24 @@ func (f *ListingForwarder) GetListing(
 	return connect.NewResponse(out), nil
 }
 
+// BatchGetListings forwards the listing batch read unchanged (public read, same
+// posture as GetListing; the listing service enforces visibility and the 100-id cap).
+func (f *ListingForwarder) BatchGetListings(
+	ctx context.Context,
+	req *connect.Request[listingv1.BatchGetListingsRequest],
+) (*connect.Response[listingv1.BatchGetListingsResponse], error) {
+	var out *listingv1.BatchGetListingsResponse
+	err := f.edge.callRead(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.BatchGetListings(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (f *ListingForwarder) ListListings(
 	ctx context.Context,
 	req *connect.Request[listingv1.ListListingsRequest],

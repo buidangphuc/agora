@@ -336,7 +336,7 @@ features:
       login: guest
     acceptance:
       - "When a component uses `bg-primary-500`"
-      - "Then the computed background colour is `rgb(238, 77, 45)`"
+      - "Then the computed background colour is the `primary-500` value of `@fe-platform/tokens`"
     tags: [buyer]
     status: not-testable
     tests:
@@ -711,6 +711,117 @@ features:
     tags: [buyer]
     status: automated
     covered_by: "frontend/account_ui.feature::Revoking a session"
+
+  - id: account.account-email-a-new-buyer-confirms-the-address-from-the-mailed-link
+    title: "Account email: A new buyer confirms the address from the mailed link"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /verify-email
+    services: [buyer, gateway, identity, notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor signs up in the browser with an address, opens the mailed link and presses the confirm button"
+      - "Then the page reports success, the address bar holds no token, and `/account/security` shows the address as confirmed"
+    tags: [buyer, account-email]
+    status: automated
+    covered_by: "frontend/account_email_ui.feature::Account email: A new buyer confirms the address from the mailed link"
+
+  - id: account.account-email-the-sign-up-form-refuses-a-missing-address
+    title: "Account email: The sign-up form refuses a missing address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor submits the sign-up form without an address or with an invalid one"
+      - "Then the form shows an error at the field and makes no `Register` call"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/RegisterForm.test.tsx::requires a valid email address"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-the-security-page-shows-the-state-of-the-address
+    title: "Account email: The security page shows the state of the address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /account/security
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a user without an address, with a pending address, and with a confirmed and a pending address opens `/account/security`"
+      - "Then the block shows the matching state, and the resend control only while an address is pending"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/EmailBlock.test.tsx::shows no, a pending and a confirmed address"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-a-refused-change-is-reported-and-keeps-the-address
+    title: "Account email: A refused change is reported and keeps the address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /account/security
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the change is refused for a wrong password, an invalid address or too many mails"
+      - "Then the block shows a message for that reason and still shows the earlier address"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/EmailBlock.test.tsx::a refused change %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-opening-the-link-confirms-nothing-without-the-button
+    title: "Account email: Opening the link confirms nothing without the button"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /verify-email
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the page is opened with a token in the fragment and the button is not pressed"
+      - "Then no `ConfirmEmail` call is made and the fragment is gone from the address"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::removes the token from the address and waits for the button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-an-invalid-link-shows-one-message
+    title: "Account email: An invalid link shows one message"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /verify-email
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the page has no token, or `ConfirmEmail` refuses it"
+      - "Then one message says that the link is not valid any more and links to `/account/security`"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::a missing or refused token shows one message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: account.empty-history
     title: "Empty history"
@@ -1932,6 +2043,158 @@ features:
     status: automated
     covered_by: "frontend/discovery_ui.feature::Attribution survives the Suspense rework"
 
+  - id: discovery.a-page-of-search-results-reads-its-cards-once
+    title: "A page of search results reads its cards once"
+    persona: guest
+    priority: P1
+    summary: "A page of search results reads its cards once."
+    entry_route: /search
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When a search returns a page of 24 hits, one of which no longer exists"
+      - "Then one `BatchGetListings` call is made with the 24 ids and no `GetListing` call, and the 23 cards keep the order of the hits"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/search.test.ts::reads the cards of a page of 24 hits with one batch call"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.ids-are-cleaned-and-split
+    title: "Ids are cleaned and split"
+    persona: guest
+    priority: P1
+    summary: "Ids are cleaned and split."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When a screen asks for no id, for a repeated id, or for 101 ids"
+      - "Then no call, one call with the id once, and two calls of 100 and 1 ids are made, and the results are merged"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/listings.test.ts::getListings makes no call without ids"
+        - "apps/buyer/src/lib/gateway/listings.test.ts::getListings sends each id once and splits 101 ids into two calls"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.the-buyers-other-screens-read-their-cards-once
+    title: "The buyer's other screens read their cards once"
+    persona: guest
+    priority: P1
+    summary: "The buyer's other screens read their cards once."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When recommendations, favourites, a shop's featured listings, alert subscriptions, sponsored slots and recently viewed listings are shown"
+      - "Then each makes one batch call for all its ids"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/gateway/recommendations.test.ts::hydrates all ids with one batch call"
+        - "apps/buyer/src/app/(shop)/favorites/page.test.tsx::reads the favourites of a page with one batch call"
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing"
+        - "apps/buyer/src/app/(shop)/notifications/page.test.tsx::reads the titles of all alert subscriptions with one batch call"
+        - "apps/buyer/src/features/ads/data.test.ts::reads the listings of all slots with one batch call"
+        - "apps/buyer/src/features/home/blocks.test.tsx::RecentlyViewedRow reads its listings with one batch call and keeps their order"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.a-failed-read-hides-only-its-own-block
+    title: "A failed read hides only its own block"
+    persona: guest
+    priority: P1
+    summary: "A failed read hides only its own block."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When the batch read fails while the home page or a shop page loads"
+      - "Then recently viewed and the sponsored slots are not rendered, the shop page shows its other listings, and nothing else changes"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/blocks.test.tsx::RecentlyViewedRow survives a listing-service outage (hides, never throws)"
+        - "apps/buyer/src/features/ads/data.test.ts::a failed listing read returns no slots"
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[A storefront outage does not break the page] renders when a featured fetch rejects"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.the-personal-row-follows-the-flash-sale
+    title: "The personal row follows the flash sale"
+    persona: guest
+    priority: P1
+    summary: "The personal row follows the flash sale."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.BatchGetListings]
+    acceptance:
+      - "When the home page renders with every block present"
+      - "Then the recommendations come directly after the flash sale and before the feed, and recently viewed comes after the feed"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/(home)/page.test.tsx::puts the personal row directly after the flash sale and before the feed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: discovery.a-new-product-is-in-the-home-feed
+    title: "A new product is in the home feed"
+    persona: guest
+    priority: P1
+    summary: "A new product is in the home feed."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When a seller publishes a product and a guest opens `/`"
+      - "Then the section \"Sản phẩm mới\" holds a card of that product"
+    tags: [buyer]
+    status: automated
+    covered_by: "frontend/discovery_ui.feature::A new product is in the home feed"
+
+  - id: discovery.the-feed-is-named-after-what-it-shows
+    title: "The feed is named after what it shows"
+    persona: guest
+    priority: P1
+    summary: "The feed is named after what it shows."
+    entry_route: /
+    services: [buyer, gateway, listing]
+    preconditions:
+      login: guest
+    api:
+      exercised: [listing.v1.ListListings]
+    acceptance:
+      - "When the feed renders listings"
+      - "Then its heading is \"Sản phẩm mới\" and its link \"Xem thêm sản phẩm\" opens `/search`"
+    tags: [buyer]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/blocks.test.tsx::names the feed after what it shows and links to all products"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: discovery.block-failure-degrades-locally
     title: "Block failure degrades locally"
     persona: buyer
@@ -3045,14 +3308,14 @@ features:
     priority: P2
     summary: >-
       A primary action on the storefront renders the brand colour from the Tier 1
-      primary scale (rgb(238, 77, 45)).
+      primary scale of @fe-platform/tokens.
     entry_route: /
     services: [buyer]
     preconditions:
       login: guest
     acceptance:
       - Given the home page is open
-      - Then the header search button's computed background colour is rgb(238, 77, 45)
+      - Then the header search button's computed background colour is the primary-600 value of @fe-platform/tokens
       - And the --color-action-primary alias resolves to the same colour
     tags: [buyer]
     status: not-testable
@@ -6804,6 +7067,45 @@ features:
     status: not-testable
     notes: "add-consent-mode: unit-verified: packages/web/analytics/src/consent.test.ts \"Oversized cookie is treated as denied\". Not producible end to end."
 
+  - id: consent.unit-a-repeated-key-is-denied
+    title: "A repeated key or a part without a value is treated as denied"
+    persona: guest
+    priority: P2
+    summary: "A repeated key or a part without a value is treated as denied"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the consent cookie repeats a key or has a part without an equals sign"
+      - "Then all three groups are denied with version 0"
+    tags: [tracking, consent, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/consent.test.ts::A repeated key or a part without a value is treated as denied"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: consent.unit-frontend-and-gateway-agree
+    title: "The frontend and the gateway read a cookie the same way"
+    persona: guest
+    priority: P2
+    summary: "The frontend and the gateway read a cookie the same way"
+    entry_route: /
+    services: [buyer, gateway]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When both parsers read every value of the shared table"
+      - "Then both give the groups and the version of the table"
+    tags: [tracking, consent, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/consent.test.ts::The frontend and the gateway read a cookie the same way"
+        - "edge/gateway/internal/edge/consent_cookie_test.go::TestConsentCookie_SharedTable"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: consent.unit-boundary-at-the-180-day-lifetime
     title: "Boundary at the 180-day lifetime"
     persona: guest
@@ -7187,6 +7489,63 @@ features:
       unit:
         - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id"
         - "apps/buyer/src/app/api/analytics/identity/route.test.ts::same session: a=1 -> 200, then a=0 -> 204"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.withdrawal-clears-the-id
+    title: "A withdrawal after a push clears the id once"
+    persona: buyer
+    priority: P2
+    summary: "A withdrawal after a push clears the id once"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn after user_id was pushed"
+      - "Then one more ga4_identity entry with user_id null follows the denied consent update"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] after a push, withdrawal (a=0 event) then re-apply adds no further user_id"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.consent-again-pushes-the-id-again
+    title: "Consent granted again pushes the id again"
+    persona: buyer
+    priority: P2
+    summary: "Consent granted again pushes the id again"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn after user_id was pushed and is then granted again"
+      - "Then the ga4_identity entries carry the id, null and the id"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] consent granted again after a withdrawal pushes the id again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: ga4-destination.withdrawal-without-a-pushed-id
+    title: "A withdrawal without a pushed id clears nothing"
+    persona: buyer
+    priority: P2
+    summary: "A withdrawal without a pushed id clears nothing"
+    entry_route: /
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When consent is withdrawn before any user_id was pushed"
+      - "Then the dataLayer receives no ga4_identity entry"
+    tags: [tracking, analytics, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/tracking/AnalyticsProvider.test.tsx::[Consent withdrawal stops user_id] withdrawal while the identity fetch is in flight: late response is not pushed"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ga4-destination.configured-environment-allowlists-the-google-hosts
@@ -8525,141 +8884,23 @@ features:
         - "apps/buyer/src/features/review/ReviewSection.test.tsx::labels the count as verified purchases"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
-  - id: frontend-review-integrity.admin-sees-the-hide-button-on-every-review
-    title: "Admin sees the hide button on every review"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Admin sees the hide button on every review"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `apps/buyer/src/features/review/ReviewList.test.tsx` `shows hide only to admins`"
-
-  - id: frontend-review-integrity.non-admins-never-see-the-hide-button
-    title: "Non-admins never see the hide button"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Non-admins never see the hide button"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `ReviewList.test.tsx` `shows hide only to admins`; `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `passes isAdmin only for the admin scope`"
-
-  - id: frontend-review-integrity.hide-succeeds-and-the-review-disappears
-    title: "Hide succeeds and the review disappears"
+  - id: admin-review-moderation.the-product-page-has-no-hide-control-for-an-admin-session
+    title: "Review moderation: The product page has no hide control for an admin session"
     persona: admin
-    priority: P2
-    entry_route: /
-    services: [buyer, engagement]
-    acceptance:
-      - "Hide succeeds and the review disappears"
-    tags: [review-integrity]
-    status: automated
-    covered_by: "frontend/review_integrity_ui.feature::Hide succeeds and the review disappears"
-    notes: "frontend-review-integrity: e2e-covered, green. VERIFIED BY: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `Admin hides a review and it disappears for everyone`"
-
-  - id: frontend-review-integrity.hide-action-sends-one-call-and-revalidates
-    title: "Hide action sends one call and revalidates"
-    persona: guest
-    priority: P2
-    entry_route: /
+    priority: P1
+    summary: "Review moderation: The product page has no hide control for an admin session (change admin-review-moderation)"
+    entry_route: /listing/{id}
     services: [buyer]
+    preconditions:
+      login: admin
     acceptance:
-      - "Hide action sends one call and revalidates"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `apps/buyer/src/features/review/actions.test.ts` `hides and revalidates the listing`"
-
-  - id: frontend-review-integrity.empty-reason-is-blocked
-    title: "Empty reason is blocked"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Empty reason is blocked"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `apps/buyer/src/features/review/ReviewHideButton.test.tsx` `disables submit on empty reason`; `actions.test.ts` `rejects an empty reason locally`"
-
-  - id: frontend-review-integrity.hide-reason-length-is-checked-in-the-dialog
-    title: "Hide reason length is checked in the dialog"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Hide reason length is checked in the dialog"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `accepts 500 and rejects 501 characters`; `ReviewHideButton.test.tsx` `limits the textarea to 500`"
-
-  - id: frontend-review-integrity.a-forged-call-by-a-non-admin-is-refused
-    title: "A forged call by a non-admin is refused"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "A forged call by a non-admin is refused"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `surfaces PermissionDenied`"
-
-  - id: frontend-review-integrity.other-hide-errors-are-shown-and-the-review-stays
-    title: "Other hide errors are shown and the review stays"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Other hide errors are shown and the review stays"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `maps NotFound, Unavailable, Unauthenticated`; `ReviewHideButton.test.tsx` `keeps the dialog open on error`"
-
-  - id: frontend-review-integrity.hiding-an-already-hidden-review-is-a-quiet-success
-    title: "Hiding an already hidden review is a quiet success"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Hiding an already hidden review is a quiet success"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `actions.test.ts` `treats an OK reply as success`"
-
-  - id: frontend-review-integrity.pending-state-blocks-a-double-submit
-    title: "Pending state blocks a double submit"
-    persona: guest
-    priority: P2
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Pending state blocks a double submit"
-    tags: [review-integrity, unit]
-    status: not-testable
-    notes: "frontend-review-integrity: unit-verified, not producible end to end (UI internals / forged calls / mocked gateway codes). Verified by: `ReviewHideButton.test.tsx` `sends one request while pending`"
-
-  - id: frontend-review-integrity.a-non-admin-does-not-get-the-control-in-the-browser
-    title: "A non-admin does not get the control in the browser"
-    persona: buyer
-    priority: P2
-    entry_route: /
-    services: [buyer, engagement]
-    acceptance:
-      - "A non-admin does not get the control in the browser"
-    tags: [review-integrity]
+      - "When a session with the scope `admin` opens the product page of a listing with 3 reviews"
+      - "Then the 3 reviews are listed without a hide control: no button \"Ẩn\" and no element with `data-testid=\"hide-review\"`"
+    tags: [review-moderation]
     status: not-testable
     tests:
       unit:
-        - "apps/buyer/src/features/review/ReviewList.test.tsx::shows hide only to admins"
-        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::passes isAdmin only for the admin scope"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::lists the reviews without a hide control for an admin session"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-review-integrity.seeded-reviews-are-verified
@@ -9595,58 +9836,6 @@ features:
     status: not-testable
     notes: "VERIFIED BY apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx `shows no invented numbers for a listing with no reviews and no sale`. Not producible end to end through the browser (unit level)."
 
-  - id: frontend.adv-checkout-shipping-uses-the-server-subtotal
-    title: "Advertised price: checkout shipping uses the server subtotal"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: checkout shipping uses the server subtotal"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `shipping comes from CalculateShippingFee on the cart subtotal`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-free-shipping-at-the-threshold
-    title: "Advertised price: free shipping at the threshold"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: free shipping at the threshold"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `free shipping at the threshold`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-voucher-preview-uses-the-server-cart-subtotal
-    title: "Advertised price: voucher preview uses the server cart subtotal"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: voucher preview uses the server cart subtotal"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `voucher preview receives the server subtotal`. Not producible end to end through the browser (unit level)."
-
-  - id: frontend.adv-a-failed-shipping-call-does-not-show-a-made-up-total
-    title: "Advertised price: a failed shipping call does not show a made-up total"
-    persona: buyer
-    priority: P2
-    summary: "Unit-verified scenario of change frontend-advertised-price."
-    entry_route: /
-    services: [buyer]
-    acceptance:
-      - "Advertised price: a failed shipping call does not show a made-up total"
-    tags: [buyer, pricing, unit]
-    status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx `shipping failure raises instead of inventing a fee`. Not producible end to end through the browser (unit level)."
-
   - id: frontend.adv-a-failed-shipping-call-returns-no-fee
     title: "Advertised price: a failed shipping call returns no fee"
     persona: buyer
@@ -9684,7 +9873,11 @@ features:
       - "Advertised price: another failed precondition keeps the generic error"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/order/actions.test.ts `other failed preconditions are not price changes`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::a checkout refused with %s shows its own text"
+        - "apps/buyer/src/features/order/actions.test.ts::an old order service that sends only the text %s gets the generic message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-the-form-refreshes-and-unlocks-after-a-price-change
     title: "Advertised price: the form refreshes and unlocks after a price change"
@@ -9710,7 +9903,10 @@ features:
       - "Advertised price: other errors from CreateOrder do not touch the cart"
     tags: [buyer, pricing, unit]
     status: not-testable
-    notes: "VERIFIED BY apps/buyer/src/features/order/actions.test.ts `unavailable keeps the generic error and leaves the cart`. Not producible end to end through the browser (unit level)."
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/actions.test.ts::Checkout coherence: an identity outage asks the buyer to retry - maps unavailable to a retry message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.adv-gw-forwards-the-shipping-fee-quote
     title: "Advertised price: the gateway forwards the shipping fee quote"
@@ -10132,6 +10328,24 @@ features:
     tags: [buyer, order, unit]
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/OrderDetailView.test.tsx` `expired cancel names the expiry`. Not producible end to end through the browser (unit level)."
+
+  - id: frontend.ban-the-order-detail-names-a-neutral-reason
+    title: "Seller ban: The order detail names a neutral reason"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The order detail names a neutral reason (change banned-seller-orders)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens an order `CANCELLED` with `CANCEL_REASON_SELLER_UNAVAILABLE`, one that was paid and one that was not"
+      - "Then both show \"Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.\""
+      - "And only the paid order adds \"Số tiền đã thanh toán sẽ được hoàn lại.\""
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::Seller ban: the order detail names a neutral reason - seller unavailable cancel"
+    notes: "banned-seller-orders (ui-orders): VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.olc-a-failed-payment-can-be-retried-from-the-order-list
     title: "Order lifecycle: a failed payment can be retried from the order list"
@@ -10855,6 +11069,25 @@ features:
     tags: [auth, referrer-hygiene, privacy, unit]
     status: not-testable
     notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `gtm.test.ts` `admin page_location drops all query and fragment` (path rule is independent of the principal)"
+
+  - id: auth.referrer-hygiene.page-location-never-holds-a-fragment
+    title: "Referrer hygiene: page_location never holds a fragment"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (referrer-hygiene)."
+    entry_route: /verify-email
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `/verify-email#token=abc` and `/search?q=1#top` are viewed with analytics consent"
+      - "Then the pushed `page_location` does not contain `#`, the token or `top`, and the second keeps `?q=1`"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/analytics/destinations/gtm.test.ts::page_location drops the fragment on every path"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.no-push-without-analytics-consent
     title: "Referrer hygiene: no push without analytics consent"
@@ -13757,7 +13990,7 @@ features:
     services: [buyer, gateway, promotion]
     acceptance:
       - "When a guest opens `/` while an ACTIVE campaign exists whose slot is served for placement `home`"
-      - "Then the feed section \"Gợi ý hôm nay\" contains a `sponsored-slot` with the text \"Tài trợ\" before its first organic card"
+      - "Then the feed section \"Sản phẩm mới\" contains a `sponsored-slot` with the text \"Tài trợ\" before its first organic card"
     tags: [buyer, ads]
     status: not-testable
     tests:
@@ -16422,6 +16655,119 @@ features:
         - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
         - "apps/seller/src/features/order/OrderStatusBadge.test.tsx::maps return statuses to tones"
     notes: "return-endings (ui-orders): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-older-page-above
+    title: "The older page is added above the loaded messages"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the reader presses the button on a thread with one more page, and the older page repeats a message that is already loaded"
+      - "Then the older messages stand above the loaded ones, the repeated message is shown once, and the button is gone"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::adds the older page above the loaded messages and drops the button on the last page"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-known-page-skipped
+    title: "A page that holds only loaded messages is skipped"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When so many messages arrived that the next page repeats only loaded messages"
+      - "Then the same press loads the page after it"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::goes on to the next page when a page holds only loaded messages"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-refresh-keeps-older
+    title: "A refresh keeps the loaded older messages"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When older messages are loaded and a refresh, or a new render of the page, brings a newest page with a new message"
+      - "Then the new message appears at the end and the older messages stay"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps loaded older messages when a refresh brings a new message"
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps loaded older messages when the page renders again"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-no-shared-message
+    title: "A newest page without a shared message replaces the list"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When a refresh brings a newest page that shares no message with the loaded ones"
+      - "Then only the newest page is shown, with the button for the messages before it"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::replaces the list when the newest page shares no message with it"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-failed-load
+    title: "A failed load keeps the button"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the call for the older page fails"
+      - "Then the loaded messages stay, an error is shown, and a second press tries the same page again"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps the button and says so when the older page does not load"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-thread-switch
+    title: "An older page of another thread is dropped"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When the reader presses the button and opens another thread before the older page arrives"
+      - "Then no message of the first thread is shown in the second"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::drops an older page that arrives after a thread switch"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: chat.clp-reading-position
+    title: "Loading older messages keeps the reading position"
+    persona: buyer
+    priority: P2
+    entry_route: /chat
+    services: [buyer, chat]
+    acceptance:
+      - "When an older page is added above the loaded messages"
+      - "Then the distance from the reading position to the end of the conversation stays the same, and only a new last message scrolls to the end"
+    tags: [chat-latest-page]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/chat/Chat.test.tsx::keeps the reading position when older messages are added"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: chat.ctc-picture-in-list-and-header
     title: "The inbox shows the picture of the product"

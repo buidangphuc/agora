@@ -590,6 +590,25 @@ features:
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY notification internal/events TestCancelExpiredNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+
+  - id: notification.ban-the-buyer-is-told-that-the-seller-cannot-deliver
+    title: "Seller ban: The buyer is told that the seller cannot deliver"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The buyer is told that the seller cannot deliver (change banned-seller-orders)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `OrderCancelled` with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice, from `PAID` and in another case from `PENDING`"
+      - "Then the buyer has exactly one notification that names the order and links to `/account/orders/{order_id}`, and the seller has none"
+      - "And only the text of the paid order mentions the refund, and neither text mentions the ban"
+    tags: [notification, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestCancelOfAnUnavailableSellersOrderNotifiesTheBuyer"
+    notes: "banned-seller-orders (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.ow-a-buyer-s-own-cancel-creates-no-notification
     title: "Order work: A buyer's own cancel creates no notification"
     persona: seller
@@ -1664,6 +1683,267 @@ features:
     tags: [user-erasure, notification, unit]
     status: not-testable
     notes: "VERIFIED BY contexts/messaging/notification/internal/events/identity_test.go TestIdentityErasureLogsNoRawUserID. Not producible black box: needs a database fault, a unit-level handler or log capture."
+
+  - id: notification.account-email-a-mail-request-becomes-one-mail-with-a-link
+    title: "Account email: A mail request becomes one mail with a link"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the service runs against Postgres, Redpanda and an `identity` server and an `AccountMailRequested` event is produced"
+      - "Then one mock mail for the user exists within 30 s, addressed to the address that `identity` returned, with the link `/verify-email#token=` and the token"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/account_mail_test.go::TestAccountMailRequestBecomesOneMail"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-an-unreachable-identity-service-is-retried
+    title: "Account email: An unreachable identity service is retried"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `IssueAccountMail` fails with `UNAVAILABLE` and then succeeds"
+      - "Then the first attempt returns a retryable error and sends no mail, and the second sends one"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/account_mail_test.go::TestAccountMailIdentityDownIsRetried"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-a-mail-that-is-not-deliverable-is-acknowledged-without-a-mail
+    title: "Account email: A mail that is not deliverable is acknowledged without a mail"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `IssueAccountMail` answers `FAILED_PRECONDITION`"
+      - "Then the record is acknowledged, no mail is sent and nothing is dead-lettered"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/account_mail_test.go::TestAccountMailNotDeliverableIsAcknowledged"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-a-malformed-mail-request-is-dead-lettered
+    title: "Account email: A malformed mail request is dead-lettered"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a record is not an envelope, has a broken payload, has an empty `mail_id`, or `identity` returns a purpose without a template"
+      - "Then the handler returns a permanent error and sends no mail"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/account_mail_test.go::TestAccountMailMalformedIsPermanent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-other-identity-events-are-ignored-by-the-mail-consumer
+    title: "Account email: Other identity events are ignored by the mail consumer"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `UserRegistered`, `UserErased`, `SessionRevoked` and an unknown event type are consumed"
+      - "Then each is acknowledged and `identity` is not called"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/account_mail_test.go::TestAccountMailIgnoresOtherEvents"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-erasure-keeps-moving-while-mail-fails
+    title: "Account email: Erasure keeps moving while mail fails"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `identity` is down, a mail request is on the topic and a `UserErased` event follows it"
+      - "Then the user's rows are deleted within 20 s, before the mail request is given up"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/account_mail_test.go::TestErasureKeepsMovingWhileMailFails"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-the-call-back-carries-the-mail-scope-only
+    title: "Account email: The call-back carries the mail scope only"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the consumer calls `identity`"
+      - "Then the metadata has the id `service-notification`, the type `service` and exactly the scope `identity.mail`, and a call without an answer ends within 2.5 s"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/mail/issuer_test.go::TestIssuerSendsTheMailScopeOnly"
+        - "contexts/messaging/notification/internal/mail/issuer_test.go::TestIssuerIsBounded"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-the-verification-text-holds-the-link-and-no-user-supplied-text
+    title: "Account email: The verification text holds the link and no user-supplied text"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the verification mail is rendered"
+      - "Then it has a Vietnamese subject, the link with the token in the fragment, the expiry in Vietnam time and the note about the latest mail, and it does not contain the address or a user name"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/mail/template_test.go::TestVerifyEmailTemplate"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-failures-name-the-mail-id-and-not-the-address-or-the-token
+    title: "Account email: Failures name the mail id and not the address or the token"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the sender fails after `identity` returned an address and a token"
+      - "Then the error and every log line contain the mail id and contain neither the address nor the token"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/account_mail_test.go::TestAccountMailFailureLeaksNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-the-mock-sender-stores-the-mail
+    title: "Account email: The mock sender stores the mail"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `MOCK_DATA=mail` is set and a mail is sent"
+      - "Then one `mock_mails` row has the user id, the address, the subject, the body and the time"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/mock_mails_pg_test.go::TestMockMailsStoreAndPurge"
+      unit:
+        - "contexts/messaging/notification/internal/mail/sender_test.go::TestSelectSender"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-without-the-mock-a-mail-is-dead-lettered
+    title: "Account email: Without the mock a mail is dead-lettered"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `MOCK_DATA` is empty and a mail is requested"
+      - "Then the sender returns a permanent error that does not contain the address, and no row is written"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/mail/sender_test.go::TestSelectSender"
+        - "contexts/messaging/notification/internal/events/account_mail_test.go::TestAccountMailWithoutASenderIsPermanent"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-the-mock-is-refused-in-a-strict-env
+    title: "Account email: The mock is refused in a strict ENV"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the settings are loaded with `ENV=staging` and `MOCK_DATA=mail`, and with an unknown adapter name in a local ENV"
+      - "Then the first load fails and names `MOCK_DATA`, and the second fails at boot and names the adapter"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/app/account_mail_test.go::TestUnknownMockAdapterFailsBoot"
+      unit:
+        - "contexts/messaging/notification/internal/config/config_test.go::TestMockMailIsRefusedInStrictEnv"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-mock-mails-older-than-24-hours-are-deleted
+    title: "Account email: Mock mails older than 24 hours are deleted"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When the purge runs over a mail of 25 hours and a mail of 23 hours"
+      - "Then the older one is gone and the younger one is not"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/mock_mails_pg_test.go::TestMockMailsStoreAndPurge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-an-invalid-buyer-address-fails-load
+    title: "Account email: An invalid buyer address fails load"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-service-runtime)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `BUYER_APP_URL` is relative, has a query or a fragment, or is http in a strict ENV"
+      - "Then `Load` returns an error that names `BUYER_APP_URL`"
+    tags: [account-email, notification-service-runtime]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/messaging/notification/internal/config/config_test.go::TestBuyerAppURLRules"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: notification.account-email-the-mock-mails-of-an-erased-user-are-deleted
+    title: "Account email: The mock mails of an erased user are deleted"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (notification-user-erasure)."
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When a `UserErased` event is consumed for a user with 2 mock mails while another user has one"
+      - "Then no mock mail of the erased user remains and the mail of the other user is not deleted"
+    tags: [account-email, notification-user-erasure]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/store/mock_mails_pg_test.go::TestEraseDeletesTheMockMailsOfTheUser"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: notification.alerts-baseline.a-restock-after-orders-sold-the-listing-out-alerts
     title: "A restock after orders sold the listing out alerts"

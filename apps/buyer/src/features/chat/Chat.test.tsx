@@ -1,6 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackAiInteraction } from "@/lib/analytics/ai";
 import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
@@ -8,6 +14,7 @@ import { MessageType } from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { Chat } from "./Chat";
 import {
   chatCopilotAction,
+  fetchOlderMessagesAction,
   fetchThreadMessagesAction,
   listQuickRepliesAction,
   markThreadReadAction,
@@ -17,6 +24,7 @@ import {
 
 vi.mock("./actions", () => ({
   chatCopilotAction: vi.fn(),
+  fetchOlderMessagesAction: vi.fn(),
   fetchThreadMessagesAction: vi.fn(),
   listQuickRepliesAction: vi.fn(),
   markThreadReadAction: vi.fn(),
@@ -107,7 +115,10 @@ async function loadSuggestions(replies = ["Gợi ý A", "Gợi ý B", "Gợi ý 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(markThreadReadAction).mockResolvedValue(undefined);
-  vi.mocked(fetchThreadMessagesAction).mockResolvedValue([]);
+  vi.mocked(fetchThreadMessagesAction).mockResolvedValue({
+    messages: [],
+    olderCursor: "",
+  });
   vi.mocked(listQuickRepliesAction).mockResolvedValue([]);
   vi.mocked(searchMessagesAction).mockResolvedValue([]);
   vi.mocked(sendMessageAction).mockResolvedValue({ ok: true } as never);
@@ -328,5 +339,200 @@ describe("ChatView product of a thread", () => {
       "/listing/lst_9",
     );
     expect(document.body.textContent).not.toContain("3200000000");
+  });
+});
+
+describe("ChatView long thread", () => {
+  const REFRESH_MS = 4000;
+
+  function numbered(first: number, last: number, threadId = "t1") {
+    return Array.from({ length: last - first + 1 }, (_, i) => ({
+      ...(messages[0] as ViewChatMessage),
+      id: `${threadId}-${first + i}`,
+      threadId,
+      content: `${threadId} tin ${first + i}`,
+    }));
+  }
+
+  const shown = () =>
+    screen.queryAllByText(/^t\d tin \d+$/).map((el) => el.textContent);
+  const contents = (first: number, last: number, threadId = "t1") =>
+    numbered(first, last, threadId).map((m) => m.content);
+  const olderButton = () =>
+    screen.queryByRole("button", { name: "Xem tin nhắn cũ hơn" });
+
+  function pressOlder() {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Xem tin nhắn cũ hơn" }),
+    );
+  }
+
+  function chat(
+    initialMessages: ViewChatMessage[],
+    olderCursor: string,
+    threads = [thread],
+  ) {
+    return (
+      <Chat
+        threads={threads}
+        activeThread={thread}
+        initialMessages={initialMessages}
+        initialOlderCursor={olderCursor}
+        currentUserId={BUYER}
+      />
+    );
+  }
+
+  function olderPage(page: ViewChatMessage[], olderCursor: string) {
+    vi.mocked(fetchOlderMessagesAction).mockResolvedValueOnce({
+      ok: true,
+      messages: page,
+      olderCursor,
+    });
+  }
+
+  async function refreshWith(page: ViewChatMessage[], olderCursor: string) {
+    vi.mocked(fetchThreadMessagesAction).mockResolvedValueOnce({
+      messages: page,
+      olderCursor,
+    });
+    await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it("adds the older page above the loaded messages and drops the button on the last page", async () => {
+    render(chat(numbered(11, 60), "2"));
+    expect(shown()).toEqual(contents(11, 60));
+
+    olderPage(numbered(1, 12), "");
+    pressOlder();
+    await waitFor(() => expect(shown()).toEqual(contents(1, 60)));
+    expect(fetchOlderMessagesAction).toHaveBeenCalledWith("t1", "2");
+    expect(olderButton()).not.toBeInTheDocument();
+  });
+
+  it("shows no button when every message is loaded", () => {
+    render(chat(numbered(1, 5), ""));
+    expect(olderButton()).not.toBeInTheDocument();
+  });
+
+  it("goes on to the next page when a page holds only loaded messages", async () => {
+    render(chat(numbered(71, 120), "2"));
+    olderPage(numbered(71, 120), "3");
+    olderPage(numbered(21, 70), "4");
+    pressOlder();
+    await waitFor(() => expect(shown()).toEqual(contents(21, 120)));
+    expect(vi.mocked(fetchOlderMessagesAction).mock.calls).toEqual([
+      ["t1", "2"],
+      ["t1", "3"],
+    ]);
+    expect(olderButton()).toBeInTheDocument();
+  });
+
+  it("keeps loaded older messages when a refresh brings a new message", async () => {
+    vi.useFakeTimers();
+    render(chat(numbered(11, 60), "2"));
+    olderPage(numbered(1, 10), "");
+    await act(async () => pressOlder());
+    expect(shown()).toEqual(contents(1, 60));
+
+    await refreshWith(numbered(12, 61), "2");
+    expect(shown()).toEqual(contents(1, 61));
+    expect(olderButton()).not.toBeInTheDocument();
+  });
+
+  it("shows a changed text of a loaded message after a refresh", async () => {
+    vi.useFakeTimers();
+    render(chat(numbered(1, 3), ""));
+    const [first, ...rest] = numbered(1, 3);
+    await refreshWith(
+      [{ ...(first as ViewChatMessage), content: "t1 tin 99" }, ...rest],
+      "",
+    );
+    expect(shown()).toEqual(["t1 tin 99", ...contents(2, 3)]);
+  });
+
+  it("keeps loaded older messages when the page renders again", async () => {
+    const { rerender } = render(chat(numbered(11, 60), "2"));
+    olderPage(numbered(1, 10), "");
+    pressOlder();
+    await waitFor(() => expect(shown()).toEqual(contents(1, 60)));
+
+    rerender(chat(numbered(12, 61), "2"));
+    expect(shown()).toEqual(contents(1, 61));
+  });
+
+  it("replaces the list when the newest page shares no message with it", async () => {
+    vi.useFakeTimers();
+    render(chat(numbered(1, 10), ""));
+    await refreshWith(numbered(61, 110), "2");
+    expect(shown()).toEqual(contents(61, 110));
+    expect(olderButton()).toBeInTheDocument();
+  });
+
+  it("keeps the button and says so when the older page does not load", async () => {
+    render(chat(numbered(11, 60), "2"));
+    vi.mocked(fetchOlderMessagesAction).mockResolvedValueOnce({ ok: false });
+    pressOlder();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Không tải được tin nhắn cũ hơn. Vui lòng thử lại.",
+    );
+    expect(shown()).toEqual(contents(11, 60));
+
+    olderPage(numbered(1, 10), "");
+    pressOlder();
+    await waitFor(() => expect(shown()).toEqual(contents(1, 60)));
+    expect(fetchOlderMessagesAction).toHaveBeenLastCalledWith("t1", "2");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("drops an older page that arrives after a thread switch", async () => {
+    const other = { ...thread, id: "t2", listingTitle: "Laptop B" };
+    render(chat(numbered(11, 60), "2", [thread, other]));
+    let answer: (page: unknown) => void = () => {};
+    vi.mocked(fetchOlderMessagesAction).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve as typeof answer;
+      }),
+    );
+    pressOlder();
+
+    vi.mocked(fetchThreadMessagesAction).mockResolvedValueOnce({
+      messages: numbered(11, 60, "t2"),
+      olderCursor: "2",
+    });
+    fireEvent.click(screen.getByText(/Laptop B/));
+    await waitFor(() => expect(shown()).toEqual(contents(11, 60, "t2")));
+
+    await act(async () =>
+      answer({ ok: true, messages: numbered(1, 10), olderCursor: "" }),
+    );
+    expect(shown()).toEqual(contents(11, 60, "t2"));
+    expect(olderButton()).toBeInTheDocument();
+  });
+
+  it("keeps the reading position when older messages are added", async () => {
+    vi.useFakeTimers();
+    const height = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockImplementation(() => shown().length * 10);
+    try {
+      render(chat(numbered(11, 60), "2"));
+      const stream = screen.getByText("t1 tin 11").closest(".overflow-y-auto");
+      if (!stream) throw new Error("no message stream");
+      expect(stream.scrollTop).toBe(500);
+
+      stream.scrollTop = 20;
+      olderPage(numbered(1, 10), "");
+      await act(async () => pressOlder());
+      expect(shown()).toHaveLength(60);
+      expect(stream.scrollTop).toBe(120);
+
+      await refreshWith(numbered(12, 61), "2");
+      expect(stream.scrollTop).toBe(610);
+    } finally {
+      height.mockRestore();
+    }
   });
 });

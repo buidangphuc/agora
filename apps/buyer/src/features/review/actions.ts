@@ -9,11 +9,7 @@ import {
   fail,
   ok,
 } from "@/lib/action-result";
-import {
-  createReview,
-  hideReview,
-  markReviewHelpful,
-} from "@/lib/gateway/reviews";
+import { createReview, markReviewHelpful } from "@/lib/gateway/reviews";
 
 const SESSION_EXPIRED = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
 const ORDERS_HINT = "Vui lòng đánh giá từ trang Đơn hàng của tôi.";
@@ -39,21 +35,6 @@ function createErrorMessage(err: unknown): string {
   }
 }
 
-function hideErrorMessage(err: unknown): string {
-  switch (connectCode(err)) {
-    case Code.PermissionDenied:
-      return "Bạn không có quyền ẩn đánh giá.";
-    case Code.NotFound:
-      return "Đánh giá không còn tồn tại.";
-    case Code.Unavailable:
-      return "Chưa ẩn được đánh giá. Vui lòng thử lại sau.";
-    case Code.Unauthenticated:
-      return SESSION_EXPIRED;
-    default:
-      return "Ẩn đánh giá thất bại.";
-  }
-}
-
 export async function createReviewAction(
   listingId: string,
   rating: number,
@@ -69,24 +50,6 @@ export async function createReviewAction(
     return ok();
   } catch (err: unknown) {
     return fail(createErrorMessage(err));
-  }
-}
-
-export async function hideReviewAction(
-  reviewId: string,
-  listingId: string,
-  reason: string,
-): Promise<ActionResult> {
-  const trimmed = reason.trim();
-  if (trimmed.length < 1 || trimmed.length > 500) {
-    return fail("Lý do ẩn phải từ 1 đến 500 ký tự.");
-  }
-  try {
-    await hideReview(reviewId, trimmed);
-    revalidatePath(`/listing/${listingId}`);
-    return ok();
-  } catch (err: unknown) {
-    return fail(hideErrorMessage(err));
   }
 }
 

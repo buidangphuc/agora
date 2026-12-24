@@ -232,7 +232,7 @@ func TestAttributedView_AMissingImportKeepsEveryEventUnattributed(t *testing.T) 
 	}
 }
 
-// Scenario: View parity (DuckDB view definition uses the same structural elements as the BigQuery DDL)
+// Scenario: View definition
 func TestAttributedView_DefinitionStructure(t *testing.T) {
 	w := attrFixture(t, nil, nil)
 	var sql string

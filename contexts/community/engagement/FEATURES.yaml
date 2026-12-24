@@ -2695,21 +2695,6 @@ features:
     status: not-testable
     notes: "engagement-dispute-escalation: unit-verified: engagement `internal/rpc` `TestCreateDisputeEscalatesRejectedReturn`. Not producible end to end."
 
-  - id: engagement.dispute-escalation.unit-buyer-escalates-a-return-the-seller-never-answered
-    title: "Dispute escalation: Buyer escalates a return the seller never answered"
-    persona: admin
-    priority: P2
-    summary: "Dispute escalation: Buyer escalates a return the seller never answered"
-    entry_route: /account/orders
-    services: [engagement]
-    preconditions:
-      login: admin
-    acceptance:
-      - "Dispute escalation: Buyer escalates a return the seller never answered (unit-verified)"
-    tags: [engagement, unit]
-    status: not-testable
-    notes: "engagement-dispute-escalation: unit-verified: e2e `engagement/dispute_escalation.feature` \"Dispute escalation: Buyer escalates a return the seller never answered\" (q10 compose overlay shortens the seller answer time). Not producible end to end."
-
   - id: engagement.dispute-escalation.unit-concurrent-creates-leave-one-dispute
     title: "Dispute escalation: Concurrent creates leave one dispute"
     persona: admin

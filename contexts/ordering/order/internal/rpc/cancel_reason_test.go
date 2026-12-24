@@ -134,6 +134,7 @@ func TestCancelOrderSystemReasonCodeDenied(t *testing.T) {
 	for _, code := range []orderv1.CancelReason{
 		orderv1.CancelReason_CANCEL_REASON_PAYMENT_EXPIRED,
 		orderv1.CancelReason_CANCEL_REASON_ADMIN_FORCE_FAIL,
+		orderv1.CancelReason_CANCEL_REASON_SELLER_UNAVAILABLE,
 	} {
 		t.Run(code.String(), func(t *testing.T) {
 			r := newReasonRig(t.Context(), t)
@@ -208,4 +209,8 @@ func TestUpdateOrderStatusCancelledDeniedOverWire(t *testing.T) {
 			r.assertUntouched(ctx, t)
 		})
 	}
+}
+
+func (m *mockOrderServiceRepo) ListCancellableOfBannedSellers(context.Context, int) ([]store.Order, error) {
+	return nil, nil
 }

@@ -21,6 +21,8 @@ identity:
   the first admin of a cluster is created out of band: [SEED_ADMIN_ENABLED, SEED_ADMIN_PASSWORD]
 payment:
   mock payment provider: [MOCK_DATA]
+notification:
+  mock mail sender: [MOCK_DATA]
 verification:
   MinIO has no ingress in the cluster: [STORAGE_PUBLIC_ENDPOINT]
 buyer:

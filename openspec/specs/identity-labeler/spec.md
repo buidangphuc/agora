@@ -1,7 +1,7 @@
 # identity-labeler Specification
 
 ## Purpose
-TBD - created by archiving change eval-contract. Update Purpose after archive.
+Defines the proto contract for creating labeler accounts and for looking up the consent of a user.
 
 ## Requirements
 

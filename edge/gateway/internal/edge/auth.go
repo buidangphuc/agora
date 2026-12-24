@@ -183,3 +183,59 @@ func (f *AuthForwarder) GetMyAccount(
 	}
 	return connect.NewResponse(out), nil
 }
+
+func (f *AuthForwarder) SetMyEmail(
+	ctx context.Context,
+	req *connect.Request[identityv1.SetMyEmailRequest],
+) (*connect.Response[identityv1.SetMyEmailResponse], error) {
+	p, ok := principalFrom(ctx)
+	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	}
+	var out *identityv1.SetMyEmailResponse
+	err := f.edge.callWrite(f.edge.outgoingWithSID(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.SetMyEmail(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *AuthForwarder) ResendEmailVerification(
+	ctx context.Context,
+	req *connect.Request[identityv1.ResendEmailVerificationRequest],
+) (*connect.Response[identityv1.ResendEmailVerificationResponse], error) {
+	p, ok := principalFrom(ctx)
+	if !ok || p.ptype == "anonymous" || p.id == "" || p.id == "anonymous" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	}
+	var out *identityv1.ResendEmailVerificationResponse
+	err := f.edge.callWrite(f.edge.outgoingWithSID(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ResendEmailVerification(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (f *AuthForwarder) ConfirmEmail(
+	ctx context.Context,
+	req *connect.Request[identityv1.ConfirmEmailRequest],
+) (*connect.Response[identityv1.ConfirmEmailResponse], error) {
+	var out *identityv1.ConfirmEmailResponse
+	err := f.edge.callWrite(f.edge.outgoing(ctx, req.Header()), func(c context.Context) error {
+		var e error
+		out, e = f.client.ConfirmEmail(c, req.Msg)
+		return e
+	})
+	if err != nil {
+		return nil, toConnectErr(err)
+	}
+	return connect.NewResponse(out), nil
+}

@@ -125,3 +125,17 @@ Root `AGENTS.md` SHALL gain a rule in section 3: an RPC called by a caller holdi
 - **WHEN** the reviewer reads a diff where the same RPC is reachable by a resource owner who lacks the `admin`/`order.admin`/`promotion.admin` scope
 - **THEN** its definition states that path needs no audit write and is not a finding, while a caller holding the admin scope is audited even when they own the resource
 - **VERIFIED BY**: grep assertion on `.claude/agents/auth-scope-reviewer.md` for the owner-path exemption (tasks 3.3)
+
+### Requirement: The audit catalogue lists the payout resolve
+
+The `WriteAuditEventRequest` comment in `platform/audit/v1/audit.proto` SHALL carry the header "Action catalogue (28)" and list `payment.resolve_payout` in addition to the 27 existing actions. The messages, fields and service of `audit.proto` SHALL NOT change.
+
+#### Scenario: Payout queue: The catalogue lists payment.resolve_payout
+- **WHEN** the catalogue test reads the `WriteAuditEventRequest` comment
+- **THEN** it contains "Action catalogue (28)" and `payment.resolve_payout`
+- **VERIFIED BY**: `contracts/gaps_contract_docs_test.go` `TestAuditCatalogueListsThePayoutResolve`
+
+#### Scenario: Payout queue: A catalogue without the payout resolve is rejected
+- **WHEN** the catalogue helper runs against a fixture comment that lacks `payment.resolve_payout`
+- **THEN** the helper reports the missing action
+- **VERIFIED BY**: `contracts/gaps_contract_docs_test.go` `TestAuditCatalogueListsThePayoutResolve`

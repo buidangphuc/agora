@@ -1,6 +1,7 @@
 import { formatPrice } from "@/components/ui/format";
 import { LinkButton } from "@/features/seller/LinkButton";
 import { PayoutButton } from "@/features/seller/PayoutButton";
+import { PayoutHistoryCard } from "@/features/seller/PayoutHistoryCard";
 import { SellerPageHeader } from "@/features/seller/SellerPageHeader";
 import { SellerPagination } from "@/features/seller/SellerPagination";
 import { WalletVerificationNotice } from "@/features/seller/WalletVerificationNotice";
@@ -15,6 +16,7 @@ import {
   type ViewWalletEntry,
   getWalletBalance,
   listLedgerEntries,
+  listPayoutHistory,
 } from "@/lib/gateway/payment";
 import { getPrincipal, hasScope } from "@/lib/gateway/session";
 import { getVerificationStatus } from "@/lib/gateway/verification";
@@ -56,7 +58,7 @@ const columns: TableColumn<ViewWalletEntry>[] = [
   { key: "createdAt", title: "Ngày", dataIndex: "createdAt" },
 ];
 
-/** Wallet: balance Statistic, payout confirm Modal, ledger Table + ?page= Pagination. */
+/** Wallet: balance Statistic, payout confirm Modal, payout history, ledger Table + ?page= Pagination. */
 export default async function SellerWalletPage(props: {
   searchParams?: Promise<SearchParams>;
 }) {
@@ -66,10 +68,12 @@ export default async function SellerWalletPage(props: {
   if (!hasScope("listing.write")) return null;
 
   const { page } = parseListParams(searchParams);
-  const [balance, entries, verification] = await Promise.allSettled([
+  const payoutsPage = parseListParams({ page: searchParams?.payouts }).page;
+  const [balance, entries, verification, payouts] = await Promise.allSettled([
     getWalletBalance(me.id, { throwOnError: true }),
     listLedgerEntries(me.id, { throwOnError: true }),
     getVerificationStatus(me.id),
+    listPayoutHistory(me.id),
   ]);
   const unverified =
     verification.status === "fulfilled" &&
@@ -77,7 +81,12 @@ export default async function SellerWalletPage(props: {
     verification.value.status !== VerificationStatus.VERIFIED;
   const balanceValue = balance.status === "fulfilled" ? balance.value : null;
   const ledger = entries.status === "fulfilled" ? entries.value : null;
-  const here = buildListHref("/seller/wallet", { page });
+  const hrefFor = (ledgerPage: number, historyPage: number) =>
+    buildListHref("/seller/wallet", {
+      page: ledgerPage,
+      payouts: historyPage > 1 ? historyPage : undefined,
+    });
+  const here = hrefFor(page, payoutsPage);
 
   return (
     <>
@@ -118,6 +127,13 @@ export default async function SellerWalletPage(props: {
         </CardContent>
       </Card>
 
+      <PayoutHistoryCard
+        payouts={payouts.status === "fulfilled" ? payouts.value : null}
+        page={payoutsPage}
+        hrefFor={(p) => hrefFor(page, p)}
+        retryHref={here}
+      />
+
       <Card>
         <CardHeader>
           <CardTitle>
@@ -149,7 +165,7 @@ export default async function SellerWalletPage(props: {
                   current={page}
                   total={ledger.length}
                   pageSize={LEDGER_PAGE_SIZE}
-                  hrefFor={(p) => buildListHref("/seller/wallet", { page: p })}
+                  hrefFor={(p) => hrefFor(p, payoutsPage)}
                 />
               </>
             )}

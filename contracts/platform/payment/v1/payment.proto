@@ -124,6 +124,10 @@ message PayoutRequest {
   string account_name = 6;
   PayoutStatus status = 7;
   google.protobuf.Timestamp created_at = 8;
+  // Why the payout was resolved this way. The seller reads it. Empty while the payout is not resolved.
+  string resolution_reason = 9;
+  // Unset while the payout is not resolved.
+  google.protobuf.Timestamp resolved_at = 10;
 }
 
 message WalletTransaction {
@@ -189,25 +193,27 @@ service PaymentService {
   // debits the seller once.
   rpc RequestPayout(RequestPayoutRequest) returns (RequestPayoutResponse);
   // ResolvePayout moves a PENDING payout to COMPLETED or REJECTED. Admin principal, or a service
-  // principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. NOT
-  // routed at the gateway. REJECTED returns the amount to the seller balance in the same
-  // transaction. Only a PENDING payout can be resolved: a second resolve with the same outcome
-  // returns the payout unchanged, with the other outcome it fails with FAILED_PRECONDITION. An
-  // unknown payout is NOT_FOUND and an unspecified outcome is INVALID_ARGUMENT.
+  // principal holding scope `payment:write`; any other principal gets PERMISSION_DENIED. REJECTED
+  // returns the amount to the seller balance in the same transaction and needs a reason, which the
+  // seller reads. COMPLETED fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT,
+  // while the seller balance minus the money on hold is below 0. Only a PENDING payout can be
+  // resolved: a second resolve with the same outcome returns the payout unchanged and sets
+  // already_resolved, with the other outcome it fails with FAILED_PRECONDITION, ErrorInfo reason
+  // PAYOUT_NOT_PENDING. An unknown
+  // payout is NOT_FOUND; an unspecified outcome and REJECTED without a reason are INVALID_ARGUMENT.
+  // The account number in the response is masked.
   rpc ResolvePayout(ResolvePayoutRequest) returns (ResolvePayoutResponse);
+  // ListPayouts returns the payouts of one status for an admin, oldest first. Requires scope
+  // `admin`; any other principal gets PERMISSION_DENIED. The account number is complete only for a
+  // PENDING payout; it is masked for every other status. A missing status and a malformed cursor
+  // are INVALID_ARGUMENT.
+  rpc ListPayouts(ListPayoutsRequest) returns (ListPayoutsResponse);
   rpc ListPayoutHistory(ListPayoutHistoryRequest) returns (ListPayoutHistoryResponse);
   rpc RefundPayment(RefundPaymentRequest) returns (RefundPaymentResponse);
 
   // ── Seller Wallet Ledger ──
   rpc GetWalletBalance(GetWalletBalanceRequest) returns (GetWalletBalanceResponse);
   rpc ListLedgerEntries(ListLedgerEntriesRequest) returns (ListLedgerEntriesResponse);
-  // RequestWalletPayout books a payout ledger entry for the seller. Named to
-  // avoid colliding with the existing bank-detail RequestPayout RPC above.
-  // Gate: seller verification required. The call succeeds only when the seller's
-  // verification status is VERIFIED; otherwise FAILED_PRECONDITION. When the
-  // verification service cannot be reached the call fails closed with
-  // UNAVAILABLE.
-  rpc RequestWalletPayout(RequestWalletPayoutRequest) returns (RequestWalletPayoutResponse);
   // GetPayoutObligations reports the money a user still has in flight
   // (available and held balance, pending payouts) so identity can decide
   // whether an account may be erased. Internal: requires a service principal
@@ -267,18 +273,6 @@ message ListLedgerEntriesRequest {
 message ListLedgerEntriesResponse {
   repeated WalletEntry entries = 1;
   platform.common.v1.PageResponse page = 2;
-}
-
-message RequestWalletPayoutRequest {
-  string seller_id = 1;
-  int64 amount = 2; // minor units
-  // Required. Idempotency key of this wallet payout: 1-64 chars of [A-Za-z0-9._:-]. A repeated
-  // key returns the first ledger entry and debits the seller once.
-  string idempotency_key = 3;
-}
-
-message RequestWalletPayoutResponse {
-  WalletEntry entry = 1;
 }
 
 message CreatePaymentRequest {
@@ -342,6 +336,27 @@ message ResolvePayoutRequest {
 
 message ResolvePayoutResponse {
   PayoutRequest payout = 1;
+  // True when an earlier call had already resolved the payout with this outcome, so this call
+  // wrote nothing to the ledger or the payout. The first resolver and reason are kept.
+  bool already_resolved = 2;
+}
+
+message ListPayoutsRequest {
+  PayoutStatus status = 1;
+  platform.common.v1.PageRequest page = 2;
+}
+
+message ListPayoutsResponse {
+  repeated PayoutQueueRow rows = 1;
+  platform.common.v1.PageResponse page = 2;
+}
+
+message PayoutQueueRow {
+  PayoutRequest payout = 1;
+  // Ledger balance of the seller, money on hold included. It may be negative.
+  int64 seller_balance = 2;
+  // True when the payout is PENDING and ResolvePayout would accept COMPLETED now.
+  bool can_complete = 3;
 }
 
 message ListPayoutHistoryRequest {

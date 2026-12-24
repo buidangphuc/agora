@@ -13,7 +13,7 @@ Design principles act as grammar rules to resolve tradeoffs and maintain aesthet
 
 | Principle | Meaning & Concrete Interface Rule | Anti-pattern to Reject |
 |---|---|---|
-| **1. Clarity over Visual Clutter** | Visual hierarchy and whitespace dictate focus. Use 12px/14px/16px baseline type scale (20/24px for section headings, 30/36px display sizes only for hero and page titles). Reserve the brand color (`primary-600`, `#4f46e5`) for primary calls to action, badges, and pricing. | Cramming 8px/9px micro-text everywhere, rainbow tags, or unspaced element borders. |
+| **1. Clarity over Visual Clutter** | Visual hierarchy and whitespace dictate focus. Use 12px/14px/16px baseline type scale (20/24px for section headings, 30/36px display sizes only for hero and page titles). Reserve the brand color (`primary-600`) for primary calls to action, badges, and pricing. | Cramming 8px/9px micro-text everywhere, rainbow tags, or unspaced element borders. |
 | **2. Unbreakable & Predictable Commerce** | Every transaction touchpoint (Add to Cart, Variant Selector, Checkout, RMA) must provide immediate feedback (loading spinner, optimistic feedback, or disabled state). | Silent clicks, ambiguous pricing breakdowns, or layout jumping during checkout. |
 | **3. Token-First Guarantee** | No raw hex codes (`#123456`) or arbitrary values (`text-[9px]`, `p-[7px]`) in component code. Every style decision must resolve through the design token hierarchy. | Ad-hoc inline CSS utilities that drift across features. |
 | **4. Zero Layout Shift (CLS = 0)** | Images, feeds, and banners must declare explicit aspect ratios (`aspect-square`, `aspect-2/1`). Dynamic data blocks must use skeleton fallbacks. | Content pushing down when images load or products pop into view. |
@@ -27,8 +27,8 @@ Tokens are named design decisions stored as platform-neutral values, following t
 ```
 ┌────────────────────────────────────────────────────────┐
 │ Tier 1: Core Primitives                                │
-│   color.primary-600 = #4f46e5 |  space.4 = 16px        │
-│   radius.xl = 12px            |  fontFamily = Inter    │
+│   color.primary-600           |  space.4               │
+│   radius.xl                   |  fontFamily.sans       │
 └───────────────────────────┬────────────────────────────┘
                             │ (referenced by)
 ┌───────────────────────────▼────────────────────────────┐
@@ -49,69 +49,26 @@ Tokens are named design decisions stored as platform-neutral values, following t
 
 ### A. Tier 1 - Core Tokens (`packages/web/tokens/src/tokens.mjs`)
 
-The colours, the shadows of the platform and the touch target are data in `@fe-platform/tokens`
-(`docs/frontend/adr/FE-0005-visual-direction-and-platforms.md`). `packages/web/config/src/tailwind.ts` turns them into the
-Tailwind theme and adds the type scale, radii and layout sizes that the apps use. Each app's `tailwind.config.ts` re-exports
-that file. Raw values live in these two files only.
+The colours, the shadows of the platform and the touch target are data in [`@fe-platform/tokens`](../../packages/web/tokens/src/tokens.mjs).
+[FE-0005](../frontend/adr/FE-0005-visual-direction-and-platforms.md) decides the visual direction. `packages/web/config/src/tailwind.ts`
+turns them into the Tailwind theme and adds the type scale, radii, layout sizes (`max-w-page`, `h-chat`, ...) and the older
+`preline` shadows that the apps use. Each app's `tailwind.config.ts` re-exports that file. Raw values live in these two files only,
+and this page does not repeat them.
 
-- **Primary Scale (Agora Brand, indigo)**:
-  - `50: #eef2ff`, `100: #e0e7ff`, `200: #c7d2fe`, `300: #a5b4fc`, `400: #818cf8`, `500: #6366f1`
-  - `600: #4f46e5` (Brand Default)
-  - `700: #4338ca`, `800: #3730a3`, `900: #312e81`, `950: #1e1b4b`
-- **Neutral Scale** (`neutral-50` ... `neutral-900`): same values as Tailwind `slate`
-  (`50 #f8fafc`, `100 #f1f5f9`, `200 #e2e8f0`, `300 #cbd5e1`, `400 #94a3b8`, `500 #64748b`,
-  `600 #475569`, `700 #334155`, `800 #1e293b`, `900 #0f172a`).
-- **Semantic Accents** (`accent.*`):
-  - Danger: `#dc2626` (dark `#b91c1c`)
-  - Promotion/Discount: `#fbbf24` / `#ffe97a` (text on tints `promo-dark` `#92400e`)
-  - Success/Freeship: `#10b981` (text on tints `success-dark` `#047857`)
-- **Type Scale**: 12/14/16 px body and controls, 20/24 px section headings, 30/36 px display (hero, page title) only.
-  `text-xs` 12, `text-sm` 14, `text-base` 16, `text-lg`/`text-xl` 20, `text-2xl` 24, `text-3xl` 30, `text-4xl`/`text-5xl` 36.
-  Nothing below 12px exists.
-- **Spacing Scale (4px Baseline)**: Tailwind default (`1` = 4px, `2` = 8px, `3` = 12px, `4` = 16px, `5` = 20px,
-  `6` = 24px, `8` = 32px, `12` = 48px) plus `18` = 72px.
-- **Elevation Shadows**:
-  - `shadow-card`: resting card. `shadow-pop`: hovered card, dialog, toast.
-  - `shadow-xs` / `shadow-2xs`: hairline elevation.
-  - `shadow-preline-card` / `shadow-preline-hover`: older app shadows, still in the theme.
-- **Border Radius**:
-  - Button, input, select: `rounded-xl` (12px).
-  - Card, dialog, toast: `rounded-2xl` (16px).
-  - Small parts such as a checkbox: `rounded-lg` (8px).
-- **Touch target**: `min-h-touch` (44px) on every interactive control.
-- **Layout sizes** (replace arbitrary values): `max-w-page` (1200px), `max-w-bubble` (75%), `max-w-bubble-wide`
-  (85%), `h-chat` / `min-h-chat` / `max-h-chat`, `min-h-viewport-main`, `h-modal`.
+- **Colours**: `primary` (brand, 50-950), `neutral` (50-900) and `accent.*` (danger, promo, success).
+- **Type scale**: `text-xs` to `text-base` for body and controls, `text-lg` to `text-2xl` for section headings, `text-3xl` and up
+  for hero and page titles only. Nothing is smaller than 12px.
+- **Spacing**: the Tailwind default on the 4px baseline, plus the step `18`.
+- **Elevation**: `shadow-card` for a resting card, `shadow-pop` for a hovered card, a dialog and a toast.
+- **Radius**: button, input and select `rounded-xl`; card, dialog and toast `rounded-2xl`; small parts such as a checkbox `rounded-lg`.
+- **Touch target**: `min-h-touch` on every interactive control.
 
 ### B. Tier 2 - Semantic Aliases (`semantic` in `packages/web/tokens/src/tokens.mjs`)
-CSS variables on `:root` that reference Tier 1, exposed as Tailwind colours. The plugin in
-`packages/web/config/src/tailwind.ts` writes them; `src/app/globals.css` of an app only uses them. Component code prefers these
-over primitives. Because Tailwind prefixes the utility, the colour keys read `bg-action-primary`,
-`text-text-primary`, `border-border-subtle`, and so on.
 
-| Alias (CSS variable) | Tier 1 value | Tailwind use |
-|---|---|---|
-| `--color-action-primary` | `primary-600` `#4f46e5` | `bg-action-primary`, `text-action-primary` |
-| `--color-action-primary-hover` | `primary-700` | `hover:bg-action-primary-hover` |
-| `--color-action-danger`, `--color-action-danger-hover` | `danger-dark`, `danger-darker` | `bg-action-danger` |
-| `--color-surface-page` | `neutral-50` | `bg-surface-page` |
-| `--color-surface-card` | white | `bg-surface-card` |
-| `--color-surface-muted` | `neutral-100` | `bg-surface-muted` |
-| `--color-surface-overlay` | `scrim` | `bg-surface-overlay` |
-| `--color-surface-danger`, `-success`, `-warning` | `danger-subtle`, `success-subtle`, `promo-subtle` | `bg-surface-danger` |
-| `--color-border-subtle` | `neutral-200` | `border-border-subtle` |
-| `--color-border-strong` | `neutral-300` | `border-border-strong` |
-| `--color-border-danger` | `danger-dark` | `border-border-danger` |
-| `--color-border-danger-subtle`, `-success-subtle`, `-warning-subtle` | `danger-light`, `success-light`, `promo-light` | `border-border-danger-subtle` |
-| `--color-text-primary` | `neutral-900` | `text-text-primary` |
-| `--color-text-secondary` | `neutral-600` | `text-text-secondary` |
-| `--color-text-disabled` | `neutral-400` | `text-text-disabled` |
-| `--color-text-inverse` | white | `text-text-inverse` |
-| `--color-text-link`, `--color-text-link-hover` | `primary-700`, `primary-800` | `text-text-link` |
-| `--color-text-danger`, `-success`, `-warning` | `danger-dark`, `success-dark`, `promo-dark` | `text-text-danger` |
-| `--color-danger` | `danger` `#dc2626` | `bg-danger`, `text-danger` |
-| `--color-promo` | `promo` `#fbbf24` | `bg-promo`, `text-promo` |
-| `--color-success` | `success` `#10b981` | `bg-success`, `text-success` |
-| `--color-focus-ring` | `primary-600` | `ring-focus-ring` |
+`semantic` names the Tier 1 step behind each alias. The plugin in `packages/web/config/src/tailwind.ts` writes every alias to
+`:root` as `--color-<name>` and exposes it as a Tailwind colour, plus `danger`, `promo` and `success`; `src/app/globals.css` of an app
+only uses them. Component code prefers aliases over primitives. Because Tailwind prefixes the utility, the names read
+`bg-action-primary`, `text-text-primary`, `border-border-subtle`, `ring-focus-ring`.
 
 The tokens package also defines a dark theme; the apps emit only the light one. Alias colours accept Tailwind opacity
 modifiers (`bg-surface-card/80`), because `colorVar` in `packages/web/tokens/src/resolve.mjs` builds them with `color-mix`.
@@ -213,30 +170,7 @@ The class maps are in `packages/web/tokens/src/tokens.mjs`:
 
 ---
 
-## 6. Phase-by-Phase Screen System Mapping
-
-The screens follow the user through six phases:
-
-```
-[Phase 1: Discovery] ──▶ [Phase 2: Product Detail] ──▶ [Phase 3: Cart & Checkout]
-        │
-        ├──▶ [Phase 4: Order Fulfillment & Timeline]
-        │
-        ├──▶ [Phase 5: User Settings]
-        │
-        └──▶ [Phase 6: Merchant Workplace (seller app)]
-```
-
-| Phase | Core Pages & Views | Key Design System Components |
-|---|---|---|
-| **Phase 1: Discovery** | `/` (Home), `/search` (Catalog & Facets), `/vouchers` | `ListingCard`, `SearchBar`, `CategoryBar`, `FilterSidebar`, `SortBar`, `RecommendationsRow` |
-| **Phase 2: Product Detail** | `/listing/[id]` | `ImageGallery`, `VariantSelector`, `PriceTag`, `ShopHeaderCard`, `Descriptions`, `ReviewSection` |
-| **Phase 3: Cart & Checkout** | `/cart`, `/checkout`, `/checkout/pay/[id]` | `CartGroups`, `Stepper`, `VoucherModal`, `AddressSelectorModal`, `PaymentOptionsGrid` |
-| **Phase 4: Order Fulfillment** | `/account/orders`, `/account/orders/[id]` | `OrderTimeline` (Timeline), `Result` (Success/Failed), `ReturnRequestSection`, `OrderStatusBadge` |
-| **Phase 5: User Settings** | `/account/addresses`, `/account/security`, `/account/privacy`, `/account/referral`, `/account/following` | `AccountShell` |
-| **Phase 6: Merchant Workplace** | `apps/seller`: `/seller` (Dashboard), `/seller/new` (Studio), `/seller/orders`, `/seller/verification` (KYC) | `SellerLayout` (Sidebar), `Statistic` (KPIs), `ProductTable`, `ListingForm`, `VerificationPanel` |
-
-### Ant Design Pattern Mapping (Alibaba / E-Commerce Standard)
+## 6. Ant Design Pattern Mapping
 
 To avoid heavy `@ant-design` runtime dependencies while adopting its full enterprise phase coverage:
 

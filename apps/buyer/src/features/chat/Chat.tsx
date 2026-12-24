@@ -1,21 +1,27 @@
 "use client";
 
 import { useAsyncAction } from "@fe-platform/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { formatTime } from "@/domain/dateTime";
 import { trackAiInteraction } from "@/lib/analytics/ai";
-import type { ViewChatMessage, ViewChatThread } from "@/lib/gateway/chat";
+import type {
+  ThreadMessagesPage,
+  ViewChatMessage,
+  ViewChatThread,
+} from "@/lib/gateway/chat";
 import { MessageType } from "@fe-platform/contract/platform/chat/v1/chat_pb";
 import { ChatView } from "./ChatView";
 import {
   chatCopilotAction,
+  fetchOlderMessagesAction,
   fetchThreadMessagesAction,
   listQuickRepliesAction,
   markThreadReadAction,
   searchMessagesAction,
   sendMessageAction,
 } from "./actions";
+import { addOlderPage, mergeNewestPage } from "./domain/messages";
 
 // Default fallback suggestions before the seller asks the AI copilot.
 const DEFAULT_COPILOT_REPLIES = [
@@ -28,11 +34,13 @@ export function Chat({
   threads: initialThreads,
   activeThread: propActiveThread,
   initialMessages,
+  initialOlderCursor = "",
   currentUserId,
 }: {
   threads: ViewChatThread[];
   activeThread?: ViewChatThread;
   initialMessages: ViewChatMessage[];
+  initialOlderCursor?: string;
   currentUserId: string;
 }) {
   const [threads, setThreads] = useState<ViewChatThread[]>(initialThreads);
@@ -40,7 +48,15 @@ export function Chat({
     propActiveThread ||
       (initialThreads.length > 0 ? initialThreads[0] : undefined),
   );
-  const [messages, setMessages] = useState<ViewChatMessage[]>(initialMessages);
+  const [loaded, setLoaded] = useState<ThreadMessagesPage>({
+    messages: initialMessages,
+    olderCursor: initialOlderCursor,
+  });
+  const { messages, olderCursor } = loaded;
+  const loadedRef = useRef(loaded);
+  loadedRef.current = loaded;
+  const older = useAsyncAction();
+  const [olderFailed, setOlderFailed] = useState(false);
   const [text, setText] = useState("");
   const send = useAsyncAction();
   const [searchFilter, setSearchFilter] = useState("");
@@ -54,6 +70,7 @@ export function Chat({
   const copilot = useAsyncAction();
   const [quickReplies, setQuickReplies] = useState<string[]>([]);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const distanceFromEnd = useRef<number | null>(null);
 
   // The inserted copilot suggestion still waiting for its first edit.
   const [copilotProv, setCopilotProv] = useState<
@@ -151,40 +168,40 @@ export function Chat({
 
   // Sync initial messages when props change
   useEffect(() => {
-    if (initialMessages.length > 0) {
-      setMessages(initialMessages);
-    }
-  }, [initialMessages]);
+    setLoaded((prev) =>
+      mergeNewestPage(prev, {
+        messages: initialMessages,
+        olderCursor: initialOlderCursor,
+      }),
+    );
+  }, [initialMessages, initialOlderCursor]);
 
-  // Smooth scroll to bottom when messages update
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when message list updates
+  useLayoutEffect(() => {
+    const container = messagesContainerRef.current;
+    if (container && distanceFromEnd.current !== null) {
+      container.scrollTop = container.scrollHeight - distanceFromEnd.current;
+    }
+    distanceFromEnd.current = null;
+  });
+
+  const lastMessageId = messages[messages.length - 1]?.id;
+
+  // Smooth scroll to bottom when a new last message appears
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when the last message changes
   useEffect(() => {
     if (messagesContainerRef.current) {
       messagesContainerRef.current.scrollTop =
         messagesContainerRef.current.scrollHeight;
     }
-  }, [messages.length]);
+  }, [lastMessageId]);
 
   // Periodic refresh messages for current active thread
   useEffect(() => {
     if (!activeThreadId) return;
     const interval = setInterval(async () => {
       try {
-        const msgs = await fetchThreadMessagesAction(activeThreadId);
-        if (msgs.length > 0) {
-          setMessages((prev) => {
-            if (msgs.length !== prev.length) return msgs;
-            const lastNew = msgs[msgs.length - 1];
-            const lastOld = prev[prev.length - 1];
-            if (
-              lastNew?.id !== lastOld?.id ||
-              lastNew?.content !== lastOld?.content
-            ) {
-              return msgs;
-            }
-            return prev;
-          });
-        }
+        const newest = await fetchThreadMessagesAction(activeThreadId);
+        setLoaded((prev) => mergeNewestPage(prev, newest));
       } catch {
         // ignore polling error
       }
@@ -230,12 +247,45 @@ export function Chat({
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", "/chat");
     }
+    setOlderFailed(false);
+    setLoaded((prev) => ({ ...prev, olderCursor: "" }));
     try {
-      const msgs = await fetchThreadMessagesAction(t.id);
-      setMessages(msgs);
+      setLoaded(await fetchThreadMessagesAction(t.id));
     } catch {
-      setMessages([]);
+      setLoaded({ messages: [], olderCursor: "" });
     }
+  }
+
+  async function handleLoadOlder() {
+    if (!activeThreadId || !olderCursor) return;
+    const firstId = messages[0]?.id;
+    const loadedIds = new Set(messages.map((m) => m.id));
+    setOlderFailed(false);
+    const result = await older.run(async () => {
+      let page = await fetchOlderMessagesAction(activeThreadId, olderCursor);
+      while (
+        page.ok &&
+        page.olderCursor &&
+        page.messages.every((m) => loadedIds.has(m.id))
+      ) {
+        page = await fetchOlderMessagesAction(activeThreadId, page.olderCursor);
+      }
+      return page;
+    });
+    const now = loadedRef.current;
+    if (now.messages[0]?.id !== firstId || now.olderCursor !== olderCursor) {
+      return;
+    }
+    if (!result.ok || !result.value.ok) {
+      setOlderFailed(true);
+      return;
+    }
+    const page = result.value;
+    const container = messagesContainerRef.current;
+    if (container) {
+      distanceFromEnd.current = container.scrollHeight - container.scrollTop;
+    }
+    setLoaded((prev) => addOlderPage(prev, page));
   }
 
   async function handleSend(e: React.FormEvent) {
@@ -257,7 +307,10 @@ export function Chat({
         listingId: "",
         payload: "",
       };
-      setMessages((prev) => [...prev, tempMsg]);
+      setLoaded((prev) => ({
+        ...prev,
+        messages: [...prev.messages, tempMsg],
+      }));
 
       const res = await sendMessageAction(
         activeThread.id,
@@ -280,6 +333,9 @@ export function Chat({
       threads={threads}
       activeThread={activeThread}
       messages={messages}
+      hasOlder={olderCursor !== ""}
+      loadingOlder={older.isRunning}
+      olderFailed={olderFailed}
       currentUserId={currentUserId}
       isSeller={isSeller}
       text={text}
@@ -294,6 +350,7 @@ export function Chat({
       onSearchFilterChange={setSearchFilter}
       onSelectSearchResult={handleSelectSearchResult}
       onSelectThread={handleSelectThread}
+      onLoadOlder={handleLoadOlder}
       onCloseThread={() => setActiveThread(undefined)}
       onLoadCopilot={loadCopilot}
       onInsertSuggestion={insertSuggestion}

@@ -1,7 +1,7 @@
 # referral-service Specification
 
 ## Purpose
-TBD - created by archiving change referral-go-sdk-v1. Update Purpose after archive.
+Defines how `referral` runs and how it serves referral codes and rewards to the signed-in user.
 
 ## Requirements
 
@@ -139,7 +139,7 @@ Every `ReferralService` RPC SHALL resolve the caller with `auth.RequirePrincipal
 #### Scenario: A new user sees an empty ledger
 - **WHEN** a signed-in buyer with no rewards opens the referral page
 - **THEN** the rewards area shows the Empty state "Chưa có phần thưởng nào."
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/account_ui.feature` scenario "A new user sees an empty ledger"
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S19 shows Empty when there are no rewards`
 
 ### Requirement: Unique violations and cancellation map to their own status codes
 

@@ -167,6 +167,36 @@ features:
         - "contexts/ai/modelserve/tests/test_router.py::test_requests_beyond_the_queue_depth_get_429_and_admitted_ones_finish"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: modelserve.rerank-and-generate-latency-is-observed
+    title: "Rerank and generate latency is observed"
+    persona: guest
+    priority: P1
+    entry_route: /metrics
+    services: [modelserve]
+    acceptance:
+      - "model-serving::Rerank and generate latency is observed"
+    tags: [modelserve, observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_router.py::test_rerank_and_generate_latency_is_observed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: modelserve.an-unexpected-error-is-observed-as-500
+    title: "An unexpected error is observed as 500"
+    persona: guest
+    priority: P1
+    entry_route: /metrics
+    services: [modelserve]
+    acceptance:
+      - "model-serving::An unexpected error is observed as 500"
+    tags: [modelserve, observability]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/ai/modelserve/tests/test_router.py::test_an_unexpected_error_is_observed_as_500"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: modelserve.networkpolicy-admits-ai-search-prometheus
     title: "NetworkPolicy admits only ai, search and prometheus"
     persona: guest

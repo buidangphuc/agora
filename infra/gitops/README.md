@@ -142,11 +142,11 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 - Last cluster run: 2026-12-24, `make -C infra/cluster smoke` 5 of 5, every application Synced and Healthy except `gateway-staging`, which has no `LOG_KEY_FP_SECRET` (required when `ENV` is staging) and stays Degraded.
 - The buyer image is the compose one, so its browser tracking goes to `http://localhost:8080`. `make -C infra/cluster smoke` forwards the gateway there for its run; at any other time the tracking of a cluster page is lost.
 - An order cannot be placed from `http://marketplace.localtest.me`: `crypto.randomUUID` exists only in a secure context. Open the buyer app over `https` (default certificate of ingress-nginx), as `make -C infra/cluster smoke` does.
-- `ga4-relay` runs disabled until an operator puts `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` in `svc/ga4-relay/config`; `vault-config` seeds them empty and keeps values already set. Vault runs in memory, so they are lost when its pod restarts.
+- `ga4-relay` runs disabled until an operator puts `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` in `svc/ga4-relay/config`; `vault-config` seeds them empty and keeps values already set. It also creates `ERASURE_TOMBSTONE_SECRET` there once and keeps it. Vault runs in memory, so all three are lost when its pod restarts; with a new tombstone secret the relay no longer recognises the users it erased before.
 - `agora-finetune` is not built for the cluster: its weekly CronJob is suspended, and a manual run cannot pull the image.
 - `modelserve` runs the tei-fake stand-in for TEI (no real embeddings), so semantic quality on the cluster is fake by design.
 - `eval` is not deployed, so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
-- `payment` has no payment provider in the cluster: `MOCK_DATA` stays out of manifests.
+- `payment` has no payment provider and `notification` no mail sender in the cluster: `MOCK_DATA` stays out of manifests, and a requested account mail ends on `identity.events.notification-mail.dlq`.
 - MinIO in the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
 - Two service lists are still kept by hand: `SERVICES` in `vault-config.yaml` and in `postgres.yaml`. The tests compare both with `services/` and the code.
 - `seller` (3001) and `admin` (3002) have a file in `services/`, but `apps/services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (FE-0006 open risk).

@@ -1,0 +1,134 @@
+import { formatPrice } from "@/components/ui/format";
+import { formatVnMinutes } from "@/domain/dateTime";
+import type { PayoutRow } from "@/lib/gateway/payouts";
+import { Card } from "@fe-platform/ui/adapters/Card";
+import { Link } from "@fe-platform/ui/adapters/Link";
+import { Table, type TableColumn } from "@fe-platform/ui/adapters/Table";
+
+import { PayoutRowControls } from "./PayoutRowControls";
+import {
+  PAYOUT_FILTERS,
+  type PayoutFilter,
+  maskAccountNumber,
+  payoutsHref,
+} from "./domain/payoutParams";
+
+function formatBalance(balance: number): string {
+  return balance < 0 ? `-${formatPrice(-balance)}` : formatPrice(balance);
+}
+
+const ACTIONS: TableColumn<PayoutRow> = {
+  key: "actions",
+  title: "Thao tác",
+  render: (p) => <PayoutRowControls payout={p} />,
+};
+
+const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
+  {
+    key: "seller",
+    title: "Người bán",
+    render: (p) => (
+      <span className="whitespace-nowrap font-mono text-sm text-text-secondary">
+        {p.sellerId}
+      </span>
+    ),
+  },
+  {
+    key: "amount",
+    title: "Số tiền",
+    align: "right",
+    render: (p) => (
+      <span className="whitespace-nowrap font-semibold tabular-nums">
+        {formatPrice(p.amount)}
+      </span>
+    ),
+  },
+  { key: "bank", title: "Ngân hàng", dataIndex: "bankCode" },
+  { key: "name", title: "Chủ tài khoản", dataIndex: "accountName" },
+  {
+    key: "number",
+    title: "Số tài khoản",
+    render: (p) =>
+      status === "PENDING"
+        ? maskAccountNumber(p.accountNumber)
+        : p.accountNumber,
+  },
+  {
+    key: "created",
+    title: "Ngày yêu cầu",
+    render: (p) => (
+      <span className="whitespace-nowrap text-sm text-text-secondary">
+        {formatVnMinutes(p.createdAt)}
+      </span>
+    ),
+  },
+  {
+    key: "balance",
+    title: "Số dư người bán",
+    align: "right",
+    render: (p) => (
+      <span className="whitespace-nowrap tabular-nums">
+        {formatBalance(p.sellerBalance)}
+      </span>
+    ),
+  },
+  ...(status === "PENDING" ? [ACTIONS] : []),
+];
+
+export function PayoutsView({
+  rows,
+  nextCursor,
+  status,
+  error,
+}: {
+  rows: PayoutRow[];
+  nextCursor: string;
+  status: PayoutFilter;
+  error?: string;
+}) {
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 p-6">
+      <h1 className="text-2xl font-bold text-text-primary">Yêu cầu rút tiền</h1>
+      <nav aria-label="Lọc yêu cầu rút tiền" className="flex gap-3 text-sm">
+        {PAYOUT_FILTERS.map((f) => (
+          <Link
+            key={f.status}
+            href={payoutsHref(f.status)}
+            variant="secondary"
+            size="sm"
+            aria-current={f.status === status ? "true" : undefined}
+          >
+            {f.label}
+          </Link>
+        ))}
+      </nav>
+      {error ? (
+        <p role="alert" className="text-sm text-text-secondary">
+          {error}
+        </p>
+      ) : (
+        <Card>
+          <Table<PayoutRow>
+            caption="Yêu cầu rút tiền"
+            columns={columnsFor(status)}
+            dataSource={rows}
+            rowKey="id"
+            emptyText="Không có yêu cầu rút tiền nào."
+          />
+        </Card>
+      )}
+      {nextCursor ? (
+        <div className="flex justify-end">
+          <Link
+            href={payoutsHref(status, nextCursor)}
+            variant="secondary"
+            size="sm"
+            fullWidth="mobile"
+          >
+            Trang sau
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}

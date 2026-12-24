@@ -2,9 +2,7 @@ package duckdb
 
 import (
 	"context"
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -24,9 +22,7 @@ const erasedUsersDDL = `CREATE TABLE IF NOT EXISTS erased_users (
 )`
 
 func (w *Writer) userHMAC(userID string) string {
-	m := hmac.New(sha256.New, []byte(w.tombstoneSecret))
-	m.Write([]byte(userID))
-	return hex.EncodeToString(m.Sum(nil))
+	return warehouse.UserHMAC(w.tombstoneSecret, userID)
 }
 
 const (

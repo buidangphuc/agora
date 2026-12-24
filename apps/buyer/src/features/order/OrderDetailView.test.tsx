@@ -307,6 +307,26 @@ describe("OrderDetailView lifecycle", () => {
     ).toBeInTheDocument();
   });
 
+  it("Seller ban: the order detail names a neutral reason - seller unavailable cancel", () => {
+    const reason =
+      "Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.";
+    const refund = "Số tiền đã thanh toán sẽ được hoàn lại.";
+    const cancelled = (paidAt: string) =>
+      view(
+        makeOrder("o1", OrderStatus.CANCELLED, {
+          cancelReason: CancelReason.SELLER_UNAVAILABLE,
+          paidAt,
+        }),
+      );
+    const first = render(cancelled("24/12/2026 09:00"));
+    expect(screen.getByText(`${reason} ${refund}`)).toBeInTheDocument();
+    first.unmount();
+
+    render(cancelled(""));
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText(/hoàn lại/)).toBeNull();
+  });
+
   it("Order lifecycle: a shipped order states its automatic completion time - shipped shows the auto-complete time when set", () => {
     const first = render(
       view(

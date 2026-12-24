@@ -1,0 +1,44 @@
+"""Admin review moderation (`/admin/reviews`, change admin-review-moderation).
+
+Locators come from the visible Vietnamese texts the spec fixes; no data-testid is assumed.
+Business assertions live in step definitions.
+"""
+
+from __future__ import annotations
+
+from playwright.sync_api import Locator
+
+from src.core.base_page import BasePage
+
+HIDE = "Ẩn"
+DIALOG = "Ẩn đánh giá"
+CONFIRM = "Ẩn đánh giá"
+REASON_FIELD = "Lý do ẩn"
+HIDDEN_TOAST = "Đã ẩn đánh giá."
+
+
+class AdminReviewsPage(BasePage):
+    path = "/admin/reviews"
+    name = "admin reviews"
+    base_url_setting = "admin_base_url"
+
+    def is_displayed(self) -> bool:
+        return self.page.get_by_label("Mã tin đăng").is_visible()
+
+    @property
+    def rows(self) -> Locator:
+        return self.page.locator("tbody tr").filter(
+            has=self.page.get_by_role("button", name=HIDE, exact=True)
+        )
+
+    @property
+    def dialog(self) -> Locator:
+        return self.page.get_by_role("dialog", name=DIALOG)
+
+    def row(self, comment: str) -> Locator:
+        return self.rows.filter(has_text=comment)
+
+    def press(self, scope: Locator, name: str) -> None:
+        button = scope.get_by_role("button", name=name, exact=True).first
+        self.wait_until_interactive(button)
+        button.click()

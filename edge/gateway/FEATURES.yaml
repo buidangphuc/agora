@@ -1914,6 +1914,74 @@ features:
     status: not-testable
     notes: "identity-user-enforcement: unit-verified, see the VERIFIED BY line in the spec: gateway `internal/edge` `TestAdminProceduresPinned`. Not producible end to end through the gateway (needs fakes, fault injection, direct database or clock control)."
 
+  - id: payout-queue-edge.anonymous-and-seller-callers-are-refused
+    title: "Payout queue edge: Anonymous and seller callers are refused"
+    persona: admin
+    priority: P1
+    summary: "Payout queue edge: Anonymous and seller callers are refused (change admin-payout-queue)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an anonymous caller and a seller call ListPayouts and ResolvePayout"
+      - "Then the gateway answers 401 and 403 and payment gets no call"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payout_queue_test.go::TestPayoutQueueNeedsTheAdminScope"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payout-queue-edge.an-admin-call-reaches-payment-with-the-admin-principal
+    title: "Payout queue edge: An admin call reaches payment with the admin principal"
+    persona: admin
+    priority: P1
+    summary: "Payout queue edge: An admin call reaches payment with the admin principal (change admin-payout-queue)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an admin calls ListPayouts and ResolvePayout"
+      - "Then payment gets each request unchanged with the principal of the admin"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payout_queue_test.go::TestPayoutQueueForwardsTheAdminPrincipal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payout-queue-edge.a-failed-resolve-is-not-retried
+    title: "Payout queue edge: A failed resolve is not retried"
+    persona: admin
+    priority: P1
+    summary: "Payout queue edge: A failed resolve is not retried (change admin-payout-queue)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When payment answers unavailable to ResolvePayout"
+      - "Then payment got exactly 1 call and the caller gets 503"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/payout_queue_test.go::TestResolvePayoutIsNotRetried"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payout-queue-edge.the-policy-entries-are-pinned
+    title: "Payout queue edge: The policy entries are pinned"
+    persona: admin
+    priority: P1
+    summary: "Payout queue edge: The policy entries are pinned (change admin-payout-queue)"
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When the admin procedure set is compared with the pinned list"
+      - "Then it contains ListPayouts and ResolvePayout with the scope admin"
+    tags: [payout-queue, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/policy_test.go::TestAdminProceduresPinnedSet"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: user-enforcement.user-enforcement-edge-procedures-are-covered-by-the-unrouted-guard
     title: "User enforcement edge: Procedures are covered by the unrouted guard"
     persona: admin
@@ -4569,6 +4637,74 @@ features:
     tests:
       unit:
         - "edge/gateway/internal/edge/policy_eval_http_test.go::TestEvalProceduresIgnoreClientPrincipalHeaders"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.account-email-the-gateway-forwards-the-signed-in-email-calls-with-the-session
+    title: "Account email: The gateway forwards the signed-in email calls with the session"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a signed-in user calls `SetMyEmail` and `ResendEmailVerification` through the gateway"
+      - "Then `identity` receives each call once with the principal and the session id of the caller"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_account_email_test.go::TestAccountEmailCallsAreForwardedWithTheSession"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.account-email-an-anonymous-caller-is-refused-at-the-edge
+    title: "Account email: An anonymous caller is refused at the edge"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a caller without a token calls `SetMyEmail` and `ResendEmailVerification` through the gateway"
+      - "Then both answer 401 and `identity` receives no call"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_account_email_test.go::TestAccountEmailCallsNeedASession"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.account-email-a-link-is-confirmed-at-the-edge-without-a-session
+    title: "Account email: A link is confirmed at the edge without a session"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When a caller without a token calls `ConfirmEmail` through the gateway"
+      - "Then `identity` receives the call once, and a refusal by `identity` is not retried"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_account_email_test.go::TestConfirmEmailIsPublicAtTheEdge"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: gateway.account-email-the-call-back-is-not-reachable-from-outside
+    title: "Account email: The call-back is not reachable from outside"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (auth)."
+    entry_route: /
+    services: [gateway]
+    acceptance:
+      - "When an anonymous and a signed-in caller post `AccountMailService/IssueAccountMail` to the gateway with the principal headers of `service-notification`"
+      - "Then the gateway answers 404 and `identity` receives no call"
+    tags: [account-email, auth]
+    status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/auth_account_email_test.go::TestAccountMailIsNotRoutedForSpoofedServicePrincipals"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: gateway.egr-anonymous-refused

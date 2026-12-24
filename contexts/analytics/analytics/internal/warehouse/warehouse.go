@@ -1,9 +1,6 @@
-// Package warehouse defines the driver-neutral analytics-sink seam: the
-// TrackingRecord the consumer produces, the canonical table Schema both adapters
-// agree on, and the WarehouseWriter interface implemented by the DuckDB
-// (local/test) and BigQuery (prod) adapters. Selecting an adapter is a boot-time
-// concern (see internal/bootstrap.OpenWarehouse) so this package stays free of
-// any adapter import — adapters depend on warehouse, never the reverse.
+// Package warehouse defines the analytics sink seam: the records the consumer
+// produces, the canonical table schemas, and the writer interfaces that the
+// DuckDB adapter implements. Adapters depend on warehouse, never the reverse.
 package warehouse
 
 import (
@@ -12,8 +9,7 @@ import (
 )
 
 // TrackingRecord is the flat, engine-neutral row the consumer maps every
-// TrackingEvent (+ its EventEnvelope context) into. Both adapters write exactly
-// these columns; nothing engine-specific leaks into it.
+// TrackingEvent (+ its EventEnvelope context) into.
 type TrackingRecord struct {
 	// EventID is the envelope event_id (uuid); carried so a downstream job can
 	// dedupe under at-least-once delivery.
@@ -65,59 +61,54 @@ type TrackingRecord struct {
 	ConsentPersonalization bool
 }
 
-// Column is one entry of the canonical warehouse schema. The DuckDB and BigQuery
-// SQL types are deliberately kept to the intersection both engines support so a
-// TrackingRecord round-trips identically through either adapter (design.md,
-// "DuckDB ↔ BigQuery SQL parity"). Adapters build their own CREATE TABLE DDL
-// from this single ordered list, so a column can never drift between them.
+// Column is one entry of the canonical warehouse schema. The writer builds its
+// CREATE TABLE and ALTER TABLE statements from the ordered lists below.
 type Column struct {
-	Name         string
-	DuckDBType   string
-	BigQueryType string
+	Name       string
+	DuckDBType string
 }
 
 // Schema is the ordered, append-only column list for the `tracking_events`
-// table. It is the parity anchor: both adapters derive their DDL from it and a
-// parity test asserts neither adapter diverges (warehouse_test.go).
+// table.
 var Schema = []Column{
-	{"event_id", "VARCHAR", "STRING"},
-	{"event_type", "VARCHAR", "STRING"},
-	{"listing_id", "VARCHAR", "STRING"},
-	{"session_id", "VARCHAR", "STRING"},
-	{"anonymous_id", "VARCHAR", "STRING"},
-	{"page_path", "VARCHAR", "STRING"},
-	{"referrer", "VARCHAR", "STRING"},
-	{"position", "INTEGER", "INT64"},
-	{"search_query", "VARCHAR", "STRING"},
-	{"occurred_at", "TIMESTAMP", "TIMESTAMP"},
-	{"principal_id", "VARCHAR", "STRING"},
-	{"principal_type", "VARCHAR", "STRING"},
-	{"properties", "JSON", "JSON"},
-	{"placement_id", "VARCHAR", "STRING"},
-	{"impression_id", "VARCHAR", "STRING"},
-	{"model_version", "VARCHAR", "STRING"},
-	{"currency", "VARCHAR", "STRING"},
-	{"value", "BIGINT", "INT64"},
-	{"price", "BIGINT", "INT64"},
-	{"quantity", "INTEGER", "INT64"},
-	{"transaction_id", "VARCHAR", "STRING"},
-	{"coupon", "VARCHAR", "STRING"},
-	{"item_category", "VARCHAR", "STRING"},
-	{"item_list_id", "VARCHAR", "STRING"},
-	{"item_list_name", "VARCHAR", "STRING"},
-	{"event_group_id", "VARCHAR", "STRING"},
-	{"shipping_tier", "VARCHAR", "STRING"},
-	{"payment_type", "VARCHAR", "STRING"},
+	{"event_id", "VARCHAR"},
+	{"event_type", "VARCHAR"},
+	{"listing_id", "VARCHAR"},
+	{"session_id", "VARCHAR"},
+	{"anonymous_id", "VARCHAR"},
+	{"page_path", "VARCHAR"},
+	{"referrer", "VARCHAR"},
+	{"position", "INTEGER"},
+	{"search_query", "VARCHAR"},
+	{"occurred_at", "TIMESTAMP"},
+	{"principal_id", "VARCHAR"},
+	{"principal_type", "VARCHAR"},
+	{"properties", "JSON"},
+	{"placement_id", "VARCHAR"},
+	{"impression_id", "VARCHAR"},
+	{"model_version", "VARCHAR"},
+	{"currency", "VARCHAR"},
+	{"value", "BIGINT"},
+	{"price", "BIGINT"},
+	{"quantity", "INTEGER"},
+	{"transaction_id", "VARCHAR"},
+	{"coupon", "VARCHAR"},
+	{"item_category", "VARCHAR"},
+	{"item_list_id", "VARCHAR"},
+	{"item_list_name", "VARCHAR"},
+	{"event_group_id", "VARCHAR"},
+	{"shipping_tier", "VARCHAR"},
+	{"payment_type", "VARCHAR"},
 	// ingested_at is the sink's own clock at write time (tracking-ingest-integrity
 	// D4); occurred_at stays the edge receive time. Null on rows written before
 	// the column existed.
-	{"ingested_at", "TIMESTAMP", "TIMESTAMP"},
+	{"ingested_at", "TIMESTAMP"},
 	// ga_client_id joins events to ga4_sessions.user_pseudo_id (attributed view).
-	{"ga_client_id", "VARCHAR", "STRING"},
-	{"consent_version", "INTEGER", "INT64"},
-	{"consent_analytics", "BOOLEAN", "BOOL"},
-	{"consent_marketing", "BOOLEAN", "BOOL"},
-	{"consent_personalization", "BOOLEAN", "BOOL"},
+	{"ga_client_id", "VARCHAR"},
+	{"consent_version", "INTEGER"},
+	{"consent_analytics", "BOOLEAN"},
+	{"consent_marketing", "BOOLEAN"},
+	{"consent_personalization", "BOOLEAN"},
 }
 
 // AttributedViewName is the resolved events joined to GA4 session attribution.
@@ -152,8 +143,10 @@ func ColumnNames() []string {
 	return names
 }
 
-// OrderFactRecord is one row in the order_facts warehouse table, representing
-// an authoritative purchased line item emitted by the order service on PAID transition (ADR-0013).
+// OrderFactRecord is one row in the order_facts warehouse table: an authoritative
+// line item emitted by the order service on the PAID transition, or the row that
+// corrects it after a cancel or a refund (ADR-0013). OccurredAt is always the time
+// of the sale; RecordedAt is the time of the event the row came from.
 type OrderFactRecord struct {
 	EventID    string
 	OrderID    string
@@ -165,27 +158,35 @@ type OrderFactRecord struct {
 	Currency   string
 	OccurredAt time.Time
 	Status     string
-	// BuyerID is the buyer's user id from OrderPaidEvent.buyer_id; empty is stored
+	// BuyerID is the buyer's user id from the event; empty is stored
 	// as NULL (unattributed), as are rows ingested before the column existed.
-	BuyerID string
+	BuyerID    string
+	LineAmount int64
+	RecordedAt time.Time
 }
 
 // OrderFactsTableName is the canonical table for authoritative line-item purchase facts.
 const OrderFactsTableName = "order_facts"
 
-// OrderFactsSchema is the canonical schema for order_facts with DuckDB/BigQuery parity.
+// OrderFactsNetViewName is the view of the net sales per order, listing and variant;
+// every report reads order lines from it.
+const OrderFactsNetViewName = "order_facts_net"
+
+// OrderFactsSchema is the canonical schema for order_facts.
 var OrderFactsSchema = []Column{
-	{"event_id", "VARCHAR", "STRING"},
-	{"order_id", "VARCHAR", "STRING"},
-	{"listing_id", "VARCHAR", "STRING"},
-	{"variant_id", "VARCHAR", "STRING"},
-	{"seller_id", "VARCHAR", "STRING"},
-	{"quantity", "INTEGER", "INT64"},
-	{"unit_price", "BIGINT", "INT64"},
-	{"currency", "VARCHAR", "STRING"},
-	{"occurred_at", "TIMESTAMP", "TIMESTAMP"},
-	{"status", "VARCHAR", "STRING"},
-	{"buyer_id", "VARCHAR", "STRING"},
+	{"event_id", "VARCHAR"},
+	{"order_id", "VARCHAR"},
+	{"listing_id", "VARCHAR"},
+	{"variant_id", "VARCHAR"},
+	{"seller_id", "VARCHAR"},
+	{"quantity", "INTEGER"},
+	{"unit_price", "BIGINT"},
+	{"currency", "VARCHAR"},
+	{"occurred_at", "TIMESTAMP"},
+	{"status", "VARCHAR"},
+	{"buyer_id", "VARCHAR"},
+	{"line_amount", "BIGINT"},
+	{"recorded_at", "TIMESTAMP"},
 }
 
 // OrderFactsColumnNames returns the ordered column names of order_facts.
@@ -197,14 +198,10 @@ func OrderFactsColumnNames() []string {
 	return names
 }
 
-// TableName is the single append-only table both adapters write to for tracking.
+// TableName is the single append-only table for tracking.
 const TableName = "tracking_events"
 
-// WarehouseWriter is the swap seam: the consumer writes batches through this one
-// interface, and WAREHOUSE_DRIVER picks the concrete adapter at boot. Switching
-// drivers changes nothing on the consume/unmarshal/map path — only the env value
-// and the adapter behind this interface (spec: "swappable behind a
-// WarehouseWriter seam").
+// WarehouseWriter is the seam the consumer writes batches through.
 type WarehouseWriter interface {
 	// Write durably appends a batch of records. It MUST return an error rather
 	// than partially/silently dropping rows: the caller commits Kafka offsets
@@ -289,30 +286,30 @@ const (
 	GA4ImportRunsTableName  = "ga4_import_runs"
 )
 
-// GA4SessionsSchema is the single source for ga4_sessions in both adapters.
+// GA4SessionsSchema is the single source for ga4_sessions.
 // export_date and ended_at come last so a legacy table gains them by ALTER.
 var GA4SessionsSchema = []Column{
-	{"user_pseudo_id", "VARCHAR", "STRING"},
-	{"session_id", "VARCHAR", "STRING"},
-	{"source", "VARCHAR", "STRING"},
-	{"medium", "VARCHAR", "STRING"},
-	{"campaign", "VARCHAR", "STRING"},
-	{"landing_page", "VARCHAR", "STRING"},
-	{"ts", "TIMESTAMP", "TIMESTAMP"},
-	{"export_date", "DATE", "DATE"},
-	{"ended_at", "TIMESTAMP", "TIMESTAMP"},
+	{"user_pseudo_id", "VARCHAR"},
+	{"session_id", "VARCHAR"},
+	{"source", "VARCHAR"},
+	{"medium", "VARCHAR"},
+	{"campaign", "VARCHAR"},
+	{"landing_page", "VARCHAR"},
+	{"ts", "TIMESTAMP"},
+	{"export_date", "DATE"},
+	{"ended_at", "TIMESTAMP"},
 }
 
 // GA4EventsDailySchema is the schema of the ga4_events_daily aggregate.
 var GA4EventsDailySchema = []Column{
-	{"day", "DATE", "DATE"},
-	{"event_name", "VARCHAR", "STRING"},
-	{"events", "BIGINT", "INT64"},
+	{"day", "DATE"},
+	{"event_name", "VARCHAR"},
+	{"events", "BIGINT"},
 }
 
 // GA4ImportRunsSchema is the schema of the ga4_import_runs ledger.
 var GA4ImportRunsSchema = []Column{
-	{"export_date", "DATE", "DATE"},
-	{"rows", "BIGINT", "INT64"},
-	{"finished_at", "TIMESTAMP", "TIMESTAMP"},
+	{"export_date", "DATE"},
+	{"rows", "BIGINT"},
+	{"finished_at", "TIMESTAMP"},
 }

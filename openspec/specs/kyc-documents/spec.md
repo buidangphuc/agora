@@ -1,7 +1,7 @@
 # kyc-documents Specification
 
 ## Purpose
-TBD - created by archiving change verification-kyc-documents. Update Purpose after archive.
+Lets a seller upload identity documents and submit them for verification, and lets an admin list and review the submissions.
 
 ## Requirements
 

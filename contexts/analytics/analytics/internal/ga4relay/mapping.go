@@ -26,6 +26,8 @@ type MappingStore interface {
 	Get(ctx context.Context, buyerID string) (string, bool, error)
 	Put(ctx context.Context, buyerID, clientID string) error
 	Delete(ctx context.Context, buyerID string) error
+	// Erase deletes the mapping and makes every later Put of buyerID a no-op.
+	Erase(ctx context.Context, buyerID string) error
 }
 
 // MappingHandler maintains the mapping from tracking records.
@@ -85,13 +87,13 @@ func (h *MappingHandler) Handle(ctx context.Context, rec consume.Record) error {
 type mappingEraser struct{ store MappingStore }
 
 // NewMappingEraser adapts a MappingStore to the user-erasure consumer: erasing
-// a user deletes their client id mapping.
+// a user deletes their client id mapping and blocks a new one.
 func NewMappingEraser(store MappingStore) warehouse.UserEraser {
 	return mappingEraser{store: store}
 }
 
 func (e mappingEraser) EraseUser(ctx context.Context, userID string) (warehouse.EraseCounts, error) {
-	if err := e.store.Delete(ctx, userID); err != nil {
+	if err := e.store.Erase(ctx, userID); err != nil {
 		return nil, err
 	}
 	return warehouse.EraseCounts{}, nil

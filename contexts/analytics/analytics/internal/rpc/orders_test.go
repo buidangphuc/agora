@@ -134,7 +134,7 @@ func TestDuckDBRepository_PlatformOrders(t *testing.T) {
 	fact := func(id, order, seller string, qty int32, price int64, at time.Time) *warehouse.OrderFactRecord {
 		return &warehouse.OrderFactRecord{
 			EventID: id, OrderID: order, ListingID: "l", SellerID: seller,
-			Quantity: qty, UnitPrice: price, Currency: "VND", OccurredAt: at, Status: "PAID",
+			Quantity: qty, UnitPrice: price, Currency: "VND", OccurredAt: at, Status: "PAID", LineAmount: int64(qty) * price,
 		}
 	}
 	if err := w.WriteOrderFacts(ctx, []*warehouse.OrderFactRecord{

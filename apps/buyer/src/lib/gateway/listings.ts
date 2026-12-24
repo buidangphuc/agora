@@ -70,6 +70,33 @@ export async function getListing(id: string): Promise<ViewListing | null> {
   }
 }
 
+const BATCH_LIMIT = 100;
+
+/**
+ * Fetch many listings by id, keyed by id. Listings that no longer exist or are
+ * hidden from the caller are missing from the map; `description` is empty.
+ */
+export async function getListings(
+  ids: Iterable<string>,
+): Promise<Map<string, ViewListing>> {
+  const unique = [...new Set(ids)].filter((id) => id !== "");
+  const found = new Map<string, ViewListing>();
+  if (unique.length === 0) return found;
+
+  const client = publicGateway().listing;
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += BATCH_LIMIT) {
+    chunks.push(unique.slice(i, i + BATCH_LIMIT));
+  }
+  const answers = await Promise.all(
+    chunks.map((chunk) => client.batchGetListings({ ids: chunk })),
+  );
+  for (const l of answers.flatMap((a) => a.listings)) {
+    found.set(l.id, toListing(l));
+  }
+  return found;
+}
+
 /** Type-ahead suggestions (listing titles). */
 export async function suggest(query: string, limit = 8): Promise<string[]> {
   if (!query.trim()) return [];

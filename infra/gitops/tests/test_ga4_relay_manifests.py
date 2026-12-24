@@ -75,7 +75,7 @@ class Ga4RelayManifest(unittest.TestCase):
         self.assertEqual(len(es), 1, "one ExternalSecret")
         spec = es[0]["spec"]
         keys = {d["secretKey"] for d in spec.get("data", [])}
-        self.assertEqual(keys, SECRET_KEYS | {"LOG_KEY_FP_SECRET"})
+        self.assertEqual(keys, SECRET_KEYS | {"LOG_KEY_FP_SECRET", "ERASURE_TOMBSTONE_SECRET"})
         self.assertNotIn("dataFrom", spec, "no wildcard extraction; keys are explicit")
 
     def test_every_key_the_pod_reads_from_the_secret_is_declared_by_the_externalsecret(self):
@@ -280,7 +280,7 @@ if [ "$1 $2" = "kv get" ]; then
   cat "$STORE/$field"
 elif [ "$1 $2 $3" = "kv put svc/ga4-relay/config" ]; then
   shift 3
-  for pair in "$@"; do printf '%s\\n' "${pair%%=*}" >> "$STORE/written"; case "$pair" in GA4_*) printf '%s\\n' "$pair" >> "$STORE/ga4";; esac; done
+  for pair in "$@"; do printf '%s\\n' "${pair%%=*}" >> "$STORE/written"; case "$pair" in GA4_*) printf '%s\\n' "$pair" >> "$STORE/ga4";; ERASURE_*) printf '%s' "${pair#*=}" > "$STORE/tombstone";; esac; done
 fi
 """)
             vault.chmod(0o755)
@@ -289,6 +289,8 @@ fi
             env = {"PATH": f"{tmp}:{os.environ['PATH']}", "STORE": tmp, "SERVICES": "ga4-relay"}
             subprocess.run(["sh", "-c", script.replace("/tmp/", f"{tmp}/")], env=env, check=True, capture_output=True)
             written = (Path(tmp) / "written").read_text().split()
+            tombstone = Path(tmp) / "tombstone"
+            self.tombstone = tombstone.read_text() if tombstone.exists() else ""
             ga4 = Path(tmp) / "ga4"
             return set(written), dict(l.split("=", 1) for l in ga4.read_text().splitlines()) if ga4.exists() else {}
 
@@ -301,6 +303,15 @@ fi
     def test_a_key_set_by_an_operator_survives_the_next_seed(self):
         stored = {"GA4_API_SECRET": "operator-value", "GA4_MEASUREMENT_ID": "G-OPERATOR"}
         self.assertEqual(self.seed(stored)[1], stored)
+
+    def test_the_tombstone_secret_is_random_and_survives_the_next_seed(self):
+        self.seed({})
+        first = self.tombstone
+        self.seed({})
+        self.assertGreaterEqual(len(first), 32)
+        self.assertNotEqual(first, self.tombstone)
+        self.seed({"ERASURE_TOMBSTONE_SECRET": first})
+        self.assertEqual(self.tombstone, first)
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ func NewDuckDBRepository(db *sql.DB) *DuckDBRepository {
 }
 
 // SellerFunnel aggregates impressions, views, adds from tracking_events and
-// distinct orders from order_facts (ADR-0013). Tracking events carry no seller
+// distinct orders from order_facts_net (ADR-0013). Tracking events carry no seller
 // id, so they are attributed through listing_sellers (listing_id -> seller_id);
 // events on a listing with no known seller are excluded from every seller funnel.
 func (r *DuckDBRepository) SellerFunnel(ctx context.Context, sellerID string, from, to time.Time) (Funnel, error) {
@@ -56,7 +56,7 @@ SELECT
 FROM %s
 WHERE seller_id = ?
   AND occurred_at >= ? AND occurred_at <= ?`,
-		warehouse.OrderFactsTableName)
+		warehouse.OrderFactsNetViewName)
 
 	orderRow := r.db.QueryRowContext(ctx, ordersQ, sellerID, from.UTC(), to.UTC())
 	if err := orderRow.Scan(&f.Orders); err != nil {
@@ -67,7 +67,7 @@ WHERE seller_id = ?
 }
 
 // RevenueBreakdown returns per-day revenue/order-count and the top-N SKUs by
-// revenue for sellerID over [from, to] directly from the order_facts table.
+// revenue for sellerID over [from, to] from the net sales in order_facts_net.
 func (r *DuckDBRepository) RevenueBreakdown(ctx context.Context, sellerID string, from, to time.Time, topN int) (Breakdown, error) {
 	if topN <= 0 {
 		topN = defaultTopSKULimit
@@ -78,14 +78,14 @@ func (r *DuckDBRepository) RevenueBreakdown(ctx context.Context, sellerID string
 	dayQ := fmt.Sprintf(`
 SELECT
   strftime(occurred_at, '%%Y-%%m-%%d') AS day,
-  COALESCE(SUM(quantity * unit_price), 0) AS revenue,
+  COALESCE(SUM(line_amount), 0)       AS revenue,
   COUNT(DISTINCT order_id)            AS order_count
 FROM %s
 WHERE seller_id = ?
   AND occurred_at >= ? AND occurred_at <= ?
 GROUP BY 1
 ORDER BY 1`,
-		warehouse.OrderFactsTableName)
+		warehouse.OrderFactsNetViewName)
 
 	dayRows, err := r.db.QueryContext(ctx, dayQ, sellerID, from.UTC(), to.UTC())
 	if err != nil {
@@ -108,7 +108,7 @@ ORDER BY 1`,
 SELECT
   COALESCE(NULLIF(variant_id, ''), listing_id) AS sku,
   listing_id                                   AS listing_id,
-  COALESCE(SUM(quantity * unit_price), 0)      AS revenue,
+  COALESCE(SUM(line_amount), 0)                AS revenue,
   COALESCE(SUM(quantity), 0)                   AS units_sold
 FROM %s
 WHERE seller_id = ?
@@ -116,7 +116,7 @@ WHERE seller_id = ?
 GROUP BY 1, 2
 ORDER BY revenue DESC, sku ASC
 LIMIT ?`,
-		warehouse.OrderFactsTableName)
+		warehouse.OrderFactsNetViewName)
 
 	skuRows, err := r.db.QueryContext(ctx, skuQ, sellerID, from.UTC(), to.UTC(), topN)
 	if err != nil {
@@ -136,16 +136,16 @@ LIMIT ?`,
 	return b, nil
 }
 
-// PlatformOrderSummary counts distinct paid orders and sums GMV over order_facts
+// PlatformOrderSummary counts distinct paid orders and sums GMV over order_facts_net
 // for occurred_at >= since, across all sellers.
 func (r *DuckDBRepository) PlatformOrderSummary(ctx context.Context, since time.Time) (OrderSummary, error) {
 	//nolint:gosec // only fixed identifiers are interpolated
 	q := fmt.Sprintf(`
 SELECT
-  COUNT(DISTINCT order_id)                AS orders,
-  COALESCE(SUM(quantity * unit_price), 0) AS gmv
+  COUNT(DISTINCT order_id)      AS orders,
+  COALESCE(SUM(line_amount), 0) AS gmv
 FROM %s
-WHERE occurred_at >= ?`, warehouse.OrderFactsTableName)
+WHERE occurred_at >= ?`, warehouse.OrderFactsNetViewName)
 
 	var s OrderSummary
 	if err := r.db.QueryRowContext(ctx, q, since.UTC()).Scan(&s.OrderCount, &s.GMV); err != nil {
@@ -160,13 +160,13 @@ func (r *DuckDBRepository) RecentOrders(ctx context.Context, limit int) ([]Recen
 	q := fmt.Sprintf(`
 SELECT
   order_id,
-  MIN(seller_id)                AS seller_id,
-  SUM(quantity * unit_price)    AS total,
-  MAX(occurred_at)              AS paid_at
+  MIN(seller_id)    AS seller_id,
+  SUM(line_amount)  AS total,
+  MAX(occurred_at)  AS paid_at
 FROM %s
 GROUP BY order_id
 ORDER BY paid_at DESC, order_id ASC
-LIMIT ?`, warehouse.OrderFactsTableName)
+LIMIT ?`, warehouse.OrderFactsNetViewName)
 
 	rows, err := r.db.QueryContext(ctx, q, limit)
 	if err != nil {
@@ -271,8 +271,8 @@ const FallbackModelVersion = "serving-fallback"
 
 // RecommendationPerformance attributes clicks, add-to-carts and purchases to the
 // (placement, model_version) of the impression that was served, over
-// tracking_events_resolved (recs-attribution-hardening). Purchases are PAID
-// order_facts lines, not beacons. A conversion is credited once, to the earliest
+// tracking_events_resolved (recs-attribution-hardening). Purchases are net
+// order lines (order_facts_net), not beacons. A conversion is credited once, to the earliest
 // click by the same user_key on the same listing that precedes it by at most
 // attributionHours. MatureClicks counts clicks whose attribution window had
 // closed at until; MaturePurchases the purchases credited to them.
@@ -332,15 +332,15 @@ atc AS (
     AND c.user_key <> 'anon:'
   QUALIFY row_number() OVER (PARTITION BY c.event_id ORDER BY k.occurred_at, k.event_id) = 1
 ),
--- Purchases are server truth: PAID order lines whose buyer is the click's user. A purchase
+-- Purchases are server truth: net order lines whose buyer is the click's user. A purchase
 -- beacon is ignored (forgeable); a line with no buyer is never attributed.
 pur AS (
   SELECT k.placement_id, k.model_version, k.mature
   FROM %[2]s o JOIN clk k
     ON o.buyer_id = k.user_key AND o.listing_id = k.listing_id
    AND o.occurred_at BETWEEN k.occurred_at AND k.occurred_at + to_hours(CAST(? AS BIGINT))
-  WHERE o.status = 'PAID' AND COALESCE(o.buyer_id, '') <> '' AND o.occurred_at <= ?
-  QUALIFY row_number() OVER (PARTITION BY o.event_id ORDER BY k.occurred_at, k.event_id) = 1
+  WHERE COALESCE(o.buyer_id, '') <> '' AND o.occurred_at <= ?
+  QUALIFY row_number() OVER (PARTITION BY o.order_id, o.listing_id, o.variant_id ORDER BY k.occurred_at, k.event_id) = 1
 ),
 i AS (
   SELECT placement_id, model_version, count(*) AS impressions, sum(item_impressions) AS item_impressions
@@ -366,7 +366,7 @@ FROM i
 LEFT JOIN k USING (placement_id, model_version)
 LEFT JOIN v USING (placement_id, model_version)
 LEFT JOIN p USING (placement_id, model_version)
-ORDER BY i.placement_id, i.model_version`, warehouse.ResolvedViewName, warehouse.OrderFactsTableName)
+ORDER BY i.placement_id, i.model_version`, warehouse.ResolvedViewName, warehouse.OrderFactsNetViewName)
 	rows, err := r.db.QueryContext(ctx, q,
 		since, until, placement, placement,
 		attributionHours, until, since, until, // clk: mature flag, window

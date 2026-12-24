@@ -168,22 +168,22 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 #### Scenario: Order audit: Admin status update appears in the audit log end to end
 - **WHEN** the seeded admin moves a seller's Paid order to Shipped and then queries the audit log for that order
 - **THEN** exactly one event has action `order.admin_status_update` with metadata `seller_id` equal to the seller's user id and `to_status`="ORDER_STATUS_SHIPPED", and the order reads as Shipped
-- **VERIFIED BY**: e2e `features/order/admin_audit.feature` "Admin order status update is audited"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestUpdateOrderStatusAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Admin return update appears in the audit log end to end
 - **WHEN** the seeded admin approves a buyer's Requested return and then queries the audit log for target_type `return_request` and the return id
 - **THEN** exactly one event has action `return.admin_status_update` with metadata `to_status`="RETURN_STATUS_APPROVED" and `order_id`
-- **VERIFIED BY**: e2e `features/order/admin_audit.feature` "Admin return status update is audited"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestUpdateReturnStatusAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Admin shipment appears in the audit log end to end
 - **WHEN** the seeded admin creates a shipment with carrier "SPX" on a Paid order and then queries the audit log for that order and action `shipment.admin_create`
 - **THEN** exactly one event is returned with metadata `carrier`="SPX"
-- **VERIFIED BY**: e2e `features/order/admin_audit.feature` "Admin shipment creation is audited"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestCreateShipmentAdminWritesAuditEvent`
 
 #### Scenario: Order audit: Seller actions are not audited end to end
 - **WHEN** the seller ships their own Paid order through UpdateOrderStatus and then queries the audit log for target_type `order` and that order id
 - **THEN** the order reads as Shipped and zero events are returned
-- **VERIFIED BY**: e2e `features/order/admin_audit.feature` "A seller's own order update is not audited"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestUpdateOrderStatusSellerNotAudited`
 
 #### Scenario: Order audit: Admin action is refused while audit is down end to end
 - **WHEN** the scenario (tagged `@destructive`) calls `stop_audit`, then the seeded admin calls UpdateOrderStatus to Shipped on a seller's Paid order
@@ -193,7 +193,7 @@ Through the gateway with a real `audit`, each of the four audited admin actions 
 #### Scenario: Order audit: Buyer cannot use the admin path end to end
 - **WHEN** a buyer calls UpdateOrderStatus to Shipped on their own Paid order
 - **THEN** the call fails with `permission_denied`, the order remains Paid and zero audit events exist for the order
-- **VERIFIED BY**: e2e `features/order/admin_audit.feature` "A buyer cannot ship an order and nothing is audited"
+- **VERIFIED BY**: `contexts/ordering/order/internal/rpc/order_admin_audit_test.go` `TestBuyerCannotShipThroughUpdateOrderStatus`
 
 ### Requirement: order writes audit events under its own service principal
 

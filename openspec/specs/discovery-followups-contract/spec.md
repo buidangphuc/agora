@@ -1,7 +1,7 @@
 # discovery-followups-contract Specification
 
 ## Purpose
-TBD - created by archiving change discovery-followups-contract. Update Purpose after archive.
+Defines the additive proto contract for deleted listings in read models and for the listing stock lookup of `search`.
 
 ## Requirements
 
