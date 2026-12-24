@@ -97,6 +97,7 @@ var repeatableReads = []string{
 	"platform.payment.v1.PaymentService/GetWalletBalance",
 	"platform.payment.v1.PaymentService/ListLedgerEntries",
 	"platform.payment.v1.PaymentService/ListPayoutHistory",
+	"platform.payment.v1.PaymentService/ListPayouts",
 	"platform.promotion.v1.FlashSaleService/GetActiveFlashSale",
 	"platform.promotion.v1.FlashSaleService/GetFlashSaleStock",
 	"platform.promotion.v1.FlashSaleService/ListActiveCampaigns",
