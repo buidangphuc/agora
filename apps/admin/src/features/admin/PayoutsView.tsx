@@ -17,7 +17,13 @@ function formatBalance(balance: number): string {
   return balance < 0 ? `-${formatPrice(-balance)}` : formatPrice(balance);
 }
 
-const COLUMNS: TableColumn<PayoutRow>[] = [
+const ACTIONS: TableColumn<PayoutRow> = {
+  key: "actions",
+  title: "Thao tác",
+  render: (p) => <PayoutRowControls payout={p} />,
+};
+
+const columnsFor = (status: PayoutFilter): TableColumn<PayoutRow>[] => [
   {
     key: "seller",
     title: "Người bán",
@@ -42,7 +48,10 @@ const COLUMNS: TableColumn<PayoutRow>[] = [
   {
     key: "number",
     title: "Số tài khoản",
-    render: (p) => maskAccountNumber(p.accountNumber),
+    render: (p) =>
+      status === "PENDING"
+        ? maskAccountNumber(p.accountNumber)
+        : p.accountNumber,
   },
   {
     key: "created",
@@ -63,13 +72,8 @@ const COLUMNS: TableColumn<PayoutRow>[] = [
       </span>
     ),
   },
+  ...(status === "PENDING" ? [ACTIONS] : []),
 ];
-
-const ACTIONS: TableColumn<PayoutRow> = {
-  key: "actions",
-  title: "Thao tác",
-  render: (p) => <PayoutRowControls payout={p} />,
-};
 
 export function PayoutsView({
   rows,
@@ -106,7 +110,7 @@ export function PayoutsView({
         <Card>
           <Table<PayoutRow>
             caption="Yêu cầu rút tiền"
-            columns={status === "PENDING" ? [...COLUMNS, ACTIONS] : COLUMNS}
+            columns={columnsFor(status)}
             dataSource={rows}
             rowKey="id"
             emptyText="Không có yêu cầu rút tiền nào."

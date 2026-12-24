@@ -120,11 +120,11 @@ export async function resolvePayout(
   reason: string,
 ): Promise<ResolvePayoutStatus> {
   try {
-    await makeClients(getToken()).payment.resolvePayout(
+    const res = await makeClients(getToken()).payment.resolvePayout(
       { payoutId, outcome: OUTCOMES[outcome], reason },
       { timeoutMs: TIMEOUT_MS },
     );
-    return "ok";
+    return res.alreadyResolved ? "handled" : "ok";
   } catch (err) {
     return resolveFailure(err);
   }
