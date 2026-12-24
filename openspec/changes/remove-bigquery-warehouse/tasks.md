@@ -11,4 +11,4 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Suites of the touched units and the local gate
+- [x] 3.1 Suites of the touched units and the local gate
