@@ -29,6 +29,10 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | mutation | not a default job. mutmut (ai), gremlins (Go), Stryker (buyer) on the changed files; read the scores | never |
 | security-review | not a default job. `claude -p "/security-review"` | never |
 
+A change to docs only selects no unit for `go`, `python` and `web`: `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` and the `.md` files
+under a `docs/` directory. Any other `.md` counts as code, because some are read at run time (`apps/buyer/content/legal`,
+`contexts/ai/langfuse-setup/evaluators`). The unit tests that check a README then run with the next code change of the unit, or with `UNITS="<unit>"`.
+
 A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing `buf`, `claude`, or both `gitleaks` and `trivy`
 (without `--docker-tools`) is a SKIP with a message; without `uv` the python job is a FAIL.
 

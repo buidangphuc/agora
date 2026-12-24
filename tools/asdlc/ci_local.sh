@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The gate: every check of a change, on this machine. There is no hosted CI. Job list: docs/asdlc/ci.md.
 #   ci_local.sh [--docker-tools] [job...]      jobs: specs features repo proto tests-asdlc tdd security go python web
-#   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another.
+#   go, python and web run the suites of the units of units.yaml that changed vs BASE, one after another;
+#   a change to docs only (README, AGENTS, CLAUDE, CHANGELOG and .md under docs/) selects no unit.
 #   UNITS="order search" names units instead (map key, final id or shared id), UNITS=all takes every one;
 #   a named unit that no selected job tests is a FAIL. --docker-tools also builds the web images.
 # Default: all jobs except mutation and security-review, which are advisory and never fail the gate.
@@ -15,7 +16,7 @@ JOBS=()
 for a in "$@"; do
   case "$a" in
     --docker-tools) DOCKER_TOOLS=1 ;;
-    -h|--help) sed -n 2,8p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,9p "$0"; exit 0 ;;
     *) JOBS+=("$a") ;;
   esac
 done
@@ -40,6 +41,8 @@ run_job() {
 skip() { echo "SKIP $1: $2"; record "$1" "SKIP ($2)"; }
 
 changed() { git diff --name-only "$BASE_SHA" 2>/dev/null; git ls-files --others --exclude-standard; }
+DOCS_RE='(^|/)(README|AGENTS|CLAUDE|CHANGELOG)\.md$|(^|/)docs/.*\.md$'
+changed_units() { changed | sort -u | { grep -vE "$DOCS_RE" || true; }; }
 
 job_specs() {
   # strict spec_sync only for finished and archived changes
@@ -120,7 +123,7 @@ units_of() {
   for k in "$@"; do args+=(--kind "$k"); done
   case "${UNITS:-changed}" in
     all) $PY tools/asdlc/units.py --list "${args[@]}" ;;
-    changed) changed | sort -u | $PY tools/asdlc/units.py --affected "${args[@]}" ;;
+    changed) changed_units | $PY tools/asdlc/units.py --affected "${args[@]}" ;;
     *) wanted=$(wanted_paths) || return 1
        $PY tools/asdlc/units.py --list "${args[@]}" | while read -r id path; do
          if grep -qxF "$path" <<< "$wanted"; then echo "$id $path"; fi
@@ -133,7 +136,7 @@ shared_selected() { # shared_selected ID [FILE...] : a shared path of the map is
   shift
   case "${UNITS:-changed}" in
     all) return 0 ;;
-    changed) files=$(changed)
+    changed) files=$(changed_units)
        grep -q "^$path/" <<< "$files" || { [ $# -gt 0 ] && grep -qxF "$(printf '%s\n' "$@")" <<< "$files"; } ;;
     *) wanted=$(wanted_paths) || exit 1
        grep -qxF "$path" <<< "$wanted" ;;
