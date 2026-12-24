@@ -326,7 +326,7 @@ When `eval` refuses the connection or is stopped, the gateway SHALL answer an ev
 #### Scenario: Other routes keep working while eval is down
 - **WHEN** `eval` is stopped and an anonymous client calls a public search RPC through the gateway
 - **THEN** the gateway answers HTTP 200
-- **VERIFIED BY**: `edge/gateway/internal/app/run_test.go` `TestRevocationCheckWaitsForCatchUp`
+- **VERIFIED BY**: `edge/gateway/internal/app/run_test.go` `TestOtherRoutesAnswerWhileEvalIsDown`
 
 ### Requirement: AccountAdminService.CreateLabeler is routed and gated on admin at the edge
 

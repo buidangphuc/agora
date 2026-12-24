@@ -4017,7 +4017,7 @@ features:
       contract:
         - "edge/gateway/internal/edge/eval_forward_test.go::TestEvalUpstreamDownUnavailable"
       integration:
-        - "edge/gateway/internal/app/run_test.go::TestRevocationCheckWaitsForCatchUp"
+        - "edge/gateway/internal/app/run_test.go::TestOtherRoutesAnswerWhileEvalIsDown"
     notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gateway.egr-admin-creates-labeler
     title: "An admin creates a labeler through the gateway"

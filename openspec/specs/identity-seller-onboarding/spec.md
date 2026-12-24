@@ -129,7 +129,7 @@ A first grant SHALL enqueue exactly one `UserRoleGranted{user_id, role="seller",
 #### Scenario: Seller onboarding: a signed-in buyer becomes a seller through the gateway
 - **WHEN** a registered buyer signs in on the seller app, calls `POST :8080/platform.identity.v1.AuthService/BecomeSeller` with its bearer token and the current terms version
 - **THEN** the response is 200 with a token whose `scopes` contain `listing.write`, and a follow-up `CreateListing` with that token no longer fails `PERMISSION_DENIED`
-- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/become_seller_test.go` `TestBecomeSellerRPCReturnsSellerToken`; `edge/gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerUserForwardedWithSid`; `contexts/catalog/listing/internal/rpc/server_test.go` `TestCreateListing_RequiresWriteScope`
+- **VERIFIED BY**: `contexts/identity/identity/internal/rpc/become_seller_test.go` `TestBecomeSellerRPCReturnsSellerToken`; `edge/gateway/internal/edge/auth_become_seller_test.go` `TestBecomeSellerUserForwardedWithSid`; `contexts/catalog/listing/internal/rpc/server_test.go` `TestCreateListing_RequiresWriteScope`, `TestCreateListing_EnqueuesEvent`
 
 #### Scenario: Seller onboarding: an admin restriction after onboarding still applies
 - **WHEN** a buyer has become a seller and an admin then calls `SetUserStatus` RESTRICTED for that user and the user refreshes the session

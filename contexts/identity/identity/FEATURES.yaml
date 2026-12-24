@@ -4783,6 +4783,7 @@ features:
         - "contexts/identity/identity/internal/rpc/become_seller_test.go::TestBecomeSellerRPCReturnsSellerToken"
         - "edge/gateway/internal/edge/auth_become_seller_test.go::TestBecomeSellerUserForwardedWithSid"
         - "contexts/catalog/listing/internal/rpc/server_test.go::TestCreateListing_RequiresWriteScope"
+        - "contexts/catalog/listing/internal/rpc/server_test.go::TestCreateListing_EnqueuesEvent"
       integration:
         - "contexts/identity/identity/internal/store/users_grantseller_pg_test.go::TestGrantSellerFirstGrantEmitsOneEvent"
     notes: "VERIFIED BY the tests above; no e2e scenario."
