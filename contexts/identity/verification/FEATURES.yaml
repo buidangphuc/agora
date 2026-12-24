@@ -1812,6 +1812,74 @@ features:
     status: automated
     covered_by: "verification/kyc_documents.feature::UserErased removes the user's KYC data"
 
+  - id: verification.kyc-erasure.an-upload-after-the-erasure-is-swept
+    title: "An upload after the erasure is swept"
+    persona: seller
+    priority: P1
+    summary: "An upload after the erasure is swept (change identity-erased-account-guards)"
+    entry_route: /account/verification
+    services: [verification]
+    acceptance:
+      - "When `UserErased` was consumed twice, a document is then uploaded through a URL issued before the erasure, for a grant that was submitted and for one that was not, and the sweeper runs 2 hours after the grant expired"
+      - "Then the document is no longer in storage, no row is left, and a submission with that grant was refused"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/verification/internal/events/user_erased_late_upload_pg_test.go::TestDocumentUploadedAfterErasureWithAStillValidURLIsSwept"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.kyc-submit.concurrent-submissions-leave-one-current-submission
+    title: "Concurrent submissions leave one current submission"
+    persona: seller
+    priority: P1
+    summary: "Concurrent submissions leave one current submission (change identity-erased-account-guards)"
+    entry_route: /account/verification
+    services: [verification]
+    acceptance:
+      - "When three `SubmitKyc` calls of one user with different documents overlap"
+      - "Then all succeed, exactly one submission has no `superseded_at`, and 91 days later only its document is still in storage"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/verification/internal/store/submit_supersede_race_pg_test.go::TestConcurrentSubmitsOfOneUserLeaveOneCurrentSubmission"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.kyc-submit.the-submission-that-finishes-last-is-the-latest
+    title: "The submission that finishes last is the latest"
+    persona: seller
+    priority: P1
+    summary: "The submission that finishes last is the latest (change identity-erased-account-guards)"
+    entry_route: /account/verification
+    services: [verification]
+    acceptance:
+      - "When a submission that started first commits after a second submission of the same user"
+      - "Then it is the current submission and the one that `GetVerificationStatus` reads"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/verification/internal/store/submit_supersede_race_pg_test.go::TestTheSubmissionThatFinishesLastIsTheLatestAndTheCurrentOne"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: verification.kyc-submit.a-failed-submission-supersedes-nothing
+    title: "A failed submission supersedes nothing"
+    persona: seller
+    priority: P1
+    summary: "A failed submission supersedes nothing (change identity-erased-account-guards)"
+    entry_route: /account/verification
+    services: [verification]
+    acceptance:
+      - "When a user has one submission and a second `SubmitKyc` fails at any step of its transaction"
+      - "Then no submission or document is stored, the grants stay unused and the first submission stays the current one"
+    tags: [verification, kyc-documents, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/identity/verification/internal/store/submit_test.go::TestSubmitWithDocumentsFailureAtEachStepStoresNothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: verification.kyc-erasure.duplicate-usererased-is-harmless
     title: "Duplicate UserErased is harmless"
     persona: guest

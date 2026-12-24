@@ -1936,6 +1936,76 @@ features:
         - "contexts/identity/identity/internal/rpc/accountadmin_test.go::TestSetUserStatusBanMapsResponseAndErrors"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: user-enforcement.user-enforcement-an-erased-account-keeps-its-status
+    title: "User enforcement: An erased account keeps its status"
+    persona: admin
+    priority: P1
+    summary: "User enforcement: An erased account keeps its status (change identity-erased-account-guards)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an admin calls `SetUserStatus` with `ACTIVE`, `RESTRICTED`, `SUSPENDED` or `BANNED` on an erased account"
+      - "Then each call returns `FailedPrecondition`, the account stays `deleted`, and no audit event, `UserStatusChanged` or `SessionRevoked` row is written"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/set_status_erased_test.go::TestSetUserStatusOnAnErasedUserIsRefusedWithoutAudit"
+      integration:
+        - "contexts/identity/identity/internal/store/set_status_erased_pg_test.go::TestSetStatusOnAnErasedUserIsRefusedAndKeepsItDeleted_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: user-enforcement.user-enforcement-an-erasure-during-the-status-change-wins
+    title: "User enforcement: An erasure during the status change wins"
+    persona: admin
+    priority: P1
+    summary: "User enforcement: An erasure during the status change wins (change identity-erased-account-guards)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When the erasure commits after the audit event of `SetUserStatus` was written and before its transaction"
+      - "Then the call returns `FailedPrecondition`, the account stays `deleted` and no `UserStatusChanged` row is written"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/set_status_erased_test.go::TestSetUserStatusOfAUserErasedDuringTheAuditIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: user-enforcement.user-enforcement-admin-finds-erased-accounts-by-status
+    title: "User enforcement: Admin finds erased accounts by status"
+    persona: admin
+    priority: P1
+    summary: "User enforcement: Admin finds erased accounts by status (change identity-erased-account-guards)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an admin lists users with status `DELETED`"
+      - "Then the response holds only erased accounts, each with status `USER_STATUS_DELETED`"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/accountadmin_deleted_status_test.go::TestListUsersReportsAndFiltersErasedAccountsAsDeleted"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: user-enforcement.user-enforcement-admin-cannot-set-the-deleted-status
+    title: "User enforcement: Admin cannot set the deleted status"
+    persona: admin
+    priority: P1
+    summary: "User enforcement: Admin cannot set the deleted status (change identity-erased-account-guards)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an admin calls `SetUserStatus` with status `DELETED`"
+      - "Then the call returns `InvalidArgument` and the status is unchanged"
+    tags: [admin, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/rpc/accountadmin_deleted_status_test.go::TestAnAdminCannotSetTheDeletedStatus"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: user-enforcement.user-enforcement-invalid-input-is-rejected-before-any-audit
     title: "User enforcement: Invalid input is rejected before any audit"
     persona: admin
@@ -8434,6 +8504,13 @@ features:
       - "A concurrent login never leaves an old-password session alive (unit-verified)"
     tags: [auth, unit]
     status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_password_change_race_test.go::TestLoginWithAPasswordReplacedMeanwhileIsAWrongPassword"
+        - "contexts/identity/identity/internal/identity/login_password_change_race_test.go::TestRedeemWithAPasswordReplacedMeanwhileIsRefused"
+      integration:
+        - "contexts/identity/identity/internal/store/password_pg_test.go::TestUpdatePasswordTxSerialisesAgainstCreateSession"
+        - "contexts/identity/identity/internal/identity/login_password_change_race_pg_test.go::TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Postgres"
     notes: "identity-session-integrity (auth): VERIFIED BY identity `contexts/identity/identity/internal/store/password_pg_test.go` TestUpdatePasswordTxSerialisesAgainstCreateSession. Not producible end to end through the gateway: needs concurrency, a controlled clock, fault injection, log capture or a direct database assertion."
 
   - id: auth.session-integrity.an-unknown-username-costs-one-bcrypt-comparison
@@ -8585,6 +8662,42 @@ features:
     tags: [auth, unit]
     status: not-testable
     notes: "identity-session-integrity (identity-account-deletion): VERIFIED BY identity `contexts/identity/identity/internal/store/account_deletion_pg_test.go` TestEraseOneEnqueuesSessionRevokedBeforeUserErased. Not producible end to end: needs a controlled obligation source, fault injection, log capture or a direct outbox assertion."
+
+  - id: identity.account-deletion.a-login-that-overlaps-the-erasure-gets-no-session
+    title: "A login that overlaps the erasure gets no session"
+    persona: buyer
+    priority: P1
+    summary: "A login that overlaps the erasure gets no session (change identity-erased-account-guards)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an erasure commits between the password check of a `Login` and its session insert"
+      - "Then the login fails with the same code and message as an unknown username, no session or token is issued and no login history is recorded"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_erased_race_test.go::TestLoginToAnAccountErasedMeanwhileFailsLikeUnknownAndRecordsNothing"
+      integration:
+        - "contexts/identity/identity/internal/store/session_erased_user_pg_test.go::TestNoSessionIsCreatedForAnErasedUser_Postgres"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: identity.account-deletion.a-hand-off-redeem-that-overlaps-the-erasure-gets-no-session
+    title: "A hand-off redeem that overlaps the erasure gets no session"
+    persona: buyer
+    priority: P1
+    summary: "A hand-off redeem that overlaps the erasure gets no session (change identity-erased-account-guards)"
+    entry_route: /
+    services: [identity]
+    acceptance:
+      - "When an erasure commits between the account check of a `RedeemHandoffCode` and its session insert"
+      - "Then the call fails with the same code and message as an unknown code and no session or token is issued"
+    tags: [auth, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/identity/identity/internal/identity/login_erased_race_test.go::TestRedeemForAnAccountErasedMeanwhileIsRefused"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: identity.account-deletion.an-open-obligation-defers-erasure
     title: "An open obligation defers erasure"
