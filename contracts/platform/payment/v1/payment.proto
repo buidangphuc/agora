@@ -197,8 +197,9 @@ service PaymentService {
   // returns the amount to the seller balance in the same transaction and needs a reason, which the
   // seller reads. COMPLETED fails with FAILED_PRECONDITION, ErrorInfo reason SELLER_BALANCE_SHORT,
   // while the seller balance minus the money on hold is below 0. Only a PENDING payout can be
-  // resolved: a second resolve with the same outcome returns the payout unchanged, with the other
-  // outcome it fails with FAILED_PRECONDITION, ErrorInfo reason PAYOUT_NOT_PENDING. An unknown
+  // resolved: a second resolve with the same outcome returns the payout unchanged and sets
+  // already_resolved, with the other outcome it fails with FAILED_PRECONDITION, ErrorInfo reason
+  // PAYOUT_NOT_PENDING. An unknown
   // payout is NOT_FOUND; an unspecified outcome and REJECTED without a reason are INVALID_ARGUMENT.
   // The account number in the response is masked.
   rpc ResolvePayout(ResolvePayoutRequest) returns (ResolvePayoutResponse);
@@ -335,6 +336,9 @@ message ResolvePayoutRequest {
 
 message ResolvePayoutResponse {
   PayoutRequest payout = 1;
+  // True when an earlier call had already resolved the payout with this outcome, so this call
+  // wrote nothing to the ledger or the payout. The first resolver and reason are kept.
+  bool already_resolved = 2;
 }
 
 message ListPayoutsRequest {
