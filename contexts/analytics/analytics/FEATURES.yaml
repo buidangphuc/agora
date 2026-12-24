@@ -117,7 +117,7 @@ features:
     title: GetRevenueBreakdown aggregates real revenue from order_facts
     persona: seller
     priority: P1
-    summary: AnalyticsQueryService aggregates revenue, orders, and top SKUs directly from the order_facts warehouse table.
+    summary: AnalyticsQueryService aggregates revenue, orders, and top SKUs from order_facts_net, the net view of order_facts.
     entry_route: /seller/analytics
     services: [analytics]
     preconditions:
@@ -126,7 +126,7 @@ features:
     acceptance:
       - Given multiple order lines in order_facts for a seller across several dates
       - When GetRevenueBreakdown is queried for that seller
-      - Then top SKUs report accurate revenue and units_sold calculated as SUM(quantity * unit_price) and SUM(quantity)
+      - Then top SKUs report accurate revenue and units_sold calculated as SUM(line_amount) and SUM(quantity) of the net rows
     tags: [analytics, seller, integration]
     status: not-testable
     tests:
@@ -169,6 +169,292 @@ features:
     status: automated
     covered_by: "analytics/net_order_facts.feature::Net order facts: A partial return lowers the revenue and keeps the units"
     notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
+
+  - id: analytics.net-facts-repeat-purchase-ignores-a-cancelled-order
+    title: "A cancelled second order is not a repeat purchase"
+    persona: admin
+    priority: P1
+    summary: "A cancelled second order is not a repeat purchase (change order-facts-corrections)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a cohort has 1 buyer with a paid order over 30 days old and a second paid order 10 days later that was cancelled"
+      - "Then `repeat_purchase_30d` equals 0"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestCancelledSecondOrderIsNoRepeatPurchase"
+    notes: "order-facts-corrections (analytics-experiment-reports): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-experiment-ignores-a-cancelled-order
+    title: "A cancelled order does not convert"
+    persona: admin
+    priority: P1
+    summary: "A cancelled order does not convert (change order-facts-corrections)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When a logged-in visitor is exposed at T, pays an order at T + 1 day and cancels it"
+      - "Then the variant has `exposed` 1 and `converted` 0"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestCancelledOrderDoesNotConvert"
+    notes: "order-facts-corrections (analytics-experiment-reports): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-cancelled-order-leaves-the-24h-figures
+    title: "A cancelled order leaves the 24h figures"
+    persona: admin
+    priority: P1
+    summary: "A cancelled order leaves the 24h figures (change order-facts-corrections)"
+    entry_route: "/admin"
+    services: [analytics]
+    preconditions:
+      login: admin
+    acceptance:
+      - "When one of two orders paid in the window is cancelled"
+      - "Then `GetPlatformOrderSummary` counts 1 order with the GMV of the other order, and `ListRecentOrders` lists only the other order"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestCancelledOrderLeavesThePlatformFigures"
+    notes: "order-facts-corrections (ops-cockpit): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-cancel-appends-the-negative
+    title: "Net order facts: A cancel appends the negative of the sale"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A cancel appends the negative of the sale (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `analytics` reads an `OrderCancelled` with `previous_status` PAID and two lines"
+      - "Then it appends two `CANCELLED` rows with the negative quantity and line value, dated on the sale and recorded at the cancel"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCancelAppendsTheNegativeOfTheSale"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-unpaid-cancel-appends-nothing
+    title: "Net order facts: A cancel of an unpaid order appends nothing"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A cancel of an unpaid order appends nothing (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When `analytics` reads an `OrderCancelled` with `previous_status` PENDING"
+      - "Then no row is written and no decode failure is counted"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCancelOfAnUnpaidOrderAppendsNothing"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-any-split-of-refunds-sums-up
+    title: "Net order facts: Any split of refunds sums to the line value"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: Any split of refunds sums to the line value (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the goods value of an order is refunded in any number of returns whose events arrive in any order"
+      - "Then the `REFUNDED` rows of each line sum to exactly the negative line value and the negative quantity"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestAnySplitOfRefundsSumsToTheLineValue"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-redelivered-correction-adds-nothing
+    title: "Net order facts: A redelivered correction adds nothing"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A redelivered correction adds nothing (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the same `OrderCancelled` and `ReturnRefunded` records are consumed twice"
+      - "Then `order_facts` holds each correction row once"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestRedeliveredCorrectionAddsNothing"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-refund-without-goods-value-is-refused
+    title: "Net order facts: A refund without a goods value is refused"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A refund without a goods value is refused (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a `ReturnRefunded` with `goods_amount` 0 is read"
+      - "Then it fails to decode, nothing is divided and no row is written"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestRefundWithoutAGoodsValueIsADecodeFailure"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-correction-without-lines-is-skipped
+    title: "Net order facts: A correction event without lines is skipped and counted"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A correction event without lines is skipped and counted (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When an `OrderCancelled` of a paid order carries no line"
+      - "Then no row is written, a warning without raw ids is logged and the decode failure counter grows by 1"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/events/order_corrections_test.go::TestCorrectionWithoutLinesIsSkippedAndCounted"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-correction-keeps-the-pseudonym
+    title: "Net order facts: A correction for an erased buyer keeps the pseudonym"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A correction for an erased buyer keeps the pseudonym (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When a correction of an order arrives after its buyer was erased"
+      - "Then the row is stored with the pseudonym of the buyer and never with the user id"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestCorrectionForAnErasedBuyerKeepsThePseudonym"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-cancelled-order-has-no-net-row
+    title: "Net order facts: A fully cancelled order has no net row"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A fully cancelled order has no net row (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the lines of an order have a PAID and a CANCELLED row"
+      - "Then the view has no row for that order"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestNetViewDropsAFullyCancelledOrder"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-partial-refund-keeps-the-units-of-the-row
+    title: "Net order facts: A partial refund keeps the units and lowers the amount"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A partial refund keeps the units and lowers the amount (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When 40 percent of the goods value of an order is refunded"
+      - "Then its net rows keep the sold quantity and hold 60 percent of the line value"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestNetViewKeepsUnitsOfAPartialRefund"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-correction-without-sale-has-no-net-row
+    title: "Net order facts: A correction without its sale has no net row"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A correction without its sale has no net row (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the warehouse holds a CANCELLED row of an order and no PAID row"
+      - "Then the view has no row for that order, and after the PAID row arrives it still has none"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/order_facts_net_test.go::TestNetViewHidesACorrectionWithoutItsSale"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-no-report-reads-the-raw-facts
+    title: "Net order facts: No report query reads the raw facts"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: No report query reads the raw facts (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "When the sources of the report queries are scanned"
+      - "Then none names the table `order_facts`"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestNoReportReadsTheRawOrderFacts"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
+
+  - id: analytics.net-facts-cancelled-purchase-is-not-credited
+    title: "Net order facts: A cancelled purchase is not credited to a click"
+    persona: seller
+    priority: P1
+    summary: "Net order facts: A cancelled purchase is not credited to a click (change order-facts-corrections)"
+    entry_route: "/seller/analytics"
+    services: [analytics]
+    preconditions:
+      login: seller
+    acceptance:
+      - "Given a click on a recommended listing and an order of it paid within the attribution window"
+      - "When the order is cancelled"
+      - "Then the purchase count of that placement no longer includes it, and a line with a refund is still counted once"
+    tags: [analytics, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "contexts/analytics/analytics/internal/query/net_orders_test.go::TestCancelledPurchaseIsNotCreditedToAClick"
+    notes: "order-facts-corrections (order-facts): VERIFIED BY the test above; no e2e scenario."
 
   - id: analytics.demand-forecast
     title: "A forecast key is served as written"

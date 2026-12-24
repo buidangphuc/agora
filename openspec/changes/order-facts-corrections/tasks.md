@@ -13,22 +13,22 @@
 
 ## 3. Analytics
 
-- [ ] 3.1 `line_amount` and `recorded_at` in the `order_facts` schema
-- [ ] 3.2 Compensating rows for both events, with the property test over splits and orders of refunds
-- [ ] 3.3 View `order_facts_net`
-- [ ] 3.4 Every report query reads the view, the memory repository included
-- [ ] 3.5 README and FEATURES.yaml of `analytics`
+- [x] 3.1 `line_amount` and `recorded_at` in the `order_facts` schema
+- [x] 3.2 Compensating rows for both events, with the property test over splits and orders of refunds
+- [x] 3.3 View `order_facts_net`
+- [x] 3.4 Every report query reads the view, the memory repository included
+- [x] 3.5 README and FEATURES.yaml of `analytics`
 
 ## 4. Consumers of the export
 
-- [ ] 4.1 `forecast` sums sales and corrections per sale day
-- [ ] 4.2 `featurestore` reads PAID rows only; `features.lock` does not change
-- [ ] 4.3 README and FEATURES.yaml of both units
+- [x] 4.1 `forecast` sums sales and corrections per sale day
+- [x] 4.2 `featurestore` reads PAID rows only; `features.lock` does not change
+- [x] 4.3 README and FEATURES.yaml of both units
 
 ## 5. Docs
 
-- [ ] 5.1 ADR-0013: horizon, finished stages, the open question in Consequences
-- [ ] 5.2 BACKLOG: revenue days are cut at UTC midnight and not at midnight in Vietnam
+- [x] 5.1 ADR-0013: horizon, finished stages, the open question in Consequences
+- [x] 5.2 BACKLOG: revenue days are cut at UTC midnight and not at midnight in Vietnam
 
 ## 6. Verification
 
