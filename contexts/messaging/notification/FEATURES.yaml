@@ -805,7 +805,10 @@ features:
       - "Order work: A fall after a rise above the threshold notifies again"
     tags: [unit]
     status: not-testable
+    kind: invariant
     tests:
+      unit:
+        - "contexts/messaging/notification/internal/events/listing_test.go::TestLowStockRearmsAfterRiseAboveThreshold"
       property:
         - "contexts/messaging/notification/internal/events/listing_property_test.go::TestAlertsFollowEveryMixOfPriceStockDeleteAndRedelivery"
     notes: "VERIFIED BY notification internal/events TestLowStockRearmsAfterRiseAboveThreshold. Not producible end to end through the gateway (unit level)."
