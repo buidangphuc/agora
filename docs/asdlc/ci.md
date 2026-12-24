@@ -18,7 +18,7 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 |---|---|---|
 | specs | `spec_job.sh`: `openspec validate --strict`, `spec_lint.py`, `spec_sync.py` per changed `openspec/changes/<id>` (`--strict` only when every task is checked or the change moved to `archive/`; a spec-only change gets a report); names not matching `^[a-z0-9][a-z0-9-]*$` are skipped with a warning; `cross_change_check.py` per changed `plans/*/slices.yaml` | yes |
 | features | `make -C e2e features-check` | yes |
-| repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `check_gates.py`; the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
+| repo | `units.py --check` (`units.yaml` against the tree, and the counts of units, manifests, features, compose services and codegen files against `tools/asdlc/floor.yaml`); `repo_doctor.py` (calls and deployment facts of `units.yaml`, ADR-0020); `spec_proofs.py` (every main spec of `openspec/specs` has a Purpose, and every test, scenario and file of a VERIFIED BY line exists at the place given, see below); `validate_plan.py` per changed `plans/*/` with slices (packets are required once `LOCK.md` is `status: approved`; packets of one wave may share the e2e `pyproject.toml` with a warning, and `--audit` then accepts only pytest marker additions there); `asdlc_config.py --check` (also fails when a routing glob matches no tracked file or a risk tag routes fewer files than the floor); `check_gates.py`; the manifest tests of `infra/gitops/tests` (need `yq`, `helm`, `kubectl`) | yes |
 | proto | `buf lint`; `buf breaking` against the base | yes |
 | tests-asdlc | pytest for `tools/asdlc/tests`, `tools/seed/tests`, the e2e scripts and `infra/observability/tests` (Docker; `promtool`; the Playwright Chromium build, `make -C e2e install`); the guard-hook test; the red_first test | yes |
 | tdd | `red_first.sh` and `no_self_mock.py` against the base, see below | yes |
@@ -30,6 +30,17 @@ tools/asdlc/ci_local.sh --docker-tools security web           # gitleaks, trivy,
 | security-review | not a default job. `claude -p "/security-review"` | never |
 
 A job that selects no unit is a SKIP; a unit named in `UNITS` that no selected job tests is a FAIL; a missing tool is a SKIP with a message.
+
+## Spec proofs
+
+`spec_proofs.py` reads the VERIFIED BY lines of the main specs, so a PR that renames, moves or deletes a test changes the proof line in
+the same PR. Read the body of the test that you name: it must prove the scenario. When the behaviour is gone, remove the scenario with
+an OpenSpec change. A requirement that an open change modifies or removes is printed as pending and does not fail, because the archive
+replaces it.
+
+- `spec_proofs.py --unnamed` lists the lines that name no test (a command, a manual check). They do not fail; an empty line does.
+- `spec_proofs.py --specs openspec/changes/<id>/specs` checks the proof lines of a change before its archive.
+- It proves that the name exists, not that the test is right: that stays with the reviewer.
 
 ## tdd
 
