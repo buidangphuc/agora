@@ -103,6 +103,7 @@ The `/search` page SHALL render one filter group per `facets.skus` and `facets.t
 - **GIVEN** published listings with different variant colors indexed for a keyword
 - **WHEN** a buyer opens `/search` for that keyword and selects the `xanh-navy` bucket of the color facet
 - **THEN** the URL contains `sku.color=xanh-navy`, only listings with an in-stock navy variant remain, and the selected value is shown as an active filter chip.
+- **VERIFIED BY**: `apps/buyer/src/features/search/FilterSidebar.test.tsx` `toggles a value in the URL: a second value is added, a selected one removed`, `apps/buyer/src/features/search/data.test.ts` `sku.color and tag.* from the URL reach the gateway request`, `apps/buyer/src/lib/gateway/search.test.ts` `sends tag.* / sku.* selections as comma-joined request filters`, `apps/buyer/src/lib/gateway/search.test.ts` `maps facets.tags and facets.skus (bigint counts) and an empty response`, `apps/buyer/src/features/search/ActiveFilters.test.tsx` `shows one removable chip per selected tag value and a clear-all link`, `contexts/catalog/search/internal/events/listing_test.go` `TestListingEventHandler_IndexesClassifiedTagsAndSkus`, `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_SkuFiltersDoNotMatchAcrossVariants`, `contexts/catalog/search/internal/index/attributes_integration_test.go` `TestIT_Attr_FacetsCountListingsAndOnlyInStockVariants`
 
 ### Requirement: Tag Classification Is Internal
 

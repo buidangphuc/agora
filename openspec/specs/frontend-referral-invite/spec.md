@@ -16,6 +16,7 @@ and copies `<origin>/s/<shortCode>` to the clipboard.
 - **THEN** the system SHALL call `CreateShareLink("referral", <code>, {utm_source: "referral", utm_medium: "invite"})` once
 - **AND** the system SHALL show the toast "Đã sao chép link mời."
 - **AND** the clipboard SHALL hold `<origin>/s/<shortCode>` with the short code returned by the call
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/account/referral/page.test.tsx` `S1 copies <origin>/s/<shortCode> and toasts Đã sao chép link mời.`, `apps/buyer/src/features/account/referral/actions.test.ts` `S1 creates the share link for the caller's own code with referral utm`, `apps/buyer/src/lib/gateway/sharing.contract.test.ts` `createShareLink round trip`, `contexts/growth/referral/internal/rpc/sharing_referral_target_test.go` `TestSharingHandlerReferralTargetRoundTrip_OverGRPC`, `contexts/growth/referral/internal/store/sharelinks_pg_test.go` `TestPostgresCreateResolveAcrossInstances`
 
 #### Scenario: S2 Buyer has no code yet (boundary)
 - **WHEN** a signed-in buyer without a referral code opens the page
@@ -160,6 +161,7 @@ The redeem form on `/account/referral` SHALL state the rule and SHALL surface a 
 #### Scenario: S24 Redeem accepted
 - **WHEN** `RedeemReferral` succeeds
 - **THEN** the system SHALL show the toast "Đã ghi nhận mã giới thiệu.", clear the field and fire `trackEcommerce("referral_redeem")` once
+- **VERIFIED BY**: `apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx` `S24 an accepted code toasts Đã ghi nhận mã giới thiệu., clears the field and tracks once`, `contexts/growth/referral/internal/referral/referral_test.go` `TestRedeemAttributesWithoutCredit`, `contexts/growth/referral/internal/rpc/referral_test.go` `TestHandlerScopesToPrincipal`, `apps/buyer/src/lib/gateway/referral.contract.test.ts` `redeemReferral then getMyReferral`, `contexts/growth/referral/internal/store/store_test.go` `TestPostgresRedeemTwiceIsAlreadyRedeemed`, `contexts/growth/referral/internal/store/attribution_pg_test.go` `TestPostgresRedeemAfterACompletedOrderIsRefusedAndWritesNothing`
 
 #### Scenario: S25 Guest cannot redeem (permission)
 - **WHEN** a guest session submits `redeemReferralAction`

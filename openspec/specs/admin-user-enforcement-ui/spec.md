@@ -101,7 +101,7 @@ The page SHALL call `AccountAdminService.ListUsers` once per render with `query`
 #### Scenario: Users UI: Admin finds a user by username in the browser
 - **WHEN** an admin searches `/admin/users` for the username of a freshly registered buyer
 - **THEN** the table shows that buyer with status "Hoạt động"
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin suspends a buyer from the users page`
+- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Users UI: Admin bans then reinstates a buyer`
 
 ### Requirement: Admin changes a user's status
 
@@ -175,7 +175,7 @@ The row action form SHALL send `AccountAdminService.SetUserStatus` with `user_id
 #### Scenario: Users UI: Admin suspends a buyer from the users page
 - **WHEN** an admin finds a fresh buyer and submits SUSPENDED with reason `fraud` and an end time one hour ahead
 - **THEN** the page shows the success message and the buyer's row reads "Tạm khóa" with that end time
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/user_enforcement_ui.feature` `Admin suspends a buyer from the users page`
+- **VERIFIED BY**: `apps/admin/src/app/admin/users/page.test.tsx` `queries once with parsed filters and renders rows (Users UI: Search is forwarded as typed fields)`, `apps/admin/src/features/admin/Users.test.tsx` `renders one row with status and local until (Users UI: Rows show the user columns)`, `apps/admin/src/features/admin/userActions.test.ts` `suspend sends until in UTC+7`, `apps/admin/src/features/admin/userActions.test.ts` `reports sessions revoked`, `apps/admin/src/lib/gateway/users.test.ts` `sends until only for SUSPENDED (Users UI: Audit service down leaves the user unchanged)`, `contexts/identity/identity/internal/rpc/accountadmin_test.go` `TestSetUserStatusRequiresAdminScope`
 
 #### Scenario: Users UI: Admin bans then reinstates a buyer
 - **WHEN** an admin bans a fresh buyer with reason `abuse`, then sets the same buyer to "Hoạt động" with a reason

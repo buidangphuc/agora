@@ -4067,8 +4067,13 @@ features:
     acceptance:
       - "POST redeems and redirects without the code"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "frontend/sso_handoff_ui.feature::POST redeems and redirects without the code"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/handoff.test.ts::POST redeems and redirects without the code"
+        - "apps/seller/src/app/auth/handoff/route.test.ts::[Buyer to seller signed in / Seller to buyer signed in] mounts GET, HEAD and POST"
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemOpensNewSession"
+    notes: "VERIFIED BY the tests above. The same POST runs in a browser in frontend/sso_handoff_ui.feature::Buyer to seller signed in."
   - id: handoff.forged-cross-site-post-is-refused
     title: "Forged cross-site POST is refused"
     persona: buyer
@@ -4544,8 +4549,16 @@ features:
     acceptance:
       - "Reused link shows the login form"
     tags: [auth, handoff]
-    status: automated
-    covered_by: "frontend/sso_handoff_ui.feature::Reused link shows the login form"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/session/src/handoff.test.ts::invalid code on GET falls back to login"
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestRedeemReuseRefused"
+        - "contexts/identity/identity/internal/identity/handoff_test.go::TestPeekFailuresIndistinguishable"
+      integration:
+        - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffPeekRefusesInvalid"
+        - "contexts/identity/identity/internal/store/handoff_pg_test.go::TestHandoffRedeemIsAtomic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: handoff.expired-link-shows-the-login-form
     title: "Expired link shows the login form"
     persona: buyer

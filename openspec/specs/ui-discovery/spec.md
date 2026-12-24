@@ -213,6 +213,7 @@ client JavaScript.
 - **GIVEN** listings with `sold_count` 7, 3 and 0 match the keyword
 - **WHEN** a buyer selects "Bán chạy"
 - **THEN** the results appear in the order 7, 3, 0 and opening `/search?q=<keyword>&sort=best_selling` in a new tab shows the same order
+- **VERIFIED BY**: `apps/buyer/src/features/search/SortBar.test.tsx` `Sort options match what the server honours: Bán chạy link keeps the query, resets the page and keeps minRating`, `apps/buyer/src/features/search/data.test.ts` `Best-selling sort: sort=best_selling maps to SORT_BY_BEST_SELLING`, `contexts/catalog/search/internal/index/projection_integration_test.go` `TestIT_BR9_BestSellingOrdersBySoldCountMissingCountsAsZero`
 
 #### Scenario: An unknown sort value falls back to relevance
 
