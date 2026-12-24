@@ -48,7 +48,6 @@ export function ReviewSection({
   pagePromise,
   rating,
   variant,
-  isAdmin = false,
 }: {
   listingId: string;
   summary: ViewRatingSummary;
@@ -58,7 +57,6 @@ export function ReviewSection({
   pagePromise: Promise<ViewReviewsPage>;
   rating: number;
   variant?: string;
-  isAdmin?: boolean;
 }) {
   const rated = summary.reviewCount > 0;
 
@@ -163,7 +161,6 @@ export function ReviewSection({
               pagePromise={pagePromise}
               rating={rating}
               variant={variant}
-              isAdmin={isAdmin}
             />
           </Suspense>
         </div>

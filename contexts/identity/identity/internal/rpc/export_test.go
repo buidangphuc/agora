@@ -209,7 +209,7 @@ func TestExportMyDataExcludesCredentialsAndPinsKeys(t *testing.T) {
 	var doc map[string]json.RawMessage
 	_ = json.Unmarshal(resp.GetData(), &doc)
 	acct := rawObj(t, doc, "account")
-	wantAcct := []string{"created_at", "roles", "seller_terms_accepted_at", "seller_terms_version", "status", "user_id", "username"}
+	wantAcct := []string{"created_at", "roles", "seller_terms_accepted_at", "seller_terms_version", "status", "user_id", "username", "email", "email_verified_at", "pending_email"}
 	var gotAcct []string
 	for k := range acct {
 		gotAcct = append(gotAcct, k)

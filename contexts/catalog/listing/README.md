@@ -10,7 +10,8 @@ Served: `platform.listing.v1.ListingService` (`contracts/platform/listing/v1/lis
 
 | RPC | Authorization | Notes |
 |---|---|---|
-| `GetListing`, `ListListings`, `ListCategories`, `GetCategory` | `listing.read` | `NotFound` for an unknown id, and for a non-published listing unless the caller is its owner, an admin or a service principal. `ListListings` returns published listings; another `status` needs `admin` or a service principal (`PermissionDenied`) |
+| `GetListing`, `ListListings`, `ListCategories`, `GetCategory` | `listing.read` | `NotFound` for an unknown id, and for a non-published listing unless the caller is its owner, an admin or a service principal. `ListListings` returns published listings; another `status` needs `admin` or a service principal (`PermissionDenied`). It returns the newest listing first (`created_at`, then `id`, descending); its cursor is opaque and a malformed one is `InvalidArgument` |
+| `BatchGetListings` | `listing.read` | at most 100 ids (repeats included), else `InvalidArgument`. Request order, a repeated id once; unknown ids and listings the caller may not see are left out. `description` is always empty |
 | `ListMyListings` | `listing.write` | caller's own listings; optional `statuses` (OR-ed; `LISTING_STATUS_UNSPECIFIED` gives `InvalidArgument`) and `query` (trimmed, case-insensitive title match, blank ignored, over 100 runes gives `InvalidArgument`, never logged) |
 | `CreateListing` | `listing.write` | seller id forced from the principal; a client-supplied `listing.id` is ignored (always a new uuid). Title (trimmed, 1 to 200 characters), price (1 to 1,000,000,000,000), stock and variant stock (at least 0) and variant price (at least 0, `0` means "use the listing price") are validated before any write: `InvalidArgument` otherwise, after the scope check. Capped by the seller plan `max_listings` (`promotion` `GetEntitlements`; every status counts, `-1` = unlimited): at the cap `ResourceExhausted` with `ErrorInfo` reason `PLAN_LISTING_LIMIT`; entitlements down, slow or malformed is `Unavailable` (fail closed) |
 | `UpdateListing`, `DeleteListing` | `listing.write`, plus owner or `admin` scope | `PermissionDenied` "not the listing owner"; delete is a hard `DELETE`. Update validates title, price and variant price like create. Stock is written only by the signed deltas `stock_delta` (base) and `variant_stock_deltas` (per existing variant, one entry per id): `Listing.stock` and `Variant.stock` of an existing row are ignored, so a stale form never restores sold units. Each delta is one conditional statement in the update's transaction; a result below zero (which includes units held by active reservations, because reserve already subtracts them) is `FailedPrecondition`, above 2147483647 `InvalidArgument`, and either rolls back the whole update. Variants are upserted by id (name, sku, price, image; stock untouched); a variant without an id is inserted with its `stock` as initial stock; a variant id of another listing, an unknown id or a repeated delta id is `InvalidArgument`; a stored variant missing from the request is removed unless it has an active reservation (`FailedPrecondition`). Held and banned listings refuse a stock delta on the seller and the admin path; the admin audit event `listing.admin_update` carries `stock_delta` |
@@ -47,12 +48,12 @@ Outbox: the listing write and its outbox row commit in one DB transaction. The r
 
 ## Data
 
-Postgres `listing_db` (role `listing_svc`). One initial migration, `internal/store/migrations/0001_init.up.sql` (golang-migrate, with a `.down.sql`):
+Postgres `listing_db` (role `listing_svc`). Migrations in `internal/store/migrations` (golang-migrate, each with a `.down.sql`): `0001_init` creates the schema, `0002_newest_first_index` the index of `ListListings`:
 
 | Table | Holds |
 |---|---|
-| `listings` | the listing: `seller_id` (owner), `image_keys`, `category_id`, `stock`, moderation fields (`moderation_reason_code`, `moderation_note`, `screen_flags`, `moderation_decided_at`, `submitted_at`) and `held_prior_status`; indexes for the seller's filtered page (`seller_id, status, id`) and the moderation queue (`status = 'pending_review'`) |
-| `categories` | category tree; the migration seeds the 8 top-level categories |
+| `listings` | the listing: `seller_id` (owner), `image_keys`, `category_id`, `stock`, moderation fields (`moderation_reason_code`, `moderation_note`, `screen_flags`, `moderation_decided_at`, `submitted_at`) and `held_prior_status`; indexes for the seller's filtered page (`seller_id, status, id`), the newest-first list (`status, created_at DESC, id DESC`) and the moderation queue (`status = 'pending_review'`) |
+| `categories` | category tree; `0001_init` seeds the 8 top-level categories |
 | `listing_variants` | variants with their own price and stock |
 | `outbox_events` | SDK v1 outbox (status `pending/published/failed`, attempts, `available_at`, `locked_until`, `topic`, `traceparent`, `seq`) |
 | `reservations` | stock reservations (idempotency key, `expires_at` TTL, `active/committed/released`) |
@@ -145,7 +146,7 @@ Standalone, point `KAFKA_BROKERS` at a reachable broker (the local Redpanda expo
 
 ## Spec and verification
 
-- `FEATURES.yaml` (this directory): 353 features, 33 `automated`, 2 `planned`, 318 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`). For example `listing.create`, `listing.edit`, `listing.delete`, `listing.shop-display-name` are `automated`; `listing.stock-reservation` and `listing.event-durability` are `not-testable` (no e2e).
+- `FEATURES.yaml` (this directory): 362 features, 33 `automated`, 2 `planned`, 327 `not-testable` (`grep -c '^  - id:'` and `grep -c 'status: <s>'` on `FEATURES.yaml`). For example `listing.create`, `listing.edit`, `listing.delete`, `listing.shop-display-name` are `automated`; `listing.stock-reservation` and `listing.event-durability` are `not-testable` (no e2e).
 - E2E coverage lives in `e2e`: `make -C e2e features-check` and `make -C e2e spec-check CHANGE=<id>`.
 - Behaviour changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
 

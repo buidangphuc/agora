@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getMyEmail } from "@/lib/gateway/account";
 import { getPrincipal } from "@/lib/gateway/session";
 import {
   type ViewLoginEvent,
@@ -28,6 +29,7 @@ vi.mock("@fe-platform/ui/adapters/ToastProvider", () => ({
   useToast: () => toast,
 }));
 vi.mock("@/lib/gateway/session", () => ({ getPrincipal: vi.fn() }));
+vi.mock("@/lib/gateway/account", () => ({ getMyEmail: vi.fn() }));
 vi.mock("@/lib/gateway/sessions", () => ({
   listSessions: vi.fn(),
   listLoginHistory: vi.fn(),
@@ -65,6 +67,10 @@ function events(n: number): ViewLoginEvent[] {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getPrincipal).mockReturnValue({ id: "u", name: "t", scopes: [] });
+  vi.mocked(getMyEmail).mockResolvedValue({
+    email: "old@example.com",
+    pendingEmail: "",
+  });
   vi.mocked(listSessions).mockResolvedValue([live, gone]);
   vi.mocked(listLoginHistory).mockResolvedValue(events(3));
 });
@@ -99,6 +105,22 @@ describe("/account/security", () => {
     // The revoked row has a Tag and no button; the live row has one.
     expect(screen.getAllByRole("button", { name: "Thu hồi" })).toHaveLength(1);
     expect(screen.getByText("Đã thu hồi")).toBeInTheDocument();
+  });
+
+  it("shows the email block in a region named Email", async () => {
+    render(await SecurityPage({}));
+    const block = screen.getByRole("region", { name: "Email" });
+    expect(within(block).getByText("old@example.com")).toBeInTheDocument();
+    expect(within(block).getByText("Đã xác nhận")).toBeInTheDocument();
+  });
+
+  it("a failed account read shows an inline Alert and the other sections", async () => {
+    vi.mocked(getMyEmail).mockRejectedValue(new Error("down"));
+    render(await SecurityPage({}));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Không thể tải địa chỉ email.",
+    );
+    expect(screen.getByText("Agent 0")).toBeInTheDocument();
   });
 
   it("renders Empty for an empty history", async () => {

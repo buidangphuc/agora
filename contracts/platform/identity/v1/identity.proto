@@ -65,8 +65,94 @@ service AuthService {
   // no request field selects another user. Routed at the gateway for any
   // signed-in user (the frontend uses created_at for the 14-day welcome rule).
   // An anonymous caller gets UNAUTHENTICATED; a service principal gets
-  // PERMISSION_DENIED. The response carries only user_id and created_at.
+  // PERMISSION_DENIED. The response carries the id, the creation time and the
+  // email addresses of the caller, never of anybody else.
   rpc GetMyAccount(GetMyAccountRequest) returns (GetMyAccountResponse);
+  // SetMyEmail sets or changes the email address of the caller: it requires a
+  // USER principal and the current password. The address is pending until the
+  // mailed link is confirmed; a confirmed address stays in force until then.
+  // Errors: PERMISSION_DENIED for a wrong password, INVALID_ARGUMENT for an
+  // empty password or an invalid address, RESOURCE_EXHAUSTED above the mail
+  // cap, which is one mail per 60 s and 3 per hour for each user.
+  rpc SetMyEmail(SetMyEmailRequest) returns (SetMyEmailResponse);
+  // ResendEmailVerification mails a new link for the pending address: it
+  // requires a USER principal. Earlier links stop working. Errors:
+  // FAILED_PRECONDITION without a pending address, RESOURCE_EXHAUSTED above the
+  // mail cap of SetMyEmail.
+  rpc ResendEmailVerification(ResendEmailVerificationRequest) returns (ResendEmailVerificationResponse);
+  // ConfirmEmail confirms the address that a mailed link was sent to. Public
+  // (no Principal required): the token of the link is the credential. Single
+  // use, valid for 24 hours; an unknown, used, expired or replaced link gets one
+  // fixed INVALID_ARGUMENT error. The token is a secret: never logged.
+  rpc ConfirmEmail(ConfirmEmailRequest) returns (ConfirmEmailResponse);
+}
+
+// AccountMailService turns the id of a requested mail into its content. It is
+// internal, for notification only, and not exposed at the gateway.
+service AccountMailService {
+  // IssueAccountMail mints the link token of one mail and returns it with the
+  // address to send to. The caller must be the service principal
+  // service-notification with scope identity.mail; every other caller gets
+  // PERMISSION_DENIED, and no user role holds the scope. Calling it again for
+  // the same mail_id replaces the token, so only the newest link works.
+  // FAILED_PRECONDITION means that the mail is not deliverable any more (used,
+  // expired, replaced, or the account is gone): drop it, do not retry. Internal
+  // call: not exposed at the gateway. to_address and token are never logged.
+  rpc IssueAccountMail(IssueAccountMailRequest) returns (IssueAccountMailResponse);
+}
+
+enum AccountMailPurpose {
+  ACCOUNT_MAIL_PURPOSE_UNSPECIFIED = 0;
+  ACCOUNT_MAIL_PURPOSE_VERIFY_EMAIL = 1;
+}
+
+message SetMyEmailRequest {
+  // At most 254 characters after the trim, ASCII only. The domain is stored in
+  // lower case.
+  string email = 1;
+  string current_password = 2;
+}
+
+message SetMyEmailResponse {
+  // The address as stored.
+  string pending_email = 1;
+}
+
+message ResendEmailVerificationRequest {}
+
+message ResendEmailVerificationResponse {}
+
+message ConfirmEmailRequest {
+  // Secret bearer credential. Never log it and never send it to analytics; the
+  // server stores only its SHA-256 hash.
+  string token = 1;
+}
+
+message ConfirmEmailResponse {}
+
+message IssueAccountMailRequest {
+  string mail_id = 1;
+}
+
+message IssueAccountMailResponse {
+  AccountMailPurpose purpose = 1;
+  string user_id = 2;
+  string to_address = 3;
+  // Raw link token, a secret. It exists only in this response and in the mail.
+  string token = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+// AccountMailRequested is an internal-only event (never exposed at the gateway)
+// published on Kafka topic `identity.events` (key = user id, wrapped in
+// platform.events.v1.EventEnvelope with type
+// "platform.identity.v1.AccountMailRequested") through the identity outbox in
+// the same transaction as the mail row. It carries neither an address nor a
+// token: notification calls IssueAccountMail with mail_id. Consumers must
+// tolerate a second delivery of the same event.
+message AccountMailRequested {
+  string mail_id = 1;
+  AccountMailPurpose purpose = 2;
 }
 
 enum HandoffApp {
@@ -128,6 +214,10 @@ message RegisterRequest {
   // Privacy policy version the user accepted. Must equal the current configured
   // version, otherwise Register fails with INVALID_ARGUMENT.
   string privacy_version = 6;
+  // Optional email address. A link that confirms it is mailed; until then it is
+  // the pending address of the account. INVALID_ARGUMENT for an invalid address,
+  // with the rules of SetMyEmailRequest.email.
+  string email = 7;
 }
 
 message GetMyAccountRequest {}
@@ -135,6 +225,12 @@ message GetMyAccountRequest {}
 message GetMyAccountResponse {
   string user_id = 1;
   google.protobuf.Timestamp created_at = 2;
+  // The confirmed address, empty when there is none.
+  string email = 3;
+  // True when email is set: only a confirmed address is ever returned there.
+  bool email_verified = 4;
+  // The address that waits for its confirmation, empty when there is none.
+  string pending_email = 5;
 }
 
 message LoginRequest {

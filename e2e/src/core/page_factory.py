@@ -39,6 +39,7 @@ from src.pages import (
     SellerVerificationPage,
     SellerWalletPage,
     ShopProfilePage,
+    VerifyEmailPage,
     VouchersPage,
 )
 
@@ -46,6 +47,7 @@ _REGISTRY: dict[PageName, type[BasePage]] = {
     PageName.HOME: HomePage,
     PageName.LOGIN: LoginPage,
     PageName.REGISTER: RegisterPage,
+    PageName.VERIFY_EMAIL: VerifyEmailPage,
     PageName.FAVORITES: FavoritesPage,
     PageName.NOTIFICATIONS: NotificationsPage,
     PageName.CHAT: ChatPage,

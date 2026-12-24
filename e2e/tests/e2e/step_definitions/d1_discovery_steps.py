@@ -22,7 +22,7 @@ from src.constants import PageName, timeouts
 from src.constants import gateway_endpoints as ep
 from src.core.base_page import goto_streamed
 from src.models import Listing, User
-from src.pages import SearchPage, VouchersPage
+from src.pages import HomePage, SearchPage, VouchersPage
 from src.pages.saved_searches_page import SavedSearchesPage
 from src.utils import data as fake
 from tests.e2e.flows import login_via_api
@@ -216,6 +216,38 @@ def type_and_enter(world: World, text: str) -> None:
 @then(parsers.parse('the browser navigates to "{route}"'))
 def navigated_to(world: World, route: str) -> None:
     world.page.wait_for_url(re.compile(re.escape(BASE + route) + r"$"), timeout=timeouts.NAVIGATION)
+
+
+# ── Home feed ────────────────────────────────────────────────────────────
+@given("a seller has just published a new product")
+def new_product_published(world: World) -> None:
+    token = AuthService().register(
+        fake.unique_username("d1_seller"), SETTINGS.seed_password, "seller"
+    )
+    listing = Listing(
+        title=f"zd1new{uuid.uuid4().hex[:10]}",
+        category_id="cat-electronics",
+        price=100_000,
+        stock=10,
+        status="published",
+        description="Sản phẩm seed tự động cho Discovery E2E.",
+    )
+    ListingService(token=token).create_listing(listing)
+    world.state.listing = listing
+
+
+@when("a guest opens the home page")
+def guest_opens_home(world: World) -> None:
+    _goto(world, "/")
+
+
+@then(parsers.parse('the new product has a card under "{heading}"'))
+def new_product_in_feed(world: World, heading: str) -> None:
+    home: HomePage = world.get_page(PageName.HOME)  # type: ignore[assignment]
+    listing = world.state.listing
+    assert listing and listing.listing_id, "the new product was not created"
+    card = home.feed_card(heading, listing.listing_id)
+    expect(card.first).to_be_visible(timeout=timeouts.NAVIGATION)
 
 
 # ── Tracking attribution on the streamed home row ────────────────────────

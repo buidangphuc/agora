@@ -32,6 +32,9 @@ vi.mock("@/lib/gateway/addresses", () => ({
     },
   ]),
 }));
+vi.mock("@/lib/gateway/account", () => ({
+  getMyEmail: vi.fn(async () => ({ email: "", pendingEmail: "a@b.vn" })),
+}));
 vi.mock("@/lib/gateway/sessions", () => ({
   listSessions: vi.fn(async () => [
     {
@@ -68,7 +71,7 @@ vi.mock("@/lib/gateway/engagement", () => ({
   })),
 }));
 vi.mock("@/lib/gateway/listings", () => ({
-  getListing: vi.fn(async () => null),
+  getListings: vi.fn(async () => new Map()),
 }));
 vi.mock("@/lib/gateway/search", () => ({ searchListings: vi.fn() }));
 vi.mock("@/lib/gateway/notification", () => ({

@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 
@@ -27,6 +28,20 @@ type Notification struct {
 
 	IdentityTopic        string `env:"IDENTITY_EVENTS_TOPIC" default:"identity.events"`
 	ErasureConsumerGroup string `env:"KAFKA_ERASURE_CONSUMER_GROUP" default:"notification.erasure"`
+	MailConsumerGroup    string `env:"KAFKA_ACCOUNT_MAIL_CONSUMER_GROUP" default:"notification.account-mail"`
+
+	BuyerAppURL string `env:"BUYER_APP_URL" default:"http://localhost:3000"`
+}
+
+func (n Notification) ResolveFor(rt sdkconfig.Runtime) error {
+	u, err := url.Parse(n.BuyerAppURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
+		return errors.New("BUYER_APP_URL must be an absolute http or https address without a query or fragment")
+	}
+	if rt.IsStrict() && u.Scheme != "https" {
+		return errors.New("BUYER_APP_URL must be an https address when ENV is staging or prod")
+	}
+	return nil
 }
 
 func (n Notification) Validate() error {
@@ -47,6 +62,7 @@ type Settings struct {
 	Kafka        sdkconfig.Kafka
 	LogKeyFP     sdkconfig.LogKeyFP
 	OTel         sdkconfig.OTel
+	MockData     sdkconfig.MockData
 	Notification Notification
 }
 

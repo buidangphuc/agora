@@ -23,7 +23,7 @@ func TestTrustLegal_RegisterRequestCarriesBothLegalVersions(t *testing.T) {
 	fd, _ := tcFile(t, idProto)
 	tcShape(t, fd, "RegisterRequest", map[string]string{
 		"username": "1 string", "password": "2 string", "role": "3 string", "referral_code": "4 string",
-		"terms_version": "5 string", "privacy_version": "6 string",
+		"terms_version": "5 string", "privacy_version": "6 string", "email": "7 string",
 	})
 }
 
