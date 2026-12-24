@@ -3430,6 +3430,343 @@ features:
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestAllowedFromCancelledSystemIsPendingOnly`. Not producible end to end through the gateway (unit level)."
 
+  - id: order.ban-a-ban-ends-the-seller-s-unshipped-orders-and-no-other-order
+    title: "Seller ban: A ban ends the seller's unshipped orders and no other order"
+    persona: buyer
+    priority: P1
+    summary: "An admin bans a seller: unshipped orders are cancelled and refunded, all other orders go on (change banned-seller-orders)"
+    entry_route: "/account/orders/{order_id}"
+    services: [order, identity, payment, notification, listing, gateway]
+    preconditions:
+      login: buyer
+      data: "Registers its own sellers, listings and buyer through the gateway; needs the 2s lifecycle sweep of `standing.yaml`."
+    acceptance:
+      - "When an admin bans a seller who has a paid, a cash-on-delivery, an unpaid and a shipped order, while another seller has a paid order of the same checkout"
+      - "Then the three unshipped orders are `Cancelled` because the seller is unavailable, the paid one is refunded once and the buyer has one notification for each"
+      - "And the shipped order and the other seller's order go on, and after the ban is lifted the stock is back and a new order stays"
+    tags: [order, admin]
+    status: automated
+    covered_by: "order/banned_seller_orders.feature::Seller ban: A ban ends the seller's unshipped orders and no other order"
+    notes: "banned-seller-orders (order-lifecycle-guards): lower tests miss the path from SetUserStatus over Kafka to the refund, the stock and the buyer's feed."
+
+  - id: order.ban-a-suspended-seller-keeps-the-unshipped-orders
+    title: "Seller ban: A suspended seller keeps the unshipped orders"
+    persona: buyer
+    priority: P1
+    summary: "An admin suspends a seller and the unshipped orders stay (change banned-seller-orders)"
+    entry_route: "/account/orders/{order_id}"
+    services: [order, identity, listing, gateway]
+    preconditions:
+      login: buyer
+      data: "Registers its own seller, listing and buyer through the gateway; needs the 2s lifecycle sweep of `standing.yaml`."
+    acceptance:
+      - "When an admin suspends a seller who has a paid and a cash-on-delivery order"
+      - "Then the orders are still `Paid` and `Pending` after several sweep ticks"
+    tags: [order, admin]
+    status: automated
+    covered_by: "order/banned_seller_orders.feature::Seller ban: A suspended seller keeps the unshipped orders"
+    notes: "banned-seller-orders (order-lifecycle-guards): lower tests miss which status identity really publishes for a suspension."
+
+  - id: order.ban-every-unshipped-order-is-cancelled-whatever-its-payment-method
+    title: "Seller ban: Every unshipped order is cancelled whatever its payment method"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: Every unshipped order is cancelled whatever its payment method (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the sweep runs twice for a banned seller with `Paid`, unpaid online, cash-on-delivery, legacy method 0, `Shipped` and `Completed` orders"
+      - "Then the first four are `Cancelled`, each with exactly one `OrderCancelled` that names the status it was cancelled from"
+      - "And the stock of the cancelled orders is back, and the `Shipped` and `Completed` orders have not changed"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestSweepCancelsEveryUnshippedOrderOfABannedSeller"
+        - "contexts/ordering/order/internal/app/wiring_test.go::TestRunCancelsTheUnshippedOrderOfASellerBannedOnTheIdentityTopic"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-only-a-ban-is-stored-as-a-ban
+    title: "Seller ban: Only a ban is stored as a ban"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: Only a ban is stored as a ban (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `UserStatusChanged` arrives with `BANNED`, `SUSPENDED`, `RESTRICTED` and `ACTIVE`"
+      - "Then only `BANNED` is stored as banned, no order changes in the consumer, and the sweep cancels nothing for the other three"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/seller_enforcement_test.go::TestOnlyABanIsStoredAsBanned"
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestSweepKeepsTheOrdersOfASellerWhoIsNotBanned"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-an-older-or-repeated-status-event-changes-nothing
+    title: "Seller ban: An older or repeated status event changes nothing"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: An older or repeated status event changes nothing (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a ban is delivered again, and delivered again after a newer reinstatement"
+      - "Then the stored status stays that of the newest `changed_at`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/seller_enforcement_test.go::TestStatusEventsOutOfOrderKeepTheNewest"
+        - "contexts/ordering/order/internal/store/seller_enforcement_test.go::TestOnlyTheNewestStatusOfASellerCounts"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-an-unusable-status-event-is-parked
+    title: "Seller ban: An unusable status event is parked"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: An unusable status event is parked (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `UserStatusChanged` has no `user_id`, no `changed_at`, an unknown status or a broken payload"
+      - "Then nothing is stored, the record is on `identity.events.order.dlq` and the next event is applied"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/seller_enforcement_test.go::TestUnusableStatusEventsArePermanentFailures"
+        - "contexts/ordering/order/internal/events/seller_enforcement_test.go::TestIdentityLoopParksABrokenStatusEventAndStoresTheNext"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-a-failed-store-of-the-status-is-retried
+    title: "Seller ban: A failed store of the status is retried"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A failed store of the status is retried (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the database refuses the write of a status event"
+      - "Then the handler returns an error that is not permanent, so the record is delivered again"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/seller_enforcement_test.go::TestStatusEventStoreFailureIsRetried"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-the-log-holds-no-raw-user-id
+    title: "Seller ban: The log holds no raw user id"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The log holds no raw user id (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a status event is stored and another one is refused"
+      - "Then no log line contains the user id"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/seller_enforcement_test.go::TestStatusEventLogsNoRawUserID"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-orders-placed-or-paid-after-the-ban-are-cancelled-until-it-is-lifted
+    title: "Seller ban: Orders placed or paid after the ban are cancelled until it is lifted"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: Orders placed or paid after the ban are cancelled until it is lifted (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an order of a banned seller is placed, and another one is paid, after the first sweep"
+      - "Then the next tick cancels both"
+      - "And after the ban is lifted a new order stays `Pending` and the cancelled orders stay `Cancelled`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestOrdersPlacedOrPaidAfterTheBanAreCancelledUntilItIsLifted"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-one-tick-handles-one-batch-and-replicas-cancel-once
+    title: "Seller ban: One tick handles one batch and replicas cancel once"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: One tick handles one batch and replicas cancel once (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a banned seller has 150 unshipped orders, one tick runs, and then two replicas run at the same time"
+      - "Then the first tick cancels the 100 oldest orders and the replicas cancel the other 50 together"
+      - "And each order has exactly one `OrderCancelled`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestBanPassHandlesOneBatchPerTickAndReplicasCancelOnce"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-a-shipment-and-the-ban-have-one-winner
+    title: "Seller ban: A shipment and the ban have one winner"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A shipment and the ban have one winner (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the seller ships a `Paid` order at the moment the sweep cancels it"
+      - "Then a shipped order has one shipment and no `OrderCancelled`, or a cancelled order has no shipment and the seller gets an invalid-status error"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestShippingRacesTheBanWithOneWinner"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-a-payment-and-the-ban-agree-on-the-status-cancelled-from
+    title: "Seller ban: A payment and the ban agree on the status cancelled from"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A payment and the ban agree on the status cancelled from (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `Pending` order is paid at the moment the sweep cancels it"
+      - "Then the order ends `Cancelled` with exactly one `OrderCancelled`, whose `previous_status` is `PAID` only when the payment won"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestPaymentRacesTheBanAndTheFactNamesTheStatusItWasCancelledFrom"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-the-pass-does-not-wait-for-promotion
+    title: "Seller ban: The pass does not wait for promotion"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The pass does not wait for promotion (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the sweep cancels an unpaid order that holds a voucher and may hold flash units"
+      - "Then the pass makes no promotion call, and the settle sweeps then release each hold once"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestBanPassLeavesPromotionToTheSweeps"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-a-failed-stock-release-does-not-stop-the-pass
+    title: "Seller ban: A failed stock release does not stop the pass"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A failed stock release does not stop the pass (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When `listing` does not answer the stock release of the first of two orders"
+      - "Then both orders are `Cancelled`, and the reservation sweep returns the missing stock later"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestBanPassGoesOnAfterAFailedStockRelease"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-the-pass-stops-with-its-context
+    title: "Seller ban: The pass stops with its context"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The pass stops with its context (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the service stops while the pass works on its first order"
+      - "Then no further order is cancelled by this pass"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestBanPassStopsWhenItsContextEnds"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-returns-of-shipped-orders-are-not-disturbed
+    title: "Seller ban: Returns of shipped orders are not disturbed"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: Returns of shipped orders are not disturbed (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a banned seller has shipped orders with an approved and an unanswered online return and an approved cash-on-delivery return, and their deadlines pass"
+      - "Then both online returns read `REFUNDED` with one `ReturnRefunded` each, and the cash return can still be closed as `SETTLED_OUTSIDE`"
+      - "And no shipped order is cancelled"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestABanDoesNotDisturbReturnsOfShippedOrders"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-only-the-enforcement-actor-lets-the-system-cancel-a-paid-order
+    title: "Seller ban: Only the enforcement actor lets the system cancel a paid order"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: Only the enforcement actor lets the system cancel a paid order (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When the transition table is asked for every actor, and a payment expiry reaches a `Paid` order"
+      - "Then the enforcement actor may cancel from `Pending` and `Paid` and move nothing else"
+      - "And the payment expiry is refused and the order is still `Paid`"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/transitions_test.go::TestAllowedFrom_MatchesTheTableForEveryPair"
+        - "contexts/ordering/order/internal/order/banned_seller_test.go::TestPaymentExpiryNeverCancelsAPaidOrder"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-the-buyer-is-not-asked-to-pay-an-order-of-a-banned-seller
+    title: "Seller ban: The buyer is not asked to pay an order of a banned seller"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The buyer is not asked to pay an order of a banned seller (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When an unpaid online order of a banned seller is inside its reminder window"
+      - "Then it is not selected for a reminder, and it is selected again after the ban is lifted"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/store/seller_enforcement_test.go::TestNoPaymentReminderForAnOrderOfABannedSeller"
+    notes: "banned-seller-orders (order-unpaid-expiry): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.ban-erasing-a-user-removes-the-stored-ban
+    title: "Seller ban: Erasing a user removes the stored ban"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: Erasing a user removes the stored ban (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a `UserErased` event arrives for a user whose ban is stored"
+      - "Then no enforcement row of that user is left, and the rows of other users are unchanged"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/events/user_erasure_test.go::TestErasureRemovesTheStoredBan"
+        - "contexts/ordering/order/internal/store/seller_enforcement_test.go::TestEraseUserDeletesTheStoredBan"
+    notes: "banned-seller-orders (order-user-erasure): VERIFIED BY the tests above; no e2e scenario."
+
   - id: order.expiry-a-seller-or-admin-cannot-request-cancelled-through-updateorderstatus
     title: "Order expiry: A seller or admin cannot request Cancelled through UpdateOrderStatus"
     persona: buyer
@@ -9004,7 +9341,7 @@ features:
     entry_route: /
     services: [order]
     acceptance:
-      - "When a `UserRegistered` or `UserStatusChanged` event for U is consumed"
+      - "When a `UserRegistered` or `UserRoleGranted` event for U is consumed"
       - "Then no order, return or cart row changes"
     tags: [order, user-erasure, unit]
     status: not-testable
@@ -9983,6 +10320,58 @@ features:
     tags: [order, unit]
     status: not-testable
     notes: "VERIFIED BY order `internal/order` `TestOwedFlashSweepIsNotStarvedByRefusedReleases`. Not producible end to end: needs fault injection, concurrency, the sweep clock or a direct database assertion."
+
+  - id: order.adv-cancel-of-an-order-without-a-flash-hold-makes-no-promotion-call
+    title: "Advertised price: Cancel of an order without a flash hold makes no promotion call"
+    persona: buyer
+    priority: P1
+    summary: "Advertised price: Cancel of an order without a flash hold makes no promotion call (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When a buyer cancels an order that was placed without a flash hold, and another one whose flash hold is not known"
+      - "Then `ReleaseFlashSaleStock` is not called for the first and is called for the item of the second"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/owed_flash_sweep_test.go::TestCancelCallsPromotionOnlyForAnOwedFlashRelease"
+    notes: "banned-seller-orders (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.adv-a-stale-checkout-sweep-calls-promotion-once-while-it-is-down
+    title: "Advertised price: A stale checkout sweep calls promotion once while it is down"
+    persona: buyer
+    priority: P1
+    summary: "Advertised price: A stale checkout sweep calls promotion once while it is down (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When promotion answers `UNAVAILABLE` and the sweep finds several attempts that hold vouchers or flash units and one that holds only stock"
+      - "Then the tick makes exactly one promotion call, all stock is back and the attempt with only stock is COMPENSATED"
+      - "And the other attempts stay PENDING and are COMPENSATED by the first tick after promotion is back"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/promotion_outage_sweep_test.go::TestStaleSagaSweepCallsPromotionOnceWhileItIsDown"
+    notes: "banned-seller-orders (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: order.adv-a-refused-release-is-no-outage-for-the-stale-checkout-sweep
+    title: "Advertised price: A refused release is no outage for the stale checkout sweep"
+    persona: buyer
+    priority: P1
+    summary: "Advertised price: A refused release is no outage for the stale checkout sweep (change banned-seller-orders)"
+    entry_route: /
+    services: [order]
+    acceptance:
+      - "When promotion answers `INTERNAL` for the hold of each of three attempts"
+      - "Then the tick tries all three"
+    tags: [order, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/ordering/order/internal/order/promotion_outage_sweep_test.go::TestStaleSagaSweepGoesOnAfterARefusedRelease"
+    notes: "banned-seller-orders (order-advertised-price): VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.adv-a-hanging-promotion-does-not-delay-the-stock-sweep
     title: "Advertised price: A hanging promotion does not delay the stock sweep"

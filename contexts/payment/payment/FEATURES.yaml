@@ -1888,6 +1888,57 @@ features:
     status: not-testable
     notes: "payment-unpaid-cancel: verified by a unit test named on the spec scenario's VERIFIED BY line."
 
+  - id: payment.ban-a-paid-order-is-refunded-once
+    title: "Seller ban: A paid order is refunded once"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A paid order is refunded once (change banned-seller-orders)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `OrderCancelled` from `PAID` with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice"
+      - "Then the payment has one refund of the full amount and the seller one deduction of the same amount"
+    tags: [payment, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/settlement/seller_unavailable_test.go::TestSellerUnavailableRefundsAPaidOrderOnce"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.ban-a-payment-that-settled-just-before-the-cancel-is-refunded
+    title: "Seller ban: A payment that settled just before the cancel is refunded"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: A payment that settled just before the cancel is refunded (change banned-seller-orders)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `OrderCancelled` from `PENDING` with this reason arrives for a payment that is already `PAID`"
+      - "Then the payment is refunded once in full and the seller gets no credit"
+    tags: [payment, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/settlement/seller_unavailable_test.go::TestSellerUnavailableRefundsAPaymentSettledJustBeforeAPendingCancel"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
+  - id: payment.ban-an-unpaid-or-cash-on-delivery-order-moves-no-money
+    title: "Seller ban: An unpaid or cash-on-delivery order moves no money"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: An unpaid or cash-on-delivery order moves no money (change banned-seller-orders)"
+    entry_route: /
+    services: [payment]
+    acceptance:
+      - "When `OrderCancelled` from `PENDING` with this reason arrives for an open payment and for an order without a payment"
+      - "Then the open payment is `CANCELLED` and no refund exists"
+    tags: [payment, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/payment/payment/internal/settlement/seller_unavailable_test.go::TestSellerUnavailableMovesNoMoneyForAnUnpaidOrder"
+    notes: "banned-seller-orders (order-lifecycle-guards): VERIFIED BY the tests above; no e2e scenario."
+
   - id: payment.puc-buyer-cannot-trigger-the-late-payment-refund-by-rpc
     title: "Buyer cannot trigger the late-payment refund by RPC"
     persona: buyer

@@ -10133,6 +10133,24 @@ features:
     status: not-testable
     notes: "VERIFIED BY `apps/buyer/src/features/order/OrderDetailView.test.tsx` `expired cancel names the expiry`. Not producible end to end through the browser (unit level)."
 
+  - id: frontend.ban-the-order-detail-names-a-neutral-reason
+    title: "Seller ban: The order detail names a neutral reason"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The order detail names a neutral reason (change banned-seller-orders)"
+    entry_route: /account/orders
+    services: [buyer]
+    acceptance:
+      - "When the buyer opens an order `CANCELLED` with `CANCEL_REASON_SELLER_UNAVAILABLE`, one that was paid and one that was not"
+      - "Then both show \"Người bán không thể giao đơn hàng này nên hệ thống đã hủy đơn.\""
+      - "And only the paid order adds \"Số tiền đã thanh toán sẽ được hoàn lại.\""
+    tags: [buyer, order, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::Seller ban: the order detail names a neutral reason - seller unavailable cancel"
+    notes: "banned-seller-orders (ui-orders): VERIFIED BY the tests above; no e2e scenario."
+
   - id: frontend.olc-a-failed-payment-can-be-retried-from-the-order-list
     title: "Order lifecycle: a failed payment can be retried from the order list"
     persona: buyer

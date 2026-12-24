@@ -590,6 +590,25 @@ features:
     tags: [unit]
     status: not-testable
     notes: "VERIFIED BY notification internal/events TestCancelExpiredNotifiesBuyer. Not producible end to end through the gateway (unit level)."
+
+  - id: notification.ban-the-buyer-is-told-that-the-seller-cannot-deliver
+    title: "Seller ban: The buyer is told that the seller cannot deliver"
+    persona: buyer
+    priority: P1
+    summary: "Seller ban: The buyer is told that the seller cannot deliver (change banned-seller-orders)"
+    entry_route: /
+    services: [notification]
+    acceptance:
+      - "When `OrderCancelled` with `CANCEL_REASON_SELLER_UNAVAILABLE` is delivered twice, from `PAID` and in another case from `PENDING`"
+      - "Then the buyer has exactly one notification that names the order and links to `/account/orders/{order_id}`, and the seller has none"
+      - "And only the text of the paid order mentions the refund, and neither text mentions the ban"
+    tags: [notification, unit]
+    status: not-testable
+    tests:
+      integration:
+        - "contexts/messaging/notification/internal/events/order_test.go::TestCancelOfAnUnavailableSellersOrderNotifiesTheBuyer"
+    notes: "banned-seller-orders (notification-order-work): VERIFIED BY the tests above; no e2e scenario."
+
   - id: notification.ow-a-buyer-s-own-cancel-creates-no-notification
     title: "Order work: A buyer's own cancel creates no notification"
     persona: seller
