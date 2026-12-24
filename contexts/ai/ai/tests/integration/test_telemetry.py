@@ -13,6 +13,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 )
 
 from app.bootstrap.application import create_app
+from app.core.telemetry_otel import instrument_fastapi
 from tests.factories import (
     ECHO_PATH,
     add_echo_route,
@@ -42,15 +43,9 @@ async def test_a_request_is_traced_without_its_content(monkeypatch):
     provider.add_span_processor(SimpleSpanProcessor(spans))
     monkeypatch.setattr(trace, "_TRACER_PROVIDER", provider)
     app = add_echo_route(
-        create_app(
-            settings=build_test_settings(
-                OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:1"
-            ),
-            init_resources=False,
-        )
+        create_app(settings=build_test_settings(), init_resources=False)
     )
-    monkeypatch.setattr("app.core.telemetry_otel.build_telemetry", _NoExport)
-    monkeypatch.setattr("app.core.telemetry_otel.install_globals", lambda t: None)
+    instrument_fastapi(app)
     try:
         async with api_client_for(app) as client:
             response = await client.post(
@@ -67,11 +62,3 @@ async def test_a_request_is_traced_without_its_content(monkeypatch):
     assert f"POST {ECHO_PATH}" in [span.name for span in finished]
     assert not [span.name for span in finished if "healthz" in span.name]
     assert SECRET not in "".join(span.to_json() for span in finished)
-
-
-class _NoExport:
-    def __init__(self, settings: object) -> None:
-        pass
-
-    def shutdown(self) -> None:
-        pass
