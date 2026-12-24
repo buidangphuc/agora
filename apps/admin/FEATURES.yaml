@@ -2822,7 +2822,6 @@ features:
     tags: [review-moderation]
     status: automated
     covered_by: "admin/review_moderation.feature::Review moderation: An admin hides a review of a reported listing"
-    notes: "Not run on a stack yet (task 4.3 of admin-review-moderation)."
 
   - id: admin-review-moderation.the-hide-dialog-needs-a-reason
     title: "Review moderation: The hide dialog needs a reason"
@@ -5648,7 +5647,7 @@ features:
     tags: [payout-queue, destructive]
     status: automated
     covered_by: "admin/payout_queue.feature::Payout queue: An admin completes one payout and rejects the other"
-    notes: "@destructive: needs e2e/compose/standing.yaml. Not run on a stack yet (task 8.2 of admin-payout-queue)."
+    notes: "@destructive: needs e2e/compose/standing.yaml."
 
   - id: admin-payout-queue.complete-is-disabled-when-the-money-is-gone
     title: "Payout queue: Complete is disabled when the money is gone"

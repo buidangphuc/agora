@@ -43,4 +43,4 @@
 ## 8. Verification
 
 - [x] 8.1 `openspec validate account-email --strict` and `spec_sync.py account-email --strict`
-- [ ] 8.2 The three e2e scenarios green on a feature env
+- [x] 8.2 The three e2e scenarios green on a feature env

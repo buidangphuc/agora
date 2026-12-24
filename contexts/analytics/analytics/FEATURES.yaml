@@ -150,7 +150,6 @@ features:
     tags: [analytics, order, seller, integration]
     status: automated
     covered_by: "analytics/net_order_facts.feature::Net order facts: A cancelled order leaves the seller's revenue"
-    notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
 
   - id: analytics.net-facts-partial-return-keeps-the-units
     title: "Net order facts: A partial return lowers the revenue and keeps the units"
@@ -168,7 +167,6 @@ features:
     tags: [analytics, order, seller, integration]
     status: automated
     covered_by: "analytics/net_order_facts.feature::Net order facts: A partial return lowers the revenue and keeps the units"
-    notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
 
   - id: analytics.net-facts-repeat-purchase-ignores-a-cancelled-order
     title: "A cancelled second order is not a repeat purchase"

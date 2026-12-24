@@ -64,7 +64,6 @@ features:
   - ml
   status: automated
   covered_by: "analytics/net_order_facts.feature::The forecast counts net units"
-  notes: "Not run on a stack yet (task 6.3 of order-facts-corrections)."
 - id: forecast.nightly-cancel-lowers-the-sale-day
   title: "FNJ-22 A cancel lowers the day of the sale"
   persona: seller

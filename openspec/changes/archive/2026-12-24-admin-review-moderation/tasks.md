@@ -1,7 +1,7 @@
 ## 1. E2e track
 
-- [ ] 1.1 [e2e] capability: admin-moderation-ui scenario: "Review moderation: An admin hides a review of a reported listing"
-- [ ] 1.2 The same scenario checks that the product page has no hide control for an admin session
+- [x] 1.1 [e2e] capability: admin-moderation-ui scenario: "Review moderation: An admin hides a review of a reported listing"
+- [x] 1.2 The same scenario checks that the product page has no hide control for an admin session
 
 ## 2. Code track (admin)
 
@@ -20,4 +20,4 @@
 
 - [x] 4.1 `npm run check` and `npm run build` green in `admin` and `buyer`
 - [x] 4.2 `openspec validate admin-review-moderation --strict`, `spec_sync.py admin-review-moderation --strict` and `features-check`
-- [ ] 4.3 e2e green on a stack
+- [x] 4.3 e2e green on a stack
