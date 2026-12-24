@@ -32,6 +32,8 @@
 - Every Python project declares dependencies only in `pyproject.toml` and pins them in `uv.lock`; after a change run `uv lock` in the project. Images, the gate and Make targets install with `uv sync --frozen`.
 - Outside the gate: full-stack e2e, live-cluster checks, anything needing real secrets.
 
+- Local CI platform (`make -C infra/cluster ci-up`): Gitea on `http://localhost:3030`, a runner for `ci/agora` and a poller of GitHub `main`; `tools/devenv/gitea.py` is the only writer of `ci/gitops` (`infra/cluster/README.md` "CI").
+
 ## Tracker
 <!-- read by: to-tickets -->
 - System: local-only — work items are OpenSpec changes (`openspec/changes/<id>/tasks.md`) grouped by initiatives (`plans/<id>/`); PRs on GitHub `buidangphuc/agora`.
