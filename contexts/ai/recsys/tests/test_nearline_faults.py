@@ -4,6 +4,7 @@ import time
 
 import fakeredis
 import pytest
+from redis.exceptions import WatchError
 
 from recsys.nearline.signals import NearlineSignalAggregator, NearlineSignalStore, RawInteraction
 
@@ -99,3 +100,44 @@ def test_an_event_taken_by_a_parallel_consumer_is_ignored():
     assert NearlineSignalAggregator(NearlineSignalStore(overtaken)).process_interaction(event) is False
     assert after_other
     assert dump(reader) == after_other
+
+
+class DroppingRedis(fakeredis.FakeRedis):
+    drops = 1
+    down = False
+
+    def pipeline(self, *args, **kwargs):
+        pipe = super().pipeline(*args, **kwargs)
+        execute, watch = pipe.execute, pipe.watch
+
+        def dropped(*a, **k):
+            if self.drops:
+                self.drops -= 1
+                raise WatchError("A ConnectionError occurred on while watching one or more keys")
+            return execute(*a, **k)
+
+        def refused(*a, **k):
+            if self.down and self.drops < DroppingRedis.drops:
+                raise ConnectionError("redis down")
+            return watch(*a, **k)
+
+        pipe.execute, pipe.watch = dropped, refused
+        return pipe
+
+
+@pytest.mark.parametrize("event_type", EVENT_TYPES)
+def test_a_connection_dropped_inside_the_transaction_does_not_lose_the_event(event_type):
+    _, event = _events(event_type)
+    client = DroppingRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    assert NearlineSignalAggregator(NearlineSignalStore(client)).process_interaction(event) is True
+    whole = fakeredis.FakeRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    NearlineSignalAggregator(NearlineSignalStore(whole)).process_interaction(event)
+    assert dump(client) == dump(whole)
+
+
+def test_a_redis_that_stays_down_after_the_drop_fails_the_event():
+    _, event = _events("view")
+    client = DroppingRedis(server=fakeredis.FakeServer(), decode_responses=True)
+    client.down = True
+    with pytest.raises(ConnectionError):
+        NearlineSignalAggregator(NearlineSignalStore(client)).process_interaction(event)
