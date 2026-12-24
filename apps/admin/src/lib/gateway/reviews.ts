@@ -27,7 +27,7 @@ export type ListReviewsResult =
   | { status: ReportErrorStatus };
 
 function isWebAddress(url: string): boolean {
-  return /^https?:$/.test(URL.parse(url)?.protocol ?? "");
+  return URL.canParse(url) && /^https?:$/.test(new URL(url).protocol);
 }
 
 function mapReview(r: Review): ReviewRow {
