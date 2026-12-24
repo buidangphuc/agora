@@ -340,3 +340,97 @@ func TestPG_ReserveStockIdempotent_HeldListingExistingIDNoop(t *testing.T) {
 		t.Fatalf("stock = %d, want 3", got)
 	}
 }
+
+func TestPG_ReserveStockIdempotent_VariantOfAnotherListingIsRefused(t *testing.T) {
+	repo, pool := stockEventRepo(t)
+	ctx := t.Context()
+	seedStocked(t, repo, "L1", 5, store.Variant{ID: "V1", Name: "one", Stock: 5})
+	seedStocked(t, repo, "L2", 5, store.Variant{ID: "V2", Name: "two", Stock: 5})
+
+	if err := repo.ReserveStockIdempotent(ctx, "r1", "L1", "V2", 1, farFuture); !errors.Is(err, store.ErrVariantNotFound) {
+		t.Fatalf("reserve L1 with V2: %v, want ErrVariantNotFound", err)
+	}
+	for listing, variant := range map[string]string{"L1": "V1", "L2": "V2"} {
+		got, err := repo.Get(ctx, listing)
+		if err != nil {
+			t.Fatalf("get %s: %v", listing, err)
+		}
+		if got.Stock != 5 || variantByID(t, got, variant).Stock != 5 {
+			t.Errorf("%s stock = %d variants %+v, want 5 and 5 unchanged", listing, got.Stock, got.Variants)
+		}
+	}
+	var reservations int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM reservations`).Scan(&reservations); err != nil || reservations != 0 {
+		t.Errorf("reservation rows = %d err=%v, want 0", reservations, err)
+	}
+	if n := len(pendingStockEvents(t, pool)); n != 0 {
+		t.Errorf("stock events = %d, want 0", n)
+	}
+}
+
+func TestPG_ConcurrentReservationsNeverOversell(t *testing.T) {
+	repo, pool := stockEventRepo(t)
+	ctx := t.Context()
+	for _, tc := range []struct {
+		name, variant            string
+		stock, quantity, winners int32
+	}{
+		{"variant single units", "a", 5, 1, 5},
+		{"variant pairs leave a remainder", "a", 7, 2, 3},
+		{"base single units", "", 5, 1, 5},
+		{"base pairs leave a remainder", "", 7, 2, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for round := range 5 {
+				listing := newID()
+				variant := tc.variant
+				if variant != "" {
+					variant = listing + "-" + variant
+				}
+				seedStocked(t, repo, listing, tc.stock, store.Variant{ID: listing + "-a", Name: "a", Stock: tc.stock})
+				start := make(chan struct{})
+				errs := make([]error, 20)
+				var wg sync.WaitGroup
+				for i := range errs {
+					wg.Go(func() {
+						<-start
+						errs[i] = repo.ReserveStockIdempotent(ctx, fmt.Sprintf("%s-%d", listing, i), listing, variant, tc.quantity, farFuture)
+					})
+				}
+				close(start)
+				wg.Wait()
+
+				var won int32
+				for i, err := range errs {
+					switch {
+					case err == nil:
+						won++
+					case !errors.Is(err, store.ErrOutOfStock):
+						t.Fatalf("round %d: reserve %d: %v, want nil or ErrOutOfStock", round, i, err)
+					}
+				}
+				if won != tc.winners {
+					t.Fatalf("round %d: %d reservations succeeded, want %d of stock %d by %d", round, won, tc.winners, tc.stock, tc.quantity)
+				}
+				got, err := repo.Get(ctx, listing)
+				if err != nil {
+					t.Fatalf("get: %v", err)
+				}
+				raced, untouched := got.Stock, variantByID(t, got, listing+"-a").Stock
+				if variant != "" {
+					raced, untouched = untouched, raced
+				}
+				if raced != tc.stock-tc.winners*tc.quantity || untouched != tc.stock {
+					t.Fatalf("round %d: raced stock = %d and other stock = %d, want %d and %d", round, raced, untouched, tc.stock-tc.winners*tc.quantity, tc.stock)
+				}
+				var active int32
+				if err := pool.QueryRow(ctx, `SELECT count(*) FROM reservations WHERE listing_id = $1 AND status = 'active'`, listing).Scan(&active); err != nil || active != tc.winners {
+					t.Fatalf("round %d: active reservations = %d err=%v, want %d", round, active, err, tc.winners)
+				}
+				if n := outboxCount(t, pool, listing); int32(n) != tc.winners {
+					t.Fatalf("round %d: stock events = %d, want %d", round, n, tc.winners)
+				}
+			}
+		})
+	}
+}
