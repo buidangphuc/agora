@@ -155,6 +155,26 @@ def test_a_bare_phone_or_card_number_is_not_a_figure(value: str):
     assert mask(value) in ("[phone]", "[card]")
 
 
+@pytest.mark.parametrize(
+    ("value", "masked"),
+    [
+        (f"key sk-{REQUEST_ID} bad", "key [secret] bad"),
+        (f"key sk-lf-{LISTING_ID} bad", "key [secret] bad"),
+        (f"Authorization: Bearer {REQUEST_ID}", "Authorization: [secret]"),
+        (f"Authorization: Bearer {'a1' * 32}", "Authorization: [secret]"),
+        (f"Authorization: Bearer {LISTING_ID}", "Authorization: [secret]"),
+        (f"from {LISTING_ID}@example.com", "from [email]"),
+        (f"from {REQUEST_ID}@example.com", "from [email]"),
+        (
+            f"request {REQUEST_ID} used sk-{REQUEST_ID}, call {PHONE}",
+            f"request {REQUEST_ID} used [secret], call [phone]",
+        ),
+    ],
+)
+def test_a_secret_or_address_that_holds_an_id_is_masked(value: str, masked: str):
+    assert mask(value) == masked
+
+
 def test_objects_are_walked_and_never_sent_raw():
     class Contact(BaseModel):
         phone: str

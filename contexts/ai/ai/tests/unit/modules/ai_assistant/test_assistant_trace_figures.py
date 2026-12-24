@@ -6,9 +6,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from langchain_core.messages import AIMessage
 
+from app.bootstrap.services import _assistant_token_prices
 from app.core.redaction import RedactionPolicy
 from app.modules.ai.llm.langfuse import LangfuseLLMTracker, LLMTraceContext
+from app.modules.ai.llm.router import ModelRouter
+from app.modules.ai.llm.runtime import LLMInstance
 from app.modules.business.ai_assistant import shopping
 from app.modules.business.ai_assistant.arms import ArmAssignment
 from app.modules.business.ai_assistant.grounding import GroundedCards
@@ -22,6 +26,7 @@ from app.modules.business.ai_assistant.shopping import (
     MockAssistantReplier,
     ShoppingAssistantService,
 )
+from tests.factories import build_test_settings
 
 SHARED_METADATA = (
     Path(__file__).parents[7]
@@ -30,6 +35,8 @@ SHARED_METADATA = (
 CARDS = [ProductCard(listing_id="l-1", title="Giày chạy bộ A", price=450000)]
 GROUNDED_REPLY = "Dạ, **Giày chạy bộ A** giá 450.000đ"
 PRICES = (100.0, 1000.0)
+CHAT_MODEL = "openai:primary"
+FALLBACK_MODEL = "openai:fallback"
 PASS = json.dumps({"verdict": "pass", "critique": ""})
 FAIL = json.dumps({"verdict": "fail", "critique": "wrong price"})
 
@@ -95,14 +102,19 @@ class Arms:
 
 
 def answer(
-    text: str = GROUNDED_REPLY, tokens: tuple[int, int] | None = (200, 100)
+    text: str = GROUNDED_REPLY,
+    tokens: tuple[int, int] | None = (200, 100),
+    target: str | None = CHAT_MODEL,
 ) -> Any:
     usage = tokens and {
         "input_tokens": tokens[0],
         "output_tokens": tokens[1],
         "total_tokens": sum(tokens),
     }
-    return SimpleNamespace(content=text, usage_metadata=usage)
+    metadata = {"llm_target": target} if target else {}
+    return SimpleNamespace(
+        content=text, usage_metadata=usage, response_metadata=metadata
+    )
 
 
 def service(
@@ -113,7 +125,9 @@ def service(
     arms: Any = None,
     prices: tuple[float, float] | None = PRICES,
 ) -> ShoppingAssistantService:
-    priced = {"token_prices": shopping.TokenPrices(*prices)} if prices else {}
+    priced = (
+        {"token_prices": shopping.TokenPrices(CHAT_MODEL, *prices)} if prices else {}
+    )
     return ShoppingAssistantService(
         Grounding(),  # type: ignore[arg-type]
         replier,
@@ -198,9 +212,83 @@ async def test_a_failed_model_call_makes_the_cost_unknown(clock: Clock):
 
 
 async def test_another_model_target_has_no_known_price(clock: Clock):
-    replier = LLMAssistantReplier(Model(clock, answer()), timeout_seconds=5)
+    replier = LLMAssistantReplier(
+        Model(clock, answer(target="openai:other")), timeout_seconds=5
+    )
     metadata = await exported(replier, arms=Arms({"model_target": "openai:other"}))
     assert "token_cost" not in metadata
+
+
+class ProviderDown(Exception):
+    status_code = 503
+
+
+class Provider:
+    def __init__(self, *answers: Any) -> None:
+        self.answers = list(answers)
+
+    async def ainvoke(self, messages: Any, **kwargs: Any) -> Any:
+        reply = self.answers.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return AIMessage(
+            content=GROUNDED_REPLY,
+            usage_metadata={
+                "input_tokens": 200,
+                "output_tokens": 100,
+                "total_tokens": 300,
+            },
+        )
+
+
+def chain(primary: Provider, fallback: Provider) -> LLMInstance:
+    models = {CHAT_MODEL: primary, FALLBACK_MODEL: fallback}
+    router = ModelRouter(
+        build_test_settings(CHAT_MODEL=CHAT_MODEL, CHAT_FALLBACK_MODELS=FALLBACK_MODEL),
+        model_builder=models.__getitem__,  # type: ignore[arg-type]
+    )
+    return LLMInstance(
+        router=router,
+        tracker=LangfuseLLMTracker(instance_id="t", service_name="t"),
+    )
+
+
+async def test_a_reply_of_the_first_model_of_the_chain_has_a_cost():
+    llm = chain(Provider("ok"), Provider())
+    metadata = await exported(LLMAssistantReplier(llm, timeout_seconds=5))
+    assert metadata["token_cost"] == 0.12
+
+
+def test_the_configured_prices_belong_to_the_chat_model():
+    settings = build_test_settings(
+        CHAT_MODEL=CHAT_MODEL,
+        CHAT_FALLBACK_MODELS=FALLBACK_MODEL,
+        ASSISTANT_INPUT_PRICE_PER_MILLION_TOKENS=0.15,
+        ASSISTANT_OUTPUT_PRICE_PER_MILLION_TOKENS=0.6,
+    )
+    assert _assistant_token_prices(settings) == shopping.TokenPrices(
+        CHAT_MODEL, 0.15, 0.6
+    )
+
+
+async def test_a_reply_of_a_fallback_model_has_no_known_price():
+    llm = chain(Provider(ProviderDown()), Provider("ok"))
+    metadata = await exported(LLMAssistantReplier(llm, timeout_seconds=5))
+    assert "token_cost" not in metadata
+
+
+async def test_one_fallback_answer_makes_the_cost_unknown(clock: Clock):
+    llm = chain(Provider("ok", ProviderDown()), Provider("ok"))
+    metadata = await exported(
+        LLMAssistantReplier(llm, timeout_seconds=5),
+        guard=guard(Judge(clock, FAIL, PASS), "hold"),
+    )
+    assert "token_cost" not in metadata
+
+
+async def test_an_answer_of_an_unnamed_model_has_no_known_price(clock: Clock):
+    replier = LLMAssistantReplier(Model(clock, answer(target=None)), timeout_seconds=5)
+    assert "token_cost" not in await exported(replier)
 
 
 async def test_latency_excludes_the_deferred_guard(clock: Clock):
