@@ -17249,6 +17249,7 @@ features:
     title: "Action errors: a buyer sees the text of the refusal reason"
     persona: buyer
     priority: P1
+    kind: contract
     summary: "Action errors: a buyer sees the text of the refusal reason (change order-refusal-reasons)"
     entry_route: /
     services: [buyer]
@@ -17257,6 +17258,10 @@ features:
       - "Then it returns the fixed Vietnamese text of that reason"
     tags: [frontend-quality, unit]
     status: not-testable
+    tests:
+      contract:
+        - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
+        - "apps/buyer/src/features/order/refusals.contract.test.ts::has its own text"
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/buyer/src/features/order/actions.test.ts` `shows its own text`. Unit level; no e2e scenario."
 
   - id: frontend-quality.action-errors-an-order-service-without-reasons-gets-the-generic-message

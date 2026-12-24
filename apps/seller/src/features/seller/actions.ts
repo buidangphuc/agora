@@ -280,6 +280,9 @@ function defaultSlug(sellerId: string): string {
     .slice(0, 12)}`;
 }
 
+const FEATURED_OVER_PLAN =
+  "Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.";
+
 export interface StorefrontInput {
   displayName?: string;
   bannerUrl?: string;
@@ -351,8 +354,12 @@ export async function upsertStorefrontAction(
     revalidatePath("/seller");
     revalidatePath(`/shop/${me.id}`);
     return ok({ displayName: saved.displayName });
-  } catch {
-    return fail(GENERIC_ERROR_MESSAGE);
+  } catch (err: unknown) {
+    return fail(
+      errorReason(err) === "PLAN_FEATURED_LIMIT"
+        ? FEATURED_OVER_PLAN
+        : GENERIC_ERROR_MESSAGE,
+    );
   }
 }
 

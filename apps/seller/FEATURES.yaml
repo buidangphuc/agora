@@ -3775,6 +3775,23 @@ features:
         - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertFeaturedForeignListingRejected"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
+  - id: seller-shop-customisation-ui.too-many-featured-listings-for-the-plan-names-the-plan-limit
+    title: "Seller shop UI: too many featured listings for the plan names the plan limit"
+    persona: seller
+    priority: P2
+    summary: "Seller shop UI: too many featured listings for the plan names the plan limit (change seller-featured-limit-text)"
+    entry_route: /seller/shop
+    services: [seller, gateway, listing]
+    acceptance:
+      - "When `UpsertStorefront` answers RESOURCE_EXHAUSTED with reason `PLAN_FEATURED_LIMIT`, then with a reason the app does not know"
+      - "Then the first save returns \"Số sản phẩm nổi bật vượt quá giới hạn của gói hiện tại.\" and the second returns the generic message"
+    tags: [seller-shop-customisation-ui, unit]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/seller/src/features/seller/actions.test.ts::names the plan limit on featured listings"
+    notes: "seller-featured-limit-text (seller-shop-customisation-ui): VERIFIED BY the test above. Unit level; no e2e scenario."
+
   - id: seller.the-sellers-screens-read-their-titles-once
     title: "The seller's screens read their titles once"
     persona: seller
@@ -6677,6 +6694,7 @@ features:
     title: "Action errors: a seller sees the text of the refusal reason"
     persona: seller
     priority: P1
+    kind: contract
     summary: "Action errors: a seller sees the text of the refusal reason (change order-refusal-reasons)"
     entry_route: /
     services: [seller]
@@ -6685,6 +6703,10 @@ features:
       - "Then the seller action returns the fixed Vietnamese text of that reason"
     tags: [frontend-quality, unit]
     status: not-testable
+    tests:
+      contract:
+        - "contracts/refusal_reasons_contract_test.go::TestEveryEmittedRefusalReasonIsInTheTableTheAppsRead"
+        - "apps/seller/src/features/order/refusals.contract.test.ts::has its own text"
     notes: "order-refusal-reasons (frontend-quality): VERIFIED BY `apps/seller/src/features/seller/returnActions.test.ts` `shows its own text`. Unit level; no e2e scenario."
 
   - id: frontend-quality.action-errors-an-unexpected-save-error-hides-the-backend-text

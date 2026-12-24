@@ -99,6 +99,7 @@ features:
     title: A client cannot spoof the forwarded IP
     persona: guest
     priority: P1
+    kind: invariant
     summary: >-
       The gateway builds x-client-ip / x-client-user-agent from what it observed and
       overwrites any inbound value; X-Forwarded-For is honoured only from a peer listed in
@@ -117,6 +118,9 @@ features:
     tags: [auth]
     status: not-testable
     tests:
+      property:
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestClientIPIsTheFirstUntrustedHopFromTheRightWhateverStandsLeftOfIt"
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestAnUnreadableHopHidesEverythingLeftOfIt"
       unit:
         - "edge/gateway/internal/edge/clientctx_test.go::TestClientContextDirectIgnoresSpoofedHeaders"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -125,6 +129,7 @@ features:
     title: Internal stock and voucher saga RPCs are not routed at the edge
     persona: seller
     priority: P0
+    kind: authz
     summary: The saga-internal RPCs answer unimplemented (501) for every caller without contacting the upstream.
     entry_route: /
     services:
@@ -150,6 +155,8 @@ features:
     - edge
     status: not-testable
     tests:
+      unit:
+        - "edge/gateway/internal/edge/rpc_classification_test.go::TestEveryContractRPCIsEitherRoutedOrInternal"
       contract:
         - "edge/gateway/internal/edge/unrouted_test.go::TestInternalRPCsAreNotRoutedAtTheEdge"
     notes: "VERIFIED BY the tests above; no e2e scenario."
@@ -2795,6 +2802,7 @@ features:
     title: "Spoofed principal headers are overwritten"
     persona: admin
     priority: P2
+    kind: authz
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2802,12 +2810,16 @@ features:
       - "Spoofed principal headers are overwritten"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/principal_all_rpcs_test.go::TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken"
     notes: "VERIFIED BY gateway `internal/edge` `TestRefreshSessionForwardedPublicDropsSpoofedPrincipalHeaders`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-the-anonymous-principal-is-forwarded-with-the-public-scopes
     title: "The anonymous principal is forwarded with the public scopes"
     persona: admin
     priority: P2
+    kind: authz
     summary: "Unit-verified scenario of change gateway-go-sdk-v1."
     entry_route: /
     services: [gateway]
@@ -2815,6 +2827,9 @@ features:
       - "The anonymous principal is forwarded with the public scopes"
     tags: [go-sdk, unit]
     status: not-testable
+    tests:
+      unit:
+        - "edge/gateway/internal/edge/principal_all_rpcs_test.go::TestEveryRPCCarriesOnlyThePrincipalOfTheVerifiedToken"
     notes: "VERIFIED BY gateway `internal/edge` `TestAnonymousPrincipalIsForwardedWithPublicScopes`. Not producible end to end through the compose stack (unit or Docker-backed Go test level)."
 
   - id: gateway.sdk-a-valid-idempotency-key-is-forwarded
@@ -4243,6 +4258,7 @@ features:
     title: "A forwarded address from an untrusted peer is ignored (permission)"
     persona: guest
     priority: P1
+    kind: invariant
     summary: "Scenario of change gateway-edge-hardening: A forwarded address from an untrusted peer is ignored (permission)"
     entry_route: /
     services: [gateway]
@@ -4253,6 +4269,9 @@ features:
       - "Then every call is charged to the one bucket of the peer's own address and the 41st call is answered `resource_exhausted`"
     tags: [gateway-edge-hardening, security, unit]
     status: not-testable
+    tests:
+      property:
+        - "edge/gateway/internal/edge/clientctx_property_test.go::TestAnUntrustedPeerIsAlwaysItsOwnClient"
     notes: "gateway-edge-hardening (edge-stream-and-http-policy): scenario \"A forwarded address from an untrusted peer is ignored (permission)\". VERIFIED BY gateway `internal/edge` `TestAnonymousLimitIgnoresForwardedForFromUntrustedPeer`. Unit-verified: it needs a fake upstream, a controlled clock or a broker with deleted records that no public-edge call can arrange."
 
   - id: gateway.heh-a-trusted-proxy-that-forwards-no-client-ip-falls-back-to-its-own-addre

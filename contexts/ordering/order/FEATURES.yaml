@@ -7085,6 +7085,7 @@ features:
     title: "The event envelope contract is unchanged"
     persona: admin
     priority: P2
+    kind: contract
     summary: "Unit-verified scenario of change order-go-sdk-v1 (capability order-service-runtime)."
     entry_route: /
     services: [order]
@@ -7095,6 +7096,8 @@ features:
     tests:
       unit:
         - "contexts/ordering/order/internal/events/type_contract_test.go::TestEveryOrderEventIsTypedAsItsPayloadMessage"
+      contract:
+        - "contracts/event_types_contract_test.go::TestEveryEventTypeInCodeNamesAContractMessageWithAProducer"
     notes: "VERIFIED BY order `internal/events` `TestPaidEnvelopeMatchesContract`. Not producible end to end through the gateway (unit level)."
   - id: order.gosdk-a-settled-payment-moves-the-order-to-paid-once
     title: "A settled payment moves the order to PAID once"
