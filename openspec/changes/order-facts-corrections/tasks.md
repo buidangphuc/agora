@@ -32,6 +32,6 @@
 
 ## 6. Verification
 
-- [ ] 6.1 Suites of `contracts`, `order`, `analytics`, `forecast` and `featurestore`
-- [ ] 6.2 `openspec validate order-facts-corrections --strict` and `spec_sync.py order-facts-corrections --strict`
+- [x] 6.1 Suites of `contracts`, `order`, `analytics`, `forecast` and `featurestore`
+- [x] 6.2 `openspec validate order-facts-corrections --strict` and `spec_sync.py order-facts-corrections --strict`
 - [ ] 6.3 e2e green for `analytics/net_order_facts.feature`, the order, return and cockpit features, after a reset of the warehouse volume
