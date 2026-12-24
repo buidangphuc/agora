@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -19,8 +20,8 @@ func TestNoSessionIsCreatedForAnErasedUser_Postgres(t *testing.T) {
 	}
 	refused := func(t *testing.T, user string, err error) {
 		t.Helper()
-		if err == nil {
-			t.Error("CreateSession for an erased user succeeded, want a refusal")
+		if !errors.Is(err, store.ErrUserErased) {
+			t.Errorf("CreateSession for an erased user: err = %v, want ErrUserErased", err)
 		}
 		if n := intOf(t, pool, `SELECT count(*) FROM sessions WHERE user_id = $1`, user); n != 0 {
 			t.Errorf("session rows of the erased user = %d, want 0", n)

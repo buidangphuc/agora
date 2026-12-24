@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -26,8 +27,8 @@ func TestSetStatusOnAnErasedUserIsRefusedAndKeepsItDeleted_Postgres(t *testing.T
 				until = base.Add(time.Hour)
 			}
 			var changes []store.StatusChange
-			if _, err := users.SetStatus(ctx, "u-gone", status, "scam", until, base, revokeEnqueue, statusBuilder(&changes)); err == nil {
-				t.Error("SetStatus on an erased user succeeded, want a refusal")
+			if _, err := users.SetStatus(ctx, "u-gone", status, "scam", until, base, revokeEnqueue, statusBuilder(&changes)); !errors.Is(err, store.ErrUserErased) {
+				t.Errorf("SetStatus on an erased user: err = %v, want ErrUserErased", err)
 			}
 			if n := intOf(t, pool, `SELECT count(*) FROM users WHERE id = 'u-gone' AND status = 'deleted'`); n != 1 {
 				t.Error("the erased user is no longer deleted")

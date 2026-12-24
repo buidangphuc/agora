@@ -2,6 +2,7 @@ package identity_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -60,12 +61,15 @@ func TestLoginThatCheckedTheOldPasswordGetsNoSessionAfterThePasswordChanged_Post
 			if !replaced {
 				t.Fatal("the password was not replaced during the login")
 			}
+			if !errors.Is(loginErr, identity.ErrInvalidCredentials) {
+				t.Errorf("login error = %v, want ErrInvalidCredentials", loginErr)
+			}
 			var live int
 			if err := pool.QueryRow(ctx, `SELECT count(*) FROM sessions WHERE user_id = $1 AND NOT revoked`, registered.UserID).Scan(&live); err != nil {
 				t.Fatalf("count live sessions: %v", err)
 			}
 			if live != 0 {
-				t.Errorf("live sessions from the old password = %d (login error %v), want 0", live, loginErr)
+				t.Errorf("live sessions from the old password = %d, want 0", live)
 			}
 			if res.RefreshToken != "" {
 				if _, err := svc.RefreshSession(ctx, res.RefreshToken); err == nil {
