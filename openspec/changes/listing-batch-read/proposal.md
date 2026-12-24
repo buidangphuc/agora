@@ -40,12 +40,16 @@ none
 A sort parameter for `ListListings`; title and price in `SearchHit`; batch reads between services; an experiment on the
 order of the home page.
 
+Follow-up, not in this change: limit the number of variants, the length of a variant name and SKU, and the number and length
+of image keys when a listing is created or updated.
+
 ## Non-functional requirements
 
 - A page of cards makes one listing call for up to 100 ids, and one more for each further 100.
 - A batch read makes at most two database queries, whatever the number of ids.
-- One batch is bounded: at most 100 ids and no description, the only field of a listing without a length limit, so an answer
-  stays under the gRPC message limit.
+- One batch has at most 100 ids and no descriptions. This removes the largest usual field but does not bound the size of an
+  answer: variant names, SKUs, the number of variants and image keys have no limit, so listings with very large values can
+  pass the gRPC message limit and fail the whole batch.
 - One failed batch loses all cards of the block where one failed call used to lose one card. Each screen keeps the failure
   behaviour it had: the block is hidden, the title falls back to the id, or the error page is shown.
 - `ListListings` reads a page from the index `(status, created_at DESC, id DESC)`.
