@@ -310,6 +310,9 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (Aut
 	}
 	res, err := s.issue(ctx, u)
 	if err != nil {
+		if errors.Is(err, store.ErrUserErased) {
+			return AuthResult{}, ErrInvalidCredentials
+		}
 		if errors.Is(err, store.ErrPasswordChanged) {
 			s.recordLogin(ctx, u.ID, false)
 			return AuthResult{}, ErrInvalidCredentials

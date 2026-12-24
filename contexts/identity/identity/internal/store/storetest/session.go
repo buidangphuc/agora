@@ -50,6 +50,9 @@ func (r *InMemorySessionRepository) createSession(s store.Session, checkedHash *
 			if u.Status == store.StatusSuspended || u.Status == store.StatusBanned {
 				return store.Session{}, store.ErrAccountLocked
 			}
+			if u.Status == store.StatusDeleted {
+				return store.Session{}, store.ErrUserErased
+			}
 			if checkedHash != nil && *checkedHash != u.PasswordHash {
 				return store.Session{}, store.ErrPasswordChanged
 			}

@@ -194,6 +194,9 @@ func (r *PostgresSessionRepository) createSession(ctx context.Context, s Session
 	if status == StatusSuspended || status == StatusBanned {
 		return Session{}, ErrAccountLocked
 	}
+	if status == StatusDeleted {
+		return Session{}, ErrUserErased
+	}
 	if checkedHash != nil && *checkedHash != passwordHash {
 		return Session{}, ErrPasswordChanged
 	}
