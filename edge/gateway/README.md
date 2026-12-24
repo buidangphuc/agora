@@ -56,7 +56,8 @@ Eval at the edge (`internal/edge/eval.go`): each forwarded RPC needs an authenti
 
 Upstream calls get a deadline (`CALL_TIMEOUT_SECONDS`). Idempotent reads (`callRead`) retry up to
 `RETRY_MAX` times on `Unavailable`; writes (`callWrite`) never retry, and
-a read that records something upstream (`ListSponsoredSlots`, `ResolveShareLink`, `GetKycDocumentUrl`) is sent as a write. Upstream gRPC statuses map to
+a read that records something upstream (`ListSponsoredSlots`, `GetKycDocumentUrl`) is sent as a write.
+`ResolveShareLink` is retried although it counts a click: a lost visit loses the referral of a user, a retry only counts a click twice. Upstream gRPC statuses map to
 the matching Connect codes. An upstream `Unavailable` keeps its first `ErrorInfo` detail (domain, reason)
 behind the sanitized message, and every client-meaningful code (for example `RESOURCE_EXHAUSTED` with
 `listing/PLAN_LISTING_LIMIT`) keeps its first `ErrorInfo` next to the upstream message (`internal/edge/forward.go`); the promotion forwarders add `promotion.platform/PROMOTION_UNAVAILABLE`
