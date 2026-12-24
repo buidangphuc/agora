@@ -2,7 +2,7 @@
 
 - [x] 1.1 [e2e] capability: auth scenario: `Account email: A registered address is confirmed through the mailed link`
 - [x] 1.2 [e2e] capability: identity-account-deletion scenario: `Account email: The address of an erased account is gone from both databases`
-- [ ] 1.3 [e2e] capability: ui-account scenario: `Account email: A new buyer confirms the address from the mailed link`
+- [x] 1.3 [e2e] capability: ui-account scenario: `Account email: A new buyer confirms the address from the mailed link`
 
 ## 2. Contract
 
@@ -34,13 +34,13 @@
 
 ## 7. buyer
 
-- [ ] 7.1 Email field in the sign-up form
-- [ ] 7.2 Email block on `/account/security`
-- [ ] 7.3 Page `/verify-email`
-- [ ] 7.4 `pageLocationFor` drops the fragment on every path
-- [ ] 7.5 README and FEATURES.yaml
+- [x] 7.1 Email field in the sign-up form
+- [x] 7.2 Email block on `/account/security`
+- [x] 7.3 Page `/verify-email`
+- [x] 7.4 `pageLocationFor` drops the fragment on every path
+- [x] 7.5 README and FEATURES.yaml
 
 ## 8. Verification
 
-- [ ] 8.1 `openspec validate account-email --strict` and `spec_sync.py account-email --strict`
+- [x] 8.1 `openspec validate account-email --strict` and `spec_sync.py account-email --strict`
 - [ ] 8.2 The three e2e scenarios green on a feature env

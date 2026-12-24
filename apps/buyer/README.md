@@ -23,7 +23,7 @@ Route groups and page-level gates:
 
 | Group | Routes | Gate |
 |---|---|---|
-| `(shop)` public | `/`, `/search`, `/listing/[id]`, `/shop/[id]`, `/vouchers`, `/s/[code]` (share-link redirect; referral links set the `agora_ref` cookie and go to `/register?ref=`), `/login`, `/register`, `/cart`, `/assistant`, `/[slug]` legal pages (`(legal)/[slug]`, one per `content/legal/*.md`: `dieu-khoan-su-dung`, `chinh-sach-bao-mat`, `dieu-khoan-nguoi-ban`, `chinh-sach-doi-tra`, `giai-quyet-khieu-nai`, `hang-cam-kinh-doanh`, `quy-che-hoat-dong`; any other slug is `notFound()`) | no page-level redirect (the gateway still scopes the data) |
+| `(shop)` public | `/`, `/search`, `/listing/[id]`, `/shop/[id]`, `/vouchers`, `/s/[code]` (share-link redirect; referral links set the `agora_ref` cookie and go to `/register?ref=`), `/login`, `/register`, `/verify-email`, `/cart`, `/assistant`, `/[slug]` legal pages (`(legal)/[slug]`, one per `content/legal/*.md`: `dieu-khoan-su-dung`, `chinh-sach-bao-mat`, `dieu-khoan-nguoi-ban`, `chinh-sach-doi-tra`, `giai-quyet-khieu-nai`, `hang-cam-kinh-doanh`, `quy-che-hoat-dong`; any other slug is `notFound()`) | no page-level redirect (the gateway still scopes the data) |
 | `(shop)` signed-in | `/favorites`, `/chat`, `/notifications`, `/account/{orders,orders/[id],addresses,following,referral,security,verification,privacy}` | redirect to `/login` without a session |
 | `(shop)` | `/chat/[id]` | redirects to `/chat?thread=<id>` |
 | `(shop)/dev/ui` | UI component gallery | `notFound()` when `NODE_ENV=production` |
@@ -37,6 +37,8 @@ Generated services in use (`@fe-platform/contract/platform/*`, from `contracts`)
 
 `/login` takes `?next=<path>` (the seller app's links) or `?returnUrl=`, both checked by `safeReturnUrl`; `next` wins.
 
+Account email: the sign-up form requires an address (`validateEmail` in `@fe-platform/session/credentials` holds the rules of `identity`). `/account/security` shows the confirmed and the pending address, changes it with the current password and sends the link again (`src/features/account/EmailBlock.tsx`). The mailed link opens `/verify-email#token=...`: the page removes the fragment from the address, keeps the token in memory and calls the public `ConfirmEmail` without the session only when the user presses the button.
+
 Dates and times are always shown in `Asia/Ho_Chi_Minh` through `src/domain/dateTime.ts`; `src/domain/dateTimeUsage.test.ts` fails when another file formats a date, and `date-time-usage.test.ts` does the same for the shared mappers in `@fe-platform/contract`. A server action that throws inside `useAsyncAction` is logged in the browser console and shown as one generic error toast (`AsyncActionProvider` in `@fe-platform/ui/adapters/ToastProvider`).
 
 Errors of server actions: `buyerOrderError` (`src/features/order/refusals.ts`) picks the text of an `order` refusal by its `ErrorInfo` reason (`@fe-platform/contract/order-errors`; the generic reader is `errorReason` in `@fe-platform/contract/errors`); every error without its own text shows `GENERIC_ERROR_MESSAGE` (`src/lib/action-result.ts`), never the backend message. Two error texts still come from the backend: the account deletion blocker and the referral refusal. The `reason` of a refused voucher preview is not an error and is shown as `promotion` or `order` wrote it (mostly English), except `inactive`.
@@ -47,7 +49,7 @@ Session (`@fe-platform/session`, preset `buyer`): login stores the JWT in cookie
 
 ## 2. Events
 
-None produced or consumed over a broker. The browser sends a best-effort tracking beacon batch directly to the **gateway** `POST {NEXT_PUBLIC_GATEWAY_URL}/api/track` (`packages/web/analytics/src/queue.ts`: `sendBeacon`, else `fetch` with `keepalive` and `credentials: include`; batches of 20 or every 2 s). The first page of `/search` and the home feed render up to two labelled sponsored slots (`src/features/ads`, fail-open, deduped against organic items). On `/search` the result grid tags its impression and click beacons with `placementId` `search_results`, `impressionId` (the search response `request_id`, omitted when empty) and `modelVersion` (`src/features/search/SearchBlocks.tsx`). This is the one browser-to-gateway call. An optional GTM dataLayer destination loads only if `NEXT_PUBLIC_GTM_ID` is set at build time.
+None produced or consumed over a broker. The browser sends a best-effort tracking beacon batch directly to the **gateway** `POST {NEXT_PUBLIC_GATEWAY_URL}/api/track` (`packages/web/analytics/src/queue.ts`: `sendBeacon`, else `fetch` with `keepalive` and `credentials: include`; batches of 20 or every 2 s). The first page of `/search` and the home feed render up to two labelled sponsored slots (`src/features/ads`, fail-open, deduped against organic items). On `/search` the result grid tags its impression and click beacons with `placementId` `search_results`, `impressionId` (the search response `request_id`, omitted when empty) and `modelVersion` (`src/features/search/SearchBlocks.tsx`). This is the one browser-to-gateway call. An optional GTM dataLayer destination loads only if `NEXT_PUBLIC_GTM_ID` is set at build time; its `page_location` never holds the URL fragment.
 
 ## 3. Data
 

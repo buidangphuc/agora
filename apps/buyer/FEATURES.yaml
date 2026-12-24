@@ -712,6 +712,117 @@ features:
     status: automated
     covered_by: "frontend/account_ui.feature::Revoking a session"
 
+  - id: account.account-email-a-new-buyer-confirms-the-address-from-the-mailed-link
+    title: "Account email: A new buyer confirms the address from the mailed link"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /verify-email
+    services: [buyer, gateway, identity, notification]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor signs up in the browser with an address, opens the mailed link and presses the confirm button"
+      - "Then the page reports success, the address bar holds no token, and `/account/security` shows the address as confirmed"
+    tags: [buyer, account-email]
+    status: automated
+    covered_by: "frontend/account_email_ui.feature::Account email: A new buyer confirms the address from the mailed link"
+
+  - id: account.account-email-the-sign-up-form-refuses-a-missing-address
+    title: "Account email: The sign-up form refuses a missing address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /register
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When a visitor submits the sign-up form without an address or with an invalid one"
+      - "Then the form shows an error at the field and makes no `Register` call"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/RegisterForm.test.tsx::requires a valid email address"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-the-security-page-shows-the-state-of-the-address
+    title: "Account email: The security page shows the state of the address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /account/security
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When a user without an address, with a pending address, and with a confirmed and a pending address opens `/account/security`"
+      - "Then the block shows the matching state, and the resend control only while an address is pending"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/EmailBlock.test.tsx::shows no, a pending and a confirmed address"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-a-refused-change-is-reported-and-keeps-the-address
+    title: "Account email: A refused change is reported and keeps the address"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /account/security
+    services: [buyer]
+    preconditions:
+      login: buyer
+    acceptance:
+      - "When the change is refused for a wrong password, an invalid address or too many mails"
+      - "Then the block shows a message for that reason and still shows the earlier address"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/EmailBlock.test.tsx::a refused change %s"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-opening-the-link-confirms-nothing-without-the-button
+    title: "Account email: Opening the link confirms nothing without the button"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /verify-email
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the page is opened with a token in the fragment and the button is not pressed"
+      - "Then no `ConfirmEmail` call is made and the fragment is gone from the address"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::removes the token from the address and waits for the button"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
+  - id: account.account-email-an-invalid-link-shows-one-message
+    title: "Account email: An invalid link shows one message"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (ui-account)."
+    entry_route: /verify-email
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When the page has no token, or `ConfirmEmail` refuses it"
+      - "Then one message says that the link is not valid any more and links to `/account/security`"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/verify-email/VerifyEmail.test.tsx::a missing or refused token shows one message"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+
   - id: account.empty-history
     title: "Empty history"
     persona: buyer
@@ -10855,6 +10966,25 @@ features:
     tags: [auth, referrer-hygiene, privacy, unit]
     status: not-testable
     notes: "frontend-referrer-hygiene: unit-verified, not producible end to end. Verified by: `gtm.test.ts` `admin page_location drops all query and fragment` (path rule is independent of the principal)"
+
+  - id: auth.referrer-hygiene.page-location-never-holds-a-fragment
+    title: "Referrer hygiene: page_location never holds a fragment"
+    persona: buyer
+    priority: P1
+    summary: "Scenario of change account-email (referrer-hygiene)."
+    entry_route: /verify-email
+    services: [buyer]
+    preconditions:
+      login: guest
+    acceptance:
+      - "When `/verify-email#token=abc` and `/search?q=1#top` are viewed with analytics consent"
+      - "Then the pushed `page_location` does not contain `#`, the token or `top`, and the second keeps `?q=1`"
+    tags: [buyer, account-email]
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/lib/analytics/destinations/gtm.test.ts::page_location drops the fragment on every path"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.no-push-without-analytics-consent
     title: "Referrer hygiene: no push without analytics consent"
