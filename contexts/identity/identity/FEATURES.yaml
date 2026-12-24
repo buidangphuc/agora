@@ -8507,6 +8507,7 @@ features:
     tests:
       unit:
         - "contexts/identity/identity/internal/identity/login_password_change_race_test.go::TestLoginWithAPasswordReplacedMeanwhileIsAWrongPassword"
+        - "contexts/identity/identity/internal/identity/login_password_change_race_test.go::TestLoginThatLiftsAnExpiredSuspensionStillRefusesAPasswordReplacedMeanwhile"
         - "contexts/identity/identity/internal/identity/login_password_change_race_test.go::TestRedeemWithAPasswordReplacedMeanwhileIsRefused"
       integration:
         - "contexts/identity/identity/internal/store/password_pg_test.go::TestUpdatePasswordTxSerialisesAgainstCreateSession"

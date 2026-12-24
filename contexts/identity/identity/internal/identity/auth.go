@@ -297,10 +297,12 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (Aut
 		s.recordLogin(ctx, u.ID, false)
 		return AuthResult{}, ErrInvalidCredentials
 	}
+	checkedHash := u.PasswordHash
 	u, err = s.liftIfExpired(ctx, u)
 	if err != nil {
 		return AuthResult{}, err
 	}
+	u.PasswordHash = checkedHash
 	if u.Status == store.StatusDeleted {
 		return AuthResult{}, ErrInvalidCredentials
 	}
