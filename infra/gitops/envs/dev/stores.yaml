@@ -1,0 +1,1 @@
+stores: '{postgres/postgres.yaml,infra/redpanda.yaml}'

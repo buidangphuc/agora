@@ -1,0 +1,4 @@
+env:
+  DATABASE_URL: postgres://identity_svc:identity_pass@postgres:5432/identity_db?sslmode=disable
+secrets:
+  existingSecret: identity-dev

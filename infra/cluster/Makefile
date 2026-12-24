@@ -1,5 +1,5 @@
 # Local GitOps deploy plane (EKS/ECR/ALB/ArgoCD stand-ins). See README.md.
-.PHONY: ci-up ci-down cluster-up preview-cluster-up cluster-down images argocd-ui gitops-push smoke status release-tag smoke-staging status-staging
+.PHONY: ci-up ci-down cluster-up preview-cluster-up dev-cluster-up cluster-down images argocd-ui gitops-push smoke status release-tag smoke-staging status-staging
 
 GITEA := $(CURDIR)/../../tools/devenv/gitea.py
 
@@ -17,6 +17,11 @@ cluster-up:            ## kind + registry + ingress + argocd + gitea + app-of-ap
 preview-cluster-up:    ## kind + registry + ingress + argocd + gitea + only the e2e preview ApplicationSets (no marketplace stack)
 	bash kind/bootstrap.sh
 	ROOT_APP=preview-root-app.yaml bash gitea/bootstrap-gitea.sh
+
+dev-cluster-up:        ## kind + registry + ingress + argocd + gitea + only the `dev` environment (tools/devenv/deploy.py)
+	bash kind/bootstrap.sh
+	bash dev-secrets.sh
+	ROOT_APP=dev-root-app.yaml bash gitea/bootstrap-gitea.sh
 
 images:                ## retag local service images -> registry (ECR) and push
 	bash images/images.sh push

@@ -1,0 +1,90 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: dev-platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  generators:
+    - git:
+        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+        revision: main
+        files:
+          - path: envs/dev/releases/platform.yaml
+  template:
+    metadata:
+      name: dev-platform
+      namespace: argocd
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: agora-dev
+      source:
+        repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+        targetRevision: '{{.configRevision}}'
+        path: platform
+        directory:
+          recurse: true
+          include: '{{.stores}}'
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: dev-services
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - git:
+              repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+              revision: main
+              files:
+                - path: envs/dev/releases/*.yaml
+                - path: envs/dev/releases/platform.yaml
+                  exclude: true
+          - list:
+              elementsYaml: '{{ .services | toJson }}'
+  template:
+    metadata:
+      name: 'dev-{{.name}}'
+      namespace: argocd
+      labels: { agora/context: '{{.context}}' }
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: agora-dev
+      sources:
+        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+          targetRevision: '{{.configRevision}}'
+          ref: values
+        - repoURL: http://gitea-http.gitea.svc.cluster.local:3000/ci/gitops.git
+          targetRevision: '{{.configRevision}}'
+          path: chart
+          helm:
+            releaseName: '{{.name}}'
+            valueFiles:
+              - $values/services/{{.name}}.yaml
+              - $values/envs/dev/values.yaml
+              - $values/envs/dev/services/{{.name}}.yaml
+            parameters:
+              - name: 'images.agora-{{.name}}'
+                value: '{{.tag}}'
+                forceString: true
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [CreateNamespace=true]
+        retry:
+          limit: 5
+          refresh: true
+          backoff: { duration: 5s, factor: 2, maxDuration: 1m }

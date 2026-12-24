@@ -997,6 +997,272 @@ features:
       unit:
         - "infra/gitops/tests/test_local_image_wiring.py::test_publishing_keeps_preview_and_release_files"
     notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-release-content
+    title: "A release names the services and the settings of one context"
+    persona: admin
+    priority: P1
+    summary: "A release names the services and the settings of one context"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a context is released"
+      - "Then its release file names the context, each of its services with the image tag, and the commit of the settings, and no other release file is written"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_names_the_services_and_the_settings_of_one_context"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-release-together
+    title: "Contexts released together are one commit"
+    persona: admin
+    priority: P1
+    summary: "Contexts released together are one commit"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the stores and two contexts are released in one call"
+      - "Then one commit holds the three release files"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_contexts_released_together_are_one_commit"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-release-unknown
+    title: "An unknown target changes nothing"
+    persona: admin
+    priority: P1
+    summary: "An unknown target changes nothing"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the environment or a context is unknown, or the context has no settings in the environment"
+      - "Then the call fails, names the target, and nothing is committed"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_an_unknown_target_changes_nothing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-settings-pinned
+    title: "Changed settings reach only the context that is released"
+    persona: admin
+    priority: P1
+    summary: "Changed settings reach only the context that is released"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When settings change, `infra/gitops` is published, and one context is released"
+      - "Then publishing changes no release file, and only the release file of that context names the new settings"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_changed_settings_reach_only_the_context_that_is_released"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-settings-revision
+    title: "A release file does not count as a setting"
+    persona: admin
+    priority: P1
+    summary: "A release file does not count as a setting"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a second context is released without a change of the settings"
+      - "Then it names the same commit of the settings as the first one"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_file_does_not_count_as_a_setting"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-settings-read
+    title: "Release files are read at the head and settings at their revision"
+    persona: admin
+    priority: P1
+    summary: "Release files are read at the head and settings at their revision"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the ApplicationSets of `dev` are read"
+      - "Then they find release files on `main`, and every source of an Application uses the commit named in the release file"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_release_files_are_read_at_the_head_and_settings_at_their_revision"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-dev-namespace
+    title: "Dev services run the released image inside their own namespace"
+    persona: admin
+    priority: P1
+    summary: "Dev services run the released image inside their own namespace"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When each service with settings for `dev` is rendered"
+      - "Then its containers run the tag of the release, every object is in `agora-dev`, no address names another environment, and it needs no Vault"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_dev_services_run_the_released_image_inside_their_own_namespace"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-dev-stores
+    title: "The stores of dev exist"
+    persona: admin
+    priority: P1
+    summary: "The stores of dev exist"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the list of stores is read"
+      - "Then every entry is a manifest of `infra/gitops/platform`"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_the_stores_of_dev_exist"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-dev-stores-kept
+    title: "Removing a release file keeps the stores"
+    persona: admin
+    priority: P1
+    summary: "Removing a release file keeps the stores"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the release file of the stores is removed"
+      - "Then the ApplicationSet does not delete the stores"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_removing_a_release_file_keeps_the_stores"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-dev-key
+    title: "The signing key of dev is named, not committed"
+    persona: admin
+    priority: P1
+    summary: "The signing key of dev is named, not committed"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When the settings of `identity` for `dev` are rendered"
+      - "Then the pod reads the key from a Secret of the cluster, and no file of `dev` holds a private key"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "infra/gitops/tests/test_dev_environment.py::test_the_signing_key_of_dev_is_named_not_committed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-wait-exact
+    title: "Healthy alone is not enough"
+    persona: admin
+    priority: P1
+    summary: "Healthy alone is not enough"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When an Application is Healthy but has older settings, another image, a failed sync of this release, or is not synced"
+      - "Then the release counts as not done, with the reason"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_healthy_alone_is_not_enough"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-wait-old-sync
+    title: "A sync of an older release is stopped"
+    persona: admin
+    priority: P1
+    summary: "A sync of an older release is stopped"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When ArgoCD still works on an older release of the service"
+      - "Then that sync is stopped, so the new release can start"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_sync_of_an_older_release_is_stopped"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-wait-own-sync
+    title: "A running sync of this release is left alone"
+    persona: admin
+    priority: P1
+    summary: "A running sync of this release is left alone"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When ArgoCD works on the release that was just written"
+      - "Then its sync is not stopped"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_running_sync_of_this_release_is_left_alone"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
+  - id: gitops.crel-wait-failure
+    title: "A release that does not get healthy is stopped and is an error"
+    persona: admin
+    priority: P1
+    summary: "A release that does not get healthy is stopped and is an error"
+    entry_route: /
+    services: [gitops]
+    preconditions:
+      login: admin
+      data: "None: scratch git repositories, rendered manifests and faked cluster answers."
+    acceptance:
+      - "When a service is not Healthy in time"
+      - "Then the call fails, names the service and the reason, and stops the running sync"
+    tags: [ops]
+    status: not-testable
+    tests:
+      unit:
+        - "tools/asdlc/tests/test_deploy.py::test_a_release_that_does_not_get_healthy_is_stopped_and_is_an_error"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
   - id: gitops.lcw-rwo-recreate
     title: "A single-writer volume is replaced, not surged"
     persona: admin

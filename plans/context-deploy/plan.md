@@ -1,6 +1,7 @@
 # Context platform: CI/CD, environments, tests and UI per context
 
-Status: part A and B1 approved by the owner on 2026-12-24. Base: `origin/main` e4892c187, checked again on 823873e6a (waves 2 and 3).
+Status: part A and B1 approved by the owner on 2026-12-24. Base: `origin/main` e4892c187, checked again on 823873e6a (waves 2 and 3). A1 is merged (PR 163).
+**Purpose** (owner, 2026-12-24): try out GitOps on the laptop. A real cloud will be set up differently, so each package takes the simplest form that shows the flow.
 **The approval covers part A and B1** (the platform), with Gitea Actions in place of GitHub Actions and kind as the cluster. The rest of B, C and D is the direction; each gets its own plan after A5.
 Counts come from a static survey of that commit; nothing was run on a cluster. Section 10 lists what is still unproven.
 
@@ -105,6 +106,8 @@ images:
   agora-ordering-migrations: sha-90c2e7b1d4aa
 ```
 
+As built in A2 the file is smaller: `context`, `configRevision` and `services: [{ name, tag }]`. `commit`, `status` and the tag of the migration image come with A4, which builds and tests.
+
 `configRevision` is the `ci/gitops` commit of the chart and settings this release was deployed with. ArgoCD reads both at that commit, so
 a changed setting or chart template on `main` changes nothing in an environment until the context is deployed there. Without it, one chart
 edit would restart every context in both environments, and a rollback would restore the image but not its settings. Stores and
@@ -112,7 +115,7 @@ shared manifests of an environment are pinned the same way by one more release, 
 
 A release file cannot name its own commit, so the two are read at different places. An ApplicationSet with the Git file generator reads the
 **release files at the head** of `ci/gitops` and creates one Application per service. That Application reads **chart and settings at `configRevision`**, the
-last commit that changed them, and gets the image tags as parameters from the release file. A webhook from Gitea makes ArgoCD read a new commit at once.
+last commit that changed them, and gets the image tags as parameters from the release file. `deploy.py` asks ArgoCD to read a new commit at once.
 Removing a release file must not delete the databases of that context. This structure is proven first in A2.
 
 There are 13 releases besides `platform`: 9 contexts (all but analytics; `ai` only as its service, with the mock model), `edge`, `buyer`,
@@ -217,8 +220,8 @@ only from `main`.
 | Hosts, https only | `dev.localtest.me` with `api.`, `seller.` and `admin.` before it | the same under `staging.localtest.me` |
 
 - https is required: over http the browser has no `crypto.randomUUID` and an order cannot be placed.
-- **`dev` starts as the existing `marketplace` stack** with the ML and data applications off. It already runs, so automatic deploys arrive
-  early. A6 replaces it with an environment that has its own namespace, like the preview environments, and `staging` is then a second copy.
+- **`dev` is its own small environment from A2 on** (namespace `agora-dev`). The `marketplace` stack stays as it is. A6 turns the files of `dev` into a template, and
+  `staging` is then a second copy.
 - Vault moves from dev mode in memory to one node on a volume that unseals itself after a restart. Its unseal key stays in the local cluster,
   which is acceptable only on a laptop. Role and path get the environment in their name.
 - **`staging` can be switched on and off through Git.** `envs/staging/state.yaml` says `running: true` or `false`; ArgoCD scales the environment, volumes stay. The
@@ -315,7 +318,7 @@ Each is one OpenSpec change and one draft PR.
 |---|---|---|---|
 | **A. Platform** | | | |
 | A1 | Base: Gitea 1.26+ outside kind, repositories `ci/agora` and `ci/gitops`, runner, poller, one writer; `cluster-down` keeps Gitea and the registry | M | A push starts a workflow; after cluster down and up the same releases become healthy without a build; publishing keeps release files; `preview up` still works |
-| A2 | `dev` on the existing stack: release files with `configRevision`, https, mock payment, search indexer in the chart, Vault on a volume; ML applications off | M | A buyer pays for an order; a new listing is found by search; a changed setting on `main` changes nothing until a deploy; two contexts run on different `configRevision`s; deploys work after a Docker restart; memory is measured |
+| A2 | `dev` as a small environment of its own (`agora-dev`, own stores, no Vault, no ML): release files with `configRevision`, `deploy.py` that pushes images and writes them; first contexts `audit`, `growth`, `identity`, `edge`. **Built 2026-12-24.** Web apps, https, mock payment and search follow with their contexts | M | A release restarts only its context; a changed setting on `main` changes nothing until a deploy; a broken image leaves the old pod serving and does not block the next release; a new cluster returns to the same versions |
 | A4 | The CI script `deploy.py` for `dev`: select, test, build, compatibility, sets, write the release, watch it, smoke, write the rollback; separate tag for the migration Job; the check for one-transaction migrations; one smoke scenario per release that needs no analytics | L | A change in `order` restarts only `order`; a comment in `packages/go` restarts nothing; a failing test stops the deploy; a missing tool is red; a rollback across a migration keeps the newest schema and works, and so does the next deploy; a failed migration is repaired by the next merge without SQL; a Job killed after its SQL gets no `repairTo`, and the run names the database; an unused new RPC of a provider does not pull that provider in |
 | A5 | Main CI, `ci.yaml` per context, the independence check, automatic `dev`, the form | M | A merge appears in `dev`; a `ci.yaml` that uses another context is refused; a context set to `manual` waits for the form; a second merge during a deploy is not lost; a rollback during a long automatic run starts at once, and the automatic run is made up for; a broken build leaves the old version running and the run red |
 | A3 | Migrations leave the service (section 3): three roles per database, own image, Job, credential and ServiceAccount; generated passwords; SQL check; the same in compose. 13 units, 42 SQL files (count again before the start), about 84 test files that load them. Changes the specs `deploy-runtime` and `go-root-module`, amends ADR-0016 | L | As the service role, `DROP TABLE` and a write to the version table are refused in every database; all store tests pass as the service role; the service image holds no SQL; a service pod cannot read the migration credential; full e2e is green |
