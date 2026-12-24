@@ -14,7 +14,7 @@ Redis and recommendations are mandatory, and gRPC is always served once the app 
 | `app/bootstrap` | App factory, lifespan resources, central service composition. |
 | `app/transport/grpc` | gRPC transport: servicers, interceptors, error mapping, scopes. |
 | `app/modules/platform` | Reusable capabilities: quota, rate limit, identity, model_server. |
-| `app/modules/messaging` | Kafka consumer (`kafka/`) and the listing indexer (`listing_indexer/`). |
+| `app/modules/messaging` | Kafka consumer (`kafka/`), the listing indexer (`listing_indexer/`) and the user-erasure consumer (`erasure/`). |
 | `app/modules/ai` | Optional AI extras (LLM, RAG, evals) behind lazy-import guards (`app/modules/ai/_deps.py`). |
 | `app/modules/business` | Domain/product logic only: ai_assistant, chat, completions, listing_screen, recommendation, tag_classifier. |
 | `app/core` | Settings, infra primitives, health, errors, middleware. |
@@ -43,7 +43,7 @@ Prefer existing repo patterns over new abstractions.
 - Use it for app-lifetime dependencies: the Redis client, shared HTTP clients, LLM instances, the RAG service, quota service, rate limiters, the recommendation clients.
 - Anchors:
   - `resources.py`: `ApplicationResources`, open/close lifecycle. It always opens Redis and registers the `redis` readiness check, then opens each enabled addon.
-  - `addons/base.py`: `BootstrapAddon` protocol and `default_resource_addons()` (telemetry, rate_limit, quota, rag, listing_indexer, taxonomy, recommendation). Rate limit, quota, taxonomy and recommendation are always on; rag and listing_indexer follow `RAG_ENABLED`, telemetry follows `OTEL_EXPORTER_OTLP_ENDPOINT`.
+  - `addons/base.py`: `BootstrapAddon` protocol and `default_resource_addons()` (telemetry, rate_limit, quota, rag, listing_indexer, taxonomy, recommendation, assistant, erasure). Rate limit, quota, taxonomy, recommendation, assistant (the search and listing gRPC channels) and erasure are always on; rag and listing_indexer follow `RAG_ENABLED`, telemetry follows `OTEL_EXPORTER_OTLP_ENDPOINT`.
   - `state.py`: typed helpers such as `get_app_resources(...)`, `get_quota_service(...)`, `require(...)`.
   - `services.py`: `compose_business_services`, handler factories.
   - `addons/<name>.py`: one addon per capability. Contract (`addons/base.py`): `open(resources, settings, stack)` builds the capability with factory functions that take required dependencies, stores it on `resources`, and pushes its close onto `stack`. No `close` method.
@@ -54,7 +54,7 @@ Prefer existing repo patterns over new abstractions.
 
 - The gRPC equivalent of `app/api`: owns the wire contract (stubs generated from `contracts` into the ignored `_pb` dir), interceptors (Tracing → Auth → RateLimit), error mapping and scopes.
 - Servicers read composed services from `ApplicationResources` and call one service method per RPC. They never build stores, clients or LLMs, and hold no business decisions.
-- Adding a domain: write a servicer under `app/transport/grpc/servicers/<domain>.py` and a `<domain>_service_registration(services, ...)` returning one `GrpcServiceRegistration` (service name, `register`, optional `rate_limited_methods`), then add it to `default_grpc_services_factory` in `app/bootstrap/grpc.py`. AIService (`servicers/ai.py`) is the example: each RPC runs `ensure_scopes` first, then a `@map_errors`-wrapped method that builds the pydantic request, calls the composed `resources.ai_assistant` bundle and maps the result to proto; ClassifyTags is the internal exception: it also requires a `service` principal and a title of 2+ characters, and calls `resources.tag_classifier`. The taxonomy always lives in its own Redis database (`TaxonomyAddon`, restored once at startup). Tests inject their own `grpc_services_factory` into `create_app`.
+- Adding a domain: write a servicer under `app/transport/grpc/servicers/<domain>.py` and a `<domain>_service_registration(services, ...)` returning one `GrpcServiceRegistration` (service name, `register`, optional `rate_limited_methods`), then add it to `default_grpc_services_factory` in `app/bootstrap/grpc.py`. AIService (`servicers/ai.py`) is the example: each RPC runs `ensure_scopes` first, then a `@map_errors`-wrapped method that builds the pydantic request, calls the composed `resources.ai_assistant` bundle and maps the result to proto. Two RPCs are internal and also require a `service` principal: ClassifyTags (title of 2+ characters, calls `resources.tag_classifier`) and ScreenListing (non-empty title, calls `resources.screen`). The taxonomy always lives in its own Redis database (`TaxonomyAddon`, restored once at startup). Tests inject their own `grpc_services_factory` into `create_app`.
 - Streaming: the business service (`ChatService.stream`) owns the stream and its errors; the servicer (`servicers/chat.py`) only maps deltas to `StreamChatResponse` and `ChatError` subclasses to fixed status and message pairs.
 - `serve_grpc` runs inside the API lifespan after `open_runtime` has composed the services, whenever `init_resources` is true (there is no flag; `GRPC_PORT=0` binds an ephemeral port in tests), and stops before the runtime closes. It is not a `BootstrapAddon`: addons open before the services exist, and servicers need the services. The four services are `AIService`, `ChatService`, `RecommendationService` and `SearchService` (`SearchListings` only; `servicers/search.py` reads `resources.rag_service`).
 - Request counts are exposed at `GET /metrics` (`ai_grpc_requests_total`).
@@ -104,7 +104,7 @@ Leave bootstrap alone when the service already has its dependencies. Touch boots
 
 ## Wire contracts
 
-The gRPC contract (`contracts`, ADR-0021) and the ai HTTP routes under `/api/v1/ai` are consumed by `gateway` and `search`. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
+The gRPC contract (`contracts`, ADR-0021) is consumed by `gateway`, `listing`, `search` and the `langfuse-setup` job. No other unit in this repo calls the HTTP routes under `/api/v1/ai`; they are for API-key clients. Keep paths, RPC names, message shapes and status behavior stable; improve internals only:
 
 ```text
 existing RPC or route stays the same

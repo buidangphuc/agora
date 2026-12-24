@@ -4,7 +4,7 @@ Status: accepted, 2026-12-16. Amended by FE-0009: the checks package is a worksp
 
 Concern: tooling, state
 
-Change: `openspec/changes/frontend-apps-layer-standards`
+Change: `openspec/changes/archive/2026-12-17-frontend-apps-layer-standards`
 
 ## Context
 

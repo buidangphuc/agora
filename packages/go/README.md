@@ -15,7 +15,7 @@ All under `pkg/`.
 | Package | What it does |
 |---|---|
 | `reqctx` | Request-id and principal-id accessors on `context.Context`. |
-| `config` | `Load[T]()` from env tags: calls `Validate()` on `T` and on every nested or embedded group and joins the errors; `keepempty:"true"` keeps an explicitly empty value. Groups `Runtime` (`ENV` required and one of `local`, `test`, `staging`, `stage`, `prod`, `production`, else `Load` fails; `IsLocal` only for `local`/`test`, `IsStrict`), `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Flags`. Durations are `time.Duration` fields read as Go durations (`10s`). Also `PositiveDuration` and the `CheckEnvExample` drift check. |
+| `config` | `Load[T]()` from env tags: calls `Validate()` on `T` and on every nested or embedded group and joins the errors; `keepempty:"true"` keeps an explicitly empty value. Groups `Runtime` (`ENV` required and one of `local`, `test`, `staging`, `stage`, `prod`, `production`, else `Load` fails; `IsLocal` only for `local`/`test`, `IsStrict`), `GRPC`, `Postgres`, `OTel`, `Kafka`, `Outbox`, `Flags`, `MockData`, `Audit`, `LogKeyFP`. Durations are `time.Duration` fields read as Go durations (`10s`). Also `PositiveDuration` and the `CheckEnvExample` drift check. |
 | `logx` | slog setup that adds request id, `principal_fp` (HMAC fingerprint of the principal id under `LOG_KEY_FP_SECRET`, `PrincipalFP`; never the raw id) and trace id from the context. |
 | `otelx` | OTLP/gRPC tracer and meter providers; a no-op when disabled; always sets the W3C propagator. |
 | `auth` | Principal from `x-principal-*` metadata (`x-principal-sid` fills `Principal.SessionID`), interceptors, `PrincipalType` constants (`TypeUser`, `TypeService`, `TypeAnonymous`), `RequirePrincipal`, `RequireScopes` (exact match), `RequireScopesAllowAnonymous`, `RequireService`, `RequireUser`. |
@@ -35,9 +35,9 @@ All under `pkg/`.
 | `flags` | OpenFeature client over Flipt that fails open; `BooleanEnabled(ctx, flag, def, opts...)` with `WithTargetingKey` and `WithAttributes`; `NewOrDisabled`. Built on `openfeature/isolated`, which upstream marks experimental. |
 | `mockdata` | `New(cfg config.MockData, known...)` declares the adapters a service can mock; `Select` picks the mock for an active name; `LogActive` logs the active adapters once at boot. Mock data, not mock services: the real service serves the mock data. |
 | `auditx` | `Dial` (service principal, `config.Audit`), `Writer` interface the service implements over its audit client, and a fail-closed `Gate.Do` that refuses the privileged action with `Unavailable` "audit trail unavailable" when the audit write fails. |
-| `testkit` | Postgres and Redpanda containers, `SharedPostgres` + `Schema`, `FreePort`, `Eventually`, `Recorder`, `Produce`/`ReadAll`. |
+| `testkit` | Postgres and Redpanda containers (`RestartableRedpanda` can be stopped and started again), `WaitServing`, `SharedPostgres` + `Schema`, `FreePort`, `Eventually`, `Recorder`, `Produce`/`ReadAll`. |
 
-`examples/hello` wires all of the above and is the reference service.
+`examples/hello` is the reference service. It wires `config`, `logx`, `otelx`, `healthx`, `postgres`, `auth`, `grpcx` and `lifecycle`; it has no Kafka, outbox, flags or upstream client.
 
 ## How a service adopts it
 
@@ -121,13 +121,13 @@ The layout, wiring order and test conventions are in ADR-0016; `examples/hello` 
    ```
 3. In `internal/config`, keep `Settings`, `Validate`, `Load` and `TestEnvExampleInSync`; add service fields and their keys to `.env.example` at the service root.
 4. Replace `internal/rpc/hello.go` (a hand-built `grpc.ServiceDesc`, used only to avoid codegen) with your generated registration, and `internal/greeter` with your domain packages. Handlers stay thin: `auth.Require*`, domain call, `grpcx.Status` with your `ErrorTable`. Reflection is off unless `GRPC_REFLECTION_ENABLED=true` (local or test only); it only describes methods once the service has generated descriptors.
-5. Drop `internal/store` and `migrations/` if the service has no database. Otherwise keep migrations in `<repo>/migrations/` (`NNNN_name.up.sql`/`.down.sql` plus `migrations/embed.go` with `//go:embed *.sql`), applied by the deploy migrate job, not at boot; tests and an optional `migrate up` subcommand pass `migrations.Files` to `migrate.Up`. Add `internal/events` only when needed.
+5. Drop `internal/store` and `migrations/` if the service has no database. Otherwise keep the migrations (`NNNN_name.up.sql`/`.down.sql`) embedded: the example has `migrations/` with `migrations/embed.go` (`//go:embed *.sql`), the services have `internal/store/migrations/`, applied by the deploy migrate job, not at boot; tests and an optional `migrate up` subcommand pass the embedded files to `migrate.Up`. Add `internal/events` only when needed.
 6. Set goimports `local-prefixes` to your module path (the shared `.golangci.yml` uses `github.com/buidangphuc`).
 7. Tests: see ADR-0016 ("Tests") for ports, `grpcx.ServeListener`, `logx.NewTo` and `GO_SDK_REQUIRE_DOCKER`.
 
 ## Upgrading to v1
 
-v1 changes API and configuration on purpose; there are no deprecated aliases. The sections below list every breaking change since `go-sdk/v0.2.1` (what most services vendor). A service on `v0.1.1` also takes the "from v0.1.1" list. Run `go get` for the new tag and fix the compile errors with this list.
+v1 changes API and configuration on purpose; there are no deprecated aliases. The sections below list every breaking change since `go-sdk/v0.2.1`; "From v0.1.1" has the older ones. They are history for this repo: every service builds these packages from source, so there is no tag to upgrade to.
 
 ### Renames
 
@@ -167,7 +167,7 @@ v1 changes API and configuration on purpose; there are no deprecated aliases. Th
 | `consume` | `NewDedupe(table) Dedupe`, `DedupeSchemaSQL(table) string`, `Seen(ctx, pgx.Tx, ...)` | `NewDedupe(table) (Dedupe, error)`, `DedupeSchemaSQL(table) (string, error)`, `Seen(ctx, Executor, ...)`, new `Processed(ctx, Querier, ...)` |
 | `consume` | `Record{Topic, Key, Value, Headers map[string]string, Offset}` | `Record{Topic, Partition, Offset, Timestamp, Key, Value, Headers []Header}`; use `Record.Header(key)`. Duplicate headers are kept. DLQ records carry source partition, offset and group headers. |
 | `consume` | handler ctx is the poll loop's; commit after every record | handler ctx carries the W3C trace context and request id of the record (batch handlers get a span linked to each record); offsets are committed once per fetch |
-| `consume` | (batch consumer new) | `NewBatchConsumer(...) (*BatchConsumer, error)`; a failing batch retries `BatchOptions.MaxAttempts` times (default 5), then goes to the DLQ |
+| `consume` | (batch consumer new) | `NewBatchConsumer(...) (*BatchConsumer, error)`; a failing batch retries within `BatchOptions.MaxAttempts` and `RetryBudget` (neither set: 5 minutes, see v1.1.0 rules), then goes to the DLQ |
 | `outbox` | `Publisher.Publish(ctx, topic, key, value)` | `Publisher.PublishRecord(ctx, *kgo.Record)`; `kafkax.Producer` satisfies both. Records carry the `kafkax` header constants `event-id`, `event-type`, `x-request-id` and `traceparent` (stored at enqueue); the v0 names `event_id` and `event_type` are gone, and the outbox has no header constants of its own. |
 | `outbox` | any order; a failed row did not hold back later rows | per aggregate in order: a row is not claimed while an older unpublished row of the same aggregate exists (a parked row blocks its aggregate until `Store.Requeue`). One pass publishes up to `BatchSize` consecutive rows of an aggregate and stops that aggregate at its first failure; an aggregate whose head is parked or backing off is never scanned. The relay batch is bounded by half the claim lock, and each mark has its own `RelayerOptions.MarkTimeout`. |
 | `outbox` | any publish error counted toward `MaxAttempts`, then parked | every error retries forever with capped exponential backoff, logged at ERROR once `RelayerOptions.AlertAfter` (default 10) attempts have failed; only an error permanent for the record parks at once: `MessageTooLarge`, `RecordListTooLarge`, `CorruptMessage`, `InvalidRecord`, `InvalidTimestamp`, or any error a custom `Publisher` wraps in `outbox.Permanent`. Unknown topic, authorization and other topic or cluster errors retry, so one missing topic cannot park every aggregate. `Store.RequeueParked(ctx, RequeueFilter{Topic, ErrorContains})` requeues parked rows in bulk. The head scan rotates through the aggregates (cursor with wrap-around), so a busy key cannot starve the others. A budget that expires mid-publish releases the row without counting an attempt. A row with no topic is logged at ERROR and pushed back by one `ClaimLock`, without an attempt. `NewRelayer` rejects `3*MarkTimeout >= ClaimLock/2`; the default `MarkTimeout` is the smaller of 10s and `ClaimLock/8`. |
@@ -198,9 +198,7 @@ Everything above applies, plus these packages first appeared after v0.1.1 and ne
 
 ## Module layout
 
-`testkit` and the golangci-lint `tool` directive stay in the SDK module. Moving them to separate modules was evaluated (review finding m16) and rejected for v1:
+`testkit` and the golangci-lint `tool` directive are in the root module (`go.mod` at the repository root), like every other package here. Moving them to separate modules was evaluated for v1 (review finding m16), when the SDK was its own module, and rejected:
 
 - A second module for `testkit` or the tooling would need its own require in every service and its own release tag.
 - The cost they would save is only module-graph size: `go mod tidy` in a service prunes what its packages do not import, so a service that does not import `testkit` does not build testcontainers.
-
-Revisit if the vendored graph causes real trouble.

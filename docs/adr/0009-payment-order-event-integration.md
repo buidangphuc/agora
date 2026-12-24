@@ -40,7 +40,7 @@ money-adjacent inconsistency decided ad hoc in code, with no ADR.
 
 ## Addendum (2026-10): seller ledger driven by `order.events`
 
-Status: accepted. Change: `openspec/changes/port-payment-ledger-integrity`.
+Status: accepted. Change: `openspec/changes/archive/2026-10-08-port-payment-ledger-integrity`.
 
 - **The seller settlement credit is driven by `OrderPaidEvent`.** `team-payment` now
   also consumes `order.events` (consumer group `team-payment.settlement`, dead-letter

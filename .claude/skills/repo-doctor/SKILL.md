@@ -1,14 +1,14 @@
 ---
 name: repo-doctor
-description: Detect when the layers of this polyrepo have drifted out of sync — a service directory missing from docker-compose or the AGENTS.md port table, a port collision, a unit or a synchronous call missing from units.yaml, a proto contract changed in `contracts` but not regenerated in consumers, generated code hand-edited, or an OpenSpec change whose scenarios lack e2e coverage. Use before opening a PR, before archiving an OpenSpec change, after adding/removing a service, or whenever asked "is everything in sync / consistent / có bị lệch không". Composes the existing gates (spec-check, buf breaking, make check) with static cross-repo checks and the boundary reviewers into one drift report.
+description: Detect when the layers of this repository have drifted out of sync — a service directory missing from docker-compose or the AGENTS.md port table, a port collision, a unit or a synchronous call missing from units.yaml, a proto contract changed in `contracts` but not regenerated in consumers, generated code hand-edited, or an OpenSpec change whose scenarios lack e2e coverage. Use before opening a PR, before archiving an OpenSpec change, after adding/removing a service, or whenever asked "is everything in sync / consistent / có bị lệch không". Composes the existing gates (spec-check, buf breaking, make check) with static cross-repo checks and the boundary reviewers into one drift report.
 ---
 
 # repo-doctor — keep the layers from drifting
 
-This polyrepo has many layers that must agree: **service dirs ↔ docker-compose ↔
+This repository has many layers that must agree: **service dirs ↔ docker-compose ↔
 AGENTS.md port table ↔ `units.yaml` ↔ gitops**, **proto contract ↔ generated code ↔ each
-consumer**, **OpenSpec scenarios ↔ FEATURES.yaml ↔ e2e**, **plan/INDEX status ↔
-reality**. Each has its own tool; nothing checks them *together*. This skill runs
+consumer**, **OpenSpec scenarios ↔ FEATURES.yaml ↔ e2e**, **plan write-sets ↔
+LOCK.md**. Each has its own tool; nothing checks them *together*. This skill runs
 one coherence sweep and reports every drift with a fix pointer. It does not fix —
 it reports; you (or the right skill) fix.
 
@@ -42,10 +42,9 @@ it reports; you (or the right skill) fix.
    git grep -l "gen/$pkg" -- '*.go'; git grep -l "$pkg" -- '*buf.gen.yaml'; grep -n -A10 "^PACKAGES" "$(tools/asdlc/unit_path.sh ai)/scripts/gen_proto.py"
    ```
    For each consumer, its generated code (`packages/go/gen` for all Go units) must be newer than the contract change and
-   must NOT be hand-edited. The `guard-generated` hook blocks hand-edits live; here
-   confirm none slipped in via `git -C <consumer> diff --stat -- generated/` (should
-   be codegen-shaped only). Behind consumers → run the `proto-change` skill's
-   regeneration step.
+   must NOT be hand-edited. The `guard-generated` hook blocks hand-edits live. Generated code is
+   gitignored, so `git diff` shows neither a hand-edit nor a stale stub: regenerate to be sure.
+   Behind consumers → run the `proto-change` skill's regeneration step.
    → drift = a consumer still on the old contract.
 
 3. **Spec↔e2e drift (when an OpenSpec change is in flight).** Delegate to the owned gate:
@@ -65,7 +64,7 @@ it reports; you (or the right skill) fix.
 
 5. **Plan drift (when a `plans/<id>/` exists).**
    ```bash
-   python tools/asdlc/validate_plan.py plans/<id>
+   e2e/.venv/bin/python tools/asdlc/validate_plan.py plans/<id>
    ```
    → write-set overlap, unlocked spec, or `[UNRESOLVED]` left behind.
 

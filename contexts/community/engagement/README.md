@@ -17,7 +17,7 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `RecordView` | public (anonymous allowed) | Increments `view_count`; writes `view_history` only when a user id is present. |
 | `GetListingStats` | public | |
 | `GetRecentlyViewed` | none (self-scoped) | Anonymous callers get an empty list, no error. |
-| `CreateReview` | `engagement:write` | Rating 1-5. Purchase verification: see below. |
+| `CreateReview` | `engagement:write` | Rating 1-5. `order_id` is required and the purchase must verify: see below. One verified review per (order, listing), else `AlreadyExists`. |
 | `ListReviews`, `GetListingRatingSummary`, `GetShopRatingSummary` | public | Shop summary aggregates by the denormalised `reviews.seller_id`. |
 | `MarkReviewHelpful` | `engagement:write` | Idempotent per `(review_id, user_id)`. |
 | `CreateCollection`, `AddToCollection`, `RemoveFromCollection` | `engagement:write` | |
@@ -25,9 +25,9 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `AskQuestion` | `engagement:write` | |
 | `AnswerQuestion` | `engagement:write` | `is_shop_reply` is honoured only when the caller owns the question's listing (per the `seller_listings` projection); otherwise it is stored as `false`. |
 | `ListQuestionsByListing` | public | `page.cursor` is a decimal row offset (as `ListReviews`; malformed or negative is `InvalidArgument` `invalid page cursor`); `next_cursor` is the next offset while rows remain and empty on the last page; page size default 20, maximum 100. |
-| `CreateDispute` | `engagement:write` | Claimant must be the order's buyer and defendant its seller (both read from `order`); status starts `OPEN`. Optional `return_id` escalates a return: a defendant other than the order's seller is `InvalidArgument`; `FailedPrecondition` when `can_escalate` is false on the order or return (read via `order` `GetReturnRequest`); `AlreadyExists` while a dispute for the same return is `OPEN` or `INVESTIGATING`. Re-escalation is allowed while `can_escalate` is true. |
-| `GetDispute` | `engagement:read` | Only the claimant, the defendant or an admin. |
-| `ResolveDispute` | `engagement:write` **and** `admin` | Sets status plus a resolution text and an optional `ruling` (`BUYER_FAVOUR` or `SELLER_FAVOUR`). Transitions: `OPEN` to `INVESTIGATING` or `REJECTED`; `INVESTIGATING` to `INVESTIGATING` (note update), `RESOLVED` or `REJECTED`; every other move, including `OPEN` to `RESOLVED`, is `FailedPrecondition`. `ruling` is required for `RESOLVED` on a return-linked dispute and is `InvalidArgument` with any other status. The `dispute.resolve` audit entry is written first; a move to `RESOLVED` or `REJECTED` emits one `DisputeResolved`. Every status change, including the `INVESTIGATING` update, is a compare-and-set on the status the service read: a stale write changes nothing and is `FailedPrecondition` (`ErrDisputeNotInState`), so a dispute another admin just resolved is never reopened. |
+| `CreateDispute` | `engagement:write` | Claimant must be the order's buyer (`NotFound` otherwise) and defendant its seller (`PermissionDenied` otherwise), both read from `order`; status starts `OPEN`. Optional `return_id` escalates a return: a defendant other than the order's seller is `InvalidArgument`; `FailedPrecondition` when the return's `can_escalate` is false (read via `order` `GetReturnRequest`); `AlreadyExists` while a dispute for the same return is `OPEN` or `INVESTIGATING`. Re-escalation is allowed while `can_escalate` is true. |
+| `GetDispute` | `engagement:read` | Only the claimant, the defendant or an admin; anyone else gets `NotFound`. |
+| `ResolveDispute` | `admin` | Sets status plus a resolution text and an optional `ruling` (`BUYER_FAVOUR` or `SELLER_FAVOUR`). Transitions: `OPEN` to `INVESTIGATING` or `REJECTED`; `INVESTIGATING` to `INVESTIGATING` (note update), `RESOLVED` or `REJECTED`; every other move, including `OPEN` to `RESOLVED`, is `FailedPrecondition`. `ruling` is required for `RESOLVED` on a return-linked dispute and is `InvalidArgument` with any other status. The `dispute.resolve` audit entry is written first; a move to `RESOLVED` or `REJECTED` emits one `DisputeResolved`. Every status change, including the `INVESTIGATING` update, is a compare-and-set on the status the service read: a stale write changes nothing and is `FailedPrecondition` (`ErrDisputeNotInState`), so a dispute another admin just resolved is never reopened. |
 | `ListOrderDisputes` | `engagement:read` | The order's disputes, newest first. Callable by the order's buyer, the order's seller or an admin (others `PermissionDenied`); empty `order_id` is `InvalidArgument`. |
 | `ListDisputes` | `admin` | Oldest first, optional status filter (unspecified means all). A read, not audited. |
 | `HideReview` | `admin` | Hides a review (audited first; idempotent). Hidden reviews drop out of listings and ratings. |
@@ -35,12 +35,12 @@ Defined in `contracts/platform/engagement/v1/engagement.proto`. Authorization is
 | `ListReports`, `ResolveReport` | `admin` | `ResolveReport` writes a `report.resolve` audit entry first and moves the report to `ACTIONED` or `DISMISSED`. |
 | `FollowSeller`, `UnfollowSeller` | `engagement:write` | Cannot follow yourself. |
 | `ListFollowedSellers`, `IsFollowing`, `ListFollowedListings` | `engagement:read` | The feed is newest first (`created_at` then listing id, descending) with an opaque keyset cursor; a malformed cursor is `InvalidArgument`. Needs the listing consumer (see Events). |
-| `CheckIn` | `engagement:write` | Idempotent per calendar day; advances streak, awards coins. |
+| `CheckIn` | `engagement:write` | Idempotent per UTC calendar day; advances streak, awards 10 coins. |
 | `GetLoyalty` | `engagement:read` | |
 
-Verified purchase (`CreateReview`): when the request has an `order_id`, the service calls `order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). `verified_purchase = true` requires the order's `buyer_id` to equal the caller, status `ORDER_STATUS_COMPLETED`, and the order to contain the listing. The order's `seller_id` is stored on the review. If no `order_id` is given, or the upstream call fails, the review is saved unverified (upstream errors are logged as a warning, never returned).
+Verified purchase (`CreateReview`): an empty `order_id` is `InvalidArgument`. The service calls `order` `GetOrder` (`internal/upstream/order.go`; `UPSTREAM_ORDER_ADDR` is required at startup). A review is accepted only when the order's `buyer_id` equals the caller, its status is `ORDER_STATUS_COMPLETED` and it contains the listing; otherwise the call is `FailedPrecondition`. A failed upstream call is `Unavailable` (logged as a warning) and nothing is saved. Every new review has `verified_purchase = true` and the order's `seller_id`.
 
-Consumes: `order` `GetOrder` (gRPC), called as the service principal `service-engagement` (type `service`, scope `order.read`; `order` requires a principal). Also calls `audit` (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
+Consumes: `order` `GetOrder` and `GetReturnRequest` (gRPC), called as the service principal `service-engagement` (type `service`, scope `order.read`; `order` requires a principal). Also calls `audit` (`UPSTREAM_AUDIT_ADDR`, required) through `internal/upstream/audit.go` to write audit entries before moderation and dispute resolutions.
 
 ## 2. Events
 
@@ -48,13 +48,13 @@ Produces engagement facts (`FavoriteAdded`, `FavoriteRemoved`, `SellerFollowed`,
 
 - `ListingChanged` with a `PUBLISHED` listing (created or updated): upsert `(seller_id, listing_id)`. `created_at` is the envelope's `occurred_at` and is kept on redelivery and later updates, so editing a listing does not bump it in the feed. A listing has one owning seller.
 - `ListingChanged` `DELETED`, or any non-published status; and `ListingStatusChanged` to a non-published status: remove the row. `ListingStatusChanged` to `PUBLISHED` is ignored (it carries no seller id; the matching `ListingChanged` upserts).
-- Delivery is at-least-once with idempotent writes. A failing record is retried with backoff for a 25 s budget (one record per poll), then parked on `<topic>.dlq`; if it cannot be parked the service exits without committing. A malformed record (bad envelope, no listing id, published without seller id) takes the same path.
-- Erasure: a second consumer reads `platform.identity.v1.UserErased` from `IDENTITY_EVENTS_TOPIC` (group `KAFKA_ERASURE_CONSUMER_GROUP`) and, in one transaction, anonymises the user's reviews, questions and answers (author id `erased`, fixed display name), anonymises their disputes (below) and deletes their helpful votes, favorites, follows, reports, collections, view history, check-ins and loyalty account; idempotent. Disputes: as claimant the user's `claimant_id` becomes `erased` and `reason` and `evidence_urls` are blanked; as defendant `defendant_id` becomes `erased`; the row, status, `order_id`, `return_id`, `resolution` and `ruling` stay in every status, so an open dispute can still be resolved and `DisputeResolved` facts already written are not touched. A malformed record goes to `<topic>.engagement.dlq` (`internal/events/identity.go`, `internal/store/erase_pg.go`).
-- A new consumer group starts from the earliest offset, which backfills the feed. The consumer runs inside the server process (`cmd/server`), not as a separate binary. Consumer logs carry keys as `key_fp` (HMAC with `LOG_KEY_FP_SECRET`), never raw ids. `internal/events` holds the envelope builder and the listing handler.
+- Delivery is at-least-once with idempotent writes. A failing record is retried with backoff for a 25 s budget (one record per poll), then parked on `<topic>.dlq`; if it cannot be parked the service exits without committing. A record without a listing id, or published without a seller id, takes the same path; an undecodable envelope or payload is parked at once.
+- Erasure: a second consumer reads `platform.identity.v1.UserErased` from `IDENTITY_EVENTS_TOPIC` (group `KAFKA_ERASURE_CONSUMER_GROUP`) and, in one transaction, anonymises the user's reviews, questions and answers (author id `erased`, fixed display name), anonymises their disputes (below) and deletes their helpful votes, favorites, follows (as follower and as followed seller), reports, collections, view history, check-ins and loyalty account; idempotent. Disputes: as claimant the user's `claimant_id` becomes `erased` and `reason` and `evidence_urls` are blanked; as defendant `defendant_id` becomes `erased`; the row, status, `order_id`, `return_id`, `resolution` and `ruling` stay in every status, so an open dispute can still be resolved and `DisputeResolved` facts already written are not touched. A malformed record goes to `<topic>.engagement.dlq` (`internal/events/identity.go`, `internal/store/erase_pg.go`).
+- A new consumer group starts from the earliest offset, which backfills the feed. The consumer runs inside the server process (`cmd/server`), not as a separate binary. Consumer logs carry keys as `key_fp` (HMAC with `LOG_KEY_FP_SECRET`), never raw ids. `internal/events` holds the envelope builder and the listing and identity handlers.
 
 ## 3. Layout and data
 
-Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing consumer and envelope builder).
+Packages (ADR-0016): `cmd/server` (entrypoint, `migrate up`), `internal/app` (wiring, lifecycle, migrate), `internal/config` (settings), `internal/store` (Postgres repositories and outbox), `internal/engagement` (domain rules), `internal/upstream` (`order` and `audit` clients), `internal/rpc` (gRPC handlers), `internal/events` (listing and identity consumers, envelope builder).
 
 Own Postgres `engagement_db`, role `engagement_svc`. One initial migration, `internal/store/migrations/0001_init.up.sql` / `.down.sql`:
 
@@ -85,13 +85,13 @@ Loaded by `internal/config/config.go` through the SDK `config` package; `.env.ex
 | `LOG_JSON` | `true` | JSON logs (else text) |
 | `GRPC_HOST` | `0.0.0.0` | Bind host |
 | `GRPC_PORT` | required | Bind port (`50054`) |
-| `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection |
+| `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; refused unless `ENV` is `local` or `test` (root compose: `true`) |
 | `SHUTDOWN_GRACE` | `10s` | Graceful stop timeout |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Delay between failing readiness and stopping |
 | `DATABASE_URL` | required | Standalone `postgresql://engagement_svc:engagement_pass@localhost:5432/engagement_db`; in root compose the host is `postgres:5432` |
 | `DB_MAX_CONNS` | `10` | pgx pool size |
-| `KAFKA_BROKERS` | required | Comma-separated seed brokers (root compose: `redpanda:9092`) |
-| `LOG_KEY_FP_SECRET` | required | HMAC secret for the `key_fp` log fields |
+| `KAFKA_BROKERS` | `localhost:9092` | Comma-separated seed brokers (root compose: `redpanda:9092`); required in staging and prod |
+| `LOG_KEY_FP_SECRET` | local default | Required in staging and prod. HMAC secret for the `key_fp` log fields |
 | `UPSTREAM_ORDER_ADDR` | required | `order` gRPC address (root compose: `order:50055`) |
 | `UPSTREAM_AUDIT_ADDR` | required | `audit` gRPC address; `HideReview`, `ResolveDispute` (`dispute.resolve`) and `ResolveReport` (`report.resolve`) write their audit record there before mutating and return `Unavailable` when the write fails (root compose: `audit:50066`) |
 | `KAFKA_CONSUMER_GROUP` | `engagement.feed` | Consumer group |
@@ -132,14 +132,14 @@ make migrate UNIT=contexts/community/engagement
 make run UNIT=contexts/community/engagement                                                # go run ./cmd/server
 ```
 
-`UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` must point at running `order` and `audit` instances.
+Set `KAFKA_BROKERS=localhost:19092`, the host port of the local Redpanda. `UPSTREAM_ORDER_ADDR` and `UPSTREAM_AUDIT_ADDR` must point at running `order` and `audit` instances.
 
 ## 6. Build, test, lint
 
 | Command | What |
 |---|---|
 | `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
-| `make test UNIT=contexts/community/engagement` | `go test ./...` (plain `testing`, no testify) |
+| `make test UNIT=contexts/community/engagement` | `go test -race ./...` (plain `testing`, no testify) |
 | `make check UNIT=contexts/community/engagement` | Merge gate (root `Makefile`): vet, lint, tests and the `.env.example` check, plus the layout and README gates in `internal/docs` |
 | `make check-env UNIT=contexts/community/engagement` | `.env.example` drift test only |
 | `make migrate UNIT=contexts/community/engagement`, `make run UNIT=contexts/community/engagement` | See above |
@@ -148,7 +148,7 @@ This repo has no CI workflow of its own; `make check UNIT=contexts/community/eng
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` at the repo root lists 398 features (27 `automated`, 371 `not-testable`). The automated ones have a `covered_by` pointer into `e2e/tests/e2e/features/engagement/`.
+- `FEATURES.yaml` in this directory lists 385 features (27 `automated`, 358 `not-testable`). The automated ones have a `covered_by` pointer into `e2e/tests/e2e/features/` (`engagement/` and `security/dispute_access.feature`).
 - Verify coverage from the repo root: `make -C e2e features-check`, and for a change `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>`) per the root README's ASDLC.
 - Follows, loyalty and recently-viewed are covered by the unit and Postgres tests in `internal/rpc` and `internal/store`; the follow feed also has an e2e scenario (`engagement/follow_feed.feature`).
@@ -165,8 +165,7 @@ This repo has no CI workflow of its own; `make check UNIT=contexts/community/eng
 
 - **Follow feed depends on the consumer.** It is empty until the group has read `listing.events`. A stale redelivery of an old `PUBLISHED` event after a `DELETED` can re-add a listing (events for one listing are keyed together, so this needs a replay or rebalance race).
 - **Dispute creation fails closed.** `CreateDispute` verifies the order, its buyer and its seller against `order` (fails closed with `UNAVAILABLE` when `order` is down).
-- **Review display name is synthetic.** `CreateReview` sets `user_name` to `"User " + first 6 chars of id` (or a Vietnamese placeholder for short ids).
-- Root `AGENTS.md` describes this service as "Favorites, stats, reviews, Q&A, disputes"; it omits wishlist, follows and loyalty.
+- **Review display name is synthetic.** `CreateReview` sets `user_name` to `"User " + first 6 chars of id` (or `Người mua` for ids of 6 characters or fewer).
 
 ## 10. Links
 

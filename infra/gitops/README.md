@@ -16,9 +16,9 @@ manifests. It is not a deployed service; it is read by ArgoCD in the local kind 
 | `envs/local.yaml`, `envs/e2e.yaml` | What differs per environment: registry, `global.env` (`ENV`, `KAFKA_BROKERS`), policy switches, image tags. `local.yaml` is also the image list of `infra/cluster/images/images.sh` (`images`, keyed by the registry repository `agora-<unit>`, and `imageSources` for images compose does not build as `<key>:local`). |
 | `envs/staging/` | The kind canary: `values.yaml` (registry, `ENV`, tags, probe timing), `gateway.yaml`, `buyer.yaml`. |
 | `envs/e2e/initiatives/` | Preview files, written to the local Gitea only. |
-| `apps/` | Child ArgoCD Applications, synced by the root app-of-apps. `appset-services.yaml` (ApplicationSet with a git files generator over `services/*.yaml`), `appset-staging-kind.yaml`, one App per raw-manifest or infra directory, and Helm-chart Apps (vault, external-secrets, keda, metrics-server, argo-rollouts). |
+| `apps/` | Child ArgoCD Applications, synced by the root app-of-apps. `services.yaml` (ApplicationSet with a git files generator over `services/*.yaml`), `appset-staging-kind.yaml`, one App per raw-manifest or infra directory, and Helm-chart Apps (vault, external-secrets, keda, metrics-server, argo-rollouts). |
 | `chart/` | The **only** Helm chart. Renders Deployment (or Argo Rollout), Service, Ingress, NetworkPolicy, HPA or KEDA ScaledObject, and ServiceAccount + SecretStore + ExternalSecret. The knob surface is `chart/values.yaml`. A new service is not a new chart. |
-| `platform/` | Raw manifests, no Helm (`recsys`, `featurestore`, `modelserve`, `analytics`, `search-indexer`, `finetune`, `mlflow`, `forecast` carry a `kustomization.yaml`: manifests have tagless images, `images[].newTag` is the deployed tag, written by `images.sh` next to `envs/local.yaml`): `infra` (redpanda, opensearch, minio, valkey, flipt, qdrant), `postgres`, `backup`, `monitoring` (Prometheus), `recsys`, `featurestore`, `modelserve` (router + tei-fake runtimes, local-registry images), `search-indexer`, `analytics`, `vault-config`, `finetune`, `mlflow`, `forecast`, `ingress-nginx` (controller ConfigMap with the `handoff_redacted` access-log format). |
+| `platform/` | Raw manifests, no Helm (`recsys`, `featurestore`, `modelserve`, `analytics`, `search-indexer`, `finetune`, `mlflow`, `forecast` carry a `kustomization.yaml`: manifests have tagless images, `images[].newTag` is the deployed tag, written by `images.sh` next to `envs/local.yaml`): `infra` (redpanda, opensearch, minio, valkey, flipt, qdrant), `postgres`, `backup`, `monitoring` (Prometheus, Alertmanager, `webhook-logger`, OTel collector), `recsys`, `featurestore`, `modelserve` (router + tei-fake runtimes, local-registry images), `search-indexer`, `analytics`, `vault-config`, `finetune`, `mlflow`, `forecast`, `ingress-nginx` (controller ConfigMap with the `handoff_redacted` access-log format). |
 | `tests/` | pytest manifest checks, among them `test_config_agreement.py` (code, compose, values and Vault keys agree; `local-only-keys.yaml` is the reviewed list of compose keys that stay out), `test_ga4_relay_manifests.py`, `test_mlflow_manifests.py` and `test_handoff_log_redaction_manifests.py`. |
 
 The root app-of-apps (`marketplace-root`, path `apps`, recursive) is **not in this
@@ -68,7 +68,7 @@ Later wins. The container and the migrate Job both read `global.env`, and `env` 
 The image is `<global.registry>/agora-<name>:<images.agora-<name>>` unless a service sets `image.repo`.
 
 `networkPolicy.enabled` in `envs/local.yaml` is the switch for all services. It is off (local is exempt, ADR-0010); only
-`ai` turns its own policy on. With the switch on, each service admits exactly its `allowFrom`.
+`ai` turns its own policy on. With the switch on, each service admits its `allowFrom`, plus the ingress controller when its ingress is on.
 
 `probes.livenessService` (gRPC services only) names the health service the livenessProbe checks (for example `liveness`); empty means overall health.
 
@@ -102,8 +102,8 @@ metrics (error rate, p95, min RPS); the HPA then targets the Rollout. Enabled on
 Services with `secrets.enabled` get a ServiceAccount, a `SecretStore` (Vault kubernetes auth, role = service name) and an
 `ExternalSecret` that extracts `<svc>/config` from the `svc` kv-v2 mount into Secret `<svc>-env`.
 `secrets.jwtShared` (`identity` only, ADR-0006) also pulls `JWT_PRIVATE_KEY` and `JWT_KID`
-from `shared/jwt`. `vault-config` runs a Job that seeds auth, policies and `svc/<name>/config`
-for every name in its `SERVICES` list. `svc/verification/config` also holds the MinIO keys (`STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`). `svc/identity/config` also holds `REFRESH_TOKEN_HMAC_SECRET`, generated once
+from `shared/jwt`. `vault-config` runs a Job that seeds auth and policies for every name in its `SERVICES` list, and `svc/<name>/config`
+for all of them except `mlflow` (`svc/mlflow/db` and `svc/mlflow/s3`) and `finetune` (reads `svc/mlflow/s3`). `svc/verification/config` also holds the MinIO keys (`STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`). `svc/identity/config` also holds `REFRESH_TOKEN_HMAC_SECRET`, generated once
 and kept on re-runs; every deployed environment needs its own value there before `identity` starts.
 On an existing cluster sync `vault-config` and refresh the ExternalSecret before publishing the `identity` image, or its pods
 crash-loop for up to one hour (`refreshInterval: 1h`): `docs/runbooks/refresh-token-key-rollout.md`.
@@ -116,7 +116,7 @@ Local-only, never a prod practice: Vault runs in **dev mode with root token `roo
 ## Cluster up and down
 
 The local kind cluster is part of the `infra/cluster/` plane and **should stay stopped** unless you
-need it (cluster e2e or smoke): it contends for resources and caused flakes (root `README.md`).
+need it (cluster e2e or smoke): it contends for resources and caused flakes.
 
 ```bash
 make -C infra/cluster cluster-up     # kind + registry + ingress + argocd + gitea + app-of-apps
@@ -143,13 +143,13 @@ See `infra/cluster/README.md`. Flow: `make -C infra/cluster images` bumps `envs/
 - The buyer image is the compose one, so its browser tracking goes to `http://localhost:8080`. `make -C infra/cluster smoke` forwards the gateway there for its run; at any other time the tracking of a cluster page is lost.
 - An order cannot be placed from `http://marketplace.localtest.me`: `crypto.randomUUID` exists only in a secure context. Open the buyer app over `https` (default certificate of ingress-nginx), as `make -C infra/cluster smoke` does.
 - `ga4-relay` runs disabled until an operator puts `GA4_API_SECRET` and `GA4_MEASUREMENT_ID` in `svc/ga4-relay/config`; `vault-config` seeds them empty and keeps values already set. Vault runs in memory, so they are lost when its pod restarts.
-- `agora-finetune` is not built for the cluster: its weekly CronJob is Synced, but a run cannot pull the image.
+- `agora-finetune` is not built for the cluster: its weekly CronJob is suspended, and a manual run cannot pull the image.
 - `modelserve` runs the tei-fake stand-in for TEI (no real embeddings), so semantic quality on the cluster is fake by design.
 - `eval` is not deployed, so `UPSTREAM_EVAL_ADDR` of the gateway names a Service that does not exist and eval routes fail.
 - `payment` has no payment provider in the cluster: `MOCK_DATA` stays out of manifests.
 - MinIO in the cluster has no `kyc-documents` bucket and no KMS key, so KYC uploads fail; compose creates the bucket with encryption.
 - Two service lists are still kept by hand: `SERVICES` in `vault-config.yaml` and in `postgres.yaml`. The tests compare both with `services/` and the code.
-- `seller` (3001) and `admin` (3002) have a file in `services/`, but `appset-services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
+- `seller` (3001) and `admin` (3002) have a file in `services/`, but `apps/services.yaml` excludes them and they have no image tag, so nothing deploys them yet. The admin ingress is not limited to VPN/IP (FE-0006 open risk).
 - `platform/ingress-nginx/values.yaml` (controller Helm values with the same `log_format`) is referenced by nothing in this repo; only `configmap.yaml` is applied.
 - No kubeconform or ArgoCD diff check is wired.
 

@@ -1,12 +1,12 @@
 # order
 
-Go gRPC service that owns the **cart, order lifecycle, purchase saga, shipments and returns (RMA)** bounded context. It is a deployed service (compose: `order`, gRPC `:50055`, no host port published) with its own Postgres database `order_db` (Rule 3, database per service). It reserves and releases stock in `listing`, reads addresses from `identity`, optionally holds vouchers in `promotion`, moves orders to PAID from `PaymentSettled` events, and publishes order facts through a transactional outbox.
+Go gRPC service that owns the **cart, order lifecycle, purchase saga, shipments and returns (RMA)** bounded context. It is a deployed service (compose: `order`, gRPC `:50055`, no host port published) with its own Postgres database `order_db` (Rule 3, database per service). It reserves and releases stock in `listing`, reads addresses from `identity`, holds vouchers and flash stock in `promotion`, moves orders to PAID from `PaymentSettled` events, and publishes order facts through a transactional outbox.
 
 Go 1.26, package `github.com/buidangphuc/agora/contexts/ordering/order` of the root module (`go.mod` at the repository root, ADR-0023). The image is built by `infra/docker/go.Dockerfile` with `UNIT=contexts/ordering/order` and holds only `/server`.
 
 ## Contract
 
-Served from `contracts/platform/order/v1/order.proto`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`internal/rpc`). `RequirePrincipal` rejects missing, `anonymous` and ANONYMOUS-type principals. "Owner or admin" below means `isAdminOrUser` (`internal/rpc/order.go`): the principal id equals the named user, or its scopes include `order.admin` (the bare `admin` scope does not open orders). This service does not check `order.read` / `order.write` scopes.
+Served from `contracts/platform/order/v1/order.proto`. The principal comes from gateway-forwarded metadata `x-principal-id`, `x-principal-type`, `x-principal-scopes` (`internal/rpc`). `RequirePrincipal` rejects missing, `anonymous` and ANONYMOUS-type principals. "Owner or admin" below means `isAdminOrUser` (`internal/rpc/order.go`): the principal id equals the named user, or its scopes include `order.admin` (the bare `admin` scope does not open orders). `order.read` is checked only for service principals; no RPC checks `order.write`.
 
 ### CartService (`internal/rpc/cart.go`)
 
@@ -22,8 +22,8 @@ Served from `contracts/platform/order/v1/order.proto`. The principal comes from 
 
 | RPC | Authorization / behaviour |
 |---|---|
-| `PreviewCheckout` | USER principal only. Quotes the selected cart lines per seller group (items subtotal, shipping, shop discount, platform share, total, ETA) and reserves nothing: vouchers are validated in the promotion preview namespace and never committed, no stock or flash call. An invalid voucher is reported with its reason and the totals are quoted without it. Empty selection or unknown address id -> `InvalidArgument`. |
-| `CreateOrder` | authenticated. Evaluates Flipt flag `checkout-enabled` first (off -> `FailedPrecondition`). Optional `idempotency-key` metadata (see below). Runs the purchase saga below. Returns one order per seller, all or none. Reads `shop_vouchers` (one per seller) and `platform_voucher_code`; the legacy `voucher_code` is the platform slot only and may not be combined with `platform_voucher_code`. A voucher named twice or two shop vouchers for one seller -> `InvalidArgument` before any promotion call; a rejected voucher -> `FailedPrecondition`; a promotion outage -> `Unavailable`. |
+| `PreviewCheckout` | USER principal only. Quotes the selected cart lines per seller group (items subtotal, shipping, shop discount, platform share, total, ETA) and holds no stock: vouchers are held under a `preview:` id and released at once, and no stock or flash hold is made. It runs the same price check as checkout, so it can re-price cart lines and refuse with `price changed`. An invalid voucher is reported with its reason and the totals are quoted without it. Empty selection or unknown address id -> `FailedPrecondition`. |
+| `CreateOrder` | USER principal only (`PermissionDenied` otherwise). After the voucher fields are checked it evaluates Flipt flag `checkout-enabled` (off -> `FailedPrecondition`). Optional `idempotency-key` metadata (see below). Runs the purchase saga below. Returns one order per seller, all or none. Reads `shop_vouchers` (one per seller) and `platform_voucher_code`; the legacy `voucher_code` is the platform slot only and may not be combined with `platform_voucher_code`. A voucher named twice or two shop vouchers for one seller -> `InvalidArgument` before any promotion call; a rejected voucher -> `FailedPrecondition`; a promotion outage -> `Unavailable`. |
 | `GetOrder` | Principal required (`Unauthenticated` otherwise). Allowed: the order's buyer or seller, an admin scope, or a `service` principal with `order.read` (used by `payment` and `engagement`); others get `PermissionDenied`. `Order.paid_at` is set when the order moved to PAID through a payment; unset means it was never paid online (e.g. cash on delivery). |
 | `HasCompletedOrder` | `service` principal with scope `order.read` only; users (admin included), other-scope services and anonymous callers are refused (`PermissionDenied` / `Unauthenticated`). Empty `buyer_id` -> `InvalidArgument`. Returns `has_completed` (true when the buyer has at least one COMPLETED order, by anyone); no orders is `false` with OK. A store failure is `Internal`/`Unavailable`, never `false`. Logs carry no buyer id. |
 | `ListBuyerOrders`, `ListSellerOrders` | authenticated; lists the caller's orders, optional status filter |
@@ -34,13 +34,13 @@ Served from `contracts/platform/order/v1/order.proto`. The principal comes from 
 | `CalculateShippingFee` | none. Free at subtotal >= 500000; 20000 for city strings containing Hồ Chí Minh, Hà Nội, HCM or HN (uppercased substring match, diacritics required; unaccented spellings are not recognised); otherwise 35000 (`internal/order/checkout.go`). Also returns the mock ETA, see below. |
 | `GetSagaState` | owner or admin (buyer). Built from the order, its reservations and `paid_at` (see Saga view). |
 | `ForceFailSaga` | admin only: scopes `admin` AND `order.admin` (owners get `PermissionDenied`). `fail_step` must be empty, `payment` or `shipping` (`InvalidArgument`). Cancels via `CancelOrder`; `success=false` when a stock release is parked. |
-| `CreateReturnRequest` | authenticated; buyer of the order; order must not be PENDING or CANCELLED. **Return cap:** `refund_amount` may not exceed the order's returnable remainder, the order total minus the `refund_amount` of the order's returns that are not REJECTED (`InvalidArgument`, also when the remainder is 0). No amount (`<= 0`) defaults to the remainder; no amount with a remainder of 0 is `FailedPrecondition`. The check and the insert run under the order row lock (`SELECT ... FOR UPDATE`), so concurrent requests never exceed the total; a rejected return frees its amount. |
-| `GetReturnRequest` | buyer or seller of the return, or admin |
+| `CreateReturnRequest` | authenticated; buyer of the order; the order must be SHIPPED, or COMPLETED with its return window (`RETURN_WINDOW`) still open (`FailedPrecondition` otherwise). **Return cap:** `refund_amount` may not exceed the order's returnable remainder, the order total minus the `refund_amount` of the order's returns that are not REJECTED (`InvalidArgument`, also when the remainder is 0). No amount (`<= 0`) defaults to the remainder; no amount with a remainder of 0 is `FailedPrecondition`. The check and the insert run under the order row lock (`SELECT ... FOR UPDATE`), so concurrent requests never exceed the total; a rejected return frees its amount. |
+| `GetReturnRequest` | buyer or seller of the return, admin, or a `service` principal with `order.read` |
 | `ListOrderReturns` | buyer or seller of the order, or admin (else `PermissionDenied`; unknown order `NotFound`). All returns of the order, newest first. |
 | `UpdateReturnStatus` | seller of the return or admin (the buyer gets `PermissionDenied`). PENDING -> APPROVED/REJECTED; APPROVED -> REFUNDED/REJECTED/SETTLED_OUTSIDE; REJECTED, REFUNDED and SETTLED_OUTSIDE are terminal (`FailedPrecondition`). Every transition is a compare-and-set on the status read (`TransitionReturn`): of concurrent transitions one wins, the others get `FailedPrecondition`. The won APPROVED -> REFUNDED writes `ReturnRefunded` to the outbox in the same transaction. A move to REFUNDED on an order with no `paid_at` (never paid online, e.g. cash on delivery) is refused with `FailedPrecondition: order was not paid online; cash-on-delivery refunds are handled outside the system`, keeps the return's status and writes nothing; approve and reject still work. SETTLED_OUTSIDE is the end of such a return: it records that the seller refunded the buyer outside the system, writes no event, and is refused with `FailedPrecondition` for an order paid online. `TransitionReturn` checks both rules again under the order row lock. `OrderReturn.auto_refund_at` is set only while the return is APPROVED on an order paid online. `order` never calls `payment` to refund. |
 | `CreateShipment` | seller of the order or admin. Ships through the `OrderShipper` (`ShipOrder`) in ONE store transaction: the status compare-and-set to SHIPPED, the shipment, its checkpoints and the `OrderShipped` outbox row commit together or not at all. Allowed from PAID, or from PENDING only for a cash-on-delivery order (`payment_method` COD; legacy `0` counts as COD); an unpaid online-pay PENDING order, or any other status -> `FailedPrecondition`, no shipment. A duplicate `tracking_code` -> `AlreadyExists` and the order stays unshipped. Defaults carrier to `SPX`. An empty `tracking_code` stays empty; a number is never invented. |
 | `GetUserObligations` | SERVICE principal with scope `order.internal.read` only (USER or other scopes `PermissionDenied`, no principal `Unauthenticated`, empty `user_id` `InvalidArgument`). Returns `open_buyer_orders` (buyer, PENDING/PAID/SHIPPED), `open_seller_orders` (seller, same statuses) and `open_returns` (buyer or seller, PENDING/APPROVED; an APPROVED return of an order never paid online counts for the seller only); zeros for an unknown user. A store failure returns an error and no counts. Not routed by the gateway (501). |
-| `GetShipmentTracking` | none; by `tracking_code`, `order_id` or `shipment_id` |
+| `GetShipmentTracking` | Same readers as `GetOrder`: buyer or seller of the order, admin, or a `service` principal with `order.read` (`Unauthenticated` without a principal, `PermissionDenied` for others). By `tracking_code`, `shipment_id` or `order_id`, in that order |
 
 The gRPC server also registers `grpc.health.v1` and, when `GRPC_REFLECTION_ENABLED=true`, reflection.
 
@@ -79,7 +79,7 @@ A checkout places **every order or none** (design D6 of `port-order-inventory-co
 
 1. Load the cart (optionally only `item_ids`); empty -> `FailedPrecondition`; buying your own listing -> `FailedPrecondition`. Group items by `seller_id`, **sorted**, one pre-generated order id per group.
 2. Persist an `order_sagas` header (one per attempt). Reservation ids are `sha1(saga_id | cart item | listing | variant | qty)`: every attempt holds its own reservations.
-3. **Phase A, reserve:** per item persist an `order_reservations` row (PENDING) **before** `listing` `ReserveStock`, then RESERVED. Short stock -> `ResourceExhausted`. Then the flash holds of the group's flash lines. After every group is reserved, the vouchers are held: each `shop_vouchers` entry on its own group, and `platform_voucher_code` (or the legacy `voucher_code`, the same slot) once on the whole selection. A rejected voucher -> `FailedPrecondition`.
+3. **Phase A, reserve:** per item persist an `order_reservations` row (PENDING) **before** `listing` `ReserveStock`, then RESERVED. Short stock, or any other `ReserveStock` failure, -> `ResourceExhausted`. Then the flash holds of the group's flash lines. After every group is reserved, the vouchers are held: each `shop_vouchers` entry on its own group, and `platform_voucher_code` (or the legacy `voucher_code`, the same slot) once on the whole selection. A rejected voucher -> `FailedPrecondition`.
 4. **Phase B, commit:** `CommitReservation` for every hold in `listing` (its TTL sweep then never restores them). A hold already released -> `FailedPrecondition` ("item no longer reserved"); any other commit error fails the checkout too.
 5. **Phase C, place:** one `order_db` transaction inserts every order and its items, binds each reservation RESERVED -> COMMITTED with its `order_id`, and marks the saga COMPLETED (`OrderPlacer`, `internal/store/placer.go`).
 6. Any failure in A/B, or a definite failure in C, compensates on a fresh context: every held reservation released by id (3 attempts; a failure is parked RELEASE_FAILED for the sweep), the voucher and flash holds released, saga COMPENSATED (it stays PENDING for the sweep while a voucher or flash release is still owed, but gives up its idempotency key once every owed hold is recorded on the saga). An ambiguous C error is reconciled by looking the order ids up: all present -> placed; none -> compensate; partial -> `Internal`, nothing released.
@@ -99,7 +99,7 @@ The code runs this as the ordered `checkoutSteps` list (`reserve_groups`, `resol
 | Hồ Chí Minh / Hà Nội / HCM / HN (case-insensitive substring; diacritics required, unaccented "Ho Chi Minh" / "Ha Noi" are not recognised) | 20000 | 2 |
 | any other non-empty city | 35000 | 4 |
 
-**Address resolution.** `CreateOrder` resolves the shipping address after the principal check, kill-switch and idempotency key, and before anything is reserved. A non-empty `address_id` must equal one of the buyer's addresses; an empty one selects the `is_default` address. There is no first-address fallback. No match, no addresses, no default for an empty id, or a resolved address with a blank city -> `FailedPrecondition` "address not found" (unknown and foreign ids are indistinguishable). An identity error or a missing identity client -> `Unavailable`. If the request carries `confirmed_address`, its recipient_name, phone, street, ward, district and city are compared with the resolved address; any difference -> `FailedPrecondition` "address changed" (`id`, `user_id` and `is_default` are not compared). No confirmed address means no comparison. Refusals are logged with the address id only, never address details.
+**Address resolution.** `CreateOrder` resolves the shipping address after the principal check, kill-switch and idempotency key, and before anything is reserved. A non-empty `address_id` must equal one of the buyer's addresses; an empty one selects the `is_default` address. There is no first-address fallback. No match, no addresses, no default for an empty id, or a resolved address with a blank city -> `FailedPrecondition` "address not found" (unknown and foreign ids are indistinguishable). An identity error -> `Unavailable`. If the request carries `confirmed_address`, its recipient_name, phone, street, ward, district and city are compared with the resolved address; any difference -> `FailedPrecondition` "address changed" (`id`, `user_id` and `is_default` are not compared). No confirmed address means no comparison. Refusals are logged with the address id only, never address details.
 
 **Idempotency.** `CreateOrder` reads the `idempotency-key` metadata (the gateway forwards `Idempotency-Key`), trimmed, 1-255 printable ASCII bytes, else `InvalidArgument` before anything is reserved. Keys are unique per buyer on `order_sagas` (`(buyer_id, idempotency_key)` partial unique index). A repeat of a COMPLETED checkout returns its orders and retries the cart clear; one still running, or whose placement outcome is unknown -> `Aborted` (retry); a failed checkout that placed no order frees its key, also while a recorded voucher or flash release is still owed (when the owed hold could not be recorded the key waits for the sweep). No key = a fresh checkout every time.
 
@@ -110,8 +110,9 @@ The code runs this as the ordered `checkoutSteps` list (`reserve_groups`, `resol
 | Pending | Paid | payment consumer only (records `paid_at`) |
 | Pending | Shipped | seller, COD orders only (`payment_method` COD or legacy 0), via `UpdateOrderStatus` or `CreateShipment`; the guard is in the compare-and-set `WHERE`, an online-pay order is refused |
 | Paid | Shipped | seller |
-| Shipped | Completed | seller |
+| Shipped | Completed | seller, buyer (`ConfirmReceipt`), system (auto-complete sweep) |
 | Pending, Paid | Cancelled | buyer (`CancelOrder`), admin (`ForceFailSaga`) |
+| Pending | Cancelled | system (payment deadline passed) |
 
 An admin acts as the seller on `UpdateOrderStatus`. A target the caller may never request -> `PermissionDenied`; a permitted target from the wrong status -> `FailedPrecondition`. `CancelOrder` claims Cancelled first; only the winner releases the order's own reservations (by id), its voucher hold and its flash holds. `CreateShipment` claims Shipped inside the same transaction as the shipment, so a lost claim creates no shipment. The `orders_status_check` constraint rejects any status outside 1..5.
 
@@ -128,7 +129,9 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 
 **Automatic refund.** Both writes that approve a return stamp `auto_refund_at` (`RETURN_AUTO_REFUND_AFTER` after the approval) when the order has `paid_at`; every other move clears it. The lifecycle sweep refunds at most 100 returns past that deadline per tick, oldest first, after the auto-approve pass. It uses `TransitionReturn`, so the fact, the sales count and the single winner are those of a seller refund; a lost race is skipped. The refund does not wait for the seller's balance.
 
-**Sweep.** Only with Postgres, every `RESERVATION_SWEEP_INTERVAL` (default 1m): releases reservations older than `RESERVATION_TTL` (default 15m) that no order owns (PENDING, RESERVED or parked RELEASE_FAILED; a PENDING row is the leftover of a failed local RESERVED write after `ReserveStock` succeeded, and release is idempotent on an unknown id in `listing`; saga compensation releases PENDING rows too), releases stock still held by Cancelled orders (a crash between a cancel's claim and its release, or a failed release), and compensates checkout attempts still PENDING a full TTL after they started, their recorded voucher and flash holds included (freeing their key once nothing is owed). Both values are logged at sweeper start (`reservation sweeper starting`).
+**Sweep.** Every `RESERVATION_SWEEP_INTERVAL` (default 1m): releases reservations older than `RESERVATION_TTL` (default 15m) that no order owns (PENDING, RESERVED or parked RELEASE_FAILED; a PENDING row is the leftover of a failed local RESERVED write after `ReserveStock` succeeded, and release is idempotent on an unknown id in `listing`; saga compensation releases PENDING rows too), releases stock still held by Cancelled orders (a crash between a cancel's claim and its release, or a failed release), and compensates checkout attempts still PENDING a full TTL after they started, their recorded voucher and flash holds included (freeing their key once nothing is owed). Both values are logged at sweeper start (`reservation sweeper starting`).
+
+**Lifecycle sweep.** Every `LIFECYCLE_SWEEP_INTERVAL` the passes run in this order, each on at most 100 rows: cancel unpaid orders past their deadline, emit payment reminders, auto-complete shipped orders (not while the order has a PENDING return, or an APPROVED one on an order paid online), auto-approve returns, auto-refund returns. The voucher settlement retry then pages through every order that owes a call. A failing pass never stops the next one.
 
 **Flash release sweep.** Its own component on the same interval, so a slow `promotion` never delays the stock release of Cancelled orders through this pass. Each tick repeats the flash releases owed by at most 100 orders cancelled at least one release timeout (30s) ago, and stops at the first `Unavailable` or `DeadlineExceeded`. The next tick continues after the last order tried and wraps around; the position is kept in memory per replica.
 
@@ -140,29 +143,33 @@ An admin acts as the seller on `UpdateOrderStatus`. A target the caller may neve
 |---|---|---|
 | `listing` (`UPSTREAM_LISTING_ADDR`) | `GetListing`, `GetBundle`, `ReserveStock`, `CommitReservation`, `ReleaseStock` | cart add, bundle add and checkout re-check, checkout, cancel, compensation, sweep |
 | `identity` (`UPSTREAM_IDENTITY_ADDR`) | `ListAddresses` | `CreateOrder` shipping address, fail-closed (see Address resolution) |
-| `audit` (`UPSTREAM_AUDIT_ADDR`) | `WriteAuditEvent` as `service-order` with only `audit.write` | admin audit, written before the change; failure or unset address -> `Unavailable`, no change |
+| `audit` (`UPSTREAM_AUDIT_ADDR`) | `WriteAuditEvent` as `service-order` with only `audit.write` | admin audit and dispute refunds (`return.dispute_refund`), written before the change; failure -> `Unavailable`, no change |
 | `promotion` (`UPSTREAM_PROMOTION_ADDR`) | `ValidateAndReserve`, `BindReservation`, `CommitReservation`, `ReleaseReservation`, `GetActiveFlashSale`, `ReserveFlashSaleStock`, `CommitFlashSaleStock`, `ReleaseFlashSaleStock` | voucher hold, bind before placement, commit on settle or COD completion, release on saga failure or cancel; flash price and flash stock holds |
 
-`ReserveStock`, `CommitReservation` and `ReleaseStock` always go to `listing` as the service principal `service-order` (type `service`) with exactly the scope `listing.write`, never the end user's principal; voucher saga RPCs carry only `promotion.reserve`. Other upstream calls forward the incoming principal metadata unchanged; with none they use the same service principal with only `listing.read` (`internal/upstream/domain.go`).
+`ReserveStock`, `CommitReservation` and `ReleaseStock` always go to `listing` as the service principal `service-order` (type `service`) with exactly the scope `listing.write`, never the end user's principal; voucher saga RPCs carry only `promotion.reserve`. Other upstream calls forward the incoming principal metadata unchanged; `GetListing` and `GetBundle` without a principal use the same service principal with only `listing.read` (`internal/upstream/domain.go`).
 
 ## Events
 
 | Direction | Topic | Type (`EventEnvelope.type`) | Key | Trigger |
 |---|---|---|---|---|
 | consume | `payment.events` (`PAYMENT_EVENTS_TOPIC`) | `platform.payment.v1.PaymentSettled` | n/a | Sets a PENDING order to PAID (compare-and-set, records `paid_at`) when the payment status is PAID; an order in any other status is left unchanged and logged. Commits the voucher hold only for an order that reached PAID, returns the commit error for redelivery, and clears the order's `voucher_settle_state` once the commit succeeds. Other payment statuses are ignored. |
-| produce | `order.events` (`ORDER_EVENTS_TOPIC`) | `platform.order.v1.OrderPaidEvent` | `order_id` | Outbox row written in the same transaction as the first transition to PAID. The breakdown fields `items_subtotal`, `shipping_fee`, `shop_discount_amount`, `platform_discount_amount` (`proto/platform/order/v1/order.proto:628-636`) are set by `applyPaidBreakdown` (`internal/events/order_paid.go:74`); when the amounts do not add up they are omitted and `order_paid_breakdown_skipped_total` is incremented |
+| consume | `engagement.events` (`ENGAGEMENT_EVENTS_TOPIC`) | `platform.engagement.v1.DisputeResolved` | n/a | Only a RESOLVED dispute with a BUYER_FAVOUR ruling and a `return_id` acts: the return is approved (or re-approved after a rejection) and, when the order was paid online, refunded. Audited as `return.dispute_refund` with the resolver as actor |
+| consume | `identity.events` | `platform.identity.v1.UserErased` | n/a | Masks the buyer's personal data and deletes the cart, see `ORDER_ERASURE_CONSUMER_GROUP` |
+| produce | `order.events` (`ORDER_EVENTS_TOPIC`) | `platform.order.v1.OrderPaidEvent` | `order_id` | Outbox row written in the same transaction as the first transition to PAID. The breakdown fields `items_subtotal`, `shipping_fee`, `shop_discount_amount`, `platform_discount_amount` (`OrderPaidEvent` in `contracts/platform/order/v1/order.proto`) are set by `applyPaidBreakdown` (`internal/events/order_paid.go`); when the amounts do not add up they are omitted and `order_paid_breakdown_skipped_total` is incremented |
 | produce | `order.events` | `platform.order.v1.OrderShipped` | `order_id` | Outbox row written in the same transaction as the won SHIPPED compare-and-set, by `CreateShipment` or `UpdateOrderStatus(SHIPPED)`, with the shipment; the event id derives from the shipment id and an order ships once, so each order emits one. `tracking_code` is empty when the seller gave none |
 | produce | `order.events` | `platform.order.v1.OrderCancelled` | `order_id` | Outbox row written in the same transaction as the compare-and-set claim to CANCELLED (`CancelOrder`, `ForceFailSaga`), only when the claim wins. `previous_status` is `ORDER_STATUS_PAID` when the order was cancelled from Paid (it has `paid_at`), else `ORDER_STATUS_PENDING` |
 | produce | `order.events` | `platform.order.v1.ReturnRefunded` | `order_id` | Outbox row written in the same transaction as the won APPROVED -> REFUNDED compare-and-set of a return (`UpdateReturnStatus`, the automatic refund or a dispute ruling); never for an order without `paid_at`. Carries the return, order, buyer and seller ids, the stored `refund_amount` (never a client value), the order currency and `refunded_at`. Consumed by `payment`, which refunds the order's payment once under refund id `return:<return_id>` (clamped to what the payment still has) |
+| produce | `order.events` | `platform.order.v1.ReturnRequested` | `order_id` | Outbox row written in the same transaction as a new return (`CreateReturnRequest`) |
 | produce | `order.events` | `platform.order.v1.OrderCompleted` | `order_id` | Outbox row written in the same transaction as the won SHIPPED -> COMPLETED compare-and-set, whether by buyer `ConfirmReceipt`, seller `UpdateOrderStatus` or the auto-complete timer (`completed_by` says which); concurrent confirms emit one. Carries buyer, seller, total, currency, `completed_at`, `return_window_ends_at` and `paid_online` (false for cash on delivery) |
 | produce | `order.events` | `platform.order.v1.OrderPlaced` | `order_id` | Outbox row written in the same transaction as order placement (`PlaceOrders`) |
 | produce | `order.events` | `platform.order.v1.ListingSalesChanged` | `listing_id` | Outbox row written in the same transaction as the transition to PAID (counts the order's items per listing), the SHIPPED -> COMPLETED compare-and-set of a COD order (counts it once; online-paid orders are counted at PAID only), a cancel of a counted order, or the won move of a return to REFUNDED or SETTLED_OUTSIDE once the order's returns in those two statuses reach what the buyer paid for the goods (`total_amount` without `shipping_fee`; summed under the order row lock); a smaller, partial refund leaves the count (both reverse the count once). A COD order settled in full before its completion is never counted. One row per listing whose `sold_count` changed, carrying the new absolute `sold_count` (never below 0) and `changed_at`. |
 | produce | `order.events` | `platform.order.v1.OrderPaymentReminder` | `order_id` | Outbox row written in the same transaction as the once-only reminder stamp, when a Pending order enters its reminder window (`PAYMENT_REMINDER_BEFORE` before its deadline). The lifecycle sweeper also cancels Pending orders past their payment deadline with reason code `PAYMENT_EXPIRED` (emits `OrderCancelled`) and releases their stock |
 | produce | `payment.events.dlq` (`PAYMENT_EVENTS_DLQ_TOPIC`) | original record | original key | Poison records, or records that exhausted retries |
+| produce | `engagement.events.order.dlq` (`ENGAGEMENT_EVENTS_DLQ_TOPIC`), `identity.events.order.dlq` (`ORDER_ERASURE_DLQ_TOPIC`) | original record | original key | Poison records of the dispute and erasure consumers |
 
-- The payment consumer commits offsets only after a record is applied or dead-lettered (auto-commit disabled), retries up to 5 times in process, dedupes on `processed_events` (consumer `order.payment`), and is always on. The consumers (`PaymentSettled`, `DisputeResolved`) and the outbox relayer live in `internal/events`, built on the SDK `consume` and `outbox` packages.
-- The outbox relayer claims rows with a lease, publishes the stored envelope verbatim, retries with backoff (1s doubling to 5m), and parks a row (`status='failed'`) after the SDK outbox attempt limit. It is always on, and a purger deletes published rows older than 7 days.
-- Event ids are deterministic UUIDv5s (per order for paid and cancelled, per shipment for shipped, per return for `ReturnRefunded`, per listing, `sold_count` and source transition for `ListingSalesChanged`, namespace `agora/order/order.events/<Type>`). Consumers in this workspace include `analytics` (`OrderPaidEvent`), `search` (`ListingSalesChanged`, indexer group `search.indexer`), `notification` (`order.events`) and `payment` (consumer group `payment.settlement`: `OrderPaidEvent` credits the seller, `OrderCancelled` with `previous_status = ORDER_STATUS_PAID` refunds what remains of the payment and deducts the seller, `ReturnRefunded` refunds the return). Consumers filter on `EventEnvelope.type`, so ones that do not handle `OrderCancelled` or `ReturnRefunded` ignore them.
+- The payment consumer commits offsets only after a record is applied or dead-lettered (auto-commit disabled), retries a record for a 25 s budget, dedupes on `processed_events` (consumer `order.payment`), and is always on. The dispute consumer dedupes the same way (`order.dispute`); it and the erasure consumer retry a transient error without a limit (backoff up to 5 s). The consumers (`PaymentSettled`, `DisputeResolved`, `UserErased`) and the outbox relayer live in `internal/events`, built on the SDK `consume` and `outbox` packages.
+- The outbox relayer claims rows with a lease, publishes the stored envelope verbatim, retries a transient failure with backoff (1s doubling to 5m) without a limit, and parks a row (`status='failed'`) only on an error that is permanent for the record; a parked row blocks later rows of its order. It is always on, and a purger deletes published rows older than 7 days.
+- Event ids are deterministic: `order-completed:<order_id>` and `return-requested:<return_id>` for those two facts, UUIDv5s for the others (per order for paid and cancelled, per shipment for shipped, per return for `ReturnRefunded`, per listing, `sold_count` and source transition for `ListingSalesChanged`, namespace `agora/order/order.events/<Type>`). Consumers in this workspace include `analytics` (`OrderPaidEvent`), `search` (`ListingSalesChanged`, indexer group `search.indexer`), `notification` (`order.events`), `referral` (`OrderCompleted`, `ReturnRequested`) and `payment` (consumer group `payment.settlement`: `OrderPaidEvent` credits the seller, `OrderCancelled` with `previous_status = ORDER_STATUS_PAID` refunds what remains of the payment and deducts the seller, `ReturnRefunded` refunds the return). Consumers filter on `EventEnvelope.type`, so ones that do not handle `OrderCancelled` or `ReturnRefunded` ignore them.
 - Deploy order: `payment` (which understands `ReturnRefunded`) must be deployed before this service emits it; an older `payment` ignores and commits the record, losing it.
 
 ## Data
@@ -195,7 +202,7 @@ Read by `internal/config/config.go` (struct tags are the source of truth). Defau
 | Variable | Default | Notes |
 |---|---|---|
 | `ENV` | required | No default; staging and production apply the boot guards (reflection off, `DATABASE_URL` set, every upstream address set) |
-| `LOG_LEVEL` | `info` | Only `debug` changes behaviour; anything else is info |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`; anything else is info |
 | `LOG_JSON` | `true` | |
 | `GRPC_HOST` / `GRPC_PORT` | `0.0.0.0` / required | Compose and the chart set `50055` |
 | `GRPC_REFLECTION_ENABLED` | `false` | Reflection; staging and production refuse to start with `true` |
@@ -206,13 +213,13 @@ Read by `internal/config/config.go` (struct tags are the source of truth). Defau
 | `UPSTREAM_IDENTITY_ADDR` | required | `identity`; startup fails when empty |
 | `UPSTREAM_PROMOTION_ADDR` | required | Vouchers, flash pricing and holds; startup fails when empty |
 | `UPSTREAM_AUDIT_ADDR` | required | `audit` address; startup fails when empty, an unreachable audit service makes the audited admin actions (`ForceFailSaga`, admin `UpdateOrderStatus`, `UpdateReturnStatus`, `CreateShipment`) fail with `Unavailable` ("audit trail unavailable") and no change |
-| `LOG_KEY_FP_SECRET` | required | Secret for the log key fingerprints of Kafka record keys |
+| `LOG_KEY_FP_SECRET` | a built-in development value when `ENV` is local or test | Secret for the log key fingerprints of Kafka record keys; required in staging and production |
 | `OTEL_ENABLED` | `false` | Read by the SDK `otelx` setup |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | OTLP endpoint |
-| `OTEL_SERVICE_NAME` | empty | Service name for traces |
+| `OTEL_SERVICE_NAME` | empty (then `order`) | Service name for traces |
 | `FLIPT_ADDR` | `localhost:9000` | Flipt gRPC address |
 | `FEATURE_FLAGS_EVAL_TIMEOUT` | `500ms` | Go duration |
-| `KAFKA_BROKERS` | required | Comma-separated; the payment and dispute consumers and the outbox relayer are always on |
+| `KAFKA_BROKERS` | `localhost:9092` when `ENV` is local or test | Comma-separated; required in staging and production. The payment, dispute and erasure consumers and the outbox relayer are always on |
 | `ORDER_PAYMENT_CONSUMER_GROUP` | `order.payment` | |
 | `PAYMENT_EVENTS_TOPIC` | `payment.events` | |
 | `PAYMENT_EVENTS_DLQ_TOPIC` | `payment.events.dlq` | |
@@ -222,14 +229,14 @@ Read by `internal/config/config.go` (struct tags are the source of truth). Defau
 | `ORDER_ERASURE_CONSUMER_GROUP` | `order.erasure` | `UserErased` consumer on `identity.events`: masks the buyer's `shipping_address` fields and return reasons as `Đã xóa` and deletes the cart, in one transaction; idempotent; malformed events go to the DLQ |
 | `ORDER_ERASURE_DLQ_TOPIC` | `identity.events.order.dlq` | |
 | `ORDER_EVENTS_TOPIC` | `order.events` | |
-| `OUTBOX_POLL_INTERVAL` | `1s` | Go duration; invalid or non-positive falls back to 1s |
+| `OUTBOX_POLL_INTERVAL` | `1s` | Go duration; `0` means 1s, an invalid or negative value stops startup |
 | `OUTBOX_BATCH_SIZE` | `100` | |
 | `OUTBOX_CLAIM_LOCK` | `60s` | Go duration |
 | `RESERVATION_TTL` | `15m` | Go duration: stock-hold lifetime before the sweep releases it; also how long an unfinished checkout attempt may stay pending. Empty, invalid or non-positive falls back to the default with a WARN; boot never fails |
 | `RESERVATION_SWEEP_INTERVAL` | `1m` | Go duration: cadence of the reservation sweep and of the flash release sweep. Same fallback rule |
 | `PAYMENT_DEADLINE` | `24h` | Go duration: how long a non-COD order may stay unpaid before the lifecycle sweeper cancels it with `PAYMENT_EXPIRED`. Invalid or non-positive falls back with a WARN |
 | `PAYMENT_REMINDER_BEFORE` | `2h` | Go duration: how long before the deadline the `OrderPaymentReminder` is emitted. Same fallback rule |
-| `LIFECYCLE_SWEEP_INTERVAL` | `1m` | Go duration: lifecycle sweep cadence (needs Postgres). Same fallback rule |
+| `LIFECYCLE_SWEEP_INTERVAL` | `1m` | Go duration: lifecycle sweep cadence. Same fallback rule |
 | `AUTO_COMPLETE_AFTER` | `168h` | Go duration: how long after shipping an order auto-completes (`OrderCompleted`, completed by the timer). Strict: malformed, zero or negative stops startup |
 | `RETURN_WINDOW` | `360h` | Go duration: how long after completion a return may be requested. Strict, same rule |
 | `RETURN_AUTO_APPROVE_AFTER` | `72h` | Go duration: how long a return waits before it is auto-approved. Strict, same rule |
@@ -253,7 +260,7 @@ docker compose up -d --build order # this service and its dependencies (order-mi
 
 `order` is wired in `infra/compose/services.yaml` with Flipt at `flipt:9000`, promotion at `promotion:50061`, and topics created by `redpanda-init`. Its gRPC port is reachable only on the compose network as `order:50055`; use the gateway from the host.
 
-Standalone (no compose): generate code (below), run `make migrate UNIT=contexts/ordering/order` against a Postgres, then:
+Standalone (no compose): generate code (below), run `make migrate UNIT=contexts/ordering/order` against a Postgres, then, in this directory:
 
 ```bash
 set -a; . ./.env; set +a   # from .env.example; the process reads the environment and does not load .env itself
@@ -275,7 +282,7 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 
 ## Spec and verification
 
-- `FEATURES.yaml` (this repo) lists the user-facing features and their e2e coverage in `e2e`.
+- `FEATURES.yaml` (in this directory) lists the user-facing features and their e2e coverage in `e2e`.
 - Verify from the repo root: `make -C e2e features-check` (manifests and coverage) and `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change is green).
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root): propose, implement code and e2e together, verify, archive. See the root `README.md` (ASDLC).
 
@@ -288,10 +295,10 @@ The targets come from the root `Makefile`, run from the repository root; lint us
 
 ## Known gaps
 
-- `CalculateShippingFee` and `GetShipmentTracking` are unauthenticated.
-- Scopes `order.read` / `order.write` are not enforced here; authorization is only the id and admin-scope checks above. Principal metadata is trusted as forwarded.
+- `CalculateShippingFee` is unauthenticated.
+- `order.write` is not enforced; for users, authorization is only the id and admin-scope checks above. Principal metadata is trusted as forwarded.
+- `reserveStock` (`internal/order/saga.go`) reports every `ReserveStock` failure as `OUT_OF_STOCK`, so a `listing` outage reads as short stock to the buyer.
 - A failed `PaymentSettled` leaves the order PENDING until the lifecycle sweeper cancels it at `payment_due_at` (`PAYMENT_EXPIRED`).
-- `openspec/specs/order-lifecycle-guards/spec.md:105` and `:115` (and their `FEATURES.yaml` acceptance lines) still say "the payment then succeeds" after the cancel; since payment-unpaid-cancel `payment` refuses that settle (`FAILED_PRECONDITION` "payment cancelled", `openspec/changes/payment-unpaid-cancel/specs/unpaid-order-payment/spec.md:42`) and the e2e scenarios assert the refusal. The change carries no MODIFIED delta for them yet.
 
 ## Links
 

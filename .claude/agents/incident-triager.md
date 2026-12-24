@@ -16,7 +16,7 @@ alert name or symptom, service, environment (`marketplace` or `marketplace-stagi
 
 ## Procedure
 1. Scope: `kubectl -n <ns> get pods,rollout,deploy -o wide`; `kubectl -n argocd get applications -o wide` (Synced/Healthy?).
-2. Recent change: compare `images.agora-<svc>` in `infra/gitops/envs/<env>/values.yaml` with `git log -p` for that file; `kubectl argo rollouts get rollout <svc> -n <ns>` and `kubectl get analysisrun -n <ns>` if canary.
+2. Recent change: compare `images.agora-<svc>` in `infra/gitops/envs/local.yaml` (`marketplace`) or `infra/gitops/envs/staging/values.yaml` (`marketplace-staging`) with `git log -p` for that file; `kubectl argo rollouts get rollout <svc> -n <ns>` and `kubectl get analysisrun -n <ns>` if canary.
 3. Signals: `kubectl logs` (errors, last 200 lines, previous container if restarting), `kubectl describe pod` (probes, OOMKilled, image pull, missing secret), Prometheus: error ratio, p95 and `up` using the same expressions as `infra/gitops/platform/monitoring/alerts.yaml`.
 4. Dependencies from the runbook: check each one (Postgres, Kafka, Vault/ExternalSecret, upstream services) before blaming the service itself.
 5. Rank at most 3 hypotheses; discard those the evidence contradicts.

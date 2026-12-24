@@ -11,14 +11,14 @@ Status: deployed service, wired in the root `infra/compose/services.yaml`.
 ## 1. Contract
 
 Proto: `contracts/platform/chat/v1/chat.proto`.
-Every RPC calls `interceptor.RequirePrincipal`, which rejects a missing, empty or
+Every implemented RPC calls `auth.RequirePrincipal` (`packages/go/pkg/auth`), which rejects a missing, empty or
 `anonymous`/ANONYMOUS principal with `Unauthenticated`. The principal comes from the gateway's
-`x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata. The only server
-interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are checked.
+`x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata, which the
+interceptor chain of `grpcx.NewServer` parses; no scopes are checked.
 
 | RPC | Authorization rule |
 |---|---|
-| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner `listing` reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable domain is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. A new thread stores the title and the first image key of the same `GetListing` response; a later change of the listing does not change it. |
+| `GetOrCreateThread` | Any authenticated user; the caller becomes `buyer_id`. `seller_id` and `listing_id` are required and `seller_id` must differ from the caller (`InvalidArgument`). `seller_id` must equal the owner `listing` reports for the listing (`InvalidArgument` otherwise, without ids in the message); an unknown or invisible listing is `NotFound`, an unreachable `listing` is `Unavailable`. Checks run in that order, before any store access. Unique on `(buyer_id, seller_id, listing_id)`. A new thread stores the title and the first image key of the same `GetListing` response; a later change of the listing does not change it. |
 | `ListThreads` | Any authenticated user; returns only threads where the caller is buyer or seller. |
 | `GetThreadMessages` | Caller must be the thread's buyer or seller (`PermissionDenied` otherwise, `NotFound` if no thread). |
 | `SendMessage` | Same participant check, then `content` is capped at 4000 runes (`InvalidArgument` `content too long`); the type must be one of the three in the contract, a `LISTING_CARD` needs `listing_id`, and a non-empty `payload` must be valid JSON of at most 4096 bytes (`InvalidArgument` otherwise). Persists the message, updates the thread and enqueues the event. Rich kinds (`MESSAGE_TYPE_LISTING_CARD`, `MESSAGE_TYPE_QUICK_REPLY`) use this same RPC. |
@@ -27,12 +27,12 @@ interceptor is `AuthUnaryInterceptor`, which parses that metadata; no scopes are
 | `ListQuickReplies` | Any authenticated user. Returns the same four built-in Vietnamese replies for every `seller_id`. |
 | `StreamChat` | Not implemented here (`Unimplemented` from the embedded server). The gateway serves it by forwarding to `ai`. |
 
-Paging: the service clamps `page_size` to 1..100 (default 20 for `ListThreads`, 50 for messages
+Paging: `page_size` is 1..100; anything outside falls back to the default (20 for `ListThreads`, 50 for messages
 and search); `next_cursor` is the next page number as a string.
 
 Consumes: `platform.listing.v1.ListingService/GetListing` from `listing` (`UPSTREAM_LISTING_ADDR`),
 only in `GetOrCreateThread`, forwarding the caller's principal with the SDK's fixed 2 s timeout.
-The client connects lazily and is not a readiness check: a domain outage fails only thread
+The client connects lazily and is not a readiness check: a `listing` outage fails only thread
 creation. Threads stored before the owner check (some with an empty `listing_id`) stay readable
 and writable by their participants.
 
@@ -47,17 +47,17 @@ How it is published (ADR-0002, outbox pattern as in ADR-0009):
 
 1. `SaveMessage` inserts the message, updates the thread and inserts a `chat_outbox_events`
    row in **one transaction** (`events.BuildMessageOutboxRow`). The RPC never touches Kafka.
-2. `events.Relayer` polls every `OUTBOX_POLL_INTERVAL`, claims pending rows with
-   `FOR UPDATE SKIP LOCKED` under an `OUTBOX_CLAIM_LOCK_SECONDS` lease, produces the stored
-   envelope bytes to Kafka (producer linger 0, synchronous ack) and marks them `published`.
-3. On failure the row is retried with exponential backoff (1s doubling, capped at 5m). After
-   `OUTBOX_MAX_ATTEMPTS` it is parked with `status='failed'` and never claimed again until an
-   operator resets it, for example
+2. The relayer (`packages/go/pkg/outbox`) polls every `OUTBOX_POLL_INTERVAL`, claims pending rows with
+   `FOR UPDATE SKIP LOCKED` under an `OUTBOX_CLAIM_LOCK` lease, produces the stored
+   envelope bytes to Kafka, waits for the ack and marks them `published`.
+3. On failure the row is retried with exponential backoff (1s doubling, capped at 5m) and no attempt
+   limit. Only an error that is permanent for the record (for example too large) parks it with `status='failed'`;
+   it then blocks later events of the same thread until an operator resets it, for example
    `UPDATE chat_outbox_events SET status='pending', attempts=0, available_at=now(), locked_until=NULL WHERE status='failed'`.
 
 Delivery is **at-least-once**. `event_id` is deterministic (`events.ChatMessageEventID`, a
 UUIDv5 of the message id), so consumers dedupe on it. Per-thread order holds because the key
-is `thread_id` and claimed rows come back oldest-first.
+is `thread_id` and a row is published only after every older row of its thread (`seq` order).
 
 The relayer is the `packages/go` outbox relayer and always runs with the server; rows are written by `Store.EnqueueTx` in the message transaction.
 
@@ -77,7 +77,7 @@ Database `chat_db`, user `chat_svc` (the shared `postgres` instance in compose).
 
 ## Deploying the go-sdk v1 outbox
 
-The binary embeds the migrations: `server migrate up` (reads `DATABASE_URL`) applies them and
+The binary embeds the migrations: `server migrate up` (reads `ENV` and `DATABASE_URL`) applies them and
 exits non-zero on failure or a dirty state. Deploy order: run `server migrate up` (compose
 `chat-migrate`) first, then start the new `server`. `app.Run` never migrates and fails
 boot when Postgres is unreachable.
@@ -88,13 +88,13 @@ Loaded by the `packages/go` config (`internal/config/config.go`); `.env.example`
 
 | Variable | Meaning |
 |---|---|
-| `GRPC_HOST`, `GRPC_PORT` | gRPC bind (`GRPC_PORT` default `50057`) |
-| `GRPC_REFLECTION_ENABLED` | gRPC reflection |
+| `GRPC_HOST`, `GRPC_PORT` | gRPC bind (`GRPC_PORT` is required, no default; `.env.example`: `50057`) |
+| `GRPC_REFLECTION_ENABLED` | gRPC reflection, default `false`; refused unless `ENV` is `local` or `test` |
 | `SHUTDOWN_GRACE`, `SHUTDOWN_DRAIN_DELAY` | Graceful shutdown timings |
 | `ENV`, `LOG_LEVEL`, `LOG_JSON` | Runtime and logging |
 | `DATABASE_URL`, `DB_MAX_CONNS` | Postgres (`chat_db`) |
 | `UPSTREAM_LISTING_ADDR` | `listing` gRPC address (required, no default) |
-| `KAFKA_BROKERS` | Comma-separated seeds |
+| `KAFKA_BROKERS` | Comma-separated seeds; default `localhost:9092`, required in staging and prod |
 | `KAFKA_CHAT_TOPIC` | Event topic, default `chat.events` |
 | `IDENTITY_EVENTS_TOPIC` | Erasure source topic, default `identity.events` |
 | `KAFKA_ERASURE_CONSUMER_GROUP` | Erasure consumer group, default `chat.erasure` |
@@ -114,11 +114,11 @@ and `redpanda` services must be available from the compose files:
 docker compose up -d --build chat
 ```
 
-Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `UPSTREAM_LISTING_ADDR` and `ENV`.
+Compose sets `KAFKA_BROKERS`, `DATABASE_URL`, `GRPC_PORT`, `GRPC_REFLECTION_ENABLED`, `UPSTREAM_LISTING_ADDR` and `ENV`.
 
 Standalone: run `server migrate up` against a reachable `chat_db`, copy `.env.example` to `.env` and
-export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go and buf are
-not installed on the host per the root `AGENTS.md`, so use a Go 1.26 container.
+export it (the binary does not load `.env` itself), then `go run ./cmd/server`. Go (1.26) and `buf`
+run on the host, per the root `AGENTS.md`.
 
 ## 6. Build, test and lint
 
@@ -126,20 +126,16 @@ The root `Makefile` runs the gate: `make check UNIT=contexts/messaging/chat`. Th
 
 | Task | Command |
 |---|---|
-| Build | `go build ./cmd/server` (or `docker build .`, Go 1.26 alpine) |
-| Test | `go test -race ./...` |
-| Postgres tests | `internal/repository/*_pg_test.go` skip unless `TEST_DATABASE_URL` points at a disposable Postgres |
+| Build | `make build UNIT=contexts/messaging/chat` (image: `make docker UNIT=contexts/messaging/chat`, built by `infra/docker/go.Dockerfile`) |
+| Test | `make test UNIT=contexts/messaging/chat` (`go test -race ./...`) |
+| Lint | `make lint UNIT=contexts/messaging/chat` |
+| Postgres tests | Start their own container through `packages/go/pkg/testkit`; skipped without Docker, except in `make check`, where they must run |
 | Regenerate stubs | `make proto` (writes `packages/go/gen`) |
-
-Other tests use in-memory repositories (`InMemoryChatRepository`, `InMemoryOutboxRepository`)
-and an ephemeral gRPC server. No
-lint command is defined here.
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` at the repo root declares `chat.buyer-seller-thread`, `automated` and covered by
-  `chat/chat_thread.feature` in `e2e`, and `chat.thread-list`, `not-testable` and covered
-  by the tests its entry lists.
+- `FEATURES.yaml` in this directory declares 93 features: 5 `automated`, covered by the feature files in
+  `e2e/tests/e2e/features/chat/`, and 88 `not-testable`, covered by the tests their entries list.
 - Gates: `make -C e2e features-check` (manifest and coverage) and
   `make -C e2e spec-check CHANGE=<id>` (every scenario of an OpenSpec change has a
   green e2e).
@@ -154,8 +150,7 @@ lint command is defined here.
 - The contract is `contracts` (ADR-0021). Change it there and regenerate; `contracts/buf.gen.yaml` covers every package.
 - `recipient_id` and `seller_id` exist only on the event payload; RPC responses leave them empty.
 - Search is `ILIKE '%query%'` with no supporting index.
-- Authorization is only the handler and service participant checks; there are no scope checks
-  and no stream interceptor.
+- Authorization is only the handler and service participant checks; there are no scope checks.
 
 ## 9. Known gaps
 
@@ -164,7 +159,7 @@ lint command is defined here.
 - Live chat push is not wired end to end. `gateway` has an SSE broker with a
   `chat:{thread}` room, but it does not consume `chat.events` and nothing publishes into that
   room; only `notification` consumes the topic.
-- Parked (`failed`) outbox rows have no tooling or alert; recovery is manual SQL.
+- Parked (`failed`) outbox rows have no command or alert rule, only an ERROR log and the `outbox.rows` gauge; recovery is manual SQL.
 - `StreamChat` is an unimplemented seed RPC in this service.
 
 ## 10. Links

@@ -25,7 +25,7 @@ change id, owner repo, FEATURES.yaml path, e2e result path or command, base ref.
    - Is the entry's status honest (`automated` only if the test exists, runs, and is green)?
 3. Run the e2e / test command and record the result; do not trust old logs.
 4. When the script exists, run:
-   `tools/asdlc/decide.py --gate tools/gates/feature.v1.yaml <state args> --mode advisory`
+   `e2e/.venv/bin/python tools/asdlc/decide.py --gate tools/gates/feature.v1.yaml --units <units.json> --out <dir> --mode advisory`
    and paste its decision table under the entry table. Kev answers are advisory: where they
    disagree with your evidence, say so and explain. If it reports `ENGINE_DOWN` or the script is
    missing, state that and complete the checklist yourself.

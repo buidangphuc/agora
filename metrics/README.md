@@ -2,13 +2,13 @@
 
 | File | Written by | Purpose |
 |---|---|---|
-| `baseline.json` | `scripts/asdlc/baseline.py` | "Before" numbers from git history (see `docs/asdlc/baseline.md`) |
+| `baseline.json` | `tools/asdlc/baseline.py` | "Before" numbers from git history, measured once |
 | `runs/<change>.jsonl` | the `feature-run` skill (one line per event) | raw events of one change run |
-| `summary.json` | `scripts/asdlc/metrics.py` | per-run aggregates + comparison with the baseline |
+| `summary.json` | `tools/asdlc/metrics.py` | per-run aggregates + comparison with the baseline |
 
 ```bash
-platform-e2e/.venv/bin/python scripts/asdlc/metrics.py            # table + metrics/summary.json
-platform-e2e/.venv/bin/python scripts/asdlc/metrics.py --no-git   # skip git (no post-merge fix data)
+e2e/.venv/bin/python tools/asdlc/metrics.py            # table + metrics/summary.json
+e2e/.venv/bin/python tools/asdlc/metrics.py --no-git   # skip git (no post-merge fix data)
 # no metrics/runs/*.jsonl yet -> prints "no ASDLC runs yet"
 ```
 
@@ -41,9 +41,10 @@ Other `feature-run` events (`preflight`, `e2e_red`, `escalation`, `task_done`) o
   (proposal commit -> archive commit, same definition as the baseline) when the change is archived.
 - **wall_hours**: first -> last event. **rounds**: count of round events. **gate_red**: gate events whose
   result is `fail`/`red`/`block`/`would_block`/`veto`. **tokens**: sum of `tokens`.
-- **Kev latency/calls**: Kev log rows (`$KEV_LOG`, `~/tools/kev/log.jsonl`, `gates/runs/kev.jsonl`) whose
+- **Kev latency/calls**: Kev log rows (`$KEV_LOG`, `~/tools/kev/log.jsonl`, `tools/gates/runs/kev.jsonl`) whose
   `tag` starts with the change id; `latency_ms` is the server time, errors are rows with `exit != 0`.
 - **post-merge fixes**: `fix` commits on the change's repos within 14 days after archive
   (`baseline.py` heuristic, repo-level not change-level); `-` while the window is incomplete or not archived.
 - Comparison: median cycle hours and fix rate vs `metrics/baseline.json` summary. Baseline is a proxy
-  (batch proposals, see `docs/asdlc/baseline.md` caveats), so quote deltas only with >= 3 finished runs.
+  (proposals were committed in batches, so its cycle time includes queue time, and fixes are matched per repo,
+  not per change), so quote deltas only with >= 3 finished runs.

@@ -5,9 +5,9 @@ directory, database and image. Services talk over **gRPC**, defined once in `con
 bounded contexts: [CONTEXT_MAP.md](CONTEXT_MAP.md), ADR-0020.
 
 ```
-Web + WAP (browser) ─▶ apps/buyer (Next.js SSR) ─────┐
-                                                     ├─▶ gateway (Go) ─gRPC─▶ services
-Native App ──────────────────────────────────────────┘        (edge)               (Python/JVM)
+browser ─▶ apps/buyer, apps/seller, apps/admin ─┐
+           (Next.js SSR)                        ├─▶ gateway (Go) ─gRPC─▶ services
+native app (not built) ─────────────────────────┘      (edge)            (Go, ai in Python)
 ```
 
 ## The 3 rules (do not break)
@@ -18,7 +18,7 @@ It holds no business logic — shaping for the UI, nothing more.
 
 **Rule 2 — Gateway routes and orchestrates; it holds no business logic.**
 The Gateway knows *who to call* and *timeouts*, not *what the answer is*. Its
-outward REST/JSON (for native app) stays a **generic** 1:1 reflection of gRPC —
+outward JSON (Connect, for a later native app) stays a **generic** 1:1 reflection of gRPC —
 the moment a client needs tailored aggregation, that logic goes in a BFF, never
 in the Gateway.
 
@@ -31,14 +31,15 @@ data? Call its gRPC — **never** join across DBs.
 | Hop | Protocol |
 |---|---|
 | Browser (web/wap) → Next.js | HTTP/SSR |
-| Next.js (server-side) → Gateway | gRPC-web / Connect |
-| Native app → Gateway | JSON/REST (generic, Connect) |
+| Browser → Gateway (tracking) | HTTP JSON (`POST /api/track`) |
+| Next.js (server-side) → Gateway | Connect |
+| Native app → Gateway (not built) | JSON (generic, Connect) |
 | Gateway → service | gRPC |
 | Service ↔ service (sync) | gRPC |
 | Service → service (async event) | Kafka event (`<domain>.events`) |
 
-Browsers cannot speak raw gRPC — the Gateway edge adapts (gRPC-web/Connect + SSE
-for streaming). Everything east-west that is synchronous is gRPC.
+Browsers cannot speak raw gRPC — the Gateway edge adapts (Connect, gRPC-web and gRPC on
+one port, plus SSE on `/api/events/live`, which no app uses yet). Everything east-west that is synchronous is gRPC.
 
 ## Async, events, and read-models
 
@@ -59,7 +60,7 @@ is rebuilt by replaying its topic, so it holds nothing the events don't carry.
 ## Consistency hardening at the purchase seam
 
 The purchase path is made durable so state cannot silently diverge across the
-order/domain/payment seam (SA review criticals):
+order/listing/payment seam:
 
 - **Durable saga + compensation** (`docs/adr/0007`): `order` persists reservation/saga
   state before external effects; compensations run on a fresh context and are
@@ -71,11 +72,14 @@ order/domain/payment seam (SA review criticals):
   `payment` emits `platform.payment.v1.PaymentSettled` on `payment.events` via its
   transactional outbox; `order` consumes it idempotently to reach PAID (no
   fire-and-forget RPC dual-write). Consumers commit offsets only after the handler
-  succeeds, retrying then routing poison records to `<topic>.dlq`; read-model docs
+  succeeds, retrying then routing poison records to a dead-letter topic of the consumer
+  (`payment.events.dlq` here; all of them in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md)); read-model docs
   carry a monotonic `version` guard.
-- **Service zero-trust** (`docs/adr/0010`): an interim gitops NetworkPolicy restricts each
-  service's gRPC port to `gateway` (+ required intra-namespace peers), closing the
-  forge-a-principal path at the network layer while mTLS is scheduled.
+- **Service zero-trust** (`docs/adr/0010`): the interim decision is a gitops NetworkPolicy that
+  restricts each service's gRPC port to `gateway` (+ required intra-namespace peers). The chart
+  renders it from `networkPolicy.allowFrom`, but `networkPolicy.enabled` is off in every environment
+  file and only `ai` turns its own on. mTLS is not built, so a workload that reaches a service
+  port can still forge a principal.
 
 ## Contract is the source of truth
 
@@ -87,10 +91,11 @@ see `docs/adr/0021-one-proto-source.md`.
 
 - **Auth** (`docs/adr/0003`): a resolved `platform.common.v1.Principal` (`id`, `type`,
   `scopes`) flows on every call; interceptors resolve it from gRPC metadata.
-  Scope checks gate RPCs. JWT/cookie is an open extension.
+  Scope checks gate RPCs. The JWT is RS256, verified only by the gateway (`docs/adr/0006`); each web
+  app keeps it in its own httpOnly cookie. See [SECURITY_AND_RELIABILITY.md](SECURITY_AND_RELIABILITY.md).
 - **Observability** (`docs/adr/0004`): OpenTelemetry. Interceptors propagate W3C
   `traceparent` + a bridged `x-request-id` on every hop. Exporter is swappable.
 - **UI System Design & Frontend Architecture** (`UI_SYSTEM_DESIGN.md`): W3C DTCG
-  3-tier token hierarchy (Core → Semantic → Component), Next.js 14 App Router
+  3-tier token hierarchy (Core → Semantic → Component), Next.js 15 App Router
   SSR-first principles, primitive component library, and zero layout-shift rules.
-- **DB-per-service** (Rule 3), **fixed stack** (see README).
+- **DB-per-service** (Rule 3), **fixed stack** (versions and pins: `AGENTS.md` §7).

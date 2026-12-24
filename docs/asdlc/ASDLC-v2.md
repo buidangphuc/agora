@@ -1,7 +1,7 @@
 # ASDLC v2 — process source of truth
 
-Agentic SDLC for this polyrepo. Where a file differs from this doc, the file wins and the difference is listed in "Known differences". One-page quick start: [ONBOARDING.md](../ONBOARDING.md). `$PY` =
-`e2e/.venv/bin/python` (system python lacks PyYAML). Everything runs locally (CI = same commands, see [ci.md](ci.md)).
+Agentic SDLC for this repository. "Repo" below means the directory of a unit in `units.yaml`, and "plan section N" or a `W` number points to the original ASDLC v2 plan, which is not in the repository. Where a file differs from this doc, the file wins and the difference is listed in "Known differences". One-page quick start: [ONBOARDING.md](../ONBOARDING.md). `$PY` =
+`e2e/.venv/bin/python` (system python lacks PyYAML). Everything runs locally; there is no hosted CI (see [ci.md](ci.md)).
 
 ## 1. Lifecycle (10 phases)
 
@@ -23,7 +23,7 @@ Agentic SDLC for this polyrepo. Where a file differs from this doc, the file win
 | 9 | Operate | health, logs, alerts, runbooks | alert reaches local webhook-logger | `kubectl -n marketplace logs deploy/webhook-logger`; `incident-triager`; [runbooks/](../runbooks/) |
 | 10 | Learn | proposed `AGENTS.md` / ADR diffs from incidents and `metrics/` | human approves | `$PY tools/asdlc/metrics.py` ([metrics/README.md](../../metrics/README.md)) |
 
-**Red-first proof** (`tools/asdlc/red_first.sh --base <ref>`, CI job `tdd`, run per task in `feature-run`) has two modes: **unit/integration** — new or changed tests are copied onto the base (merge-base) and must FAIL there, then PASS at HEAD; **e2e** — commit order: the first commit touching the `.feature`/steps must precede the first implementation commit; contract-only commits (`contracts/**`) are skipped when finding it. Exit 1 if a test is green at base, red at head, or e2e came after the code.
+**Red-first proof** (`tools/asdlc/red_first.sh --base <ref>`, gate job `tdd`, run per task in `feature-run`) has two modes: **unit/integration** — new or changed tests are copied onto the base (merge-base) and must FAIL there, then PASS at HEAD; **e2e** — commit order: the first commit touching the `.feature`/steps must precede the first implementation commit; contract-only commits (`contracts/**`) are skipped when finding it. Exit 1 if a test is green at base, red at head, or e2e came after the code.
 
 ## 2. Roles
 
@@ -81,7 +81,7 @@ Flow per gate: **script -> Kev -> `decide.py` rules -> LLM reviewer -> human**; 
 
 Precedence (highest first): `ENGINE_DOWN` > `BLOCK` > `ESCALATE_LLM` > `FAIL` > `PASS`; `NEEDS_HUMAN` is a separate flag.
 
-Advisory: both profiles run `kev_mode: advisory` until the plan section 14 experiment (W3-6, `tools/asdlc/kev_eval/`) gives precision/recall numbers; thresholds (0.85 / 0.6) are placeholders until then. Only questions with proven recall move to enforce. Max `escalation.max_rounds` = 3 LLM rounds, then human.
+Advisory: both profiles run `kev_mode: advisory`. The experiment that was to give precision/recall numbers (`tools/asdlc/kev_eval/`) will not be run, so the thresholds (0.85 / 0.6) stay placeholders and no question moves to enforce. Kev and `decide.py` are to be removed (`plans/after-track-d`, package T8). Max `escalation.max_rounds` = 3 LLM rounds, then human.
 
 ## 5. Initiative workflow (plan section 13)
 
@@ -117,7 +117,7 @@ W0-S3 result: inside a subagent, the `PreToolUse` hook stdin JSON carries `agent
 | Kafka / outbox | integration against a real broker: produce and consume |
 | ML pipeline | black-box job + leakage check |
 
-Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `<capability>/<requirement>`, not change ids (they break on archive).
+The minimum is checked only by the opt-in `make -C e2e test-levels` (`e2e/scripts/features.py --test-levels`), for `automated` entries; the gate job `features` (`make -C e2e features-check`) checks manifests and `covered_by`. Tags use `<capability>/<requirement>`, not change ids (they break on archive).
 
 ## 8. Where things live
 
@@ -132,7 +132,7 @@ Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `
 | Spec template (NFR, Data classification, Threat model) | `openspec/schemas/spec-driven/templates/proposal.md`, `openspec/config.yaml` |
 | Initiatives and run state | `plans/<id>/` (`00-spec.md`, `slices.yaml`, `LOCK.md`, `run/`) |
 | Open points without a plan | `BACKLOG.md` (rule: `docs/agents/project.md`, Tracker) |
-| Metrics and baseline | `metrics/`, `metrics/baseline.json`, `docs/asdlc/baseline.md` |
+| Metrics and baseline | `metrics/`, `metrics/baseline.json` |
 | Release, rollback, runbooks | `docs/asdlc/release.md`, `infra/cluster/rollback.sh`, `docs/runbooks/`, `infra/gitops/`, `infra/cluster/` |
 | Ownership | `CODEOWNERS` (review owner); capability -> owning unit in `units.yaml` |
 | Experiments | `metrics/kev-eval/` |
@@ -142,7 +142,7 @@ Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `
 | Point | Who/what stops |
 |---|---|
 | Lock the spec (`LOCK.md`) | `initiative-plan` stops; build refuses without it |
-| Answers to `spec-clarify` questions; round-3 failures; `NEEDS_HUMAN` changes (auth, payment, PII, proto) | orchestrator escalates |
+| Answers to `spec-clarify` questions; round-3 failures; `NEEDS_HUMAN` changes (auth, payment, PII, release) | orchestrator escalates |
 | Merge, `openspec archive`, push | `initiative-build` / `feature-run` stop |
 | Prod release (prod image tag) | `release` skill stops after staging smoke + canary |
 | DGX operations (Kev server start/stop/supervisor) | human approves any DGX action |
@@ -152,6 +152,5 @@ Enforced by `e2e/scripts/features.py` (`make -C e2e features-check`); tags use `
 ## 10. Known differences (plan vs files)
 
 - `tools/asdlc/validate_plan.py` docstring examples say `plan/`; the repo uses `plans/<id>/`.
-- `tools/asdlc/kev_eval/` has code (`build_set.py`, `run.py`, `seed.py`, ...) and a README; plan statuses in section 7 are still all `todo`.
 - Plan step 3a names "Kev (spec.v1)"; in the skills this is `decide.py --gate tools/gates/spec.v1.yaml --mode advisory` run by/for `spec-quality-reviewer`.
 - Superpowers is enabled at project scope; allowed skills are listed in `AGENTS.md` "ASDLC v2".

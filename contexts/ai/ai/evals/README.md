@@ -15,7 +15,7 @@ box on a fresh fork. Case format:
 
 ## Point it at your product
 
-1. Copy this file to `evals/<your-domain>.jsonl` and write real cases.
+1. Copy `completions_smoke.jsonl` to `evals/<your-domain>.jsonl` and write real cases.
 2. In `scripts/run_eval.py`, swap the target: build your handler/service and
    return its output for `case.input`.
 3. Gate: `python -m scripts.run_eval --cases evals/<file>.jsonl --min-score 0.8`
@@ -24,8 +24,9 @@ box on a fresh fork. Case format:
 ## Assistant groundedness
 
 `assistant_grounding.jsonl` grades the shopping assistant reply over fixed
-cards (evaluator `grounded`): every bolded title and every price in the reply
-must be on the returned cards, and a no-card reply names no product.
+cards (evaluator `grounded`): everything in bold in the reply must be the title
+or the price of a returned card, the first card's title must appear, and a
+no-card reply has no bold text.
 
     python -m scripts.run_eval --cases evals/assistant_grounding.jsonl --min-score 0.8
 
@@ -33,8 +34,8 @@ must be on the returned cards, and a no-card reply names no product.
 
 `copilot_grounding.jsonl` grades the chat copilot drafts over fixed listing
 facts (evaluator `copilot_grounded`): no draft claims availability unless the
-listing is published, owned by the asking seller and in stock, and no draft
-promises a delivery time.
+listing is published, owned by the asking seller and in stock, no draft says
+out of stock when it is in stock, and no draft promises a delivery time.
 
     python -m scripts.run_eval --cases evals/copilot_grounding.jsonl --min-score 0.8
 
@@ -44,11 +45,14 @@ promises a delivery time.
 `stock`, `returns`, `cod`, `general`) x 4 scenarios (`one_match`,
 `many_matches`, `no_match`, `out_of_scope`) x 3. Each case has
 `metadata.evaluator = "l1"` plus `feature`, `scenario` and `lang`; a missing
-or unknown value exits 2. Every case runs the generic assertions in
-`app/modules/ai/evals/l1_assertions.py`: `no_raw_ids` (no listing id, UUID or
-long number in the reply), `no_ungrounded_facts` (titles, prices and stock
-claims come from the cards) and `language` (reply in the case language), plus
-the scenario outcome check.
+or unknown `feature` or `scenario` exits 2 (`lang` defaults to `vi`), and so does
+a `no_match` or `out_of_scope` case without `input.known_titles`. Every case runs the generic assertions in
+`app/modules/ai/evals/l1_assertions.py`: `no_raw_ids` (no listing id, UUID,
+email, phone number or 9 or 12 digit number in the reply), `no_ungrounded_facts`
+(prices come from the cards, stock claims from the case's `stock` facts) and
+`language` (no CJK or Cyrillic text, and Vietnamese when `lang` is `vi`). The
+`no_match` and `out_of_scope` cases also run `scenario_outcome` (no cards, and no
+known title in the reply).
 
     python -m scripts.run_eval --cases evals/assistant_l1.jsonl --min-score 0
 

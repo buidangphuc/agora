@@ -9,8 +9,8 @@ publishes only the public key; `gateway` verifies tokens against the JWKS. It ow
 
 ## Contract
 
-gRPC on `GRPC_PORT` (default `50053`). Authorization is enforced in handlers only through
-`interceptor.RequirePrincipal`, which reads the gateway-forwarded `x-principal-id` /
+gRPC on `GRPC_PORT` (required; compose and the chart set `50053`). Authorization is enforced in handlers only through
+the SDK `auth` package (`RequireUser`, `RequireService`, `RequireScopes`), which reads the gateway-forwarded `x-principal-id` /
 `x-principal-type` / `x-principal-scopes` metadata and rejects missing or anonymous principals
 with `UNAUTHENTICATED`. Scope gating for the public RPCs is the gateway's job; this service does
 not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminService` (`admin`) and
@@ -19,17 +19,17 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | Service / RPC | Rule in this service |
 |---|---|
 | `AuthService.Register` | No principal check. Role `seller` or `buyer`; anything else (including `admin` and `labeler`) becomes `buyer`. Username non-empty, password >= 4 chars. Creates a session and returns a token with `sid`. |
-| `AuthService.Login` | No principal check. Creates a session, returns token. Wrong credentials: `UNAUTHENTICATED`; an unknown username, or an account whose stored hash is empty (erased), first runs one bcrypt compare against a fixed dummy hash so it costs the same as a wrong password and returns the same error (`internal/identity/auth.go`). For an account with `users.must_change_password` the result has `must_change_password=true` and the token carries no scopes; `RefreshSession` keeps both until the password is changed (`internal/identity/auth.go:267`, `internal/identity/refresh.go:112`). |
+| `AuthService.Login` | No principal check. Creates a session, returns token. Wrong credentials: `UNAUTHENTICATED`; an unknown username, or an account whose stored hash is empty (erased), first runs one bcrypt compare against a fixed dummy hash so it costs the same as a wrong password and returns the same error (`internal/identity/auth.go`). For an account with `users.must_change_password` the result has `must_change_password=true` and the token carries no scopes; `RefreshSession` keeps both until the password is changed (`issue` in `internal/identity/auth.go`, `RefreshSession` in `internal/identity/refresh.go`). |
 | `AuthService.Register` | Public. Optional `referral_code`: trimmed, kept (case preserved) only when it matches `^[A-Za-z0-9_-]{1,32}$`, otherwise dropped, never rejected; the response is identical for valid, unknown and malformed codes. The user row and a `UserRegistered` outbox row commit in one transaction; a duplicate username writes no event (`internal/identity/auth.go`). |
 | `AuthService.GetMyAccount` | `RequireUser` (`UNAUTHENTICATED` anonymous, `PERMISSION_DENIED` service principal). No request fields; returns `{user_id, created_at}` of the verified principal only; `NOT_FOUND` when the row is missing. |
-| `AuthService.ChangePassword` | `RequirePrincipal` and a `PRINCIPAL_TYPE_USER` principal (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored, except that a caller with a forced change naming another user is `PERMISSION_DENIED` (`internal/rpc/auth.go:99`). Verifies the old password; during a forced change the new password must differ from the old one (`INVALID_ARGUMENT`, `internal/identity/auth.go:307`). The new hash, the revocation of every other non-revoked session and one `SessionRevoked` outbox row per revoked session commit in one transaction (user row `FOR UPDATE`); the caller's session (`x-principal-sid`) stays, so a forced-change refresh keeps working, and without a session id every session is revoked. A wrong old password revokes nothing. |
-| `AuthService.RequestPasswordReset` | No principal check. Returns `expires_at` (15 min TTL on the service clock, SHA-256 hash stored); the raw reset token is returned in the response only when `PASSWORD_RESET_EXPOSE_TOKEN=true` (dev/e2e; startup refuses it when `ENV=prod`). An unknown username answers success with `expires_at` now plus 15 min and an empty `reset_token` (also with exposure on), creates no row and logs nothing; a lookup error other than not-found is returned as an error. |
+| `AuthService.ChangePassword` | `RequireUser` (`PERMISSION_DENIED` for service principals). Always targets the principal's id; `user_id` in the request body is ignored, except that a caller with a forced change naming another user is `PERMISSION_DENIED` (`ChangePassword` in `internal/rpc/auth.go`). Verifies the old password; during a forced change the new password must differ from the old one (`INVALID_ARGUMENT`, `ChangePassword` in `internal/identity/auth.go`). The new hash, the revocation of every other non-revoked session and one `SessionRevoked` outbox row per revoked session commit in one transaction (user row `FOR UPDATE`); the caller's session (`x-principal-sid`) stays, so a forced-change refresh keeps working, and without a session id every session is revoked. A wrong old password revokes nothing. |
+| `AuthService.RequestPasswordReset` | No principal check. Returns `expires_at` (15 min TTL on the service clock, SHA-256 hash stored); the raw reset token is returned in the response only when `PASSWORD_RESET_EXPOSE_TOKEN=true` (dev/e2e; startup refuses it when `ENV` is staging or production). An unknown username answers success with `expires_at` now plus 15 min and an empty `reset_token` (also with exposure on), creates no row and logs nothing; a lookup error other than not-found is returned as an error. |
 | `AuthService.ResetPassword` | No principal check. Token must exist, be unused and unexpired (inclusive at `expires_at`, service clock). The new password is hashed first (a short password never burns the token), then one transaction locks the user, claims the token with `UPDATE ... WHERE NOT used AND expires_at >= now RETURNING`, sets the hash, marks the user's other unused reset tokens used and revokes every session with one `SessionRevoked` row each. Of concurrent calls with one token exactly one wins; a failure rolls the claim back. With no row claimed a follow-up read keeps `already used`, `expired` and unknown token distinct. |
 | `AuthService.RefreshSession` | No principal check; the refresh token is the credential. Rotates the refresh token: the successor is an HMAC-SHA256 of the presented token under `REFRESH_TOKEN_HMAC_SECRET`, so a replay within 60 s of the rotation returns the same successor (a client that lost the response recovers). The successor is left empty when its hash is not the live one, for example after a key change. A later replay is reuse and revokes the session, and so does any older token of that session at any time, with one `SessionRevoked` (`internal/identity/refresh.go`, `internal/store/session.go`). `PERMISSION_DENIED` for a `SUSPENDED` or `BANNED` account. |
 | `AuthService.CreateHandoffCode` | `RequireUser` plus the caller's session id from `x-principal-sid` (`UNAUTHENTICATED` without one). Target app `HANDOFF_APP_BUYER` or `HANDOFF_APP_SELLER` (unspecified or unknown is `INVALID_ARGUMENT`); the account must be `ACTIVE` (`PERMISSION_DENIED` otherwise). Mints a 43-character base64url code, stores only its SHA-256 hash bound to the user, the source session and the target app, TTL 60 s, at most 10 live codes per user (`RESOURCE_EXHAUSTED` above). Writes an `auth.handoff_mint` audit event in the same transaction (fails closed) (`internal/identity/handoff.go:57`). |
 | `AuthService.PeekHandoffCode` | No principal check; the code is the credential. Returns the username and expiry without consuming the code. Any unknown, expired, redeemed or wrong-target code, an inactive account or a revoked source session is the same `UNAUTHENTICATED` (`internal/identity/handoff.go:197`). |
 | `AuthService.RedeemHandoffCode` | No principal check. Consumes the code once (same checks and the same single `UNAUTHENTICATED` as Peek), writes an `auth.handoff_redeem` audit event (fails closed) and issues a new session, token and refresh token for the target app (`internal/identity/handoff.go:161`). |
-| `AuthService.BecomeSeller` | `RequireUser` plus a live, unrevoked session from `x-principal-sid` (`UNAUTHENTICATED` otherwise). `terms_version` must equal the first `SELLER_TERMS_VERSIONS` entry (`INVALID_ARGUMENT` otherwise); a non-`ACTIVE` account is `PERMISSION_DENIED`. Adds the `seller` role, stores `seller_terms_version` and `seller_terms_accepted_at`, writes a `UserRoleGranted` outbox row and, before commit, an `auth.become_seller` audit event (metadata `terms_version`, `result=granted`) in one transaction; when `audit` is down it fails `UNAVAILABLE` with `ErrorInfo{identity.platform, AUDIT_UNAVAILABLE}` and nothing is written. A user who is already a seller gets a token with no change, no event and no audit entry. Returns a re-signed access token on the same session, no refresh token (`internal/identity/become_seller.go:47`). |
+| `AuthService.BecomeSeller` | `RequireUser` plus a live, unrevoked session from `x-principal-sid` (`UNAUTHENTICATED` otherwise). `terms_version` must equal the first `SELLER_TERMS_VERSIONS` entry (`INVALID_ARGUMENT` otherwise); a non-`ACTIVE` account or a `labeler` account is `PERMISSION_DENIED`. Adds the `seller` role, stores `seller_terms_version` and `seller_terms_accepted_at`, writes a `UserRoleGranted` outbox row and, before commit, an `auth.become_seller` audit event (metadata `terms_version`, `result=granted`) in one transaction; when `audit` is down it fails `UNAVAILABLE` with `ErrorInfo{identity.platform, AUDIT_UNAVAILABLE}` and nothing is written. A user who is already a seller gets a token with no change, no event and no audit entry. Returns a re-signed access token on the same session, no refresh token (`internal/identity/become_seller.go:47`). |
 | `AuthService.Register` (legal versions) | `terms_version` must equal the first `LEGAL_TERMS_VERSIONS` entry and `privacy_version` the first `PRIVACY_POLICY_VERSIONS` entry (`INVALID_ARGUMENT` naming the field otherwise); the user row and two `consents` rows (`TERMS`, `PRIVACY_POLICY`, source `register`) commit in one transaction (`internal/identity/auth.go`). |
 | `AuthService.Login`, `RefreshSession` (deleted account) | A `deleted` account gets the same `UNAUTHENTICATED` as wrong credentials; a refresh revokes the session and fails (`internal/identity/auth.go`, `internal/identity/refresh.go`). |
 | `PrivacyService.RecordConsent` | `RequireUser`. 1-6 records, one per purpose, `version` 1-32 chars, `source` one of `banner`, `register`, `account`, `seller_onboarding`. `TERMS` and `PRIVACY_POLICY` must be granted at the current (first) configured version, `SELLER_TERMS` at any `SELLER_TERMS_VERSIONS` entry; any violation is `INVALID_ARGUMENT`. Appends rows to `consents` (`internal/rpc/privacy.go:62`). |
@@ -38,15 +38,15 @@ not check scopes except in `GetPublicProfiles` (`identity.read`), `AccountAdminS
 | `PrivacyService.CancelAccountDeletion` | `RequireUser`; clears a pending deletion, `FAILED_PRECONDITION` when none is pending; admin callers audited as `account.deletion_cancel` (`internal/rpc/privacy.go:199`). |
 | `PrivacyService.GetAccountDeletionStatus` | `RequireUser`; returns `pending` and `erase_after` (`internal/rpc/privacy.go:222`). |
 | `PrivacyService.ExportMyData` | `RequireUser`; returns a JSON document (account, addresses, sessions, login history, consents) as bytes; login history then sessions are halved and flagged `truncated` while it exceeds the size cap; DB network errors are `UNAVAILABLE` (`internal/rpc/export.go:147`). |
-| `AddressService.List/Create/Update/Delete/SetDefault` | `RequirePrincipal`; every query is scoped to the caller's id. |
-| `SessionService.ListSessions`, `ListLoginHistory` | `RequirePrincipal`; scoped to the caller. History page size default 20, max 100, cursor is a numeric offset. |
-| `SessionService.RevokeSession` | `RequirePrincipal`; only the caller's own session (`NOT_FOUND` otherwise). Writes a `SessionRevoked` outbox row in the same transaction. |
+| `AddressService.List/Create/Update/Delete/SetDefault` | `RequireUser`; every query is scoped to the caller's id. |
+| `SessionService.ListSessions`, `ListLoginHistory` | `RequireUser`; scoped to the caller. History page size default 20, max 100, cursor is a numeric offset. |
+| `SessionService.RevokeSession` | `RequireUser`; only the caller's own session (`NOT_FOUND` otherwise). Writes a `SessionRevoked` outbox row in the same transaction. |
 | `PublicProfileService.GetPublicProfiles` | Service principal (`PRINCIPAL_TYPE_SERVICE`) with scope `identity.read` only; otherwise `PERMISSION_DENIED`. Max 100 ids (`InvalidArgument` above). Returns `{user_id, display_name}` where display name is the username. |
 | `AccountAdminService.ListUsers` | Scope `admin` (`PERMISSION_DENIED` otherwise); username prefix or exact id, optional status filter. |
 | `AccountAdminService.SetUserStatus` | Scope `admin`. Writes a `user.set_status` audit entry to `audit` first (fails `UNAVAILABLE` with no change if it is down). Refuses the caller's own id or another admin (`FAILED_PRECONDITION`). Moving to `RESTRICTED`, `SUSPENDED` or `BANNED` revokes all of the user's sessions. |
 | `AccountAdminService.CreateLabeler` | Scope `admin` (`PERMISSION_DENIED` otherwise). Username must match `^[a-z0-9._-]{3,64}$` (`INVALID_ARGUMENT`); a taken username is `ALREADY_EXISTS`. Generates a one-time password (16 random bytes, base64url, 22 chars) returned once in the response and stored only as a bcrypt hash; creates the user with role `labeler` only and `must_change_password=true`, no consent rows and no `UserRegistered` event. Writes a `labeler.create` audit entry (metadata `role=labeler`) first and fails `UNAVAILABLE` with no user created if `audit` is down (`internal/identity/create_labeler.go:20`, `internal/rpc/accountadmin.go:144`). |
-| `ConsentLookupService.GetUserConsent` | Service principal with scope `consent.read` (`PERMISSION_DENIED` for user principals or a service without it). Unspecified purpose or empty `user_id` is `INVALID_ARGUMENT`. Returns `granted` of the newest `consents` row for that user and purpose (ties by highest row id); no row, an unknown or a deleted user is `false` (`internal/rpc/consent_lookup.go:35`, `internal/store/consents.go:123`). |
-| Forced password change | Every unary RPC on the registered identity services except `AuthService.ChangePassword` is `PERMISSION_DENIED` ("password change required") for a user principal with no scopes whose account has `must_change_password` set (`internal/rpc/register.go:48`, `internal/rpc/auth.go:177`). |
+| `ConsentLookupService.GetUserConsent` | Service principal `service-eval` with scope `consent.read` (`PERMISSION_DENIED` for user principals, a service without the scope, or any other service id). Unspecified purpose or empty `user_id` is `INVALID_ARGUMENT`. Returns `granted` of the newest `consents` row for that user and purpose (ties by highest row id); no row, an unknown or a deleted user is `false` (`GetUserConsent` in `internal/rpc/consent_lookup.go`, `internal/store/consents.go:123`). |
+| Forced password change | Every unary RPC on the registered identity services except `AuthService.ChangePassword` is `PERMISSION_DENIED` ("password change required") for a user principal with no scopes whose account has `must_change_password` set (`forcedChangeGuard` in `internal/rpc/register.go`, `denyForcedChange` in `internal/rpc/auth.go`). |
 | `grpc.health.v1.Health` | Open. |
 | `ServerReflection` | Registered when `GRPC_REFLECTION_ENABLED=true`. |
 
@@ -62,13 +62,16 @@ Role to scopes (`internal/authz/scopes.go`):
 | `admin` | seller scopes plus `admin`, `order.admin`, `promotion.admin`, `eval.label`, `eval.admin` |
 | `labeler` | `eval.label` only |
 
+Account status narrows the role scopes (`ScopesForUser`): any status other than `active` loses `listing.write`, and a
+`deleted` account gets no scopes.
+
 Token claims (`internal/token/jwt.go`): RS256, header `kid`; `sub`, `name`, `typ` (`user`), `scopes`,
 `sid` (session id, omitted if no session), `status` (`restricted` only, omitted otherwise; the seller app reads it), `iat`, `exp` (`JWT_TTL_SECONDS`). `identity.read` is not in
 any role, so no user token can carry it, and nothing in this service mints service tokens. The service-only
 scopes per service principal are pinned in `internal/authz/service_principals.go:5`: `service-notification` `identity.read`,
 `service-eval` `consent.read`, `service-ai` `features.read`, `eval.run`.
 
-Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and admin account-deletion requests. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and `payment` `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` (`internal/upstream/obligations.go`). Vendored contracts only: `platform.common.v1.Principal`,
+Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used by `SetUserStatus`, `CreateLabeler`, `CreateHandoffCode`, `RedeemHandoffCode`, the first `BecomeSeller` grant and an admin's own account-deletion request or cancel. `order` `GetUserObligations` (`UPSTREAM_ORDER_ADDR`) and `payment` `GetPayoutObligations` (`UPSTREAM_PAYMENT_ADDR`) gate `RequestAccountDeletion` and the erasure sweeper (`internal/upstream/obligations.go`), called as `service-identity` with `order.internal.read` and `payment.internal.read`. Shared contract types: `platform.common.v1.Principal`,
 `platform.events.v1.EventEnvelope`, `platform.identity.v1.*`.
 
 ## Events
@@ -76,7 +79,7 @@ Upstream: `audit` `AuditService.WriteAuditEvent` (`UPSTREAM_AUDIT_ADDR`), used b
 | Direction | Topic | Type | Key |
 |---|---|---|---|
 | Produces | `identity.events` (`IDENTITY_EVENTS_TOPIC`) | `platform.identity.v1.SessionRevoked` in an `EventEnvelope` | user id |
-| Produces | `identity.events` | `platform.identity.v1.UserStatusChanged` in an `EventEnvelope` (on every `SetUserStatus` call) | user id |
+| Produces | `identity.events` | `platform.identity.v1.UserStatusChanged` in an `EventEnvelope` (on every `SetUserStatus` call, and with reason `suspension_expired` when an expired suspension is lifted at login, hand-off mint or hand-off redeem) | user id |
 | Produces | `identity.events` | `platform.identity.v1.UserRoleGranted` in an `EventEnvelope` (when `BecomeSeller` adds the `seller` role; `internal/events/publisher.go:97`) | user id |
 | Produces | `identity.events` | `platform.identity.v1.UserRegistered` in an `EventEnvelope` (one per successful `Register`, same transaction as the user row; payload `user_id`, `referral_code` (empty when none), `registered_at`; the seed admin emits none; relay logs hash `referral_code`) | user id |
 | Produces | `identity.events` | `platform.identity.v1.UserErased` in an `EventEnvelope` (one per account the erasure sweeper erases, same transaction; payload `user_id`, `roles`, `erased_at`; internal only; `internal/identity/erasure_sweeper.go:18`) | user id |
@@ -87,7 +90,7 @@ SDK outbox relayer (`pkg/outbox`) always runs and publishes pending rows to `IDE
 keyed by the user id, with `event-id`, `event-type`, `x-request-id` and `traceparent` headers. A broker
 outage never parks a row: transient failures retry without a limit and only a permanent record error
 parks one. Published rows older than 7 days (`OUTBOX_PURGE_RETENTION`, checked every
-`OUTBOX_PURGE_INTERVAL`) are purged; pending and failed rows are never purged. The envelope carries an expiry of session creation time plus `JWT_TTL_SECONDS`, which is how
+`OUTBOX_PURGE_INTERVAL`) are purged; pending and failed rows are never purged. The event carries an `expires_at` of the revocation time plus `JWT_TTL_SECONDS`, which is how
 the gateway knows how long to deny that session's token.
 
 ## Data
@@ -110,9 +113,9 @@ Retention: `sessions` and `login_history` rows are purged by a background sweepe
 `SESSION_RETENTION` (default 30d) and `LOGIN_HISTORY_RETENTION` (default 180d), in batches every
 `SESSION_SWEEP_INTERVAL`; the used refresh token hashes of a session go with it (`ON DELETE CASCADE`). Invalid (zero, negative, unparseable) values stop startup.
 
-Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes` and `password_reset_tokens` rows, blanks the password hash and roles, sets status `deleted` and enqueues `UserErased`, one transaction per user (`internal/store/account_deletion.go:119`). `consents` rows are kept. Before each erasure the sweeper asks the same order and payment obligation sources as `RequestAccountDeletion` (open orders, open returns, wallet balance, pending payouts); an account with a blocker, or whose source is unreachable, is skipped for that tick with its request untouched and re-checked on every later tick (no cap, no auto-cancel). The tick lists due accounts in keyset pages (`erase_after`, id) so blocked accounts never starve others, and logs only the count (`accounts_deferred`). `EraseOne` re-locks the row `FOR UPDATE SKIP LOCKED` and re-checks it is still due; the check-to-erase window stays open.
+Account erasure: every `ACCOUNT_ERASURE_SWEEP_INTERVAL` the erasure sweeper takes users whose `erase_after` has passed, deletes their `user_addresses`, `sessions`, `login_history`, `handoff_codes` and `password_reset_tokens` rows, replaces the username with `deleted_<16 hex characters>`, blanks the password hash and roles, sets status `deleted` and enqueues `UserErased`, one transaction per user (`EraseOne` in `internal/store/account_deletion.go`). `consents` rows are kept. Before each erasure the sweeper asks the same order and payment obligation sources as `RequestAccountDeletion` (open orders, open returns, wallet balance, pending payouts); an account with a blocker, or whose source is unreachable, is skipped for that tick with its request untouched and re-checked on every later tick (no cap, no auto-cancel). The tick lists due accounts in keyset pages (`erase_after`, id) so blocked accounts never starve others, and logs only the count (`accounts_deferred`). `EraseOne` re-locks the row `FOR UPDATE SKIP LOCKED` and re-checks it is still due; the check-to-erase window stays open.
 
-All user-owned tables reference `users(id)` with `ON DELETE CASCADE`. Migrations are never run by the
+All user-owned tables reference `users(id)` with `ON DELETE CASCADE`, except `consents`, which references it without a cascade. Migrations are never run by the
 service at boot. Run `server migrate up` (the `identity-migrate` job in the root compose does
 this) before the service starts; standalone use `make migrate UNIT=contexts/identity/identity`. A dirty `schema_migrations` state
 fails the subcommand and needs manual repair. A database created before the single initial migration has a higher
@@ -134,7 +137,7 @@ and the session sweeper are always on.
 
 | Variable | Default | Notes |
 |---|---|---|
-| `ENV` | required | `local`, `test`, `staging` or `production` |
+| `ENV` | required | `local`, `test`, `staging` (`stage`) or `production` (`prod`) |
 | `LOG_LEVEL` | `info` | |
 | `LOG_JSON` | `true` | |
 | `GRPC_HOST` | `0.0.0.0` | Also the bind host for JWKS |
@@ -144,7 +147,7 @@ and the session sweeper are always on.
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Wait after health reports NOT_SERVING, before gRPC stops |
 | `DATABASE_URL` | empty | Required |
 | `DB_MAX_CONNS` | `10` | |
-| `KAFKA_BROKERS` | empty | Comma-separated |
+| `KAFKA_BROKERS` | `localhost:9092` when `ENV` is local or test | Comma-separated; required when `ENV` is staging or production |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | |
 | `OUTBOX_POLL_INTERVAL` | `1s` | Go duration |
 | `OUTBOX_BATCH_SIZE` | `100` | |
@@ -164,8 +167,8 @@ and the session sweeper are always on.
 | `SEED_ADMIN_USERNAME` | `admin` | |
 | `SEED_ADMIN_PASSWORD` | empty | Required, >= 12 chars, when seeding is enabled |
 | `SELLER_TERMS_VERSIONS` | empty | Required. Comma-separated seller terms versions (`.env.example` and compose set `2026-11-02`); the first entry is current and is the only value `BecomeSeller` accepts, compared byte for byte; older entries are kept for record only. Startup fails when empty |
-| `HANDOFF_TTL_OVERRIDE` | empty | Go duration; accepted only when `ENV=test`, negative is refused (`internal/config/config.go:137`). When set, `internal/app/app.go:135` passes it to `WithHandoffTTL`; unset keeps the 60 s TTL |
-| `PASSWORD_RESET_EXPOSE_TOKEN` | `false` | Return the raw reset token from `RequestPasswordReset`. Dev/e2e only; config load fails when `ENV=prod` |
+| `HANDOFF_TTL_OVERRIDE` | empty | Go duration; accepted only when `ENV=test`, negative is refused (`Handoff.ResolveFor` in `internal/config/config.go`). When set, `internal/app/app.go` passes it to `WithHandoffTTL`; unset keeps the 60 s TTL |
+| `PASSWORD_RESET_EXPOSE_TOKEN` | `false` | Return the raw reset token from `RequestPasswordReset`. Dev/e2e only; config load fails when `ENV` is staging or production |
 | `LEGAL_TERMS_VERSIONS` | empty | Required. Comma-separated; the first entry is the current terms version `Register` and `RecordConsent` accept (`.env.example`: `2026-11`) |
 | `PRIVACY_POLICY_VERSIONS` | empty | Required. Same shape for the privacy policy |
 | `ACCOUNT_DELETION_CANCEL_WINDOW` | `48h` | Must be > 0; time between a deletion request and erasure |
@@ -173,10 +176,10 @@ and the session sweeper are always on.
 | `UPSTREAM_ORDER_ADDR` | empty | Required. `order` gRPC address (obligation check) |
 | `UPSTREAM_PAYMENT_ADDR` | empty | Required. `payment` gRPC address (obligation check) |
 | `UPSTREAM_AUDIT_ADDR` | empty | Required. `audit` gRPC address; user-status changes, hand-off mint and redeem and a first seller grant fail closed when it is down |
-| `LOG_KEY_FP_SECRET` | empty | |
+| `LOG_KEY_FP_SECRET` | a built-in development value when `ENV` is local or test | Key of the fingerprints that replace user ids and referral codes in the relay logs; required when `ENV` is staging or production |
 | `OTEL_ENABLED` | `false` | |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | `.env.example` sets `http://localhost:4317` |
-| `OTEL_SERVICE_NAME` | empty | |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | `.env.example` sets `localhost:4317` |
+| `OTEL_SERVICE_NAME` | empty (then `identity`) | |
 
 Admin seed: with `SEED_ADMIN_ENABLED=true` the user is created only if absent and an existing
 password is never overwritten. A missing or short password aborts startup. A seeding failure after
@@ -210,12 +213,12 @@ make run UNIT=contexts/identity/identity
 makes startup fail. Generate a key with `openssl genrsa 2048` and put it in `.env` as one line with
 `\n` escapes.
 
-Smoke checks:
+Smoke checks for the standalone run (compose publishes neither port; `grpcurl` without a proto file needs `GRPC_REFLECTION_ENABLED=true`):
 
 ```bash
 grpcurl -plaintext localhost:50053 grpc.health.v1.Health/Check
 curl -i http://localhost:50063/.well-known/jwks.json
-grpcurl -plaintext -d '{"username":"seller_dan","password":"SecurePassword123","role":"seller"}' \
+grpcurl -plaintext -d '{"username":"seller_dan","password":"SecurePassword123","role":"seller","terms_version":"2026-11","privacy_version":"2026-11"}' \
   localhost:50053 platform.identity.v1.AuthService/Register
 ```
 
@@ -224,9 +227,9 @@ grpcurl -plaintext -d '{"username":"seller_dan","password":"SecurePassword123","
 | Command | What it does |
 |---|---|
 | `make proto` | `buf generate` of the whole contract into `packages/go/gen` (needs `buf`, and network for the remote plugins) |
-| `make check UNIT=contexts/identity/identity` | The merge gate: `check-env`, format, lint (shared `.golangci.yml`), `go vet ./...`, `go test ./...` |
+| `make check UNIT=contexts/identity/identity` | The merge gate: `go vet ./...`, lint and format (shared `packages/go/.golangci.yml`), `go test -race ./...`, `check-env` |
 | `make check-env UNIT=contexts/identity/identity` | `TestEnvExampleInSync` only |
-| `make test UNIT=contexts/identity/identity` | `go test ./...` |
+| `make test UNIT=contexts/identity/identity` | `go test -race ./...` |
 
 Postgres-backed tests start a throwaway container through the SDK `testkit` and need docker. Treat
 `make check UNIT=contexts/identity/identity` as the gate.
@@ -264,6 +267,12 @@ then implement, per the root README's ASDLC. `PublicProfileService` has no `FEAT
   `true` (dev/e2e) the RPC allows takeover of any account by username.
 - `Register` conflicts (`ALREADY_EXISTS`) still allow username enumeration; unknown usernames at `Login` and `RequestPasswordReset` no longer do (a residual timing gap remains for reset: no insert). There is no account lockout.
 - Display name is the username; there is no separate profile field.
+- The gateway does not forward `RequestPasswordReset` and `ResetPassword` (`edge/gateway/internal/edge/auth.go`), so a browser cannot
+  start or finish a password reset.
+- `ListUsers` returns an erased account with status `USER_STATUS_UNSPECIFIED`: `protoUserStatus` in
+  `internal/rpc/accountadmin.go` does not map `deleted` to the contract's `USER_STATUS_DELETED`.
+- `.env.example` points `UPSTREAM_AUDIT_ADDR` at `localhost:50061`, which is the `promotion` port (`audit` is `50066`), and
+  `KAFKA_BROKERS` at `localhost:9092`, while the compose Redpanda publishes `19092`. Correct both for a standalone run.
 
 ## Links
 

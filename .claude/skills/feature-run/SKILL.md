@@ -64,7 +64,7 @@ Run every test/coverage/gate command below through the `gate-digest` skill (`too
       ```bash
       (cd $WT && tools/asdlc/red_first.sh --base $T0 --head HEAD)
       git -C $WT diff --name-only $T0..HEAD > <run>/<task>.paths
-      $PY -c 'import sys;sys.path.insert(0,"scripts");from asdlc_config import route;print(" ".join(sorted(route(open(sys.argv[1]).read().split()))))' <run>/<task>.paths
+      $PY -c 'import sys;sys.path.insert(0,"tools/asdlc");from asdlc_config import route;print(" ".join(sorted(route(open(sys.argv[1]).read().split()))))' <run>/<task>.paths
       $PY tools/asdlc/validate_plan.py plans/<initiative> --audit <packet> --base $T0   # only if a packet exists
       ```
       No packet → compare the paths file against the task write-set yourself; any path outside = finding.

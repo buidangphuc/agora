@@ -4,10 +4,11 @@ How to run, configure and operate ai. For an overview of the repo see the [READM
 
 ## Requirements
 
-- Python 3.12+
+- Python 3.12 or 3.13
 - uv
 - Redis (mandatory: `REDIS_HOST` has no default)
 - Qdrant for recommendations (always on; `RECS_QDRANT_URL` defaults to `http://localhost:6333`)
+- Kafka for the user-erasure consumer (always on) and the listing indexer (`KAFKA_BROKERS` defaults to `localhost:9092`). Without a broker the API still starts, and the consumer is retried every 5 seconds
 - Docker and Docker Compose for local container checks
 
 ## Quickstart
@@ -27,7 +28,7 @@ Served by the contract (`contracts`), always started once the app opens its reso
 
 | Service | RPCs served |
 | --- | --- |
-| `platform.ai.v1.AIService` | `ShoppingAssistant`, `MagicListing`, `ChatCopilot`, `SummarizeReviews`, `ClassifyTags` and `ScreenListing` (internal: service principals with `ai.classify`); the `request_id` and `model_version` fields on the `ShoppingAssistant`, `MagicListing`, `ChatCopilot` and `SummarizeReviews` responses are contract only (docs-ai-data-contract, not built) and are left empty |
+| `platform.ai.v1.AIService` | `ShoppingAssistant`, `MagicListing`, `ChatCopilot`, `SummarizeReviews`, `ClassifyTags` and `ScreenListing` (internal: service principals with `ai.classify`). `MagicListing` and `ChatCopilot` need `listing.write`, `SummarizeReviews` needs `listing.read`. The first four responses carry a random 32-hex `request_id` and a `model_version`: `rules-v1` for `MagicListing`, `SummarizeReviews` and rule-based copilot drafts, `llm_router:copilot-v1` for LLM copilot drafts, and `<backend>:assistant-v1` for `ShoppingAssistant`, followed by `\|<search model version>` when `search` returned one |
 | `platform.chat.v1.ChatService` | `StreamChat` (server stream) |
 | `platform.recommendation.v1.RecommendationService` | `Recommend` (`model_version` is `<model_version>/<tier>/<ranker>/<arm>`, see the [README](../README.md)) |
 | `platform.search.v1.SearchService` | `SearchListings` only (scope `search:read`, answers unavailable unless `RAG_ENABLED`; each response carries a random 32-hex `request_id` and `model_version` `semantic@<SEARCH_RANKER_VERSION>`, default `v1`); the other search RPCs return unimplemented |
@@ -52,15 +53,18 @@ Four settings switch behaviour: `CHAT_BACKEND`, `RAG_ENABLED`, `AI_USE_SCOPE_REQ
 
 | Feature | Setting | Notes |
 | --- | --- | --- |
-| RAG | `RAG_ENABLED` | Needs the `ai` and `kafka` extras. On, it uses Qdrant (`RAG_QDRANT_*`), model_server embeddings (`RAG_EMBED_SERVER_URL`) and the listing indexer (`KAFKA_BROKERS`); all three are required. Feeds `ShoppingAssistant` and `SearchListings`. |
+| RAG | `RAG_ENABLED` | Needs the `ai` and `kafka` extras. On, it uses Qdrant (`RAG_QDRANT_*`), model_server embeddings (`RAG_EMBED_SERVER_URL`) and the listing indexer (`KAFKA_BROKERS`); all three are required. Feeds `SearchListings`; `ShoppingAssistant` does not read it (it searches through the `search` service). |
 | Chat backend | `CHAT_BACKEND` | `mock` echoes offline; `llm_router` streams from the LLM chain (`CHAT_MODEL`, `CHAT_FALLBACK_MODELS`) and needs the `ai` extra. |
 | Listing indexer | (with `RAG_ENABLED`) | Consumes `listing.events` from `KAFKA_BROKERS` into RAG. Indexes `PUBLISHED` listings only (and an empty status from legacy producers). |
 | Listing screen | `SCREEN_BACKEND` | `mock` (default) flags text containing `SCREEN_MOCK_MARKER`; `llm_router` runs the LLM chain and needs the `ai` extra. Served as `AIService/ScreenListing`. |
 | Shopping assistant replies | `ASSISTANT_BACKEND` | `mock` (default) replies from a template; `llm_router` drafts within `ASSISTANT_TIMEOUT_SECONDS` and needs the `ai` extra (boot fails without it). Grounding always runs: search via `RECS_SEARCH_ADDR` within `ASSISTANT_SEARCH_TIMEOUT_SECONDS`, then `listing` `GetListing` at `ASSISTANT_LISTING_ADDR` within `ASSISTANT_LISTING_TIMEOUT_SECONDS`, as principal `ASSISTANT_LISTING_PRINCIPAL_ID` with `ASSISTANT_LISTING_PRINCIPAL_SCOPES`. |
+| Answer guard | `ASSISTANT_GUARD_ENABLED` | Default `true`, but it runs only with `ASSISTANT_BACKEND=llm_router`. An LLM judge (`JUDGE_CHAT_MODEL`) checks a reply that shows products, within `ASSISTANT_GUARD_TIMEOUT_MS` per check. For `price`, `stock`, `returns` and `cod` questions a failed reply is regenerated once and then replaced by a fixed safe answer. For `general` questions the check runs in the background and only tags the trace (at most `ASSISTANT_GUARD_MAX_PENDING` at once). A judge error lets the reply through. `ASSISTANT_GUARD_CONFIG` (JSON) overrides the mode per feature. |
+| Assistant experiment arm | `RECS_FLIPT_URL` | When set, Flipt picks the arm of flag `ASSISTANT_ARM_FLAG` within `ASSISTANT_ARM_TIMEOUT_MS`; the principal id is sent only as an HMAC-SHA256 keyed by `LANGFUSE_USER_ID_HMAC_KEY`. A variant may set `prompt_version`, `model_target`, `guard_config` and `retrieval`. A Flipt failure serves `control`. |
 | Chat copilot drafts | `COPILOT_BACKEND` | `mock` (default) drafts from rules; `llm_router` drafts within `COPILOT_TIMEOUT_SECONDS`, needs the `ai` extra and falls back to the rules on unusable or contradicting output. |
 | Taxonomy persistence | always on | Curated tags survive restarts, in Redis database `TAXONOMY_REDIS_DATABASE` (must differ from `REDIS_DATABASE`). |
-| Quota | always on | Chat reply quota (`QUOTA_CHAT_*`), counted in Redis under `QUOTA_REDIS_PREFIX` so every pod shares it. |
-| Rate limiting | always on | Per-principal limit on HTTP and gRPC, counted in Redis (`RATE_LIMIT_*`). There is no per-IP limit: edge limiting is the gateway's job. |
+| User erasure | always on | Consumes `UserErased` from `ERASURE_TOPIC` and deletes the user's chat, quota and rate-limit keys (see the [README](../README.md)). Needs the `kafka` extra. |
+| Quota | always on | Chat reply quota (`QUOTA_CHAT_*`) of the `llm_router` chat backend (`mock` is not metered), counted in Redis under `QUOTA_REDIS_PREFIX` so every pod shares it. |
+| Rate limiting | always on | Per-principal limit on HTTP and on the gRPC method `ChatService.StreamChat`, counted in Redis (`RATE_LIMIT_*`). There is no per-IP limit: edge limiting is the gateway's job. |
 | Tracing | keys / endpoint | Langfuse starts when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set (and then requires `LANGFUSE_USER_ID_HMAC_KEY`); OpenTelemetry starts when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (needs the `otel` extra, see [ops/observability](../ops/observability/README.md)). |
 
 ### Completions
@@ -78,7 +82,7 @@ The response is `text/event-stream` with `Cache-Control: no-cache` and `X-Accel-
 
 Failures before the first chunk (guardrail violation, handler startup error, no chunk within `STREAM_FIRST_TOKEN_TIMEOUT_SECONDS`) return the normal JSON error envelope (422 / 500 / 504 `stream_timeout`) instead of a `200` stream. A gap longer than `STREAM_IDLE_TIMEOUT_SECONDS` between chunks ends the stream with `stream_timeout`.
 
-Each sync and stream completion logs one `completion mode=... outcome=... model=... duration_ms=... ttft_ms=... finish_reason=... input_tokens=...` line (no content).
+Each sync and stream completion logs one `completion mode=... outcome=... model=... duration_ms=... ttft_ms=... finish_reason=... input_tokens=... output_tokens=... total_tokens=...` line (no content).
 
 ## Docker
 
@@ -131,7 +135,7 @@ The values below are what `.env.example` ships for the local golden path; they a
 - `LANGFUSE_PUBLIC_KEY=`, `LANGFUSE_SECRET_KEY=` (blank: Langfuse off) and `LANGFUSE_USER_ID_HMAC_KEY=` (required when both keys are set; user ids reach Langfuse only as its HMAC-SHA256 hex)
 - `LANGFUSE_BASE_URL=http://localhost:3030`  *(example only; code default `https://cloud.langfuse.com`)*
 
-To use a real model, install the `ai` extra, set the provider's standard environment variables in your runtime, then set `CHAT_MODEL` to a native LangChain target such as `openai:gpt-4.1-mini` or `anthropic:claude-sonnet-4-5`.
+To use a real model, install the `ai` extra, set the provider's standard environment variables in your runtime, then set `CHAT_MODEL` to a native LangChain target such as `openai:gpt-4.1-mini`. The `ai` extra installs only the OpenAI integration; another provider (for example `anthropic:claude-sonnet-4-5`) also needs its LangChain package.
 
 HTTP middleware provides CORS, trusted-host enforcement, a request body limit, standard error envelopes for FastAPI/Starlette HTTP errors, and access logs with method, path, status, duration, request id, and authenticated principal when available.
 

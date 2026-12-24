@@ -19,20 +19,20 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 
 | RPC | Authorization (as implemented) | Notes |
 |---|---|---|
-| `CreatePayment` | Authenticated; caller must be the order's buyer as reported by `order` (`PermissionDenied` otherwise) | Calls `order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; unknown order gives `NotFound`. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index; the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). `payment_url` is `/checkout/pay/<order_id>`. |
-| `GetPayment` | Authenticated; the transaction's buyer (user principal), a principal with scope `admin`, or the order's seller (user principal, resolved via `order.GetOrder` only for callers who are neither); else `PermissionDenied`. A failed seller lookup is `NotFound`/`Internal`, never success | By `id` or `order_id`. Carries `refunded_amount` and `refunds` (oldest first). |
-| `ProcessMockPayment` | Authenticated; the transaction's buyer or an admin (`requireBuyerOrAdmin`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; an order that is no longer pending (paid, cancelled, shipped) is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
+| `CreatePayment` | Authenticated; caller must be the order's buyer as reported by `order` (`PermissionDenied` otherwise) | Calls `order.GetOrder`; order must be `PENDING`, else `FailedPrecondition`; an unknown order gives `NotFound`, and so does any other `GetOrder` error, an unreachable `order` included. An order has at most one open (non-`CANCELLED`) transaction, enforced by a unique index; the insert is conflict-safe, so concurrent calls and repeats return the one existing transaction, and only a not-found lookup counts as absent (any other lookup error is returned and nothing is inserted). `payment_url` is `/checkout/pay/<order_id>`. |
+| `GetPayment` | Authenticated; the transaction's buyer (user principal), a principal with scope `admin`, or the order's seller (user principal, resolved via `order.GetOrder` only for callers who are neither); else `PermissionDenied`. A failed seller lookup is `Unavailable` when `order` is unreachable, else `NotFound`, never success | By `id` or `order_id`. Carries `refunded_amount` and `refunds` (oldest first). |
+| `ProcessMockPayment` | Authenticated; the transaction's buyer or an admin (`requireBuyerOrAdmin`, no seller read) | Served by the `payment-provider` adapter chosen with `MOCK_DATA`: without `MOCK_DATA=payment-provider` it returns `FailedPrecondition` `mock payments are disabled`. With it, `simulate_success=true` settles to PAID, `false` sets FAILED. Already PAID returns success without re-settling. A settle requires the re-read order to be `PENDING`; a cancelled order voids the transaction (`CANCELLED`) and returns `FailedPrecondition`; any other status that is not pending is `FailedPrecondition` and the transaction is left as it is. Writes no ledger entry (the seller is credited from `OrderPaidEvent`, see Events). |
 | `RefundPayment` | Authenticated; the order's seller (user principal, seller id resolved via `order.GetOrder`) or a principal with scope `admin`, else `PermissionDenied` | `refund_id` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument`) and is the idempotency key, stored as `rpc:<refund_id>`. `amount` > 0 (`InvalidArgument`) and at most the refundable remainder (`FailedPrecondition` `refund amount exceeds the refundable remainder`); a `REFUNDED` or unpaid payment is `FailedPrecondition`; the same id with another payment or amount is `AlreadyExists`; the same id and amount again succeeds and writes nothing. See Refund model. Never blocked by balance or hold (the balance may go negative). `payment_id` may also be an order id. |
 | `GetSellerWallet` | `sellerAccess`, admin read allowed | Balance = `SUM(wallet_ledger.amount)`, currency VND. Same data as `GetWalletBalance`. |
-| `RequestPayout` | `sellerAccess`, owner only; the seller must be VERIFIED | After authz and validation, fails `FAILED_PRECONDITION` `seller verification required` (`ErrorInfo` reason `SELLER_VERIFICATION_REQUIRED`) while `GetVerificationStatus` is not VERIFIED, and `UNAVAILABLE` `verification unavailable` on any verification error (fail closed, see Consumes). Requires `bank_code`, `account_number`, `account_name`. `idempotency_key` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument` before the verification gate or any read). One store transaction under the per-seller advisory lock checks balance and hold, debits the ledger (reference derived from seller and key) and inserts the `payout_requests` row linked by `ledger_entry_id`; a refused or failed request writes nothing and there is no compensating credit. A repeat of the same key and amount by the same seller returns the first payout and debits nothing, whatever the repeat's bank details; the same key with another amount is `AlreadyExists` and writes nothing; the same key from another seller is that seller's own payout. |
+| `RequestPayout` | `sellerAccess`, owner only, with scope `listing.write` (`requirePayoutScope`, else `PermissionDenied`); the seller must be VERIFIED | After authz and validation, fails `FAILED_PRECONDITION` `seller verification required` (`ErrorInfo` reason `SELLER_VERIFICATION_REQUIRED`) while `GetVerificationStatus` is not VERIFIED, and `UNAVAILABLE` `verification unavailable` on any verification error (fail closed, see Consumes). Requires `bank_code`, `account_number`, `account_name`. `idempotency_key` is required (1-64 of `[A-Za-z0-9._:-]`, else `InvalidArgument` before the verification gate or any read). One store transaction under the per-seller advisory lock checks balance and hold, debits the ledger (reference derived from seller and key) and inserts the `payout_requests` row linked by `ledger_entry_id`; a refused or failed request writes nothing and there is no compensating credit. A repeat of the same key and amount by the same seller returns the first payout and debits nothing, whatever the repeat's bank details; the same key with another amount is `AlreadyExists` and writes nothing; the same key from another seller is that seller's own payout. |
 | `ListPayoutHistory` | `sellerAccess`, admin read allowed | Reads `payout_requests`. |
 | `GetWalletBalance` | `sellerAccess`, admin read allowed | Ledger model: `SUM(wallet_ledger.amount)`. |
-| `ListLedgerEntries` | `sellerAccess`, admin read allowed | Ledger model, newest first, opaque offset cursor (`o:<offset>`, base64; the page size is clamped by `pagination.Clamp`), page size default 20 and max 100. `reference_id`: the payment id for an `ORDER_SETTLEMENT`, the refund id (`rpc:`/`return:`/`cancel:`/`legacy:` key) for a `REFUND_DEDUCTION`, empty for a payout. A platform voucher clawback is listed as `WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK` with the refund key as `reference_id`. |
-| `RequestWalletPayout` | `sellerAccess`, owner only; the seller must be VERIFIED | Same verification gate as `RequestPayout`. Ledger model: appends a negative PENDING `PAYOUT` row. Requires `idempotency_key` with the same format and replay rule as `RequestPayout` (a repeated key returns the first ledger entry and debits once; the same key with another amount is `AlreadyExists` and debits nothing). Balance check, hold check and debit are one atomic step (per-seller `pg_advisory_xact_lock` in one transaction). Above the balance: `FailedPrecondition` `insufficient wallet balance` (`ErrorInfo` reason `INSUFFICIENT_BALANCE`); within the balance but above the withdrawable amount: `FailedPrecondition` `amount is held until <RFC3339 UTC> (refund window)` (reason `FUNDS_ON_HOLD`, see Payout hold-back). Every reason has `ErrorInfo` domain `payment` (`internal/rpcerr`). |
+| `ListLedgerEntries` | `sellerAccess`, admin read allowed | Ledger model, newest first, opaque offset cursor (`o:<offset>`, base64; the page size is clamped by `pagination.Clamp`), page size default 20 and max 100. `reference_id`: the payment id for an `ORDER_SETTLEMENT` or a `COMMISSION`, the refund key (`rpc:`/`return:`/`cancel:`) for a `REFUND_DEDUCTION` or a `COMMISSION_REVERSAL`, the caller's reference for a `SUBSCRIPTION_FEE`, and a hash of seller and idempotency key (`payout:` or `wp:`), or `payout-reject:<payout_id>`, for a `PAYOUT`. A platform voucher clawback is listed as `WALLET_TRANSACTION_TYPE_PLATFORM_VOUCHER_CLAWBACK` with the refund key as `reference_id`. |
+| `RequestWalletPayout` | `sellerAccess`, owner only, with scope `listing.write`; the seller must be VERIFIED | Same verification gate as `RequestPayout`. Ledger model: appends a negative PENDING `PAYOUT` row. Requires `idempotency_key` with the same format and replay rule as `RequestPayout` (a repeated key returns the first ledger entry and debits once; the same key with another amount is `AlreadyExists` and debits nothing). Balance check, hold check and debit are one atomic step (per-seller `pg_advisory_xact_lock` in one transaction). Above the balance: `FailedPrecondition` `insufficient wallet balance` (`ErrorInfo` reason `INSUFFICIENT_BALANCE`); within the balance but above the withdrawable amount: `FailedPrecondition` `amount is held until <RFC3339 UTC> (refund window)` (reason `FUNDS_ON_HOLD`, see Payout hold-back). Every reason has `ErrorInfo` domain `payment` (`internal/rpcerr`). |
 | `ResolvePayout` | Principal with scope `admin`, or a service principal with scope `payment:write`; a seller or buyer gets `PermissionDenied`, no principal `Unauthenticated`. Not routed at the gateway | `payout_id` required (`InvalidArgument`), `outcome` `COMPLETED` or `REJECTED` (else `InvalidArgument`), `reason` up to 200 characters (counted in characters, not bytes); unknown payout `NotFound`. Only a `PENDING` payout resolves (`PROCESSING`, or a payout already resolved with the other outcome, is `FailedPrecondition`). One transaction under the seller lock sets the payout status, `resolution_reason`, `resolved_by` (keyed fingerprint of the resolver, never the raw principal id) and `resolved_at` and moves its `PAYOUT` ledger entry out of `PENDING`; `REJECTED` moves exactly one `PENDING` `PAYOUT` entry linked to the payout, else `FailedPrecondition` `payout has no pending ledger entry` and nothing is written, and appends a positive `PAYOUT` entry (status `REJECTED`, reference `payout-reject:<payout_id>`) of the full amount, so the balance returns. The same outcome again is a no-op success. Runs through the audit gate like the admin refund: a `payment.resolve_payout` event (target `payout/<id>`, metadata `outcome`) is written first, and an audit failure returns `UNAVAILABLE` with the payout untouched. |
 | `GetPayoutObligations` | Service principal holding scope `payment.internal.read` only (`auth.RequireService`); a user principal or a service without the scope gets `PermissionDenied`, no principal `Unauthenticated`. Not routed at the gateway | Internal, for `identity`'s erasure check. Empty `user_id` is `InvalidArgument`. Returns `available_balance` (withdrawable: balance minus held, never below 0), `held_balance` (proceeds inside the hold window, same split as payouts) and `pending_payouts` (payout requests PENDING or PROCESSING; a payout resolved by `ResolvePayout` leaves the count in the same transaction as its ledger entry). A user with no wallet reads zeros. |
-| `GetOrderSettlement` | Authenticated; the order's seller (user principal whose id is the settled seller) or a principal with scope `admin`; anyone else gets `NotFound` "settlement not found" (`internal/rpc/wallet_ledger.go:115`) | Read-only breakdown of a settled order: `credited`, `commission`, `commission_reversed`, `refund_deducted`, `platform_voucher_clawback` (positive VND, 0 without a platform voucher), `net` (credited, less commission, plus commission reversed, less refund deducted, less clawback) and `commission_rate_bps`. Empty `order_id` is `InvalidArgument`; an order with no settled payment or credit yet is `NotFound`. |
-| `ChargeSellerFee` | Service principal with scope `payment:write` only (`internal/rpc/seller_fee.go:18`); a user or admin is `PermissionDenied`; not exposed by `gateway` | Appends one negative COMPLETED `SUBSCRIPTION_FEE` row per `reference_id` (1-64 chars, `InvalidArgument` otherwise; `seller_id` required; `amount` > 0; `kind` must be `SELLER_FEE_KIND_SUBSCRIPTION`). Balance check, hold check and debit are the payout's atomic step (`AppendDebitOnce`, `internal/store/ledger.go:228`): above the balance `FailedPrecondition` `insufficient wallet balance`, above the withdrawable amount the hold refusal. A replay of the same reference and amount returns the existing entry with `created=false` (even after the balance dropped); the same reference with another amount is `AlreadyExists`, checked before the balance: `promotion` sends an amount no wallet can hold to learn whether a reference is booked. |
+| `GetOrderSettlement` | Authenticated; the order's seller (user principal whose id is the settled seller) or a principal with scope `admin`; anyone else gets `NotFound` "settlement not found" (`GetOrderSettlement` in `internal/rpc/wallet_ledger.go`) | Read-only breakdown of a settled order: `credited`, `commission`, `commission_reversed`, `refund_deducted`, `platform_voucher_clawback` (positive VND, 0 without a platform voucher), `net` (credited, less commission, plus commission reversed, less refund deducted, less clawback) and `commission_rate_bps`. Empty `order_id` is `InvalidArgument`; an order with no settled payment or credit yet is `NotFound`. |
+| `ChargeSellerFee` | Service principal with scope `payment:write` only (`internal/rpc/seller_fee.go`); a user or admin is `PermissionDenied`; not exposed by `gateway` | Appends one negative COMPLETED `SUBSCRIPTION_FEE` row per `reference_id` (1-64 chars, `InvalidArgument` otherwise; `seller_id` required; `amount` > 0; `kind` must be `SELLER_FEE_KIND_SUBSCRIPTION`). Balance check, hold check and debit are the payout's atomic step (`AppendDebitOnce` in `internal/store/ledger.go`): above the balance `FailedPrecondition` `insufficient wallet balance`, above the withdrawable amount the hold refusal. A replay of the same reference and amount returns the existing entry with `created=false` (even after the balance dropped); the same reference with another amount is `AlreadyExists`, checked before the balance: `promotion` sends an amount no wallet can hold to learn whether a reference is booked. |
 
 `sellerAccess` (`internal/rpc/wallet_ledger.go`) never trusts the request `seller_id` alone:
 
@@ -45,7 +45,7 @@ principal, id `anonymous` and type ANONYMOUS are rejected with `Unauthenticated`
 (1) the `PENDING` check and amount/currency in `CreatePayment`, and (2) the seller check in
 `RefundPayment` and in `GetPayment` for non-buyer callers. The settlement credit makes no call: seller and amount come from the event and
 the own transaction. The
-call does not forward the caller's principal: `internal/upstream/order.go` sends the service principal
+`GetOrder` call does not forward the caller's principal: `internal/upstream/order.go` sends the service principal
 `service-payment` (type `service`, scope `order.read`), which `order`'s `GetOrder` requires. Each upstream call is bounded by the SDK 2 s timeout. Audit writes go through `internal/upstream/audit.go` (SDK `auditx`).
 
 ## Events
@@ -70,10 +70,15 @@ call does not forward the caller's principal: `internal/upstream/order.go` sends
 - `order` writes `OrderPaidEvent` once, in the same transaction as the only `Pending -> Paid`
   compare-and-set. For each one the consumer appends one `ORDER_SETTLEMENT` (`COMPLETED`) for the
   line items' single `seller_id`, of the amount of this service's own `PAID`/`PARTIALLY_REFUNDED`/`REFUNDED` transaction
-  for the order (a mismatch with `total_amount` is logged; the transaction wins), with
+  for the order plus the platform voucher share of the event (a mismatch of the transaction with `total_amount` is
+  logged; the transaction wins), with
   `reference_id` = the transaction id. A late payment for an order `order` already cancelled
   produces no `OrderPaidEvent`, so it never credits. The credit appears a few seconds after the
   payment (two outbox hops); the credit needs Kafka and `order`.
+- In the same transaction it books one negative `COMMISSION` row, `COMMISSION_RATE_BPS` of the items subtotal less the
+  shop discount, rounded half up. A refund of the payment writes a `COMMISSION_REVERSAL` in proportion to the refunded
+  amount. An event without the four breakdown fields credits the transaction amount only, books no commission and
+  increments `payment_commission_skipped`; a negative or inconsistent breakdown goes to the DLQ.
 - At-least-once and idempotent: the unique `(type, reference_id)` index makes redelivery and
   replays no-ops (no dedupe table). The SDK `consume` loop retries DB errors with backoff for a 25 s budget per record (one record per poll), then the
   DLQ; malformed envelopes/payloads, missing ids, no or mixed seller and an order with no
@@ -172,15 +177,15 @@ A refund of a credited payment that carried a platform voucher writes one
 `PLATFORM_VOUCHER_CLAWBACK` ledger row (negative, `reference_id` the refund key) in the refund
 transaction: the refunded share of the platform voucher, rounded down cumulatively and capped at
 the voucher share, so refunds never claw back more than the share and a full refund or a cancel of
-a paid order claws back exactly the share once. A payment without a platform voucher, and a
-refund by a principal that is not the order's seller, write none. A refund recorded before the
+a paid order claws back exactly the share once, whoever asked for the refund. A payment without a
+platform voucher writes none. A refund recorded before the
 credit gets its clawback from the credit path. A replayed refund writes no second row (unique per
 type and reference). Held amounts and the `GetOrderSettlement` net include it.
 
 ### Payout hold-back
 
-Withdrawable = `max(0, balance - held)`; `held` is the unrefunded part (credit plus the
-deductions of every refund of that payment, joined through `payment_refunds`, never below 0) of
+Withdrawable = `max(0, balance - held)`; `held` is the unrefunded part (credit less its commission, plus the
+deductions, commission reversals and voucher clawbacks of every refund of that payment, joined through `payment_refunds`, never below 0) of
 every `COMPLETED` `ORDER_SETTLEMENT` created inside the window. A
 refund of a held sale consumes its held amount; a refund of an older sale lowers the balance.
 Computed in the payout's seller-locked transaction. The window starts at the credit's
@@ -232,14 +237,14 @@ Kafka, `order`, `audit` and `verification` are required.
 | `LOG_LEVEL` | `info` | Log level |
 | `LOG_JSON` | `true` | JSON logs, else text |
 | `GRPC_HOST` | `0.0.0.0` | Bind host |
-| `GRPC_PORT` | `50056` | Bind port |
+| `GRPC_PORT` | required | Bind port (`50056` in compose, the chart and `.env.example`) |
 | `GRPC_REFLECTION_ENABLED` | `false` | gRPC reflection; refused unless `ENV` is local or test |
 | `SHUTDOWN_GRACE` | `10s` | Graceful-stop timeout before forced stop |
 | `SHUTDOWN_DRAIN_DELAY` | `0s` | Wait between going NOT_SERVING and stopping the server |
 | `DATABASE_URL` | required | Postgres connection string |
 | `DB_MAX_CONNS` | `10` | pgx pool size |
-| `KAFKA_BROKERS` | `localhost:9092` in local | Comma-separated brokers; required in staging and prod |
-| `LOG_KEY_FP_SECRET` | empty | HMAC secret for the `key_fp` log field; required in staging and prod |
+| `KAFKA_BROKERS` | `localhost:9092` in local and test | Comma-separated brokers; required in staging and prod |
+| `LOG_KEY_FP_SECRET` | a built-in development value in local and test | HMAC secret for the `key_fp` log field and the `resolved_by` fingerprint; required in staging and prod |
 | `OTEL_ENABLED` | `false` | Turns on the SDK telemetry exporter |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | OTLP endpoint |
 | `OTEL_SERVICE_NAME` | `payment` | Service name in traces |
@@ -266,7 +271,7 @@ The `.env.example` `DATABASE_URL` uses port `5438`, a standalone Postgres of you
 
 `grpc.health.v1.Health` has two services. Readiness (the empty service name) reports `NOT_SERVING` while draining and
 whenever the `postgres` check fails; it is the only readiness check. Kafka is not a check: the outbox retries and the
-consumer reconnects. `order` and `audit` are not checks either (the order client dials lazily, and an audit
+consumer reconnects. `order`, `audit` and `verification` are not checks either (the order client dials lazily, and an audit
 outage must not stop seller refunds). Liveness is the service `liveness`, independent of Postgres and Kafka.
 
 ## Migrate and deploy order
@@ -296,7 +301,7 @@ its 7-day default; the e2e overlay `e2e/compose/standing.yaml` sets
 docker compose -f compose.yaml -f e2e/compose/standing.yaml up -d payment
 ```
 
-Standalone (needs your own Postgres, Kafka, `order` and `audit`, and `packages/go/gen` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
+Standalone (needs your own Postgres, Kafka, `order`, `audit` and `verification`, and `packages/go/gen` present). `ProcessMockPayment` needs `MOCK_DATA=payment-provider`:
 
 ```bash
 cp contexts/payment/payment/.env.example contexts/payment/payment/.env     # the service does not load .env itself; export the variables
@@ -304,9 +309,9 @@ make migrate UNIT=contexts/payment/payment
 MOCK_DATA=payment-provider make run UNIT=contexts/payment/payment
 ```
 
-Before pushing, run `make check UNIT=contexts/payment/payment` (format, vet, lint, build, unit tests).
+Before pushing, run `make check UNIT=contexts/payment/payment` (vet, lint and format, race tests, `.env.example` check).
 
-Smoke test (grpcurl, reflection on). The gateway normally sets the principal headers; set them by
+Smoke test of the standalone run (grpcurl, reflection on; compose publishes no host port). The gateway normally sets the principal headers; set them by
 hand here. Wallet calls need `x-principal-type: user`:
 
 ```bash
@@ -334,14 +339,15 @@ cd contexts/payment/payment && GO_SDK_REQUIRE_DOCKER=1 go test -race ./... -coun
 Layout (ADR-0016): `cmd/server` (`server` and `server migrate up`), `internal/app` (composition root),
 `internal/config`, `internal/rpc` (gRPC handlers), `internal/payment` (domain service), `internal/settlement`
 (order-event consumer handler), `internal/store` (Postgres stores; `internal/store/fake` for tests),
-`internal/upstream` (order and audit clients), `internal/events` (envelope builder).
+`internal/upstream` (order, audit and verification clients), `internal/events` (envelope builder and the `UserErased`
+consumer), `internal/rpcerr` (refusal reasons).
 
 Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` (Go 1.26, static binary, distroless nonroot). It needs
 `packages/go/gen` in the build context.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (347 features: 36 `automated`, 1 `planned`, 310 `not-testable`), including
+- Feature manifest: `FEATURES.yaml` (348 features: 36 `automated`, 1 `planned`, 311 `not-testable`), including
   `payment.mock-pay`, `payment.seller-wallet`, `payment.payout`, `payment.refund` and the wallet-access
   authz features. Automated entries carry a `covered_by` pointing at a scenario in `e2e`.
 - Verify e2e coverage with `make -C e2e features-check`, and for an OpenSpec change with
@@ -356,17 +362,15 @@ Docker build: `infra/docker/go.Dockerfile` with `UNIT=contexts/payment/payment` 
   the build, the tests and the image build fail without them. Never hand-edit them.
 - The seller credit lags the payment (outbox -> `order` -> outbox -> consumer). With the
   default 7-day hold a seller cannot withdraw a sale right after it settles.
-- `ProcessMockPayment`'s status write is not a compare-and-set: a racing failure call can
-  overwrite `PAID` with `FAILED`, and that order's credit then goes to the DLQ (no settled
-  transaction).
+- `ProcessMockPayment`'s status writes are compare-and-sets from `PENDING` or `FAILED` (`updatePaymentStatusTx`), so a
+  racing failure call cannot overwrite `PAID`; the loser reads the row again and reports what it finds.
 - `coverage.out` and `coverage.summary` in the directory are local test artifacts.
 
 ## Known gaps
 
 - `RefundPayment` emits no event.
-- `payment.events` per-order ordering is not guaranteed (a backed-off outbox row can be overtaken);
-  harmless while it carries only `PaymentSettled`, but it must be fixed before a second event
-  type is added.
+- `CreatePayment` maps every `order.GetOrder` error to `NotFound` (`CreatePayment` in `internal/payment/payment.go`), so an
+  `order` outage reads as an unknown order.
 - Nothing resolves a payout on its own: a ledger payout stays `PENDING` until an admin or a `payment:write` service calls `ResolvePayout`.
 - The outbox payload carries ids and status only, not the amount.
 

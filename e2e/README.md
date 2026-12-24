@@ -1,6 +1,6 @@
 # e2e
 
-Python end-to-end test **platform** for the marketplace polyrepo, built on **pytest-bdd +
+Python end-to-end test **platform** for the marketplace monorepo, built on **pytest-bdd +
 Playwright** (sync API). It is a test runner, not a service: it owns no database, serves no
 RPCs and publishes no events. It is not deployed. It runs on the host. Feature teams plug in scenarios; the platform also hosts
 the repo-wide coverage gates (`FEATURES.yaml`, `spec-check`).
@@ -15,15 +15,16 @@ per-scenario World, page/service factories, tag-driven API seeding and env-based
   `http://localhost:8080`). Endpoint paths are in `src/constants/gateway_endpoints.py`; clients
   are in `src/api/`. The gateway enforces authorization; the tests only probe it (for example
   cross-user access checks).
-- **Kafka** (read-only consumers, `confluent-kafka`): `analytics.events` (tracking envelopes
-  produced by the gateway) and `order.events` (`order` outbox facts). Flows:
-  `tests/e2e/flows/tracking_flow.py`, `order_events_flow.py`. Nothing is produced.
+- **Kafka** (`confluent-kafka`): consumers of `analytics.events` (tracking envelopes
+  produced by the gateway) and `order.events` (`order` outbox facts); flows:
+  `tests/e2e/flows/tracking_flow.py`, `order_events_flow.py`. Some scenarios also read
+  `identity.events`, `listing.events`, `engagement.events` and `referral.events`, and several
+  produce records themselves (for example `UserErased` in `tests/e2e/support/erasure_events_support.py`).
 - **Flipt** (`FLIPT_URL`): toggles flags per scenario (`flipt_flow.py`), notably
   `checkout-enabled`.
 - **Docker CLI** on the host: fault injection and the recsys job (see below).
 
-Events produced: none. Data: none (test accounts and listings are created through the gateway;
-fixtures are in `test-data/`).
+Data: none (test accounts and listings are created through the gateway; fixtures are in `test-data/`).
 
 ## Test lanes
 
@@ -42,8 +43,8 @@ fails collection). Select with `pytest -m <marker>`.
 
 `destructive` scenarios stop a real stack service, flip a stack-wide switch
 (`checkout-enabled`) or need an idle stack (`frontend/seo` posts 5000 listings, which keeps the search indexer busy
-for minutes); they restore state in teardown and must never run in parallel. They live in `auth/session_revocation`, `notification/delivery_hardening`,
-`feature_flags/checkout_kill_switch`, `frontend/search_facets` and `ops/cockpit_metrics`.
+for minutes); they restore state in teardown and must never run in parallel. List the files that hold them with
+`grep -rl "@destructive" tests/e2e/features` (59 today).
 Headed mode: `HEADLESS=false make smoke`.
 
 Run files in parallel with `pytest -n`, not as separate pytest processes: the recsys and featurestore jobs isolate
@@ -54,10 +55,9 @@ What a scenario may check and how it gets its data: `AGENTS.md`, "Shape of a sce
 ## Configuration
 
 `config/settings.py` is the single source. Load order (first value wins, shell included):
-shell env, then `.env`, then `env/.env.<ENV>` (`ENV` defaults to `local`; files exist for
-`local`, `docker`, `staging`). Because `.env` sets `HEADLESS=true` and is loaded first,
-`HEADLESS=false` in `env/.env.local` has no effect; use the shell variable. There is no
-`.env.example` and no drift gate.
+shell env, then `.env`, then `env/.env.<ENV>` (`ENV` defaults to `local`). Only `env/.env.staging` is
+committed; `.env` and `env/.env.local` are gitignored and optional. A key in `.env` wins over the same key
+in `env/.env.<ENV>`; use the shell variable to override both. There is no `.env.example` and no drift gate.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -70,7 +70,7 @@ shell env, then `.env`, then `env/.env.<ENV>` (`ENV` defaults to `local`; files 
 | `DEBUG` | `false` | Debug logging |
 | `DEVICE` | unset | Playwright device emulation, e.g. `iPhone 12` |
 | `SEED_PASSWORD` | `pass123` | Password of seeded accounts (`seed-marketplace.sh` uses `pass123`) |
-| `KAFKA_BROKERS` | `localhost:9092` | Broker for the consumers |
+| `KAFKA_BROKERS` | `localhost:9092` | Broker for the consumers. Compose publishes it on `localhost:19092`, so set that against plain compose; `agora_env.py e2e` sets it |
 | `KAFKA_ANALYTICS_TOPIC` | `analytics.events` | Tracking assertions |
 | `KAFKA_ORDER_TOPIC` | `order.events` | Order-fact assertions |
 | `FLIPT_URL` | `http://localhost:8083` | Flag toggling |
@@ -168,6 +168,7 @@ the gateway exports nothing.
 | `make format` | `black .` |
 | `make collect` | feature-to-step wiring |
 | `make features-check` | `scripts/features.py --strict`, the coverage gate |
+| `make test-levels` | reports the minimum test evidence per feature kind; not a gate |
 | `make clean` | removes `test-results`, caches |
 
 Ruff and black use line length 100, Python 3.10+. There is no CI workflow in this repo; treat
@@ -213,11 +214,16 @@ config/     settings, browser/device options, TAG_PAYLOAD_MAP
 src/core/   BasePage, BaseComponent, PageFactory, ServiceFactory
 src/pages/  page objects (+ components/)
 src/api/    gateway service clients (seeding + hybrid auth)
+src/constants/, src/models/  endpoints, routes, page names, timeouts; User and Listing
 src/utils/  TestDataManager, faker(vi_VN), logger
 tests/      conftest (fixtures/hooks/seeding), e2e/{features,step_definitions,flows,support}
+unit/       tests of the fakes and helpers, no stack needed
+fakes/      llm_fake, tei_fake (compose/README.md)
+compose/    standing.yaml, preview.yaml and the scenario overlays
 scripts/    features.py + spec_sync.py (coverage gates); generate_report.py, upload_test_results.py
 schemas/    features.schema.json
-env/        .env.local / .env.staging
+test-data/  account and listing fixtures
+env/        .env.staging (committed), .env.local (gitignored)
 ```
 
 ## Gotchas
@@ -233,26 +239,26 @@ env/        .env.local / .env.staging
   object navigation goes through `BasePage.goto(url)` (`navigate()` calls it), which waits for
   `wait_streamed` once after the load, for buyer, seller and admin pages alike. A step that
   navigates without a page object calls `goto_streamed(page, url)` from the same module, which
-  is the function `BasePage.goto` uses; steps never call `page.goto` then read the page.
+  is the function `BasePage.goto` uses; steps should not call `page.goto` then read the page (many older
+  step files still do).
   `LoginPage.login` waits for `wait_streamed` before filling, so it is safe after any redirect
   to `/login`. A page object action that triggers a server redirect (e.g.
   `AdminUsersPage.submit_status`) waits for it itself.
 - `--strict-markers`: unregistered tags error out.
-- The `session` cookie is the raw gateway JWT (`login_via_api`); if the frontend wraps it,
-  switch the default to UI login.
+- `login_via_api` puts the raw gateway JWT in the `session`, `seller_session` and `admin_session` cookies
+  of the three apps; if a frontend wraps it, switch the default to UI login.
 - `docker run` / `docker stop` scenarios need the docker CLI and the stack on
   `agora_default`.
 
 ## Known gaps
 
 - `AGENTS.md` rule 2 forbids `wait_for_timeout`, but it is used in
-  `BasePage.wait_until_interactive` (100 ms poll) and in fixed waits in `pdp_streaming_steps.py`,
-  `ui_components_steps.py`, `product_detail_steps.py`, `pdp_shop_steps.py` and
-  `discovery_steps.py`, and 18 more step files (`grep -rl wait_for_timeout tests`).
+  `BasePage.wait_until_interactive` (100 ms poll), in 27 step files and in
+  `support/ai_events_support.py` (`grep -rl wait_for_timeout tests`).
 - No Make targets for the parallel or destructive lanes; `make test` runs
   everything serially, destructive included.
 - No CI workflow in this repo, and no `.env.example` drift gate.
-- `env/.env.local` `HEADLESS=false` is inert (see Configuration); timeouts are not env-configurable.
+- Timeouts are not env-configurable (see Configuration).
 - `scripts/upload_test_results.py` is a stub.
 
 ## Links

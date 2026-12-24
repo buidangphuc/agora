@@ -1,11 +1,11 @@
 # Feature Manifest — proposal & schema
 
-> Status: **proposal, loader built**. `scripts/features.py` (`make features-check`) validates the per-repo `FEATURES.yaml` files; the auto-generator below is not built yet.
+> Status: **proposal, loader built**. `scripts/features.py` (`make features-check`) validates the `FEATURES.yaml` of every unit in `units.yaml`; the auto-generator below is not built yet.
 > This defines the convention so we can review it before rolling out.
 
 ## Why (the problem you raised)
 
-Every repo already has a `README.md`, but those are **repo-understanding** docs —
+Every unit already has a `README.md`, but those are **repo-understanding** docs —
 organized by technical layer (RPC catalog, DB schema, route list). They answer
 "what is this service?" They do **not** give an automation agent a clean,
 feature-by-feature contract it can turn into an E2E test.
@@ -20,36 +20,38 @@ feature-centric layer next to it.
 
 ## The convention
 
-- **One file per repo**: `<repo>/FEATURES.yaml`, owned by that repo's team, so it
+- **One file per unit**: `<unit>/FEATURES.yaml`, owned by that unit's team, so it
   stays in sync with the code (unlike a central file that drifts).
-- **e2e aggregates** all `*/FEATURES.yaml`, validates each against
+- **e2e aggregates** the `FEATURES.yaml` of every unit in `units.yaml`, validates each against
   [`schemas/features.schema.json`](../schemas/features.schema.json), and feeds the
   auto-generator. (The aggregator/loader is `scripts/features.py`.)
-- A feature is owned by the repo that **owns the capability**, even when the UI
+- A feature is owned by the unit that **owns the capability**, even when the UI
   lives in `buyer` (e.g. `order.purchase-saga` → `order`). `services:`
-  lists every repo the journey touches. Purely presentational UI → `buyer`.
+  lists every unit the journey touches. Purely presentational UI → `buyer`.
 
 ## Field reference (summary — schema is authoritative)
 
 | Field | Purpose for automation |
 |---|---|
-| `id` | Stable `<domain>.<slug>` key; coverage traceability across the polyrepo. |
+| `id` | Stable `<domain>.<slug>` key; coverage traceability across the units. |
 | `persona` | Which account the generator logs in as (`preconditions.login` may override). |
 | `priority` | `P0` → eligible for `@smoke`. |
 | `entry_route` | Where the generated scenario navigates first (`{param}` allowed). |
-| `services` | The set of repos that must be up for this test to run. |
+| `services` | The set of units that must be up for this test to run. |
 | `preconditions.login` / `.seed_tag` | Login persona + a `TAG_PAYLOAD_MAP` marker that seeds state via the gateway API. |
 | `api.seed` / `.exercised` | RPCs (`<service>.v1.<Method>`) for setup and for coverage/API assertions. |
 | `ui.key_elements` | `name → semantic-locator` (our `role:`/`label:`/`text:`… DSL) → seeds page objects. |
 | `acceptance` | Gherkin-ready lines → become the Scenario body. |
 | `tags` | Become pytest markers. |
 | `status` | `planned` (ready for auto-gen) · `automated` · `manual` · `not-testable` (no e2e; name the proving test under `tests`). |
-| `covered_by` | Set to `features/<file>.feature::<Scenario>` once automated → closes the loop. |
+| `covered_by` | Set to `<path under tests/e2e/features>::<Scenario>` once automated → closes the loop. |
+| `tests` | Lower-level evidence: repo-root-relative test paths under `unit`, `contract`, `property`, `integration` or `leakage`. |
+| `kind` | Scenario kind (default `user_behaviour`); sets the evidence that `make test-levels` expects. |
 
 ## How `auto` will consume it (target pipeline — not built yet)
 
 ```
-<repo>/FEATURES.yaml ──▶ e2e loader
+<unit>/FEATURES.yaml ──▶ e2e loader
                           ├─ validate vs features.schema.json
                           ├─ for each feature status: planned
                           │    ├─ emit tests/e2e/features/<persona>/<id>.feature   (from acceptance + tags)

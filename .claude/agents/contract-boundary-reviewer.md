@@ -1,6 +1,6 @@
 ---
 name: contract-boundary-reviewer
-description: Reviews a diff or set of files for violations of this polyrepo's architectural boundaries (AGENTS.md §3). Use before merging any change that touches a service, the gateway, the frontend, or Kafka wiring. Catches cross-service coupling a generic reviewer misses.
+description: Reviews a diff or set of files for violations of this repository's architectural boundaries (AGENTS.md §3). Use before merging any change that touches a service, the gateway, the frontend, or Kafka wiring. Catches cross-service coupling a generic reviewer misses.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

@@ -4,7 +4,7 @@ Status: accepted, 2026-12-16. `@fe-platform/api-client` was replaced by `@fe-pla
 
 Concern: boundary, orchestration
 
-Change: `openspec/changes/fe-platform-design-standards`
+Change: `openspec/changes/archive/2026-12-17-fe-platform-design-standards`
 
 ## Context
 

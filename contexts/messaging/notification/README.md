@@ -2,7 +2,7 @@
 
 Go gRPC service (port `:50058`) that owns the in-app notification inbox, price-drop and
 back-in-stock alert subscriptions, and per-user notification preferences. It also runs three
-Kafka consumers that turn domain events into inbox notifications. It is deployed in the root
+Kafka consumers that turn domain events into inbox notifications, and a fourth that erases a deleted user's rows. It is deployed in the root
 compose stack. Bounded context: notifications. It owns the `notification_db` database.
 
 It sends nothing outside the inbox: no email, push or SMS exists in the code.
@@ -13,25 +13,25 @@ Service `platform.notification.v1.NotificationService` (contract in `contracts/p
 The service is reached through `gateway`, which forwards a resolved Principal as
 `x-principal-id`, `x-principal-type` and `x-principal-scopes` metadata (ADR-0003).
 
-**Authorization rule for every RPC** (`callerUserID`, `internal/handler/notification.go`): no principal, an
+**Authorization rule for every RPC** (`auth.RequireUser`, called in `internal/rpc/notification.go`): no principal, an
 anonymous principal or an empty id gives `Unauthenticated`; a non-user (service) principal gives
 `PermissionDenied`; otherwise the principal id is the user and every query is scoped to it. No RPC calls
 `RequireScopes`, so no scope is checked.
 
 | RPC | Behaviour |
 |---|---|
-| `ListNotifications` | Caller's notifications, newest first. `page_size` defaults to 20, `page_number` to 1 (1-based); returns `total_unread`, the caller's unread count regardless of page (equal to `GetUnreadCount`). |
+| `ListNotifications` | Caller's notifications, newest first. `page_size` defaults to 20 (maximum 100), `page_number` to 1 (1-based); returns `total_unread`, the caller's unread count regardless of page (equal to `GetUnreadCount`). |
 | `MarkAsRead` | Empty `id` marks all of the caller's notifications read. A non-empty id that is missing or belongs to another user gives `NotFound`. |
 | `GetUnreadCount` | Caller's unread count. |
 | `SubscribeAlert` | `listing_id` and a non-`UNSPECIFIED` `AlertType` are required. Idempotent per (user, listing, type). |
-| `UnsubscribeAlert` | Idempotent; a missing or foreign id is a no-op success. |
+| `UnsubscribeAlert` | Idempotent; an unknown or foreign id is a no-op success, an empty one `InvalidArgument`. |
 | `ListAlertSubscriptions` | Caller's subscriptions. |
-| `GetNotificationPrefs` | Stored prefs, or defaults when the user has none (`service.DefaultPrefs`). |
+| `GetNotificationPrefs` | Stored prefs, or defaults when the user has none (`prefs.DefaultPrefs`). |
 | `UpdateNotificationPrefs` | Upserts `type_enabled` (keyed by `NotificationType` enum name) and `digest_freq`. |
 
 The gRPC server registers the standard health service; reflection only when `GRPC_REFLECTION_ENABLED` is set in a local ENV.
 
-**Consumes (outbound gRPC)**, only for chat sender names (`internal/upstream/names.go`). It calls as a
+**Consumes (outbound gRPC)**, only for chat sender names (`internal/names/names.go`). It calls as a
 service principal `service-notification` with scopes `listing.read,identity.read`:
 
 | Upstream | RPC | Env |
@@ -61,13 +61,13 @@ types (`platform.order.v1.*`) into `ORDER` notifications: `OrderPlaced` (COD ord
 The payment deadline and the return deadline in these bodies are formatted in `Asia/Ho_Chi_Minh`; the zone
 database is embedded in the binary (`time/tzdata`).
 
-Delivery discipline (`internal/consumer/`): auto-commit is off, and an offset advances only after the record
-is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; an `ErrPermanent` error (bad envelope or payload,
-missing ids) goes to the DLQ. Chat and order notifications honour the recipient's `type_enabled` pref (a type
-with no stored setting counts as enabled). Listing alerts do not check prefs.
+Delivery discipline (`internal/events/`, on `packages/go/pkg/consume`): auto-commit is off, and an offset advances only after the record
+is applied or dead-lettered. A transient error is retried with backoff for 25 s from its first failure (one record per poll), then the record is dead-lettered; a `consume.Permanent` error (bad envelope or payload,
+missing ids) goes to the DLQ at once. Chat and order notifications honour the recipient's `type_enabled` pref (a type
+with no stored setting counts as enabled). Listing alerts and the low-stock notification do not check prefs.
 
-Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, recorded after the effect
-succeeds. Consumer names: `notification.listing`, `notification.chat`, `notification.order`.
+Idempotency: a ledger keyed by (`consumer`, `event_id`) in `processed_events`, written in the same
+transaction as the effect. Consumer names: `notification.listing`, `notification.chat`, `notification.order`.
 
 The consumers always start with the service. Brokers are shared by all four; topic, DLQ and group are per consumer.
 
@@ -75,7 +75,7 @@ The consumers always start with the service. Brokers are shared by all four; top
 
 Database `notification_db` on the shared Postgres (user `notification_svc`). One initial migration,
 `internal/store/migrations/0001_init.{up,down}.sql` (golang-migrate format), embedded in the binary. The service does not run it at boot; the
-`notification-migrate` job in `infra/compose/services.yaml` applies it (`up`) before the service starts.
+`notification-migrate` job in `infra/compose/services.yaml` applies it (`server migrate up`) before the service starts.
 
 | Table | Notes |
 |---|---|
@@ -128,17 +128,20 @@ Root compose (shared Postgres, Redpanda, migrate job, service), from the repo ro
 docker compose up -d --build notification   # pulls in postgres, redpanda-init and notification-migrate
 ```
 
-The service container sets `KAFKA_BROKERS=redpanda:9092`, the topic, group and DLQ
-names, and `UPSTREAM_LISTING_ADDR=listing:50051` / `UPSTREAM_IDENTITY_ADDR=identity:50053`. It
+The service container sets `KAFKA_BROKERS=redpanda:9092` (topic, group and DLQ names keep
+their defaults) and `UPSTREAM_LISTING_ADDR=listing:50051` / `UPSTREAM_IDENTITY_ADDR=identity:50053`. It
 publishes no host port; the gateway reaches it at `notification:50058`. There is no `--profile jobs`
 component.
 
-Standalone (needs a reachable Postgres with the migrations applied, and `packages/go/gen` present):
+Standalone, from the repository root (needs a reachable Postgres; `ENV`, `GRPC_PORT`, `DATABASE_URL`,
+`UPSTREAM_LISTING_ADDR` and `UPSTREAM_IDENTITY_ADDR` are required):
 
 ```bash
 make proto                                        # see Gotchas
-export DATABASE_URL=postgres://notification_svc:notification_pass@localhost:<host-port>/notification_db?sslmode=disable
-go run ./cmd/server
+export ENV=local GRPC_PORT=50058 UPSTREAM_LISTING_ADDR=localhost:50051 UPSTREAM_IDENTITY_ADDR=localhost:50053
+export DATABASE_URL='postgres://notification_svc:notification_pass@localhost:5432/notification_db?sslmode=disable'
+make migrate UNIT=contexts/messaging/notification
+make run UNIT=contexts/messaging/notification     # go run ./cmd/server
 ```
 
 Set `KAFKA_BROKERS=<host:port>` for the consumers (the root compose Redpanda
@@ -148,21 +151,18 @@ exposes `19092` on the host per `AGENTS.md`).
 
 ```bash
 make proto                    # once, and after any proto change
-go build ./...
-go vet ./...
-gofmt -l .                    # must print nothing
-go test -race ./...
-TEST_DATABASE_URL=postgres://... go test ./internal/consumer/...   # also runs durable_state_pg_test.go
+make build UNIT=contexts/messaging/notification
+make test UNIT=contexts/messaging/notification    # go test -race ./...
+make check UNIT=contexts/messaging/notification   # the gate: vet, lint, tests, .env.example check
 ```
 
-Without `TEST_DATABASE_URL` the Postgres consumer-state test is skipped; apply `internal/store/migrations/0001_init.up.sql` to that
-database first. The root `Makefile` runs the gate (`make check UNIT=contexts/messaging/notification`); there is no CI config of its own, and the commands above are the
-local gate. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
+The Postgres tests start their own container through `packages/go/pkg/testkit`; they are skipped without Docker,
+except in `make check`, where they must run. There is no CI config of its own; `make check` is the local gate. `infra/docker/go.Dockerfile` with `UNIT=contexts/messaging/notification` builds the image; it expects `packages/go/gen`
 to exist.
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` (136 features: 12 `automated`, 124 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
+- Feature manifest: `FEATURES.yaml` (137 features: 12 `automated`, 125 `not-testable`). Each `automated` feature has a `covered_by` scenario in `e2e`.
 - Verify coverage: `make -C e2e features-check`; verify a change:
   `make -C e2e spec-check CHANGE=<id>`.
 - Changes go through OpenSpec (`openspec/changes/<id>` at the repo root), per the root README's ASDLC.
@@ -177,14 +177,13 @@ to exist.
 
 ## Known gaps
 
-- **No digest delivery.** `digest_freq` is stored and `PrefsService.BundleDigest` / `ListUsersByDigestFreq`
-  exist, but nothing calls them: no scheduler runs and no digest notification is ever produced. The code comment
-  says wiring the cron is out of scope.
+- **No digest delivery.** `digest_freq` is stored and `BundleDigest` (`internal/prefs`) / `ListUsersByDigestFreq`
+  exist, but nothing calls them: no scheduler runs and no digest notification is ever produced.
 - **`promotion.events` is not consumed.** The topic is created by `redpanda-init`, but no code references it.
   `NOTIFICATION_TYPE_PROMOTION` notifications are never produced by this service.
-- **No scope checks.** Handlers only require a user principal; `RequireScopes` exists in
-  `internal/interceptor/auth.go` but is not used. The service trusts the gateway-forwarded principal metadata.
-- **Listing alerts ignore preferences.** Only chat and order notifications check `type_enabled`.
+- **No scope checks.** Handlers only require a user principal; no RPC calls
+  `RequireScopes`. The service trusts the gateway-forwarded principal metadata.
+- **Listing alerts ignore preferences.** Only chat and order notifications check `type_enabled`; low-stock ones do not either.
 
 ## Links
 

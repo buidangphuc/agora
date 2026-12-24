@@ -32,7 +32,7 @@ A seller registered through `AuthService.Register` (role `seller`) and three pub
 
 ## Defects found by the run (fixed)
 
-- A server action file exported a plain helper; Next refuses it ("Server Actions must be async functions") and the whole app returned 500. jsdom tests and the build gates did not see it. Fixed by moving the helper to `lib/auth-errors.ts` and adding `lib/server-actions.test.ts`, which fails when a `"use server"` file exports anything but async functions.
+- A server action file exported a plain helper; Next refuses it ("Server Actions must be async functions") and the whole app returned 500. jsdom tests and the build gates did not see it. Fixed by moving the helper to `lib/auth-errors.ts` (now `domain/auth-errors.ts`) and adding `lib/server-actions.test.ts`, which fails when a `"use server"` file exports anything but async functions.
 - The catalogue showed none of the new listings because only the first page of a large catalogue was read; the list now pages with the response cursor.
 - Unit prices next to a quantity read like totals; they now say "each".
 - On checkout the order card sat below a long form; it now comes before "add another address".

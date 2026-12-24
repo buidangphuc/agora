@@ -1,4 +1,4 @@
-# Outbox first rollout (chat, payment, engagement, domain, order, identity)
+# Outbox first rollout (chat, payment, engagement, listing, order, identity)
 
 The first rollout of an outbox service must never run two relayers. The old pods are
 stopped first, the PreSync `migrate up` Job runs, then the new pods start. Promotion has no

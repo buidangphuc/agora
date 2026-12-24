@@ -61,7 +61,7 @@ static shared-secret bearer; this ADR now specifies real login + authorization.
 
 ## Addendum (2026-10): session binding and event-fed revocation
 
-Status: accepted. Change: `openspec/changes/session-revocation`.
+Status: accepted. Change: `openspec/changes/archive/2026-10-09-session-revocation`.
 
 The edge still verifies each JWT locally, once, against identity's JWKS — there is
 **no per-request call to identity**. Revocation is added on top of that without

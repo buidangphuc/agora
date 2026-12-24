@@ -1,5 +1,7 @@
 # kev_eval: A/B/C experiment harness (plan section 14, W3-6)
 
+Status: the experiment will not be run, and this harness is to be deleted (`plans/after-track-d/plan.md`, package T8).
+
 Question: with the same checklist, does Kev + escalation catch seeded defects as well as a full-scan LLM reviewer, how much
 cheaper/faster, and which defect classes does it miss? No script here calls an LLM or ssh's anywhere: Kev is reached only
 through `engines.KevEngine` (`--engine kev`), the LLM reviewer is run by the orchestrator session through a subagent.

@@ -8,8 +8,9 @@ an HTTP contract adapter, a Redis embedding cache and a global in-flight limit w
   proto contract. The only state is the Redis embedding cache.
 - **Status:** the router runs in the root `infra/compose/services.yaml` as `modelserve`
   (no host port), with `tei-fake` (a deterministic TEI stand-in, dim 384) as the upstream for embed,
-  rerank and generate. ai depends on it for RAG embeddings (`RAG_EMBED_SERVER_URL`). No real TEI
-  or vLLM service is in the compose stack.
+  rerank and generate. ai depends on it for RAG embeddings (`RAG_EMBED_SERVER_URL`). The cluster runs
+  it from `infra/gitops/platform/modelserve`, where `tei-embed` (`:8101`) and `tei-rerank` (`:8102`) are
+  the same fake. No real TEI or vLLM service is in either.
 - **Runtimes are not provisioned here.** Real embeddings, `/rerank` and `/generate` need a TEI embed
   server, a TEI reranker and a vLLM server that you supply yourself.
 
@@ -34,12 +35,12 @@ returns non-200, the router retries once at `/v1/embeddings` with `{"input": [..
 shapes: a bare list, `{"embeddings": ...}`, or OpenAI `{"data": [{"embedding": ...}]}`. The request
 `model` field is not sent upstream; it only appears in the `/v1/embeddings` response.
 
-**Known consumers** (both opt-in, neither is wired by default):
+**Known consumers** (both opt-in in their own config; the root compose wires ai, and `e2e/compose/standing.yaml` and the cluster wire `search`):
 
 | Consumer | Setting | Notes |
 |---|---|---|
-| ai | `RAG_ENABLED=true` with `RAG_EMBED_SERVER_URL=http://modelserve:8100`, `RAG_EMBED_DIM` | Required when RAG is on; the URL has no default. Calls `POST /embed` with `{"texts": [...]}`. Dim default 384 must match the TEI model (the local compose uses bge-small, 384). |
-| `search` | `MODEL_SERVER_URL` (default `http://localhost:8100`), `ENABLE_RERANKER` (default `false`) | Calls `/embed` and, if enabled, `/rerank`, with 2 s timeouts. Embed errors fall back to lexical search. |
+| ai | `RAG_ENABLED=true` with `RAG_EMBED_SERVER_URL=http://modelserve:8100`, `RAG_EMBED_DIM` | Required when RAG is on; the URL has no default. Calls `POST /embed` with `{"texts": [...]}`. Dim default 384 must match the TEI model (`tei-fake` returns 384). |
+| `search` | `MODEL_SERVER_URL` (default `http://localhost:8100`), `ENABLE_RERANKER` (default `false`) | Calls `/embed` (1.5 s limit per search) and, if enabled, `/rerank` (2 s HTTP timeout). Embed errors fall back to lexical search. |
 
 `recsys` has no reference to modelserve.
 
@@ -59,8 +60,7 @@ No database and no migrations. Redis (`REDIS_URL`) holds the embedding cache:
 ## 4. Configuration
 
 Read by `modelserve/config.py` (pydantic-settings, also loads `.env`). `.env.example` lists all of them;
-`tests/test_env_drift.py` fails if `.env.example` has a key that `Settings` does not know (it does not
-check the reverse direction).
+`tests/test_env_drift.py` fails if the two differ, in either direction.
 
 | Env var | Default | Purpose |
 |---|---|---|
@@ -123,8 +123,8 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 
 ## 7. Spec and verification
 
-- `FEATURES.yaml` is in this repo: one entry per scenario of `add-platform-modelserve` (8), all `automated`. The e2e
-  runs use the router and a deterministic TEI fake from the root `infra/compose/services.yaml` (Redis DB 4); the
+- `FEATURES.yaml` is in this repo: one entry per scenario of `add-platform-modelserve` (8): 1 `automated`, 7 `not-testable`
+  (verified by the unit tests they name). The e2e runs use the router and a deterministic TEI fake from the root `infra/compose/services.yaml` (Redis DB 4); the
   overlay `e2e/compose/standing.yaml` publishes host ports for the tests and points `search` at the router (how to bring it up:
   `e2e/compose/README.md`). The e2e features are `e2e/tests/e2e/features/modelserve/`.
   The unit, contract and router tests above remain the fast check.
@@ -139,7 +139,8 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 - Vector dimension is not validated. Changing the TEI model without bumping `MODEL_VERSION` serves
   stale vectors from the cache, and consumers' dims (`RAG_EMBED_DIM`, `search` `EMBEDDING_DIM`)
   must match the model.
-- `/rerank` and `/generate` return 503 until you point `TEI_RERANK_URL` / `VLLM_URL` at real servers.
+- With the default `TEI_RERANK_URL` / `VLLM_URL`, `/rerank` and `/generate` return 503 until those hosts exist; the compose and
+  cluster manifests point both at the fake.
 - `/healthz` is liveness only; it does not report upstream or Redis health.
 - Request latency is only recorded for successful `/embed` calls.
 - The `modelserve_in_flight_requests` gauge is set to the global in-flight count under whichever
@@ -148,13 +149,10 @@ shapes), `test_env_drift`, `test_router` (mock upstreams).
 ## 9. Known gaps
 
 - No authn/authz on any endpoint; it relies on network isolation.
-- In the root compose only against `tei-fake`; wired into ai (RAG embeddings) there, not into `search`.
-- `/rerank` and `/generate` have no runtime anywhere in the repo.
+- Runs only against `tei-fake`, in compose and on the cluster. The root compose wires it into ai (RAG embeddings), not into `search`.
+- `/rerank` and `/generate` have no real runtime anywhere in the repo, only the fake.
 - No streaming for `/generate` or chat completions.
-- The vLLM proxy is e2e-tested against the TEI fake's stand-in, not a real vLLM; the rerank and chat paths have no real runtime.
-- `.env.example` drift gate only checks one direction.
-- Stale docs elsewhere: `contexts/catalog/search/README.md` documents `MODELSERVE_URL` (code reads
-  `MODEL_SERVER_URL`); root `AGENTS.md` lists TEI/vLLM ports `:8101`-`:8103` as if provisioned.
+- The rerank and chat paths have unit tests with mock upstreams and no scenario in `e2e/tests/e2e/features/modelserve/`.
 
 ## 10. Links
 

@@ -32,7 +32,7 @@ internal/events/         # only if the service publishes or consumes events
 
 ### Settings and .env.example
 
-`main` owns the process: it creates the signal context, loads settings, calls `app.Run` and exits non-zero on error. `app.Run` never touches signals, and tests build `Settings` by hand. This is `cmd/hello/main.go`:
+`main` owns the process: it creates the signal context, loads settings, calls `app.Run` and exits non-zero on error. `app.Run` never touches signals, and tests build `Settings` by hand. This is `packages/go/examples/hello/cmd/hello/main.go`:
 
 ```go
 func main() {
@@ -93,7 +93,7 @@ func Run(ctx context.Context, s config.Settings) error {
 }
 ```
 
-`examples/hello/internal/app/app.go` is the full version.
+`packages/go/examples/hello/internal/app/app.go` is the full version.
 
 - Migrations: files `NNNN_name.up.sql` / `.down.sql` (four digits) in `internal/store/migrations`, embedded and passed through `fs.Sub(files, "migrations")` to `migrate.Up`. They run only when the database is enabled, once `pgx.Open` has shown the database is reachable and before health and the server start. An unreachable database is tolerated only with `ENV=local` (warning, no checker). A migration failure fails boot in every environment, `ENV=local` included.
 - Health: one `healthx.Health`, interval `healthx.DefaultInterval`, a component (`lifecycle.Func(health.Run)`), `OnShutdown: health.Drain`. A checker is named after its dependency (`"postgres"`).

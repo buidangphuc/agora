@@ -25,9 +25,9 @@ missing scope gives `PermissionDenied`.
 
 | RPC | Required scope | Notes |
 |---|---|---|
-| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (incl. `in_stock="true"`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`) and facets |
+| `SearchListings` | `search:read` | `search_mode` HYBRID / LEXICAL / SEMANTIC; filters (incl. `in_stock="true"`), category, price range, sort; `min_rating` 0..5 keeps listings with `rating_avg >= min_rating` (outside 0..5 is `InvalidArgument`); returns hits (with `stock`, `sold_count`, `rating_avg`, `review_count`, `seller_id`) and facets |
 | `Suggest` | `search:read` | Prefix completion over titles; default limit 5, max 20 |
-| `SaveSearch` | `search:write` | Needs a non-empty `query` or at least one filter; `filters_json` must be a JSON object of string values |
+| `SaveSearch` | `search:write` | User principals only, like the three saved-search RPCs below (a service principal is `PermissionDenied`). Needs a non-empty `query` or at least one filter; `filters_json` must be a JSON object of string values |
 | `ListSavedSearches` | `search:read` | Caller's own searches, newest first |
 | `DeleteSavedSearch` | `search:write` | Owner-scoped; another user's id returns `NotFound` |
 | `RunSavedSearch` | `search:read` | Owner-scoped; re-runs the saved query and filters (first page, size 10) |
@@ -55,10 +55,10 @@ Behaviour of `SearchListings`:
 - Hybrid: runs lexical and semantic concurrently (pool = `from + size`, at least 50, capped at
   `HYBRID_FUSION_WINDOW`), then fuses by RRF: `sum(w_s / (k + rank_s))`, with `k = HYBRID_RRF_K`
   and weights `HYBRID_LEXICAL_WEIGHT` / `HYBRID_SEMANTIC_WEIGHT`.
-- Fail-open: the query embed is bounded to 1.5 s. If it errors, times out, or semantic returns
+- Fail-open: in HYBRID mode the query embed is bounded to 1.5 s. If it errors, times out, or semantic returns
   zero hits, the lexical list is returned. If lexical errors or returns zero hits, the semantic
   list is returned. Both failing returns an error. In SEMANTIC mode an embed or kNN failure
-  falls back to lexical.
+  falls back to lexical (there the embed is bounded only by the 2 s HTTP client timeout).
 - Offsets at or beyond `HYBRID_FUSION_WINDOW` skip fusion and use plain lexical paging.
 - Optional reranker (`ENABLE_RERANKER=true`): reorders the top 20 fused candidates through
   modelserve `/rerank`; on error the fused order is kept.
@@ -74,7 +74,7 @@ Behaviour of `SearchListings`:
   neighbours are found among matching listings rather than post-filtered.
 - Facets (`categories`, `sellers`, `price_ranges`) are computed over the filtered lexical set (in hybrid,
   over the fused candidate set when it differs from the lexical set, via `FacetsForIDs`; the hybrid
-  total is the fused count, not the k-NN leg's k);
+  total is the larger of the lexical total and the fused count, not the k-NN leg's k);
   see `facetAggs` in `internal/index/facets.go` for buckets. `ratings` holds the cumulative buckets `4` and `3`
   (listings with `rating_avg` >= 4 and >= 3, zero counts included); it ignores `min_rating` but applies the other filters.
   It is an empty list when the index returns no aggregation.
@@ -83,13 +83,12 @@ Behaviour of `SearchListings`:
 - Dynamic facets (change `add-tag-classifier-filter-enrichment`): the filters `tag.<group>` (SPU tags,
   `facet_tags`) and `sku.<group>` (variants, nested `skus`) take tag slugs, comma-separated (OR inside a
   group, AND across). All `sku.*` conditions must hold on ONE in-stock variant. A malformed group or slug
-  is `InvalidArgument` (also in saved searches). The index returns per-group buckets
-  (`index.Facets.Tags/SKUs`, counting listings); they reach the wire once `Facets.tags/skus` exist in
-  `search.proto` (see the change's `design.md` D4).
+  is `InvalidArgument` (also in saved searches). `Facets.tags` and `Facets.skus` in the response carry the
+  per-group buckets, counting listings.
 
 Consumes: modelserve over HTTP (`MODEL_SERVER_URL`: `/embed`, and `/rerank` when enabled), and, in
 the indexer, ai's gRPC `AIService.ClassifyTags` (`UPSTREAM_AI_ADDR`, e.g. `ai:50060`; service
-principal `service-search`, scope `ai.classify`, 2 s deadline; empty = no classification). No upstream gRPC calls.
+principal `service-search`, scope `ai.classify`, 2 s deadline; required). The query server makes no gRPC calls.
 
 ## Events
 
@@ -132,7 +131,7 @@ Handling (`internal/events/listing.go`):
 - `ListingStockChanged`: sets `stock` / `stock_version` when newer than `stock_version`
   (independent of the document version); never creates a document. An empty id, a negative stock
   or a missing `occurred_at` is malformed.
-  Variants are ignored (base stock only).
+  Variants in the event update `stock` and `is_in_stock` of the matching nested `skus`, under the same guard.
 - A malformed event is `consume.Permanent` and parked on the DLQ at once without retries: a payload that cannot be
   decoded, an empty listing id (listing, stock, sales and rating handlers), a negative `stock`, `sold_count` or
   `review_count`, an `average_rating` outside 0..5, a stock event without `occurred_at`, or a sales or rating event
@@ -156,9 +155,9 @@ Handling (`internal/events/listing.go`):
   listings (about 12 ms at 90,000). An index created before this setting keeps its engine until it is rebuilt.
 - Postgres `search_db`, table `saved_searches` (`id`, `user_id`, `query`, `filters` JSONB,
   `created_at`; index on `(user_id, created_at DESC)`), from `internal/store/migrations/0001_init.{up,down}.sql`.
-- Migrations are not applied by the service. In root compose, the `search-migrate`
-  one-shot (golang-migrate) runs them and `search` depends on it. Standalone, run
-  golang-migrate against `DATABASE_URL`.
+- Migrations are embedded in the server binary and applied only by `server migrate up`, never at boot. In root
+  compose, the `search-migrate` one-shot runs it and `search` and `search-indexer` depend on it. Standalone, run
+  `make migrate UNIT=contexts/catalog/search` against `DATABASE_URL`.
 - The server always uses the Postgres store (the DB is pinged at startup and the server fails
   to start if it is unreachable). There is no in-memory fallback.
 
@@ -169,13 +168,14 @@ if `.env.example` and the config structs drift in either direction.
 
 | Variable | Default | Notes |
 |---|---|---|
-| `ENV` | `local` | required; `prod`/`production` counts as prod |
+| `ENV` | none | required: `local`, `test`, `staging` or `prod` (`stage` and `production` are accepted) |
 | `LOG_LEVEL` | `info` | |
 | `LOG_JSON` | `true` | |
 | `GRPC_HOST` | `0.0.0.0` | |
-| `GRPC_PORT` | `50052` | required by both binaries; the indexer serves only the health service on it |
-| `GRPC_REFLECTION_ENABLED` | `false` | refused in staging and prod |
+| `GRPC_PORT` | none | required by both binaries (`.env.example`: `50052`); the indexer serves only the health service on it |
+| `GRPC_REFLECTION_ENABLED` | `false` | refused unless `ENV` is `local` or `test`; root compose sets `true` |
 | `SHUTDOWN_GRACE` | `10s` | |
+| `SHUTDOWN_DRAIN_DELAY` | `0s` | delay between failing readiness and stopping |
 | `OPENSEARCH_URL` | `http://localhost:9200` | required non-empty |
 | `OPENSEARCH_INDEX` | `listings` | |
 | `MODEL_SERVER_URL` | `http://localhost:8100` | modelserve base URL (embed, rerank); 2 s HTTP client timeout |
@@ -188,9 +188,9 @@ if `.env.example` and the config structs drift in either direction.
 | `HYBRID_SEMANTIC_WEIGHT` | `1.0` | values <= 0 fall back to 1.0 |
 | `HYBRID_SEMANTIC_MIN_SCORE` | `0.65` | minimum cosine similarity (-1..1) of a semantic candidate; <= -1 disables the floor |
 | `SEARCH_RANKER_VERSION` | `v1` | suffix of the `model_version` on search responses; an empty value keeps `v1` |
-| `KAFKA_BROKERS` | `localhost:9092` | comma-separated |
-| `KAFKA_CONSUMER_GROUP` | `search.indexer` | |
-| `KAFKA_LISTING_TOPIC` | `listing.events` | |
+| `KAFKA_BROKERS` | `localhost:9092` | indexer only; comma-separated; required in staging and prod |
+| `KAFKA_CONSUMER_GROUP` | `search.indexer` | indexer only |
+| `KAFKA_LISTING_TOPIC` | `listing.events` | indexer only |
 | `KAFKA_ORDER_TOPIC` | `order.events` | indexer only; sales events; one consumer client per topic on `KAFKA_CONSUMER_GROUP`; a missing topic does not stop startup because the clients use `AllowAutoTopicCreation`, which only works when the broker allows auto-create |
 | `KAFKA_ENGAGEMENT_TOPIC` | `engagement.events` | indexer only; rating events; same as above |
 | `IDENTITY_EVENTS_TOPIC` | `identity.events` | indexer only; erasure consumer topic |
@@ -199,16 +199,17 @@ if `.env.example` and the config structs drift in either direction.
 | `TOMBSTONE_TTL` | `336h` | indexer only; tombstone retention from when the indexer applied the delete; must be a positive duration; invalid values fail startup |
 | `TOMBSTONE_PURGE_INTERVAL` | `1h` | indexer only; how often expired tombstones are purged; must be a positive duration; invalid values fail startup |
 | `VECTOR_SWEEP_INTERVAL` | `1m` | indexer only; how often documents with `vector_pending=true` are embedded again; must be a positive duration; invalid values fail startup |
-| `DATABASE_URL` | `""` | required by the server; `.env.example` supplies a local value |
-| `LOG_KEY_FP_SECRET` | `""` | secret for log key fingerprints; `.env.example` supplies a local value |
+| `DATABASE_URL` | none | required by both binaries; `.env.example` supplies a local value |
+| `DB_MAX_CONNS` | `10` | Postgres pool size |
+| `LOG_KEY_FP_SECRET` | local default | indexer only; secret for log key fingerprints; required in staging and prod |
 | `OTEL_ENABLED` | `false` | |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `""` | `.env.example` sets `http://localhost:4317`; the code default is empty |
-| `OTEL_SERVICE_NAME` | `search` | |
+| `OTEL_SERVICE_NAME` | `search` | `search-indexer` for the indexer |
 
 ## Run locally
 
 Whole stack (root of the repo): `docker compose up -d --build`. This starts `search-migrate`,
-`search` and `search-indexer` OpenSearch and Redpanda.
+`search`, `search-indexer`, OpenSearch and Redpanda.
 The root compose runs a `modelserve` (port 8100), but `MODEL_SERVER_URL` is not set
 for `search` there, so embeds fail and hybrid search degrades to lexical (new documents are
 indexed with `vector_pending=true`, and the indexer logs one `vector sweep` warning per
@@ -216,20 +217,22 @@ indexed with `vector_pending=true`, and the indexer logs one `vector sweep` warn
 `MODEL_SERVER_URL` at it (`e2e/compose/standing.yaml` does).
 No `--profile jobs` is needed for this service.
 
-Standalone:
+Standalone, from the repository root (`make` does not load the file, export its variables first; set
+`KAFKA_BROKERS=localhost:19092`, the host port of the local Redpanda):
 
 ```bash
-docker compose up -d opensearch redpanda
+docker compose up -d postgres opensearch redpanda
 cp contexts/catalog/search/.env.example contexts/catalog/search/.env
 make proto   # writes packages/go/gen; once, and after a proto change
+make migrate UNIT=contexts/catalog/search
 GRPC_PORT=50053 make run UNIT=contexts/catalog/search BIN=indexer     # Kafka -> OpenSearch; health on :50053
 make run UNIT=contexts/catalog/search                                            # gRPC on :50052
 ```
 
-Smoke test (scopes are trusted metadata, so send them yourself):
+Smoke test (the principal is trusted metadata, so send it yourself; set `GRPC_REFLECTION_ENABLED=true`):
 
 ```bash
-grpcurl -plaintext -H 'x-principal-scopes: search:read' -d '{"query":"laptop"}' \
+grpcurl -plaintext -H 'x-principal-id: anonymous' -H 'x-principal-type: anonymous' -H 'x-principal-scopes: search:read' -d '{"query":"laptop"}' \
   localhost:50052 platform.search.v1.SearchService/SearchListings
 grpcurl -plaintext localhost:50052 grpc.health.v1.Health/Check
 ```
@@ -251,7 +254,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 
 ## Spec and verification
 
-- Feature manifest: `FEATURES.yaml` in this repo (204 features: 29 `automated`, 175 `not-testable`), with
+- Feature manifest: `FEATURES.yaml` in this directory (214 features: 29 `automated`, 185 `not-testable`), with
   `automated` entries mapped to feature files in `e2e/tests/e2e/features/` (for example
   `search/search_dynamic_facets.feature`, `search/hybrid_retrieval.feature`).
 - Verify coverage: `make -C e2e features-check`; for an OpenSpec change,
@@ -262,8 +265,8 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 
 ## Runbook: read-model fields after a deploy
 
-- `EnsureIndex` adds `stock`, `stock_version`, `created_at` and `tombstoned_at` to an existing
-  index (idempotent put-mapping); documents indexed before that have no stock (`SearchHit.stock`
+- `EnsureIndex` adds the `additiveMapping` fields (`stock`, `stock_version`, `created_at`, `tombstoned_at`,
+  the sales and rating fields, `pending_at` and the tag fields) to an existing index (idempotent put-mapping); documents indexed before that have no stock (`SearchHit.stock`
   absent, excluded by `in_stock`) and no creation time (sorted last by newest).
 - Backfill by replaying the topic after deploying server and indexer:
   `rpk group seek search.indexer --to start` (stop the indexer first). The write guard makes
@@ -280,7 +283,7 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - The indexer opens Postgres (`DATABASE_URL`, `DB_MAX_CONNS`) for the erasure consumer only; it does not run migrations. The compose `search-indexer` service must receive `DATABASE_URL`.
 - The indexer is ready (health service name `""`) only while each of its consumers reaches Kafka and can commit; `liveness` does not depend on Kafka, so an outage never restarts it. The query server has no Kafka check.
 - The index mapping is created once; changing a field's type (for example the vector dimension) needs a new index and a replay of the topic. Adding fields does not: `EnsureIndex` puts `additiveMapping` onto an existing index at boot (`stock`, `created_at`, `facet_tags`, nested `skus`, `tags_pending`, ...), idempotently.
-- Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` is golang-migrate for the saved-search Postgres only and plays no part.
+- Tags and nested SKUs (`facet_tags`, `skus`) are written only from events indexed after the classifier was enabled. To backfill existing listings (or to pick up tags promoted in ai later), replay the topic: stop the indexer, move the consumer group `search.indexer` back to the earliest offset (for example `rpk group seek search.indexer --to start`), start it. The version guard makes the replay idempotent. `search-migrate` handles the saved-search Postgres only and plays no part.
 - A classifier failure does not fail the event: the document gets `tags_pending` and keeps its stored tags (`writeScript`); a replay fixes it once ai is back.
 - Hybrid search fails open quietly (plain `log.Printf`); a missing modelserve shows up as lexical-only results, not errors.
 
@@ -290,7 +293,6 @@ Go 1.26. Dependency versions are those of the root `go.mod` (ADR-0023), shared b
 - `RunSavedSearch` ignores `search_mode`, the engine and the reranker: it calls the lexical index search directly.
 - Root compose runs a `modelserve` but does not set `MODEL_SERVER_URL` for `search` (see Run locally).
 - In hybrid mode `Total` is the larger of the lexical total and the fused count (an estimate; `internal/retrieval/hybrid.go:177`).
-- `infra/gitops/platform/infra/redpanda.yaml:108` does not create `search-indexer.listing.events.dlq`, `search-indexer.order.events.dlq` or `search-indexer.engagement.events.dlq`; only compose `redpanda-init` does (`infra/compose/services.yaml:26`).
 
 ## References
 

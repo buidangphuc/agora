@@ -10,11 +10,11 @@ State on 2026-12-24:
 | | |
 |---|---|
 | System | **29** units in [`units.yaml`](../../units.yaml), 21 of them in **10** bounded contexts |
-| Commits | **5,969**, of which **4,802** are co-authored by an agent |
+| Commits | **5,975**, of which **4,807** are co-authored by an agent |
 | Requirement changes run through the lifecycle | **373** archived OpenSpec changes, **282** capability specs |
-| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **7,990**: 773 `automated` end to end, 7,205 `not-testable` end to end (proven by unit or integration tests), 12 `planned` |
+| Scenarios with a machine-readable contract (`FEATURES.yaml`) | **7,988**: 771 `automated` end to end, 7,205 `not-testable` end to end (proven by unit or integration tests), 12 `planned` |
 | End-to-end suite | **307** `.feature` files, run in a parallel and a serial part |
-| Gates | **4** question sets (`spec`, `task`, `feature`, `release`) with 32 questions, each traced to a standard; **10** gate jobs, two of them on request |
+| Gates | **4** question sets (`spec`, `task`, `feature`, `release`) with 32 questions, each traced to a standard; **10** default gate jobs and two on request |
 
 Process source of truth: [`ASDLC-v2.md`](ASDLC-v2.md); where this page differs, that file wins. One-page start:
 [`docs/ONBOARDING.md`](../ONBOARDING.md).
@@ -29,7 +29,7 @@ predictable ways:
 
 | Failure mode | What it looks like | Where ASDLC v2 stops it |
 |---|---|---|
-| Layer drift | A service exists but is missing from compose, the port map or the context map; a call between units is not declared; a proto changed but consumers were not regenerated | `repo_doctor` (gate job `repo`) + the `drift-check` hook |
+| Layer drift | A service exists but is missing from compose, the port map or the context map; a call between units is not declared; a second copy of a `.proto` file | `repo_doctor` (gate job `repo`) + the `drift-check` hook |
 | Boundary violations | The frontend calls a service directly; a service reads another service's DB | `AGENTS.md` rules + `contract-boundary-reviewer`, routed by path glob |
 | Contract forks | Generated code edited by hand to "make it compile" | `guard-generated` hook; `buf lint`/`breaking` (gate job `proto`) |
 | Vague requirements | Specs that cannot be tested or contradict another team's change | EARS lint, Spec gate (ISO 29148), `cross_change_check`, **human lock** before build |
@@ -117,8 +117,8 @@ into the PR.
 | `features` | `features.py --strict` (manifests valid, every `covered_by` resolves) | yes |
 | `repo` | `units.py --check` (unit map and count floor), `repo_doctor`, `asdlc_config --check`, `check_gates`, manifest tests | yes |
 | `proto` | `buf lint`, `buf breaking` vs base | yes |
-| `tests-asdlc` | unit tests of the ASDLC scripts, `no_self_mock` | yes |
-| `tdd` | red-first proof | yes |
+| `tests-asdlc` | unit tests of the ASDLC, seed, e2e and observability scripts, the guard hook and `red_first` | yes |
+| `tdd` | red-first proof, `no_self_mock` | yes |
 | `security` | gitleaks, Trivy (HIGH/CRITICAL), semgrep (advisory) | yes |
 | `go`, `python`, `web` | the suites of the changed units of `units.yaml` | yes |
 | `mutation` | mutation testing of the changed files; on request | never |
@@ -138,7 +138,7 @@ Parallel agents are only useful if they do not collide:
    different agents from the same spec; the gate is the sync point.
 5. **Runtime isolation.** One initiative at a time gets its own compose project
    (`tools/devenv/agora_env.py up <id>`): own infra, containers named `<id>-<unit>-1`, host ports
-   +30000, images `agora-<unit>:<id>` only for the services it changes. Main runs as project `agora`
+   +30000 (+1000 more for each further env), images `agora-<unit>:<id>` only for the services it changes. Main runs as project `agora`
    with `:local` images, rebuilt only after a merge (`promote`). Slice workers run unit tests and
    red-first only, no containers.
 6. **Pre-merge preview.** `agora_env.py preview up <id>` deploys the initiative through ArgoCD
@@ -194,7 +194,7 @@ A change is done when **all** of these hold.
 | Live release drill (W4) | Smoke tests pointed at the wrong host; `gitops-push` silently skipped same-size files; a bad canary was auto-aborted in ~100 s |
 | Red-first in the gate | Tests added after the code (green at base) are reported instead of counted as proof |
 
-Baseline before v2 (from git history, `docs/asdlc/baseline.md`): median change cycle time 9.6 h,
+Baseline before v2 (from git history, `metrics/baseline.json`): median change cycle time 9.6 h,
 p90 477 h. `metrics.py` reports against it.
 
 ## 9. Using the lifecycle

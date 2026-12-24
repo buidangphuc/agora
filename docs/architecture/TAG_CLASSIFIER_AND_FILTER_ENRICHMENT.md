@@ -1,144 +1,114 @@
-# Agora MLOps — Product & Granular SKU Tag Classifier & Filter Taxonomy Enrichment
+# Tag classifier and search filters
 
-A production-grade, two-stage machine learning system that accelerates seller listing creation with **1-click auto-tagging** and dynamically enriches the marketplace search filter system with **canonical facets** scaling across **SPU (Parent Listing) and Child SKU (Variant)** levels.
-
----
-
-## 1. Executive Summary & Problem Statement
-
-In an e-commerce marketplace (Shopee / Amazon scale), products have multi-tiered hierarchies:
-1. **SPU Level (Standard Product Unit / Parent Listing):** Brand, general category, high-level features (*Khung Titanium, Chống nước IPX7, Sạc nhanh 65W GaN, Chống ồn ANC*).
-2. **SKU Level (Stock Keeping Unit / Child Variants):** Color (*Titan Tự Nhiên, Xanh Navy, Đen Nhám*), Storage Capacity (*128GB, 256GB, 512GB, 1TB*), Apparel Sizes (*S, M, L, XL*), Power/Wattage variants, and edition bundles (*Bản tiêu chuẩn, Combo phụ kiện*).
-
-### The SKU-Level Scaling Challenge
-- If filtering is only performed at the SPU level, a buyer searching for `filter.capacity=512gb` might land on a product where only the 128GB variant is in stock, or where the price displayed doesn't reflect the 512GB SKU.
-- Agora solves this by implementing **Hierarchical SPU $\rightarrow$ Granular SKU Classification**:
-  - Inherits common parent SPU tags into all child variants: $\mathcal{T}(\text{SKU}_i) = \mathcal{T}(\text{SPU}) \cup \mathcal{T}_{\text{specific}}(\text{SKU}_i)$.
-  - Extracts exact variant dimensions (`color`, `capacity`, `size`, `power`, `material`) per SKU.
-  - Formulates ready-to-index **OpenSearch 2.11 Nested Documents** enabling exact variant queries (`variants.capacity=512gb AND variants.stock > 0`) without cross-variant false positives.
+How a listing and its variants get canonical tags, and how buyers filter by them. The classifier lives in `ai`
+(`contexts/ai/ai/app/modules/business/tag_classifier`); `search` calls it while it indexes a listing.
 
 ---
 
-## 2. System Architecture Diagram
+## 1. Problem
+
+A product has two levels:
+
+1. **SPU (the listing):** brand, category and features (*Khung Titanium, Chống nước IPX7, Sạc nhanh 65W GaN, Chống ồn ANC*).
+2. **SKU (a variant):** color (*Titan Tự Nhiên, Xanh Navy*), storage (*128GB, 256GB, 512GB, 1TB*), size (*S, M, L, XL*), power
+   and other variant dimensions.
+
+If filters work only on the listing, a buyer who picks 512GB can land on a product where only the 128GB variant is in stock.
+So each variant is classified on its own, and the index stores the variants as nested documents. A filter on color and storage
+must then match one and the same variant, and that variant must be in stock.
+
+The classifier is a set of rules, not a trained model. It lowercases the text, removes the Vietnamese accents and looks for the
+synonyms of each tag as whole words.
+
+---
+
+## 2. Architecture
 
 ```mermaid
 flowchart TD
-  subgraph Seller_Flow["1. Seller Listing & SKU Creation (Online Path)"]
-    Seller["Seller in Storefront / Cockpit"]
-    ListingForm["Listing & Variant Matrix Form (Parent + N SKUs)"]
-    ClassifyAPI["POST /api/v1/ai/tags/classify-sku-hierarchy<br/>(ai :8000 / gateway :8080)"]
-    TagClassifier["TagClassifierService<br/>• SPU Feature Extractor<br/>• Granular SKU Variant Matcher<br/>• Tag Inheritance Resolver"]
-    AutoTags["SPU Common Tags + Granular SKU Facets"]
+  subgraph Write["1. Write a listing"]
+    Seller["Seller app"] --> Listing["listing (:50051)<br/>stores listing and variants"]
+    Listing --> Outbox["outbox → Kafka: listing.events"]
   end
 
-  subgraph Search_Enrichment["2. OpenSearch 2.11 Nested Indexing & Faceting"]
-    DomainSvc["listing (:50051)<br/>Persists Listing + Variants + Facets"]
-    Outbox["Transactional Outbox<br/>Kafka: listing.events"]
-    SearchIndexer["search (:50052)<br/>OpenSearch 2.11 Nested Indexer"]
-    OpenSearch[("OpenSearch<br/>listings_v1 Index<br/>• Root Facets (brand, spu_tags)<br/>• Nested Variant Facets (color, size, storage)")]
-    Buyer["Buyer Search & Precise SKU Filter"]
+  subgraph Index["2. Index"]
+    Indexer["search-indexer"]
+    Classify["ai (:50060)<br/>AIService.ClassifyTags"]
+    OS[("OpenSearch index `listings`<br/>facet_tags, nested skus")]
   end
 
-  subgraph MLOps_Lifecycle["3. Offline Exploration & Promotion Gating"]
-    CatalogLakehouse[("DuckDB / Parquet Lakehouse<br/>data/analytics/*.parquet")]
-    ExploreJob["Offline Exploration Pipeline<br/>• SPU & SKU Pattern Mining<br/>• Spec Clustering (Watt, mAh, Storage, Material)"]
-    CandidatePool[("Candidate Tags Exploration Pool<br/>Status: EXPLORING")]
-    PromotionGate["Promotion & Canonicalization Gate<br/>• Threshold: Frequency >= N, Confidence >= theta<br/>• Synonym Binding & Facet Grouping"]
-    CanonicalTaxonomy[("Canonical Facet Registry<br/>Status: PROMOTED")]
+  subgraph Curate["3. Curate the taxonomy"]
+    Admin["Admin key"] --> Explore["POST /api/v1/ai/tags/explore"]
+    Admin --> Promote["POST /api/v1/ai/tags/promote"]
+    Explore --> Candidates["candidates<br/>status exploring"]
+    Promote --> Canonical["canonical tags<br/>status promoted"]
+    Candidates --> Promote
   end
 
-  %% Online Inference Connections
-  Seller --> ListingForm
-  ListingForm -->|Vectorized Batch Latency < 5ms| ClassifyAPI
-  ClassifyAPI --> TagClassifier
-  TagClassifier -->|SPU Tags + Per-SKU Facet Map| AutoTags
-  AutoTags -->|Seller Approves with 1-Click| DomainSvc
-  DomainSvc --> Outbox
-  Outbox --> SearchIndexer
-  SearchIndexer --> OpenSearch
-  Buyer -->|Nested Queries (e.g. variants.capacity=512gb & variants.stock>0)| OpenSearch
-
-  %% Offline Exploration Connections
-  CatalogLakehouse --> ExploreJob
-  ExploreJob --> CandidatePool
-  CandidatePool --> PromotionGate
-  PromotionGate -->|Promote to Canonical Facet| CanonicalTaxonomy
-  CanonicalTaxonomy -.->|Dynamic Registry Sync| TagClassifier
-  CanonicalTaxonomy -.->|Dynamic Facet Mapping Update| SearchIndexer
+  Outbox --> Indexer
+  Indexer -->|"title, description, category, variants"| Classify
+  Classify -->|"SPU tags, tags per variant"| Indexer
+  Indexer --> OS
+  Buyer["Buyer app: /search"] -->|"tag.&lt;group&gt;, sku.&lt;group&gt; filters"| OS
+  Canonical -.-> Classify
 ```
+
+- The seller does not see or confirm the tags. No app calls the tag routes, and the gateway does not forward `ClassifyTags`.
+- `ClassifyTags` accepts only a service principal with the scope `ai.classify`. The indexer calls it as `service-search` with a
+  timeout of 2 s.
+- If the call fails, the listing is still indexed. The document gets `tags_pending: true` and keeps the tags it already had.
+- The taxonomy starts from 25 seed tags in `seed.py`. Promoted and explored tags are kept in Redis (`TAXONOMY_REDIS_DATABASE`,
+  default 5; keys `tagtax:v1:canonical` and `tagtax:v1:candidates`).
 
 ---
 
-## 3. Hierarchical SKU Classification & Inheritance Flow
+## 3. Classification of a listing and its variants
 
 ```mermaid
 sequenceDiagram
   autonumber
-  actor Seller
-  participant FE as Frontend Seller Portal
-  participant AI as ai (:8000)
-  participant Registry as Taxonomy Registry
-  participant Search as search (:50052)
+  participant L as listing
+  participant I as search-indexer
+  participant AI as ai
+  participant OS as OpenSearch
 
-  Seller->>FE: Enters SPU: "iPhone 15 Pro Max Titanium IPX7" + 4 Variants: [256GB Titan, 512GB Xanh, 1TB Đen]
-  FE->>AI: POST /api/v1/ai/tags/classify-sku-hierarchy
-  AI->>Registry: Match SPU Common Tags & Specific SKU Facets
-  AI-->>FE: 200 OK (SPU: [Titanium, IPX7], SKU1: {capacity: 256gb, color: titan-tu-nhien}, SKU2: {capacity: 512gb, color: xanh-navy})
-  FE-->>Seller: Displays 1-Click Verified Facets on Variant Matrix
-  Seller->>FE: Confirms & Publishes Listing
-
-  FE->>Search: Upsert OpenSearch Nested Document
-  Note over Search: Indexes nested objects: variants.capacity, variants.color, variants.price, variants.stock
+  L->>I: ListingChanged (listing with variants)
+  I->>AI: ClassifyTags(title, description, category_id, variants)
+  AI->>AI: match SPU tags, then the tags of each variant
+  AI-->>I: tags, skus[] (same order as the variants)
+  I->>OS: write the document with facet_tags and skus
+  L->>I: ListingStockChanged
+  I->>OS: update stock and is_in_stock of the variants
 ```
+
+- **SPU tags** come from the title and the description. A tag of another category counts with 0.6 of its confidence.
+- **Variant tags** come from the name, the options and the SKU code of the variant. Only the groups `color`, `size`,
+  `capacity`, `ram`, `power`, `material` and `edition` count for a variant.
+- The HTTP route also returns the union of both for each variant (`all_effective_tags`). The index keeps them apart.
+- `ClassifyTags` has no field for the variant options: over gRPC a variant is its name, SKU code, price and stock.
 
 ---
 
-## 4. OpenSearch 2.11 Nested Mapping Definition
+## 4. Index mapping
 
-To guarantee that filtering for `capacity=512gb` and `price <= 35000000` matches the **exact same SKU variant**, the OpenSearch index is configured with `nested` variant mapping:
+The part of the mapping that holds the tags (`contexts/catalog/search/internal/index/mapping.go`, OpenSearch 2.19):
 
 ```json
 {
   "mappings": {
     "properties": {
-      "listing_id": { "type": "keyword" },
-      "title": { "type": "text", "analyzer": "vietnamese_standard" },
-      "category_id": { "type": "keyword" },
-      "price_min": { "type": "long" },
-      "price_max": { "type": "long" },
-      "total_stock": { "type": "integer" },
-      "is_in_stock": { "type": "boolean" },
-      "spu_tags": { "type": "keyword" },
-      "spu_facets": {
-        "properties": {
-          "feature": { "type": "keyword" },
-          "connectivity": { "type": "keyword" },
-          "material": { "type": "keyword" },
-          "power": { "type": "keyword" },
-          "capacity": { "type": "keyword" },
-          "color": { "type": "keyword" },
-          "size": { "type": "keyword" }
-        }
-      },
-      "variants": {
+      "facet_tags":   { "type": "keyword" },
+      "tags_pending": { "type": "boolean" },
+      "skus": {
         "type": "nested",
         "properties": {
-          "variant_id": { "type": "keyword" },
-          "sku_code": { "type": "keyword" },
-          "name": { "type": "text" },
-          "price": { "type": "long" },
-          "stock": { "type": "integer" },
+          "variant_id":  { "type": "keyword" },
+          "sku_code":    { "type": "keyword" },
+          "name":        { "type": "text" },
+          "price":       { "type": "long" },
+          "stock":       { "type": "integer" },
           "is_in_stock": { "type": "boolean" },
-          "facets": {
-            "properties": {
-              "capacity": { "type": "keyword" },
-              "color": { "type": "keyword" },
-              "size": { "type": "keyword" },
-              "power": { "type": "keyword" },
-              "ram": { "type": "keyword" }
-            }
-          },
-          "tags": { "type": "keyword" }
+          "attrs":       { "type": "keyword" }
         }
       }
     }
@@ -146,14 +116,40 @@ To guarantee that filtering for `capacity=512gb` and `price <= 35000000` matches
 }
 ```
 
+`facet_tags` and `skus.attrs` hold `group:slug` entries, for example `connectivity:bluetooth-5-3` or `capacity:512gb`. One
+keyword field serves every group, so a new tag or group needs no mapping change.
+
+`SearchListings` takes the filters in its `filters` map (`internal/index/attributes.go`):
+
+| Filter key | Matches |
+|---|---|
+| `tag.<group>` | `facet_tags` of the listing |
+| `sku.<group>` | one variant that is in stock and has every `sku.*` value of the request |
+
+The value is one slug, or up to 20 slugs separated by commas (OR inside a group, AND across groups). The response carries the
+facet counts for both kinds, at most 12 values per group. The buyer app puts the same keys in the URL of `/search`.
+
 ---
 
-## 5. API Specification
+## 5. API
 
-### 1. Hierarchical SPU & SKU Classification
+| Route or RPC | Scope | Use |
+|---|---|---|
+| gRPC `AIService.ClassifyTags` | `ai.classify`, service principal | the search indexer |
+| `POST /api/v1/ai/tags/classify` | `ai.classify` | classify a title and description |
+| `POST /api/v1/ai/tags/classify-sku-hierarchy` | `ai.classify` | classify a listing and its variants |
+| `GET /api/v1/ai/tags` | `ai.classify` | list the taxonomy (`category_id`, `facet_group`, `status`) |
+| `POST /api/v1/ai/tags/explore` | `admin` | find new candidates in a batch of listings |
+| `POST /api/v1/ai/tags/promote` | `admin` | make a tag canonical, with synonyms |
+
+The HTTP routes are on `ai` (:8000 in the container, host port 8001 in compose) and use the API keys of `AUTH_API_KEYS`.
+
+### Classify a listing and its variants
+
 `POST /api/v1/ai/tags/classify-sku-hierarchy`
 
-**Request:**
+Request:
+
 ```json
 {
   "spu_title": "Điện thoại Apple iPhone 15 Pro Max Khung Titanium Chống nước IPX7",
@@ -180,7 +176,9 @@ To guarantee that filtering for `capacity=512gb` and `price <= 35000000` matches
 }
 ```
 
-**Response (`200 OK` in < 3ms):**
+Response (`200 OK`). It is shortened: each tag has more fields, the second variant is left out, and so are
+`sku_specific_tags`, `inherited_spu_tags`, `nested_opensearch_doc` and `execution_time_ms`.
+
 ```json
 {
   "spu_title": "Điện thoại Apple iPhone 15 Pro Max Khung Titanium Chống nước IPX7",
@@ -215,15 +213,27 @@ To guarantee that filtering for `capacity=512gb` and `price <= 35000000` matches
     "capacity": ["256gb", "512gb"],
     "color": ["titan-tu-nhien", "xanh-navy"]
   },
-  "total_skus_processed": 2,
-  "execution_time_ms": 2.15
+  "total_skus_processed": 2
 }
 ```
 
+`nested_opensearch_doc` is a document of its own shape (`spu_tags`, `spu_facets`, `variants`). The search index does not use it.
+
+### Explore and promote
+
+`explore` looks for wattage, battery capacity, storage, RAM and five material words in the listings of the request. A value seen
+at least `min_frequency` times (default 2) with at least `min_confidence` (default 0.65) becomes a candidate. No job calls the
+route on a schedule, and it does not read the analytics warehouse.
+
+`promote` is a manual decision: it has no frequency or confidence threshold. It can set the category, the facet group and
+synonyms. If Redis is down the call fails and nothing changes. A listing that is already indexed gets the new tag at its next
+`ListingChanged` event.
+
 ---
 
-## 6. Running the Test Suites
+## 6. Tests
 
 ```bash
-python3 -m pytest contexts/ai/ai/tests/unit/modules/test_tag_classifier*.py -v
+cd contexts/ai/ai && uv run --all-extras pytest -q tests/unit/modules/tag_classifier tests/integration/test_tag_routes.py tests/integration/test_taxonomy_restart.py
+cd contexts/catalog/search && go test ./internal/taxonomy ./internal/index ./internal/events
 ```

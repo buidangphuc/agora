@@ -6,7 +6,7 @@ Reference for running the pipeline and the perf platform. Overview: [README](../
 
 ```
 ingest → validate (gate) → transform (stratified split + label map) → train (HF Trainer, causal-LM SFT)
-       → evaluate (metrics + calibration + CI + error analysis) → gate → local registry
+       → evaluate (metrics + calibration + CI + error analysis) → gate → shared MLflow registry
 
 tuning loop:  experiments.yaml (variants) → tune (train+eval+rank, 1 MLflow run each) → promote <winner>
 ```
@@ -44,13 +44,13 @@ Use your own data: set `ingestion.dataset_name: null` in `config/params.yaml` an
 | `perf report` | quant-vs-quality table (`report.md` / `.csv`) from the stored infer sweep |
 | `perf show` | stored tuned results by role / `hw_id` |
 
-`--gpu N` on any stage sets `CUDA_VISIBLE_DEVICES`. `dvc repro` runs the same DAG with caching.
+`--gpu N` sets `CUDA_VISIBLE_DEVICES`; it goes before the command (`python main.py --gpu 0 train`). `dvc repro` runs the same DAG with caching.
 
 ## Architecture
 
 Three layers: **(1) Pipeline** — one config → one reproducible result · **(2) Tuning** — a loop over
-variants, ranked + promoted with lineage · **(3) Lifecycle** (planned) — staging/prod profiles +
-promote/rollback.
+variants, ranked + promoted with lineage · **(3) Lifecycle** — promote and rollback through the shared registry
+(`python -m modelregistry`); staging/prod profiles are not built.
 
 ## Install profiles
 
@@ -67,7 +67,7 @@ promote/rollback.
 - `perf.yaml` — perf sweep grids, objectives, constraints.
 
 Artifact paths + the MLflow URI are fixed in `src/datascience/constants/paths.py` (not config).
-Tracking is local MLflow: `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+Tracking goes to `MLFLOW_TRACKING_URI`; when it is unset, to a local file: `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
 ## GPU smoke
 
@@ -75,7 +75,7 @@ The runbook that verified the pipeline and perf platform on a 1x Tesla V100 (sm_
 
 
 ```bash
-git clone https://github.com/buidangphuc/MLOps.git && cd MLOps
+git clone https://github.com/buidangphuc/agora.git && cd agora/contexts/ai/finetune
 uv sync --frozen --python 3.11 --extra dev --extra gpu --extra quant && . .venv/bin/activate
 # V100 / sm_70 only: default torch wheels (cu128+) dropped Volta -> reinstall the cu126 build AFTER the extras
 uv pip install --reinstall-package torch "torch==2.14.1+cu126" \

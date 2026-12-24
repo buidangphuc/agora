@@ -18,7 +18,7 @@ On 2026-10-08 the decision (D1) was taken that features are computed by `platfor
    - `order_facts.parquet`
 
    The job mounts the volume read-only and reads only these names. A rename of any of them is a breaking change to this ADR.
-3. **Registry.** `registry/features.yaml` declares versioned feature views (such as `user_activity` and `item_popularity`), one SQL definition each. A new version replaces the old one, which is deleted. The definition hash (SHA-256 of the SQL plus the YAML entry) is locked in `registry/features.lock`; a changed definition without a version bump fails the job.
+3. **Registry.** `contexts/ai/featurestore/registry/features.yaml` declares versioned feature views (such as `user_activity` and `item_popularity`), one SQL definition each. A new version replaces the old one, which is deleted. The definition hash (SHA-256 of the SQL plus the YAML entry) is locked in `registry/features.lock`; a changed definition without a version bump fails the job.
 4. **Point-in-time rule.** Every view is computed as of `AS_OF` (RFC 3339, default now in UTC). The job exposes only pre-filtered inputs to the SQL: events and facts with `ingested_at <= AS_OF`, orders with `occurred_at <= AS_OF`. Windows are relative to `AS_OF` (`occurred_at > AS_OF - N days AND occurred_at <= AS_OF`). Current-state reductions use the same latest-fact rule as the warehouse views but over the filtered rows, so no definition can see data from after `AS_OF`.
 5. **Key scheme (online, Redis).**
    - `fs:<view>:v<version>:<entity_id>` — JSON feature row, with a TTL (`FEATURESTORE_ONLINE_TTL_SECONDS`, default 172800).
