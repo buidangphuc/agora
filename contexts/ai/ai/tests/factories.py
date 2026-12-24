@@ -2,7 +2,7 @@ import hashlib
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from app.core.config import Settings
@@ -11,7 +11,10 @@ from app.modules.ai.rag.service import (
     KnowledgeRetrievalService,
     build_rag_node_parser,
 )
+from app.modules.platform.identity.auth import require_principal
 from app.modules.platform.rate_limit.service import InMemoryRateLimiter
+
+ECHO_PATH = "/test/echo"
 
 
 def sha256_hex(token: str) -> str:
@@ -36,6 +39,16 @@ def build_test_settings(**overrides: object) -> Settings:
     }
     values.update(overrides)
     return Settings(**values)
+
+
+def add_echo_route(app: FastAPI) -> FastAPI:
+    """Add a test-only route behind the bearer auth, to exercise the app shell."""
+
+    @app.post(ECHO_PATH, dependencies=[Depends(require_principal)])
+    async def echo(payload: dict[str, str]) -> dict[str, str]:
+        return payload
+
+    return app
 
 
 @asynccontextmanager
