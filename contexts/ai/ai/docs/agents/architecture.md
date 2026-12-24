@@ -4,7 +4,7 @@ Where code lives and how it is wired. This repo is ai, the AI service of the ago
 
 ## Runtime
 
-Redis and recommendations are mandatory, and gRPC is always served once the app opens its resources. The rate limit, the chat quota and taxonomy persistence are always on (Redis-backed). Four settings switch behaviour: `CHAT_BACKEND`, `RAG_ENABLED` (RAG and the listing indexer), `AI_USE_SCOPE_REQUIRED` and `DOCS_ENABLED`; telemetry starts when its endpoint or keys are configured. Settings has no flag for the mandatory parts; `REDIS_HOST` has no default.
+Redis and recommendations are mandatory, and gRPC is always served once the app opens its resources. The rate limit, the chat quota and taxonomy persistence are always on (Redis-backed). Three settings switch behaviour: `CHAT_BACKEND`, `AI_USE_SCOPE_REQUIRED` and `DOCS_ENABLED`; telemetry starts when its endpoint or keys are configured. Settings has no flag for the mandatory parts; `REDIS_HOST` has no default.
 
 ## Layers
 
@@ -14,8 +14,8 @@ Redis and recommendations are mandatory, and gRPC is always served once the app 
 | `app/bootstrap` | App factory, lifespan resources, central service composition. |
 | `app/transport/grpc` | gRPC transport: servicers, interceptors, error mapping, scopes. |
 | `app/modules/platform` | Reusable capabilities: quota, rate limit, identity, model_server. |
-| `app/modules/messaging` | Kafka consumer (`kafka/`), the listing indexer (`listing_indexer/`) and the user-erasure consumer (`erasure/`). |
-| `app/modules/ai` | Optional AI extras (LLM, RAG, evals) behind lazy-import guards (`app/modules/ai/_deps.py`). |
+| `app/modules/messaging` | Kafka source and supervisor (`kafka/`) and the user-erasure consumer (`erasure/`). |
+| `app/modules/ai` | Optional AI extras (LLM, evals) behind lazy-import guards (`app/modules/ai/_deps.py`). |
 | `app/modules/business` | Domain/product logic only: ai_assistant, chat, listing_screen, recommendation, tag_classifier. |
 | `app/core` | Settings, infra primitives, health, errors, middleware. |
 
@@ -40,14 +40,14 @@ Prefer existing repo patterns over new abstractions.
 ### Bootstrap (`app/bootstrap`)
 
 - Opens lifecycle-owned platform resources, composes application services from them, stores each composed business service on its typed `ApplicationResources` field (one instance per app), and closes resources in reverse order.
-- Use it for app-lifetime dependencies: the Redis client, shared HTTP clients, LLM instances, the RAG service, quota service, rate limiters, the recommendation clients.
+- Use it for app-lifetime dependencies: the Redis client, shared HTTP clients, LLM instances, quota service, rate limiters, the recommendation clients.
 - Anchors:
   - `resources.py`: `ApplicationResources`, open/close lifecycle. It always opens Redis and registers the `redis` readiness check, then opens each enabled addon.
-  - `addons/base.py`: `BootstrapAddon` protocol and `default_resource_addons()` (telemetry, rate_limit, quota, rag, listing_indexer, taxonomy, recommendation, assistant, erasure). Rate limit, quota, taxonomy, recommendation, assistant (the search and listing gRPC channels) and erasure are always on; rag and listing_indexer follow `RAG_ENABLED`, telemetry follows `OTEL_EXPORTER_OTLP_ENDPOINT`.
+  - `addons/base.py`: `BootstrapAddon` protocol and `default_resource_addons()` (telemetry, rate_limit, quota, taxonomy, recommendation, assistant, erasure). Rate limit, quota, taxonomy, recommendation, assistant (the search and listing gRPC channels) and erasure are always on; telemetry follows `OTEL_EXPORTER_OTLP_ENDPOINT`.
   - `state.py`: typed helpers such as `get_app_resources(...)`, `get_quota_service(...)`, `require(...)`.
   - `services.py`: `compose_business_services`, handler factories.
   - `addons/<name>.py`: one addon per capability. Contract (`addons/base.py`): `open(resources, settings, stack)` builds the capability with factory functions that take required dependencies, stores it on `resources`, and pushes its close onto `stack`. No `close` method.
-- `ListingIndexerAddon` (runs with `RAG_ENABLED`; `kafka` extra) runs `supervise(...)` over `messaging/kafka` as a background task, feeding `listing.events` through `decode_listing_event` → `ListingEventIndexer` into `resources.rag_service`; the stack cancels the task on close. `SearchService/SearchListings` reads the same `rag_service`.
+- `ErasureAddon` (`kafka` extra) runs `supervise(...)` over `messaging/kafka` as a background task, feeding `identity.events` to `ErasureConsumer`; the stack cancels the task on close.
 - Cross-setting rules ("X requires Y") live in a `@model_validator` on the owning settings mixin, not in addons or factories.
 
 ### gRPC transport (`app/transport/grpc`)
@@ -56,7 +56,7 @@ Prefer existing repo patterns over new abstractions.
 - Servicers read composed services from `ApplicationResources` and call one service method per RPC. They never build stores, clients or LLMs, and hold no business decisions.
 - Adding a domain: write a servicer under `app/transport/grpc/servicers/<domain>.py` and a `<domain>_service_registration(services, ...)` returning one `GrpcServiceRegistration` (service name, `register`, optional `rate_limited_methods`), then add it to `default_grpc_services_factory` in `app/bootstrap/grpc.py`. AIService (`servicers/ai.py`) is the example: each RPC runs `ensure_scopes` first, then a `@map_errors`-wrapped method that builds the pydantic request, calls the composed `resources.ai_assistant` bundle and maps the result to proto. Two RPCs are internal and also require a `service` principal: ClassifyTags (title of 2+ characters, calls `resources.tag_classifier`) and ScreenListing (non-empty title, calls `resources.screen`). The taxonomy always lives in its own Redis database (`TaxonomyAddon`, restored once at startup). Tests inject their own `grpc_services_factory` into `create_app`.
 - Streaming: the business service (`ChatService.stream`) owns the stream and its errors; the servicer (`servicers/chat.py`) only maps deltas to `StreamChatResponse` and `ChatError` subclasses to fixed status and message pairs.
-- `serve_grpc` runs inside the API lifespan after `open_runtime` has composed the services, whenever `init_resources` is true (there is no flag; `GRPC_PORT=0` binds an ephemeral port in tests), and stops before the runtime closes. It is not a `BootstrapAddon`: addons open before the services exist, and servicers need the services. The four services are `AIService`, `ChatService`, `RecommendationService` and `SearchService` (`SearchListings` only; `servicers/search.py` reads `resources.rag_service`).
+- `serve_grpc` runs inside the API lifespan after `open_runtime` has composed the services, whenever `init_resources` is true (there is no flag; `GRPC_PORT=0` binds an ephemeral port in tests), and stops before the runtime closes. It is not a `BootstrapAddon`: addons open before the services exist, and servicers need the services. The three services are `AIService`, `ChatService` and `RecommendationService`.
 - Request counts are exposed at `GET /metrics` (`ai_grpc_requests_total`).
 
 ### Platform modules (`app/modules/platform`)
@@ -87,7 +87,7 @@ service consumes interface/capability
 1. Define one `<Domain>Service` class in `app/modules/business/<domain>/service.py` (e.g. `TagClassifierService`); add schemas/types/models/stores/integrations under the same domain.
 2. Keep stores, handlers and external integrations as constructor dependencies.
 3. Decide scope: request-scoped uses an existing FastAPI dependency or session boundary; app-lifetime is built once per app in lifespan after resources open (`app/bootstrap/services.py`) and stored on a typed `ApplicationResources` field (e.g. `tag_classifier: TagClassifierService`). No module-level singletons.
-4. A feature behind a switch (`RAG_ENABLED`-style) gets a `BootstrapAddon` that sets an optional field on `ApplicationResources` only when enabled; the view or servicer narrows it with `require(...)` and answers 503 when it is off. A mandatory capability (like recommendations) is a non-optional field composed in `compose_business_services`.
+4. A feature behind a switch gets a `BootstrapAddon` that sets an optional field on `ApplicationResources` only when enabled; the view or servicer narrows it with `require(...)` and answers 503 when it is off. A mandatory capability (like recommendations) is a non-optional field composed in `compose_business_services`.
 5. Endpoint functions read the service from `get_app_resources(request.app)`, parse HTTP input, call one service method, and return the existing response contract. No per-surface getter helpers.
 6. Tests: unit test for orchestration and failure modes; bootstrap test that lifespan composes the service; integration test for the API contract (tests run the app lifespan, see `tests/factories.py:api_client_for`).
 

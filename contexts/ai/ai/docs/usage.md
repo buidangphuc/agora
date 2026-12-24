@@ -8,7 +8,7 @@ How to run, configure and operate ai. For an overview of the repo see the [READM
 - uv
 - Redis (mandatory: `REDIS_HOST` has no default)
 - Qdrant for recommendations (always on; `RECS_QDRANT_URL` defaults to `http://localhost:6333`)
-- Kafka for the user-erasure consumer (always on) and the listing indexer (`KAFKA_BROKERS` defaults to `localhost:9092`). Without a broker the API still starts, and the consumer is retried every 5 seconds
+- Kafka for the user-erasure consumer (always on; `KAFKA_BROKERS` defaults to `localhost:9092`). Without a broker the API still starts, and the consumer is retried every 5 seconds
 - Docker and Docker Compose for local container checks
 
 ## Quickstart
@@ -31,7 +31,6 @@ Served by the contract (`contracts`), always started once the app opens its reso
 | `platform.ai.v1.AIService` | `ShoppingAssistant`, `MagicListing`, `ChatCopilot`, `SummarizeReviews`, `ClassifyTags` and `ScreenListing` (internal: service principals with `ai.classify`). `MagicListing` and `ChatCopilot` need `listing.write`, `SummarizeReviews` needs `listing.read`. The first four responses carry a random 32-hex `request_id` and a `model_version`: `rules-v1` for `MagicListing`, `SummarizeReviews` and rule-based copilot drafts, `llm_router:copilot-v1` for LLM copilot drafts, and `<backend>:assistant-v1` for `ShoppingAssistant`, followed by `\|<search model version>` when `search` returned one |
 | `platform.chat.v1.ChatService` | `StreamChat` (server stream) |
 | `platform.recommendation.v1.RecommendationService` | `Recommend` (`model_version` is `<model_version>/<tier>/<ranker>/<arm>`, see the [README](../README.md)) |
-| `platform.search.v1.SearchService` | `SearchListings` only (scope `search:read`, answers unavailable unless `RAG_ENABLED`; each response carries a random 32-hex `request_id` and `model_version` `semantic@<SEARCH_RANKER_VERSION>`, default `v1`); the other search RPCs return unimplemented |
 
 Auth is the gateway's: the service reads forwarded `x-principal-*` metadata and enforces scopes. A call without that metadata is `UNAUTHENTICATED`; with `grpcurl`, send the `x-principal-*` headers yourself. `AI_USE_SCOPE_REQUIRED` adds the `ai:use` scope to the shopper LLM RPCs and chat. `ShoppingAssistant` and `StreamChat` are always throttled per principal on Redis (`RATE_LIMIT_PRINCIPAL_PER_MINUTE` per `RATE_LIMIT_WINDOW_SECONDS`), and reflection is always served.
 
@@ -48,13 +47,11 @@ The tag routes require `Authorization: Bearer <api-key>` (see [Bearer Auth](#bea
 
 ## Switches and features
 
-Four settings switch behaviour: `CHAT_BACKEND`, `RAG_ENABLED`, `AI_USE_SCOPE_REQUIRED` and `DOCS_ENABLED` (default on only in dev/local/test). Everything else below is always on or follows its configuration. The names are the settings in `.env.example`.
+Three settings switch behaviour: `CHAT_BACKEND`, `AI_USE_SCOPE_REQUIRED` and `DOCS_ENABLED` (default on only in dev/local/test). Everything else below is always on or follows its configuration. The names are the settings in `.env.example`.
 
 | Feature | Setting | Notes |
 | --- | --- | --- |
-| RAG | `RAG_ENABLED` | Needs the `ai` and `kafka` extras. On, it uses Qdrant (`RAG_QDRANT_*`), model_server embeddings (`RAG_EMBED_SERVER_URL`) and the listing indexer (`KAFKA_BROKERS`); all three are required. Feeds `SearchListings`; `ShoppingAssistant` does not read it (it searches through the `search` service). |
 | Chat backend | `CHAT_BACKEND` | `mock` echoes offline; `llm_router` streams from the LLM chain (`CHAT_MODEL`, `CHAT_FALLBACK_MODELS`) and needs the `ai` extra. |
-| Listing indexer | (with `RAG_ENABLED`) | Consumes `listing.events` from `KAFKA_BROKERS` into RAG. Indexes `PUBLISHED` listings only (and an empty status from legacy producers). |
 | Listing screen | `SCREEN_BACKEND` | `mock` (default) flags text containing `SCREEN_MOCK_MARKER`; `llm_router` runs the LLM chain and needs the `ai` extra. Served as `AIService/ScreenListing`. |
 | Shopping assistant replies | `ASSISTANT_BACKEND` | `mock` (default) replies from a template; `llm_router` drafts within `ASSISTANT_TIMEOUT_SECONDS` and needs the `ai` extra (boot fails without it). Grounding always runs: search via `RECS_SEARCH_ADDR` within `ASSISTANT_SEARCH_TIMEOUT_SECONDS`, then `listing` `GetListing` at `ASSISTANT_LISTING_ADDR` within `ASSISTANT_LISTING_TIMEOUT_SECONDS`, as principal `ASSISTANT_LISTING_PRINCIPAL_ID` with `ASSISTANT_LISTING_PRINCIPAL_SCOPES`. |
 | Answer guard | `ASSISTANT_GUARD_ENABLED` | Default `true`, but it runs only with `ASSISTANT_BACKEND=llm_router`. An LLM judge (`JUDGE_CHAT_MODEL`) checks a reply that shows products, within `ASSISTANT_GUARD_TIMEOUT_MS` per check. For `price`, `stock`, `returns` and `cod` questions a failed reply is regenerated once and then replaced by a fixed safe answer. For `general` questions the check runs in the background and only tags the trace (at most `ASSISTANT_GUARD_MAX_PENDING` at once). A judge error lets the reply through. `ASSISTANT_GUARD_CONFIG` (JSON) overrides the mode per feature. |
