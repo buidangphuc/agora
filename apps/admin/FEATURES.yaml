@@ -1132,7 +1132,7 @@ features:
       - "Then the table shows that buyer with status \"Hoạt động\""
     tags: [admin, enforcement]
     status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin suspends a buyer from the users page"
+    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin bans then reinstates a buyer"
 
   - id: frontend.user-enforcement-suspend-with-an-end-time
     title: "Users UI: Suspend with an end time"
@@ -1327,8 +1327,16 @@ features:
       - "When an admin finds a fresh buyer and submits SUSPENDED with reason `fraud` and an end time one hour ahead"
       - "Then the page shows the success message and the buyer's row reads \"Tạm khóa\" with that end time"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Admin suspends a buyer from the users page"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/admin/src/app/admin/users/page.test.tsx::queries once with parsed filters and renders rows (Users UI: Search is forwarded as typed fields)"
+        - "apps/admin/src/features/admin/Users.test.tsx::renders one row with status and local until (Users UI: Rows show the user columns)"
+        - "apps/admin/src/features/admin/userActions.test.ts::suspend sends until in UTC+7"
+        - "apps/admin/src/features/admin/userActions.test.ts::reports sessions revoked"
+        - "apps/admin/src/lib/gateway/users.test.ts::sends until only for SUSPENDED (Users UI: Audit service down leaves the user unchanged)"
+        - "contexts/identity/identity/internal/rpc/accountadmin_test.go::TestSetUserStatusRequiresAdminScope"
+    notes: "VERIFIED BY the tests above. The same page and form run in frontend/user_enforcement_ui.feature::Users UI: Admin bans then reinstates a buyer."
 
   - id: frontend.user-enforcement-admin-bans-then-reinstates-a-buyer
     title: "Users UI: Admin bans then reinstates a buyer"

@@ -56,6 +56,7 @@ one row per `event_id`. The storefront SHALL send a fresh `eventId` with every e
 
 - **WHEN** a buyer opens a product page in the storefront
 - **THEN** every beacon the page sends to `/api/track` carries a distinct UUID `eventId`
+- **VERIFIED BY**: `packages/web/analytics/src/dispatcher.test.ts` `stamps a UUID eventId on a single beacon, fresh per call`, `packages/web/analytics/src/dispatcher.test.ts` `gives every item of a fan-out its own eventId`, `apps/buyer/src/features/tracking/listImpressions.test.tsx` `[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed`
 
 ### Requirement: Free text is scrubbed of personal data at the edge
 

@@ -60,6 +60,7 @@ row.
 - **WHEN** a buyer opens the homepage and its recommendation row is shown
 - **THEN** the impression beacons of that row carry an `impressionId` equal to the `request_id` the storefront received,
   and `placementId` "home_feed"
+- **VERIFIED BY**: `apps/buyer/src/features/home/listIds.test.tsx` `RecommendationsRow home_feed beacons carry the response request id`, `apps/buyer/src/lib/gateway/recommendations.test.ts` `forwards the caller id + context and hydrates ids into cards in rank order`, `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_response_maps_items_rank_model_version_and_request_id`, `contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py` `test_context_maps_to_placement`
 
 ### Requirement: Ranking uses online features when present
 

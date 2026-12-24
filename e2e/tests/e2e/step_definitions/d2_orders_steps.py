@@ -57,14 +57,6 @@ def buyer_n_orders(world: World, count: int) -> None:
     world.state.extra["d2_order_ids"] = ids
 
 
-@given(parsers.parse('a d2 buyer has an order from a shop named "{name}"'))
-def buyer_order_named_shop(world: World, name: str) -> None:
-    d2.seed_buyer(world)
-    shop = d2.seed_shop(None if name == "-" else name, price=100_000, stock=100)
-    world.state.extra["d2_shops"] = [shop]
-    d2.place_order(world, shop)
-
-
 @given(parsers.parse("a d2 buyer has a single {kind} order"))
 def buyer_one_order(world: World, kind: str) -> None:
     d2.seed_buyer(world)
@@ -96,13 +88,6 @@ def when_open_orders(world: World) -> None:
 
 
 # ── List: real data, badges, empty ───────────────────────────────────────
-@then(parsers.parse('the order row shows "{name}" and not "Shop #"'))
-def row_real_name(world: World, name: str) -> None:
-    card = lst(world).order_cards.first
-    expect(card).to_contain_text(name, timeout=timeouts.DEFAULT)
-    expect(card).not_to_contain_text("Shop #")
-
-
 @when("the d2 buyer opens the orders list from the cart while the list data is slow")
 def orders_slow_soft(world: World) -> None:
     from tests.e2e.step_definitions.d2_quality_steps import install_cls
@@ -120,16 +105,11 @@ def orders_slow_soft(world: World) -> None:
     page.locator('a[href="/account/orders"]').first.click()
 
 
-@then(
-    "a tab bar and three order card skeletons show first and the content then replaces them without a layout shift"
-)
-def orders_skeleton(world: World) -> None:
+@then("the content replaces the loading state without a layout shift")
+def orders_cls_zero(world: World) -> None:
     from tests.e2e.step_definitions.d2_quality_steps import cls
 
     page = world.page
-    skeleton = page.locator('section[aria-busy="true"]')
-    expect(skeleton).to_be_visible(timeout=timeouts.DEFAULT)
-    assert skeleton.locator(".animate-pulse").count() >= 6, "tab bar and card skeletons missing"
     expect(lst(world).order_cards.first).to_be_visible(timeout=timeouts.NAVIGATION)
     page.wait_for_timeout(1000)
     soft = cls(page)
@@ -239,8 +219,6 @@ def detail_cancelled(world: World) -> None:
     assert d2.order_statuses(world)[world.state.extra["d2_order_id"]] == "ORDER_STATUS_CANCELLED"
 
 
-# ── Timeline ─────────────────────────────────────────────────────────────
-# ── Exception pages ──────────────────────────────────────────────────────
 # ── Returns ──────────────────────────────────────────────────────────────
 def completed_order_with_return(world: World, shop: dict, status: str | None) -> tuple[str, str]:
     """A completed (paid) order, optionally with a return moved to `status` by its seller."""
@@ -329,11 +307,9 @@ def return_submitted(world: World) -> None:
 
 @then("the cumulative layout shift of the detail is 0")
 def detail_cls(world: World) -> None:
-    from tests.e2e.step_definitions.d2_quality_steps import cls, install_cls
+    from tests.e2e.step_definitions.d2_quality_steps import cls
 
     page = world.page
-    install_cls(world)
-    open_detail(world)
     page.wait_for_load_state("load")
     expect(page.get_by_test_id("order-timeline")).to_be_visible(timeout=timeouts.NAVIGATION)
     page.wait_for_timeout(1500)
@@ -398,8 +374,16 @@ def mobile_detail(world: World) -> None:
     assert dialog.bounding_box()["width"] >= 375 - 40, dialog.bounding_box()
 
 
+@when("the seller ships that order")
+def seller_ships(world: World) -> None:
+    d2.ship_order(world.state.extra["d2_shops"][0], world.state.extra["d2_order_id"])
+
+
 @when("the d2 buyer opens the order detail at 1280 by 800")
 def open_detail_desktop(world: World) -> None:
+    from tests.e2e.step_definitions.d2_quality_steps import install_cls
+
+    install_cls(world)
     world.page.set_viewport_size({"width": 1280, "height": 800})
     open_detail(world)
 

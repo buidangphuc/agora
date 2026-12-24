@@ -73,7 +73,7 @@ cart SHALL show "Combo đã bị huỷ, các sản phẩm tính giá thường".
 - **WHEN** a buyer opens `/cart` holding a combo of 2 lines with a bundle discount total of 30000 VND
 - **THEN** both lines appear under one "Combo" label and the summary shows "Giảm giá combo" with 30.000 VND
 
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C12 The order total reflects the bundle price`
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/cart/page.test.tsx` `C8 shows the Combo label and the Giảm giá combo row with the server total`, `apps/buyer/src/lib/gateway/cart.test.ts` `C8 getCart maps bundleId, bundleDiscount and bundleDiscountTotal from the proto cart`, `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartWireCart`
 
 #### Scenario: C9 A cart without bundles is unchanged
 
@@ -106,7 +106,7 @@ is greater than zero, and SHALL show the order total returned by the server.
 - **WHEN** a buyer with a combo in the cart (regular sum 150000 VND, bundle price 120000 VND) opens `/checkout`
 - **THEN** the summary shows "Giảm giá combo" 30.000 VND and a merchandise total of 120.000 VND
 
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/shop_bundle_purchase_ui.feature` `C12 The order total reflects the bundle price`
+- **VERIFIED BY**: `apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx` `C12 shows Giảm giá combo with the server total and the server merchandise total`, `contexts/ordering/order/internal/rpc/bundle_cart_test.go` `TestAddBundleToCartWireCart`, `contexts/ordering/order/internal/order/bundle_test.go` `TestBundleCheckoutTotalAndItems`
 
 #### Scenario: C13 An invalid combo at checkout shows regular prices
 

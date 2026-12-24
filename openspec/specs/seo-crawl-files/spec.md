@@ -49,7 +49,7 @@ A cold render of 5,000 listings SHALL be measured and its duration reported; the
 
 - **WHEN** a seller's listing is held or banned and a crawler fetches `/sitemap.xml`
 - **THEN** that listing's URL is absent
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-24 The sitemap omits unpublished listings`
+- **VERIFIED BY**: `apps/buyer/src/app/sitemap.test.ts` `SEO-24 asks the search index for published listings only, newest first, 50 per page`, `apps/buyer/src/app/sitemap.test.ts` `SEO-24 never lists a private prefix`, `contexts/catalog/listing/internal/store/seller_hold_test.go` `TestHoldSellerListingsHoldsPublishedAndPending`
 
 #### Scenario: SEO-25 The sitemap keeps the 5000 newest listings
 
@@ -61,7 +61,7 @@ A cold render of 5,000 listings SHALL be measured and its duration reported; the
 
 - **WHEN** a crawler fetches `/sitemap.xml` on a cold cache after 5,000 published listings are seeded
 - **THEN** the response is 200 with 5,000 listing URLs, produced by 100 `SearchListings` requests of `page_size` 50 with no `getListing` call, and the cold-render time is recorded in the run output
-- **VERIFIED BY**: `e2e/tests/e2e/features/frontend/seo.feature` `SEO-36 A cold sitemap with 5000 listings is measured`
+- **VERIFIED BY**: `apps/buyer/src/app/sitemap.test.ts` `SEO-25 caps at 5000 newest listings`, `apps/buyer/src/app/sitemap.test.ts` `SEO-36 reads 5000 listings in 100 requests of page_size 50 with no getListing call`, `contexts/catalog/search/internal/index/paging_integration_test.go` `TestIT_NewestPagingWalks5000ListingsOnce`
 
 #### Scenario: SEO-45 A hit without seller_id adds no shop URL
 

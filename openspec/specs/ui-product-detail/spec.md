@@ -309,6 +309,7 @@ or the listing has no reviews, the block SHALL render nothing (no error, no empt
 - **WHEN** ai responds slowly (>2s) to SummarizeReviews
 - **THEN** the page's header, price and actions are visible before the summary, and a `Skeleton` holds the
   summary's space until it resolves
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx` `flushes header, price and actions while ai hangs`, `apps/buyer/src/features/review/AiReviewSummary.test.tsx` `sends the shared reviews to the summary call and renders the card`, `apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx` `does not wait for the reviews (they stream in their own boundaries)`
 
 #### Scenario: An unavailable AI service hides the block
 
@@ -328,6 +329,7 @@ placement attribution as before.
 - **WHEN** the recommendation service is slow
 - **THEN** the page renders fully with a one-row `Skeleton` in the row's place and no layout shift when the
   cards arrive
+- **VERIFIED BY**: `apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx` `flushes header, price and actions while ai hangs`
 
 #### Scenario: Unavailable recommendations are hidden
 

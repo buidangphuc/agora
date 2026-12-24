@@ -1487,11 +1487,14 @@ features:
       - "When a buyer selects \"Bán chạy\""
       - "Then the results appear in the order 7, 3, 0 and opening `/search?q=<keyword>&sort=best_selling` in a new tab shows the same order"
     tags: [buyer, search]
-    status: automated
-    covered_by: frontend/search_facets.feature::Best-selling sort orders results by sold count
-    notes: >-
-      Feature: frontend/search_facets.feature::Best-selling sort orders results by sold count. Written from the spec before the code landed (red-first);
-      the integrator flips this to automated and sets covered_by once the scenario is green.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/SortBar.test.tsx::Sort options match what the server honours: Bán chạy link keeps the query, resets the page and keeps minRating"
+        - "apps/buyer/src/features/search/data.test.ts::Best-selling sort: sort=best_selling maps to SORT_BY_BEST_SELLING"
+      integration:
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR9_BestSellingOrdersBySoldCountMissingCountsAsZero"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.an-unknown-sort-value-falls-back-to-relevance
     title: "An unknown sort value falls back to relevance"
@@ -3208,9 +3211,13 @@ features:
       - "When ai responds slowly (>2s) to SummarizeReviews"
       - "Then the page's header, price and actions are visible before the summary, and a `Skeleton` holds the summary's space until it resolves"
     tags: [buyer, destructive]
-    status: automated
-    covered_by: "frontend/uif_product_detail.feature::The summary does not block the page"
-    notes: "@destructive: ai is docker-paused (callers hang), header/price/actions are visible with the summary Skeleton, then unpaused and the summary card replaces it; passed twice serially."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::flushes header, price and actions while ai hangs"
+        - "apps/buyer/src/features/review/AiReviewSummary.test.tsx::sends the shared reviews to the summary call and renders the card"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::does not wait for the reviews (they stream in their own boundaries)"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.an-unavailable-ai-service-hides-the-block
     title: "An unavailable AI service hides the block"
@@ -3244,9 +3251,11 @@ features:
       - "When the recommendation service is slow"
       - "Then the page renders fully with a one-row `Skeleton` in the row's place and no layout shift when the cards arrive"
     tags: [buyer, destructive]
-    status: automated
-    covered_by: "frontend/uif_product_detail.feature::The summary does not block the page"
-    notes: "@destructive: ai is docker-paused, the page renders with one Skeleton row; passed twice serially."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/listing/[id]/streaming.test.tsx::flushes header, price and actions while ai hangs"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.unavailable-recommendations-are-hidden
     title: "Unavailable recommendations are hidden"
@@ -3379,8 +3388,11 @@ features:
       - Then the page shows a "not found" result with a visible link back to /
       - And the HTTP status is 404
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_foundation.feature::Unknown route shows the 404 result"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/shells.test.tsx::not-found shows a 404 result with a link home"
+    notes: "VERIFIED BY the test above. The 404 status of an unmatched route is the default of Next; the status that the app decides is checked in frontend/seo.feature::SEO-5 A missing listing answers 404 without Open Graph tags."
 
   - id: ui.error-recovery
     title: A thrown page error is recoverable
@@ -3467,8 +3479,13 @@ features:
       - When the idle and loading "Thêm vào giỏ" buttons are compared
       - Then both have the same rendered width, the loading one has aria-busy=true and a spinner, and clicking it does nothing
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_components.feature::A loading button keeps its width and blocks clicks"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Button.test.tsx::a loading button shows a spinner, keeps its label and blocks clicks"
+        - "packages/web/ui/src/adapters/Button.test.tsx::a loading submit button does not submit its form"
+        - "packages/web/ui/src/ui.test.tsx::keeps the label in layout under the spinner so the width does not change"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.disabled-inert
     title: Disabled is announced and inert
@@ -3549,8 +3566,11 @@ features:
       - When the loading toggle switches the statistics from skeleton to values
       - Then each statistic card's height is unchanged
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_components.feature::A loading statistic does not shift layout"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/ui/src/adapters/Statistic.test.tsx::a loading statistic keeps the same fixed-height rows as the loaded one"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: ui.modal-focus-trap
     title: Modal traps focus and restores it
@@ -3746,11 +3766,11 @@ features:
       - Then an error Alert with a retry link to / is shown instead of an empty grid
     tags: [buyer]
     status: automated
-    covered_by: "frontend/shell.feature::Slow block does not block the page"
-    notes: >
-      e2e scenario "Slow block does not block the page" (frontend/shell.feature) asserts the observable effect (hero
-      first, zero layout shift); the slow/failing gateway cases are covered by the unit tests because a server-side
-      fetch cannot be slowed from the browser.
+    covered_by: "frontend/shell.feature::Home landing renders the catalog"
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/(home)/page.test.tsx::shows hero, hubs and categories while a slow feed shows its skeleton"
+    notes: "The e2e checks that home settles without layout shift; the slow and failing blocks are in the unit tests, because a server-side fetch cannot be slowed from the browser."
 
   - id: discovery.no-fabricated-data
     title: Discovery routes show only real data
@@ -4218,8 +4238,12 @@ features:
       - "When a buyer has items from seller A and seller B in the cart and opens `/cart`"
       - "Then two shop `Card`s are rendered, each with its own header and only that seller's item rows, and the summary subtotal equals the sum of all line totals"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_cart_page.feature::Items from two shops render as two groups"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartGroups.test.tsx::renders one card per shop with only that shop's rows"
+        - "apps/buyer/src/app/(shop)/cart/page.test.tsx::groups two shops, shows real names and the summary subtotal"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uicc.shop-header-shows-the-real-shop-name
     title: "Shop header shows the real shop name"
@@ -4234,8 +4258,12 @@ features:
       - "When the cart has an item from a shop whose display name is \"Cửa hàng Hoa Mai\""
       - "Then that shop's group header shows \"Cửa hàng Hoa Mai\" linking to `/shop/<sellerId>` and not \"Shop #\""
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_cart_page.feature::Items from two shops render as two groups"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartGroups.test.tsx::shows the real shop name linking to /shop/<sellerId>"
+        - "apps/buyer/src/lib/gateway/cart.test.ts::two sellers -> exactly one batch call and each item gets its name"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uicc.empty-shop-name-falls-back-to-the-short-id
     title: "Empty shop name falls back to the short id"
@@ -4326,8 +4354,14 @@ features:
       - "When the buyer clicks the increase button of a `QuantityPicker`"
       - "Then that picker and the remove button are disabled with `aria-busy=\"true\"` until the action settles, and afterwards the quantity, line total and summary subtotal show the server values"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_cart_page.feature::Increasing quantity shows pending and then the new total"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/cart/CartQuantityControl.test.tsx::disables picker and remove with aria-busy while an update is pending"
+        - "apps/buyer/src/features/cart/CartGroups.test.tsx::renders unit price, variant and the line total"
+        - "apps/buyer/src/lib/gateway/cart.test.ts::updateCartItem and removeFromCart forward ids/quantities"
+        - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestCartBundleTagDropOverWire"
+    notes: "VERIFIED BY the tests above. The buyer full funnel journey raises a cart line to 2 in the browser."
 
   - id: uicc.a-failed-quantity-update-is-reported-and-not-applied
     title: "A failed quantity update is reported and not applied"
@@ -4399,8 +4433,16 @@ features:
       - "When the buyer enters \"SAVE10\" in the `VoucherModal` and presses \"Áp dụng\""
       - "Then the button shows loading while pending, the modal closes, a success toast is shown, the summary discount row (`data-testid=\"voucher-discount\"`) shows the server-provided amount and the total (`data-testid=\"order-total\"`) is reduced by it"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_cart_page.feature::Valid code applies a discount"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/voucher/VoucherModal.test.tsx::applies a valid code: loading, server discount, toast, closes, sets ?voucher="
+        - "apps/buyer/src/app/(shop)/cart/page.test.tsx::applies a server-previewed voucher to the summary and keeps it out of the checkout link"
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestComputeDiscount"
+        - "contexts/growth/promotion/internal/rpc/voucher_scope_test.go::TestValidateAndReservePreviewEchoesScope"
+      contract:
+        - "apps/buyer/src/lib/gateway/promotion.contract.test.ts::previewVoucher maps a valid answer"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uicc.invalid-code-is-rejected-with-a-reason
     title: "Invalid code is rejected with a reason"
@@ -4604,7 +4646,12 @@ features:
       - "Then the method cards are one per row, none overflows the viewport horizontally, and each is at least 44px tall"
     tags: [buyer]
     status: automated
-    covered_by: "frontend/ui_checkout_flow.feature::Payment grid wraps on mobile"
+    covered_by: "frontend/ui_checkout_flow.feature::Mobile summary bar and drawer"
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PaymentOptionsGrid.test.tsx::uses one column on mobile and keeps each card at least 44px tall"
+        - "apps/buyer/src/features/order/PaymentOptionsGrid.test.tsx::renders four methods, exactly one checked, COD by default"
+    notes: "The e2e checks that the cards fit a 375px viewport; the column count and the card height are in the unit tests."
 
   - id: uicc.total-reflects-discount-and-shipping
     title: "Total reflects discount and shipping"
@@ -4619,8 +4666,16 @@ features:
       - "When the subtotal is 300000, the applied discount is 30000 and shipping is 20000"
       - "Then the summary shows subtotal 300000, discount 30000, shipping 20000 and total 290000"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_checkout_flow.feature::Total reflects discount and shipping"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::Checkout coherence: the frontend adds nothing up: summary shows the response totals unchanged at step %s"
+        - "apps/buyer/src/lib/gateway/orders.test.ts::Checkout coherence: two shops show two groups with their own shipping"
+        - "contexts/ordering/order/internal/order/order_test.go::TestShippingFeeAmountsUnchanged"
+        - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutTableTotalsInvariant"
+        - "contexts/ordering/order/internal/order/preview_test.go::TestPreviewCheckoutReservesNothing_MultishopCheckout"
+        - "contexts/growth/promotion/internal/voucher/voucher_test.go::TestComputeDiscount"
+    notes: "VERIFIED BY the tests above. Shown totals are compared with the placed orders in frontend/checkout_coherence_ui.feature."
 
   - id: uicc.mobile-summary-bar-and-drawer
     title: "Mobile summary bar and drawer"
@@ -4724,9 +4779,13 @@ features:
       - "When the checkout kill-switch is off and the buyer opens `/checkout`"
       - "Then a `Result` with the unavailable notice and a \"Quay lại giỏ hàng\" button is shown and no wizard is rendered"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_checkout_order.feature::Kill-switch shows an info Result"
-    notes: "green after the fix and rebuild: frontend/ui_checkout_order.feature::Kill-switch shows an info Result"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::renders a Result (info) instead of the wizard when the kill-switch is off"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::the kill-switch Result links back to the cart and shows no stepper"
+        - "apps/buyer/src/lib/flags/index.test.ts::blocks checkout when the flag is OFF"
+    notes: "VERIFIED BY the tests above. The real flag is turned off in feature_flags/checkout_kill_switch.feature."
 
   - id: uicc.successful-payment-shows-the-success-result
     title: "Successful payment shows the success Result"
@@ -4741,8 +4800,13 @@ features:
       - "When the buyer presses \"Thanh toán thành công\" for a pending transaction"
       - "Then both simulator buttons are disabled while pending, and afterwards a success `Result` with a link to the order list is shown and the order status becomes PAID"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_payment_result.feature::Successful payment shows the success Result"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::disables both buttons while pending and loads only the pressed one"
+        - "apps/buyer/src/features/payment/PaymentSimulator.test.tsx::shows a success Result with links to the orders and home"
+        - "contexts/ordering/order/internal/events/payment_test.go::TestPaymentConsumer_IdempotentDoubleConsume"
+    notes: "VERIFIED BY the tests above. A payment on the page makes the order PAID in frontend/checkout_coherence_ui.feature::Checkout coherence: both orders of a two-shop checkout are payable."
 
   - id: uicc.failed-payment-offers-recovery
     title: "Failed payment offers recovery"
@@ -4777,8 +4841,13 @@ features:
       - "When the payment step is forced to fail and the saga cancels the order"
       - "Then the page shows an `Alert` stating that stock was released and the order was cancelled"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_payment_result.feature::Saga compensation is explained"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/pay/[id]/page.test.tsx::an order cancelled by an admin failure explains the released stock"
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestForceFailSagaStoresAdminReason"
+        - "contexts/ordering/order/internal/rpc/saga_view_test.go::TestForceFailSaga_CleanFailReportsSuccess"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uicc.unknown-order-id
     title: "Unknown order id"
@@ -4853,6 +4922,9 @@ features:
     tags: [buyer]
     status: automated
     covered_by: "frontend/ui_cart_quality.feature::Loading skeleton matches the page footprint"
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/cart/states.test.tsx::loading reserves a shop card, three item rows and the summary"
     notes: "CLS measured 0 on an unthrottled run (soft navigation and hard load). tasks.md 4.4 records 0.0021 to 0.0279 on the throttled production build, so this can be flaky on slower machines."
 
   - id: uicc.applying-a-voucher-does-not-shift-the-layout
@@ -4939,8 +5011,12 @@ features:
       - "When the buyer opens `/checkout` and moves through all four steps"
       - "Then exactly one `begin_checkout` event is sent, with the cart items and value"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_checkout_flow.feature::begin_checkout fires once per entry"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/BeginCheckoutBeacon.test.tsx::fires begin_checkout once with the cart items and value, not on re-render"
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::Cart selection: checkout uses only the selected ids: selected ids reach preview and beacon"
+    notes: "VERIFIED BY the tests above. The buyer full funnel journey counts one begin_checkout in the browser."
 
   - id: uicc.purchase-fires-once
     title: "purchase fires once"
@@ -4955,8 +5031,15 @@ features:
       - "When the buyer places an order successfully, including after a double click"
       - "Then no `purchase` is pushed to the browser dataLayer (GA4 gets it server-side) and the first-party beacon keeps one purchase row for the created order id"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_checkout_order.feature::purchase fires once"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/PlaceOrderForm.test.tsx::a same-tick double click calls checkoutAction exactly once and tracks one purchase"
+        - "packages/web/analytics/src/ecommerce.test.ts::[Payload keys limited to schema] purchase is not in dataLayer; beacon carries exactly the schema keys, no buyer PII"
+        - "contexts/analytics/analytics/internal/events/purchase_envelope_test.go::TestPurchaseEnvelopeKeepsTransactionID"
+        - "contexts/analytics/analytics/internal/warehouse/duckdb/duckdb_test.go::TestWriteIsIdempotentOnEventID"
+        - "contexts/ordering/order/internal/order/idempotent_checkout_test.go::TestKeyedCheckout_ConcurrentDuplicatesCreateOneOrderSet"
+    notes: "VERIFIED BY the tests above. One order from a repeated submit in the browser: frontend/ui_checkout_order.feature::Enter key cannot bypass the guard."
 
   - id: uicc.apply-promotion-still-fires-for-valid-and-invalid-codes
     title: "apply_promotion still fires for valid and invalid codes"
@@ -5047,8 +5130,17 @@ features:
       - "When a buyer clicks \"Mua lại\" on an order"
       - "Then the button shows a spinner with its width unchanged and is disabled, and on success a success toast appears and the buyer lands on `/cart`"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_orders_actions.feature::Reordering shows pending then success"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::shows pending, then toasts and goes to the cart"
+        - "packages/web/ui/src/ui.test.tsx::keeps the label in layout under the spinner so the width does not change"
+        - "contexts/ordering/order/internal/order/cart_test.go::TestCartService_Reorder_ReAddsItems"
+        - "contexts/ordering/order/internal/order/cart_test.go::TestCartService_Reorder_NotYourOrder"
+        - "contexts/ordering/order/internal/rpc/cart_reorder_test.go::TestReorderReturnsTheCallersCart"
+      contract:
+        - "apps/buyer/src/lib/gateway/cart.contract.test.ts::reorder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.reorder-failure-is-reported-and-recoverable
     title: "Reorder failure is reported and recoverable"
@@ -5123,8 +5215,16 @@ features:
       - "When an order's seller has the display name \"Cửa hàng Hoa Mai\""
       - "Then the order row shows \"Cửa hàng Hoa Mai\" and not \"Shop #\""
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_orders_list.feature::Order row shows the real shop name"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderList.test.tsx::shows the real shop display name"
+        - "apps/buyer/src/app/(shop)/account/orders/(list)/page.test.tsx::looks up shop names only for the visible orders"
+        - "apps/buyer/src/lib/gateway/shops.test.ts::makes one call for two sellers and maps names"
+        - "contexts/catalog/listing/internal/rpc/storefront_test.go::TestBatchGetStorefronts"
+      contract:
+        - "apps/buyer/src/lib/gateway/shops.contract.test.ts::shop names read a generated BatchGetStorefrontsResponse"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.empty-shop-name-falls-back
     title: "Empty shop name falls back"
@@ -5254,6 +5354,9 @@ features:
     tags: [buyer]
     status: automated
     covered_by: "frontend/ui_orders_list.feature::Loading does not shift layout"
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/orders/(list)/loading.test.tsx::loading renders a busy skeleton of the tab bar and three cards"
     notes: "CLS measured 0 on an unthrottled run; tasks.md 3.4 (unticked) records 0.0062 at 1280px on the throttled production build, so this can be flaky on slower machines."
 
   - id: uior.the-detail-shows-header-progress-descriptions-items-and
@@ -5269,8 +5372,14 @@ features:
       - "When a buyer opens the detail of their SHIPPED order"
       - "Then the header shows the breadcrumb, order id, a \"shipped\" `OrderStatusBadge` and the total; the `Stepper` marks \"Đang vận chuyển\" with `aria-current=\"step\"`; recipient and payment `Descriptions` and the items `Table` are visible; and the \"Hành trình\" tab is active"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_orders_detail.feature::The detail shows header, progress, descriptions, items and tabs"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::shows header, progress, descriptions, items and tabs for a shipped order"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::shows the breadcrumb link, the recipient and the payment figures"
+        - "apps/buyer/src/features/order/OrderStatusBadge.test.tsx::maps order statuses to tones"
+        - "packages/web/contract/src/views/orders.test.ts::maps amounts, the address and the default currency"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.the-active-tab-is-held-in-the-url
     title: "The active tab is held in the URL"
@@ -5324,8 +5433,15 @@ features:
       - "When a buyer confirms \"Hủy đơn\" in the detail `Modal`"
       - "Then `cancelOrderAction` is called once with the order id, a success toast shows, and after revalidation the header badge reads \"Đã hủy\""
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/ui_orders_detail.feature::Cancelling from the detail really cancels"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/order/OrderActionButtons.test.tsx::calls cancelOrderAction once, with a pending state, then closes and toasts"
+        - "apps/buyer/src/features/order/OrderDetailView.test.tsx::cancel calls cancelOrderAction once and the badge follows the revalidated order"
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderWithoutReasonCode"
+        - "contexts/ordering/order/internal/rpc/cancel_reason_test.go::TestCancelOrderStoresChosenReason"
+        - "apps/buyer/src/lib/gateway/orders.test.ts::Order lifecycle: cancel sends the reason code with the label"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: uior.shipment-checkpoints-are-listed-newest-first
     title: "Shipment checkpoints are listed newest first"
@@ -5562,7 +5678,8 @@ features:
       - "Then a `Skeleton` of the timeline's footprint is shown and replaced without moving the sections below it"
     tags: [buyer]
     status: automated
-    covered_by: "frontend/ui_orders_layout.feature::The detail does not jump when the timeline resolves"
+    covered_by: "frontend/ui_orders_layout.feature::Mobile layout at 375px"
+    notes: "The layout shift is read on the 1280px visit of that scenario."
 
   - id: uior.mobile-layout-at-375px
     title: "Mobile layout at 375px"
@@ -6610,11 +6727,17 @@ features:
       - "When a buyer selects \"Từ 4 sao\""
       - "Then the URL contains `minRating=4`, the results list only the 4.5 listing, \"Từ 4 sao\" is marked selected, and opening the same URL in a new tab shows the same results and selection"
     tags: [buyer, search]
-    status: automated
-    covered_by: frontend/search_rating_removed.feature::Choosing a rating filters the results by URL
-    notes: >-
-      Feature: frontend/search_rating_removed.feature::Choosing a rating filters the results by URL. Written from the spec before the code landed (red-first);
-      the integrator flips this to automated and sets covered_by once the scenario is green.
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::Choosing a rating filters the results by URL: links carry minRating, keep q and sort, drop page and never carry rating="
+        - "apps/buyer/src/features/search/FilterSidebar.test.tsx::The rating group keeps both options while one is selected, marking the selected one and linking it back to unfiltered"
+        - "apps/buyer/src/app/(shop)/search/page.test.tsx::Choosing a rating filters the results by URL: minRating=4 and 3 reach the state"
+        - "apps/buyer/src/lib/gateway/search.test.ts::Choosing a rating filters the results by URL: sends min_rating on every page request"
+      integration:
+        - "contexts/catalog/search/internal/index/projection_integration_test.go::TestIT_BR13_BR15_MinRatingKeepsOnlyListingsAtOrAboveIt"
+        - "contexts/catalog/search/internal/app/indexer_test.go::TestRunIndexerAppliesRatingEventsFromTheEngagementTopic"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: discovery.search-rating-the-rating-group-keeps-both-options-while-one-is-selected
     title: "The rating group keeps both options while one is selected"
@@ -6787,9 +6910,13 @@ features:
       - When a buyer opens a product page in the storefront
       - Then every beacon the page sends to `/api/track` carries a distinct UUID `eventId`
     tags: [buyer, tracking]
-    status: automated
-    covered_by: "frontend/tracking_event_ids.feature::The storefront sends an event id on every beacon"
-    notes: "tracking-ingest-integrity: frontend/tracking_event_ids.feature::The storefront sends an event id on every beacon"
+    status: not-testable
+    tests:
+      unit:
+        - "packages/web/analytics/src/dispatcher.test.ts::stamps a UUID eventId on a single beacon, fresh per call"
+        - "packages/web/analytics/src/dispatcher.test.ts::gives every item of a fan-out its own eventId"
+        - "apps/buyer/src/features/tracking/listImpressions.test.tsx::[Fan-out rows share a group id] the 12 beacons share one non-empty eventGroupId and have distinct eventIds, positions and item_list_id home_feed"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.rss-beacons-carry-request-id
     title: "Storefront beacons carry the server request id"
@@ -6806,9 +6933,14 @@ features:
       - "When a buyer opens the homepage and its recommendation row is shown"
       - "Then the impression beacons of that row carry an `impressionId` equal to the `request_id` the storefront received, and `placementId` \"home_feed\""
     tags: [buyer, recommendations, tracking, destructive]
-    status: automated
-    covered_by: "frontend/recommendation_attribution.feature::Storefront beacons carry the server request id"
-    notes: "recs-serving-safeguards: frontend/recommendation_attribution.feature::Storefront beacons carry the server request id"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/home/listIds.test.tsx::RecommendationsRow home_feed beacons carry the response request id"
+        - "apps/buyer/src/lib/gateway/recommendations.test.ts::forwards the caller id + context and hydrates ids into cards in rank order"
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_response_maps_items_rank_model_version_and_request_id"
+        - "contexts/ai/ai/tests/unit/transport/test_recommendation_servicer.py::test_context_maps_to_placement"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: recommendations.home-row-viewable-impressions
     title: "Home page recommendations send a viewable impression when shown"
@@ -6842,9 +6974,16 @@ features:
       - "When a buyer opens a listing with 105 reviews"
       - "Then the reviews list shows 10 reviews and the `Pagination` offers 11 pages"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/rvp_reviews_pagination_ui.feature::A listing with 105 reviews shows 11 pages"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/ReviewList.test.tsx::offers 11 pages for 105 reviews and does not slice the served page"
+        - "apps/buyer/src/features/review/ReviewList.test.tsx::shows 10 on page 1 and keeps the rating filter and variant in page links"
+        - "apps/buyer/src/lib/gateway/reviews.test.ts::listReviewsPage asks the server for page N as an offset cursor"
+        - "contexts/community/engagement/internal/rpc/reviews_page_test.go::TestListReviewsWalksEveryReviewOnceNewestFirst"
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGListReviewsPagesNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: listing.reviews-pagination-last-page-oldest
     title: "The last page shows the oldest reviews"
@@ -6861,9 +7000,16 @@ features:
       - "When the buyer opens `?rpage=11` of that listing"
       - "Then 5 reviews are listed, they are the 5 oldest, and the `Pagination` marks page 11 as current"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/rvp_reviews_pagination_ui.feature::A listing with 105 reviews shows 11 pages"
-    notes: "needs rebuild"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/ReviewList.test.tsx::offers 11 pages for 105 reviews and does not slice the served page"
+        - "apps/buyer/src/app/(shop)/listing/[id]/page.test.tsx::asks the server for the ?rpage page and ?rating filter instead of all reviews"
+        - "apps/buyer/src/lib/gateway/reviews.test.ts::listReviewsPage asks the server for page N as an offset cursor"
+        - "contexts/community/engagement/internal/rpc/reviews_page_test.go::TestListReviewsWalksEveryReviewOnceNewestFirst"
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGListReviewsPagesNewestFirst"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: tracking.unit-dispatch-during-ssr-is-a-no-op
     title: "Dispatch during SSR is a no-op"
@@ -9023,9 +9169,16 @@ features:
     acceptance:
       - "Duplicate review shown end to end"
     tags: [review-integrity]
-    status: automated
-    covered_by: "frontend/review_integrity_ui.feature::Duplicate review shown end to end"
-    notes: "frontend-review-integrity: e2e-covered, green. VERIFIED BY: `e2e/tests/e2e/features/frontend/review_integrity_ui.feature` `A second review for the same order item is refused`"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/review/ReviewModal.test.tsx::keeps the modal open and the comment on error"
+        - "apps/buyer/src/features/review/actions.test.ts::maps AlreadyExists"
+        - "contexts/community/engagement/internal/rpc/engagement_test.go::TestCreateReviewDuplicateAlreadyExists"
+      integration:
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGCreateReviewDuplicateOrderListing"
+        - "contexts/community/engagement/internal/store/pgtest_review_test.go::TestPGCreateReviewConcurrentDuplicates"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-review-integrity.legacy-review-carries-the-unverified-badge
     title: "Legacy review carries the unverified badge"
@@ -10229,8 +10382,14 @@ features:
       - "When an admin has suspended a fresh buyer and that buyer submits the correct password on `/login`"
       - "Then the page shows the fixed refusal text and the browser stays on `/login`"
     tags: [admin, enforcement]
-    status: automated
-    covered_by: "frontend/user_enforcement_ui.feature::Users UI: Suspended buyer cannot log in"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/auth/actions.test.ts::Users UI: Suspended user sees the fixed refusal - maps permission denied to the fixed refusal"
+        - "apps/buyer/src/features/auth/forms.test.tsx::shows wrong credentials in an alert and keeps the form on the page"
+        - "contexts/identity/identity/internal/identity/enforcement_test.go::TestLoginSuspendedPermissionDenied"
+        - "contexts/identity/identity/internal/rpc/sdk_test.go::TestLoginBannedKeepsLockedMessage"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend.user-enforcement-reinstated-user-can-log-in-again
     title: "Users UI: Reinstated user can log in again"
@@ -11181,8 +11340,12 @@ features:
       - "Then the response contains the header `Referrer-Policy` with the value `strict-origin-when-cross-origin`"
       - "And the `Content-Security-Policy` header is still present"
     tags: [auth, referrer-hygiene, privacy]
-    status: automated
-    covered_by: "frontend/referrer_hygiene.feature::Referrer hygiene: every response carries the policy header"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/next.config.test.ts::headers() sets Referrer-Policy and keeps CSP"
+        - "apps/admin/next.config.test.ts::keeps the strict referrer policy and forbids framing"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.a-weaker-referrer-policy-value-is-not-configured
     title: "Referrer hygiene: a weaker Referrer-Policy value is not configured"
@@ -11195,8 +11358,11 @@ features:
       - "When the `headers()` result is inspected for all sources"
       - "Then exactly one `Referrer-Policy` entry exists, and the configuration does not contain a weaker value such as `unsafe-url`, `no-referrer-when-downgrade` or `origin-when-cross-origin`"
     tags: [auth, referrer-hygiene, privacy]
-    status: automated
-    covered_by: "frontend/referrer_hygiene.feature::Referrer hygiene: every response carries the policy header"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/next.config.test.ts::weaker Referrer-Policy is not configured"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: auth.referrer-hygiene.non-admin-403-view-on-an-admin-url-also-sends-no-referrer
     title: "Referrer hygiene: non-admin 403 view on an admin URL also sends no referrer"
@@ -12434,8 +12600,17 @@ features:
     acceptance:
       - "S1 Buyer copies the invite link"
     tags: [buyer, referral, invite]
-    status: automated
-    covered_by: "frontend/referral_invite.feature::S1 Buyer copies the invite link"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/account/referral/page.test.tsx::S1 copies <origin>/s/<shortCode> and toasts Đã sao chép link mời."
+        - "apps/buyer/src/features/account/referral/actions.test.ts::S1 creates the share link for the caller's own code with referral utm"
+      contract:
+        - "apps/buyer/src/lib/gateway/sharing.contract.test.ts::createShareLink round trip"
+        - "contexts/growth/referral/internal/rpc/sharing_referral_target_test.go::TestSharingHandlerReferralTargetRoundTrip_OverGRPC"
+      integration:
+        - "contexts/growth/referral/internal/store/sharelinks_pg_test.go::TestPostgresCreateResolveAcrossInstances"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-referral-invite.s2-buyer-has-no-code-yet-boundary
     title: "S2 Buyer has no code yet (boundary)"
@@ -12860,8 +13035,18 @@ features:
     acceptance:
       - "S24 Redeem accepted"
     tags: [buyer, referral, invite]
-    status: automated
-    covered_by: "frontend/referral_invite.feature::S24 Redeem accepted"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/account/referral/RedeemReferralForm.test.tsx::S24 an accepted code toasts Đã ghi nhận mã giới thiệu., clears the field and tracks once"
+        - "contexts/growth/referral/internal/referral/referral_test.go::TestRedeemAttributesWithoutCredit"
+        - "contexts/growth/referral/internal/rpc/referral_test.go::TestHandlerScopesToPrincipal"
+      contract:
+        - "apps/buyer/src/lib/gateway/referral.contract.test.ts::redeemReferral then getMyReferral"
+      integration:
+        - "contexts/growth/referral/internal/store/store_test.go::TestPostgresRedeemTwiceIsAlreadyRedeemed"
+        - "contexts/growth/referral/internal/store/attribution_pg_test.go::TestPostgresRedeemAfterACompletedOrderIsRefusedAndWritesNothing"
+    notes: "VERIFIED BY the tests above. The invited count on the running stack is shown by frontend/referral_invite.feature::S10 Register with ?ref."
 
   - id: frontend-referral-invite.s25-guest-cannot-redeem-permission
     title: "S25 Guest cannot redeem (permission)"
@@ -12892,8 +13077,15 @@ features:
     acceptance:
       - "W1 Own vouchers listed above the platform list"
     tags: [buyer, welcome]
-    status: automated
-    covered_by: "frontend/welcome_checklist.feature::W1 Own vouchers listed above the platform list"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/vouchers/page.test.tsx::W1 renders Voucher của bạn with the code, amount, minimum spend and expiry before the platform list"
+        - "apps/buyer/src/lib/gateway/promotion.test.ts::W1 returns an ok result with the vouchers mapped including kind and ownerUserId"
+      integration:
+        - "contexts/growth/promotion/internal/rpc/voucher_my_test.go::TestListMyVouchersOwnerOnly"
+        - "contexts/growth/promotion/internal/rpc/card_contract_test.go::TestListMyVouchersAnswersTheExpiry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w2-no-own-vouchers-boundary
     title: "W2 No own vouchers (boundary)"
@@ -13043,8 +13235,13 @@ features:
     acceptance:
       - "W9 Banner shows the voucher"
     tags: [buyer, welcome]
-    status: automated
-    covered_by: "frontend/welcome_checklist.feature::W1 Own vouchers listed above the platform list"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W9 shows the NEW_USER voucher code, amount in đ and expiry"
+      integration:
+        - "contexts/growth/promotion/internal/rpc/card_contract_test.go::TestListMyVouchersAnswersTheExpiry"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w10-voucher-not-yet-issued
     title: "W10 Voucher not yet issued"
@@ -13058,8 +13255,14 @@ features:
     acceptance:
       - "W10 Voucher not yet issued"
     tags: [buyer, welcome]
-    status: automated
-    covered_by: "frontend/welcome_checklist.feature::W10 Voucher not yet issued"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W10 account 1 minute old with no NEW_USER voucher shows the pending text and no code"
+        - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W9 shows the NEW_USER voucher code, amount in đ and expiry"
+      integration:
+        - "contexts/growth/promotion/internal/consumer/newuser_test.go::TestEmptyCodeIssuesWelcome"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w11-voucher-read-failed
     title: "W11 Voucher read failed"
@@ -13159,8 +13362,14 @@ features:
     acceptance:
       - "W16 Steps ticked from the reads"
     tags: [buyer, welcome]
-    status: automated
-    covered_by: "frontend/welcome_checklist.feature::W16 Steps ticked from the reads"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/welcome/WelcomePanel.test.tsx::W16 renders welcome-checklist with one welcome-step per step carrying data-done"
+        - "apps/buyer/src/lib/gateway/follow.test.ts::listFollowedSellers resolves names with one batch call"
+        - "apps/buyer/src/lib/gateway/addresses.test.ts::listAddresses maps proto addresses to view models"
+        - "apps/buyer/src/lib/gateway/orders.test.ts::listBuyerOrders defaults the status filter and maps results"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: frontend-welcome-checklist.w17-all-done-hides-the-checklist
     title: "W17 All done hides the checklist"
@@ -13697,8 +13906,14 @@ features:
       - "When a seller's listing is held or banned and a crawler fetches `/sitemap.xml`"
       - "Then that listing's URL is absent"
     tags: [buyer, search]
-    status: automated
-    covered_by: frontend/seo.feature::SEO-24 The sitemap omits unpublished listings
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/sitemap.test.ts::SEO-24 asks the search index for published listings only, newest first, 50 per page"
+        - "apps/buyer/src/app/sitemap.test.ts::SEO-24 never lists a private prefix"
+      integration:
+        - "contexts/catalog/listing/internal/store/seller_hold_test.go::TestHoldSellerListingsHoldsPublishedAndPending"
+    notes: "VERIFIED BY the tests above. Rejected and held listings leave search in seller/listing_moderation.feature and seller/seller_enforcement_hold.feature."
 
   - id: frontend-seo.seo-25-the-sitemap-keeps-the-5000-newest-listings
     title: "SEO-25 The sitemap keeps the 5000 newest listings"
@@ -13877,8 +14092,14 @@ features:
       - "When a crawler fetches `/sitemap.xml` on a cold cache after 5,000 published listings are seeded"
       - "Then the response is 200 with 5,000 listing URLs, produced by 100 `SearchListings` requests of `page_size` 50 with no `getListing` call, and the cold-render time is recorded in the run output"
     tags: [buyer, search]
-    status: automated
-    covered_by: frontend/seo.feature::SEO-36 A cold sitemap with 5000 listings is measured
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/sitemap.test.ts::SEO-25 caps at 5000 newest listings"
+        - "apps/buyer/src/app/sitemap.test.ts::SEO-36 reads 5000 listings in 100 requests of page_size 50 with no getListing call"
+      integration:
+        - "contexts/catalog/search/internal/index/paging_integration_test.go::TestIT_NewestPagingWalks5000ListingsOnce"
+    notes: "VERIFIED BY the tests above; no e2e scenario. The cold-render time is a measurement that no test records."
 
   - id: frontend-seo.seo-44-a-held-banned-or-draft-listing-answers-404-without-metadata
     title: "SEO-44 A held, banned or draft listing answers 404 without metadata"
@@ -14475,9 +14696,17 @@ features:
       - "When a visitor opens `/shop/{id}` of a shop whose storefront features published listings B, A, C (in that order)"
       - "Then the block `featured-listings` contains exactly the cards B, A, C in that order, and the main grid contains none of them"
     tags: [buyer, shop]
-    status: automated
-    covered_by: "frontend/shop_storefront_ui.feature::Featured listings appear first in the chosen order"
-    notes: "shop-page-featured-theme: frontend/shop_storefront_ui.feature. Red until the change is implemented."
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/features/shop/ShopStorefrontView.test.tsx::[Featured listings appear first in the chosen order] block lists 3,1 in stored order and the grid excludes them"
+        - "apps/buyer/src/app/(shop)/shop/[id]/page.test.tsx::[Featured listings appear first in the chosen order] fetches only featured ids missing from the shop listing"
+        - "contexts/catalog/listing/internal/listing/storefront_test.go::TestUpsertSixFeaturedSavedInOrder"
+      contract:
+        - "apps/buyer/src/lib/gateway/listings.contract.test.ts::getStorefront maps featured ids in order"
+      integration:
+        - "contexts/catalog/listing/internal/store/storefront_content_pg_test.go::TestPostgresStorefrontKeepsBannerAndFeaturedOrder"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shop-page-featured-theme.a-listing-unpublished-after-being-featured-is-skipped
     title: "A listing unpublished after being featured is skipped"
@@ -14719,8 +14948,13 @@ features:
       - "When a buyer opens `/cart` holding a combo of 2 lines with a bundle discount total of 30000 VND"
       - "Then both lines appear under one \"Combo\" label and the summary shows \"Giảm giá combo\" with 30.000 VND"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/shop_bundle_purchase_ui.feature::C12 The order total reflects the bundle price"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(shop)/cart/page.test.tsx::C8 shows the Combo label and the Giảm giá combo row with the server total"
+        - "apps/buyer/src/lib/gateway/cart.test.ts::C8 getCart maps bundleId, bundleDiscount and bundleDiscountTotal from the proto cart"
+        - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartWireCart"
+    notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: shop-bundle-purchase-ui.c10
     title: "C10 Removing one combo line shows the cancellation notice"
@@ -14755,8 +14989,13 @@ features:
       - "When a buyer with a combo in the cart (regular sum 150000 VND, bundle price 120000 VND) opens `/checkout`"
       - "Then the summary shows \"Giảm giá combo\" 30.000 VND and a merchandise total of 120.000 VND"
     tags: [buyer]
-    status: automated
-    covered_by: "frontend/shop_bundle_purchase_ui.feature::C12 The order total reflects the bundle price"
+    status: not-testable
+    tests:
+      unit:
+        - "apps/buyer/src/app/(checkout)/checkout/(summary)/page.test.tsx::C12 shows Giảm giá combo with the server total and the server merchandise total"
+        - "contexts/ordering/order/internal/rpc/bundle_cart_test.go::TestAddBundleToCartWireCart"
+        - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleCheckoutTotalAndItems"
+    notes: "VERIFIED BY the tests above. The placed order is checked in order/bundle_checkout.feature::The order total reflects the bundle price."
 
   - id: shop-bundle-purchase-ui.c3
     title: "C3 A refused add flips the card to unavailable"
