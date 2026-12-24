@@ -114,6 +114,22 @@ def test_the_contract_tests_run_on_fresh_stubs_when_the_contract_changes(ci, tmp
     assert not tested or lines.index(languages) < lines.index(test)
 
 
+@pytest.mark.parametrize(("job", "changed", "tested"), [
+    ("go", "{order}/README.md", False),
+    ("go", "packages/go/CHANGELOG.md", False),
+    ("python", "{ai}/docs/agents/architecture.md", False),
+    ("web", "{web}/AGENTS.md", False),
+    ("go", "{order}/README.md {order}/main.go", True),
+    ("web", "{buyer}/content/legal/quy-che-hoat-dong.md", True),
+    ("python", "{langfuse-setup}/evaluators/relevance.md", True),
+])
+def test_only_a_doc_change_selects_no_unit(ci, tmp_path, job, changed, tested):
+    paths = {name: REAL.path(name) for name in ("order", "ai", "web", "buyer", "langfuse-setup")}
+    fake_change(tmp_path, f"-e '{changed.format(**paths)}' | tr ' ' '\\n'")
+    out, _ = ci("changed", job)
+    assert summary(out)[job] == ("PASS" if tested else "SKIP (no unit selected)"), out.stdout + out.stderr
+
+
 def test_the_real_redis_tests_get_a_throwaway_container(ci):
     out, log = ci("ai", "python", REAL_REDIS_URL="")
     assert summary(out) == {"python": "PASS"}, out.stdout + out.stderr
