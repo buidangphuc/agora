@@ -5339,7 +5339,7 @@ features:
       unit:
         - "contexts/ordering/order/internal/order/checkoutquote_test.go::TestQuoteCheckoutProratesPlatformDiscount"
       property:
-        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountFollowsTheSubtotalsUpTo600MillionVNDPerShop"
+        - "contexts/ordering/order/internal/order/checkoutquote_property_test.go::TestPlatformDiscountFollowsTheSubtotalsForEveryCart"
     notes: "VERIFIED BY order `internal/order` `TestQuoteCheckoutProratesPlatformDiscount`. Not producible end to end through the gateway (unit level)."
   - id: order.dsl-platform-share-never-exceeds-its-group
     title: "Discount shares: A platform share never exceeds the items of its group"
@@ -8733,7 +8733,7 @@ features:
       unit:
         - "contexts/ordering/order/internal/order/bundle_test.go::TestBundleAddAllocatesRemainderOnLastLine"
       property:
-        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountSharesFollowThePricesUpTo90MillionVND"
+        - "contexts/ordering/order/internal/order/bundle_property_test.go::TestBundleDiscountSharesFollowThePricesForEveryListingPrice"
     notes: "VERIFIED BY the tests above; no e2e scenario."
 
   - id: order.dsl-bundle-discount-never-exceeds-its-line
